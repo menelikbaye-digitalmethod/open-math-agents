@@ -18,6 +18,8 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.LinearAlgebra.Span.Basic
+import Mathlib.Tactic.Module
 
 -- Credit: @menelikbaye-digitalmethod
 
@@ -1929,7 +1931,7 @@ end JaegerMatrix
 namespace JaegerMatrix
 open JaegerCounting
 
-private theorem valid_of_allowed {n} (A : Mat n) (ha : IsUnit A.det) (no : ¬ Witness A)
+theorem valid_of_allowed {n} (A : Mat n) (ha : IsUnit A.det) (no : ¬ Witness A)
     (smaller : ∀ m < n, Good m) (r : Rule) (ok : allowed n r = true) :
     Valid n (W A) (V A) r := by
   cases r with
@@ -1969,5 +1971,507 @@ theorem f5_through_nine (n : ℕ) (hn : n ≤ 9) : Good n := by
     · exact use_cert _ checked7
     · exact use_cert _ checked8
     · exact use_cert _ checked9
+
+end JaegerMatrix
+
+namespace JaegerEdges
+open Submodule
+variable {F U V T : Type*} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V]
+
+def edge (f : T → U) (e : T × T) := f e.1 - f e.2
+def rich (F : Type*) [Field F] {U T : Type*} [AddCommGroup U] [Module F U] (f : T → U) :=
+  ∀ u : U, ∃ e, edge f e ∉ span F {u}
+
+theorem line_eq {u v : U} (hu : u ≠ 0) (hm : u ∈ span F {v}) : span F {u} = span F {v} := by
+  obtain ⟨c,hc⟩ := mem_span_singleton.mp hm
+  have hn : c ≠ 0 := by rintro rfl; simp_all
+  apply le_antisymm (by rw [span_singleton_le_iff_mem]; exact hm)
+  rw [span_singleton_le_iff_mem]
+  exact mem_span_singleton.mpr ⟨c⁻¹,by rw [← hc,smul_smul,inv_mul_cancel₀ hn,one_smul]⟩
+
+theorem rich_of_triangle (f : T → U) (a b : T × T)
+    (ha : edge f a ≠ 0) (hb : edge f b ∉ span F {edge f a}) : rich F f := by
+  intro u
+  by_cases h : edge f a ∈ span F {u}
+  · refine ⟨b,?_⟩
+    rwa [← line_eq ha h]
+  · exact ⟨a,h⟩
+
+private theorem all_edges (f : T → U) (g : T → V) (D : Submodule F U)
+    (varies : ∃ e, edge g e ≠ 0)
+    (cross : ∀ e, edge g e ≠ 0 → edge f e ∈ D) (e : T × T) : edge f e ∈ D := by
+  obtain ⟨a,b⟩ := e
+  by_cases h : g a = g b
+  · obtain ⟨⟨c,d⟩,hne⟩ := varies
+    obtain ⟨k,hk⟩ : ∃ k, g a ≠ g k := by
+      by_contra! same
+      exact hne (sub_eq_zero.mpr ((same c).symm.trans (same d)))
+    have one := cross (a,k) (sub_ne_zero.mpr hk)
+    have two := cross (b,k) (sub_ne_zero.mpr (h ▸ hk))
+    have hd := D.sub_mem one two
+    simpa [edge,sub_sub_sub_cancel_right] using hd
+  · exact cross (a,b) (sub_ne_zero.mpr h)
+
+private theorem varies (f : T → U) (h : rich F f) : ∃ e, edge f e ≠ 0 := by
+  obtain ⟨e,he⟩ := h 0
+  exact ⟨e,fun hz => he (by rw [hz]; exact zero_mem _)⟩
+
+private theorem cross_outside (f : T → U) (g : T → V) (hf : rich F f) (hg : rich F g)
+    (u : U) : ∃ e, edge g e ≠ 0 ∧ edge f e ∉ span F {u} := by
+  by_contra! h
+  obtain ⟨e,he⟩ := hf u
+  exact he (all_edges f g _ (varies g hg) h e)
+
+/-- Two configurations each spanning at least two affine directions have
+two edges whose differences are independent in both configurations. -/
+theorem independent_edges (f : T → U) (g : T → V) (hf : rich F f) (hg : rich F g) :
+    ∃ a b : T × T, edge f a ≠ 0 ∧ edge g a ≠ 0 ∧
+      edge f b ∉ span F {edge f a} ∧ edge g b ∉ span F {edge g a} := by
+  obtain ⟨a,ga,fa'⟩ := cross_outside f g hf hg 0
+  have fa : edge f a ≠ 0 := fun h => fa' (by rw [h]; exact zero_mem _)
+  obtain ⟨b,gb,fb⟩ := cross_outside f g hf hg (edge f a)
+  by_cases good : edge g b ∈ span F {edge g a}
+  · obtain ⟨c,fc,gc⟩ := cross_outside g f hg hf (edge g a)
+    by_cases ca : edge f c ∈ span F {edge f a}
+    · refine ⟨b,c,fun h => fb (by rw [h]; exact zero_mem _),gb,?_,?_⟩
+      · intro cb
+        apply fb
+        rw [← line_eq fc ca,line_eq fc cb]
+        exact mem_span_singleton_self _
+      · rwa [line_eq gb good]
+    · exact ⟨a,c,fa,ga,ca,gc⟩
+  · exact ⟨a,b,fa,ga,fb,good⟩
+
+end JaegerEdges
+
+namespace JaegerRectangle
+open Submodule Module
+variable {F I U V : Type*} [Field F] [AddCommGroup U] [Module F U]
+  [AddCommGroup V] [Module F V] [FiniteDimensional F U]
+
+def slice (L D K : Module.Dual F U) : Submodule F (LinearMap.ker L) :=
+  LinearMap.ker (D.comp (LinearMap.ker L).subtype) ⊓
+    LinearMap.ker (K.comp (LinearMap.ker L).subtype)
+
+def includeSlice (L D K : Module.Dual F U) : slice L D K →ₗ[F] U :=
+  (LinearMap.ker L).subtype.comp (slice L D K).subtype
+
+theorem avoid_surjective {I J : Type*} [Fintype I] [Fintype J]
+    (X : U →ₗ[F] (I → F)) (Y : U →ₗ[F] (J → F))
+    (sx : Function.Surjective X) (sy : Function.Surjective Y)
+    (small : ∀ A : Matrix (Fin (finrank F U)) (Fin (finrank F U)) F, IsUnit A.det →
+      ∃ x y, (∀ i, x i ≠ 0) ∧ (∀ i, y i ≠ 0) ∧ A.mulVec x = y) :
+    ∃ u : U, (∀ i, X u i ≠ 0) ∧ ∀ j, Y u j ≠ 0 :=
+  JaegerForms.avoid_two_families _ _ (JaegerForms.independent_coordinates X sx)
+    (JaegerForms.independent_coordinates Y sy) small
+
+/-- Two independent restrictions on the moving coordinates can be imposed
+while keeping the map to the fixed coordinates surjective. -/
+theorem preserve (Z : U →ₗ[F] V) (sur : Function.Surjective Z) (L D K : Module.Dual F U)
+    (vectors : I → U) (zero : ∀ i, Z (vectors i) = 0) (v : U) (zv : Z v = 0)
+    (lv : L v = 0) (dv : D v = 0) (kv : K v ≠ 0)
+    (first : (fun i => L (vectors i)) ≠ 0)
+    (second : (fun i => D (vectors i)) ∉ span F {fun i => L (vectors i)}) :
+    Function.Surjective (Z.comp (includeSlice L D K)) := by
+  classical
+  obtain ⟨i,hi⟩ : ∃ i, L (vectors i) ≠ 0 := by
+    by_contra! h
+    exact first (funext h)
+  let p := vectors i
+  have hp : L p ≠ 0 := hi
+  let a := D p / L p
+  obtain ⟨j,hj⟩ : ∃ j, D (vectors j) ≠ a * L (vectors j) := by
+    by_contra! h
+    exact second (mem_span_singleton.mpr ⟨a,(funext h).symm⟩)
+  let q := vectors j - (L (vectors j)/L p) • p
+  have lq : L q = 0 := by simp [q,div_mul_cancel₀ _ hp]
+  have dq : D q ≠ 0 := by
+    intro h
+    apply hj
+    have eqn : D (vectors j) = (L (vectors j)/L p)*D p := sub_eq_zero.mp (by simpa [q] using h)
+    rw [eqn]
+    dsimp [a]
+    ring
+  have zq : Z q = 0 := by simp [q,p,zero]
+  let E := LinearMap.ker L
+  let Z' := Z.comp E.subtype
+  have sur' : Function.Surjective Z' := by
+    intro b
+    obtain ⟨x,hx⟩ := sur b
+    let y := x - (L x/L p) • p
+    exact ⟨⟨y,by change L y = 0; simp [y,div_mul_cancel₀ _ hp]⟩,
+      by change Z y = b; simp [y,p,zero,hx]⟩
+  exact JaegerForms.restrict_two_surjective Z' sur' (D.comp E.subtype) (K.comp E.subtype)
+    (⟨q,lq⟩ : E) (⟨v,lv⟩ : E) zq zv dq dv kv
+
+/-- When two distinct pairs of moving forms have equal forbidden parameters,
+their image has at least two fewer elements. -/
+theorem two_repetitions {T S : Type*} [Fintype T] [DecidableEq T] [DecidableEq S]
+    (f : T → S) (a b c d : T) (hab : a ≠ b) (hcd : c ≠ d)
+    (different : ¬ ((a=c ∧ b=d) ∨ (a=d ∧ b=c))) (one : f a = f b) (two : f c = f d) :
+    (Finset.univ.image f).card + 2 ≤ Fintype.card T := by
+  classical
+  have step (i j : T) (hij : i ≠ j) (hi : i ≠ c) (hi' : i ≠ d) (h : f i = f j) :
+      (Finset.univ.image f).card + 2 ≤ Fintype.card T := by
+    let s := (Finset.univ : Finset T).erase i
+    have co : c ∈ s := Finset.mem_erase.mpr ⟨hi.symm,Finset.mem_univ _⟩
+    have do' : d ∈ s := Finset.mem_erase.mpr ⟨hi'.symm,Finset.mem_univ _⟩
+    have miss : (s.image f).card < s.card := by
+      apply lt_of_le_of_ne Finset.card_image_le
+      intro e
+      exact hcd ((Finset.card_image_iff.mp e) co do' two)
+    have same : (Finset.univ.image f) = s.image f := by
+      ext y
+      constructor
+      · rintro hy
+        obtain ⟨k,_,rfl⟩ := Finset.mem_image.mp hy
+        by_cases hk : k = i
+        · subst k
+          exact Finset.mem_image.mpr ⟨j,by simp [s,hij.symm],h.symm⟩
+        · exact Finset.mem_image.mpr ⟨k,by simp [s,hk],rfl⟩
+      · exact fun hy => Finset.image_mono f (Finset.subset_univ _) hy
+    have count := Finset.card_erase_add_one (s:=Finset.univ) (Finset.mem_univ i)
+    change s.card + 1 = Finset.univ.card at count
+    rw [Finset.card_univ] at count
+    rw [same]
+    omega
+  by_cases h : a ≠ c ∧ a ≠ d
+  · exact step a b hab h.1 h.2 one
+  · apply step b a hab.symm _ _ one.symm <;> grind
+
+end JaegerRectangle
+
+namespace JaegerRectangle
+open JaegerEdges JaegerMoving Submodule Matrix Module
+variable {F N : Type*} [Field F] [Fintype N] [DecidableEq N]
+
+private theorem rich_coordinates {P T : Type*} [Fintype P] [DecidableEq P]
+    (f : T → P → F) (label : P → T) (c : P → F) (nz : ∀ i, c i ≠ 0)
+    (atLabel : ∀ i k, f (label i) k = if i = k then c i else 0)
+    (three : 2 < Fintype.card P) : rich F f := by
+  obtain ⟨i,j,k,hij,hik,hjk⟩ := Fintype.two_lt_card_iff.mp three
+  apply rich_of_triangle f (label i,label j) (label i,label k)
+  · intro h
+    have eqn := congrFun h i
+    simpa [edge,atLabel,hij.symm,nz] using eqn
+  · intro h
+    obtain ⟨a,ha⟩ := mem_span_singleton.mp h
+    have h := congrFun ha k
+    simpa [edge,atLabel,hik,hjk,nz] using h
+
+abbrev Label (A : Matrix N N F) (v : N → F) := Moving v ⊕ Moving (A.mulVec v)
+noncomputable def normal (A : Matrix N N F) (v : N → F) : Label A v → Module.Dual F (N → F)
+  | .inl i => (v i)⁻¹ • LinearMap.proj i.val
+  | .inr j => (A.mulVec v j)⁻¹ • (LinearMap.proj j.val).comp A.mulVecLin
+
+theorem normal_at_v (A : Matrix N N F) (v : N → F) (e : Label A v) : normal A v e v = 1 := by
+  cases e with
+  | inl i => exact inv_mul_cancel₀ i.property
+  | inr j => exact inv_mul_cancel₀ j.property
+
+noncomputable def inputView (A : Matrix N N F) (v : N → F) (e : Label A v) (k : Moving v) : F :=
+  normal A v e (Pi.single k.val 1)
+noncomputable def outputView (A B : Matrix N N F) (v : N → F)
+    (e : Label A v) (l : Moving (A.mulVec v)) : F :=
+  normal A v e (B.mulVec (Pi.single l.val 1))
+
+theorem rich_input [DecidableEq F] (A : Matrix N N F) (v : N → F) (three : 2 < Fintype.card (Moving v)) :
+    rich F (inputView A v) := by
+  classical
+  apply rich_coordinates (inputView A v) Sum.inl (fun i : Moving v => (v i)⁻¹)
+    (fun i => inv_ne_zero i.property) _ three
+  intro i k
+  change (v i)⁻¹ * (Pi.single k.val (1 : F) : N → F) i.val = _
+  by_cases h : i = k
+  · subst k
+    simp
+  · have ne : i.val ≠ k.val := fun e => h (Subtype.ext e)
+    simp [h,Pi.single_eq_of_ne ne]
+
+theorem rich_output [DecidableEq F] (A B : Matrix N N F) (hAB : A*B=1) (v : N → F)
+    (three : 2 < Fintype.card (Moving (A.mulVec v))) : rich F (outputView A B v) := by
+  classical
+  apply rich_coordinates (outputView A B v) Sum.inr (fun j : Moving (A.mulVec v) => (A.mulVec v j)⁻¹)
+    (fun j => inv_ne_zero j.property) _ three
+  intro i k
+  change (A.mulVec v i)⁻¹ * A.mulVec (B.mulVec (Pi.single k.val 1)) i.val = _
+  rw [Matrix.mulVec_mulVec,hAB,Matrix.one_mulVec]
+  by_cases h : i = k
+  · subst k
+    simp
+  · have ne : i.val ≠ k.val := fun e => h (Subtype.ext e)
+    simp [h,Pi.single_eq_of_ne ne]
+
+end JaegerRectangle
+
+namespace JaegerRectangle
+open JaegerEdges JaegerMoving Submodule Matrix Module Finset
+variable {F N : Type*} [Field F] [Fintype F] [DecidableEq F] [Fintype N] [DecidableEq N]
+
+private def staticProj (v : N → F) : (N → F) →ₗ[F] ({i : N // v i = 0} → F) :=
+  LinearMap.pi fun i => LinearMap.proj i.val
+private theorem static_sur (v : N → F) : Function.Surjective (staticProj v) := by
+  intro y
+  exact ⟨fun k => if h : v k = 0 then y ⟨k,h⟩ else 0,funext fun k => dif_pos k.property⟩
+private theorem static_v (v : N → F) : staticProj v v = 0 := funext fun k => k.property
+private theorem static_single (v : N → F) (k : Moving v) : staticProj v (Pi.single k.val 1) = 0 := by
+  funext l
+  change (Pi.single k.val 1 : N → F) l.val = 0
+  apply Pi.single_eq_of_ne
+  intro eqn
+  exact k.property (eqn ▸ l.property)
+
+private theorem shift_nonzero {x v t : F} (hv : v ≠ 0) (ht : -(v⁻¹*x) ≠ t) :
+    x + t*v ≠ 0 := by
+  intro hz
+  apply ht
+  rw [← div_eq_inv_mul,← neg_div]
+  exact (div_eq_iff hv).mpr (neg_eq_of_add_eq_zero_right hz)
+
+private theorem lift_line {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (v x : Fin n → F)
+    (a b : Label A v × Label A v)
+    (few : Fintype.card (Moving v) + Fintype.card (Moving (A.mulVec v)) ≤ Fintype.card F + 1)
+    (fa : edge (inputView A v) a ≠ 0)
+    (fb : edge (inputView A v) b ∉ span F {edge (inputView A v) a})
+    (aEq : normal A v a.1 x = normal A v a.2 x)
+    (bEq : normal A v b.1 x = normal A v b.2 x)
+    (fixX : ∀ k : {k // v k = 0}, x k.val ≠ 0)
+    (fixY : ∀ k : {k // A.mulVec v k = 0}, A.mulVec x k.val ≠ 0) :
+    ∃ x y, (∀ k, x k ≠ 0) ∧ (∀ k, y k ≠ 0) ∧ A.mulVec x = y := by
+  classical
+  let w := A.mulVec v
+  let f := inputView A v
+  let y := A.mulVec x
+  let bad (e : Label A v) := -(normal A v e x)
+  have badA : bad a.1 = bad a.2 := congrArg Neg.neg aEq
+  have badB : bad b.1 = bad b.2 := congrArg Neg.neg bEq
+  have distinctA : a.1 ≠ a.2 := by intro eqn; apply fa; simp [edge,eqn]
+  have distinctB : b.1 ≠ b.2 := by intro eqn; apply fb; simp [edge,eqn]
+  have different : ¬ ((a.1=b.1 ∧ a.2=b.2) ∨ (a.1=b.2 ∧ a.2=b.1)) := by
+    rintro (⟨e₁,e₂⟩|⟨e₁,e₂⟩)
+    · apply fb
+      simpa [edge,e₁,e₂] using (mem_span_singleton_self (edge f a) :
+        edge f a ∈ span F {edge f a})
+    · apply fb
+      have hn := (span F {edge f a}).neg_mem (mem_span_singleton_self _)
+      simpa [edge,e₁,e₂] using hn
+  have bound := two_repetitions bad a.1 a.2 b.1 b.2 distinctA distinctB different badA badB
+  have card : Fintype.card (Label A v) = Fintype.card (Moving v) + Fintype.card (Moving w) :=
+    Fintype.card_sum
+  have limited : (univ.image bad).card + 2 ≤ Fintype.card F + 1 := bound.trans (by rw [card]; exact few)
+  obtain ⟨t,_,ht⟩ := exists_mem_notMem_of_card_lt_card
+    (show (univ.image bad).card < (univ : Finset F).card by rw [card_univ]; omega)
+  have miss (e : Label A v) : bad e ≠ t := fun he => ht (mem_image.mpr ⟨e,mem_univ _,he⟩)
+  refine ⟨x + t • v,y + t • w,?_,?_,by rw [Matrix.mulVec_add,Matrix.mulVec_smul]⟩
+  · intro k
+    by_cases h : v k = 0
+    · have nonzero : x k ≠ 0 := fixX ⟨k,h⟩
+      simpa [h] using nonzero
+    · exact shift_nonzero h (miss (.inl ⟨k,h⟩))
+  · intro k
+    by_cases h : w k = 0
+    · have nonzero : y k ≠ 0 := fixY ⟨k,h⟩
+      simpa [h] using nonzero
+    · exact shift_nonzero h (miss (.inr ⟨k,h⟩))
+
+set_option maxHeartbeats 1200000 in
+/-- Two coincidences of forbidden line parameters remove a direction whose
+two supports both have at least three entries and total at most q+1. -/
+theorem transfer_rectangle {n : ℕ} (A B : Matrix (Fin n) (Fin n) F) (hAB : A*B=1)
+    (v : Fin n → F) (hi : 2 < Fintype.card (Moving v)) (ho : 2 < Fintype.card (Moving (A.mulVec v)))
+    (few : Fintype.card (Moving v) + Fintype.card (Moving (A.mulVec v)) ≤ Fintype.card F + 1)
+    (smaller : ∀ m < n, ∀ M : Matrix (Fin m) (Fin m) F, IsUnit M.det →
+      ∃ x y, (∀ k, x k ≠ 0) ∧ (∀ k, y k ≠ 0) ∧ M.mulVec x = y) :
+    ∃ x y, (∀ k, x k ≠ 0) ∧ (∀ k, y k ≠ 0) ∧ A.mulVec x = y := by
+  classical
+  let w := A.mulVec v
+  let f := inputView A v
+  let g := outputView A B v
+  obtain ⟨a,b,fa,ga,fb,gb⟩ := independent_edges f g (rich_input A v hi) (rich_output A B hAB v ho)
+  let L := normal A v a.1 - normal A v a.2
+  let D := normal A v b.1 - normal A v b.2
+  have lv : L v = 0 := by simp [L,normal_at_v]
+  have dv : D v = 0 := by simp [D,normal_at_v]
+  obtain ⟨i,_,_,_,_,_⟩ := Fintype.two_lt_card_iff.mp hi
+  let K : Module.Dual F (Fin n → F) := LinearMap.proj i.val
+  have kv : K v ≠ 0 := i.property
+  let inc := includeSlice L D K
+  let X := (staticProj v).comp inc
+  let Y := ((staticProj w).comp A.mulVecLin).comp inc
+  have sx : Function.Surjective X := preserve (staticProj v) (static_sur v) L D K
+    (fun k : Moving v => Pi.single k.val 1) (static_single v) v (static_v v) lv dv kv fa fb
+  have right (y : Fin n → F) : A.mulVec (B.mulVec y) = y := by
+    rw [Matrix.mulVec_mulVec,hAB,Matrix.one_mulVec]
+  have sa : Function.Surjective A.mulVecLin := fun y => ⟨B.mulVec y,right y⟩
+  have sy : Function.Surjective Y := preserve ((staticProj w).comp A.mulVecLin)
+    ((static_sur w).comp sa) L D K (fun l : Moving w => B.mulVec (Pi.single l.val 1))
+    (fun l => by change staticProj w (A.mulVec (B.mulVec _)) = 0; rw [right]; exact static_single w l)
+    v (static_v w) lv dv kv ga gb
+  have proper : LinearMap.ker L ≠ ⊤ := by
+    intro h
+    apply fa
+    funext k
+    change L (Pi.single k.val 1) = 0
+    exact (show Pi.single k.val 1 ∈ LinearMap.ker L by rw [h]; exact Submodule.mem_top)
+  have dim : finrank F (slice L D K) < n := by
+    have h := (Submodule.finrank_le (slice L D K)).trans_lt (Submodule.finrank_lt proper)
+    simpa using h
+  obtain ⟨u,hx,hy⟩ := avoid_surjective (F:=F) (U:=slice L D K)
+    (I:={k // v k = 0}) (J:={k // w k = 0}) X Y sx sy (smaller _ dim)
+  let x := inc u
+  exact lift_line A v x a b few fa fb
+    (sub_eq_zero.mp (show L x = 0 from u.val.property))
+    (sub_eq_zero.mp (show D x = 0 from u.property.1)) hx hy
+
+end JaegerRectangle
+
+namespace JaegerMatrix
+open JaegerCounting JaegerMoment Finset Matrix
+
+theorem rectangle {n} (A : Mat n) (ha : IsUnit A.det) (no : ¬ Witness A)
+    (smaller : ∀ m < n, Good m) : Valid n (W A) (V A) (.zero false 3 3) := by
+  apply zero_valid
+  apply Finset.card_eq_zero.mpr
+  apply Finset.eq_empty_iff_forall_notMem.mpr
+  intro x hm
+  have eqn := (Finset.mem_filter.mp hm).2
+  change ((supportPositions x).card,(supportPositions (A.mulVec x)).card) = (3,3) at eqn
+  obtain ⟨hx,hy⟩ := Prod.mk.inj eqn
+  have cx : Fintype.card (JaegerMoving.Moving x) = 3 := by
+    simpa [JaegerMoving.Moving,Fintype.card_subtype,supportPositions] using hx
+  have cy : Fintype.card (JaegerMoving.Moving (A.mulVec x)) = 3 := by
+    simpa [JaegerMoving.Moving,Fintype.card_subtype,supportPositions] using hy
+  apply no
+  exact JaegerRectangle.transfer_rectangle A A⁻¹ (Matrix.mul_nonsing_inv A ha) x
+    (by omega) (by omega) (by simp [cx,cy,ZMod.card]) smaller
+
+end JaegerMatrix
+
+namespace JaegerCounting
+def tenData : Certificate := [
+  (9176945058746494306, .marg false false 0),
+  (5750296334848770230, .marg false true 0),
+  (1859758713585626160, .zero false 1 1),
+  (691744109652272590, .zero false 1 2),
+  (190801342809291545, .zero false 1 3),
+  (-288216856430976, .marg false false 2),
+  (691624019295426350, .zero false 2 1),
+  (236007399152461300, .zero false 2 2),
+  (59092318311655300, .zero false 2 3),
+  (-216162642323232, .marg false false 3),
+  (190741297630868425, .zero false 3 1),
+  (59092318311655300, .zero false 3 2),
+  (13664328867289800, .zero false 3 3),
+  (-144108428215488, .marg false false 4),
+  (-72054214107744, .marg false false 5),
+  (72054214107744, .marg false false 7),
+  (144108428215488, .marg false false 8),
+  (216162642323232, .marg false false 9),
+  (-412239221824524, .marg false false 10),
+  (-700456078255500, .marg false true 10),
+  (700456078255500, .zero false 10 10),
+  (5637486683755124100, .marg true false 0),
+  (5633883973049736900, .marg true true 0),
+  (42447414107369356400, .zero true 0 2),
+  (236535870152039850, .marg true false 1),
+  (236175599081501130, .marg true true 1),
+  (1311372964654737950, .zero true 1 2),
+  (42446213203800894000, .zero true 2 0),
+  (1311252874297891710, .zero true 2 1),
+  (412239221824524, .moment false 0 0),
+  (72054214107744, .moment false 1 0),
+  (-700456078255500, .moment false 1 1),
+  (700456078255500, .moment false 1 2),
+  (-700456078255500, .moment false 1 3),
+  (700456078255500, .moment false 1 4),
+  (-700456078255500, .moment false 1 5),
+  (700456078255500, .moment false 1 6),
+  (-700456078255500, .moment false 1 7),
+  (7670472563573750, .moment false 1 8),
+  (700456078255500, .moment false 2 1),
+  (-700456078255500, .moment false 2 2),
+  (700456078255500, .moment false 2 3),
+  (-700456078255500, .moment false 2 4),
+  (700456078255500, .moment false 2 5),
+  (-700456078255500, .moment false 2 6),
+  (1361372206217100, .moment false 2 7),
+  (-700456078255500, .moment false 3 1),
+  (700456078255500, .moment false 3 2),
+  (-700456078255500, .moment false 3 3),
+  (700456078255500, .moment false 3 4),
+  (-692253144333975, .moment false 3 5),
+  (651238474726350, .moment false 3 6),
+  (700456078255500, .moment false 4 1),
+  (-700456078255500, .moment false 4 2),
+  (700456078255500, .moment false 4 3),
+  (-700456078255500, .moment false 4 4),
+  (667644342569400, .moment false 4 5),
+  (-700456078255500, .moment false 5 1),
+  (700456078255500, .moment false 5 2),
+  (-692253144333975, .moment false 5 3),
+  (667644342569400, .moment false 5 4),
+  (700456078255500, .moment false 6 1),
+  (-700456078255500, .moment false 6 2),
+  (651238474726350, .moment false 6 3),
+  (-700456078255500, .moment false 7 1),
+  (1361372206217100, .moment false 7 2),
+  (7670472563573750, .moment false 8 1),
+  (13429974092325, .moment true 1 5),
+  (-80579844553950, .moment true 1 6),
+  (571056072256950, .moment true 1 7),
+  (-3064291479715200, .moment true 1 8),
+  (22908003312830120, .moment true 1 9),
+  (-26859948184650, .moment true 2 5),
+  (161159689107900, .moment true 2 6),
+  (-1142112144513900, .moment true 2 7),
+  (6128582959430400, .moment true 2 8),
+  (40289922276975, .moment true 3 5),
+  (-241739533661850, .moment true 3 6),
+  (1713168216770850, .moment true 3 7),
+  (-53719896369300, .moment true 4 5),
+  (503585664138900, .moment true 4 6),
+  (13429974092325, .moment true 5 1),
+  (-26859948184650, .moment true 5 2),
+  (40289922276975, .moment true 5 3),
+  (-53719896369300, .moment true 5 4),
+  (536397399825000, .moment true 5 5),
+  (-80579844553950, .moment true 6 1),
+  (161159689107900, .moment true 6 2),
+  (-241739533661850, .moment true 6 3),
+  (503585664138900, .moment true 6 4),
+  (571056072256950, .moment true 7 1),
+  (-1142112144513900, .moment true 7 2),
+  (1713168216770850, .moment true 7 3),
+  (-3064291479715200, .moment true 8 1),
+  (6128582959430400, .moment true 8 2),
+  (22847958134407000, .moment true 9 1)]
+def allowedTen (r : Rule) : Bool := allowed 10 r || decide (r = .zero false 3 3)
+set_option maxHeartbeats 5000000 in
+set_option maxRecDepth 12000 in
+theorem tenData_checked : check 10 tenData && tenData.all (fun z => allowedTen z.2) := by
+  decide +kernel
+end JaegerCounting
+
+namespace JaegerMatrix
+open JaegerCounting
+
+/-- Every invertible square matrix of order at most ten over the field of
+five elements maps a nowhere-zero vector to a nowhere-zero vector. -/
+theorem f5_through_ten (n : ℕ) (hn : n ≤ 10) : Good n := by
+  by_cases hs : n ≤ 9
+  · exact f5_through_nine n hs
+  have he : n = 10 := by omega
+  subst n
+  intro A ha
+  by_contra no
+  have small (m) (hm : m < 10) : Good m := f5_through_nine m (by omega)
+  obtain ⟨check,rows⟩ := Bool.and_eq_true_iff.mp tenData_checked
+  apply impossible (W A) (V A) tenData check
+  intro z hz
+  have ok := List.all_eq_true.mp rows z hz
+  rcases Bool.or_eq_true_iff.mp (show allowedTen z.2 = true from ok) with h|h
+  · exact valid_of_allowed A ha no small _ h
+  · rw [show z.2 = .zero false 3 3 from of_decide_eq_true h]
+    exact rectangle A ha no small
 
 end JaegerMatrix
