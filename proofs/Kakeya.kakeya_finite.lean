@@ -1,1157 +1,867 @@
 import FormalConjectures.Wikipedia.Kakeya
 
--- Problem: Kakeya problem — kakeya finite
--- Upstream: formal-conjectures FormalConjectures/Wikipedia/Kakeya.lean:107 (declaration Kakeya.kakeya_finite)
--- Credit: @iLc0 (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+/-!
+# The sharp finite-field Kakeya bound
 
-/-! Kakeya fini, borne de Bukh–Chao (arXiv 2108.00074).
-Aucune `def` auxiliaire : les objets sont écrits en clair.
-* développement de Taylor en `p` : `aeval (fun k => C (p k) + X k) P` ;
-* dérivée de Hasse d'ordre `i` : `coeff i (aeval (fun k => C (X k) + X k) P)`, prise dans
-  `MvPolynomial (Fin n) (MvPolynomial (Fin n) F)` ;
-* restriction à la droite `a + t b` : `aeval (fun k => Polynomial.C (a k) + Polynomial.C (b k) * Polynomial.X)` ;
-* déshomogénéisation `X c ↦ 1` : `aeval (fun k => if k = c then 1 else X k)`. -/
+A polynomial is represented by its coefficients on a truncated set of monomials.
+Restricting its horizontal Hasse derivatives to chosen lines produces univariate
+polynomials. Their highest coefficients detect the highest homogeneous part by
+interpolation on the direction grid. At a point, constraints below the first
+degree cutoff use only its common Taylor coefficients, independently of the line.
+Counting the resulting independent coordinates and taking the multiplicity
+parameter to infinity gives the bound of Bukh and Chao.
+-/
 
-open MvPolynomial
+namespace KakeyaAux
+
+open Polynomial
+
+/-- The sum of root multiplicities bounds the degree needed for uniform vanishing. -/
+theorem uni_zero {F : Type*} [Field F] [Fintype F] {f : Polynomial F} {r : ℕ}
+    (hd : f.natDegree < Fintype.card F * r)
+    (hz : ∀ t : F, ∀ j < r, (f.comp (C t + X)).coeff j = 0) : f = 0 := by
+  classical
+  by_contra hf
+  have h (t : F) : r ≤ f.roots.count t := by
+    rw [count_roots, rootMultiplicity_eq_natTrailingDegree]
+    apply le_natTrailingDegree (mt comp_X_add_C_eq_zero_iff.mp hf)
+    simpa only [add_comm X (C t)] using hz t
+  have hsum := Finset.sum_le_sum (s := Finset.univ) fun t _ => h t
+  have hcount : ∑ t : F, f.roots.count t = f.roots.card :=
+    Multiset.sum_count_eq_card fun _ _ => Finset.mem_univ _
+  rw [hcount] at hsum
+  simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul] at hsum
+  exact (hd.not_ge (hsum.trans f.card_roots'))
+
+theorem binom_coeff {F : Type*} [CommSemiring F] (t : F) (k j : ℕ) :
+    ((C t + X) ^ k).coeff j = (k.choose j : F) * t ^ (k-j) := by
+  rw [add_comm, coeff_X_add_C_pow, mul_comm]
+
+noncomputable def jetFactor {F : Type*} [Field F] (a i : ℕ) (p b : F) : Polynomial F :=
+  C (a.choose i : F) * (C p + C b * X) ^ (a - i)
+
+def transFactor {F : Type*} [Field F] (a e : ℕ) (p : F) : F :=
+  (a.choose e : F) * p ^ (a - e)
+
+theorem jetFactor_expand {F : Type*} [Field F] {a B : ℕ} (ha : a < B) (i : ℕ) (p b : F) :
+    jetFactor a i p b = ∑ e : Fin B, C (transFactor a e p) * jetFactor e i 0 b := by
+  classical
+  let v : Polynomial F := C b * X
+  let f : Polynomial (Polynomial F) := (C (C p) + X) ^ a
+  have hdeg : f.natDegree ≤ a := by
+    apply (natDegree_pow_le_of_le a (p := C (C p) + X) (m := 1) ?_).trans
+    · simp
+    · exact natDegree_add_le_of_degree_le (by simp) (by simp)
+  have h := congrArg (fun u : Polynomial (Polynomial F) => (u.comp (C v + X)).coeff i)
+    (f.as_sum_range_C_mul_X_pow' (hdeg.trans_lt ha))
+  rw [show f.comp (C v + X) = (C (C p + v) + X) ^ a by
+    simp [f, pow_comp, add_comp, add_assoc]] at h
+  rw [binom_coeff, sum_comp, finsetSum_coeff] at h
+  simp only [C_mul_comp, X_pow_comp, coeff_C_mul, binom_coeff, f] at h
+  rw [Fin.sum_univ_eq_sum_range (fun e : ℕ => C (transFactor a e p) * jetFactor e i 0 b)]
+  simpa only [v, jetFactor, transFactor, map_mul, map_pow, _root_.map_natCast, map_zero, zero_add,
+    mul_assoc] using h
+
+end KakeyaAux
 
 noncomputable section
 
-namespace OMA.BukhChao
+namespace KakeyaLines
 
-variable {F : Type*} [Field F] [Fintype F]
+open Polynomial Finset KakeyaAux
 
-/- ### Dérivées de Hasse -/
+variable {F : Type*} [Field F] {n : ℕ}
 
-private theorem coeff_shift_zero {n : ℕ} {R : Type*} [CommSemiring R]
-    (s : Fin n →₀ ℕ) (k : Fin n) (h : s k = 0) (Q : MvPolynomial (Fin n) R) :
-    coeff (s + Finsupp.single k 0) (Q * X k) = 0 := by
+def weight (a : Fin n → ℕ) : ℕ := ∑ k, a k
+
+/-- Restriction of the Hasse derivative of a monomial to the line through p in direction b. -/
+def term (a i : Fin n → ℕ) (p b : Fin n → F) : Polynomial F :=
+  ∏ k, jetFactor (a k) (i k) (p k) (b k)
+
+def symbol (a i : Fin n → ℕ) (b : Fin n → F) : F :=
+  ∏ k, transFactor (a k) (i k) (b k)
+
+private theorem bad_factor {a i : Fin n → ℕ} (h : ¬ i ≤ a) (p b : Fin n → F) :
+    term a i p b = 0 ∧ symbol a i b = 0 := by
   classical
-  simp [coeff_mul_X', Finsupp.mem_support_iff, h]
+  obtain ⟨k, hk⟩ : ∃ k, a k < i k := by
+    simpa only [Pi.le_def, not_forall, not_le] using h
+  constructor <;> apply Finset.prod_eq_zero (Finset.mem_univ k) <;>
+    simp [jetFactor, transFactor, Nat.choose_eq_zero_of_lt hk]
 
-private theorem coeff_shift_succ {n : ℕ} {R : Type*} [CommSemiring R]
-    (s : Fin n →₀ ℕ) (k : Fin n) (a : ℕ) (Q : MvPolynomial (Fin n) R) :
-    coeff (s + Finsupp.single k (a + 1)) (Q * X k) = coeff (s + Finsupp.single k a) Q := by
-  rw [Finsupp.single_add, ← add_assoc, coeff_mul_X]
+private theorem factor_degree (a i : ℕ) (p b : F) :
+    (jetFactor a i p b).natDegree ≤ a - i := by
+  have H : (C p + C b * X).natDegree ≤ 1 :=
+    (natDegree_add_le ..).trans (max_le (by simp) ((natDegree_C_mul_le _ _).trans (by simp)))
+  exact (natDegree_C_mul_le _ _).trans (natDegree_pow_le.trans (by simpa using Nat.mul_le_mul_left (a-i) H))
 
-/-- 1. Formule monomiale de la dérivée de Hasse. -/
-theorem coeff_hasse {n : ℕ} (i γ : Fin n →₀ ℕ) (P : MvPolynomial (Fin n) F) :
-    coeff γ (coeff i (aeval (fun k =>
-      (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P)) =
-      ((∏ k, ((γ + i) k).choose (i k) : ℕ) : F) * coeff (γ + i) P := by
-  classical
-  induction P using MvPolynomial.induction_on generalizing i γ with
-  | C r =>
-    rw [aeval_C]
-    change coeff γ (coeff i (C (C r) : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) = _
-    by_cases hi : i = 0 <;> by_cases hg : γ = 0 <;>
-      simp [hi, hg, coeff_C, eq_comm]
-  | add P Q hP hQ => simp only [map_add, coeff_add, hP, hQ, mul_add]
-  | mul_X P k ih =>
-    let Q := aeval (fun l => (C (X l) + X l : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P
-    rw [map_mul, aeval_X, mul_add, coeff_add, coeff_add]
-    change coeff γ (coeff i (Q * C (X k))) + coeff γ (coeff i (Q * X k)) = _
-    rw [mul_comm Q (C (X k)), coeff_C_mul, mul_comm (X k) (coeff i Q)]
-    obtain ⟨g, a, hg, rfl⟩ : ∃ (g : Fin n →₀ ℕ) (a : ℕ),
-        g k = 0 ∧ γ = g + Finsupp.single k a :=
-      ⟨γ.erase k, γ k, Finsupp.erase_same, (Finsupp.erase_add_single k γ).symm⟩
-    obtain ⟨j, b, hj, rfl⟩ : ∃ (j : Fin n →₀ ℕ) (b : ℕ),
-        j k = 0 ∧ i = j + Finsupp.single k b :=
-      ⟨i.erase k, i k, Finsupp.erase_same, (Finsupp.erase_add_single k i).symm⟩
-    let w := ∏ l ∈ Finset.univ.erase k, (g l + j l).choose (j l)
-    have hprod (u v : ℕ) :
-        (∏ l, ((g + Finsupp.single k u + (j + Finsupp.single k v)) l).choose
-          ((j + Finsupp.single k v) l)) = (u + v).choose v * w := by
-      rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]
-      congr 1
-      · simp [hg, hj]
-      · apply Finset.prod_congr rfl
-        intro l hl
-        have hkl := (Finset.mem_erase.mp hl).1
-        simp [Finsupp.single_eq_of_ne hkl]
-    have hadd (u v : ℕ) : g + Finsupp.single k u + (j + Finsupp.single k v) =
-        g + j + Finsupp.single k (u + v) := by rw [Finsupp.single_add]; ac_rfl
-    have hih (u v : ℕ) : coeff (g + Finsupp.single k u) (coeff (j + Finsupp.single k v) Q) =
-        (((u + v).choose v * w : ℕ) : F) * coeff (g + j + Finsupp.single k (u + v)) P := by
-      dsimp only [Q]
-      rw [ih, hprod, hadd]
-    rw [hprod, hadd]
-    have hgj : (g + j) k = 0 := by simp [hg, hj]
-    cases a <;> cases b <;>
-      simp only [Nat.succ_add, Nat.add_succ,
-        coeff_shift_zero g k hg, coeff_shift_zero j k hj, coeff_shift_zero (g + j) k hgj,
-        coeff_shift_succ, coeff_zero, hih, Nat.choose_zero_right, Nat.choose_self,
-        zero_add, add_zero, mul_zero, one_mul]
-    rename_i u v
-    conv_rhs => rw [Nat.choose_succ_succ (u + v).succ v, Nat.add_mul, Nat.cast_add, add_mul]
-    exact add_comm _ _
+private theorem factor_top (a i : ℕ) (p b : F) :
+    (jetFactor a i p b).coeff (a - i) = transFactor a i b := by
+  have H : (C p + C b * X).natDegree ≤ 1 :=
+    (natDegree_add_le ..).trans (max_le (by simp) ((natDegree_C_mul_le _ _).trans (by simp)))
+  simp only [jetFactor, transFactor, coeff_C_mul]
+  congr 1
+  simpa using (coeff_pow_of_natDegree_le (m := a-i) H)
 
-/-- 2. La dérivée de Hasse commute au développement de Taylor. -/
-theorem taylor_hasse {n : ℕ} (p : Fin n → F) (i : Fin n →₀ ℕ) (P : MvPolynomial (Fin n) F) :
-    aeval (fun k => C (p k) + X k) (coeff i (aeval (fun k =>
-      (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P)) =
-      coeff i (aeval (fun k => (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F)))
-        (aeval (fun k => C (p k) + X k) P)) := by
-  have key : MvPolynomial.map ((aeval (fun k => C (p k) + X k) :
-      MvPolynomial (Fin n) F →ₐ[F] MvPolynomial (Fin n) F) : MvPolynomial (Fin n) F →+* MvPolynomial (Fin n) F)
-      (aeval (fun k => (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P) =
-      aeval (fun k => (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F)))
-        (aeval (fun k => C (p k) + X k) P) := by
-    induction P using MvPolynomial.induction_on with
-    | C a => simp [MvPolynomial.algebraMap_eq]
-    | add f g hf hg => simp only [map_add, hf, hg]
-    | mul_X f k hf =>
-      simp only [map_mul, hf, aeval_X, map_add, map_X, MvPolynomial.map_C, RingHom.coe_coe, aeval_C,
-        MvPolynomial.algebraMap_apply, MvPolynomial.algebraMap_eq, C_add]
-      ring
-  rw [← key, coeff_map]
-  rfl
-
-/-- 3. Valeur d'une dérivée de Hasse = coefficient de Taylor. -/
-theorem eval_hasse {n : ℕ} (p : Fin n → F) (i : Fin n →₀ ℕ) (P : MvPolynomial (Fin n) F) :
-    eval p (coeff i (aeval (fun k =>
-      (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P)) =
-      coeff i (aeval (fun k => C (p k) + X k) P) := by
-  have key : MvPolynomial.map (eval p)
-      (aeval (fun k => (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P) =
-      aeval (fun k => C (p k) + X k) P := by
-    induction P using MvPolynomial.induction_on with
-    | C a => simp [MvPolynomial.algebraMap_eq]
-    | add f g hf hg => simp only [map_add, hf, hg]
-    | mul_X f k hf =>
-      simp only [map_mul, hf, aeval_X, map_add, map_X, MvPolynomial.map_C, eval_X]
-  rw [← key, coeff_map]
-
-/-- 4. Une dérivée d'ordre `i` fait baisser le degré de `|i|`. -/
-theorem totalDegree_hasse {n : ℕ} (i : Fin n →₀ ℕ) (P : MvPolynomial (Fin n) F)
-    (h : coeff i (aeval (fun k =>
-      (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P) ≠ 0) :
-    (coeff i (aeval (fun k =>
-      (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P)).totalDegree +
-      Finsupp.degree i ≤ P.totalDegree := by
-  classical
-  let D := coeff i (aeval (fun k =>
-    (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P)
-  change D.totalDegree + Finsupp.degree i ≤ P.totalDegree
-  obtain ⟨γ, hγ, hmax⟩ := Finset.exists_mem_eq_sup D.support
-    (support_nonempty.mpr (show D ≠ 0 from h)) Finsupp.degree
-  change D.totalDegree = Finsupp.degree γ at hmax
-  have hc := mem_support_iff.mp hγ
-  dsimp only [D] at hc
-  rw [coeff_hasse] at hc
-  have hp : γ + i ∈ P.support := mem_support_iff.mpr (right_ne_zero_of_mul hc)
-  rw [hmax, ← map_add]
-  exact le_totalDegree hp
-
-/-- 5. Composantes homogènes d'une dérivée de Hasse. -/
-theorem hc_hasse {n : ℕ} (e : ℕ) (i : Fin n →₀ ℕ) (P : MvPolynomial (Fin n) F) :
-    homogeneousComponent e (coeff i (aeval (fun k =>
-      (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P)) =
-      coeff i (aeval (fun k => (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F)))
-        (homogeneousComponent (e + Finsupp.degree i) P)) := by
-  classical
-  ext γ
-  simp only [coeff_homogeneousComponent, coeff_hasse, map_add, add_left_inj]
-  split <;> simp_all
-
-/- ### Restriction à une droite -/
-
-/-- Produit de facteurs linéaires : degré et coefficient de tête. -/
-theorem prod_linear_aux (a b : Fin n → F) (s : Finset (Fin n)) (m : Fin n → ℕ) :
-    (∏ k ∈ s, (Polynomial.C (a k) + Polynomial.C (b k) * Polynomial.X) ^ m k).natDegree ≤
-      ∑ k ∈ s, m k ∧
-    (∏ k ∈ s, (Polynomial.C (a k) + Polynomial.C (b k) * Polynomial.X) ^ m k).coeff (∑ k ∈ s, m k) =
-      ∏ k ∈ s, b k ^ m k := by
+private theorem top_product {α : Type*} (s : Finset α) (f : α → Polynomial F)
+    (v : α → ℕ) (hf : ∀ k ∈ s, (f k).natDegree ≤ v k) :
+    (∏ k ∈ s, f k).coeff (∑ k ∈ s, v k) = ∏ k ∈ s, (f k).coeff (v k) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert k s hk ih =>
-    have h1 : (Polynomial.C (a k) + Polynomial.C (b k) * Polynomial.X).natDegree ≤ 1 :=
-      (Polynomial.natDegree_add_le _ _).trans (max_le (by simp) ((Polynomial.natDegree_C_mul_le _ _).trans Polynomial.natDegree_X_le))
-    have hp : ((Polynomial.C (a k) + Polynomial.C (b k) * Polynomial.X) ^ m k).natDegree ≤ m k :=
-      by simpa using Polynomial.natDegree_pow_le_of_le (m k) h1
-    rw [Finset.prod_insert hk, Finset.sum_insert hk, Finset.prod_insert hk]
-    refine ⟨(Polynomial.natDegree_mul_le).trans (Nat.add_le_add hp ih.1), ?_⟩
-    rw [Polynomial.coeff_mul_add_eq_of_natDegree_le hp ih.1, ih.2]
-    congr 1
-    have := Polynomial.coeff_pow_of_natDegree_le (m := m k) h1
-    rw [mul_one] at this
-    rw [this]
-    simp
+  | @insert k s hk ih =>
+    simp only [prod_insert hk, sum_insert hk]
+    rw [coeff_mul_add_eq_of_natDegree_le (hf k (by simp))
+      ((natDegree_prod_le ..).trans (sum_le_sum fun l hl => hf l (by simp [hl])))]
+    rw [ih fun l hl => hf l (by simp [hl])]
 
-/-- 6. La restriction à une droite ne fait pas monter le degré. -/
-theorem natDegree_lineRes_le {n : ℕ} (a b : Fin n → F) (G : MvPolynomial (Fin n) F) :
-    (aeval (fun k => Polynomial.C (a k) + Polynomial.C (b k) * Polynomial.X) G).natDegree ≤
-      G.totalDegree := by
-  rw [aeval_def, eval₂_eq]
-  refine Polynomial.natDegree_sum_le_of_forall_le _ _ (fun α hα => ?_)
-  refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
-  exact (prod_linear_aux a b α.support α).1.trans (le_totalDegree hα)
-
-/-- 7. Coefficient de tête de la restriction. -/
-theorem coeff_lineRes_top {n : ℕ} (a b : Fin n → F) (G : MvPolynomial (Fin n) F) (e : ℕ)
-    (he : G.totalDegree ≤ e) :
-    (aeval (fun k => Polynomial.C (a k) + Polynomial.C (b k) * Polynomial.X) G).coeff e =
-      eval b (homogeneousComponent e G) := by
+theorem term_coeff_top {a i : Fin n → ℕ} (p b : Fin n → F) (j : ℕ)
+    (h : weight a ≤ weight i + j) :
+    (term a i p b).coeff j =
+      if weight a = weight i + j then symbol a i b else 0 := by
   classical
-  rw [aeval_def, eval₂_eq, homogeneousComponent_apply, map_sum, Polynomial.finsetSum_coeff,
-    Finset.sum_filter]
-  refine Finset.sum_congr rfl (fun α hα => ?_)
-  have hdeg : (∑ k ∈ α.support, α k) ≤ e := (le_totalDegree hα).trans he
-  obtain ⟨h1, h2⟩ := prod_linear_aux a b α.support α
-  rw [Polynomial.algebraMap_eq, Polynomial.coeff_C_mul]
-  have hdα : Finsupp.degree α = ∑ k ∈ α.support, α k := by
-    rw [Finsupp.degree_eq_sum]
-    exact (Finset.sum_subset (Finset.subset_univ _) (fun k _ hk => by simpa using hk)).symm
-  split_ifs with h
-  · rw [hdα] at h
-    rw [← h, h2]
-    simp [eval_monomial, Finsupp.prod]
-  · have hlt : (∑ k ∈ α.support, α k) < e := lt_of_le_of_ne hdeg (by rwa [hdα] at h)
-    rw [Polynomial.coeff_eq_zero_of_natDegree_lt (h1.trans_lt hlt), mul_zero]
+  by_cases H : i ≤ a
+  · have he : (∑ k, (a k - i k)) + weight i = weight a := by
+      simp only [weight, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun k _ => Nat.sub_add_cancel (H k)
+    by_cases heq : weight a = weight i + j
+    · rw [if_pos heq, show j = ∑ k, (a k-i k) by omega]
+      unfold term symbol
+      rw [top_product _ _ _ (fun k _ => factor_degree ..)]
+      exact Finset.prod_congr rfl fun k _ => factor_top ..
+    · rw [if_neg heq]
+      apply coeff_eq_zero_of_natDegree_lt
+      exact ((natDegree_prod_le ..).trans (sum_le_sum fun k _ => factor_degree ..)).trans_lt (by omega)
+  · rcases bad_factor H p b with ⟨h₁,h₂⟩
+    simp [h₁,h₂]
 
-/-- 8. Translater le paramètre de la droite. -/
-theorem taylor_lineRes {n : ℕ} (a b : Fin n → F) (t : F) (G : MvPolynomial (Fin n) F) :
-    Polynomial.taylor t (aeval (fun k => Polynomial.C (a k) + Polynomial.C (b k) * Polynomial.X) G) =
-      aeval (fun k => Polynomial.C ((a + t • b) k) + Polynomial.C (b k) * Polynomial.X) G := by
-  rw [Polynomial.taylor_apply, Polynomial.comp_eq_aeval]
-  have := DFunLike.congr_fun (MvPolynomial.comp_aeval (R := F)
-    (fun k => Polynomial.C (a k) + Polynomial.C (b k) * Polynomial.X)
-    (Polynomial.aeval (Polynomial.X + Polynomial.C t))) G
-  simp only [AlgHom.comp_apply] at this
-  rw [this]
-  refine congrArg (fun f => aeval f G) ?_
-  funext k
-  simp only [map_add, map_mul, Polynomial.aeval_C, Polynomial.aeval_X, Pi.add_apply, Pi.smul_apply,
-    smul_eq_mul, Polynomial.algebraMap_eq, Polynomial.C_add, Polynomial.C_mul]
-  ring
-
-/-- 7'. Restriction à une droite issue de l'origine : coefficient d'ordre `j`. -/
-theorem coeff_lineRes_zero {n : ℕ} (b : Fin n → F) (G : MvPolynomial (Fin n) F) (j : ℕ) :
-    (aeval (fun k => Polynomial.C (b k) * Polynomial.X) G).coeff j =
-      eval b (homogeneousComponent j G) := by
+theorem term_origin (a i : Fin n → ℕ) (b : Fin n → F) (j : ℕ)
+    (hj : weight a ≠ weight i + j) : (term a i 0 b).coeff j = 0 := by
   classical
-  rw [aeval_def, eval₂_eq, homogeneousComponent_apply, map_sum, Polynomial.finsetSum_coeff,
-    Finset.sum_filter]
-  refine Finset.sum_congr rfl (fun α _ => ?_)
-  rw [Polynomial.algebraMap_eq, Polynomial.coeff_C_mul]
-  have hprod : ∏ k ∈ α.support, (Polynomial.C (b k) * Polynomial.X) ^ α k =
-      Polynomial.C (∏ k ∈ α.support, b k ^ α k) * Polynomial.X ^ (∑ k ∈ α.support, α k) := by
-    simp only [mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, map_prod, map_pow]
-  have hdα : Finsupp.degree α = ∑ k ∈ α.support, α k := by
-    rw [Finsupp.degree_eq_sum]
-    exact (Finset.sum_subset (Finset.subset_univ _) (fun k _ hk => by simpa using hk)).symm
-  rw [hprod, Polynomial.coeff_C_mul_X_pow, hdα]
-  by_cases h : ∑ k ∈ α.support, α k = j
-  · rw [if_pos h.symm, if_pos h]
-    simp [eval_monomial, Finsupp.prod]
-  · rw [if_neg (Ne.symm h), if_neg h, mul_zero]
+  by_cases H : i ≤ a
+  · have he : (∑ k, (a k - i k)) + weight i = weight a := by
+      simp only [weight, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun k _ => Nat.sub_add_cancel (H k)
+    have hval : term a i 0 b = C (symbol a i b) * X ^ (∑ k, (a k - i k)) := by
+      unfold term symbol
+      simp only [jetFactor, Pi.zero_apply, C_0, zero_add, mul_pow, ← mul_assoc,
+        Finset.prod_mul_distrib, ← map_pow, ← map_mul, ← map_prod, transFactor,
+        Finset.prod_pow_eq_pow_sum]
+    rw [hval, C_mul_X_pow_eq_monomial, coeff_monomial, if_neg (by omega)]
+  · simp [(bad_factor H (0 : Fin n → F) b).1]
 
-/-- 9. Un coefficient de la restriction d'une dérivée de Hasse ne voit que les coefficients de
-Taylor de degré `|i| + j`. -/
-theorem coeff_lineRes_hasse {n : ℕ} (p b : Fin n → F) (i : Fin n →₀ ℕ) (j : ℕ)
-    (P : MvPolynomial (Fin n) F)
-    (h : ∀ β : Fin n →₀ ℕ, Finsupp.degree β ≤ Finsupp.degree i + j →
-      coeff β (aeval (fun k => C (p k) + X k) P) = 0) :
-    (aeval (fun k => Polynomial.C (p k) + Polynomial.C (b k) * Polynomial.X)
-      (coeff i (aeval (fun k =>
-        (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P))).coeff j = 0 := by
+theorem term_shift (a i : Fin n → ℕ) (p b : Fin n → F) (t : F) :
+    (term a i p b).comp (C t + X) = term a i (p + t • b) b := by
   classical
-  have hcomp : ∀ G : MvPolynomial (Fin n) F,
-      aeval (fun k => Polynomial.C (p k) + Polynomial.C (b k) * Polynomial.X) G =
-      aeval (fun k => Polynomial.C (b k) * Polynomial.X) (aeval (fun k => C (p k) + X k) G) := by
-    intro G
-    have := DFunLike.congr_fun (MvPolynomial.comp_aeval (R := F) (fun k => C (p k) + X k)
-      (aeval (fun k => Polynomial.C (b k) * Polynomial.X) :
-        MvPolynomial (Fin n) F →ₐ[F] Polynomial F)) G
-    simp only [AlgHom.comp_apply] at this
-    rw [this]
-    refine congrArg (fun f => aeval f G) ?_
-    funext k
-    simp [Polynomial.algebraMap_eq]
-  rw [hcomp, taylor_hasse, coeff_lineRes_zero]
-  have hz : homogeneousComponent j (coeff i (aeval (fun k =>
-      (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F)))
-        (aeval (fun k => C (p k) + X k) P))) = 0 := by
-    ext γ
-    rw [coeff_homogeneousComponent, coeff_zero]
-    split_ifs with hγ
-    · rw [coeff_hasse, h (γ + i) (by rw [map_add]; omega), mul_zero]
-    · rfl
-  rw [hz, map_zero]
+  simp only [term, jetFactor, Polynomial.prod_comp, mul_comp, C_comp, pow_comp, add_comp, X_comp,
+    Pi.add_apply, Pi.smul_apply, smul_eq_mul, map_add, map_mul]
+  refine Finset.prod_congr rfl fun k _ => ?_
+  rw [show C (p k) + C (b k) * (C t + X) = C (p k) + C t * C (b k) + C (b k) * X by ring]
 
-/-- 10. Racines multiples en tous les points de `F`. -/
-theorem natDegree_ge_of_taylor (R : Polynomial F) (hR : R ≠ 0) (c0 N : ℕ)
-    (h : ∀ t : F, ∀ j : ℕ, Fintype.card F * j + c0 < N → (Polynomial.taylor t R).coeff j = 0) :
-    N ≤ R.natDegree + c0 := by
+end KakeyaLines
+
+namespace KakeyaLines
+
+open Polynomial Finset KakeyaAux
+
+variable {F : Type*} [Field F] {n : ℕ} {A : Type*} [Fintype A]
+
+def jet (a : A → Fin n → ℕ) (c : A → F) (i : Fin n → ℕ)
+    (p b : Fin n → F) : Polynomial F :=
+  ∑ u, C (c u) * term (a u) i p b
+
+def localCoeff (a : A → Fin n → ℕ) (c : A → F) (e : Fin n → ℕ)
+    (p : Fin n → F) : F :=
+  ∑ u, c u * symbol (a u) e p
+
+theorem jet_shift (a : A → Fin n → ℕ) (c : A → F) (i : Fin n → ℕ)
+    (p b : Fin n → F) (t : F) :
+    (jet a c i p b).comp (C t + X) = jet a c i (p + t • b) b := by
+  simp only [jet, Polynomial.sum_comp, mul_comp, C_comp, term_shift]
+
+private theorem term_expand {B : ℕ} (a i : Fin n → ℕ) (p b : Fin n → F)
+    (ha : ∀ k, a k < B) :
+    term a i p b = ∑ e : Fin n → Fin B,
+      C (symbol a (fun k => e k) p) * term (fun k => e k) i 0 b := by
   classical
-  by_cases hN : N ≤ c0
-  · omega
-  push Not at hN
-  set q := Fintype.card F with hq
-  have hq0 : 0 < q := Fintype.card_pos
-  set m := (N - c0 - 1) / q + 1 with hm
-  have hjm : ∀ j < m, q * j + c0 < N := by
-    intro j hj
-    have : j ≤ (N - c0 - 1) / q := by omega
-    have := Nat.mul_le_of_le_div q j (N - c0 - 1) this
-    rw [mul_comm] at this
-    omega
-  have hqm : N - c0 ≤ q * m := by
-    have := Nat.lt_div_mul_add (a := N - c0 - 1) hq0
-    rw [hm, mul_add, mul_one, mul_comm]
-    omega
-  have hmult : ∀ t : F, m ≤ R.rootMultiplicity t := by
-    intro t
-    rw [Polynomial.rootMultiplicity_eq_natTrailingDegree]
-    refine Polynomial.le_natTrailingDegree ?_ (fun j hj => h t j (hjm j hj))
-    intro h0
-    exact hR ((Polynomial.taylor_injective t) (by rw [map_zero, Polynomial.taylor_apply, h0]))
-  have hsum : ∑ t : F, R.rootMultiplicity t ≤ R.natDegree := by
-    calc ∑ t : F, R.rootMultiplicity t = ∑ t : F, R.roots.count t := by
-          simp [Polynomial.count_roots]
-      _ = Multiset.card R.roots := Multiset.sum_count_eq_card (fun a _ => Finset.mem_univ a)
-      _ ≤ R.natDegree := Polynomial.card_roots' R
-  have : q * m ≤ R.natDegree := by
-    calc q * m = ∑ _t : F, m := by simp [hq, mul_comm]
-      _ ≤ ∑ t : F, R.rootMultiplicity t := Finset.sum_le_sum (fun t _ => hmult t)
-      _ ≤ R.natDegree := hsum
-  omega
+  unfold term
+  conv_lhs => enter [2,k]; rw [jetFactor_expand (ha k)]
+  rw [Fintype.prod_sum]
+  apply Finset.sum_congr rfl
+  intro e _
+  simp only [Finset.prod_mul_distrib, ← map_prod, symbol, Pi.zero_apply]
 
-/- ### Déshomogénéisation -/
-
-theorem subst_coord_monomial {n : ℕ} (c : Fin n) (v : MvPolynomial (Fin n) F)
-    (u : Fin n →₀ ℕ) (r : F) :
-    aeval (fun k => if k = c then v else X k) (monomial u r) =
-      monomial (u.erase c) r * v ^ u c := by
+/-- A line coefficient of order j uses only Taylor coefficients of total order |i| + j. -/
+theorem low_jet {B : ℕ} (a : A → Fin n → ℕ) (c : A → F) (i : Fin n → ℕ)
+    (p b : Fin n → F) (j : ℕ) (ha : ∀ u k, a u k < B)
+    (hz : ∀ e : Fin n → ℕ, weight e = weight i + j → localCoeff a c e p = 0) :
+    (jet a c i p b).coeff j = 0 := by
   classical
-  have he : aeval (fun k => if k = c then v else X k) (monomial (u.erase c) r) =
-      monomial (u.erase c) r := by
-    rw [aeval_monomial, monomial_eq, MvPolynomial.algebraMap_eq]
-    congr 1
-    apply Finsupp.prod_congr
-    intro k hk
-    have hkc : k ≠ c := Finset.ne_of_mem_erase (by simpa only [Finsupp.support_erase] using hk)
-    simp [hkc]
-  calc
-    _ = aeval (fun k => if k = c then v else X k)
-        (monomial (u.erase c) r * X c ^ u c) := by
-          rw [← monomial_add_single, Finsupp.erase_add_single]
-    _ = _ := by rw [map_mul, map_pow, he, aeval_X, if_pos rfl]
-
-theorem degree_erase_add_coord {n : ℕ} (c : Fin n) (u : Fin n →₀ ℕ) :
-    (u.erase c).degree + u c = u.degree := by
-  simpa only [map_add, Finsupp.degree_single] using
-    congrArg Finsupp.degree (Finsupp.erase_add_single c u)
-
-theorem dehom_as_sum {n : ℕ} (c : Fin n) (H : MvPolynomial (Fin n) F) :
-    aeval (fun k => if k = c then (1 : MvPolynomial (Fin n) F) else X k) H =
-      ∑ u ∈ H.support, monomial (u.erase c) (coeff u H) := by
-  conv_lhs => rw [H.as_sum, map_sum]
-  simp only [subst_coord_monomial, one_pow, mul_one]
-
-/-- 11. -/
-theorem dehom_ne_zero {n : ℕ} (c : Fin n) (d : ℕ) (H : MvPolynomial (Fin n) F)
-    (hH : H.IsHomogeneous d) (h0 : H ≠ 0) :
-    aeval (fun k => if k = c then (1 : MvPolynomial (Fin n) F) else X k) H ≠ 0 := by
-  classical
-  obtain ⟨u, hu⟩ := support_nonempty.mpr h0
-  have inj : ∀ j ∈ H.support, j.erase c = u.erase c → j = u := by
-    intro j hj he
-    have hjd : j.degree = d := (hH.degree_eq_sum_deg_support hj).symm
-    have hud : u.degree = d := (hH.degree_eq_sum_deg_support hu).symm
-    have hjc := degree_erase_add_coord c j
-    have huc := degree_erase_add_coord c u
-    rw [he] at hjc
-    have hc : j c = u c := by omega
-    calc
-      j = j.erase c + Finsupp.single c (j c) := (Finsupp.erase_add_single c j).symm
-      _ = u.erase c + Finsupp.single c (u c) := by rw [he, hc]
-      _ = u := Finsupp.erase_add_single c u
-  intro hz
-  have he := congrArg (coeff (R := F) (u.erase c)) hz
-  rw [dehom_as_sum, coeff_sum, Finset.sum_eq_single u] at he
-  · exact (mem_support_iff.mp hu) (by simpa using he)
-  · intro j hj hju
-    exact (coeff_monomial _ _ _).trans (if_neg (fun e => hju (inj j hj e)))
-  · simp [hu]
-
-/-- 12. -/
-theorem totalDegree_dehom_lt {n : ℕ} (c : Fin n) (N : ℕ) (hN : 0 < N) (H : MvPolynomial (Fin n) F)
-    (h : ∀ α ∈ H.support, Finsupp.degree α - α c < N) :
-    (aeval (fun k => if k = c then (1 : MvPolynomial (Fin n) F) else X k) H).totalDegree < N := by
-  classical
-  rw [dehom_as_sum]
-  apply lt_of_le_of_lt (totalDegree_finsetSum _ _)
-  apply (Finset.sup_lt_iff hN).mpr
-  intro u hu
-  have hm : (monomial (u.erase c) (coeff u H)).totalDegree ≤ (u.erase c).degree :=
-    totalDegree_monomial_le _ _
-  have hd := degree_erase_add_coord c u
-  have hlt := h u hu
-  omega
-
-theorem coeff_drop_coord {n : ℕ} (c : Fin n) (i : Fin n →₀ ℕ)
-    (G : MvPolynomial (Fin n) F) :
-    coeff i (aeval (fun k => if k = c then (0 : MvPolynomial (Fin n) F) else X k) G) =
-      if i c = 0 then coeff i G else 0 := by
-  classical
-  induction G using MvPolynomial.induction_on' with
-  | monomial u r =>
-    rw [subst_coord_monomial]
-    by_cases hu : u c = 0
-    · by_cases hui : u = i
-      · subst i
-        simp [hu]
-      · simp [hu, coeff_monomial, hui]
-    · by_cases hui : u = i
-      · subst i
-        simp [hu]
-      · simp [hu, coeff_monomial, hui]
-  | add p q hp hq =>
-    rw [map_add, coeff_add, hp, hq, coeff_add]
-    split_ifs <;> simp
-
-/-- 13. Les dérivées de la déshomogénéisée en `a` sont celles de `H` en `a` où `a c := 1`. -/
-theorem coeff_taylor_dehom {n : ℕ} (c : Fin n) (r : ℕ) (H : MvPolynomial (Fin n) F)
-    (h : ∀ b : Fin n → F, b c = 1 → ∀ i : Fin n →₀ ℕ, i c = 0 → Finsupp.degree i < r →
-      eval b (coeff i (aeval (fun k =>
-        (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) H)) = 0)
-    (a : Fin n → F) (i : Fin n →₀ ℕ) (hi : Finsupp.degree i < r) :
-    coeff i (aeval (fun k => C (a k) + X k)
-      (aeval (fun k => if k = c then (1 : MvPolynomial (Fin n) F) else X k) H)) = 0 := by
-  classical
-  let b := Function.update a c 1
-  have hb : b c = 1 := by simp [b]
-  have he : aeval (fun k => C (a k) + X k)
-        (aeval (fun k => if k = c then (1 : MvPolynomial (Fin n) F) else X k) H) =
-      aeval (fun k => if k = c then (0 : MvPolynomial (Fin n) F) else X k)
-        (aeval (fun k => C (b k) + X k) H) := by
-    rw [comp_aeval_apply, comp_aeval_apply]
-    apply congrArg (fun f : Fin n → MvPolynomial (Fin n) F => aeval f H)
-    funext k
-    by_cases hk : k = c
-    · subst k
-      simp [hb, MvPolynomial.algebraMap_eq]
-    · simp [b, hk, MvPolynomial.algebraMap_eq]
-  rw [he, coeff_drop_coord]
-  split_ifs with hic
-  · rw [← eval_hasse]
-    exact h b hb i hic hi
-  · rfl
-
-/-- 13 bis. La composante homogène de tête d'un polynôme non nul est non nulle. -/
-theorem hc_top_ne_zero {n : ℕ} (P : MvPolynomial (Fin n) F) (hP : P ≠ 0) :
-    homogeneousComponent P.totalDegree P ≠ 0 := by
-  classical
-  obtain ⟨α, hα, hαd⟩ := Finset.exists_mem_eq_sup P.support (support_nonempty.mpr hP)
-    (fun s => s.sum fun _ e => e)
-  intro h0
-  have hc := congrArg (coeff α) h0
-  rw [coeff_homogeneousComponent, coeff_zero] at hc
-  have hdα : Finsupp.degree α = P.totalDegree := by
-    rw [totalDegree, hαd, Finsupp.degree_eq_sum]
-    exact (Finset.sum_subset (Finset.subset_univ _) (fun k _ hk => by simpa using hk)).symm
-  rw [if_pos hdα] at hc
-  exact (mem_support_iff.mp hα) hc
-
-/- ### Le cœur : lemme 9 de l'article -/
-
-/-- 14. Un polynôme à support dans `A` qui satisfait les conditions de `K × M` et de
-`directions × F × N` est nul. -/
-theorem vanish_imp_zero {n : ℕ} (c : Fin n) (q s : ℕ) (hq : Fintype.card F = q) (hs : 0 < s)
-    (hSZ : ∀ (r : ℕ) (Q : MvPolynomial (Fin n) F),
-      (∀ (a : Fin n → F) (i : Fin n →₀ ℕ), Finsupp.degree i < r →
-        coeff i (aeval (fun k => C (a k) + X k) Q) = 0) →
-      Q.totalDegree < r * Fintype.card F → Q = 0)
-    (K : Finset (Fin n → F)) (a : (Fin n → F) → (Fin n → F))
-    (hline : ∀ b : Fin n → F, b c = 1 → ∀ t : F, a b + t • b ∈ K)
-    (P : MvPolynomial (Fin n) F)
-    (hP : ∀ α ∈ P.support, Finsupp.degree α < (2 * q - 1) * q * s ∧
-      Finsupp.degree α - α c < q * q * s)
-    (h1 : ∀ p ∈ K, ∀ β : Fin n →₀ ℕ, Finsupp.degree β < (2 * q - 1) * s →
-      coeff β (aeval (fun k => C (p k) + X k) P) = 0)
-    (h2 : ∀ b : Fin n → F, b c = 1 → ∀ t : F, ∀ (i : Fin n →₀ ℕ) (j : ℕ), i c = 0 →
-      Finsupp.degree i < q * s → q * j + Finsupp.degree i < q * ((2 * q - 1) * s) →
-      (2 * q - 1) * s ≤ Finsupp.degree i + j →
-      (aeval (fun k => Polynomial.C ((a b + t • b) k) + Polynomial.C (b k) * Polynomial.X)
-        (coeff i (aeval (fun k =>
-          (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P))).coeff j = 0) :
-    P = 0 := by
-  classical
-  by_contra hP0
-  have hq2 : 2 ≤ q := hq ▸ Fintype.one_lt_card
-  set d := P.totalDegree with hd
-  obtain ⟨α0, hα0, hα0d⟩ : ∃ α ∈ P.support, Finsupp.degree α = d := by
-    obtain ⟨α, hα, hαd⟩ := Finset.exists_mem_eq_sup P.support (support_nonempty.mpr hP0)
-      (fun s => s.sum fun _ e => e)
-    refine ⟨α, hα, ?_⟩
-    rw [hd, totalDegree, hαd, Finsupp.degree_eq_sum]
-    exact (Finset.sum_subset (Finset.subset_univ _) (fun k _ hk => by simpa using hk)).symm
-  have hdlt : d < (2 * q - 1) * q * s := by rw [← hα0d]; exact (hP α0 hα0).1
-  -- (A) la restriction de chaque dérivée transverse à chaque droite de `K` est nulle
-  have stepA : ∀ b : Fin n → F, b c = 1 → ∀ i : Fin n →₀ ℕ, i c = 0 → Finsupp.degree i < q * s →
-      aeval (fun k => Polynomial.C (a b k) + Polynomial.C (b k) * Polynomial.X)
-        (coeff i (aeval (fun k =>
-          (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P)) = 0 := by
-    intro b hb i hic hi
-    by_contra hR
-    have key := natDegree_ge_of_taylor _ hR (Finsupp.degree i) ((2 * q - 1) * q * s) (by
-      intro t j hj
-      rw [taylor_lineRes]
-      rw [hq] at hj
-      by_cases hij : (2 * q - 1) * s ≤ Finsupp.degree i + j
-      · exact h2 b hb t i j hic hi
-          (by rw [show q * ((2 * q - 1) * s) = (2 * q - 1) * q * s by ring]; exact hj) hij
-      · push Not at hij
-        exact coeff_lineRes_hasse _ b i j P
-          (fun β hβ => h1 _ (hline b hb t) β (lt_of_le_of_lt hβ hij)))
-    have hD : coeff i (aeval (fun k =>
-        (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P) ≠ 0 := by
-      intro h0; apply hR; rw [h0, map_zero]
-    have h4 := totalDegree_hasse i P hD
-    have h6 := natDegree_lineRes_le (a b) b (coeff i (aeval (fun k =>
-        (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P))
-    omega
-  -- (B) coefficient de tête : les dérivées transverses de la composante de tête s'annulent
-  set H := homogeneousComponent d P with hH
-  have stepB : ∀ b : Fin n → F, b c = 1 → ∀ i : Fin n →₀ ℕ, i c = 0 → Finsupp.degree i < q * s →
-      eval b (coeff i (aeval (fun k =>
-        (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) H)) = 0 := by
-    intro b hb i hic hi
-    by_cases hid : Finsupp.degree i ≤ d
-    · have hA := stepA b hb i hic hi
-      have hdeg : (coeff i (aeval (fun k =>
-          (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P)).totalDegree ≤
-          d - Finsupp.degree i := by
-        by_cases hD : coeff i (aeval (fun k =>
-            (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) P) = 0
-        · rw [hD, totalDegree_zero]; exact Nat.zero_le _
-        · have := totalDegree_hasse i P hD; omega
-      have htop := coeff_lineRes_top (a b) b _ (d - Finsupp.degree i) hdeg
-      rw [hA, Polynomial.coeff_zero, hc_hasse, Nat.sub_add_cancel hid] at htop
-      exact htop.symm
-    · push Not at hid
-      have hz : coeff i (aeval (fun k =>
-          (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) H) = 0 := by
-        ext γ
-        rw [coeff_hasse, coeff_zero, hH, coeff_homogeneousComponent, if_neg, mul_zero]
-        rw [map_add]; omega
-      rw [hz, map_zero]
-  -- (C) la déshomogénéisée contredit Schwartz–Zippel à multiplicités
-  have hH0 : H ≠ 0 := hc_top_ne_zero P hP0
-  have hHhom : H.IsHomogeneous d := homogeneousComponent_isHomogeneous d P
-  have hQ0 := dehom_ne_zero c d H hHhom hH0
-  have hsupp : ∀ α ∈ H.support, Finsupp.degree α - α c < q * q * s := by
-    intro α hα
-    have hαP : α ∈ P.support := by
-      rw [mem_support_iff] at hα ⊢
-      rw [hH, coeff_homogeneousComponent] at hα
-      split_ifs at hα
-      · exact hα
-      · exact absurd rfl hα
-    exact (hP α hαP).2
-  have hpos : 0 < q * q * s := Nat.mul_pos (Nat.mul_pos (by omega) (by omega)) hs
-  have hdeg := totalDegree_dehom_lt c (q * q * s) hpos H hsupp
-  apply hQ0
-  apply hSZ (q * s)
-  · intro a' i hi
-    exact coeff_taylor_dehom c (q * s) H stepB a' i hi
-  · rw [hq]
-    calc _ < q * q * s := hdeg
-      _ = q * s * q := by ring
-
-/- ### Algèbre linéaire et comptage -/
-
-/-- 15. Il y a `q^(n-1)` directions avec `b c = 1`. -/
-theorem card_dirs [DecidableEq F] {n : ℕ} (c : Fin n) :
-    (Finset.univ.filter (fun b : Fin n → F => b c = 1)).card = Fintype.card F ^ (n - 1) := by
-  simpa only [Fintype.piFinset_univ, Finset.card_univ, Fintype.card_fin] using
-    Fintype.card_filter_piFinset_const_eq_of_mem (Finset.univ : Finset F) c
-      (Finset.mem_univ (1 : F))
-
-/-- 16. Dimension : `|A| ≤ |K| |M| + q^n |N|`. -/
-theorem main_ineq {n : ℕ} (c : Fin n) (q s : ℕ) (hq : Fintype.card F = q) (hs : 0 < s)
-    (hSZ : ∀ (r : ℕ) (Q : MvPolynomial (Fin n) F),
-      (∀ (a : Fin n → F) (i : Fin n →₀ ℕ), Finsupp.degree i < r →
-        coeff i (aeval (fun k => C (a k) + X k) Q) = 0) →
-      Q.totalDegree < r * Fintype.card F → Q = 0)
-    (K : Finset (Fin n → F)) (hK : Kakeya.IsKakeyaFinite K) :
-    ((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => (2 * q - 1) * q * s)).filter
-        (fun α : Fin n →₀ ℕ => Finsupp.degree α < (2 * q - 1) * q * s ∧
-          Finsupp.degree α - α c < q * q * s)).card ≤
-      K.card * ((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => (2 * q - 1) * s)).filter
-        (fun β : Fin n →₀ ℕ => Finsupp.degree β < (2 * q - 1) * s)).card +
-      q ^ n * (((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => q * s)) ×ˢ
-        Finset.range ((2 * q - 1) * s)).filter
-        (fun ij : (Fin n →₀ ℕ) × ℕ => ij.1 c = 0 ∧ Finsupp.degree ij.1 < q * s ∧
-          q * ij.2 + Finsupp.degree ij.1 < q * ((2 * q - 1) * s) ∧
-          (2 * q - 1) * s ≤ Finsupp.degree ij.1 + ij.2)).card := by
-  classical
-  let box (d : ℕ) : Finset (Fin n →₀ ℕ) :=
-    Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => d)
-  have mem_box {i : Fin n →₀ ℕ} {d : ℕ} (h : Finsupp.degree i < d) : i ∈ box d :=
-    Finset.mem_Iic.mpr fun k => (Finsupp.le_degree k i).trans h.le
-  let A := (box ((2 * q - 1) * q * s)).filter fun α =>
-    Finsupp.degree α < (2 * q - 1) * q * s ∧ Finsupp.degree α - α c < q * q * s
-  let M := (box ((2 * q - 1) * s)).filter fun β => Finsupp.degree β < (2 * q - 1) * s
-  let N := ((box (q * s)) ×ˢ Finset.range ((2 * q - 1) * s)).filter
-    fun ij => ij.1 c = 0 ∧ Finsupp.degree ij.1 < q * s ∧
-      q * ij.2 + Finsupp.degree ij.1 < q * ((2 * q - 1) * s) ∧
-      (2 * q - 1) * s ≤ Finsupp.degree ij.1 + ij.2
-  change A.card ≤ K.card * M.card + q ^ n * N.card
-  let D := Finset.univ.filter (fun b : Fin n → F => b c = 1)
-  let a (b : Fin n → F) := if hb : b ≠ 0 then (hK b hb).choose else 0
-  have hline (b : Fin n → F) (hb : b c = 1) : ∀ t : F, a b + t • b ∈ K := by
-    have hn : b ≠ 0 := by rintro rfl; simp at hb
-    simpa only [a, dif_pos hn] using (hK b hn).choose_spec
-  let P (f : A → F) : MvPolynomial (Fin n) F := AddMonoidAlgebra.ofCoeff
-    (Finsupp.onFinset A (fun α => if h : α ∈ A then f ⟨α, h⟩ else 0) (by
-      intro α hα
-      by_contra h
-      simp [h] at hα))
-  have cf (f : A → F) (α : Fin n →₀ ℕ) :
-      coeff α (P f) = if h : α ∈ A then f ⟨α, h⟩ else 0 := rfl
-  let I := (↥K × ↥M) ⊕ (↥D × F × ↥N)
-  let Φ (f : A → F) : I → F := Sum.elim
-    (fun x => coeff x.2.val (aeval (fun k => C (x.1.val k) + X k) (P f)))
-    (fun x => (aeval (fun k => Polynomial.C ((a x.1.val + x.2.1 • x.1.val) k) +
-      Polynomial.C (x.1.val k) * Polynomial.X) (coeff x.2.2.val.1 (aeval (fun k =>
-        (C (X k) + X k : MvPolynomial (Fin n) (MvPolynomial (Fin n) F))) (P f)))).coeff
-          x.2.2.val.2)
-  have hinj : Function.Injective Φ := by
-    intro f g he
-    have hz : P f - P g = 0 := by
-      apply vanish_imp_zero c q s hq hs hSZ K a hline
-      · intro α hα
-        have hm : α ∈ A := by
-          by_contra h
-          exact (MvPolynomial.mem_support_iff.mp hα) (by simp [coeff_sub, cf, h])
-        exact (Finset.mem_filter.mp hm).2
-      · intro p hp β hβ
-        have hm : β ∈ M := Finset.mem_filter.mpr ⟨mem_box hβ, hβ⟩
-        rw [map_sub, coeff_sub, sub_eq_zero]
-        exact congrFun he (Sum.inl (⟨p, hp⟩, ⟨β, hm⟩) : I)
-      · intro b hb t i j hic hi hij hsum
-        have hj : j < (2 * q - 1) * s := Nat.lt_of_mul_lt_mul_left
-          (lt_of_le_of_lt (Nat.le_add_right _ _) hij)
-        have hm : (i, j) ∈ N := Finset.mem_filter.mpr
-          ⟨Finset.mem_product.mpr ⟨mem_box hi, Finset.mem_range.mpr hj⟩, hic, hi, hij, hsum⟩
-        have hd : b ∈ D := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb⟩
-        rw [map_sub, coeff_sub, map_sub, Polynomial.coeff_sub, sub_eq_zero]
-        exact congrFun he (Sum.inr (⟨b, hd⟩, t, ⟨(i, j), hm⟩) : I)
-    funext α
-    have h := congrArg (coeff α.val) (sub_eq_zero.mp hz)
-    simpa only [cf, dif_pos α.property] using h
-  have hcard := Fintype.card_le_of_injective Φ hinj
-  simp only [Fintype.card_fun, Fintype.card_coe] at hcard
-  have hdim := (Nat.pow_le_pow_iff_right (Fintype.one_lt_card (α := F))).mp hcard
-  have hD : D.card = q ^ (n - 1) := (card_dirs (F := F) c).trans (by rw [hq])
-  have hn : n - 1 + 1 = n := by have := c.isLt; omega
-  simpa only [I, Fintype.card_sum, Fintype.card_prod, Fintype.card_coe, hD, hq,
-    ← Nat.mul_assoc, ← pow_succ, hn] using hdim
-
-/-- 17. Arithmétique finale. -/
-theorem final_arith {n q k : ℕ} (hn : 0 < n) (hq : 2 ≤ q)
-    (h : q ^ (2 * n - 1) ≤ k * (2 * q - 1) ^ (n - 1)) :
-    (q : ℚ) ^ n / (2 - 1 / (q : ℚ)) ^ (n - 1) ≤ k := by
-  have hq0 : (0 : ℚ) < q := by exact_mod_cast (by omega : 0 < q)
-  have hq2 : (2 : ℚ) ≤ q := by exact_mod_cast hq
-  have hpos : (0 : ℚ) < 2 * q - 1 := by linarith
-  have h2 : (2 - 1 / (q : ℚ)) = (2 * q - 1 : ℚ) / q := by field_simp
-  have hcast : (q : ℚ) ^ (2 * n - 1) ≤ (k : ℚ) * (2 * q - 1 : ℚ) ^ (n - 1) := by
-    have := (Nat.cast_le (α := ℚ)).mpr h
-    push_cast [Nat.cast_sub (by omega : 1 ≤ 2 * q)] at this
-    exact this
-  rw [h2, div_pow, div_div_eq_mul_div, div_le_iff₀ (by positivity)]
-  calc (q : ℚ) ^ n * q ^ (n - 1) = q ^ (2 * n - 1) := by rw [← pow_add]; congr 1; omega
-    _ ≤ _ := hcast
-
-/-- 18. Transport : il suffit de traiter les corps de `Type`. -/
-theorem transport
-    (h : ∀ (F : Type) [Field F] [Fintype F] (n : ℕ), 0 < n → ∀ K : Finset (Fin n → F),
-      Kakeya.IsKakeyaFinite K →
-      (Fintype.card F : ℚ) ^ n / (2 - 1 / (Fintype.card F : ℚ)) ^ (n - 1) ≤ K.card)
-    {n : ℕ} (hn : 0 < n) (K : Finset (Fin n → F)) (hK : Kakeya.IsKakeyaFinite K) :
-    (Fintype.card F : ℚ) ^ n / (2 - 1 / (Fintype.card F : ℚ)) ^ (n - 1) ≤ K.card := by
-  classical
-  let e : F ≃+* Shrink.{0} F := (Shrink.ringEquiv.{0} F).symm
-  let E : (Fin n → F) ↪ (Fin n → Shrink.{0} F) := e.toEquiv.toEmbedding.arrowCongrRight
-  have hK' : Kakeya.IsKakeyaFinite (K.map E) := by
-    intro v hv
-    have hv' : (fun i => e.symm (v i)) ≠ (0 : Fin n → F) := by
-      intro hz
-      apply hv
-      funext i
-      simpa using congrArg e (congrFun hz i)
-    obtain ⟨a, ha⟩ := hK _ hv'
-    refine ⟨E a, fun t => Finset.mem_map.mpr ⟨_, ha (e.symm t), ?_⟩⟩
-    funext i
-    change e (a i + e.symm t * e.symm (v i)) = e (a i) + t * v i
-    simp
-  simpa only [Fintype.card_shrink, Finset.card_map] using h (Shrink.{0} F) n hn (K.map E) hK'
-
-/-- 19. La borne pour un corps donné (assemblage, sans `sorry`). -/
-theorem bound_of {n : ℕ} (hn : 0 < n)
-    (hSZ : ∀ (r : ℕ) (Q : MvPolynomial (Fin n) F),
-      (∀ (a : Fin n → F) (i : Fin n →₀ ℕ), Finsupp.degree i < r →
-        coeff i (aeval (fun k => C (a k) + X k) Q) = 0) →
-      Q.totalDegree < r * Fintype.card F → Q = 0)
-    (h2 : ∀ (n q k : ℕ) (c : Fin n), 2 ≤ q →
-        (∀ s : ℕ, 0 < s →
-          ((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => (2 * q - 1) * q * s)).filter
-            (fun α : Fin n →₀ ℕ => Finsupp.degree α < (2 * q - 1) * q * s ∧
-              Finsupp.degree α - α c < q * q * s)).card ≤
-          k * ((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => (2 * q - 1) * s)).filter
-            (fun β : Fin n →₀ ℕ => Finsupp.degree β < (2 * q - 1) * s)).card +
-          q ^ n * (((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => q * s)) ×ˢ
-            Finset.range ((2 * q - 1) * s)).filter
-            (fun ij : (Fin n →₀ ℕ) × ℕ => ij.1 c = 0 ∧ Finsupp.degree ij.1 < q * s ∧
-              q * ij.2 + Finsupp.degree ij.1 < q * ((2 * q - 1) * s) ∧
-              (2 * q - 1) * s ≤ Finsupp.degree ij.1 + ij.2)).card) →
-        q ^ (2 * n - 1) ≤ k * (2 * q - 1) ^ (n - 1))
-    (K : Finset (Fin n → F)) (hK : Kakeya.IsKakeyaFinite K) :
-    (Fintype.card F : ℚ) ^ n / (2 - 1 / (Fintype.card F : ℚ)) ^ (n - 1) ≤ K.card := by
-  have hq : 2 ≤ Fintype.card F := Fintype.one_lt_card
-  exact final_arith hn hq (h2 n (Fintype.card F) K.card ⟨0, hn⟩ hq
-    (fun s hs => main_ineq ⟨0, hn⟩ _ s rfl hs hSZ K hK))
-
-/-- 20. Assemblage : Schwartz–Zippel à multiplicités, puis comptage, donnent la cible. -/
-theorem main :
-    (∀ (F : Type) [Field F] [Fintype F] (n r : ℕ) (Q : MvPolynomial (Fin n) F),
-        (∀ (a : Fin n → F) (i : Fin n →₀ ℕ), Finsupp.degree i < r →
-          coeff i (aeval (fun k => C (a k) + X k) Q) = 0) →
-        Q.totalDegree < r * Fintype.card F → Q = 0) →
-    (∀ (n q k : ℕ) (c : Fin n), 2 ≤ q →
-        (∀ s : ℕ, 0 < s →
-          ((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => (2 * q - 1) * q * s)).filter
-            (fun α : Fin n →₀ ℕ => Finsupp.degree α < (2 * q - 1) * q * s ∧
-              Finsupp.degree α - α c < q * q * s)).card ≤
-          k * ((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => (2 * q - 1) * s)).filter
-            (fun β : Fin n →₀ ℕ => Finsupp.degree β < (2 * q - 1) * s)).card +
-          q ^ n * (((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => q * s)) ×ˢ
-            Finset.range ((2 * q - 1) * s)).filter
-            (fun ij : (Fin n →₀ ℕ) × ℕ => ij.1 c = 0 ∧ Finsupp.degree ij.1 < q * s ∧
-              q * ij.2 + Finsupp.degree ij.1 < q * ((2 * q - 1) * s) ∧
-              (2 * q - 1) * s ≤ Finsupp.degree ij.1 + ij.2)).card) →
-        q ^ (2 * n - 1) ≤ k * (2 * q - 1) ^ (n - 1)) →
-    type_of% @Kakeya.kakeya_finite := by
-  intro h1 h2 F _ _ n hn K hK
-  exact transport (fun F' _ _ n' hn' K' hK' => bound_of hn' (h1 F' n') h2 K' hK') hn K hK
-
-/-- La première variable devient la variable du polynôme univarié translaté. -/
-private theorem sz_shift_split {n : ℕ} (Q : MvPolynomial (Fin (n + 1)) F)
-    (x : F) (a : Fin n → F) :
-    finSuccEquiv F n (aeval (fun k => C ((Fin.cons x a : Fin (n + 1) → F) k) + X k) Q) =
-      (finSuccEquiv F n Q).eval₂
-        (Polynomial.C.comp (aeval (fun k => C (a k) + X k)).toRingHom)
-        (Polynomial.X + Polynomial.C (C x)) := by
-  have hC (c : F) : finSuccEquiv F n (C c) = Polynomial.C (C c) := by
-    simp [finSuccEquiv_apply]
-  induction Q using MvPolynomial.induction_on with
-  | C c => simp [hC, algebraMap_eq]
-  | add p q hp hq => simp only [map_add, Polynomial.eval₂_add, hp, hq]
-  | mul_X p k hp =>
-    simp only [map_mul, Polynomial.eval₂_mul, hp, aeval_X, map_add, hC]
-    congr 1
-    refine Fin.cases ?_ (fun j => ?_) k
-    · simp [finSuccEquiv_X_zero, add_comm]
-    · simp [finSuccEquiv_X_succ]
-
-/-- Coefficient de Taylor dans les variables restantes, lu comme polynôme en la première. -/
-private theorem sz_slice {n : ℕ} (Q : MvPolynomial (Fin (n + 1)) F)
-    (a : Fin n → F) (i : Fin n →₀ ℕ) :
-    ∃ R : Polynomial F,
-      (∀ k, R.coeff k = coeff i (aeval (fun u => C (a u) + X u)
-        ((finSuccEquiv F n Q).coeff k))) ∧
-      ∀ (x : F) (j : ℕ), (Polynomial.taylor x R).coeff j =
-        coeff (i.cons j) (aeval (fun k => C ((Fin.cons x a : Fin (n + 1) → F) k) + X k) Q) := by
-  classical
-  let P := finSuccEquiv F n Q
-  let T : MvPolynomial (Fin n) F →ₐ[F] MvPolynomial (Fin n) F := aeval (fun k => C (a k) + X k)
-  let R : Polynomial F := ∑ k ∈ Finset.range (P.natDegree + 1),
-    Polynomial.monomial k (coeff i (T (P.coeff k)))
-  refine ⟨R, ?_, ?_⟩
-  · intro k
-    change R.coeff k = coeff i (T (P.coeff k))
-    by_cases hk : k < P.natDegree + 1
-    · simp [R, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, hk]
-    · have h0 : P.coeff k = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
-      simp [R, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, hk, h0]
-  · intro x j
-    rw [← finSuccEquiv_coeff_coeff, sz_shift_split, Polynomial.eval₂_eq_sum_range]
-    simp only [R, P, T, map_sum, Polynomial.finsetSum_coeff, Polynomial.taylor_monomial,
-      RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.coeff_C_mul,
-      coeff_sum]
+  have hex : jet a c i p b = ∑ e : Fin n → Fin B,
+      C (localCoeff a c (fun k => e k) p) * term (fun k => e k) i 0 b := by
+    unfold jet localCoeff
+    simp_rw [term_expand (p := p) (b := b) _ _ (ha := ha _), Finset.mul_sum]
+    rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
-    intro k _
-    have hpow : ((Polynomial.X + Polynomial.C (C x) : Polynomial (MvPolynomial (Fin n) F)) ^ k).coeff j =
-        C (((Polynomial.X + Polynomial.C x) ^ k).coeff j) := by
-      rw [← Polynomial.coeff_map, Polynomial.map_pow, Polynomial.map_add, Polynomial.map_X,
-        Polynomial.map_C]
-    rw [hpow, mul_comm _ (C _), coeff_C_mul, mul_comm]
+    intro e _
+    simp only [map_sum, Finset.sum_mul, map_mul, mul_assoc]
+  rw [hex, Polynomial.finsetSum_coeff]
+  refine Finset.sum_eq_zero fun e _ => ?_
+  rw [coeff_C_mul]
+  by_cases h : weight (fun k => (e k : ℕ)) = weight i + j
+  · rw [hz _ h, zero_mul]
+  · rw [term_origin _ _ _ _ h, mul_zero]
 
-/-- Schwartz–Zippel à multiplicités sur la grille pleine. -/
-theorem sz_mult (n r : ℕ) (Q : MvPolynomial (Fin n) F)
-    (h : ∀ (a : Fin n → F) (i : Fin n →₀ ℕ), Finsupp.degree i < r →
-      coeff i (aeval (fun k => C (a k) + X k) Q) = 0)
-    (hdeg : Q.totalDegree < r * Fintype.card F) : Q = 0 := by
+theorem jet_coeff (a : A → Fin n → ℕ) (c : A → F) (i : Fin n → ℕ)
+    (p b : Fin n → F) (j : ℕ) :
+    (jet a c i p b).coeff j = ∑ u, c u * (term (a u) i p b).coeff j := by
+  simp only [jet, finsetSum_coeff, coeff_C_mul]
+
+theorem line_zero [Fintype F] {B : ℕ} (a : A → Fin n → ℕ) (c : A → F)
+    (i : Fin n → ℕ) (p b : Fin n → F)
+    (hB : ∀ u, weight (a u) < Fintype.card F * B)
+    (hz : ∀ (t : F) (j : ℕ), Fintype.card F * j + weight i < Fintype.card F * B →
+      (jet a c i (p + t • b) b).coeff j = 0) : jet a c i p b = 0 := by
   classical
-  induction n generalizing r with
+  let q := Fintype.card F
+  have hq : 0 < q := Fintype.card_pos
+  by_contra hn
+  let g := jet a c i p b
+  let D := g.natDegree
+  have hD : q * B > weight i + D := by
+    by_contra! h
+    have hzero : g.coeff D = 0 := by
+      rw [show g = jet a c i p b from rfl, jet_coeff]
+      refine Finset.sum_eq_zero fun u _ => ?_
+      have hl : weight (a u) < weight i + D := (hB u).trans_le h
+      rw [term_coeff_top _ _ _ hl.le, if_neg hl.ne, mul_zero]
+    exact (Polynomial.leadingCoeff_ne_zero.mpr hn) (by simpa [D, Polynomial.coeff_natDegree] using hzero)
+  let s := weight i
+  let R := B - s / q
+  have hdiv : s / q < B := (Nat.div_lt_iff_lt_mul hq).2 (by
+    rw [mul_comm]; change weight i < q * B; omega)
+  have hlow : q * (s / q) ≤ s := Nat.mul_div_le s q
+  have hsum : q * R + q * (s / q) = q * B := by
+    rw [← Nat.mul_add]; congr 1; exact Nat.sub_add_cancel hdiv.le
+  have hd : D < q * R := by change s + D < q * B at hD; omega
+  apply hn
+  apply KakeyaAux.uni_zero hd
+  intro t j hj
+  rw [jet_shift]
+  apply hz
+  have hj' : j + s / q < B := by dsimp [R] at hj; omega
+  have h' : (s + j*q) / q < B := by
+    rw [Nat.add_mul_div_right _ _ hq, add_comm]; exact hj'
+  have hh := (Nat.div_lt_iff_lt_mul hq).1 h'
+  change q*j + s < q*B
+  simpa [mul_comm, add_comm] using hh
+
+end KakeyaLines
+
+namespace KCGrid
+
+open Finset Polynomial
+
+/-- Induct on the dimension using the highest exponent D in the first variable.
+Testing derivatives through order D / q kills the corresponding polynomial in one variable.
+The coefficient of degree D then inherits multiplicity at least r - D / q. -/
+private theorem grid_aux {F : Type*} [Field F] [Fintype F]
+    {ι : Type*} (d : ℕ) (s : Finset ι) (e : ι → Fin d → ℕ) (c : ι → F)
+    (hc : ∀ x ∈ s, c x ≠ 0) (hne : s.Nonempty)
+    (hin : Set.InjOn e s) (r : ℕ)
+    (hd : ∀ x ∈ s, (∑ k, e x k) < Fintype.card F * r)
+    (hz : ∀ (b : Fin d → F) (i : Fin d → ℕ), (∑ k, i k) < r →
+      ∑ x ∈ s, c x * (∏ k, ((e x k).choose (i k) : F) * b k ^ (e x k - i k)) = 0) :
+    False := by
+  classical
+  induction d generalizing s r with
   | zero =>
-    have hr : 0 < r := by by_contra! h0; simp [Nat.eq_zero_of_le_zero h0] at hdeg
-    have hz := h (fun _ => 0) 0 (by simpa using hr)
-    obtain ⟨c, rfl⟩ := C_surjective (Fin 0) Q
-    simpa [algebraMap_eq] using congrArg (C : F →+* MvPolynomial (Fin 0) F)
-      (show c = 0 by simpa [algebraMap_eq] using hz)
-  | succ n ih =>
-    by_contra hQ
-    let P := finSuccEquiv F n Q
-    let t := P.natDegree
+    obtain ⟨x, hx⟩ := hne
+    have hr : 0 < r := by
+      by_contra! h
+      simpa [show r = 0 by omega] using hd x hx
+    have h := hz 0 0 (by simpa)
+    simp only [Finset.univ_eq_empty, Finset.prod_empty, mul_one] at h
+    rw [Finset.sum_eq_single_of_mem x hx] at h
+    · exact hc x hx h
+    · intro y hy hyx
+      exact (hyx (hin hy hx (Subsingleton.elim _ _))).elim
+  | succ d ih =>
+    let D := s.sup (fun x => e x 0)
     let q := Fintype.card F
     have hq : 0 < q := Fintype.card_pos
-    have hP : P ≠ 0 := EmbeddingLike.map_ne_zero_iff.2 hQ
-    have ht : P.coeff t ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hP
-    have hd : (P.coeff t).totalDegree + t ≤ Q.totalDegree :=
-      totalDegree_coeff_finSuccEquiv_add_le Q t ht
-    change Q.totalDegree < r * q at hdeg
-    apply ht
-    apply ih (r - t / q) (P.coeff t)
-    · intro a i hi
-      obtain ⟨R, hc, hs⟩ := sz_slice Q a i
-      change coeff i (aeval _ ((finSuccEquiv F n Q).coeff t)) = 0
-      rw [← hc]
-      by_contra hcoeff
-      have hR : R ≠ 0 := fun hz => hcoeff (by simp [hz])
-      have hdt : R.natDegree ≤ t := Polynomial.natDegree_le_iff_coeff_eq_zero.mpr (by
-        intro k hk
-        rw [hc, Polynomial.coeff_eq_zero_of_natDegree_lt (show P.natDegree < k from hk)]
-        simp)
-      have hm := natDegree_ge_of_taylor R hR 0 (q * (r - Finsupp.degree i)) (by
-        intro x j hj
-        change q * j + 0 < q * (r - Finsupp.degree i) at hj
-        rw [add_zero, Nat.mul_lt_mul_left hq] at hj
-        rw [hs]
-        apply h
-        change (i.cons j).sum (fun _ e => e) < r
-        rw [Finsupp.sum_cons]
-        change j + Finsupp.degree i < r
-        omega)
-      have hl : r - Finsupp.degree i ≤ t / q := (Nat.le_div_iff_mul_le hq).mpr (by
-        rw [mul_comm]; omega)
+    obtain ⟨z, hzmem, hDz⟩ := Finset.exists_mem_eq_sup s hne (fun x => e x 0)
+    have htop : e z 0 = D := hDz.symm
+    have hmax (x) (hx : x ∈ s) : e x 0 ≤ D := Finset.le_sup (f := fun x => e x 0) hx
+    let S := s.filter (fun x => e x 0 = D)
+    have hS : S.Nonempty := ⟨z, Finset.mem_filter.mpr ⟨hzmem, htop⟩⟩
+    let m := D / q
+    have hmD : q * m ≤ D := by
+      rw [Nat.mul_comm]
+      exact Nat.div_mul_le_self _ _
+    have hDlt : D < q * (m + 1) := by
+      exact Nat.lt_mul_div_succ D hq
+    have hmr : m < r := by
+      have h := hd z hzmem
+      rw [Fin.sum_univ_succ, htop] at h
+      exact (Nat.div_lt_iff_lt_mul hq).mpr (by rw [Nat.mul_comm]; change D < Fintype.card F * r; omega)
+    apply ih S (fun x k => e x k.succ) (fun x hx => hc x (Finset.mem_filter.mp hx).1) hS
+      (r := r - m)
+    · intro x hx y hy h
+      obtain ⟨hxs, hxD⟩ := Finset.mem_filter.mp hx
+      obtain ⟨hys, hyD⟩ := Finset.mem_filter.mp hy
+      apply hin hxs hys
+      funext k
+      exact Fin.cases (hxD.trans hyD.symm) (congrFun h) k
+    · intro x hx
+      obtain ⟨hxs, hxD⟩ := Finset.mem_filter.mp hx
+      have h := hd x hxs
+      rw [Fin.sum_univ_succ, hxD] at h
+      change _ < q * (r - m)
+      rw [Nat.mul_sub_left_distrib]
+      change D + _ < q * r at h
       omega
-    · change (P.coeff t).totalDegree < (r - t / q) * q
-      rw [Nat.sub_mul]
-      have := Nat.div_mul_le_self t q
+    · intro b i hi
+      let w (x : ι) : F := c x * ∏ k, ((e x k.succ).choose (i k) : F) *
+        b k ^ (e x k.succ - i k)
+      let f : Polynomial F := ∑ x ∈ s, monomial (e x 0) (w x)
+      have hf : f = 0 := by
+        apply KakeyaAux.uni_zero (r := m + 1)
+        · refine lt_of_le_of_lt (natDegree_sum_le_of_forall_le s _ ?_) hDlt
+          exact fun x hx => (natDegree_monomial_le _).trans (hmax x hx)
+        · intro t j hj
+          have hij : (∑ k, (Fin.cons j i) k) < r := by
+            rw [Fin.sum_univ_succ]
+            simpa using (show j + ∑ k, i k < r by omega)
+          have v := hz (Fin.cons t b) (Fin.cons j i) hij
+          simp only [Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ] at v
+          dsimp only [f]
+          rw [Polynomial.sum_comp, Polynomial.finsetSum_coeff]
+          convert v using 1
+          apply Finset.sum_congr rfl
+          intro x _
+          rw [← C_mul_X_pow_eq_monomial, C_mul_comp, X_pow_comp, coeff_C_mul, KakeyaAux.binom_coeff]
+          dsimp only [w]
+          ring
+      have hcoef := congrArg (fun g : Polynomial F => g.coeff D) hf
+      change (∑ x ∈ s, monomial (e x 0) (w x)).coeff D = (0 : Polynomial F).coeff D at hcoef
+      simpa only [S, Finset.sum_filter, Polynomial.finsetSum_coeff,
+        Polynomial.coeff_monomial, Polynomial.coeff_zero, w] using hcoef
+
+theorem grid_vanish_on {F : Type*} [Field F] [Fintype F] {ι : Type*} {d r : ℕ}
+    (s : Finset ι) (e : ι → Fin d → ℕ) (c : ι → F) (hin : Set.InjOn e s)
+    (hd : ∀ x ∈ s, (∑ k, e x k) < Fintype.card F * r)
+    (hz : ∀ (b : Fin d → F) (i : Fin d → ℕ), (∑ k, i k) < r →
+      ∑ x ∈ s, c x * (∏ k, ((e x k).choose (i k) : F) * b k ^ (e x k - i k)) = 0) :
+    ∀ x ∈ s, c x = 0 := by
+  classical
+  intro x hx
+  by_contra hcx
+  let S := s.filter (fun y => c y ≠ 0)
+  apply grid_aux d S e c
+    (fun y hy => (Finset.mem_filter.mp hy).2) ⟨x, Finset.mem_filter.mpr ⟨hx, hcx⟩⟩
+    (hin.mono (Finset.filter_subset _ _)) r (fun y hy => hd y (Finset.mem_filter.mp hy).1)
+  intro b i hi
+  rw [← hz b i hi]
+  apply Finset.sum_subset (Finset.filter_subset _ _)
+  intro y hys hy
+  have hcy : c y = 0 := by simpa [S, hys] using hy
+  rw [hcy, zero_mul]
+
+end KCGrid
+
+namespace KakeyaLines
+
+open Finset Polynomial KakeyaAux
+
+variable {F : Type*} [Field F] [Fintype F] {d : ℕ} {A : Type*} [Fintype A]
+
+def powers (u : (Fin d → ℕ) × ℕ) : Fin (d+1) → ℕ := Fin.cons u.2 u.1
+
+def dir (b : Fin d → F) : Fin (d+1) → F := Fin.cons 1 b
+
+def orders (i : Fin d → ℕ) : Fin (d+1) → ℕ := Fin.cons 0 i
+
+private theorem weight_powers (u : (Fin d → ℕ) × ℕ) :
+    weight (powers u) = weight u.1 + u.2 := by
+  simp [weight, powers, Fin.sum_univ_succ, add_comm]
+
+private theorem weight_orders (i : Fin d → ℕ) : weight (orders i) = weight i := by
+  simp [weight, orders, Fin.sum_univ_succ]
+
+omit [Fintype F] in
+private theorem symbol_dir (u : (Fin d → ℕ) × ℕ) (i : Fin d → ℕ) (b : Fin d → F) :
+    symbol (powers u) (orders i) (dir b) =
+      ∏ k, ((u.1 k).choose (i k) : F) * b k ^ (u.1 k-i k) := by
+  simp [symbol, powers, orders, dir, transFactor, Fin.prod_univ_succ]
+
+/-- Within one homogeneous part, the horizontal exponents determine the vertical exponent.
+Use the line coefficients of highest possible degree to recover that part on the direction grid. -/
+theorem recover {r : ℕ} (a : A → (Fin d → ℕ) × ℕ) (ha : Function.Injective a)
+    (hdeg : ∀ u, weight (a u).1 < Fintype.card F * r) (c : A → F)
+    (base : (Fin d → F) → Fin (d+1) → F)
+    (hz : ∀ (b : Fin d → F) (i : Fin d → ℕ), weight i < r →
+      jet (fun u => powers (a u)) c (orders i) (base b) (dir b) = 0) : c = 0 := by
+  classical
+  by_contra hc
+  let deg (u : A) := weight (powers (a u))
+  let S := Finset.univ.filter fun u => c u ≠ 0
+  have hS : S.Nonempty := by
+    obtain ⟨u, hu⟩ : ∃ u, c u ≠ 0 := by simpa [funext_iff] using hc
+    exact ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu⟩⟩
+  obtain ⟨u₀, hu₀, hmax⟩ := S.exists_max_image deg hS
+  let D := deg u₀
+  let T := Finset.univ.filter fun u => deg u = D
+  have hin : Set.InjOn (fun u => (a u).1) T := by
+    intro x hx y hy he
+    change (a x).1 = (a y).1 at he
+    apply ha
+    apply Prod.ext he
+    have h₁ := (Finset.mem_filter.mp hx).2
+    have h₂ := (Finset.mem_filter.mp hy).2
+    dsimp [deg] at h₁ h₂
+    rw [weight_powers, he] at h₁
+    rw [weight_powers] at h₂
+    omega
+  have hzero := KCGrid.grid_vanish_on T (fun u => (a u).1) c hin (fun u _ => hdeg u)
+  apply (Finset.mem_filter.mp hu₀).2
+  apply hzero _ u₀ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩)
+  intro b i hi
+  change weight i < r at hi
+  simp_rw [← symbol_dir]
+  by_cases hsmall : weight i ≤ D
+  · let j := D - weight i
+    have hj : weight (orders i) + j = D := by rw [weight_orders]; dsimp [j]; omega
+    have h := congrArg (fun g : Polynomial F => g.coeff j) (hz b i hi)
+    simp only [jet_coeff, coeff_zero] at h
+    rw [← h, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun u _ => ?_
+    by_cases hcu : c u = 0
+    · simp [hcu]
+    · have hdu : deg u ≤ D := hmax u (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcu⟩)
+      rw [term_coeff_top _ _ _ (hj ▸ hdu), hj]
+      change (if deg u = D then _ else _) = _ * (if deg u = D then _ else _)
+      split_ifs <;> simp
+  · refine Finset.sum_eq_zero fun u hu => ?_
+    have hh := (Finset.mem_filter.mp hu).2
+    have hbad : ¬ orders i ≤ powers (a u) := by
+      intro he
+      have hle : weight (orders i) ≤ deg u := Finset.sum_le_sum fun k _ => he k
+      rw [weight_orders, hh] at hle
+      exact hsmall hle
+    rw [(bad_factor hbad (base b) (dir b)).2, mul_zero]
+
+end KakeyaLines
+
+namespace KakeyaCount
+
+open KakeyaLines (weight)
+
+abbrev A (d q m : ℕ) := {a : (Fin d → ℕ) × ℕ //
+  weight a.1 + a.2 < ((2*q-1)*m)*q ∧ weight a.1 < (m*q)*q}
+
+abbrev Low (d q m : ℕ) := {a : (Fin d → ℕ) × ℕ // weight a.1 + a.2 < (2*q-1)*m}
+
+abbrev High (d q m : ℕ) := {a : (Fin d → ℕ) × ℕ //
+  weight a.1 < m*q ∧ (2*q-1)*m ≤ weight a.1+a.2 ∧ q*a.2 + weight a.1 < q*((2*q-1)*m)}
+
+private abbrev Ball (d t : ℕ) := {h : Fin d → ℕ // weight h < t}
+
+private theorem coord_le_wt {d} (h : Fin d → ℕ) (i : Fin d) : h i ≤ weight h :=
+  Finset.single_le_sum (fun j _ ↦ Nat.zero_le (h j)) (Finset.mem_univ i)
+
+private noncomputable instance (d t : ℕ) : Fintype (Ball d t) := by
+  let f (h : Ball d t) (i : Fin d) : Fin t := ⟨h.val i, (coord_le_wt _ i).trans_lt h.2⟩
+  exact Fintype.ofInjective f fun a b e ↦ Subtype.ext (funext fun i ↦
+    congrArg Fin.val (congrFun e i))
+
+private def aEquiv (d q m : ℕ) :
+    A d q m ≃ (Σ h : Ball d (m*q*q), Fin (((2*q-1)*m)*q - weight h.1)) where
+  toFun a := ⟨⟨a.val.1,a.2.2⟩, ⟨a.val.2, by change a.val.2 < _ - weight a.val.1; have := a.2.1; omega⟩⟩
+  invFun a := ⟨(a.1.1,a.2.val), by have := a.2.isLt; exact ⟨by change weight a.1.1 + a.2.val < _; omega, a.1.2⟩⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+noncomputable instance (d q m : ℕ) : Fintype (A d q m) :=
+  Fintype.ofEquiv _ (aEquiv d q m).symm
+
+private def lowEquiv (d q m : ℕ) : Low d q m ≃ Ball (d+1) ((2*q-1)*m) where
+  toFun a := ⟨Fin.cons a.val.2 a.val.1, by simpa [weight, Fin.sum_univ_succ, add_comm] using a.2⟩
+  invFun h := ⟨(fun i ↦ h.val i.succ, h.val 0), by
+    simpa [weight, Fin.sum_univ_succ, add_comm] using h.2⟩
+  left_inv a := by apply Subtype.ext; apply Prod.ext <;> simp
+  right_inv h := by apply Subtype.ext; funext i; refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp
+
+noncomputable instance (d q m : ℕ) : Fintype (Low d q m) :=
+  Fintype.ofEquiv _ (lowEquiv d q m).symm
+
+private def highMap {d q m : ℕ} (a : High d q m) :
+    Σ _h : Ball d (m*q), Fin ((2*q-1)*m) :=
+  ⟨⟨a.val.1,a.2.1⟩, ⟨a.val.2, by
+    apply Nat.lt_of_mul_lt_mul_left (a := q)
+    exact (Nat.le_add_right _ _).trans_lt a.2.2.2⟩⟩
+
+noncomputable instance (d q m : ℕ) : Fintype (High d q m) :=
+  Fintype.ofInjective highMap fun _a _b e ↦ Subtype.ext (Prod.ext
+    (congrArg (fun z ↦ z.1.val) e) (congrArg (fun z ↦ z.2.val) e))
+
+private def slackEquiv (d t : ℕ) : Ball d (t+1) ≃ {h : Fin (d+1) → ℕ // ∑ i, h i = t} where
+  toFun h := ⟨Fin.cons (t - weight h.val) h.val, by
+    have := h.2
+    simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+    change t - weight h.val + weight h.val = t
+    omega⟩
+  invFun h := ⟨fun j ↦ h.val j.succ, by
+    have := h.2
+    rw [Fin.sum_univ_succ] at this
+    change (∑ i : Fin d, h.val i.succ) < t+1
+    omega⟩
+  left_inv h := by apply Subtype.ext; funext j; simp
+  right_inv h := by
+    apply Subtype.ext; funext i; refine Fin.cases ?_ (fun j ↦ ?_) i
+    · simp only [Fin.cons_zero, weight]
+      have := h.2
+      rw [Fin.sum_univ_succ] at this
       omega
+    · simp
 
-/-- Schwartz–Zippel à multiplicités sur la grille pleine (Dvir–Kopparty–Saraf–Sudan, lemme 2.7) :
-un polynôme dont toutes les dérivées de Hasse d'ordre `< r` s'annulent en tout point de `F^n` et
-de degré total `< r q` est nul. -/
-theorem H1_proof :
-    ∀ (F : Type) [Field F] [Fintype F] (n r : ℕ) (Q : MvPolynomial (Fin n) F),
-      (∀ (a : Fin n → F) (i : Fin n →₀ ℕ), Finsupp.degree i < r →
-        coeff i (aeval (fun k => C (a k) + X k) Q) = 0) →
-      Q.totalDegree < r * Fintype.card F → Q = 0 := by
-  intro F _ _ n r Q h hdeg
-  exact sz_mult n r Q h hdeg
+private theorem cardBall (d t : ℕ) (ht : 0 < t) :
+    Fintype.card (Ball d t) = (t+d-1).choose d := by
+  obtain ⟨t,rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht.ne'
+  rw [Fintype.card_congr ((slackEquiv d t).trans (Sym.equivNatSumOfFintype _ _).symm),
+    Sym.card_sym_eq_choose, Fintype.card_fin]
+  simp only [Nat.succ_eq_add_one]
+  rw [show d+1+t-1 = d+t by omega, show t+1+d-1 = d+t by omega, Nat.choose_symm_add]
 
-open Finset Filter Topology
+private def ballFiber (d t : ℕ) :
+    Ball (d+1) t ≃ (Σ h : Ball d t, Fin (t - weight h.val)) where
+  toFun h := by
+    have hp := h.2
+    change (∑ i, h.val i) < t at hp
+    rw [Fin.sum_univ_succ] at hp
+    exact ⟨⟨fun j ↦ h.val j.succ, by change (∑ i : Fin d, h.val i.succ) < t; omega⟩,
+      ⟨h.val 0, by change h.val 0 < t - ∑ i : Fin d, h.val i.succ; omega⟩⟩
+  invFun a := ⟨Fin.cons a.2.val a.1.val, by
+    have hp := a.2.isLt
+    have hlt := a.1.2
+    simp only [weight, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+    change a.2.val + weight a.1.val < t
+    omega⟩
+  left_inv h := by apply Subtype.ext; funext i; refine Fin.cases ?_ (fun j ↦ ?_) i <;> rfl
+  right_inv a := by rfl
 
-private theorem htwo_box {n L : ℕ} (x : Fin n →₀ ℕ) (h : x.degree ≤ L) :
-    x ∈ Iic (Finsupp.equivFunOnFinite.symm fun _ => L) := by
-  exact mem_Iic.mpr fun i => (Finsupp.le_degree i x).trans h
-
-private theorem htwo_off {n : ℕ} (c : Fin n) (x : Fin n →₀ ℕ) (d : ℕ) :
-    x ∈ (univ.erase c).finsuppAntidiag d ↔ x c = 0 ∧ x.degree = d := by
-  rw [mem_finsuppAntidiag']
-  -- Le support ne contient pas la coordonnée distinguée.
-  have hs : x.support ⊆ univ.erase c ↔ x c = 0 := by
-    simp only [Finset.subset_iff, Finsupp.mem_support_iff, mem_erase, mem_univ, and_true]
-    constructor
-    · intro h
-      by_contra hne
-      exact h hne rfl
-    · intro hc t ht he
-      exact ht (he ▸ hc)
-  rw [hs]
-  change (x.degree = d ∧ _) ↔ _
-  tauto
-
-private theorem htwo_sum_mult (m L : ℕ) (hL : 0 < L) :
-    ∑ d ∈ range L, m.multichoose d = (L - 1 + m).choose m := by
-  obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hL.ne'
-  simpa using Nat.sum_range_multichoose t m
-
-private theorem htwo_simplex (n L : ℕ) (hL : 0 < L) :
-    ((Iic (Finsupp.equivFunOnFinite.symm fun _ => L)).filter
-      (fun x : Fin n →₀ ℕ => x.degree < L)).card = (L - 1 + n).choose n := by
-  rw [← htwo_sum_mult _ _ hL]
-  rw [card_eq_sum_card_fiberwise (f := fun x : Fin n →₀ ℕ => x.degree) (t := range L)
-    (by intro x hx; exact mem_range.mpr (mem_filter.mp hx).2)]
-  apply sum_congr rfl
-  intro d hd
-  have h : d < L := mem_range.mp hd
-  have e : (((Iic (Finsupp.equivFunOnFinite.symm fun _ => L)).filter
-      (fun x : Fin n →₀ ℕ => x.degree < L)).filter (fun x => x.degree = d))
-      = univ.finsuppAntidiag d := by
-    ext x
-    simp only [mem_filter, mem_finsuppAntidiag', subset_univ, and_true]
-    change (_ ∧ _) ∧ x.degree = d ↔ x.degree = d
-    exact ⟨And.right, fun hx => ⟨⟨htwo_box x (hx ▸ h.le), hx ▸ h⟩, hx⟩⟩
-  rw [e, card_finsuppAntidiag_nat_eq_multichoose]
+private theorem sumSlack (d t : ℕ) :
+    ∑ h : Ball d t, (t - weight h.val) = Fintype.card (Ball (d+1) t) := by
+  rw [Fintype.card_congr (ballFiber d t), Fintype.card_sigma]
   simp
 
-private theorem htwo_sliced {m : ℕ} (c : Fin (m + 1)) (U L : ℕ) :
-    ((Iic (Finsupp.equivFunOnFinite.symm fun _ => U)).filter
-      (fun x : Fin (m + 1) →₀ ℕ => x.degree < U ∧ x.degree - x c < L)).card
-    = ∑ d ∈ range L, m.multichoose d * (U - d) := by
-  classical
-  rw [card_eq_sum_card_fiberwise (f := fun x : Fin (m+1) →₀ ℕ => x.degree - x c)
-    (t := range L) (by intro x hx; exact mem_range.mpr (mem_filter.mp hx).2.2)]
-  apply sum_congr rfl
-  intro d hd
-  have h : d < L := mem_range.mp hd
-  have hh : ∀ x : Fin (m+1) →₀ ℕ, (x.erase c).degree + x c = x.degree := by
-    intro x
-    simpa using congrArg Finsupp.degree (Finsupp.erase_add_single c x)
-  have e := card_nbij' (s := ((Iic (Finsupp.equivFunOnFinite.symm fun _ => U)).filter
-      (fun x : Fin (m + 1) →₀ ℕ => x.degree < U ∧ x.degree - x c < L)).filter
-      (fun x => x.degree - x c = d))
-      (t := ((univ.erase c).finsuppAntidiag d) ×ˢ range (U - d))
-      (fun x => (x.erase c, x c)) (fun p => p.1 + Finsupp.single c p.2)
-  rw [← show (((univ.erase c).finsuppAntidiag d) ×ˢ range (U - d)).card =
-      m.multichoose d * (U - d) by
-    rw [card_product, card_range, card_finsuppAntidiag_nat_eq_multichoose]
-    simp]
-  apply e
-  · intro x hx
-    obtain ⟨⟨_, hx, _⟩, he⟩ := mem_filter.mp hx |>.imp_left mem_filter.mp
-    dsimp only at he hx ⊢
-    have := hh x
-    have hdg : (x.erase c).degree = d := by omega
-    exact mem_product.mpr ⟨(htwo_off c (x.erase c) d).mpr ⟨by simp, hdg⟩,
-      mem_range.mpr (by omega)⟩
-  · rintro ⟨x,j⟩ hx
-    obtain ⟨hx, hj⟩ := mem_product.mp hx
-    obtain ⟨hc, hx⟩ := (htwo_off ..).mp hx
-    have hj' := mem_range.mp hj
-    have hs : (x + Finsupp.single c j).degree = d + j := by simp [hx]
-    have hv : (x + Finsupp.single c j) c = j := by simp [hc]
-    have hu : (x + Finsupp.single c j).degree < U := by omega
-    dsimp only
-    exact mem_filter.mpr ⟨mem_filter.mpr ⟨htwo_box _ hu.le, hu, by omega⟩, by omega⟩
-  · intro x _
-    exact Finsupp.erase_add_single c x
-  · rintro ⟨x,j⟩ hx
-    have hc := ((htwo_off ..).mp (mem_product.mp hx).1).1
-    change ((x + Finsupp.single c j).erase c, (x + Finsupp.single c j) c) = (x,j)
-    rw [← Finsupp.update_eq_add_single hc]
-    simp [Finsupp.erase_of_notMem_support (by simpa using hc : c ∉ x.support)]
+private theorem cardA (d q m : ℕ) (hq : 2 ≤ q) :
+    Fintype.card (A d q m) = ((2*q-1)*m*q-m*q*q) * Fintype.card (Ball d (m*q*q))
+      + Fintype.card (Ball (d+1) (m*q*q)) := by
+  have hle : m*q*q ≤ (2*q-1)*m*q := by
+    apply Nat.mul_le_mul_right
+    rw [Nat.mul_comm m]
+    exact Nat.mul_le_mul_right m (by omega)
+  rw [Fintype.card_congr (aEquiv d q m), Fintype.card_sigma]
+  simp only [Fintype.card_fin]
+  calc
+    _ = ∑ h : Ball d (m*q*q), (((2*q-1)*m*q-m*q*q) + (m*q*q - weight h.val)) := by
+      apply Finset.sum_congr rfl
+      intro h _
+      have := h.2
+      omega
+    _ = _ := by rw [Finset.sum_add_distrib, sumSlack]; simp [mul_comm]
 
-private theorem htwo_balanced {m : ℕ} (c : Fin (m+1)) (L : ℕ) (hL : 0 < L) :
-    ∑ d ∈ range L, m.multichoose d * (L - d) = (L - 1 + (m+1)).choose (m+1) := by
-  rw [← htwo_sliced c L L, ← htwo_simplex (m+1) L hL]
-  apply congrArg Finset.card
-  ext x
-  simp only [mem_filter]
-  exact ⟨fun h => ⟨h.1,h.2.1⟩, fun h => ⟨h.1,h.2,(Nat.sub_le ..).trans_lt h.2⟩⟩
 
-private theorem htwo_A {m : ℕ} (c : Fin (m+1)) (U L : ℕ) (hL : 0 < L) (hle : L ≤ U) :
-    ((Iic (Finsupp.equivFunOnFinite.symm fun _ => U)).filter
-      (fun x : Fin (m + 1) →₀ ℕ => x.degree < U ∧ x.degree - x c < L)).card =
-    (U - L) * (L - 1 + m).choose m + (L - 1 + (m+1)).choose (m+1) := by
-  rw [htwo_sliced, ← htwo_sum_mult _ _ hL, ← htwo_balanced c L hL,
-    mul_sum, ← sum_add_distrib]
-  apply sum_congr rfl
-  intro d hd
-  have := mem_range.mp hd
-  rw [show U - d = (U - L) + (L - d) by omega]
-  ring
+/-- Count vertical extensions of a horizontal exponent by adding a slack coordinate. -/
+private theorem weightedBall (d r : ℕ) (hd : 0 < d) (hr : 0 < r) :
+    (∑ h : Ball d r, (weight h.val + 1)) ≤ d * Fintype.card (Ball (d+1) r) := by
+  have hh : (∑ h : Ball d r, (weight h.val + 1)) + Fintype.card (Ball (d+1) r)
+      = (r+1) * Fintype.card (Ball d r) := by
+    rw [← sumSlack, ← Finset.sum_add_distrib]
+    calc
+      _ = ∑ _h : Ball d r, (r+1) := by
+        apply Finset.sum_congr rfl
+        intro h _
+        have := h.2
+        omega
+      _ = _ := by simp [mul_comm]
+  have hb : (r+d) * Fintype.card (Ball d r) = (d+1)*Fintype.card (Ball (d+1) r) := by
+    rw [cardBall _ _ hr, cardBall _ _ hr]
+    have e := Nat.add_one_mul_choose_eq (r+d-1) d
+    rw [show r+d-1+1 = r+d by omega] at e
+    rw [show r+(d+1)-1 = r+d by omega, mul_comm (d+1)]
+    exact e
+  have hl : (r+1)*Fintype.card (Ball d r) ≤ (r+d)*Fintype.card (Ball d r) :=
+    Nat.mul_le_mul_right _ (by omega)
+  rw [hb, ← hh, Nat.add_mul d 1, one_mul] at hl
+  omega
 
-private theorem htwo_moment {m : ℕ} (c : Fin (m+1)) (L : ℕ) (hL : 0 < L) :
-    (∑ d ∈ range L, m.multichoose d * d) + (L - 1 + (m+1)).choose (m+1) =
-    L * (L - 1 + m).choose m := by
-  rw [← htwo_balanced c L hL, ← htwo_sum_mult _ _ hL, ← sum_add_distrib, mul_sum]
-  apply sum_congr rfl
-  intro d hd
-  rw [← Nat.mul_add, Nat.add_sub_of_le (mem_range.mp hd).le, mul_comm]
-
-private theorem htwo_N {m : ℕ} (c : Fin (m+1)) (q U L : ℕ) (hq : 0 < q)
-    (hL : 0 < L) (hle : L ≤ U) :
-    q * (((Iic (Finsupp.equivFunOnFinite.symm fun _ => L)) ×ˢ range U).filter
-      (fun p : (Fin (m+1) →₀ ℕ) × ℕ => p.1 c = 0 ∧ p.1.degree < L ∧
-        q * p.2 + p.1.degree < q * U ∧ U ≤ p.1.degree + p.2)).card +
-      (q-1) * (L - 1 + (m+1)).choose (m+1) ≤
-    ((q-1)*L+q) * (L - 1 + m).choose m := by
-  classical
-  let Z := (((Iic (Finsupp.equivFunOnFinite.symm fun _ => L)) ×ˢ range U).filter
-      (fun p : (Fin (m+1) →₀ ℕ) × ℕ => p.1 c = 0 ∧ p.1.degree < L ∧
-        q * p.2 + p.1.degree < q * U ∧ U ≤ p.1.degree + p.2))
-  change q * Z.card + _ ≤ _
-  have hz : q * Z.card ≤ ∑ d ∈ range L, m.multichoose d * ((q-1)*d+q) := by
-    rw [card_eq_sum_card_fiberwise (s := Z) (f := fun p => p.1.degree) (t := range L)
-      (by intro p hp; exact mem_range.mpr (mem_filter.mp hp).2.2.1), mul_sum]
-    apply sum_le_sum
-    intro d hd
-    have hd' := mem_range.mp hd
-    have hsub : (Z.filter fun p => p.1.degree = d) ⊆
-        ((univ.erase c).finsuppAntidiag d) ×ˢ Ico (U-d) (U-d/q) := by
-      rintro ⟨x,j⟩ hp
-      obtain ⟨hp, he⟩ := mem_filter.mp hp
-      obtain ⟨hbox, hc, hdeg, hj, hlow⟩ := mem_filter.mp hp
-      dsimp only at hc hdeg hj hlow he
-      replace hj : q * j + d < q * U := he ▸ hj
-      have hju := mem_range.mp (mem_product.mp hbox).2
-      have hdiv : d / q < U - j := (Nat.div_lt_iff_lt_mul hq).mpr (by
-        rw [Nat.sub_mul, mul_comm U, mul_comm j]
-        omega)
-      exact mem_product.mpr ⟨(htwo_off ..).mpr ⟨hc, he⟩, mem_Ico.mpr ⟨by omega, by omega⟩⟩
-    have hb := card_le_card hsub
-    rw [card_product, Nat.card_Ico, card_finsuppAntidiag_nat_eq_multichoose] at hb
-    simp only [card_erase_of_mem (mem_univ c), card_univ, Fintype.card_fin,
-      Nat.add_one_sub_one] at hb
-    refine (Nat.mul_le_mul_left q hb).trans ?_
-    rw [mul_left_comm]
-    apply Nat.mul_le_mul_left
-    have hdq := Nat.div_le_self d q
-    have ht : (U - d / q - (U - d)) = d - d / q := by omega
-    rw [ht, Nat.mul_sub, Nat.sub_mul]
-    have he := Nat.mod_add_div d q
-    have hm := Nat.mod_lt d hq
-    simp only [one_mul]
+private theorem highWidth {d q m : ℕ} (hq : 2 ≤ q) (a : High d q m) :
+    a.val.2 - ((2*q-1)*m - weight a.val.1) < weight a.val.1 - weight a.val.1/q := by
+  let s := weight a.val.1
+  let R := (2*q-1)*m
+  have hs : s < m*q := a.2.1
+  have hR : m*q ≤ R := by
+    dsimp [R]
+    rw [mul_comm m]
+    exact Nat.mul_le_mul_right m (by omega)
+  have hlow : R ≤ s+a.val.2 := a.2.2.1
+  have hhigh : q*a.val.2 + s < q*R := a.2.2.2
+  have he := Nat.mul_div_le s q
+  have hdiv : s/q ≤ s := Nat.div_le_self _ _
+  have hb : a.val.2 < R-s/q := by
+    by_contra! hc
+    have hc' := Nat.mul_le_mul_left q hc
+    rw [Nat.mul_sub] at hc'
     omega
-  have he : (∑ d ∈ range L, m.multichoose d * ((q-1)*d+q)) =
-      (q-1) * (∑ d ∈ range L, m.multichoose d * d) + q * (L - 1 + m).choose m := by
-    rw [← htwo_sum_mult _ _ hL, mul_sum, mul_sum, ← sum_add_distrib]
-    apply sum_congr rfl
-    intro d _
-    ring
-  rw [he] at hz
-  have hm := congrArg ((q-1) * ·) (htwo_moment c L hL)
-  simp only [Nat.mul_add] at hm
-  rw [Nat.add_mul]
-  nlinarith only [hm, hz]
+  change a.val.2 - (R-s) < s-s/q
+  omega
 
-private theorem htwo_lim_asc (a r : ℕ) :
-    Tendsto (fun s : ℕ => ((a*s).ascFactorial r : ℝ) * (s : ℝ)⁻¹ ^ r)
-      atTop (𝓝 ((a : ℝ)^r)) := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    have ht : Tendsto (fun s : ℕ => (a : ℝ) + (r : ℝ) * (s : ℝ)⁻¹)
-        atTop (𝓝 (a : ℝ)) := by
-      simpa using (tendsto_const_nhds (x := (a : ℝ))).add
-        ((tendsto_const_nhds (x := (r : ℝ))).mul tendsto_inv_atTop_nhds_zero_nat)
-    rw [pow_succ']
-    apply (ht.mul ih).congr'
-    filter_upwards [eventually_ge_atTop 1] with s hs
-    have h : (s : ℝ) ≠ 0 := by exact_mod_cast (show s ≠ 0 by omega)
-    simp only [Nat.ascFactorial_succ, Nat.cast_mul, Nat.cast_add, pow_succ]
-    field_simp
+private theorem widthIneq (s q : ℕ) (hq : 2 ≤ q) :
+    q*(s-s/q) ≤ (q-1)*(s+1) := by
+  have ht := Nat.mod_add_div s q
+  have hm := Nat.mod_lt s (by omega : 0<q)
+  have he := Nat.mul_div_le s q
+  have hq' : q-1+1=q := by omega
+  rw [Nat.mul_sub]
+  have hs : q*(s/q) ≤ q*s := Nat.mul_le_mul_left _ (Nat.div_le_self _ _)
+  have heq := Nat.sub_add_cancel hs
+  nlinarith [congrArg (· * s) hq', Nat.le_of_lt_succ (show s%q < (q-1)+1 by omega)]
 
-private theorem htwo_lim (a r : ℕ) (ha : 0 < a) :
-    Tendsto (fun s : ℕ => (((a*s - 1+r).choose r : ℝ) * (s : ℝ)⁻¹ ^ r))
-      atTop (𝓝 ((a : ℝ)^r / (r.factorial : ℝ))) := by
-  apply ((htwo_lim_asc a r).div_const (r.factorial : ℝ)).congr'
-  filter_upwards [eventually_ge_atTop 1] with s hs
-  have hs' : 0 < a*s := Nat.mul_pos ha (by omega)
-  rw [Nat.ascFactorial_eq_factorial_mul_choose', show a*s+r-1 = a*s-1+r by omega,
-    Nat.cast_mul]
-  field_simp
+private theorem cardHigh (d q m : ℕ) (hd : 0 < d) (hq : 2 ≤ q) (hm : 0 < m) :
+    q * Fintype.card (High d q m) ≤ (q-1)*d*Fintype.card (Ball (d+1) (m*q)) := by
+  let f (a : High d q m) : Σ h : Ball d (m*q), Fin (weight h.val - weight h.val/q) :=
+    ⟨⟨a.val.1,a.2.1⟩, ⟨_,highWidth hq a⟩⟩
+  have hf : Function.Injective f := by
+    intro a b hab
+    have e : a.val.1 = b.val.1 := congrArg (fun z ↦ z.1.val) hab
+    have ej : a.val.2 - ((2*q-1)*m - weight a.val.1)
+        = b.val.2 - ((2*q-1)*m - weight b.val.1) := congrArg (fun z ↦ z.2.val) hab
+    have ha := a.2.2.1
+    have hb := b.2.2.1
+    rw [e] at ej ha
+    exact Subtype.ext (Prod.ext e (by omega))
+  have hc := Fintype.card_le_of_injective f hf
+  rw [Fintype.card_sigma] at hc
+  simp only [Fintype.card_fin] at hc
+  calc
+    _ ≤ q * ∑ h : Ball d (m*q), (weight h.val-weight h.val/q) := Nat.mul_le_mul_left _ hc
+    _ ≤ (q-1) * ∑ h : Ball d (m*q), (weight h.val+1) := by
+      rw [Finset.mul_sum, Finset.mul_sum]
+      exact Finset.sum_le_sum fun h _ ↦ widthIneq _ _ hq
+    _ ≤ _ := by
+      rw [mul_assoc]
+      exact Nat.mul_le_mul_left _ (weightedBall _ _ hd (Nat.mul_pos hm (by omega)))
 
-private theorem htwo_take_limit (m q k u b v : ℕ) (hq : 0 < q) (hu : 0 < u) (hb : 0 < b)
-    (h : ∀ s : ℕ, 0 < s →
-      q * (v*s * ((b*s - 1 + m).choose m) + (b*s - 1 + (m+1)).choose (m+1)) +
-        q^(m+1) * (q-1) * ((q*s-1+(m+1)).choose (m+1)) ≤
-      q*k * ((u*s-1+(m+1)).choose (m+1)) +
-        q^(m+1) * (((q-1)*q*s+q) * ((q*s-1+m).choose m))) :
-    (q:ℝ) * ((v:ℝ) * ((b:ℝ)^m / m.factorial) + (b:ℝ)^(m+1) / (m+1).factorial) +
-      (q:ℝ)^(m+1) * (q-1) * ((q:ℝ)^(m+1) / (m+1).factorial) ≤
-    (q:ℝ)*k * ((u:ℝ)^(m+1) / (m+1).factorial) +
-      (q:ℝ)^(m+1) * (((q:ℝ)-1)*q * ((q:ℝ)^m / m.factorial)) := by
-  let C (a r s : ℕ) : ℝ := (a*s-1+r).choose r
-  let S (a r s : ℕ) : ℝ := C a r s * (s:ℝ)⁻¹ ^ r
-  have hS (a r : ℕ) (ha : 0 < a) : Tendsto (S a r) atTop (𝓝 ((a:ℝ)^r / r.factorial)) :=
-    htwo_lim a r ha
-  have ht : Tendsto (fun s : ℕ => ((q:ℝ)-1)*q+(q:ℝ)*(s:ℝ)⁻¹) atTop
-      (𝓝 (((q:ℝ)-1)*q)) := by
-    simpa using (tendsto_const_nhds (x := ((q:ℝ)-1)*q)).add
-      ((tendsto_const_nhds (x := (q:ℝ))).mul tendsto_inv_atTop_nhds_zero_nat)
-  apply le_of_tendsto_of_tendsto
-    (((((hS b m hb).const_mul (v:ℝ)).add (hS b (m+1) hb)).const_mul (q:ℝ)).add
-      ((hS q (m+1) hq).const_mul ((q:ℝ)^(m+1)*(q-1))))
-    ((((hS u (m+1) hu).const_mul ((q:ℝ)*k))).add
-      ((ht.mul (hS q m hq)).const_mul ((q:ℝ)^(m+1))))
-  filter_upwards [eventually_ge_atTop 1] with s hs
-  have hs' : 0 < s := by omega
-  have hn : (s:ℝ) ≠ 0 := by positivity
-  have raw : (q:ℝ) * ((v:ℝ)*s * C b m s + C b (m+1) s) +
-      (q:ℝ)^(m+1) * (q-1) * C q (m+1) s ≤
-      (q:ℝ)*k * C u (m+1) s + (q:ℝ)^(m+1)*((((q:ℝ)-1)*q*s+q)*C q m s) := by
-    unfold C
-    rw [show (q:ℝ)-1 = ((q-1 : ℕ):ℝ) by simp [Nat.cast_sub (show 1 ≤ q by omega)]]
-    exact_mod_cast h s hs'
-  have hc := mul_le_mul_of_nonneg_right raw (by positivity : 0 ≤ (s:ℝ)⁻¹ ^ (m+1))
-  change (q:ℝ) * ((v:ℝ)*S b m s + S b (m+1) s) + _ ≤ _
-  dsimp only [S]
-  simp only [pow_succ (s:ℝ)⁻¹] at hc ⊢
-  field_simp [hn] at hc ⊢
-  linarith only [hc]
+private theorem ballLower (d t : ℕ) (ht : 0<t) :
+    t^d ≤ d.factorial * Fintype.card (Ball d t) := by
+  rw [cardBall _ _ ht, ← Nat.ascFactorial_eq_factorial_mul_choose']
+  exact Nat.pow_succ_le_ascFactorial _ _
 
-/-- Le comptage de Bukh–Chao : l'inégalité `|A| ≤ k |M| + q^n |N|` pour tout `s` donne, à la limite
-`s → ∞`, `q^(2n-1) ≤ k (2q-1)^(n-1)`. -/
-theorem H2_proof :
-    ∀ (n q k : ℕ) (c : Fin n), 2 ≤ q →
-      (∀ s : ℕ, 0 < s →
-        ((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => (2 * q - 1) * q * s)).filter
-          (fun α : Fin n →₀ ℕ => Finsupp.degree α < (2 * q - 1) * q * s ∧
-            Finsupp.degree α - α c < q * q * s)).card ≤
-        k * ((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => (2 * q - 1) * s)).filter
-          (fun β : Fin n →₀ ℕ => Finsupp.degree β < (2 * q - 1) * s)).card +
-        q ^ n * (((Finset.Iic (Finsupp.equivFunOnFinite.symm fun _ => q * s)) ×ˢ
-          Finset.range ((2 * q - 1) * s)).filter
-          (fun ij : (Fin n →₀ ℕ) × ℕ => ij.1 c = 0 ∧ Finsupp.degree ij.1 < q * s ∧
-            q * ij.2 + Finsupp.degree ij.1 < q * ((2 * q - 1) * s) ∧
-            (2 * q - 1) * s ≤ Finsupp.degree ij.1 + ij.2)).card) →
-      q ^ (2 * n - 1) ≤ k * (2 * q - 1) ^ (n - 1) := by
-  intro n q k c hq hh
-  cases n with
-  | zero => exact Fin.elim0 c
-  | succ m =>
-    have hqp : 0 < q := by omega
-    have hu : 0 < 2*q-1 := by omega
-    have hle : q ≤ 2*q-1 := by omega
-    have hlim := htwo_take_limit m q k (2*q-1) (q*q) ((q-1)*q) hqp hu
-      (Nat.mul_pos hqp hqp) (by
-        intro s hs
-        have h := hh s hs
-        have hN := htwo_N c q ((2*q-1)*s) (q*s) hqp (Nat.mul_pos hqp hs)
-          (Nat.mul_le_mul_right s hle)
-        have hTL := Nat.mul_le_mul_right s (Nat.mul_le_mul_right q hle)
-        have he : (2*q-1)*q*s - q*q*s = (q-1)*q*s := by
-          rw [← Nat.sub_mul, ← Nat.sub_mul, show 2*q-1-q = q-1 by omega]
-        rw [htwo_A c _ _ (by positivity) hTL, he, htwo_simplex _ _ (Nat.mul_pos hu hs)] at h
-        nlinarith only [Nat.mul_le_mul_left q h, Nat.mul_le_mul_left (q^(m+1)) hN])
-    have hqR : 0 < (q:ℝ) := by positivity
-    have huR : 0 < 2*(q:ℝ)-1 := by exact_mod_cast (show 0 < (2*(q:ℤ)-1) by omega)
-    have hf : 0 < (m.factorial:ℝ) := by positivity
-    simp only [Nat.cast_sub (show 1 ≤ q by omega), Nat.cast_sub (show 1 ≤ 2*q by omega),
-      Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at hlim
-    field_simp at hlim
-    rw [show 2 * (m+1) - 1 = m+m+1 by omega, Nat.add_one_sub_one]
-    have goalR : (q:ℝ)^(m+m+1) ≤ (k:ℝ) * (2*(q:ℝ)-1)^m := by
-      apply le_of_mul_le_mul_left (a := (2*(q:ℝ)-1)*q) _ (by positivity)
-      simp only [pow_succ, pow_add, mul_pow] at hlim ⊢
-      simp only [pow_zero, one_pow, one_mul, mul_one, mul_comm (q:ℝ) 2] at hlim
-      linarith only [hlim]
-    have huCast : (2*(q:ℝ)-1) = ((2*q-1 : ℕ):ℝ) := by
-      rw [Nat.cast_sub (by omega : 1 ≤ 2*q), Nat.cast_mul]; norm_num
-    rw [huCast] at goalR
-    exact_mod_cast goalR
+private theorem ballUpper (d t : ℕ) (ht : 0<t) :
+    d.factorial * Fintype.card (Ball d t) ≤ (t+d-1)^d := by
+  rw [cardBall _ _ ht, ← Nat.descFactorial_eq_factorial_mul_choose]
+  exact Nat.descFactorial_le_pow _ _
 
-end OMA.BukhChao
 
-theorem OMA.solution : type_of% @Kakeya.kakeya_finite :=
-  OMA.BukhChao.main OMA.BukhChao.H1_proof
-    OMA.BukhChao.H2_proof
+private theorem finiteEstimate (d q m K : ℕ) (hd : 0 < d) (hq : 2 ≤ q) (hm : 0 < m)
+    (h : Fintype.card (A d q m) ≤ K*Fintype.card (Low d q m)
+      + q^(d+1)*Fintype.card (High d q m)) :
+    q*((d+1)*((q-1)*m*q)*(m*q*q)^d + (m*q*q)^(d+1)) ≤
+      K*q*((2*q-1)*m+d)^(d+1) + q^(d+1)*(q-1)*d*(m*q+d)^(d+1) := by
+  have hr : 0 < m*q := Nat.mul_pos hm (by omega)
+  have hs : 0 < m*q*q := Nat.mul_pos hr (by omega)
+  have hR : 0 < (2*q-1)*m := Nat.mul_pos (by omega) hm
+  have e : (2*q-1)*m*q-m*q*q = (q-1)*m*q := by
+    rw [show 2*q-1 = q+(q-1) by omega, add_mul, add_mul, mul_comm q m, Nat.add_sub_cancel_left]
+  have ha : (d+1)*((q-1)*m*q)*(m*q*q)^d + (m*q*q)^(d+1)
+      ≤ (d+1).factorial * Fintype.card (A d q m) := by
+    rw [cardA _ _ _ hq, e, Nat.mul_add]
+    apply Nat.add_le_add _ (ballLower (d+1) _ hs)
+    have hb := Nat.mul_le_mul_left ((d+1)*((q-1)*m*q)) (ballLower d _ hs)
+    rw [Nat.factorial_succ]
+    simpa only [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using hb
+  have hl : (d+1).factorial * Fintype.card (Low d q m) ≤ ((2*q-1)*m+d)^(d+1) := by
+    rw [Fintype.card_congr (lowEquiv d q m)]
+    simpa only [Nat.add_succ_sub_one] using ballUpper (d+1) _ hR
+  have hh : q*(d+1).factorial * Fintype.card (High d q m) ≤
+      (q-1)*d*(m*q+d)^(d+1) := by
+    calc
+      _ = (d+1).factorial * (q*Fintype.card (High d q m)) := by ring
+      _ ≤ (d+1).factorial * ((q-1)*d*Fintype.card (Ball (d+1) (m*q))) :=
+        Nat.mul_le_mul_left _ (cardHigh _ _ _ hd hq hm)
+      _ = (q-1)*d*((d+1).factorial*Fintype.card (Ball (d+1) (m*q))) := by ring
+      _ ≤ _ := Nat.mul_le_mul_left _ (by simpa only [Nat.add_succ_sub_one] using ballUpper (d+1) _ hr)
+  calc
+    _ ≤ q*((d+1).factorial * Fintype.card (A d q m)) := Nat.mul_le_mul_left _ ha
+    _ ≤ q*((d+1).factorial * (K*Fintype.card (Low d q m)+q^(d+1)*Fintype.card (High d q m))) :=
+      Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h)
+    _ = K*q*((d+1).factorial*Fintype.card (Low d q m))
+      + q^(d+1)*(q*(d+1).factorial*Fintype.card (High d q m)) := by ring
+    _ ≤ _ := by
+      simpa only [mul_assoc] using Nat.add_le_add (Nat.mul_le_mul_left (K*q) hl)
+        (Nat.mul_le_mul_left (q^(d+1)) hh)
+
+open Filter Topology in
+theorem finish {d q K : ℕ} (hd : 0 < d) (hq : 2 ≤ q)
+    (h : ∀ m : ℕ, 0 < m → Fintype.card (A d q m) ≤ K * Fintype.card (Low d q m)
+      + q^(d+1)*Fintype.card (High d q m)) :
+    (q:ℚ)^(d+1)/(2-1/(q:ℚ))^d ≤ K := by
+  let Q : ℚ := q
+  let D : ℚ := d
+  let N : ℚ := K
+  have hQ : 2 ≤ Q := by dsimp [Q]; exact_mod_cast hq
+  have hQ0 : 0 < Q := by linarith
+  have hP : 0 < 2*Q-1 := by linarith
+  have hlimit : Tendsto (fun m : ℕ ↦ D / (m:ℚ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+  have eQ : Tendsto (fun m : ℕ ↦ Q+D/(m:ℚ)) atTop (𝓝 Q) := by
+    simpa using tendsto_const_nhds.add hlimit
+  have eP : Tendsto (fun m : ℕ ↦ (2*Q-1)+D/(m:ℚ)) atTop (𝓝 (2*Q-1)) := by
+    simpa using tendsto_const_nhds.add hlimit
+  let L := Q*((D+1)*((Q-1)*Q)*(Q*Q)^d+(Q*Q)^(d+1))
+  have main : L ≤ N*Q*(2*Q-1)^(d+1)+Q^(d+1)*(Q-1)*D*Q^(d+1) := by
+    apply le_of_tendsto_of_tendsto tendsto_const_nhds
+      ((tendsto_const_nhds.mul (eP.pow _)).add (tendsto_const_nhds.mul (eQ.pow _)))
+    filter_upwards [eventually_gt_atTop 0] with m hm
+    change L ≤ N*Q*((2*Q-1)+D/(m:ℚ))^(d+1)+Q^(d+1)*(Q-1)*D*(Q+D/(m:ℚ))^(d+1)
+    have hq1 : 1 ≤ q := by omega
+    have h2q : 1 ≤ 2*q := by omega
+    have est := finiteEstimate d q m K hd hq hm (h m hm)
+    have estQ : Q*((D+1)*((Q-1)*m*Q)*(m*Q*Q)^d + (m*Q*Q)^(d+1)) ≤
+        N*Q*((2*Q-1)*m+D)^(d+1) + Q^(d+1)*(Q-1)*D*((m:ℚ)*Q+D)^(d+1) := by
+      dsimp [Q,D,N]
+      exact_mod_cast (by simpa only [Nat.cast_ofNat] using est)
+    have hmp : 0 < (m:ℚ) := by exact_mod_cast hm
+    apply (mul_le_mul_iff_left₀ (pow_pos hmp (d+1))).mp 
+    calc
+      L * (m:ℚ)^(d+1) = Q*((D+1)*((Q-1)*m*Q)*(m*Q*Q)^d + (m*Q*Q)^(d+1)) := by
+        dsimp [L]
+        simp only [pow_succ, mul_pow]
+        ring
+      _ ≤ _ := estQ
+      _ = _ := by
+        have ep : (2*Q-1)*m+D = ((2*Q-1)+D/(m:ℚ))*m := by field_simp
+        have eq : (m:ℚ)*Q+D = (Q+D/(m:ℚ))*m := by field_simp
+        rw [ep,eq,mul_pow,mul_pow]
+        ring
+  have hden : 2-1/Q = (2*Q-1)/Q := by field_simp
+  change Q^(d+1)/(2-1/Q)^d ≤ N
+  rw [hden]
+  apply (div_le_iff₀ (pow_pos (div_pos hP hQ0) _)).2
+  rw [div_pow, ← mul_div_assoc]
+  apply (le_div_iff₀ (pow_pos hQ0 _)).2
+  apply (mul_le_mul_iff_right₀ (mul_pos hQ0 hP)).1
+  dsimp [L] at main
+  simp only [pow_succ, mul_pow] at main ⊢
+  nlinarith only [main]
+
+end KakeyaCount
+
+namespace KakeyaLines
+
+open KakeyaCount Finset Polynomial
+
+private def rowMap {F I J : Type*} [Field F] [Fintype I] (w : J → I → F) :
+    (I → F) →ₗ[F] (J → F) where
+  toFun c j := ∑ u, c u * w j u
+  map_add' c c' := by ext j; simp [add_mul, sum_add_distrib]
+  map_smul' s c := by ext j; simp [mul_assoc, mul_sum]
+
+private theorem dimension_bound {F : Type*} [Field F] [Fintype F] {d : ℕ}
+    (K : Finset (Fin (d+1) → F)) (hK : Kakeya.IsKakeyaFinite K) (m : ℕ) :
+    Fintype.card (A d (Fintype.card F) m) ≤
+      K.card * Fintype.card (Low d (Fintype.card F) m) +
+      Fintype.card F ^ (d+1) * Fintype.card (High d (Fintype.card F) m) := by
+  classical
+  let q := Fintype.card F
+  let r := m*q
+  let B := (2*q-1)*m
+  have hdir (b : Fin d → F) : dir b ≠ 0 := by
+    intro h
+    have h₀ := congrFun h 0
+    simp [dir] at h₀
+  choose base hbase using fun b : Fin d → F => hK (dir b) (hdir b)
+  let pt (b : Fin d → F) (t : F) := base b + t • dir b
+  let I := A d q m
+  let a (u : I) := powers u.val
+  -- Each point contributes its low Taylor coefficients once. For high coefficients,
+  -- a direction and a field parameter specify the incidence on the chosen line.
+  let J := (K × Low d q m) ⊕ (((Fin d → F) × F) × High d q m)
+  let w : J → I → F := fun row u => match row with
+    | .inl (p,e) => symbol (a u) (powers e.val) p.val
+    | .inr ((b,t),ij) =>
+      (term (a u) (orders ij.val.1) (pt b t) (dir b)).coeff ij.val.2
+  let L := rowMap w
+  have hiL : Function.Injective L := by
+    apply LinearMap.ker_eq_bot.mp
+    apply LinearMap.ker_eq_bot'.mpr
+    intro c hc
+    refine recover (fun u : I => u.val) Subtype.val_injective (r := r) ?_ c base ?_
+    · intro u
+      change weight u.val.1 < q * (m*q)
+      rw [mul_comm q (m*q)]
+      exact u.property.2
+    intro b i hi
+    apply line_zero (B := B)
+    · intro u
+      rw [weight_powers]
+      change weight u.val.1 + u.val.2 < q*B
+      rw [mul_comm q B]
+      exact u.property.1
+    intro t j hj
+    change (jet a c (orders i) (pt b t) (dir b)).coeff j = 0
+    rw [weight_orders] at hj
+    by_cases hs : weight i + j < B
+    · apply low_jet (B := B*q)
+      · intro u k
+        have hh : a u k ≤ weight (a u) :=
+          Finset.single_le_sum (fun l _ => Nat.zero_le (a u l)) (Finset.mem_univ k)
+        have hdeg : weight (a u) < B*q := by
+          rw [show a u = powers u.val from rfl, weight_powers]
+          exact u.property.1
+        exact hh.trans_lt hdeg
+      intro e he
+      let v := (fun l : Fin d => e l.succ, e 0)
+      have hv : powers v = e := by
+        funext l; refine Fin.cases ?_ (fun k => ?_) l <;> simp [powers, v]
+      have hsize : weight v.1 + v.2 < B := by
+        rw [← weight_powers, hv, he, weight_orders]
+        exact hs
+      let p : K := ⟨pt b t, hbase b t⟩
+      let z : Low d q m := ⟨v, hsize⟩
+      have H := congrFun hc (Sum.inl (p,z))
+      change localCoeff a c (powers v) (pt b t) = 0 at H
+      rwa [hv] at H
+    · let ij : High d q m := ⟨(i,j), hi, Nat.le_of_not_gt hs, hj⟩
+      have H := congrFun hc (Sum.inr ((b,t),ij))
+      rw [jet_coeff]
+      exact H
+  have hrank := LinearMap.finrank_le_finrank_of_injective hiL
+  simp only [Module.finrank_fintype_fun_eq_card] at hrank
+  simpa [I, J, q, Fintype.card_prod, Fintype.card_fun, pow_succ] using hrank
+
+end KakeyaLines
+
+theorem OMA.solution : type_of% @Kakeya.kakeya_finite := by
+  intro F _ _ n hn K hK
+  obtain ⟨d,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+  cases d with
+  | zero =>
+    obtain ⟨a, ha⟩ := hK (fun _ => 1) (by
+      intro h; simpa using congrFun h (0 : Fin 1))
+    let f (t : F) : K := ⟨_, ha t⟩
+    have hf : Function.Injective f := by
+      intro t s h
+      have hh := congrArg (fun z : K => z.val 0) h
+      simpa [f] using hh
+    have hcard := Fintype.card_le_of_injective f hf
+    rw [Fintype.card_coe] at hcard
+    simpa using (show (Fintype.card F : ℚ) ≤ K.card by exact_mod_cast hcard)
+  | succ d =>
+    have hq : 2 ≤ Fintype.card F := Fintype.one_lt_card
+    simpa using KakeyaCount.finish (d := d+1) (K := K.card) (by omega) hq
+      (fun m _ => KakeyaLines.dimension_bound K hK m)
+
+end

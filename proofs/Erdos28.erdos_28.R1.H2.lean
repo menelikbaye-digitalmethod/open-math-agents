@@ -18,23 +18,18 @@ lemma key (A : Set ℕ) (a n : ℕ)
       ⊆ (antidiagonal n).filter (fun p : ℕ × ℕ => p.1 ∈ A ∧ p.2 ∈ A)
         ∪ {(a, n - a), (n - a, a)} := by
     intro p hp
-    rw [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal, Set.mem_insert_iff,
+    rw [mem_filter, HasAntidiagonal.mem_antidiagonal, Set.mem_insert_iff,
       Set.mem_insert_iff] at hp
     obtain ⟨hsum, h1, h2⟩ := hp
-    rw [Finset.mem_union, Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal,
-      Finset.mem_insert, Finset.mem_singleton]
+    rw [mem_union, mem_filter, HasAntidiagonal.mem_antidiagonal,
+      mem_insert, mem_singleton]
     by_cases ha1 : p.1 = a
-    · right; left
-      exact Prod.ext ha1 (by simp only; omega)
-    · by_cases ha2 : p.2 = a
-      · right; right
-        exact Prod.ext (by simp only; omega) ha2
-      · left
-        exact ⟨hsum, h1.resolve_left ha1, h2.resolve_left ha2⟩
+    · grind
+    · grind
   have h2 : ({(a, n - a), (n - a, a)} : Finset (ℕ × ℕ)).card ≤ 2 :=
-    (Finset.card_insert_le _ _).trans (by rw [Finset.card_singleton])
-  calc _ ≤ _ := Finset.card_le_card hsub
-    _ ≤ _ := Finset.card_union_le _ _
+    (card_insert_le _ _).trans (by rw [card_singleton])
+  calc _ ≤ _ := card_le_card hsub
+    _ ≤ _ := card_union_le _ _
     _ ≤ _ := Nat.add_le_add_left h2 _
 
 end OMA.SE28

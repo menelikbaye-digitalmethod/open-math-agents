@@ -9,27 +9,26 @@ namespace OMA1051
 
 open Finset
 
-/-- Core: a sequence of large integers with `b (n+1) ≥ C b n ^ 2` gives an irrational series. -/
+lemma geo (f : ℕ → ℝ) (h : ∀ n, f (n + 1) ≤ f n / 2) (n k : ℕ) : f (k + n) ≤ f n * (1 / 2) ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [show k + 1 + n = k + n + 1 by ring, pow_succ]; linarith [h (k + n)]
+
 lemma core (b : ℕ → ℤ) (C : ℝ) (hC : 0 < C) (hK1 : ∀ n, (2 : ℝ) / C ^ 2 ≤ b n)
     (hK2 : ∀ n, (2 : ℝ) / C ≤ b n) (hK3 : ∀ n, (1 : ℝ) ≤ b n)
     (hrec : ∀ n, C * (b n : ℝ) ^ 2 ≤ b (n + 1)) :
     Summable (fun n => 1 / ((b n : ℝ) * b (n + 1))) ∧
       Irrational (∑' n, 1 / ((b n : ℝ) * b (n + 1))) := by
   set t : ℕ → ℝ := fun n => 1 / ((b n : ℝ) * b (n + 1)) with ht
-  have bpos : ∀ n, (0 : ℝ) < b n := fun n => lt_of_lt_of_le one_pos (hK3 n)
-  -- doubling
-  have hdbl : ∀ n, 2 * (b n : ℝ) ≤ b (n + 1) := by
-    intro n
+  have bpos : ∀ n, (0 : ℝ) < b n := fun n => one_pos.trans_le (hK3 n)
+  have hdbl : ∀ n, 2 * (b n : ℝ) ≤ b (n + 1) := fun n => by
     have h1 := hrec n
     have h2 := hK2 n
     have hb := bpos n
-    have : 2 ≤ C * b n := by
-      rw [div_le_iff₀ hC] at h2; linarith
+    rw [div_le_iff₀ hC] at h2
     nlinarith
-  have tpos : ∀ n, 0 < t n := fun n => by
-    simp only [ht]; exact one_div_pos.mpr (mul_pos (bpos n) (bpos (n + 1)))
-  have thalf : ∀ n, t (n + 1) ≤ t n / 2 := by
-    intro n
+  have tpos : ∀ n, 0 < t n := fun n => one_div_pos.2 (mul_pos (bpos n) (bpos (n + 1)))
+  have thalf : ∀ n, t (n + 1) ≤ t n / 2 := fun n => by
     simp only [ht]
     have h1 := hdbl n
     have h2 := hdbl (n + 1)
@@ -38,34 +37,14 @@ lemma core (b : ℕ → ℤ) (C : ℝ) (hC : 0 < C) (hK1 : ∀ n, (2 : ℝ) / C 
     have b2 := bpos (n + 2)
     rw [div_div, div_le_div_iff₀ (mul_pos b1 b2) (by positivity)]
     nlinarith
-  have tgeo : ∀ n k, t (k + n) ≤ t n / 2 ^ k := by
-    intro n k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have := thalf (k + n)
-      rw [show k + 1 + n = (k + n) + 1 by ring]
-      calc t (k + n + 1) ≤ t (k + n) / 2 := this
-        _ ≤ t n / 2 ^ k / 2 := by linarith
-        _ = t n / 2 ^ (k + 1) := by rw [pow_succ, div_div]
-  have tsumm_shift : ∀ n, Summable (fun k => t (k + n)) := by
-    intro n
-    refine Summable.of_nonneg_of_le (fun k => (tpos _).le) (tgeo n) ?_
-    have : Summable (fun k : ℕ => t n * (1 / 2) ^ k) :=
-      (summable_geometric_two).mul_left (t n)
-    convert this using 1
-    funext k; rw [one_div_pow, mul_one_div]
+  have tgeo := geo t thalf
+  have tsumm_shift : ∀ n, Summable (fun k => t (k + n)) := fun n =>
+    Summable.of_nonneg_of_le (fun k => (tpos _).le) (tgeo n) (summable_geometric_two.mul_left (t n))
   have tsumm : Summable t := by simpa using tsumm_shift 0
-  have tail_le : ∀ n, ∑' k, t (k + n) ≤ 2 * t n := by
-    intro n
-    have h := (tsumm_shift n).tsum_le_tsum (tgeo n)
-      ((summable_geometric_two).mul_left (t n) |>.congr fun k => by
-        rw [one_div_pow, mul_one_div])
-    calc ∑' k, t (k + n) ≤ ∑' k : ℕ, t n / 2 ^ k := h
-      _ = 2 * t n := by
-        rw [show (fun k : ℕ => t n / 2 ^ k) = fun k : ℕ => t n * (1 / 2) ^ k by
-          funext k; rw [one_div_pow, mul_one_div]]
-        rw [tsum_mul_left, tsum_geometric_two]; ring
+  have tail_le : ∀ n, ∑' k, t (k + n) ≤ 2 * t n := fun n => by
+    have h := (tsumm_shift n).tsum_le_tsum (tgeo n) (summable_geometric_two.mul_left (t n))
+    rw [tsum_mul_left, tsum_geometric_two] at h
+    linarith
   have tail_pos : ∀ n, 0 < ∑' k, t (k + n) := fun n =>
     (tsumm_shift n).tsum_pos (fun k => (tpos _).le) 0 (tpos _)
   -- the product sequence
@@ -96,14 +75,7 @@ lemma core (b : ℕ → ℤ) (C : ℝ) (hC : 0 < C) (hK1 : ∀ n, (2 : ℝ) / C 
       linarith [r2]
     have := mul_le_mul_of_nonneg_left e2 hq.le
     linarith
-  have ygeo : ∀ N, y N ≤ y 0 / 2 ^ N := by
-    intro N
-    induction N with
-    | zero => simp
-    | succ N ih =>
-      calc y (N + 1) ≤ y N / 2 := ystep N
-        _ ≤ y 0 / 2 ^ N / 2 := by linarith
-        _ = y 0 / 2 ^ (N + 1) := by rw [pow_succ, div_div]
+  have ygeo := geo y ystep
   -- suppose rational
   refine ⟨tsumm, ?_⟩
   rintro ⟨r, hr⟩
@@ -115,7 +87,7 @@ lemma core (b : ℕ → ℤ) (C : ℝ) (hC : 0 < C) (hK1 : ∀ n, (2 : ℝ) / C 
     obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (2 * q * y 0 + 1) (by norm_num : (1 : ℝ) < 2)
     refine ⟨N, ?_⟩
     have h2N : (0 : ℝ) < 2 ^ N := by positivity
-    have := ygeo N
+    have : y N ≤ y 0 / 2 ^ N := by simpa [div_eq_mul_inv] using ygeo 0 N
     calc 2 * q * y N ≤ 2 * q * (y 0 / 2 ^ N) := by gcongr
       _ = (2 * q * y 0) / 2 ^ N := by ring
       _ < 1 := by rw [div_lt_one h2N]; linarith
@@ -181,8 +153,7 @@ end OMA1051
 theorem OMA.solution : type_of% @Erdos1051.erdos_1051.variants.rapid_growth := by
   intro a h_mono ⟨C, hC, hrec⟩
   set K : ℝ := max (max (2 / C ^ 2) (2 / C)) 1 with hK
-  have hgrow : ∀ n, a 0 + n ≤ a n := by
-    intro n
+  have hgrow : ∀ n, a 0 + n ≤ a n := fun n => by
     induction n with
     | zero => simp
     | succ n ih =>
@@ -190,26 +161,18 @@ theorem OMA.solution : type_of% @Erdos1051.erdos_1051.variants.rapid_growth := b
       push_cast; omega
   obtain ⟨M, hM⟩ : ∃ M : ℕ, K - a 0 ≤ M := exists_nat_ge _
   have haM : K ≤ a M := by
-    have := hgrow M
-    have : ((a 0 + M : ℤ) : ℝ) ≤ a M := by exact_mod_cast this
+    have : ((a 0 + M : ℤ) : ℝ) ≤ a M := by exact_mod_cast hgrow M
     push_cast at this; linarith
   set b : ℕ → ℤ := fun n => a (n + M) with hb
-  have hbK : ∀ n, K ≤ b n := by
-    intro n
-    have : a M ≤ a (n + M) := h_mono.monotone (by omega)
-    have : (a M : ℝ) ≤ a (n + M) := by exact_mod_cast this
+  have hbK : ∀ n, K ≤ b n := fun n => by
+    have : (a M : ℝ) ≤ a (n + M) := by exact_mod_cast h_mono.monotone (by omega)
     simp only [hb]; linarith
-  have hb1 : ∀ n, (2 : ℝ) / C ^ 2 ≤ b n := fun n =>
-    le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) (hbK n)
-  have hb2 : ∀ n, (2 : ℝ) / C ≤ b n := fun n =>
-    le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) (hbK n)
-  have hb3 : ∀ n, (1 : ℝ) ≤ b n := fun n => le_trans (le_max_right _ _) (hbK n)
-  have hbrec : ∀ n, C * (b n : ℝ) ^ 2 ≤ b (n + 1) := by
-    intro n
-    simp only [hb]
-    rw [show n + 1 + M = n + M + 1 by ring]
-    exact hrec (n + M)
-  obtain ⟨hsumm, hirr⟩ := OMA1051.core b C hC hb1 hb2 hb3 hbrec
+  simp only [hK, max_le_iff] at hbK
+  obtain ⟨hsumm, hirr⟩ := OMA1051.core b C hC (fun n => (hbK n).1.1) (fun n => (hbK n).1.2)
+    (fun n => (hbK n).2) fun n => by
+      simp only [hb]
+      rw [show n + 1 + M = n + M + 1 by ring]
+      exact hrec (n + M)
   set t : ℕ → ℝ := fun n => 1 / ((a n : ℝ) * a (n + 1)) with ht
   have hshift : (fun n => t (n + M)) = fun n => 1 / ((b n : ℝ) * b (n + 1)) := by
     funext n

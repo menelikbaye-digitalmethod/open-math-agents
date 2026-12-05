@@ -1,0 +1,93 @@
+# Closes open pull requests the merger already rejected (tools/close_rejected.py: its rules and tests), only when it is
+# certain that they are already found (class A: the file is on main and this one is not a shorter replacement, checked
+# again from git) or wrong (class B: Lean or the linter refused the file itself, for the pull request's current head).
+# Owner's instruction, 2 Dec. The switch is the first line of .github/close-rejected on main: off | dry N | apply N.
+# Trusted: runs main's code only and reads pull requests as data. One comment per closed pull request; branches are never
+# deleted. Pacing: N closes per run, 350 an hour across runs (the ledger, kept in the Actions cache), 2 s between writes,
+# a stop on a 403/429 write or repeated failures. GitHub refusing or failing reads (429, 403 rate limit, 5xx) pauses the
+# run (exit 0) after 3 tries with backoff; the cursor (last pull request decided, in the same cache as the ledger) lets
+# the next run resume there, wrapping around at the end. Time: the tool picks no new pull request after RUN_SECONDS
+# (40 min), the Close step is cut at 48 min, the job at 60, so the cache save and the report always run. The report is
+# the job summary and an artifact (30 days), also an undo list (reopen <pr> if its head is unchanged).
+name: close-rejected
+on:
+  push:
+    branches: [main]
+    paths: [".github/close-rejected"]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+concurrency:
+  group: close-rejected
+  cancel-in-progress: false
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60   # > clone (~5) + Close step (48) + cache save and artifact
+    steps:
+      - name: Checkout of main with history (no file contents beyond what is read)
+        run: |
+          git clone -q --filter=blob:none --no-checkout --single-branch --branch main "https://github.com/${{ github.repository }}" base
+          git -C base sparse-checkout set tools .github
+          git -C base checkout -q main
+      - name: Read the switch
+        id: mode
+        run: |
+          first=$(grep -v '^\s*\(#\|$\)' base/.github/close-rejected 2>/dev/null | head -n 1 | tr -d '\r' || true)
+          mode=${first%% *}
+          if [[ $mode != apply && $mode != dry ]]; then mode=off; fi
+          # the hourly schedule only applies; a dry run comes from a push of the switch or a manual start
+          if [[ $mode == dry && "${{ github.event_name }}" == schedule ]]; then mode=off; fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "switch: ${first:-missing} -> $mode"
+      - name: Merger state (rejected.txt and done.list from the branch merger-state)
+        if: steps.mode.outputs.mode != 'off'
+        run: |
+          git init -q --bare ms.git
+          git -C ms.git fetch -q --depth 1 "https://github.com/${{ github.repository }}" refs/heads/merger-state
+          mkdir state
+          for f in rejected.txt done.list saved; do git -C ms.git show "FETCH_HEAD:$f" > "state/$f"; done
+          wc -l state/rejected.txt state/done.list
+          git -C base commit-graph write --reachable --changed-paths
+      - name: Restore the ledger and the caches
+        if: steps.mode.outputs.mode != 'off'
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: |
+            close-ledger.tsv
+            close-closed.tsv
+            close-kept.tsv
+            close-cursor.tsv
+          key: close-rejected-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: close-rejected-
+      - name: Close
+        if: steps.mode.outputs.mode != 'off'
+        timeout-minutes: 48   # RUN_SECONDS (40 min) + the pull request in hand; the cursor is written as it moves
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          WRITE_GAP: "2"
+          RUN_SECONDS: "2400"
+        run: |
+          python3 -I base/tools/close_rejected.py --base base --state state --control base/.github/close-rejected \
+            --ledger close-ledger.tsv --closed-cache close-closed.tsv --kept-cache close-kept.tsv \
+            --cursor close-cursor.tsv --summary "$GITHUB_STEP_SUMMARY" > close-report.tsv
+      - name: Save the ledger and the caches (also after a failed or cancelled run)
+        if: always() && steps.mode.outputs.mode != 'off' && hashFiles('close-ledger.tsv', 'close-closed.tsv', 'close-kept.tsv', 'close-cursor.tsv') != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: |
+            close-ledger.tsv
+            close-closed.tsv
+            close-kept.tsv
+            close-cursor.tsv
+          key: close-rejected-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.mode.outputs.mode != 'off'
+        with: { name: close-rejected-report, path: close-report.tsv, retention-days: 30 }

@@ -23,7 +23,7 @@ below on a half-line). Log-concavity along `a, b, x` gives an exponential majora
 `x > b`. The left tail is the right tail of the reflection `x ↦ f (-x)`.
 -/
 
-namespace MO396509Moment
+namespace N0
 
 open MeasureTheory Set Real
 
@@ -34,7 +34,7 @@ structure Tail (f : ℝ → ℝ) : Prop where
   int : Integrable f
   lc : ∀ x y t : ℝ, 0 < t → t < 1 → (f x) ^ (1 - t) * (f y) ^ t ≤ f ((1 - t) * x + t * y)
 
-theorem Tail.neg {f : ℝ → ℝ} (h : Tail f) : Tail (fun x => f (-x)) where
+lemma Tail.neg {f : ℝ → ℝ} (h : Tail f) : Tail (fun x => f (-x)) where
   meas := h.meas.comp measurable_neg
   nonneg x := h.nonneg _
   int := h.int.comp_neg
@@ -44,20 +44,20 @@ theorem Tail.neg {f : ℝ → ℝ} (h : Tail f) : Tail (fun x => f (-x)) where
     rw [e] at this
     exact this
 
-theorem integrable_of_pdf {f : ℝ → ℝ} (h : OMA.S_mo_396509.IsLogConcavePDF f) :
+lemma Q14 {f : ℝ → ℝ} (h : OMA.S_mo_396509.IsLogConcavePDF f) :
     Integrable f := by
   by_contra hni
   have h0 := integral_undef hni
   rw [h.2.2.1] at h0
   exact one_ne_zero h0
 
-theorem tail_of_pdf {f : ℝ → ℝ} (h : OMA.S_mo_396509.IsLogConcavePDF f) : Tail f where
+lemma Q41 {f : ℝ → ℝ} (h : OMA.S_mo_396509.IsLogConcavePDF f) : Tail f where
   meas := h.1
   nonneg := h.2.1
-  int := integrable_of_pdf h
+  int := Q14 h
   lc := h.2.2.2
 
-theorem exists_pos {f : ℝ → ℝ} (h : OMA.S_mo_396509.IsLogConcavePDF f) : ∃ a, 0 < f a := by
+lemma Q48 {f : ℝ → ℝ} (h : OMA.S_mo_396509.IsLogConcavePDF f) : ∃ a, 0 < f a := by
   by_contra hne
   push Not at hne
   have hz : f = fun _ => 0 := funext fun x => le_antisymm (hne x) (h.2.1 x)
@@ -65,7 +65,7 @@ theorem exists_pos {f : ℝ → ℝ} (h : OMA.S_mo_396509.IsLogConcavePDF f) : �
   rw [hz] at h1
   simp at h1
 
-theorem exists_small {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
+lemma Q38 {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
     ∃ b, a < b ∧ f b < f a / 2 := by
   by_contra hne
   push Not at hne
@@ -80,7 +80,7 @@ theorem exists_small {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
     linarith [half_pos ha]
   · exact lt_irrefl _ hc
 
-theorem tail_bound {f : ℝ → ℝ} (h : Tail f) {a b x : ℝ} (ha : 0 < f a) (hab : a < b)
+lemma Q49 {f : ℝ → ℝ} (h : Tail f) {a b x : ℝ} (ha : 0 < f a) (hab : a < b)
     (hb : f b ≤ f a / 2) (hx : b < x) :
     f x ≤ f a * exp (-(log 2 / (b - a)) * (x - a)) := by
   rcases (h.nonneg x).eq_or_lt with h0 | hpos
@@ -115,9 +115,9 @@ theorem tail_bound {f : ℝ → ℝ} (h : Tail f) {a b x : ℝ} (ha : 0 < f a) (
     _ ≤ exp (log (f a) + (-(log 2 / (b - a)) * (x - a))) := exp_le_exp.2 (by linarith)
     _ = f a * exp (-(log 2 / (b - a)) * (x - a)) := by rw [exp_add, exp_log ha]
 
-theorem right_moment {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
+lemma Q25 {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
     IntegrableOn (fun x => |x| * f x) (Ioi a) := by
-  obtain ⟨b, hab, hb⟩ := exists_small h ha
+  obtain ⟨b, hab, hb⟩ := Q38 h ha
   have hba : 0 < b - a := by linarith
   obtain ⟨d, hd⟩ : ∃ d, d = log 2 / (2 * (b - a)) := ⟨_, rfl⟩
   have hd0 : 0 < d := by
@@ -143,7 +143,7 @@ theorem right_moment {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
     · have : (x - a) * f x ≤ (b - a) * f x :=
         mul_le_mul_of_nonneg_right (by linarith) hfx
       linarith
-    · have hb1 := tail_bound h ha hab hb.le hxb
+    · have hb1 := Q49 h ha hab hb.le hxb
       have e1 : -(log 2 / (b - a)) * (x - a) = -(2 * d * (x - a)) := by
         rw [hd]
         field_simp
@@ -171,10 +171,10 @@ theorem right_moment {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
   have hm := mul_le_mul_of_nonneg_right habs hfx
   nlinarith [hm, key]
 
-theorem left_moment {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
+lemma Q42 {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
     IntegrableOn (fun x => |x| * f x) (Iio a) := by
   have hl : IntegrableOn (fun x => |x| * f (-x)) (Ioi (-a)) :=
-    right_moment h.neg (a := -a) (by simpa using ha)
+    Q25 h.neg (a := -a) (by simpa using ha)
   have hi := (integrable_indicator_iff measurableSet_Ioi).2 hl
   have hi' := hi.comp_neg
   rw [← integrable_indicator_iff measurableSet_Iio]
@@ -189,35 +189,35 @@ theorem left_moment {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
   rw [e] at hi'
   exact hi'
 
-theorem Tail.integrable_abs_mul {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
+lemma Tail.integrable_abs_mul {f : ℝ → ℝ} (h : Tail f) {a : ℝ} (ha : 0 < f a) :
     Integrable (fun x => |x| * f x) := by
   have hl : IntegrableOn (fun x => |x| * f x) (Iic a) := by
     rw [integrableOn_Iic_iff_integrableOn_Iio]
-    exact left_moment h ha
-  have hu := hl.union (right_moment h ha)
+    exact Q42 h ha
+  have hu := hl.union (Q25 h ha)
   rwa [Iic_union_Ioi, integrableOn_univ] at hu
 
 /-- A log-concave probability density is integrable. -/
-theorem integrable {f : ℝ → ℝ} (h : OMA.S_mo_396509.IsLogConcavePDF f) : Integrable f :=
-  integrable_of_pdf h
+lemma integrable {f : ℝ → ℝ} (h : OMA.S_mo_396509.IsLogConcavePDF f) : Integrable f :=
+  Q14 h
 
 /-- A log-concave probability density has a finite first absolute moment. -/
-theorem integrable_abs_mul {f : ℝ → ℝ} (h : OMA.S_mo_396509.IsLogConcavePDF f) :
+lemma integrable_abs_mul {f : ℝ → ℝ} (h : OMA.S_mo_396509.IsLogConcavePDF f) :
     Integrable (fun x => |x| * f x) := by
-  obtain ⟨a, ha⟩ := exists_pos h
-  exact (tail_of_pdf h).integrable_abs_mul ha
+  obtain ⟨a, ha⟩ := Q48 h
+  exact (Q41 h).integrable_abs_mul ha
 
-end MO396509Moment
+end N0
 
-namespace MO396509Exp
+namespace N3
 open MeasureTheory ProbabilityTheory Set Real OMA.S_mo_396509
 private noncomputable abbrev p := exponentialPDFReal
 
-private theorem pdf (r x : ℝ) : p r x = if 0 ≤ x then r * exp (-(r*x)) else 0 := by
+private lemma pdf (r x : ℝ) : p r x = if 0 ≤ x then r * exp (-(r*x)) else 0 := by
   simp [p, exponentialPDFReal, gammaPDFReal]
 
 private noncomputable def E (r : ℝ) (g : ℝ → ℝ) := ∫ x : ℝ, g x * p r x
-private theorem eq_on_pos {r : ℝ} {g h : ℝ → ℝ} (he : ∀ x, 0 ≤ x → g x = h x) :
+lemma Q26 {r : ℝ} {g h : ℝ → ℝ} (he : ∀ x, 0 ≤ x → g x = h x) :
     E r g = E r h := by
   unfold E
   congr 1
@@ -226,7 +226,7 @@ private theorem eq_on_pos {r : ℝ} {g h : ℝ → ℝ} (he : ∀ x, 0 ≤ x →
   · rw [he x hx]
   · simp [pdf, hx]
 
-private theorem restr (r : ℝ) (g : ℝ → ℝ) :
+private lemma restr (r : ℝ) (g : ℝ → ℝ) :
     E r g = ∫ x in Ioi (0:ℝ), g x * (r * exp (-(r*x))) := by
   unfold E
   rw [← integral_Ici_eq_integral_Ioi, ← integral_indicator measurableSet_Ici]
@@ -234,7 +234,7 @@ private theorem restr (r : ℝ) (g : ℝ → ℝ) :
   funext x
   by_cases hx : 0 ≤ x <;> simp [pdf, hx, Set.indicator, Set.mem_Ici]
 
-private theorem mean {r : ℝ} (hr : 0 < r) : E r id = 1/r := by
+private lemma mean {r : ℝ} (hr : 0 < r) : E r id = 1/r := by
   rw [restr]
   simp only [id_eq, mul_left_comm _ r, integral_const_mul]
   have hm := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := 2) (by norm_num) hr
@@ -242,17 +242,17 @@ private theorem mean {r : ℝ} (hr : 0 < r) : E r id = 1/r := by
   rw [hm]
   field_simp
 
-private theorem laplace {r : ℝ} (hr : 0 < r) {s : ℝ} (hs : 0 ≤ s) :
+private lemma laplace {r : ℝ} (hr : 0 < r) {s : ℝ} (hs : 0 ≤ s) :
     E r (fun x => exp (-(s*x))) = r/(r+s) := by
   rw [restr]
   simp_rw [mul_left_comm _ r, ← Real.exp_add, show ∀ x:ℝ, -(s*x) + -(r*x) = (-(r+s))*x by intro; ring]
   rw [integral_const_mul, integral_exp_mul_Ioi (by linarith)]
   simp only [mul_zero, Real.exp_zero, div_neg]; ring
 
-private theorem mass {r : ℝ} (hr : 0 < r) : ∫ x, p r x = 1 := by
+private lemma mass {r : ℝ} (hr : 0 < r) : ∫ x, p r x = 1 := by
   simpa [E, hr.ne'] using laplace hr (s := 0) le_rfl
 
-theorem valid {r : ℝ} (hr : 0 < r) : IsLogConcavePDF (p r) := by
+lemma valid {r : ℝ} (hr : 0 < r) : IsLogConcavePDF (p r) := by
   refine ⟨measurable_exponentialPDFReal r, exponentialPDFReal_nonneg hr, mass hr, ?_⟩
   intro x y t ht h1
   have ht' : 0 < 1-t := by linarith
@@ -268,17 +268,17 @@ theorem valid {r : ℝ} (hr : 0 < r) : IsLogConcavePDF (p r) := by
   · rw [pdf r x, if_neg hx, Real.zero_rpow ht'.ne', zero_mul]
     exact exponentialPDFReal_nonneg hr _
 
-private theorem integrable_ne {g : ℝ → ℝ} (h : (∫ x, g x) ≠ 0) : Integrable g := by
+lemma Q4 {g : ℝ → ℝ} (h : (∫ x, g x) ≠ 0) : Integrable g := by
   by_contra hn
   exact h (integral_undef hn)
 
-private theorem moment {r : ℝ} (hr : 0 < r) (a b k s : ℝ) (hs : 0 ≤ s) :
+private lemma moment {r : ℝ} (hr : 0 < r) (a b k s : ℝ) (hs : 0 ≤ s) :
     E r (fun x => a*x+b+k*exp (-(s*x))) = a/r+b+k*(r/(r+s)) := by
-  have hi : Integrable (p r) := integrable_ne (by rw [mass hr]; norm_num)
+  have hi : Integrable (p r) := Q4 (by rw [mass hr]; norm_num)
   have hj : Integrable (fun x => x*p r x) :=
-    integrable_ne (by change E r id ≠ 0; rw [mean hr]; positivity)
+    Q4 (by change E r id ≠ 0; rw [mean hr]; positivity)
   have hl : Integrable (fun x => exp (-(s*x))*p r x) :=
-    integrable_ne (by change E r _ ≠ 0; rw [laplace hr hs]; positivity)
+    Q4 (by change E r _ ≠ 0; rw [laplace hr hs]; positivity)
   unfold E
   simp_rw [add_mul, mul_assoc]
   rw [integral_add (f := fun x => a*(x*p r x)+b*p r x) ((hj.const_mul a).add (hi.const_mul b)) (hl.const_mul k),
@@ -287,14 +287,14 @@ private theorem moment {r : ℝ} (hr : 0 < r) (a b k s : ℝ) (hs : 0 ≤ s) :
   change a * E r id + b * 1 + k * E r (fun x => exp (-(s*x))) = _
   rw [mean hr, laplace hr hs]; ring
 
-private theorem abs_mean {r : ℝ} (hr : 0 < r) {d : ℝ} (hd : 0 ≤ d) :
+lemma Q43 {r : ℝ} (hr : 0 < r) {d : ℝ} (hd : 0 ≤ d) :
     E r (fun z => |d-z|) = d - 1/r + 2/r*exp (-(r*d)) := by
   have htail : (∫ z : ℝ, (z-d)*p r (z-d)) = 1/r := by
     simpa [sub_eq_add_neg] using (integral_add_right_eq_self (fun z : ℝ => z*p r z) (-d)).trans (mean hr)
-  have hi : Integrable (p r) := integrable_ne (by rw [mass hr]; norm_num)
+  have hi : Integrable (p r) := Q4 (by rw [mass hr]; norm_num)
   have hj : Integrable (fun x => x*p r x) :=
-    integrable_ne (by change E r id ≠ 0; rw [mean hr]; positivity)
-  have hk : Integrable (fun z => (z-d)*p r (z-d)) := integrable_ne (by rw [htail]; positivity)
+    Q4 (by change E r id ≠ 0; rw [mean hr]; positivity)
+  have hk : Integrable (fun z => (z-d)*p r (z-d)) := Q4 (by rw [htail]; positivity)
   have he (z : ℝ) : |d-z| * p r z =
       (d*p r z-z*p r z) + (2*exp (-(r*d)))*((z-d)*p r (z-d)) := by
     by_cases hz : d ≤ z
@@ -312,7 +312,7 @@ private theorem abs_mean {r : ℝ} (hr : 0 < r) {d : ℝ} (hd : 0 ≤ d) :
     integral_sub (hi.const_mul _) hj, integral_const_mul, mass hr, integral_const_mul, htail]
   change d*1-E r id + _ = _
   rw [mean hr]; ring
-theorem spread_eval {r : ℝ} (hr : 0 < r) : spread (p r) = 1/r := by
+lemma Q28 {r : ℝ} (hr : 0 < r) : spread (p r) = 1/r := by
   calc
     _ = E r (fun x => E r (fun y => |x-y|)) := by
       unfold spread E
@@ -320,10 +320,10 @@ theorem spread_eval {r : ℝ} (hr : 0 < r) : spread (p r) = 1/r := by
       rw [← integral_mul_const]
       congr 1; funext y; ring
     _ = E r (fun x => 1*x+(-(1/r))+ (2/r)*exp (-(r*x))) := by
-      apply eq_on_pos; intro x hx; rw [abs_mean hr hx]; ring
+      apply Q26; intro x hx; rw [Q43 hr hx]; ring
     _ = _ := by rw [moment hr _ _ _ _ hr.le]; field_simp; ring
 
-theorem gain_eval {r : ℝ} (hr : 0 < r) :
+lemma Q37 {r : ℝ} (hr : 0 < r) :
     gain (p r) = (1/9:ℝ) * spread (p r) := by
   have hh : 0 ≤ r/2 := by linarith
   have hinner {x : ℝ} (hx : 0 ≤ x) :
@@ -331,8 +331,8 @@ theorem gain_eval {r : ℝ} (hr : 0 < r) :
         (1/2)*x + (-(1/(2*r))) + (4/(3*r))*exp (-((r/2)*x)) := by
     calc
       _ = E r (fun y => (1/2)*y+(x/2-1/r)+(2/r*exp (-((r/2)*x)))*exp (-((r/2)*y))) := by
-        apply eq_on_pos; intro y hy
-        rw [abs_mean hr (show 0 ≤ (x+y)/2 by positivity)]
+        apply Q26; intro y hy
+        rw [Q43 hr (show 0 ≤ (x+y)/2 by positivity)]
         rw [show -(r*((x+y)/2)) = -((r/2)*x)+ -((r/2)*y) by ring, Real.exp_add]
         ring
       _ = _ := by rw [moment hr _ _ _ _ hh]; field_simp; ring
@@ -347,19 +347,19 @@ theorem gain_eval {r : ℝ} (hr : 0 < r) :
         rw [← integral_mul_const, ← integral_mul_const]
         congr 1; funext z; ring
       _ = E r (fun x => (1/2)*x + (-(1/(2*r))) + (4/(3*r))*exp (-((r/2)*x))) :=
-        eq_on_pos (fun _ hx => hinner hx)
+        Q26 (fun _ hx => hinner hx)
       _ = _ := by rw [moment hr _ _ _ _ hh]; field_simp; ring
   unfold gain
-  rw [hobj, spread_eval hr]
+  rw [hobj, Q28 hr]
   ring
-end MO396509Exp
+end N3
 
-namespace MO396509
+namespace N4
 open MeasureTheory Set
 private noncomputable def F (u v k l s : ℝ) : ℝ :=
   ((k*v+l*(u-v))*s^2+2*l*v*s)/(2*v^2*(v+(u-v)*s)^2)
 
-private theorem deriv_F {u v k l s : ℝ} (hv : v ≠ 0) (hg : v+(u-v)*s ≠ 0) :
+lemma Q51 {u v k l s : ℝ} (hv : v ≠ 0) (hg : v+(u-v)*s ≠ 0) :
     HasDerivAt (F u v k l) ((k*s+l)/(v+(u-v)*s)^3) s := by
   have hi := hasDerivAt_id s
   have hd := ((hi.const_mul (u-v)).const_add v).pow 2
@@ -368,7 +368,7 @@ private theorem deriv_F {u v k l s : ℝ} (hv : v ≠ 0) (hg : v+(u-v)*s ≠ 0) 
   convert hn.div (hd.const_mul (2*v^2)) (by dsimp; positivity) using 1 <;> try dsimp
   all_goals first | rfl | (field_simp [hv,hg] <;> ring)
 
-theorem affine_signed_integral_eq {u v : ℝ} (hu : 0 < u) (hv : 0 < v) :
+lemma Q12 {u v : ℝ} (hu : 0 < u) (hv : 0 < v) :
     (∫ s in (0:ℝ)..1, (min s (1-s)-2/9)/(v+(u-v)*s)^3) =
       (2*u-v)*(2*v-u)/(18*u^2*v^2*(u+v)) := by
   let f := fun s : ℝ => (min s (1-s)-2/9)/(v+(u-v)*s)^3
@@ -382,13 +382,13 @@ theorem affine_signed_integral_eq {u v : ℝ} (hu : 0 < u) (hv : 0 < v) :
   have hL : ∀ s ∈ uIcc 0 (1/2 : ℝ), HasDerivAt (F u v 1 (-2/9)) (f s) s := by
     intro s hs
     rw [uIcc_of_le (by norm_num)] at hs
-    have h := deriv_F (k:=1) (l:= -2/9) hv.ne' (pos ⟨hs.1,by linarith [hs.2]⟩).ne'
+    have h := Q51 (k:=1) (l:= -2/9) hv.ne' (pos ⟨hs.1,by linarith [hs.2]⟩).ne'
     convert h using 1
     dsimp [f]; rw [min_eq_left (by linarith [hs.2])]; ring
   have hR : ∀ s ∈ uIcc (1/2 : ℝ) 1, HasDerivAt (F u v (-1) (7/9)) (f s) s := by
     intro s hs
     rw [uIcc_of_le (by norm_num)] at hs
-    have h := deriv_F (k:= -1) (l:=7/9) hv.ne' (pos ⟨by linarith [hs.1],hs.2⟩).ne'
+    have h := Q51 (k:= -1) (l:=7/9) hv.ne' (pos ⟨by linarith [hs.1],hs.2⟩).ne'
     convert h using 1
     dsimp [f]; rw [min_eq_right (by linarith [hs.1])]; ring
   have hI {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 1) :
@@ -405,28 +405,28 @@ theorem affine_signed_integral_eq {u v : ℝ} (hu : 0 < u) (hv : 0 < v) :
   simp only [F,hm,mul_zero,add_zero,mul_one,add_sub_cancel]
   field_simp [hu.ne',hv.ne',(add_pos hu hv).ne'] <;> ring
 
-theorem affine_signed_integral_nonneg {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v)
+lemma Q9 {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v)
     (huv : u ≤ 2*v) (hvu : v ≤ 2*u) :
     0 ≤ ∫ s in (0:ℝ)..1, (min s (1-s)-2/9)/(v+(u-v)*s)^3 := by
   rcases eq_or_lt_of_le hu with h|h
   · have hv0 : v=0 := by linarith
     simp [← h,hv0]
-  · rw [affine_signed_integral_eq h (by linarith)]
+  · rw [Q12 h (by linarith)]
     exact div_nonneg (mul_nonneg (by linarith) (by linarith)) (by positivity)
-end MO396509
+end N4
 
-namespace MO396509Geometry
+namespace N5
 
 open Set
 
-private theorem secant_cross {g : ℝ → ℝ} (hg : ConvexOn ℝ (Icc 0 1) g)
+lemma Q16 {g : ℝ → ℝ} (hg : ConvexOn ℝ (Icc 0 1) g)
     {x y z : ℝ} (hx : x ∈ Icc (0:ℝ) 1) (hz : z ∈ Icc (0:ℝ) 1)
     (hxy : x < y) (hyz : y < z) :
     (g y - g x) * (z-y) ≤ (g z - g y) * (y-x) :=
   (div_le_div_iff₀ (sub_pos.mpr hxy) (sub_pos.mpr hyz)).mp
     (hg.slope_mono_adjacent hx hz hxy hyz)
 
-theorem chord_comparison {g : ℝ → ℝ} (hg : ConvexOn ℝ (Icc 0 1) g)
+lemma Q27 {g : ℝ → ℝ} (hg : ConvexOn ℝ (Icc 0 1) g)
     (hpos : ∀ s ∈ Icc (0:ℝ) 1, 0 < g s)
     (hab : 11 * g (2/9) ≤ 16 * g (7/9)) (hba : 11 * g (7/9) ≤ 16 * g (2/9)) :
     ∃ u v : ℝ, 0 < u ∧ 0 < v ∧ u ≤ 2*v ∧ v ≤ 2*u ∧
@@ -463,95 +463,95 @@ theorem chord_comparison {g : ℝ → ℝ} (hg : ConvexOn ℝ (Icc 0 1) g)
     exact mul_le_mul_of_nonpos_left (by gcongr) hW
   rcases lt_trichotomy s (2/9) with h | rfl | h
   · apply outside (by linarith [min_le_left s (1-s)])
-    have H := secant_cross hg hs h₇ h (by norm_num : (2/9:ℝ) < 7/9)
+    have H := Q16 hg hs h₇ h (by norm_num : (2/9:ℝ) < 7/9)
     change (a - g s) * _ ≤ (b-a) * _ at H
     dsimp [u,v]
     linarith only [H]
   · norm_num
   rcases lt_trichotomy s (7/9) with h' | rfl | h'
   · apply inside (sub_nonneg.mpr (le_min h.le (by linarith)))
-    have H := secant_cross hg h₂ h₇ h h'
+    have H := Q16 hg h₂ h₇ h h'
     change (g s-a) * _ ≤ (b-g s) * _ at H
     dsimp [u,v]
     linarith only [H]
   · norm_num
   · apply outside (by linarith [min_le_right s (1-s)])
-    have H := secant_cross hg h₂ hs (by norm_num : (2/9:ℝ) < 7/9) h'
+    have H := Q16 hg h₂ hs (by norm_num : (2/9:ℝ) < 7/9) h'
     change (b-a) * _ ≤ (g s-b) * _ at H
     dsimp [u,v]
     linarith only [H]
 
-def gapDir (s : ℝ) : ℝ × ℝ := (s, 1-s)
+def Q0 (s : ℝ) : ℝ × ℝ := (s, 1-s)
 
-private theorem gauge_convex_comb {K : Set (ℝ × ℝ)} (hK : Convex ℝ K)
+lemma Q6 {K : Set (ℝ × ℝ)} (hK : Convex ℝ K)
     (ha : Absorbent ℝ K) {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) (x y : ℝ × ℝ) :
     gauge K (c • x + d • y) ≤ c * gauge K x + d * gauge K y := by
   simpa only [gauge_smul_of_nonneg hc, gauge_smul_of_nonneg hd, smul_eq_mul] using
     gauge_add_le hK ha (c • x) (d • y)
 
-private theorem gauge_swap {K : Set (ℝ × ℝ)} (T : ℝ × ℝ → ℝ × ℝ)
+lemma Q31 {K : Set (ℝ × ℝ)} (T : ℝ × ℝ → ℝ × ℝ)
     (hT : ∀ c x, T (c • x) = (c : ℝ) • T x) (hi : ∀ x, T x ∈ K ↔ x ∈ K)
     (x : ℝ × ℝ) : gauge K (T x) = gauge K x := by
   simp only [gauge_def', ← hT, hi]
 
-theorem gauge_chord_comparison {K : Set (ℝ × ℝ)} (hK : Convex ℝ K)
+lemma Q17 {K : Set (ℝ × ℝ)} (hK : Convex ℝ K)
     (ha : Absorbent ℝ K) (hb : Bornology.IsVonNBounded ℝ K)
     (h₁ : ∀ a b : ℝ, (-a,a+b) ∈ K ↔ (a,b) ∈ K)
     (h₂ : ∀ a b : ℝ, (a+b,-b) ∈ K ↔ (a,b) ∈ K) :
     ∃ u v : ℝ, 0 < u ∧ 0 < v ∧ u ≤ 2*v ∧ v ≤ 2*u ∧
       ∀ s ∈ Icc (0:ℝ) 1, (min s (1-s) - 2/9) / (u*s + v*(1-s))^3 ≤
-        (min s (1-s) - 2/9) / (gauge K (gapDir s))^3 := by
-  apply chord_comparison (g := fun s => gauge K (gapDir s))
+        (min s (1-s) - 2/9) / (gauge K (Q0 s))^3 := by
+  apply Q27 (g := fun s => gauge K (Q0 s))
   · refine ⟨convex_Icc _ _, ?_⟩
     intro x hx y hy a b ha' hb' hab
-    have H : gapDir (a • x + b • y) = a • gapDir x + b • gapDir y := by
-      ext <;> simp [gapDir]; linarith
-    change gauge K (gapDir (a • x + b • y)) ≤ _
+    have H : Q0 (a • x + b • y) = a • Q0 x + b • Q0 y := by
+      ext <;> simp [Q0]; linarith
+    change gauge K (Q0 (a • x + b • y)) ≤ _
     rw [H]
-    exact gauge_convex_comb hK ha ha' hb' _ _
+    exact Q6 hK ha ha' hb' _ _
   · intro s _
     apply (gauge_pos ha hb).mpr
     intro h
     have := congrArg Prod.fst h
     have := congrArg Prod.snd h
-    simp only [gapDir, Prod.fst_zero, Prod.snd_zero] at *
+    simp only [Q0, Prod.fst_zero, Prod.snd_zero] at *
     linarith
-  · let q := gapDir (7/9)
+  · let q := Q0 (7/9)
     let T := fun x : ℝ × ℝ => (-x.1,x.1+x.2)
     have hT : gauge K (T q) = gauge K q := by
-      apply gauge_swap T _ (fun x => h₁ x.1 x.2)
+      apply Q31 T _ (fun x => h₁ x.1 x.2)
       intro c x
       ext <;> simp [T,mul_add]
-    have hdir : (11/16:ℝ) • gapDir (2/9) = (67/112:ℝ) • q + (45/112:ℝ) • T q := by
-      ext <;> norm_num [gapDir,q,T]
-    have H := gauge_convex_comb hK ha (by norm_num : (0:ℝ) ≤ 67/112)
+    have hdir : (11/16:ℝ) • Q0 (2/9) = (67/112:ℝ) • q + (45/112:ℝ) • T q := by
+      ext <;> norm_num [Q0,q,T]
+    have H := Q6 hK ha (by norm_num : (0:ℝ) ≤ 67/112)
       (by norm_num : (0:ℝ) ≤ 45/112) q (T q)
     rw [← hdir, gauge_smul_of_nonneg (by norm_num : (0:ℝ) ≤ 11/16), hT] at H
     change (11/16) * _ ≤ _ at H
     dsimp [q] at H
     linarith
-  · let p := gapDir (2/9)
+  · let p := Q0 (2/9)
     let T := fun x : ℝ × ℝ => (x.1+x.2,-x.2)
     have hT : gauge K (T p) = gauge K p := by
-      apply gauge_swap T _ (fun x => h₂ x.1 x.2)
+      apply Q31 T _ (fun x => h₂ x.1 x.2)
       intro c x
       ext <;> simp [T,mul_add]
-    have hdir : (11/16:ℝ) • gapDir (7/9) = (67/112:ℝ) • p + (45/112:ℝ) • T p := by
-      ext <;> norm_num [gapDir,p,T]
-    have H := gauge_convex_comb hK ha (by norm_num : (0:ℝ) ≤ 67/112)
+    have hdir : (11/16:ℝ) • Q0 (7/9) = (67/112:ℝ) • p + (45/112:ℝ) • T p := by
+      ext <;> norm_num [Q0,p,T]
+    have H := Q6 hK ha (by norm_num : (0:ℝ) ≤ 67/112)
       (by norm_num : (0:ℝ) ≤ 45/112) p (T p)
     rw [← hdir, gauge_smul_of_nonneg (by norm_num : (0:ℝ) ≤ 11/16), hT] at H
     change (11/16) * _ ≤ _ at H
     dsimp [p] at H
     linarith
 
-end MO396509Geometry
+end N5
 
-namespace MO396509
+namespace N4
 open MeasureTheory Set Filter
 open scoped ENNReal
 
-private theorem layer_eq {α : Type*} [MeasurableSpace α] (μ : Measure α)
+lemma Q44 {α : Type*} [MeasurableSpace α] (μ : Measure α)
     {W : α → ℝ≥0∞} (hW : Measurable W) {H : α → ℝ} (hH : Measurable H)
     (h0 : ∀ a, 0 ≤ H a) :
     (∫⁻ a, W a * ENNReal.ofReal (H a) ∂μ) =
@@ -566,26 +566,26 @@ private theorem layer_eq {α : Type*} [MeasurableSpace α] (μ : Measure α)
       intro t
       exact withDensity_apply W (measurableSet_le measurable_const hH)
 
-theorem weighted_layer_comparison {α : Type*} [MeasurableSpace α] (μ : Measure α)
+lemma Q13 {α : Type*} [MeasurableSpace α] (μ : Measure α)
     {L R : α → ℝ≥0∞} (hL : Measurable L) (hR : Measurable R)
     {H : α → ℝ} (hH : Measurable H) (h0 : ∀ a, 0 ≤ H a)
     (hlevel : ∀ᵐ t ∂volume.restrict (Ioi (0:ℝ)),
       (∫⁻ a in {a | t ≤ H a}, L a ∂μ) ≤ ∫⁻ a in {a | t ≤ H a}, R a ∂μ) :
     (∫⁻ a, L a * ENNReal.ofReal (H a) ∂μ) ≤ ∫⁻ a, R a * ENNReal.ofReal (H a) ∂μ := by
-  rw [layer_eq μ hL hH h0,layer_eq μ hR hH h0]
+  rw [Q44 μ hL hH h0,Q44 μ hR hH h0]
   exact lintegral_mono_ae hlevel
 
-theorem weighted_layer_comparison_of_forall {α : Type*} [MeasurableSpace α] (μ : Measure α)
+lemma Q5 {α : Type*} [MeasurableSpace α] (μ : Measure α)
     {L R : α → ℝ≥0∞} (hL : Measurable L) (hR : Measurable R)
     {H : α → ℝ} (hH : Measurable H) (h0 : ∀ a, 0 ≤ H a)
     (hlevel : ∀ t > 0, (∫⁻ a in {a | t ≤ H a}, L a ∂μ) ≤
       ∫⁻ a in {a | t ≤ H a}, R a ∂μ) :
     (∫⁻ a, L a * ENNReal.ofReal (H a) ∂μ) ≤ ∫⁻ a, R a * ENNReal.ofReal (H a) ∂μ := by
-  apply weighted_layer_comparison μ hL hR hH h0
+  apply Q13 μ hL hR hH h0
   exact (ae_restrict_mem measurableSet_Ioi).mono hlevel
-end MO396509
+end N4
 
-namespace MO396509Coordinates
+namespace N2
 open Set MeasureTheory
 open scoped ENNReal
 
@@ -595,7 +595,7 @@ noncomputable def point (c s r : ℝ) : T :=
   let x := c - (1+s)*r/3
   (x, x+s*r, x+r)
 
-private theorem affine_integral (a b : ℝ) (hb : 0 < b) (g : ℝ → ℝ≥0∞) :
+lemma Q29 (a b : ℝ) (hb : 0 < b) (g : ℝ → ℝ≥0∞) :
     ∫⁻ y in Ioo a (a+b), g y =
       ∫⁻ s in Ioo (0:ℝ) 1, ENNReal.ofReal b * g (a+s*b) := by
   let F := fun s : ℝ => a+s*b
@@ -619,11 +619,11 @@ private theorem affine_integral (a b : ℝ) (hb : 0 < b) (g : ℝ → ℝ≥0∞
     lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioo
       (fun x _ => (hd x).hasDerivWithinAt) hin.injOn g
 
-private theorem shift (a : ℝ) (g : ℝ → ℝ≥0∞) (hg : Measurable g) :
+private lemma shift (a : ℝ) (g : ℝ → ℝ≥0∞) (hg : Measurable g) :
     (∫⁻ y, g y) = ∫⁻ t, g (a+t) := by
   rw [← lintegral_map hg (measurable_const_add a), map_add_left_eq_self]
 
-private theorem inner (g : T → ℝ≥0∞) (hg : Measurable g) (x : ℝ) :
+private lemma inner (g : T → ℝ≥0∞) (hg : Measurable g) (x : ℝ) :
     (∫⁻ p : ℝ × ℝ, ordered.indicator g (x,p)) =
     ∫⁻ r in Ioi (0:ℝ), ∫⁻ s in Ioo (0:ℝ) 1,
       ENNReal.ofReal r * g (x,x+s*r,x+r) := by
@@ -638,7 +638,7 @@ private theorem inner (g : T → ℝ≥0∞) (hg : Measurable g) (x : ℝ) :
   apply lintegral_congr
   intro r
   by_cases hr : 0 < r
-  · rw [Set.indicator_of_mem (show r ∈ Ioi (0:ℝ) from hr), ← affine_integral x r hr (fun y => g (x,y,x+r))]
+  · rw [Set.indicator_of_mem (show r ∈ Ioi (0:ℝ) from hr), ← Q29 x r hr (fun y => g (x,y,x+r))]
     rw [← lintegral_indicator measurableSet_Ioo]
     rfl
   · rw [Set.indicator_of_notMem (show r ∉ Ioi (0:ℝ) from hr)]
@@ -648,7 +648,7 @@ private theorem inner (g : T → ℝ≥0∞) (hg : Measurable g) (x : ℝ) :
       exact hr (by linarith [h.1, h.2])
     simp [hz]
 
-private theorem rotate (F : ℝ → ℝ → ℝ → ℝ≥0∞)
+private lemma rotate (F : ℝ → ℝ → ℝ → ℝ≥0∞)
     (μ ν ξ : Measure ℝ) [SFinite μ] [SFinite ν] [SFinite ξ]
     (hm : Measurable (fun p : T => F p.1 p.2.1 p.2.2)) :
     (∫⁻ x, ∫⁻ y, ∫⁻ z, F x y z ∂ξ ∂ν ∂μ) =
@@ -664,7 +664,7 @@ private theorem rotate (F : ℝ → ℝ → ℝ → ℝ≥0∞)
       apply lintegral_lintegral_swap
       exact (hm.comp (show Measurable (fun p : ℝ × ℝ => (p.1,y,p.2)) by fun_prop)).aemeasurable
 
-theorem ordered_transform (g : T → ℝ≥0∞) (hg : Measurable g) :
+lemma Q15 (g : T → ℝ≥0∞) (hg : Measurable g) :
     (∫⁻ p in ordered, g p) =
     ∫⁻ c : ℝ, ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in Ioi (0:ℝ),
       ENNReal.ofReal r * g (point c s r) := by
@@ -696,32 +696,32 @@ theorem ordered_transform (g : T → ℝ≥0∞) (hg : Measurable g) :
   apply lintegral_lintegral_swap
   exact (hJ.comp (show Measurable (fun p : ℝ × ℝ => (p.1,p.2,c)) by fun_prop)).aemeasurable
 
-end MO396509Coordinates
+end N2
 
-namespace MO396509
-open Set MeasureTheory Filter MO396509Geometry intervalIntegral
+namespace N4
+open Set MeasureTheory Filter N5 intervalIntegral
 open scoped ENNReal Topology
 
-private theorem dir_pos {K : Set (ℝ × ℝ)} (hn : K ∈ 𝓝 0)
-    (hb : Bornology.IsVonNBounded ℝ K) (s : ℝ) : 0 < gauge K (gapDir s) := by
+lemma Q52 {K : Set (ℝ × ℝ)} (hn : K ∈ 𝓝 0)
+    (hb : Bornology.IsVonNBounded ℝ K) (s : ℝ) : 0 < gauge K (Q0 s) := by
   apply (gauge_pos (absorbent_nhds_zero hn) hb).mpr
   intro h
   have h1 := congrArg Prod.fst h
   have h2 := congrArg Prod.snd h
-  simp only [gapDir,Prod.fst_zero,Prod.snd_zero] at h1 h2
+  simp only [Q0,Prod.fst_zero,Prod.snd_zero] at h1 h2
   linarith
 
-private theorem ray_mass {K : Set (ℝ × ℝ)} (hc : Convex ℝ K) (hn : K ∈ 𝓝 0)
+lemma Q54 {K : Set (ℝ × ℝ)} (hc : Convex ℝ K) (hn : K ∈ 𝓝 0)
     (hb : Bornology.IsVonNBounded ℝ K) (s w : ℝ) (hw : 0 ≤ w) :
-    (∫⁻ r in {r : ℝ | 0 < r ∧ r • gapDir s ∈ K},
+    (∫⁻ r in {r : ℝ | 0 < r ∧ r • Q0 s ∈ K},
       ENNReal.ofReal w * ENNReal.ofReal (r^2)) =
-      ENNReal.ofReal (w / (gauge K (gapDir s))^3 / 3) := by
-  let g := gauge K (gapDir s)
-  have hg : 0 < g := dir_pos hn hb s
-  have he : {r : ℝ | 0 < r ∧ r • gapDir s ∈ K} =ᵐ[volume] Ioc 0 (1/g) := by
+      ENNReal.ofReal (w / (gauge K (Q0 s))^3 / 3) := by
+  let g := gauge K (Q0 s)
+  have hg : 0 < g := Q52 hn hb s
+  have he : {r : ℝ | 0 < r ∧ r • Q0 s ∈ K} =ᵐ[volume] Ioc 0 (1/g) := by
     filter_upwards [volume.ae_ne (1/g)] with r hr
     apply propext
-    change (0 < r ∧ r • gapDir s ∈ K) ↔ 0 < r ∧ r ≤ 1/g
+    change (0 < r ∧ r • Q0 s ∈ K) ↔ 0 < r ∧ r ≤ 1/g
     constructor
     · rintro ⟨hr0,hmem⟩
       refine ⟨hr0,(le_div_iff₀ hg).mpr ?_⟩
@@ -738,20 +738,20 @@ private theorem ray_mass {K : Set (ℝ × ℝ)} (hc : Convex ℝ K) (hn : K ∈ 
     simp [g,integral_pow]; ring
   · exact Eventually.of_forall (fun r => sq_nonneg r)
 
-theorem radial_section_bound {K : Set (ℝ × ℝ)} (hc : Convex ℝ K) (hn : K ∈ 𝓝 0)
+lemma Q19 {K : Set (ℝ × ℝ)} (hc : Convex ℝ K) (hn : K ∈ 𝓝 0)
     (hb : Bornology.IsVonNBounded ℝ K)
     (h₁ : ∀ a b : ℝ, (-a,a+b) ∈ K ↔ (a,b) ∈ K)
     (h₂ : ∀ a b : ℝ, (a+b,-b) ∈ K ↔ (a,b) ∈ K) :
-    (∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • gapDir s ∈ K},
+    (∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • Q0 s ∈ K},
       ENNReal.ofReal (2/9) * ENNReal.ofReal (r^2)) ≤
-    ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • gapDir s ∈ K},
+    ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • Q0 s ∈ K},
       ENNReal.ofReal (min s (1-s)) * ENNReal.ofReal (r^2) := by
-  let g := fun s => gauge K (gapDir s)
+  let g := fun s => gauge K (Q0 s)
   let m := fun s : ℝ => min s (1-s)
-  have hg (s) : 0 < g s := dir_pos hn hb s
-  have hgc : Continuous g := (continuous_gauge hc hn).comp (by unfold gapDir; fun_prop)
+  have hg (s) : 0 < g s := Q52 hn hb s
+  have hgc : Continuous g := (continuous_gauge hc hn).comp (by unfold Q0; fun_prop)
   have hmc : Continuous m := by dsimp [m]; fun_prop
-  obtain ⟨u,v,hu,hv,huv,hvu,hcmp⟩ := gauge_chord_comparison hc (absorbent_nhds_zero hn) hb h₁ h₂
+  obtain ⟨u,v,hu,hv,huv,hvu,hcmp⟩ := Q17 hc (absorbent_nhds_zero hn) hb h₁ h₂
   have hlin {s : ℝ} (hs : s ∈ Icc (0:ℝ) 1) : 0 < v+(u-v)*s := by
     rcases le_total u v with h|h
     · nlinarith [mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr hs.2)]
@@ -765,7 +765,7 @@ theorem radial_section_bound {K : Set (ℝ × ℝ)} (hc : Convex ℝ K) (hn : K 
   have hcR : Continuous (fun s => m s/(g s)^3) :=
     hmc.div (hgc.pow 3) fun s => pow_ne_zero _ (hg s).ne'
   have hid s : (m s-2/9)/(g s)^3 = m s/(g s)^3-(2/9)/(g s)^3 := sub_div ..
-  have hp := affine_signed_integral_nonneg hu.le hv.le huv hvu
+  have hp := Q9 hu.le hv.le huv hvu
   have hle := intervalIntegral.integral_mono_on zero_le_one hf
     ((hcR.sub hcL).intervalIntegrable 0 1) (fun s hs => by
       change (m s-2/9)/(v+(u-v)*s)^3 ≤ m s/(g s)^3-(2/9)/(g s)^3
@@ -776,14 +776,14 @@ theorem radial_section_bound {K : Set (ℝ × ℝ)} (hc : Convex ℝ K) (hn : K 
   have hreal := sub_nonneg.mp (hp.trans hle)
   have transfer (w : ℝ → ℝ) (hw : ∀ s ∈ Ioo (0:ℝ) 1, 0 ≤ w s)
       (hwc : Continuous (fun s => w s/(g s)^3)) :
-      (∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • gapDir s ∈ K},
+      (∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • Q0 s ∈ K},
         ENNReal.ofReal (w s) * ENNReal.ofReal (r^2)) =
       ENNReal.ofReal ((∫ s in (0:ℝ)..1, w s/(g s)^3)/3) := by
     calc
       _ = ∫⁻ s in Ioo (0:ℝ) 1, ENNReal.ofReal (w s/(g s)^3/3) := by
         apply lintegral_congr_ae
         filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
-        exact ray_mass hc hn hb s (w s) (hw s hs)
+        exact Q54 hc hn hb s (w s) (hw s hs)
       _ = _ := by
         rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc,← intervalIntegral.integral_div,
           ← ofReal_integral_eq_lintegral_ofReal ((hwc.div_const 3).intervalIntegrable 0 1).1,
@@ -792,72 +792,72 @@ theorem radial_section_bound {K : Set (ℝ × ℝ)} (hc : Convex ℝ K) (hn : K 
         exact div_nonneg (div_nonneg (hw s ⟨hs.1,lt_of_le_of_ne hs.2 hs1⟩) (pow_nonneg (hg s).le _)) (by norm_num)
   rw [transfer (fun _ => 2/9) (by intros; norm_num) hcL, transfer m (fun s hs => le_min hs.1.le (by linarith [hs.2])) hcR]
   exact ENNReal.ofReal_le_ofReal (by linarith)
-end MO396509
+end N4
 
-namespace MO396509Section
+namespace N6
 open Set MeasureTheory
 open scoped Topology
 
-noncomputable def leftCoord (c : ℝ) (p : ℝ × ℝ) : ℝ := c - (2*p.1+p.2)/3
+noncomputable def Q1 (c : ℝ) (p : ℝ × ℝ) : ℝ := c - (2*p.1+p.2)/3
 
 noncomputable def density (f : ℝ → ℝ) (c : ℝ) (p : ℝ × ℝ) : ℝ :=
-  let x := leftCoord c p
+  let x := Q1 c p
   f x * f (x+p.1) * f (x+p.1+p.2)
 
-def sectionSet (f : ℝ → ℝ) (c t R : ℝ) : Set (ℝ × ℝ) :=
+def Q2 (f : ℝ → ℝ) (c t R : ℝ) : Set (ℝ × ℝ) :=
   {p | t ≤ density f c p ∧ |p.1| ≤ R ∧ |p.2| ≤ R ∧ |p.1+p.2| ≤ R}
 
-theorem density_measurable {f : ℝ → ℝ} (hf : Measurable f) (c : ℝ) :
-    Measurable (density f c) := by unfold density leftCoord; fun_prop
+lemma Q11 {f : ℝ → ℝ} (hf : Measurable f) (c : ℝ) :
+    Measurable (density f c) := by unfold density Q1; fun_prop
 
-theorem density_nonneg {f : ℝ → ℝ} (hf : ∀ x, 0 ≤ f x) (c : ℝ) (p : ℝ × ℝ) :
+lemma Q20 {f : ℝ → ℝ} (hf : ∀ x, 0 ≤ f x) (c : ℝ) (p : ℝ × ℝ) :
     0 ≤ density f c p := mul_nonneg (mul_nonneg (hf _) (hf _)) (hf _)
 
-theorem section_measurable {f : ℝ → ℝ} (hf : Measurable f) (c t R : ℝ) :
-    MeasurableSet (sectionSet f c t R) := by
-  apply MeasurableSet.inter (measurableSet_le measurable_const (density_measurable hf c))
+lemma Q24 {f : ℝ → ℝ} (hf : Measurable f) (c t R : ℝ) :
+    MeasurableSet (Q2 f c t R) := by
+  apply MeasurableSet.inter (measurableSet_le measurable_const (Q11 hf c))
   exact (measurableSet_le (f := fun p : ℝ × ℝ => |p.1|) (by fun_prop) measurable_const).inter
     ((measurableSet_le (f := fun p : ℝ × ℝ => |p.2|) (by fun_prop) measurable_const).inter
      (measurableSet_le (f := fun p : ℝ × ℝ => |p.1+p.2|) (by fun_prop) measurable_const))
 
-theorem section_bounded (f : ℝ → ℝ) (c t R : ℝ) :
-    Bornology.IsVonNBounded ℝ (sectionSet f c t R) := by
+lemma Q30 (f : ℝ → ℝ) (c t R : ℝ) :
+    Bornology.IsVonNBounded ℝ (Q2 f c t R) := by
   apply NormedSpace.isVonNBounded_of_isBounded
   apply isBounded_iff_forall_norm_le.mpr
   refine ⟨R, fun p hp => ?_⟩
   exact max_le hp.2.1 hp.2.2.1
 
-private theorem density_left (f : ℝ → ℝ) (c a b : ℝ) :
+lemma Q39 (f : ℝ → ℝ) (c a b : ℝ) :
     density f c (-a,a+b) = density f c (a,b) := by
-  simp only [density, leftCoord]
+  simp only [density, Q1]
   ring_nf
 
-private theorem density_right (f : ℝ → ℝ) (c a b : ℝ) :
+lemma Q34 (f : ℝ → ℝ) (c a b : ℝ) :
     density f c (a+b,-b) = density f c (a,b) := by
-  simp only [density, leftCoord]
+  simp only [density, Q1]
   ring_nf
 
-theorem section_swap₁ (f : ℝ → ℝ) (c t R a b : ℝ) :
-    (-a,a+b) ∈ sectionSet f c t R ↔ (a,b) ∈ sectionSet f c t R := by
-  simp only [sectionSet, mem_ofPred_eq, density_left, abs_neg, neg_add_cancel_left]
+lemma section_swap₁ (f : ℝ → ℝ) (c t R a b : ℝ) :
+    (-a,a+b) ∈ Q2 f c t R ↔ (a,b) ∈ Q2 f c t R := by
+  simp only [Q2, mem_ofPred_eq, Q39, abs_neg, neg_add_cancel_left]
   tauto
 
-theorem section_swap₂ (f : ℝ → ℝ) (c t R a b : ℝ) :
-    (a+b,-b) ∈ sectionSet f c t R ↔ (a,b) ∈ sectionSet f c t R := by
-  simp only [sectionSet, mem_ofPred_eq, density_right, abs_neg, add_neg_cancel_right]
+lemma section_swap₂ (f : ℝ → ℝ) (c t R a b : ℝ) :
+    (a+b,-b) ∈ Q2 f c t R ↔ (a,b) ∈ Q2 f c t R := by
+  simp only [Q2, mem_ofPred_eq, Q34, abs_neg, add_neg_cancel_right]
   tauto
 
-private theorem combo_bound {x y R a b : ℝ} (hx : |x| ≤ R) (hy : |y| ≤ R)
+lemma Q21 {x y R a b : ℝ} (hx : |x| ≤ R) (hy : |y| ≤ R)
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a+b=1) : |a*x+b*y| ≤ R := by
   calc
     _ ≤ |a*x|+|b*y| := abs_add_le _ _
     _ ≤ a*R+b*R := by rw [abs_mul,abs_mul,abs_of_nonneg ha,abs_of_nonneg hb]; gcongr
     _ = R := by linear_combination R*hab
 
-theorem section_convex {f : ℝ → ℝ} (hf : ∀ x, 0 ≤ f x)
+lemma Q32 {f : ℝ → ℝ} (hf : ∀ x, 0 ≤ f x)
     (hl : ∀ x y : ℝ, ∀ t : ℝ, 0 < t → t < 1 →
       (f x) ^ (1-t) * (f y) ^ t ≤ f ((1-t)*x + t*y))
-    (c t R : ℝ) (ht : 0 < t) : Convex ℝ (sectionSet f c t R) := by
+    (c t R : ℝ) (ht : 0 < t) : Convex ℝ (Q2 f c t R) := by
   intro p hp q hq a b ha hb hab
   rcases ha.eq_or_lt with rfl | ha'
   · have : b = 1 := by linarith
@@ -867,21 +867,21 @@ theorem section_convex {f : ℝ → ℝ} (hf : ∀ x, 0 ≤ f x)
     simpa [this] using hp
   have hcomb (x y : ℝ) : f x ^ a * f y ^ b ≤ f (a*x+b*y) := by
     simpa only [show 1-b=a by linarith] using hl x y b hb' (by linarith)
-  have hlc : leftCoord c (a • p + b • q) = a * leftCoord c p + b * leftCoord c q := by
-    simp [leftCoord]
+  have hlc : Q1 c (a • p + b • q) = a * Q1 c p + b * Q1 c q := by
+    simp [Q1]
     linear_combination -c*hab
   have H : density f c p ^ a * density f c q ^ b ≤ density f c (a • p + b • q) := by
-    let x := leftCoord c p
-    let y := leftCoord c q
+    let x := Q1 c p
+    let y := Q1 c q
     let A := a • p + b • q
-    have h₂ : leftCoord c A + A.1 = a*(x+p.1)+b*(y+q.1) := by
-      rw [show leftCoord c A = _ from hlc]; dsimp [A,x,y]; ring
-    have h₃ : leftCoord c A + A.1 + A.2 = a*(x+p.1+p.2)+b*(y+q.1+q.2) := by
+    have h₂ : Q1 c A + A.1 = a*(x+p.1)+b*(y+q.1) := by
+      rw [show Q1 c A = _ from hlc]; dsimp [A,x,y]; ring
+    have h₃ : Q1 c A + A.1 + A.2 = a*(x+p.1+p.2)+b*(y+q.1+q.2) := by
       rw [h₂]; dsimp [A]; ring
     change _ ≤ density f c A
     simp only [density, Real.mul_rpow (mul_nonneg (hf _) (hf _)) (hf _),
       Real.mul_rpow (hf _) (hf _)]
-    rw [h₃,h₂,show leftCoord c A = _ from hlc]
+    rw [h₃,h₂,show Q1 c A = _ from hlc]
     calc
       _ = (f x^a*f y^b)*(f (x+p.1)^a*f (y+q.1)^b)*(f (x+p.1+p.2)^a*f (y+q.1+q.2)^b) := by dsimp [x,y]; ring
       _ ≤ _ := by
@@ -890,16 +890,16 @@ theorem section_convex {f : ℝ → ℝ} (hf : ∀ x, 0 ≤ f x)
         exact mul_le_mul (mul_le_mul (hcomb _ _) (hcomb _ _) (hn _ _) (hf _))
           (hcomb _ _) (hn _ _) (mul_nonneg (hf _) (hf _))
   have Ht : t^a*t^b=t := by rw [← Real.rpow_add ht, hab, Real.rpow_one]
-  refine ⟨?_,combo_bound hp.2.1 hq.2.1 ha hb hab,combo_bound hp.2.2.1 hq.2.2.1 ha hb hab,?_⟩
+  refine ⟨?_,Q21 hp.2.1 hq.2.1 ha hb hab,Q21 hp.2.2.1 hq.2.2.1 ha hb hab,?_⟩
   · calc
       t = t^a*t^b := Ht.symm
       _ ≤ _ := (mul_le_mul (Real.rpow_le_rpow ht.le hp.1 ha) (Real.rpow_le_rpow ht.le hq.1 hb)
-        (Real.rpow_nonneg ht.le _) (Real.rpow_nonneg (density_nonneg hf _ _) _))
+        (Real.rpow_nonneg ht.le _) (Real.rpow_nonneg (Q20 hf _ _) _))
       _ ≤ _ := H
   · change |(a*p.1+b*q.1)+(a*p.2+b*q.2)| ≤ R
-    convert combo_bound hp.2.2.2 hq.2.2.2 ha hb hab using 1; ring_nf
+    convert Q21 hp.2.2.2 hq.2.2.2 ha hb hab using 1; ring_nf
 
-private theorem zero_or_nhds {K : Set (ℝ × ℝ)} (hK : Convex ℝ K)
+lemma Q40 {K : Set (ℝ × ℝ)} (hK : Convex ℝ K)
     (rot : ∀ a b : ℝ, (a,b) ∈ K → (b,-a-b) ∈ K) :
     K ⊆ {0} ∨ K ∈ 𝓝 0 := by
   classical
@@ -946,72 +946,72 @@ private theorem zero_or_nhds {K : Set (ℝ × ℝ)} (hK : Convex ℝ K)
     (hK hr' hs' (by norm_num) (by norm_num) (by norm_num))
     (by norm_num) (by norm_num) (by norm_num)
 
-theorem section_null_or_nhds {f : ℝ → ℝ} (c t R : ℝ) (hK : Convex ℝ (sectionSet f c t R)) :
-    sectionSet f c t R ⊆ {0} ∨ sectionSet f c t R ∈ 𝓝 0 :=
-  zero_or_nhds hK fun a b hp => by
+lemma Q22 {f : ℝ → ℝ} (c t R : ℝ) (hK : Convex ℝ (Q2 f c t R)) :
+    Q2 f c t R ⊆ {0} ∨ Q2 f c t R ∈ 𝓝 0 :=
+  Q40 hK fun a b hp => by
     have hh := (section_swap₂ f c t R (-a) (a+b)).mpr ((section_swap₁ f c t R a b).mpr hp)
     convert hh using 1; congr 2 <;> ring
 
-end MO396509Section
+end N6
 
-namespace MO396509Slices
-open MeasureTheory Set MO396509Geometry
+namespace N1
+open MeasureTheory Set N5
 open scoped ENNReal
 
 private noncomputable def μ : Measure (ℝ × ℝ) :=
   (volume.restrict (Ioo (0:ℝ) 1)).prod (volume.restrict (Ioi (0:ℝ)))
-def ray (p : ℝ × ℝ) : ℝ × ℝ := p.2 • gapDir p.1
-private theorem ray_meas : Measurable ray := by unfold ray gapDir; fun_prop
+def ray (p : ℝ × ℝ) : ℝ × ℝ := p.2 • Q0 p.1
+lemma Q33 : Measurable ray := by unfold ray Q0; fun_prop
 
-private theorem flatten (K : Set (ℝ × ℝ)) (hK : MeasurableSet K) (w : ℝ → ℝ)
+private lemma flatten (K : Set (ℝ × ℝ)) (hK : MeasurableSet K) (w : ℝ → ℝ)
     (hw : Measurable w) :
     (∫⁻ p in ray ⁻¹' K, ENNReal.ofReal (w p.1) * ENNReal.ofReal (p.2^2) ∂μ) =
-    ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • gapDir s ∈ K},
+    ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • Q0 s ∈ K},
       ENNReal.ofReal (w s) * ENNReal.ofReal (r^2) := by
-  rw [← lintegral_indicator (ray_meas hK)]
+  rw [← lintegral_indicator (Q33 hK)]
   unfold μ
   rw [lintegral_prod _ (((by fun_prop : Measurable
     (fun p : ℝ × ℝ => ENNReal.ofReal (w p.1) * ENNReal.ofReal (p.2^2)))).indicator
-      (ray_meas hK)).aemeasurable]
+      (Q33 hK)).aemeasurable]
   apply lintegral_congr
   intro s
-  have hpre : MeasurableSet {r : ℝ | r • gapDir s ∈ K} :=
-    (show Measurable (fun r : ℝ => r • gapDir s) by fun_prop) hK
-  have he : {r : ℝ | 0 < r ∧ r • gapDir s ∈ K} = {r : ℝ | r • gapDir s ∈ K} ∩ Ioi (0:ℝ) := by
+  have hpre : MeasurableSet {r : ℝ | r • Q0 s ∈ K} :=
+    (show Measurable (fun r : ℝ => r • Q0 s) by fun_prop) hK
+  have he : {r : ℝ | 0 < r ∧ r • Q0 s ∈ K} = {r : ℝ | r • Q0 s ∈ K} ∩ Ioi (0:ℝ) := by
     ext; simp [and_comm]
   rw [he, ← Measure.restrict_restrict hpre, ← lintegral_indicator hpre]
   apply lintegral_congr
   intro r
-  by_cases hr : r • gapDir s ∈ K <;> simp [Set.indicator, ray, hr]
+  by_cases hr : r • Q0 s ∈ K <;> simp [Set.indicator, ray, hr]
 
-theorem from_levels (H : ℝ → ℝ × ℝ → ℝ) (hH : ∀ c, Measurable (H c))
+lemma Q45 (H : ℝ → ℝ × ℝ → ℝ) (hH : ∀ c, Measurable (H c))
     (hn : ∀ c p, 0 ≤ H c p)
     (K : ℝ → ℝ → ℕ → Set (ℝ × ℝ))
     (hK : ∀ c t n, MeasurableSet (K c t n))
     (hinc : ∀ c t, Monotone (K c t))
     (hcover : ∀ c t, ⋃ n, K c t n = {p | t ≤ H c p})
     (hsec : ∀ c t, 0 < t → ∀ n,
-      (∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • gapDir s ∈ K c t n},
+      (∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • Q0 s ∈ K c t n},
         ENNReal.ofReal (2/9) * ENNReal.ofReal (r^2)) ≤
-      ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • gapDir s ∈ K c t n},
+      ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in {r : ℝ | 0 < r ∧ r • Q0 s ∈ K c t n},
         ENNReal.ofReal (min s (1-s)) * ENNReal.ofReal (r^2)) :
     (∫⁻ c : ℝ, ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in Ioi (0:ℝ),
-      ENNReal.ofReal (2/9) * ENNReal.ofReal (r^2) * ENNReal.ofReal (H c (r • gapDir s))) ≤
+      ENNReal.ofReal (2/9) * ENNReal.ofReal (r^2) * ENNReal.ofReal (H c (r • Q0 s))) ≤
     ∫⁻ c : ℝ, ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in Ioi (0:ℝ),
-      ENNReal.ofReal (min s (1-s)) * ENNReal.ofReal (r^2) * ENNReal.ofReal (H c (r • gapDir s)) := by
+      ENNReal.ofReal (min s (1-s)) * ENNReal.ofReal (r^2) * ENNReal.ofReal (H c (r • Q0 s)) := by
   apply lintegral_mono
   intro c
   let L (p : ℝ × ℝ) := ENNReal.ofReal (2/9) * ENNReal.ofReal (p.2^2)
   let R (p : ℝ × ℝ) := ENNReal.ofReal (min p.1 (1-p.1)) * ENNReal.ofReal (p.2^2)
   have hl : Measurable L := by unfold L; fun_prop
   have hr : Measurable R := by unfold R; fun_prop
-  have hm := (hH c).comp ray_meas
-  have hb := MO396509.weighted_layer_comparison_of_forall μ hl hr hm
+  have hm := (hH c).comp Q33
+  have hb := N4.Q5 μ hl hr hm
     (fun p => hn c (ray p)) ?_
   · have fub (W : ℝ × ℝ → ℝ≥0∞) (hw : Measurable W) :
         (∫⁻ p, W p * ENNReal.ofReal ((H c ∘ ray) p) ∂μ) =
         ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in Ioi (0:ℝ),
-          W (s,r) * ENNReal.ofReal (H c (r • gapDir s)) :=
+          W (s,r) * ENNReal.ofReal (H c (r • Q0 s)) :=
       lintegral_prod _ ((hw.mul (ENNReal.measurable_ofReal.comp hm)).aemeasurable)
     rw [fub L hl, fub R hr] at hb
     exact hb
@@ -1032,35 +1032,35 @@ noncomputable def G (f : ℝ → ℝ) (c s r : ℝ) :=
   let x := c - (1+s)*r/3
   f x * f (x+s*r) * f (x+r)
 
-private theorem radial_weight {s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (d : ℝ) :
+lemma Q35 {s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (d : ℝ) :
     ENNReal.ofReal r * ENNReal.ofReal (s*r*d) =
       ENNReal.ofReal s * ENNReal.ofReal (r^2) * ENNReal.ofReal d := by
   rw [ENNReal.ofReal_mul (mul_nonneg hs hr), ENNReal.ofReal_mul hs, pow_two, ENNReal.ofReal_mul hr]
   ring
 
-private theorem degenerate {K : Set (ℝ × ℝ)} (hz : K ⊆ {0}) (s : ℝ) :
-    {r : ℝ | 0 < r ∧ r • gapDir s ∈ K} = ∅ := by
+private lemma degenerate {K : Set (ℝ × ℝ)} (hz : K ⊆ {0}) (s : ℝ) :
+    {r : ℝ | 0 < r ∧ r • Q0 s ∈ K} = ∅ := by
   apply Set.eq_empty_iff_forall_notMem.mpr
   rintro r ⟨hr, h⟩
-  have he : r • gapDir s = 0 := hz h
+  have he : r • Q0 s = 0 := hz h
   have h1 := congrArg Prod.fst he
   have h2 := congrArg Prod.snd he
-  simp only [gapDir, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, Prod.fst_zero, Prod.snd_zero] at h1 h2
+  simp only [Q0, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, Prod.fst_zero, Prod.snd_zero] at h1 h2
   nlinarith
 
-open MO396509Section OMA.S_mo_396509
-private theorem density_ray (f : ℝ → ℝ) (c s r : ℝ) :
-    density f c (r • gapDir s) = G f c s r := by
-  unfold density leftCoord gapDir G
+open N6 OMA.S_mo_396509
+lemma Q46 (f : ℝ → ℝ) (c s r : ℝ) :
+    density f c (r • Q0 s) = G f c s r := by
+  unfold density Q1 Q0 G
   simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
   ring_nf
 
-theorem slices {f : ℝ → ℝ} (hf : IsLogConcavePDF f) :
+lemma slices {f : ℝ → ℝ} (hf : IsLogConcavePDF f) :
     (∫⁻ c : ℝ, ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in Ioi (0:ℝ),
       ENNReal.ofReal r * ENNReal.ofReal ((2/9)*r*G f c s r)) ≤
     ∫⁻ c : ℝ, ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in Ioi (0:ℝ),
       ENNReal.ofReal r * ENNReal.ofReal (min (s*r) ((1-s)*r)*G f c s r) := by
-  let K (c t : ℝ) (n : ℕ) := sectionSet f c t n
+  let K (c t : ℝ) (n : ℕ) := Q2 f c t n
   have hm (c t : ℝ) : Monotone (K c t) := by
     intro i j hij p hp
     have hh : (i:ℝ) ≤ j := by exact_mod_cast hij
@@ -1074,24 +1074,24 @@ theorem slices {f : ℝ → ℝ} (hf : IsLogConcavePDF f) :
       exact mem_iUnion.mpr ⟨n, h, (le_max_left ..).trans hn,
         (le_max_left ..).trans ((le_max_right ..).trans hn),
         (le_max_right ..).trans ((le_max_right ..).trans hn)⟩
-  have hb := from_levels (density f) (density_measurable hf.1) (density_nonneg hf.2.1)
-    K (fun c t n => section_measurable hf.1 c t n) hm hu (by
+  have hb := Q45 (density f) (Q11 hf.1) (Q20 hf.2.1)
+    K (fun c t n => Q24 hf.1 c t n) hm hu (by
       intro c t ht n
-      have hc := section_convex hf.2.1 hf.2.2.2 c t n ht
-      rcases section_null_or_nhds c t n hc with hz | hr
+      have hc := Q32 hf.2.1 hf.2.2.2 c t n ht
+      rcases Q22 c t n hc with hz | hr
       · simp [K, degenerate hz]
-      · exact MO396509.radial_section_bound hc hr (section_bounded ..) (section_swap₁ f c t n) (section_swap₂ f c t n))
+      · exact N4.Q19 hc hr (Q30 ..) (section_swap₁ f c t n) (section_swap₂ f c t n))
   have convertW (w : ℝ → ℝ) (hw : ∀ s ∈ Ioo (0:ℝ) 1, 0 ≤ w s) :
       (∫⁻ c : ℝ, ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in Ioi (0:ℝ),
         ENNReal.ofReal r * ENNReal.ofReal (w s*r*G f c s r)) =
       ∫⁻ c : ℝ, ∫⁻ s in Ioo (0:ℝ) 1, ∫⁻ r in Ioi (0:ℝ),
-        ENNReal.ofReal (w s)*ENNReal.ofReal (r^2)*ENNReal.ofReal (density f c (r • gapDir s)) := by
+        ENNReal.ofReal (w s)*ENNReal.ofReal (r^2)*ENNReal.ofReal (density f c (r • Q0 s)) := by
     apply lintegral_congr; intro c
     apply lintegral_congr_ae
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
     apply lintegral_congr_ae
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-    rw [density_ray, radial_weight (hw s hs) (le_of_lt hr)]
+    rw [Q46, Q35 (hw s hs) (le_of_lt hr)]
   rw [← convertW (fun _ => 2/9) (by intros; norm_num),
     ← convertW (fun s => min s (1-s)) (fun s hs => le_min hs.1.le (by linarith [hs.2]))] at hb
   refine hb.trans_eq ?_
@@ -1100,9 +1100,9 @@ theorem slices {f : ℝ → ℝ} (hf : IsLogConcavePDF f) :
   apply lintegral_congr_ae
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
   rw [min_mul_of_nonneg _ _ (le_of_lt hr)]
-end MO396509Slices
+end N1
 
-namespace MO396509Sort
+namespace N9
 open MeasureTheory Set OMA.S_mo_396509
 
 abbrev T := ℝ × ℝ × ℝ
@@ -1111,12 +1111,12 @@ abbrev T := ℝ × ℝ × ℝ
 def chamber : Set T := {p | p.1 < p.2.1 ∧ p.2.1 < p.2.2}
 
 /-- The chamber integrand. -/
-noncomputable def chamberIntegrand (f : ℝ → ℝ) (p : T) : ℝ :=
+noncomputable def Q8 (f : ℝ → ℝ) (p : T) : ℝ :=
   (min (p.2.1 - p.1) (p.2.2 - p.2.1) - (2/9) * (p.2.2 - p.1)) * (f p.1 * f p.2.1 * f p.2.2)
 
 /-! ### Fubini on triples -/
 
-theorem integral_triple (H : T → ℝ) (hH : Integrable H) :
+lemma Q18 (H : T → ℝ) (hH : Integrable H) :
     ∫ p, H p = ∫ x, ∫ y, ∫ z, H (x, y, z) := by
   have hH2 : Integrable H ((volume : Measure ℝ).prod (volume : Measure (ℝ × ℝ))) := hH
   rw [show (volume : Measure T) = (volume : Measure ℝ).prod (volume : Measure (ℝ × ℝ)) from rfl,
@@ -1133,22 +1133,22 @@ def s3 (p : T) : T := (p.2.1, p.2.2, p.1)
 def s4 (p : T) : T := (p.2.2, p.1, p.2.1)
 def s5 (p : T) : T := (p.2.2, p.2.1, p.1)
 
-theorem mp1 : MeasurePreserving s1 (volume : Measure T) volume :=
+lemma mp1 : MeasurePreserving s1 (volume : Measure T) volume :=
   (MeasurePreserving.id (volume : Measure ℝ)).prod
     (Measure.measurePreserving_swap (μ := (volume : Measure ℝ)) (ν := (volume : Measure ℝ)))
 
-theorem mp2 : MeasurePreserving s2 (volume : Measure T) volume := by
+lemma mp2 : MeasurePreserving s2 (volume : Measure T) volume := by
   have a := (measurePreserving_prodAssoc (volume : Measure ℝ) (volume : Measure ℝ)
     (volume : Measure ℝ))
   have b := (Measure.measurePreserving_swap (μ := (volume : Measure ℝ))
     (ν := (volume : Measure ℝ))).prod (MeasurePreserving.id (volume : Measure ℝ))
   exact a.comp (b.comp a.symm)
 
-theorem mp3 : MeasurePreserving s3 (volume : Measure T) volume := mp1.comp mp2
-theorem mp4 : MeasurePreserving s4 (volume : Measure T) volume := mp2.comp mp1
-theorem mp5 : MeasurePreserving s5 (volume : Measure T) volume := mp3.comp mp1
+lemma mp3 : MeasurePreserving s3 (volume : Measure T) volume := mp1.comp mp2
+lemma mp4 : MeasurePreserving s4 (volume : Measure T) volume := mp2.comp mp1
+lemma mp5 : MeasurePreserving s5 (volume : Measure T) volume := mp3.comp mp1
 
-theorem setIntegral_perm {σ : T → T} (hσ : MeasurePreserving σ (volume : Measure T) volume)
+lemma Q3 {σ : T → T} (hσ : MeasurePreserving σ (volume : Measure T) volume)
     {C D : Set T} (hC : MeasurableSet C) (hD : MeasurableSet D) (h : ∀ p, σ p ∈ D ↔ p ∈ C)
     (F : T → ℝ) (hF : Integrable F) :
     ∫ p in D, F p = ∫ p in C, F (σ p) := by
@@ -1165,7 +1165,7 @@ theorem setIntegral_perm {σ : T → T} (hσ : MeasurePreserving σ (volume : Me
 
 /-! ### Null diagonals -/
 
-theorem null12 : volume {p : T | p.1 = p.2.1} = 0 := by
+lemma null12 : volume {p : T | p.1 = p.2.1} = 0 := by
   change ((volume : Measure ℝ).prod (volume : Measure (ℝ × ℝ))) _ = 0
   rw [Measure.measure_prod_null (measurableSet_eq_fun (by fun_prop) (by fun_prop))]
   refine Filter.Eventually.of_forall fun x => ?_
@@ -1176,13 +1176,13 @@ theorem null12 : volume {p : T | p.1 = p.2.1} = 0 := by
   rw [hset]
   exact (Measure.prod_prod _ _).trans (by simp)
 
-theorem null13 : volume {p : T | p.1 = p.2.2} = 0 := by
+lemma null13 : volume {p : T | p.1 = p.2.2} = 0 := by
   have := mp1.measure_preimage (s := {p : T | p.1 = p.2.1})
     (measurableSet_eq_fun (by fun_prop) (by fun_prop)).nullMeasurableSet
   rw [null12] at this
   exact this
 
-theorem null23 : volume {p : T | p.2.1 = p.2.2} = 0 := by
+lemma null23 : volume {p : T | p.2.1 = p.2.2} = 0 := by
   have := mp2.measure_preimage (s := {p : T | p.1 = p.2.2})
     (measurableSet_eq_fun (by fun_prop) (by fun_prop)).nullMeasurableSet
   rw [null13] at this
@@ -1190,16 +1190,16 @@ theorem null23 : volume {p : T | p.2.1 = p.2.2} = 0 := by
 
 /-! ### Sorting -/
 
-theorem ms {a b c : T → ℝ} (ha : Measurable a) (hb : Measurable b) (hc : Measurable c) :
+lemma ms {a b c : T → ℝ} (ha : Measurable a) (hb : Measurable b) (hc : Measurable c) :
     MeasurableSet {p : T | a p < b p ∧ b p < c p} :=
   (measurableSet_lt ha hb).inter (measurableSet_lt hb hc)
 
-theorem measurableSet_chamber : MeasurableSet chamber :=
+lemma Q7 : MeasurableSet chamber :=
   ms (a := fun p => p.1) (b := fun p => p.2.1) (c := fun p => p.2.2)
     (by fun_prop) (by fun_prop) (by fun_prop)
 
 /-- Reduction of a full integral to the ordered chamber. -/
-theorem integral_eq_chamber (F : T → ℝ) (hF : Integrable F) :
+lemma Q23 (F : T → ℝ) (hF : Integrable F) :
     ∫ p, F p = ∫ p in chamber,
       (F p + F (s1 p) + F (s2 p) + F (s3 p) + F (s4 p) + F (s5 p)) := by
   -- the six chambers
@@ -1218,17 +1218,17 @@ theorem integral_eq_chamber (F : T → ℝ) (hF : Integrable F) :
     (c := fun p => p.1) (by fun_prop) (by fun_prop) (by fun_prop)
   have m5 : MeasurableSet D5 := ms (a := fun p => p.2.2) (b := fun p => p.2.1)
     (c := fun p => p.1) (by fun_prop) (by fun_prop) (by fun_prop)
-  have m0 := measurableSet_chamber
+  have m0 := Q7
   have e1 : ∫ p in D1, F p = ∫ p in chamber, F (s1 p) :=
-    setIntegral_perm mp1 m0 m1 (fun p => Iff.rfl) F hF
+    Q3 mp1 m0 m1 (fun p => Iff.rfl) F hF
   have e2 : ∫ p in D2, F p = ∫ p in chamber, F (s2 p) :=
-    setIntegral_perm mp2 m0 m2 (fun p => Iff.rfl) F hF
+    Q3 mp2 m0 m2 (fun p => Iff.rfl) F hF
   have e3 : ∫ p in D3, F p = ∫ p in chamber, F (s3 p) :=
-    setIntegral_perm mp3 m0 m3 (fun p => by simp [D3, s3, chamber, and_comm]) F hF
+    Q3 mp3 m0 m3 (fun p => by simp [D3, s3, chamber, and_comm]) F hF
   have e4 : ∫ p in D4, F p = ∫ p in chamber, F (s4 p) :=
-    setIntegral_perm mp4 m0 m4 (fun p => by simp [D4, s4, chamber]) F hF
+    Q3 mp4 m0 m4 (fun p => by simp [D4, s4, chamber]) F hF
   have e5 : ∫ p in D5, F p = ∫ p in chamber, F (s5 p) :=
-    setIntegral_perm mp5 m0 m5 (fun p => by simp [D5, s5, chamber, and_comm]) F hF
+    Q3 mp5 m0 m5 (fun p => by simp [D5, s5, chamber, and_comm]) F hF
   have i1 : IntegrableOn (fun p => F (s1 p)) chamber :=
     ((mp1.integrable_comp hF.aestronglyMeasurable).2 hF).integrableOn
   have i2 : IntegrableOn (fun p => F (s2 p)) chamber :=
@@ -1280,7 +1280,7 @@ theorem integral_eq_chamber (F : T → ℝ) (hF : Integrable F) :
 
 /-! ### The bridge -/
 
-theorem integrable_weighted {f : ℝ → ℝ} (hm : Measurable f) (hi : Integrable f)
+lemma Q10 {f : ℝ → ℝ} (hm : Measurable f) (hi : Integrable f)
     (hx : Integrable (fun x => |x| * f x)) (G : T → ℝ) (hG : Measurable G)
     (hb : ∀ p : T, |G p| ≤ 2 * (|p.1| + |p.2.1| + |p.2.2|)) :
     Integrable (fun p : T => G p * f p.1 * f p.2.1 * f p.2.2) := by
@@ -1299,11 +1299,11 @@ theorem integrable_weighted {f : ℝ → ℝ} (hm : Measurable f) (hi : Integrab
   nlinarith [mul_le_mul_of_nonneg_right h hP]
 
 /-- Exact bridge identity: the defect `gain - spread/9` is twice the chamber integral. -/
-theorem gain_sub_eq {f : ℝ → ℝ} (hm : Measurable f) (h1 : (∫ x : ℝ, f x) = 1)
+lemma Q47 {f : ℝ → ℝ} (hm : Measurable f) (h1 : (∫ x : ℝ, f x) = 1)
     (hi : Integrable f) (hx : Integrable (fun x => |x| * f x)) :
-    gain f - (1/9) * spread f = 2 * ∫ p in chamber, chamberIntegrand f p := by
+    gain f - (1/9) * spread f = 2 * ∫ p in chamber, Q8 f p := by
   have hU : Integrable (fun p : T => |p.1 - p.2.1| * f p.1 * f p.2.1 * f p.2.2) := by
-    refine integrable_weighted hm hi hx (fun p : T => |p.1 - p.2.1|) (by fun_prop) fun p => ?_
+    refine Q10 hm hi hx (fun p : T => |p.1 - p.2.1|) (by fun_prop) fun p => ?_
     rw [abs_abs]
     have := abs_sub p.1 p.2.1
     have := abs_nonneg p.2.2
@@ -1311,7 +1311,7 @@ theorem gain_sub_eq {f : ℝ → ℝ} (hm : Measurable f) (h1 : (∫ x : ℝ, f 
     have := abs_nonneg p.2.1
     linarith
   have hV : Integrable (fun p : T => |(p.1 + p.2.1) / 2 - p.2.2| * f p.1 * f p.2.1 * f p.2.2) := by
-    refine integrable_weighted hm hi hx (fun p : T => |(p.1 + p.2.1) / 2 - p.2.2|)
+    refine Q10 hm hi hx (fun p : T => |(p.1 + p.2.1) / 2 - p.2.2|)
       (by fun_prop) fun p => ?_
     rw [abs_abs]
     have h1 := abs_sub ((p.1 + p.2.1) / 2) p.2.2
@@ -1322,12 +1322,12 @@ theorem gain_sub_eq {f : ℝ → ℝ} (hm : Measurable f) (h1 : (∫ x : ℝ, f 
     have := abs_nonneg p.2.1
     linarith
   have eS : spread f = ∫ p : T, |p.1 - p.2.1| * f p.1 * f p.2.1 * f p.2.2 := by
-    rw [integral_triple _ hU]
+    rw [Q18 _ hU]
     unfold spread
     simp only [integral_const_mul, h1, mul_one]
   have eG : gain f = spread f -
       ∫ p : T, |(p.1 + p.2.1) / 2 - p.2.2| * f p.1 * f p.2.1 * f p.2.2 := by
-    rw [integral_triple _ hV]
+    rw [Q18 _ hV]
     rfl
   set F : T → ℝ := fun p => (8/9) * (|p.1 - p.2.1| * f p.1 * f p.2.1 * f p.2.2) -
     |(p.1 + p.2.1) / 2 - p.2.2| * f p.1 * f p.2.1 * f p.2.2 with hFdef
@@ -1335,11 +1335,11 @@ theorem gain_sub_eq {f : ℝ → ℝ} (hm : Measurable f) (h1 : (∫ x : ℝ, f 
   have eF : gain f - (1/9) * spread f = ∫ p, F p := by
     rw [hFdef, integral_sub (hU.const_mul (8/9)) hV, integral_const_mul, eG, ← eS]
     ring
-  rw [eF, integral_eq_chamber F hF, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_chamber ?_
+  rw [eF, Q23 F hF, ← integral_const_mul]
+  refine setIntegral_congr_fun Q7 ?_
   rintro ⟨x, y, z⟩ ⟨hxy, hyz⟩
   simp only [] at hxy hyz
-  simp only [hFdef, s1, s2, s3, s4, s5, chamberIntegrand]
+  simp only [hFdef, s1, s2, s3, s4, s5, Q8]
   have a1 : |x - y| = y - x := by rw [abs_of_neg (by linarith)]; ring
   have a2 : |x - z| = z - x := by rw [abs_of_neg (by linarith)]; ring
   have a3 : |y - x| = y - x := abs_of_pos (by linarith)
@@ -1360,26 +1360,26 @@ theorem gain_sub_eq {f : ℝ → ℝ} (hm : Measurable f) (h1 : (∫ x : ℝ, f 
     ring
 
 /-- The bridge: nonnegativity of the chamber integral gives `spread/9 ≤ gain`. -/
-theorem bridge {f : ℝ → ℝ} (hm : Measurable f) (h1 : (∫ x : ℝ, f x) = 1)
+lemma bridge {f : ℝ → ℝ} (hm : Measurable f) (h1 : (∫ x : ℝ, f x) = 1)
     (hi : Integrable f) (hx : Integrable (fun x => |x| * f x))
     (hC : 0 ≤ ∫ p in {p : ℝ × ℝ × ℝ | p.1 < p.2.1 ∧ p.2.1 < p.2.2},
       (min (p.2.1 - p.1) (p.2.2 - p.2.1) - (2/9) * (p.2.2 - p.1)) *
         (f p.1 * f p.2.1 * f p.2.2)) :
     (1/9 : ℝ) * spread f ≤ gain f := by
-  have h := gain_sub_eq hm h1 hi hx
-  have hC' : 0 ≤ ∫ p in chamber, chamberIntegrand f p := hC
+  have h := Q47 hm h1 hi hx
+  have hC' : 0 ≤ ∫ p in chamber, Q8 f p := hC
   linarith
 
-end MO396509Sort
+end N9
 
-namespace MO396509Bridge
-open Set MeasureTheory MO396509Coordinates
+namespace N7
+open Set MeasureTheory N2
 open scoped ENNReal
 noncomputable def dens (f : ℝ → ℝ) (p : T) := f p.1 * f p.2.1 * f p.2.2
 noncomputable def low (f : ℝ → ℝ) (p : T) := (2/9 : ℝ) * (p.2.2 - p.1) * dens f p
 noncomputable def high (f : ℝ → ℝ) (p : T) := min (p.2.1-p.1) (p.2.2-p.2.1) * dens f p
 
-private theorem majorant {f : ℝ → ℝ} (hf : Integrable f)
+private lemma majorant {f : ℝ → ℝ} (hf : Integrable f)
     (hm : Integrable (fun x => |x| * f x)) :
     Integrable (fun p : T => (|p.1| + |p.2.1| + |p.2.2|) * dens f p) := by
   have h₁ : Integrable (fun p : T => (|p.1| * f p.1) * (f p.2.1 * f p.2.2)) :=
@@ -1393,10 +1393,10 @@ private theorem majorant {f : ℝ → ℝ} (hf : Integrable f)
   dsimp [dens]
   ring
 
-private theorem int_pair {f : ℝ → ℝ} (hf : OMA.S_mo_396509.IsLogConcavePDF f) :
+lemma Q55 {f : ℝ → ℝ} (hf : OMA.S_mo_396509.IsLogConcavePDF f) :
     IntegrableOn (low f) ordered ∧ IntegrableOn (high f) ordered := by
-  have hM := (majorant (MO396509Moment.integrable hf)
-    (MO396509Moment.integrable_abs_mul hf)).integrableOn (s := ordered)
+  have hM := (majorant (N0.integrable hf)
+    (N0.integrable_abs_mul hf)).integrableOn (s := ordered)
   have hmf := hf.1
   have hnn := hf.2.1
   have hD (p : T) : 0 ≤ dens f p := by exact mul_nonneg (mul_nonneg (hnn _) (hnn _)) (hnn _)
@@ -1417,10 +1417,10 @@ private theorem int_pair {f : ℝ → ℝ} (hf : OMA.S_mo_396509.IsLogConcavePDF
   · rw [abs_of_nonneg (show 0 ≤ high f p by dsimp [high]; exact mul_nonneg (le_min (by linarith [hp.1]) (by linarith [hp.2])) (hD p))]
     exact mul_le_mul_of_nonneg_right ((min_le_left _ _).trans (by linarith [abs_nonneg p.2.2])) (hD p)
 
-theorem ordered_bound {f : ℝ → ℝ} (hf : OMA.S_mo_396509.IsLogConcavePDF f)
+lemma Q36 {f : ℝ → ℝ} (hf : OMA.S_mo_396509.IsLogConcavePDF f)
     (h : (∫⁻ p in ordered, ENNReal.ofReal (low f p)) ≤ ∫⁻ p in ordered, ENNReal.ofReal (high f p)) :
     0 ≤ ∫ p in ordered, (min (p.2.1-p.1) (p.2.2-p.2.1) - (2/9:ℝ)*(p.2.2-p.1)) * dens f p := by
-  obtain ⟨hi,hj⟩ := int_pair hf
+  obtain ⟨hi,hj⟩ := Q55 hf
   have hO : MeasurableSet ordered :=
     (measurableSet_lt (f := fun p : T => p.1) (g := fun p : T => p.2.1) (by fun_prop) (by fun_prop)).inter
       (measurableSet_lt (f := fun p : T => p.2.1) (g := fun p : T => p.2.2) (by fun_prop) (by fun_prop))
@@ -1440,37 +1440,37 @@ theorem ordered_bound {f : ℝ → ℝ} (hf : OMA.S_mo_396509.IsLogConcavePDF f)
     ← integral_eq_lintegral_of_nonneg_ae hh hj.aestronglyMeasurable] at hreal
   simp only [sub_mul]
   exact (integral_sub hj hi) ▸ sub_nonneg.mpr hreal
-end MO396509Bridge
+end N7
 
-namespace MO396509Final
-open MeasureTheory Set MO396509Bridge MO396509Coordinates OMA.S_mo_396509
+namespace N8
+open MeasureTheory Set N7 N2 OMA.S_mo_396509
 open scoped ENNReal
 
-private theorem low_point (f : ℝ → ℝ) (c s r : ℝ) :
-    low f (point c s r) = (2/9)*r*MO396509Slices.G f c s r := by
-  dsimp [low, dens, point, MO396509Slices.G]
+lemma Q53 (f : ℝ → ℝ) (c s r : ℝ) :
+    low f (point c s r) = (2/9)*r*N1.G f c s r := by
+  dsimp [low, dens, point, N1.G]
   rw [add_sub_cancel_left]
 
-private theorem high_point (f : ℝ → ℝ) (c s r : ℝ) :
-    high f (point c s r) = min (s*r) ((1-s)*r) * MO396509Slices.G f c s r := by
+lemma Q50 (f : ℝ → ℝ) (c s r : ℝ) :
+    high f (point c s r) = min (s*r) ((1-s)*r) * N1.G f c s r := by
   let x := c-(1+s)*r/3
   change min ((x+s*r)-x) ((x+r)-(x+s*r)) * _ = _
   rw [add_sub_cancel_left, show (x+r)-(x+s*r)=(1-s)*r by ring]
   rfl
 
-theorem universal {f : ℝ → ℝ} (hf : IsLogConcavePDF f) : (1/9:ℝ)*spread f ≤ gain f := by
-  apply MO396509Sort.bridge hf.1 hf.2.2.1 (MO396509Moment.integrable hf)
-    (MO396509Moment.integrable_abs_mul hf)
-  apply ordered_bound hf
+lemma universal {f : ℝ → ℝ} (hf : IsLogConcavePDF f) : (1/9:ℝ)*spread f ≤ gain f := by
+  apply N9.bridge hf.1 hf.2.2.1 (N0.integrable hf)
+    (N0.integrable_abs_mul hf)
+  apply Q36 hf
   have hm := hf.1
-  rw [ordered_transform (fun p => ENNReal.ofReal (low f p)) (by unfold low dens; fun_prop),
-      ordered_transform (fun p => ENNReal.ofReal (high f p)) (by unfold high dens; fun_prop)]
-  simpa only [low_point, high_point] using (MO396509Slices.slices hf)
-end MO396509Final
+  rw [Q15 (fun p => ENNReal.ofReal (low f p)) (by unfold low dens; fun_prop),
+      Q15 (fun p => ENNReal.ofReal (high f p)) (by unfold high dens; fun_prop)]
+  simpa only [Q53, Q50] using (N1.slices hf)
+end N8
 
 theorem OMA.solution : type_of% @OMA.S_mo_396509.main := by
-  refine ⟨⟨fun f hf => MO396509Final.universal hf, ?_⟩, fun r hr => MO396509Exp.gain_eval hr⟩
+  refine ⟨⟨fun f hf => N8.universal hf, ?_⟩, fun r hr => N3.Q37 hr⟩
   intro c hc
-  have h := hc (ProbabilityTheory.exponentialPDFReal 1) (MO396509Exp.valid zero_lt_one)
-  rw [MO396509Exp.gain_eval zero_lt_one, MO396509Exp.spread_eval zero_lt_one] at h
+  have h := hc (ProbabilityTheory.exponentialPDFReal 1) (N3.valid zero_lt_one)
+  rw [N3.Q37 zero_lt_one, N3.Q28 zero_lt_one] at h
   simpa using h

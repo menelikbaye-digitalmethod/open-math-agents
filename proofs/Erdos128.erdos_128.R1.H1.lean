@@ -12,33 +12,17 @@ yielding `5 * e(G) < n^2` (Keevash-Sudakov 2006) without flag algebras or asympt
 -/
 
 -- Step Erdos128.erdos_128.R1.H1: hypothesis H1 of reduction Erdos128.erdos_128.R1
--- Credit: @iskamag
+-- Original formal proof credited in the upstream history.
 
 namespace Erdos128R1H1
 
 open Finset SimpleGraph
 
 /-- Exact bridge between induced edgeSet.ncard and Finset directed adjacency sum. -/
-lemma two_mul_induce_edgeSet_ncard {V : Type} [DecidableEq V]
+lemma two_mul_induce_edgeSet_ncard {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) :
     2 * (G.induce (S : Set V)).edgeSet.ncard = ∑ u ∈ S, #(S.filter (G.Adj u)) := by
-  classical
-  have h1 : (G.induce (S : Set V)).edgeSet.ncard = #(G.induce (S : Set V)).edgeFinset := by
-    rw [SimpleGraph.edgeFinset, Set.ncard_eq_toFinset_card']
-  rw [h1, ← SimpleGraph.sum_degrees_eq_twice_card_edges]
-  rw [← Finset.sum_coe_sort S (fun u => #(S.filter (G.Adj u)))]
-  apply Finset.sum_congr rfl
-  intro u _
-  rw [SimpleGraph.degree, ← Finset.card_map (Function.Embedding.subtype (· ∈ S))]
-  congr 1
-  ext v
-  simp only [Finset.mem_map, SimpleGraph.mem_neighborFinset, SimpleGraph.induce_adj,
-    Function.Embedding.coe_subtype, Subtype.exists, Finset.mem_filter]
-  constructor
-  · rintro ⟨w, hw, hadj, rfl⟩
-    exact ⟨hw, hadj⟩
-  · rintro ⟨hv, hadj⟩
-    exact ⟨v, hv, hadj, rfl⟩
+  exact OMA.R_Erdos128_erdos_128_R1.two_mul_induce G S
 
 /-- Directed edge count in a union of a disjoint independent set I and a set S. -/
 lemma sum_adj_union_indep {V : Type} [DecidableEq V]
@@ -132,7 +116,7 @@ lemma card_powersetCard_mem_pair {V : Type} [DecidableEq V]
     show #R - 1 - 1 = #R - 2 by omega]
 
 /-- Master exact averaging identity over all r-subsets S subset R added to a disjoint independent set I. -/
-lemma avg_indep_union_ge {V : Type} [DecidableEq V]
+lemma avg_indep_union_ge {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {I R : Finset V} {r T : ℕ}
     (hdisj : Disjoint I R)
     (hI : ∀ x ∈ I, ∀ y ∈ I, ¬ G.Adj x y)
@@ -219,7 +203,7 @@ lemma avg_indep_union_ge {V : Type} [DecidableEq V]
             ∑ _v ∈ R.filter (G.Adj u), (#R - 2).choose (r - 2) := by
           apply Finset.sum_congr rfl
           intro v hv
-          have hv' := Finset.mem_filter.mp hv
+          have hv' := mem_filter.mp hv
           exact card_powersetCard_mem_pair R hu hv'.1 (G.ne_of_adj hv'.2) hr2
         rw [hinner, Finset.sum_const, smul_eq_mul, mul_comm]
       · rw [if_neg hr2]
@@ -277,7 +261,7 @@ lemma avg_indep_union_ge {V : Type} [DecidableEq V]
     exact Nat.le_of_mul_le_mul_left hkey hpos
 
 /-- Strict version of the master averaging lemma. -/
-lemma avg_indep_union_gt {V : Type} [DecidableEq V]
+lemma avg_indep_union_gt {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {I R : Finset V} {r T : ℕ}
     (hdisj : Disjoint I R)
     (hI : ∀ x ∈ I, ∀ y ∈ I, ¬ G.Adj x y)
@@ -290,30 +274,13 @@ lemma avg_indep_union_gt {V : Type} [DecidableEq V]
   have hpos : 0 < #R * (#R - 1) := Nat.mul_pos (by omega) (by omega)
   nlinarith
 
-/-- In a triangle-free graph, no three pairwise adjacent vertices exist. -/
-lemma not_adj_of_cliqueFree_three {V : Type} {G : SimpleGraph V}
-    (hTF : G.CliqueFree 3) {a b c : V} (hab : G.Adj a b) (hbc : G.Adj b c) (hac : G.Adj a c) :
-    False := by
-  classical
-  have hne_ab : a ≠ b := G.ne_of_adj hab
-  have hne_bc : b ≠ c := G.ne_of_adj hbc
-  have hne_ac : a ≠ c := G.ne_of_adj hac
-  apply hTF {a, b, c}
-  refine ⟨?_, ?_⟩
-  · intro x hx y hy hxy
-    simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
-    rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl
-    all_goals first | exact (hxy rfl).elim | exact hab | exact hab.symm | exact hbc | exact hbc.symm | exact hac | exact hac.symm
-  · rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-    · simp [hne_bc]
-    · simp [hne_ab, hne_ac]
-
 /-- In a triangle-free graph, every neighborhood (filtered to any set) is an independent set. -/
 lemma filter_adj_indep {V : Type} {G : SimpleGraph V} [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3) (A : Finset V) (v : V) :
     ∀ x ∈ A.filter (G.Adj v), ∀ y ∈ A.filter (G.Adj v), ¬ G.Adj x y := by
   intro x hx y hy hxy
-  exact not_adj_of_cliqueFree_three hTF (Finset.mem_filter.mp hx).2 hxy (Finset.mem_filter.mp hy).2
+  classical
+  exact hTF {v, x, y} (SimpleGraph.is3Clique_triple_iff.mpr ⟨(mem_filter.mp hx).2, (mem_filter.mp hy).2, hxy⟩)
 
 /-- Theorem A (Master alpha < 2n/5 theorem): elementary all-finite-n proof. -/
 theorem five_mul_indep_lt_two_mul_card {V : Type} [Fintype V] (G : SimpleGraph V)
@@ -339,10 +306,10 @@ theorem five_mul_indep_lt_two_mul_card {V : Type} [Fintype V] (G : SimpleGraph V
     intro x hx y hy hadj
     exact hI₀ hx hy (G.ne_of_adj hadj) hadj
   obtain ⟨I, hI_mem, hI_max⟩ := Finset.exists_max_image indepSets Finset.card ⟨I₀.toFinset, hI₀_mem⟩
-  have hI : ∀ x ∈ I, ∀ y ∈ I, ¬ G.Adj x y := (Finset.mem_filter.mp hI_mem).2
+  have hI : ∀ x ∈ I, ∀ y ∈ I, ¬ G.Adj x y := (mem_filter.mp hI_mem).2
   have hI_le : ∀ J : Finset V, (∀ x ∈ J, ∀ y ∈ J, ¬ G.Adj x y) → #J ≤ #I := by
     intro J hJ
-    exact hI_max J (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hJ⟩)
+    exact hI_max J (mem_filter.mpr ⟨Finset.mem_univ _, hJ⟩)
   set α := #I
   have h5a : 2 * n ≤ 5 * α := by
     have hcard : I₀.ncard = #I₀.toFinset := Set.ncard_eq_toFinset_card' I₀
@@ -378,12 +345,12 @@ theorem five_mul_indep_lt_two_mul_card {V : Type} [Fintype V] (G : SimpleGraph V
   let R₀ : Finset V := (Finset.univ \ I).filter (fun v => 2 * #(I.filter (G.Adj v)) ≤ α)
   have hR₁_indep : ∀ u ∈ R₁, ∀ v ∈ R₁, ¬ G.Adj u v := by
     intro u hu v hv huv
-    have hu' := (Finset.mem_filter.mp hu).2
-    have hv' := (Finset.mem_filter.mp hv).2
+    have hu' := (mem_filter.mp hu).2
+    have hv' := (mem_filter.mp hv).2
     have hdisj : Disjoint (I.filter (G.Adj u)) (I.filter (G.Adj v)) := by
       rw [Finset.disjoint_left]
       intro x hxu hxv
-      exact not_adj_of_cliqueFree_three hTF huv (Finset.mem_filter.mp hxv).2 (Finset.mem_filter.mp hxu).2
+      exact hTF {u, v, x} (SimpleGraph.is3Clique_triple_iff.mpr ⟨huv, (mem_filter.mp hxu).2, (mem_filter.mp hxv).2⟩)
     have hunion : #(I.filter (G.Adj u)) + #(I.filter (G.Adj v)) ≤ #I := by
       rw [← Finset.card_union_of_disjoint hdisj]
       exact Finset.card_le_card (Finset.union_subset (Finset.filter_subset _ _) (Finset.filter_subset _ _))
@@ -394,16 +361,16 @@ theorem five_mul_indep_lt_two_mul_card {V : Type} [Fintype V] (G : SimpleGraph V
   have hdisj_IR₀ : Disjoint I R₀ := by
     rw [Finset.disjoint_left]
     intro x hx hx0
-    exact (Finset.mem_sdiff.mp (Finset.mem_filter.mp hx0).1).2 hx
+    exact (Finset.mem_sdiff.mp (mem_filter.mp hx0).1).2 hx
   have hdisj_IR₁ : Disjoint I R₁ := by
     rw [Finset.disjoint_left]
     intro x hx hx1
-    exact (Finset.mem_sdiff.mp (Finset.mem_filter.mp hx1).1).2 hx
+    exact (Finset.mem_sdiff.mp (mem_filter.mp hx1).1).2 hx
   have hdisj_R₁R₀ : Disjoint R₁ R₀ := by
     rw [Finset.disjoint_left]
     intro x hx1 hx0
-    have h1 := (Finset.mem_filter.mp hx1).2
-    have h0 := (Finset.mem_filter.mp hx0).2
+    have h1 := (mem_filter.mp hx1).2
+    have h0 := (mem_filter.mp hx0).2
     omega
   have hpart : α + m₁ + m₀ = n := by
     have hR : m₁ + m₀ = #(Finset.univ \ I) := by
@@ -429,8 +396,8 @@ theorem five_mul_indep_lt_two_mul_card {V : Type} [Fintype V] (G : SimpleGraph V
   have hEmpty_R₀ : (∅ : Finset V) ∈ indepR₀ := by
     simp [indepR₀]
   obtain ⟨J, hJ_mem, hJ_max⟩ := Finset.exists_max_image indepR₀ Finset.card ⟨∅, hEmpty_R₀⟩
-  have hJ_sub : J ⊆ R₀ := Finset.mem_powerset.mp (Finset.mem_filter.mp hJ_mem).1
-  have hJ_indep : ∀ x ∈ J, ∀ y ∈ J, ¬ G.Adj x y := (Finset.mem_filter.mp hJ_mem).2
+  have hJ_sub : J ⊆ R₀ := Finset.mem_powerset.mp (mem_filter.mp hJ_mem).1
+  have hJ_indep : ∀ x ∈ J, ∀ y ∈ J, ¬ G.Adj x y := (mem_filter.mp hJ_mem).2
   set β := #J
   by_cases hβ : r ≤ β
   · obtain ⟨S, hSJ, hScard⟩ := Finset.exists_subset_card_eq hβ
@@ -450,7 +417,7 @@ theorem five_mul_indep_lt_two_mul_card {V : Type} [Fintype V] (G : SimpleGraph V
     have hIS : 2 * ∑ w ∈ S, #(I.filter (G.Adj w)) ≤ r * α := by
       calc 2 * ∑ w ∈ S, #(I.filter (G.Adj w))
           = ∑ w ∈ S, 2 * #(I.filter (G.Adj w)) := Finset.mul_sum _ _ _
-        _ ≤ ∑ _w ∈ S, α := Finset.sum_le_sum (fun w hw => (Finset.mem_filter.mp (hSR₀ hw)).2)
+        _ ≤ ∑ _w ∈ S, α := Finset.sum_le_sum (fun w hw => (mem_filter.mp (hSR₀ hw)).2)
         _ = r * α := by rw [Finset.sum_const, hScard, smul_eq_mul]
     nlinarith
   · push Not at hβ
@@ -508,7 +475,7 @@ theorem five_mul_indep_lt_two_mul_card {V : Type} [Fintype V] (G : SimpleGraph V
             apply Finset.sum_le_sum
             intro x _
             have hmem : R₀.filter (G.Adj x) ∈ indepR₀ :=
-              Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.filter_subset _ _),
+              mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.filter_subset _ _),
                 filter_adj_indep hTF R₀ x⟩
             have hle := hJ_max _ hmem
             omega
@@ -618,9 +585,10 @@ theorem five_mul_deg_lt_two_mul_card {V : Type} [Fintype V] (G : SimpleGraph V)
       50 * (G.induce V').edgeSet.ncard > Fintype.card V ^ 2)
     (v : V) :
     5 * (G.neighborSet v).ncard < 2 * Fintype.card V := by
+  classical
   apply five_mul_indep_lt_two_mul_card G hTF hH (G.neighborSet v)
   intro x hx y hy _ hxy
-  exact not_adj_of_cliqueFree_three hTF hx hxy hy
+  exact hTF {v, x, y} (SimpleGraph.is3Clique_triple_iff.mpr ⟨hx, hy, hxy⟩)
 
 /-- Corollary A2 (Keevash-Sudakov 2006): Total edge count satisfies 5 * e(G) < n^2. -/
 theorem five_mul_edges_lt_sq {V : Type} [Fintype V] (G : SimpleGraph V)

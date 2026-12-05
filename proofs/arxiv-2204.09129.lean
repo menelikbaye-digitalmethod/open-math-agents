@@ -1,0 +1,235 @@
+import OMAStatements.S_arxiv_2204_09129
+
+open OMA.S_arxiv_2204_09129 Finset Filter
+
+private def digit (h t : ℕ) (i : Fin h) : ℝ := ((t / 2^i.val % 2 : ℕ) : ℝ)
+
+private lemma readDigits (h t : ℕ) (ht : t < 2^h) :
+    ∑ i : Fin h, (2:ℝ)^i.val * digit h t i = t := by
+  induction h generalizing t with
+  | zero =>
+    have : t = 0 := by simpa using ht
+    simp [this]
+  | succ h ih =>
+    rw [pow_succ] at ht
+    have hq : t / 2 < 2^h := by omega
+    rw [Fin.sum_univ_succ]
+    have he (i : Fin h) : digit (h+1) t i.succ = digit h (t/2) i := by
+      simp [digit, Nat.div_div_eq_div_mul, pow_succ', Fin.val_succ]
+    simp only [he, Fin.val_succ, pow_succ', Fin.val_zero, pow_zero, one_mul]
+    simp_rw [mul_assoc]
+    rw [← Finset.mul_sum, ih _ hq]
+    simp only [digit, Fin.val_zero, pow_zero, Nat.div_one]
+    exact_mod_cast (show t % 2 + 2 * (t / 2) = t by omega)
+
+private abbrev Coord (h : ℕ) := Fin h ⊕ Fin (h+h)
+
+private def vec (h t : ℕ) : Point (Coord h) :=
+  Sum.elim (digit h t) (digit (h+h) (t*t))
+
+private noncomputable def moment {I : Type} {n : ℕ} (p : Fin n → I) : Form I :=
+  ∑ i : Fin n, (2:ℝ)^i.val • (LinearMap.proj (R := ℝ) (φ := fun _ : I => ℝ) (p i))
+
+private lemma moments (h t : ℕ) (ht : t < 2^h) :
+    moment (Sum.inl : Fin h → Coord h) (vec h t) = t ∧
+    moment (Sum.inr : Fin (h+h) → Coord h) (vec h t) = (t:ℝ)^2 := by
+  have hs : t*t < 2^(h+h) := by rw [pow_add]; exact Nat.mul_self_lt_mul_self ht
+  constructor
+  · simpa [moment, LinearMap.sum_apply, vec] using readDigits h t ht
+  · simpa [moment, LinearMap.sum_apply, vec, pow_two] using readDigits (h+h) (t*t) hs
+
+private def jump {I : Type} (q : ℕ → Point I) (j t : ℕ) : Point I :=
+  q (t+2) + q j - q (t+1) - q (j+1)
+
+private def shifts {I : Type} (q : ℕ → Point I) (N : ℕ) : Set (Point I) :=
+  {r | r = 0 ∨ ∃ j t : ℕ, j ≤ t ∧ t+2 ≤ N ∧ r = jump q j t}
+
+private def samples {I : Type} (q : ℕ → Point I) (N : ℕ) : Set (Point I) :=
+  {x | ∃ i ≤ N, ∃ r ∈ shifts q N, x = q i + r}
+
+private lemma baseMem {I : Type} (q : ℕ → Point I) {N i : ℕ} (hi : i ≤ N) :
+    q i ∈ samples q N := ⟨i, hi, 0, Or.inl rfl, (add_zero _).symm⟩
+
+private lemma samplesFinite {I : Type} (q : ℕ → Point I) (N : ℕ) :
+    (samples q N).Finite := by
+  have f := Set.finite_Iic N
+  have fr := (f.image2 (jump q) f).insert (0 : Point I)
+  apply ((f.image q).image2 (fun a b => a+b) fr).subset
+  rintro x ⟨i, hi, r, hr, rfl⟩
+  refine ⟨_, ⟨i, hi, rfl⟩, r, ?_, rfl⟩
+  rcases hr with rfl | ⟨j,t,hj,ht,rfl⟩
+  · exact Or.inl rfl
+  · exact Or.inr ⟨j, by change j ≤ N; omega, t, by change t ≤ N; omega, rfl⟩
+
+private lemma box (h N : ℕ) : inLatticeBox (samples (vec h) N) 5 := by
+  have binary (t : ℕ) (i : Coord h) : ∃ z : ℤ, vec h t i = z ∧ 0 ≤ z ∧ z ≤ 1 := by
+    cases i with
+    | inl i =>
+      refine ⟨(t / 2^i.val % 2 : ℕ), ?_, by positivity, ?_⟩
+      · change (_ : ℝ) = ((↑(_ : ℕ) : ℤ) : ℝ)
+        rw [Int.cast_natCast]
+        rfl
+      · exact_mod_cast (show t / 2^i.val % 2 ≤ 1 by omega)
+    | inr i =>
+      refine ⟨(t*t / 2^i.val % 2 : ℕ), ?_, by positivity, ?_⟩
+      · change (_ : ℝ) = ((↑(_ : ℕ) : ℤ) : ℝ)
+        rw [Int.cast_natCast]
+        rfl
+      · exact_mod_cast (show t*t / 2^i.val % 2 ≤ 1 by omega)
+  refine ⟨fun _ => -2, ?_⟩
+  rintro x ⟨s, _, r, hr, rfl⟩ i
+  obtain ⟨v, hv, hv0, hv1⟩ := binary s i
+  rcases hr with rfl | ⟨j,t,_,_,rfl⟩
+  · exact ⟨v, by simpa using hv, by change -2 ≤ _; omega, by change _ ≤ (-2:ℤ)+5; omega⟩
+  obtain ⟨a, ha, ha0, ha1⟩ := binary (t+2) i
+  obtain ⟨b, hb, hb0, hb1⟩ := binary j i
+  obtain ⟨c, hc, hc0, hc1⟩ := binary (t+1) i
+  obtain ⟨d, hd, hd0, hd1⟩ := binary (j+1) i
+  refine ⟨v+(a+b-c-d), ?_, by change -2 ≤ _; omega, by change _ ≤ (-2:ℤ)+5; omega⟩
+  simp [jump, Pi.add_apply, Pi.sub_apply, hv, ha, hb, hc, hd]
+
+private lemma shiftMom {I : Type} {q : ℕ → Point I} {N : ℕ} {u v : Form I}
+    (hu : ∀ t ≤ N, u (q t) = (t:ℝ)) (hv : ∀ t ≤ N, v (q t) = (t:ℝ)^2)
+    {r : Point I} (hr : r ∈ shifts q N) :
+    u r = 0 ∧ (r = 0 ∨ 0 < v r) := by
+  rcases hr with rfl | ⟨j,t,hj,ht,rfl⟩
+  · simp
+  have hj' : j + 1 ≤ N := by omega
+  have ht' : t + 1 ≤ N := by omega
+  have hjN : j ≤ N := by omega
+  have hjt : (j:ℝ) ≤ t := by exact_mod_cast hj
+  simp only [jump, map_sub, map_add, hu _ ht, hu _ hjN, hu _ ht', hu _ hj',
+    hv _ ht, hv _ hjN, hv _ ht', hv _ hj', Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]
+  exact ⟨by ring, Or.inr (by nlinarith)⟩
+
+private lemma exposed {I : Type} {q : ℕ → Point I} {N : ℕ} {u v : Form I}
+    (hu : ∀ t ≤ N, u (q t) = (t:ℝ)) (hv : ∀ t ≤ N, v (q t) = (t:ℝ)^2)
+    {i : ℕ} (hi : i ≤ N) : vertex (samples q N) (q i) := by
+  refine ⟨baseMem q hi, (2*(i:ℝ)) • u - v, ?_⟩
+  rintro _ ⟨j, hj, r, hr, rfl⟩ hne
+  obtain ⟨hur, hvr⟩ := shiftMom hu hv hr
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, map_add, hu i hi,
+    hu j hj, hv i hi, hv j hj, hur, add_zero]
+  rcases hvr with rfl | hvr
+  · have hij : j ≠ i := by rintro rfl; simp at hne
+    have hn : (j:ℝ) ≠ i := by exact_mod_cast hij
+    simp only [map_zero, add_zero]
+    nlinarith [sq_pos_of_ne_zero (sub_ne_zero.mpr hn)]
+  · nlinarith [sq_nonneg ((j:ℝ)-i)]
+
+private lemma shortStep {I : Type} [Fintype I] {q : ℕ → Point I} {N : ℕ} {u v : Form I}
+    (hu : ∀ t ≤ N, u (q t) = (t:ℝ)) (hv : ∀ t ≤ N, v (q t) = (t:ℝ)^2)
+    {i : ℕ} (hi : i ≤ N) {y : Point I}
+    (he : edge (samples q N) (q i) y) (him : improves (-v) (q i) y) :
+    ∃ j ≤ N, y = q j ∧ i ≤ j+1 := by
+  obtain ⟨_, _, ⟨hy, _⟩, w, hwy, hface⟩ := he
+  obtain ⟨j, hj, r, hr, hyr⟩ := hy
+  have hval : v y ≤ v (q i) := by
+    rcases him with hl | ⟨heq, _⟩
+    · simpa using hl.le
+    · simpa using heq.le
+  have wj := (hface (q j) (baseMem q hj)).1
+  have wi := (hface (q i + r) ⟨i, hi, r, hr, rfl⟩).1
+  have wsum : w (q i) = w (q j) + w r := by simpa [hyr] using hwy
+  rw [map_add] at wi
+  have rt : r = 0 := by
+    rcases (shiftMom hu hv hr).2 with hr0 | hrpos
+    · exact hr0
+    obtain ⟨a,ha,hA,eq⟩ := (hface _ (baseMem q hj)).2 (by linarith)
+    have ev := congrArg (fun p => v p) eq
+    simp only [map_add, map_smul, smul_eq_mul] at ev
+    have vy : v y = v (q j) + v r := by rw [hyr, map_add]
+    nlinarith [mul_nonneg (sub_nonneg.mpr hA) (sub_nonneg.mpr hval)]
+  have hyq : y = q j := by simpa [rt] using hyr
+  refine ⟨j, hj, hyq, ?_⟩
+  by_contra! hgap
+  obtain ⟨t,hit⟩ : ∃ t : ℕ, i = t+2 := ⟨i-2, by omega⟩
+  subst i
+  have hjt : j ≤ t := by omega
+  have hj' : j+1 ≤ N := by omega
+  have ht' : t+1 ≤ N := by omega
+  have wm := (hface (q (t+1)) (baseMem q ht')).1
+  have wn := (hface (q (j+1)) (baseMem q hj')).1
+  have wb := (hface (q (t+2) + jump q j t)
+    ⟨t+2, hi, jump q j t, Or.inr ⟨j,t,hjt,hi,rfl⟩, rfl⟩).1
+  simp only [jump, map_sub, map_add] at wb
+  rw [hyq] at hwy
+  obtain ⟨a, _, _, eq⟩ := (hface _ (baseMem q hj')).2 (by linarith)
+  rw [hyq] at eq
+  have ex := congrArg (fun p => u p) eq
+  have ey := congrArg (fun p => v p) eq
+  simp only [map_add, map_smul, smul_eq_mul, hu _ hj', hu _ hi, hu _ hj] at ex
+  simp only [map_add, map_smul, smul_eq_mul, hv _ hj', hv _ hi, hv _ hj] at ey
+  push_cast at ex ey
+  have heq : (j:ℝ)+1 = (1-a)*((t:ℝ)+2) + a*j := ex
+  have hs : ((j:ℝ)+1)^2 = (1-a)*((t:ℝ)+2)^2 + a*(j:ℝ)^2 := ey
+  have hjtR : (j:ℝ) ≤ t := by exact_mod_cast hjt
+  nlinarith [(congrArg (fun b : ℝ => b*((t:ℝ)+2+j)) heq)]
+
+private lemma longWalk {I : Type} [Fintype I] {q : ℕ → Point I} {N : ℕ} {u v : Form I}
+    (hu : ∀ t ≤ N, u (q t) = (t:ℝ)) (hv : ∀ t ≤ N, v (q t) = (t:ℝ)^2)
+    {m : ℕ} {p : ℕ → Point I} (hstart : p 0 = q N)
+    (steps : ∀ j < m, edge (samples q N) (p j) (p (j+1)) ∧ improves (-v) (p j) (p (j+1)))
+    (last : ∀ z ∈ samples q N, ¬ improves (-v) (p m) z) : N ≤ m := by
+  have walk (s : ℕ) (hs : s ≤ m) : ∃ j ≤ N, p s = q j ∧ N ≤ j+s := by
+    induction s with
+    | zero => exact ⟨N, le_rfl, hstart, by omega⟩
+    | succ s ih =>
+      obtain ⟨i,hi,hpi,hn⟩ := ih (by omega)
+      obtain ⟨he,him⟩ := steps s (by omega)
+      rw [hpi] at he him
+      obtain ⟨j,hj,hpj,hd⟩ := shortStep hu hv hi he him
+      exact ⟨j,hj,hpj,by omega⟩
+  obtain ⟨j,hj,hpj,hn⟩ := walk m le_rfl
+  by_cases hz : j = 0
+  · omega
+  exfalso
+  apply last _ (baseMem q (Nat.zero_le N))
+  apply Or.inl
+  rw [hpj]
+  simp only [LinearMap.neg_apply, hv j hj, hv 0 (Nat.zero_le N), Nat.cast_zero, ne_eq,
+    OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, neg_zero, neg_lt_zero]
+  positivity
+
+private lemma enough (C e : ℕ) : ∃ h : ℕ, 1 ≤ h ∧ C*(3*h+6)^e + 1 < 2^h := by
+  let K : ℕ := (C+1)*9^e + 1
+  have hK : 0 < (K:ℝ) := by dsimp [K]; positivity
+  have hevent := (tendsto_pow_const_div_const_pow_of_one_lt e (by norm_num : (1:ℝ)<2)).eventually
+    (gt_mem_nhds (show (0:ℝ) < 1/(K:ℝ) by positivity))
+  obtain ⟨n,hn⟩ := eventually_atTop.1 hevent
+  let h := n+1
+  have hh : 1 ≤ h := by dsimp [h]; omega
+  have hr := hn h (show n ≤ h by dsimp [h]; omega)
+  change (h:ℝ)^e / 2^h < 1/(K:ℝ) at hr
+  have hm := (div_lt_div_iff₀ (by positivity : (0:ℝ)<2^h) hK).mp hr
+  rw [one_mul] at hm
+  have hn' : h^e*K < 2^h := by exact_mod_cast hm
+  refine ⟨h, hh, lt_of_le_of_lt ?_ hn'⟩
+  have he : (3*h+6)^e ≤ (9*h)^e := Nat.pow_le_pow_left (by omega) e
+  have hp : 0 < h^e := pow_pos (by omega) _
+  rw [mul_pow] at he
+  dsimp [K]
+  nlinarith [Nat.mul_le_mul_left C he, Nat.zero_le (h^e*9^e)]
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2204_09129.main) := by
+  classical
+  rintro ⟨C,e,hyp⟩
+  obtain ⟨h,_,hg⟩ := enough C e
+  let N := 2^h-1
+  let q := vec h
+  let u : Form (Coord h) := moment Sum.inl
+  let v : Form (Coord h) := moment Sum.inr
+  have hpow : 0 < 2^h := pow_pos (by decide) _
+  have hs (t : ℕ) (ht : t ≤ N) : t < 2^h := by dsimp [N] at ht; omega
+  have hu (t : ℕ) (ht : t ≤ N) : u (q t) = t := (moments h t (hs t ht)).1
+  have hv (t : ℕ) (ht : t ≤ N) : v (q t) = (t:ℝ)^2 := (moments h t (hs t ht)).2
+  obtain ⟨m,p,hlen,hstart,hsteps,hlast⟩ := hyp (Coord h) 5 (samples q N) (samplesFinite q N)
+    (box h N) (-v) (q N) (exposed hu hv le_rfl)
+  have hlong := longWalk hu hv hstart hsteps hlast
+  have hd := (vectorSpan ℝ (samples q N)).finrank_le
+  have hdim : Module.finrank ℝ (vectorSpan ℝ (samples q N)) ≤ h+(h+h) := by
+    simpa [Point,Coord,Module.finrank_pi] using hd
+  have hb : m ≤ C*(3*h+6)^e := hlen.trans
+    (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _))
+  dsimp [N] at hlong
+  omega

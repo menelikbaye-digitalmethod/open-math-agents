@@ -17,6 +17,8 @@ import FormalConjectures.Mathoverflow.«486451»
 
 namespace OMA
 
+
+
 def MR : Type := Option (ℕ × ℕ × ℕ)
 
 def mrAdd : MR → MR → MR
@@ -38,31 +40,26 @@ theorem mk_eq {a b c d e f : ℕ} (h1 : a = d) (h2 : b = e) (h3 : c = f) :
 theorem mrAdd_assoc (a b c : MR) : mrAdd (mrAdd a b) c = mrAdd a (mrAdd b c) := by
   rcases a with _ | ⟨a1, a2, a3⟩ <;> rcases b with _ | ⟨b1, b2, b3⟩ <;>
     rcases c with _ | ⟨c1, c2, c3⟩ <;>
-    simp only [mrAdd] <;>
-    first | rfl | (apply mk_eq <;> omega)
+    simp [MR, mrAdd] <;> omega
 
 theorem mrAdd_comm (a b : MR) : mrAdd a b = mrAdd b a := by
   rcases a with _ | ⟨a1, a2, a3⟩ <;> rcases b with _ | ⟨b1, b2, b3⟩ <;>
-    simp only [mrAdd] <;>
-    first | rfl | (apply mk_eq <;> omega)
+    simp [MR, mrAdd] <;> omega
 
 theorem mrMul_assoc (a b c : MR) : mrMul (mrMul a b) c = mrMul a (mrMul b c) := by
   rcases a with _ | ⟨a1, a2, a3⟩ <;> rcases b with _ | ⟨b1, b2, b3⟩ <;>
     rcases c with _ | ⟨c1, c2, c3⟩ <;>
-    simp only [mrMul] <;>
-    first | rfl | (apply mk_eq <;> first | omega | ring)
+    simp [MR, mrMul, mul_assoc] <;> omega
 
 theorem mr_left_distrib (a b c : MR) : mrMul a (mrAdd b c) = mrAdd (mrMul a b) (mrMul a c) := by
   rcases a with _ | ⟨a1, a2, a3⟩ <;> rcases b with _ | ⟨b1, b2, b3⟩ <;>
     rcases c with _ | ⟨c1, c2, c3⟩ <;>
-    simp only [mrMul, mrAdd] <;>
-    first | rfl | (apply mk_eq <;> first | omega | ring)
+    simp [MR, mrMul, mrAdd, mul_add] <;> omega
 
 theorem mr_right_distrib (a b c : MR) : mrMul (mrAdd a b) c = mrAdd (mrMul a c) (mrMul b c) := by
   rcases a with _ | ⟨a1, a2, a3⟩ <;> rcases b with _ | ⟨b1, b2, b3⟩ <;>
     rcases c with _ | ⟨c1, c2, c3⟩ <;>
-    simp only [mrMul, mrAdd] <;>
-    first | rfl | (apply mk_eq <;> first | omega | ring)
+    simp [MR, mrMul, mrAdd, add_mul] <;> omega
 
 instance : Zero MR := ⟨none⟩
 instance : One MR := ⟨some (0, 0, 1)⟩
@@ -85,11 +82,11 @@ instance : Semiring MR where
   one_mul := by
     rintro (_ | ⟨a, b, c⟩)
     · rfl
-    · exact mk_eq (by omega) (by omega) (by omega)
+    · apply mk_eq <;> omega
   mul_one := by
     rintro (_ | ⟨a, b, c⟩)
     · rfl
-    · exact mk_eq (by omega) (by omega) (by omega)
+    · apply mk_eq <;> omega
 
 
 
@@ -97,16 +94,13 @@ theorem two_maximal_right {R : Type*} [Semiring R] (x y : R) (hx : ∀ r, x * r 
     (hxy : ∃ r, (x + y) * r = 1) :
     ∃ I J : Ideal Rᵐᵒᵖ, I.IsMaximal ∧ J.IsMaximal ∧ I ≠ J := by
   obtain ⟨r, hr⟩ := hxy
-  have hIx : Ideal.span ({MulOpposite.op x} : Set Rᵐᵒᵖ) ≠ ⊤ := by
+  have hspan (z : R) (hz : ∀ r, z * r ≠ 1) :
+      Ideal.span ({MulOpposite.op z} : Set Rᵐᵒᵖ) ≠ ⊤ := by
     rw [Ne, Ideal.eq_top_iff_one, Ideal.mem_span_singleton']
     rintro ⟨s, hs⟩
-    exact hx s.unop (by simpa using congrArg MulOpposite.unop hs)
-  have hIy : Ideal.span ({MulOpposite.op y} : Set Rᵐᵒᵖ) ≠ ⊤ := by
-    rw [Ne, Ideal.eq_top_iff_one, Ideal.mem_span_singleton']
-    rintro ⟨s, hs⟩
-    exact hy s.unop (by simpa using congrArg MulOpposite.unop hs)
-  obtain ⟨I, hI, hxI⟩ := Ideal.exists_le_maximal _ hIx
-  obtain ⟨J, hJ, hyJ⟩ := Ideal.exists_le_maximal _ hIy
+    exact hz s.unop (by simpa using congrArg MulOpposite.unop hs)
+  obtain ⟨I, hI, hxI⟩ := Ideal.exists_le_maximal _ (hspan x hx)
+  obtain ⟨J, hJ, hyJ⟩ := Ideal.exists_le_maximal _ (hspan y hy)
   refine ⟨I, J, hI, hJ, ?_⟩
   rintro rfl
   have h1 : MulOpposite.op x ∈ I := hxI (Ideal.subset_span rfl)
@@ -161,9 +155,7 @@ theorem mk_add (j k n j' k' n' : ℕ) :
 theorem mk_one : (1 : MR) = mk 0 0 1 := rfl
 
 theorem mk_inj {a b c d e f : ℕ} (h : mk a b c = mk d e f) : a = d ∧ b = e ∧ c = f := by
-  have h' : (some (a, b, c) : Option (ℕ × ℕ × ℕ)) = some (d, e, f) := h
-  simp only [Option.some.injEq, Prod.mk.injEq] at h'
-  exact h'
+  simpa [MR, mk] using h
 
 theorem mr_left_inv (j k n : ℕ) (h : ∃ w : MR, w * mk j k n = 1) : j = 0 ∧ n = 1 := by
   obtain ⟨w, hw⟩ := h
@@ -173,7 +165,7 @@ theorem mr_left_inv (j k n : ℕ) (h : ∃ w : MR, w * mk j k n = 1) : j = 0 ∧
     exact ⟨by omega, Nat.eq_one_of_mul_eq_one_left hw'.2.2⟩
 
 theorem mr_left_inv_of (k : ℕ) : ∃ w : MR, w * mk 0 k 1 = 1 :=
-  ⟨mk k 0 1, by rw [mk_mul, mk_one]; congr 1 <;> omega⟩
+  ⟨mk k 0 1, by simp [mk_mul, mk_one]⟩
 
 theorem mr_hL (a b : MR) (h : ∃ w, w * (a + b) = 1) : (∃ w, w * a = 1) ∨ (∃ w, w * b = 1) := by
   rcases a with _ | ⟨j, k, n⟩

@@ -1,225 +1,90 @@
 import FormalConjectures.ErdosProblems.«210»
 
-/-! # The sharp ordinary-line guarantee at seven points -/
--- Credit: @steveDOTdigital
-namespace OMA.SevenOrdinary
-open EuclideanGeometry Erdos210
-open scoped Classical
+/-! # The sharp ordinary-line guarantee at seven points
 
--- The vertices, centroid and three side midpoints of a triangle.
-private def x : Fin 7 → ℤ := ![0,6,0,2,3,0,3]
-private def y : Fin 7 → ℤ := ![0,0,6,2,0,3,3]
-private noncomputable def point (i : Fin 7) : ℝ² := !₂[(x i : ℝ)/6,(y i : ℝ)/6]
-private def coeff : Fin 10 → ℤ := ![-12,-6,-3,2,3,4,9,12,18,-2]
+Upper bound: an integer model of a triangle, an interior-type point and its three diagonal points; a kernel
+`decide` finds, for every pair outside three exceptional ones, a third point on its line.
+Lower bound: modulo 3, the ordered pairs `42 = ∑ w (w - 1)` over connecting lines give `3 ∣ t₂` unless some line
+has five points. In that case, from one outside point `p`, the five lines to that line are distinct and are
+ordinary or equal `pq`, so `5 ≤ t₂ + 1`.
 
-private lemma injectivePoint : Function.Injective point := by
-  intro i j eq
-  have hx : x i = x j := by
-    have h := congrArg (fun p : ℝ² => p 0) eq
-    change (x i : ℝ)/6 = (x j : ℝ)/6 at h
-    exact_mod_cast (show (x i : ℝ) = (x j : ℝ) by linarith)
-  have hy : y i = y j := by
-    have h := congrArg (fun p : ℝ² => p 1) eq
-    change (y i : ℝ)/6 = (y j : ℝ)/6 at h
-    exact_mod_cast (show (y i : ℝ) = (y j : ℝ) by linarith)
-  exact (by decide : ∀ i j : Fin 7, x i = x j → y i = y j → i = j) i j hx hy
+Reused from the incumbent proof by @steveDOTdigital: the seven-point configuration type (complete quadrilateral
+with its diagonal points), its three exceptional lines and the decidable table of third points with parameter
+`t / 6`; the cover of the ordinary lines by three lines; the count of ordered pairs by connecting lines, the fiber
+identification with `offDiag`, divisibility by 3 and Sylvester-Gallai positivity; the split on a five-point line,
+and the injective pencil of lines from one outside point with at most one line lost to the other outside point.
+New here: integer coordinates without division, a merged sum with an indicator of ordinary lines, the five-point
+case handled inside that sum by one injection, and removal of the helper lemmas. -/
+open EuclideanGeometry Finset Erdos210
 
-private lemma third (i j : Fin 7) (hne : i ≠ j) (h : i < 4 ∨ j < 4) :
-    ∃ k, k ≠ i ∧ k ≠ j ∧ point k ∈ line[ℝ, point i, point j] := by
-  have table : ∀ i j : Fin 7, i ≠ j → (i < 4 ∨ j < 4) →
-      ∃ k : Fin 7, k ≠ i ∧ k ≠ j ∧ ∃ t : Fin 10,
-        6*x i + coeff t * (x j - x i) = 6*x k ∧ 6*y i + coeff t * (y j - y i) = 6*y k := by decide
-  obtain ⟨k,hki,hkj,t,hx,hy⟩ := table i j hne h
-  refine ⟨k,hki,hkj,mem_affineSpan_pair_iff_exists_lineMap_eq.mpr ⟨(coeff t : ℝ)/6,?_⟩⟩
-  ext a
-  fin_cases a
-  · change (coeff t : ℝ)/6 * ((x j : ℝ)/6 - (x i : ℝ)/6) + (x i : ℝ)/6 = (x k : ℝ)/6
-    have h : 6*(x i : ℝ) + (coeff t : ℝ)*((x j : ℝ)-(x i : ℝ)) = 6*(x k : ℝ) := by exact_mod_cast hx
-    linarith
-  · change (coeff t : ℝ)/6 * ((y j : ℝ)/6 - (y i : ℝ)/6) + (y i : ℝ)/6 = (y k : ℝ)/6
-    have h : 6*(y i : ℝ) + (coeff t : ℝ)*((y j : ℝ)-(y i : ℝ)) = 6*(y k : ℝ) := by exact_mod_cast hy
-    linarith
+abbrev D : Finset (ℤ × ℤ) := {0, (1,0), (0,1), (-2,0), (0,-2), (2,2), (-1,-1)}
+abbrev P : Finset ((ℤ × ℤ) × ℤ × ℤ) := {((1,0),0,1), ((1,0),-1,-1), ((0,1),-1,-1)}
+noncomputable abbrev g (p : ℤ × ℤ) : ℝ² := !₂[(p.1 : ℝ), (p.2 : ℝ)]
 
-private theorem example_upper : f 7 ≤ 3 := by
+theorem OMA.solution : type_of% @Erdos210.erdos_210.variants.seven := by
   classical
-  let S := Finset.univ.image point
-  let L (i j : Fin 7) := line[ℝ,point i,point j]
-  have mem (i : Fin 7) : point i ∈ S := Finset.mem_image_of_mem _ (Finset.mem_univ i)
-  have size : S.card = 7 := by simp [S, Finset.card_image_of_injective _ injectivePoint]
-  have nc : ¬ Collinear ℝ (S : Set ℝ²) := by
-    intro hc
-    apply triangle_not_collinear
-    refine hc.subset ?_
-    intro p hp
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-    rcases hp with rfl | rfl | rfl
-    · simpa [point,x,y] using mem 0
-    · simpa [point,x,y] using mem 1
-    · simpa [point,x,y] using mem 2
-  have cover : ordinaryLines S ⊆ {L 4 5,L 4 6,L 5 6} := by
-    intro l hl
-    obtain ⟨⟨a,ha,b,hb,hab,rfl⟩,card⟩ := mem_ordinaryLines.mp hl
-    obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp ha
-    obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp hb
-    have ne : i ≠ j := fun e => hab (congrArg _ e)
-    by_cases small : i < 4 ∨ j < 4
-    · obtain ⟨k,hi,hj,hline⟩ := third i j ne small
-      let T : Finset ℝ² := {point i,point j,point k}
-      have bound : T ⊆ S.filter (fun p => p ∈ L i j) := by
-        intro p hp
-        simp only [T,Finset.mem_insert,Finset.mem_singleton] at hp
-        rcases hp with rfl | rfl | rfl
-        · exact Finset.mem_filter.mpr ⟨mem _, left_mem_affineSpan_pair ..⟩
-        · exact Finset.mem_filter.mpr ⟨mem _, right_mem_affineSpan_pair ..⟩
-        · exact Finset.mem_filter.mpr ⟨mem _,hline⟩
-      have three : T.card = 3 := by
-        simp [T,hab,injectivePoint.ne hi.symm,injectivePoint.ne hj.symm]
-      have := Finset.card_le_card bound
-      change T.card ≤ (S.filter fun p => p ∈ line[ℝ,point i,point j]).card at this
-      omega
-    · have I : i = 4 ∨ i = 5 ∨ i = 6 := by omega
-      have J : j = 4 ∨ j = 5 ∨ j = 6 := by omega
-      rcases I with rfl | rfl | rfl <;> rcases J with rfl | rfl | rfl <;>
-        simp_all [L,AffineSubspace.affineSpan_pair_comm]
-  exact (f_le size nc).trans ((Finset.card_le_card cover).trans Finset.card_le_three)
-
-private noncomputable abbrev lineOf (p : ℝ² × ℝ²) := line[ℝ,p.1,p.2]
-private noncomputable def cuts (s : Finset ℝ²) := s.offDiag.image lineOf
-private noncomputable def onLine (s : Finset ℝ²) (L : AffineSubspace ℝ ℝ²) := s.filter (fun p => p ∈ L)
-
--- Five collinear points leave two outside. From one outside point, at most
--- one of its five lines through the collinear points also meets the other.
-private lemma fiveOnLine {s : Finset ℝ²} (hs : s.card = 7)
-    {u v : ℝ²} (hfive : (onLine s (line[ℝ,u,v])).card = 5) :
-    3 ≤ (ordinaryLines s).card := by
-  classical
-  let L := line[ℝ,u,v]
-  let A := onLine s L
-  have sub : A ⊆ s := Finset.filter_subset ..
-  have five : A.card = 5 := hfive
-  have two : (s \ A).card = 2 := by rw [Finset.card_sdiff_of_subset sub,hs,five]
-  obtain ⟨p,q,hpq,hrest⟩ := Finset.card_eq_two.mp two
-  have pO : p ∈ s \ A := by rw [hrest]; simp
-  have qO : q ∈ s \ A := by rw [hrest]; simp
-  obtain ⟨ps,pA⟩ := Finset.mem_sdiff.mp pO
-  have pL : p ∉ L := fun h => pA (Finset.mem_filter.mpr ⟨ps,h⟩)
-  let cross (a : ℝ²) := line[ℝ,p,a]
-  have onlyOn (a z : ℝ²) (ha : a ∈ A) (hz : z ∈ A) (hz' : z ∈ cross a) : z = a := by
-    by_contra ne
-    have h₁ := affineSpan_pair_eq_of_mem_of_mem_of_ne
-      (Finset.mem_filter.mp hz).2 (Finset.mem_filter.mp ha).2 ne
-    have h₂ := affineSpan_pair_eq_of_mem_of_mem_of_ne hz' (right_mem_affineSpan_pair ℝ p a) ne
-    apply pL
-    change p ∈ line[ℝ,u,v]
-    rw [← (h₂.symm.trans h₁)]
-    exact left_mem_affineSpan_pair ℝ p a
-  have inj : (A : Set ℝ²).InjOn cross := by
-    intro a ha b hb eq
-    exact onlyOn b a hb ha (eq ▸ right_mem_affineSpan_pair ℝ p a)
-  let good := (A.image cross).erase (line[ℝ,p,q])
-  have four : 4 ≤ good.card := by
-    have nimg : (A.image cross).card = 5 := (Finset.card_image_of_injOn inj).trans five
-    by_cases h : line[ℝ,p,q] ∈ A.image cross
-    · simp [good,Finset.card_erase_of_mem h,nimg]
-    · simp [good,Finset.erase_eq_of_notMem h,nimg]
-  have incl : good ⊆ ordinaryLines s := by
-    intro l hl
-    obtain ⟨notpq,hin⟩ := Finset.mem_erase.mp hl
-    obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hin
-    have pa : p ≠ a := fun e => pA (e ▸ ha)
-    have qnot : q ∉ cross a := by
-      intro h
-      exact notpq (affineSpan_pair_eq_of_mem_of_mem_of_ne
-        (left_mem_affineSpan_pair ℝ p a) h hpq).symm
-    apply mem_ordinaryLines.mpr
-    refine ⟨⟨p,ps,a,sub ha,pa,rfl⟩,?_⟩
-    have eq : (s.filter fun z => z ∈ cross a) = {p,a} := by
-      ext z
-      constructor
-      · intro hz
-        obtain ⟨zs,zl⟩ := Finset.mem_filter.mp hz
-        by_cases za : z ∈ A
-        · simp [onlyOn a z ha za zl]
-        · have zo := Finset.mem_sdiff.mpr ⟨zs,za⟩
-          rw [hrest,Finset.mem_insert,Finset.mem_singleton] at zo
-          rcases zo with rfl | rfl
-          · simp
-          · exact (qnot zl).elim
-      · intro zm
-        rcases Finset.mem_insert.mp zm with rfl | zm
-        · exact Finset.mem_filter.mpr ⟨ps,left_mem_affineSpan_pair ..⟩
-        · rw [Finset.mem_singleton.mp zm]
-          exact Finset.mem_filter.mpr ⟨sub ha,right_mem_affineSpan_pair ..⟩
-    rw [eq]
-    simp [pa]
-  exact (by omega : 3 ≤ 4).trans (four.trans (Finset.card_le_card incl))
-
-private lemma noFive {s : Finset ℝ²} (hs : s.card = 7)
-    (hc : ¬ Collinear ℝ (s : Set ℝ²))
-    (no : ∀ L ∈ cuts s, (onLine s L).card ≠ 5) : 3 ≤ (ordinaryLines s).card := by
-  classical
-  let w (L : AffineSubspace ℝ ℝ²) := (onLine s L).card
-  have fiber (L) (hL : L ∈ cuts s) :
-      (s.offDiag.filter (fun p => lineOf p = L)) = (onLine s L).offDiag := by
-    obtain ⟨⟨a,b⟩,_,rfl⟩ := Finset.mem_image.mp hL
-    ext ⟨y,z⟩
-    simp only [Finset.mem_filter,Finset.mem_offDiag,onLine,lineOf]
-    constructor
-    · rintro ⟨⟨hy,hz,ne⟩,eq⟩
-      exact ⟨⟨hy,eq ▸ left_mem_affineSpan_pair ℝ _ _⟩,
-        ⟨hz,eq ▸ right_mem_affineSpan_pair ℝ _ _⟩,ne⟩
-    · rintro ⟨⟨hy,hyl⟩,⟨hz,hzl⟩,ne⟩
-      exact ⟨⟨hy,hz,ne⟩,affineSpan_pair_eq_of_mem_of_mem_of_ne hyl hzl ne⟩
-  have total : 42 = ∑ L ∈ cuts s, w L * (w L - 1) := by
-    have count := Finset.card_eq_sum_card_image lineOf s.offDiag
-    change s.offDiag.card = ∑ L ∈ cuts s, _ at count
-    calc
-      42 = s.offDiag.card := by simp [Finset.offDiag_card,hs]
-      _ = _ := count
-      _ = _ := by
-        apply Finset.sum_congr rfl
-        intro l hl
-        rw [fiber l hl, Finset.offDiag_card]
-        simp [w,Nat.mul_sub_left_distrib]
-  have ordinary : (cuts s).filter (fun L => w L = 2) = ordinaryLines s := by
-    ext L
-    simp only [Finset.mem_filter,mem_ordinaryLines,cuts,Finset.mem_image,Finset.mem_offDiag]
-    constructor
-    · rintro ⟨⟨⟨a,b⟩,⟨ha,hb,ne⟩,eq⟩,two⟩
-      exact ⟨⟨a,ha,b,hb,ne,eq⟩,two⟩
-    · rintro ⟨⟨a,ha,b,hb,ne,eq⟩,two⟩
-      exact ⟨⟨(a,b),⟨ha,hb,ne⟩,eq⟩,two⟩
-  have part := Finset.sum_filter_add_sum_filter_not (s := cuts s)
-    (p := fun L => w L = 2) (f := fun L => w L * (w L - 1))
-  have evenPart : ∑ L ∈ (cuts s).filter (fun L => w L = 2), w L * (w L - 1) =
-      (ordinaryLines s).card * 2 := by
-    rw [← ordinary]
-    apply Finset.sum_const_nat
-    intro l hl
-    rw [(Finset.mem_filter.mp hl).2]
-  have div : 3 ∣ ∑ L ∈ (cuts s).filter (fun L => ¬ w L = 2), w L * (w L - 1) := by
-    apply Finset.dvd_sum
-    intro l hl
-    obtain ⟨hd,h₂⟩ := Finset.mem_filter.mp hl
-    have h₅ : w l ≠ 5 := no l hd
-    have hi : w l ≤ 7 := (Finset.card_filter_le ..).trans_eq hs
-    generalize w l = k at *
-    interval_cases k <;> first | contradiction | decide
-  rw [evenPart,← total] at part
-  have pos := (ordinaryLines_nonempty hc).card_pos
-  omega
-
-private lemma lower_bound : 3 ≤ f 7 := by
-  apply (le_f_iff (by decide)).mpr
-  intro s hs hc
-  by_cases h : ∃ L ∈ cuts s, (onLine s L).card = 5
-  · obtain ⟨L,hl,hf⟩ := h
-    obtain ⟨⟨u,v⟩,_,rfl⟩ := Finset.mem_image.mp hl
-    exact fiveOnLine hs hf
-  · exact noFive hs hc (fun L hl hf => h ⟨L,hl,hf⟩)
-
-end OMA.SevenOrdinary
-
-open OMA.SevenOrdinary in
-theorem OMA.solution : type_of% @Erdos210.erdos_210.variants.seven :=
-  le_antisymm example_upper lower_bound
+  refine le_antisymm ?_ ((le_f_iff (by simp)).2 fun s hs hc => ?_)
+  · have I : g.Injective := fun i j h => by simpa [g, Prod.ext_iff] using h
+    refine (f_le (s := D.image g) (card_image_of_injective _ I) fun h => triangle_not_collinear
+      (h.subset (by simp [Set.insert_subset_iff]))).trans ((card_le_card
+        (t := P.image fun p => line[ℝ, g p.1, g p.2]) fun l hl => ?_).trans card_image_le)
+    obtain ⟨⟨_, ha, _, hb, n, rfl⟩, c⟩ := mem_ordinaryLines.1 hl
+    rcases mem_image.1 ha, mem_image.1 hb with ⟨⟨i, hi, rfl⟩, ⟨j, hj, rfl⟩⟩
+    rcases (by decide +kernel : ∀ i ∈ D, ∀ j ∈ D, i ≠ j → (i,j) ∈ P ∨ (j,i) ∈ P ∨
+        ∃ k ∈ D, i ≠ k ∧ j ≠ k ∧ ∃ t ∈ Icc (-12) 18,
+          t*(j.1-i.1) = 6*(k.1-i.1) ∧ t*(j.2-i.2) = 6*(k.2-i.2))
+      i hi j hj fun e => n (e ▸ rfl) with h | h | ⟨k, hk, u, v, t, -, a, b⟩
+    · exact mem_image.2 ⟨_, h, rfl⟩
+    · exact mem_image.2 ⟨_, h, AffineSubspace.affineSpan_pair_comm⟩
+    · rify at a b
+      cases c.not_gt (two_lt_card.2 ⟨_, mem_filter.2 ⟨ha, left_mem_affineSpan_pair ..⟩, _,
+        mem_filter.2 ⟨hb, right_mem_affineSpan_pair ..⟩, g k,
+        mem_filter.2 ⟨mem_image_of_mem _ hk, mem_affineSpan_pair_iff_exists_lineMap_eq.2
+          ⟨t/6, by ext x; fin_cases x <;> simp [AffineMap.lineMap_apply] <;> linarith⟩⟩,
+        n, I.ne u, I.ne v⟩)
+  · by_contra h
+    have pos := (ordinaryLines_nonempty hc).card_pos
+    let l (p : ℝ² × ℝ²) := line[ℝ, p.1, p.2]
+    have o : ordinaryLines s = {L ∈ s.offDiag.image l | #{z ∈ s | z ∈ L} = 2} := by
+      ext
+      simp [ordinaryLines, l, and_assoc]
+    have d : 3 ∣ ∑ L ∈ s.offDiag.image l, (#{p ∈ s.offDiag | l p = L} +
+        if #{z ∈ s | z ∈ L} = 2 then 1 else 0) := dvd_sum fun L H => by
+      obtain ⟨a, _, r⟩ := mem_image.1 H
+      have e : {p ∈ s.offDiag | l p = L} = offDiag {z ∈ s | z ∈ L} := by
+        ext
+        simp only [mem_filter, mem_offDiag]
+        exact ⟨fun ⟨⟨a, b, c⟩, e⟩ => ⟨⟨a, e ▸ left_mem_affineSpan_pair ..⟩,
+          ⟨b, e ▸ right_mem_affineSpan_pair ..⟩, c⟩, fun ⟨⟨a, e⟩, ⟨b, f⟩, c⟩ => ⟨⟨a, b, c⟩, by
+            subst r
+            exact affineSpan_pair_eq_of_mem_of_mem_of_ne e f c⟩⟩
+      rw [e, offDiag_card]
+      refine (by decide : ∀ k < 8, k ≠ 5 → 3 ∣ k*k-k + if k = 2 then 1 else 0) _
+        ((card_filter_le ..).trans_lt (by lia)) fun F => ?_
+      have B := (card_filter_add_card_filter_not (s := s) (· ∈ L)).trans hs
+      rw [F] at B
+      obtain ⟨p, q, n, B⟩ := card_eq_two.1 (Nat.add_left_cancel (n := 5) B)
+      simp [Finset.ext_iff] at B
+      obtain ⟨ps, pL⟩ := (B p).2 (.inl rfl)
+      have K {a z} (ha : a ∈ L) (hz : z ∈ L) (h : z ∈ line[ℝ, p, a]) : z = a :=
+        of_not_not fun n => pL (affineSpan_pair_le_of_mem_of_mem hz ha
+          (affineSpan_pair_eq_of_left_mem_of_ne h n ▸ left_mem_affineSpan_pair ..))
+      have := (card_le_card_of_injOn (s := {z ∈ s | z ∈ L})
+        (t := insert (line[ℝ, p, q]) (ordinaryLines s)) (fun a => line[ℝ, p, a])
+        (fun a ha => by
+          obtain ⟨as, aL⟩ := mem_filter.1 ha
+          by_cases Q : q ∈ line[ℝ, p, a]
+          · exact mem_insert.2 (.inl (affineSpan_pair_eq_of_right_mem_of_ne Q n.symm).symm)
+          have m : p ≠ a := fun e => pL (e ▸ aL)
+          refine mem_insert_of_mem (mem_ordinaryLines.2 ⟨⟨p, ps, a, as, m, rfl⟩,
+            card_eq_two.2 ⟨p, a, m, ?_⟩⟩)
+          ext z
+          simp
+          exact ⟨fun ⟨x, y⟩ => if f : z ∈ L then .inr (K aL f y) else
+            ((B z).1 ⟨x, f⟩).elim .inl fun r => (Q (r ▸ y)).elim, by rintro (rfl | rfl) <;>
+              simp [*, left_mem_affineSpan_pair, right_mem_affineSpan_pair]⟩)
+        fun a ha b hb e => K (mem_filter.1 hb).2 (mem_filter.1 ha).2
+          (e.le (right_mem_affineSpan_pair ..))).trans (card_insert_le ..)
+      lia
+    rw [sum_add_distrib, ← card_eq_sum_card_image, offDiag_card, hs, ← card_filter, ← o] at d
+    lia

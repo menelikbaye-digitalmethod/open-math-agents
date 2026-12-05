@@ -35,25 +35,6 @@ noncomputable def parameterBody {E : Type*} [NormedAddCommGroup E] [NormedSpace 
   {z | ∃ t ∈ Set.Icc (0 : ℝ) 1, ∃ x ∈ K, ∃ y ∈ L,
     z = (1 - t) ^ (1 / q) • x + t ^ (1 / q) • y}
 
-lemma mem_parameterBody_iff_mem_weightedSlice {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {q : ℝ} {K L : Set E} {z : E} :
-    z ∈ parameterBody q K L ↔
-      ∃ t ∈ Set.Icc (0 : ℝ) 1, z ∈ weightedSlice q t K L := by
-  simp only [parameterBody, weightedSlice, Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨t, ht, x, hx, y, hy, rfl⟩
-    exact ⟨t, ht, _, ⟨x, hx, rfl⟩, _, ⟨y, hy, rfl⟩, rfl⟩
-  · rintro ⟨t, ht, ax, ⟨x, hx, rfl⟩, bz, ⟨y, hy, rfl⟩, rfl⟩
-    exact ⟨t, ht, x, hx, y, hy, rfl⟩
-
-lemma parameterBody_neg (q : ℝ) {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (K : Set E) :
-    parameterBody q K (-K) = ⋃ t ∈ Set.Icc (0 : ℝ) 1, slice q t K := by
-  ext z
-  simp only [mem_parameterBody_iff_mem_weightedSlice, Set.mem_iUnion, slice, weightedSlice]
-  aesop
-
-/-- Generic support function.  The specialized definitions below unfold to this expression. -/
 noncomputable def supportFunctionE {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (K : Set E) (u : E) : ℝ :=
   ⨆ x : K, inner ℝ (x : E) u
@@ -465,28 +446,10 @@ lemma volume_slice_translate_of_neg_eq {E : Type*}
 
 /-! ## Definitions matching the current planar Formal Conjectures file -/
 
-noncomputable def supportFunction (K : Set (EuclideanSpace ℝ (Fin 2))) (u : (EuclideanSpace ℝ (Fin 2))) : ℝ :=
-  supportFunctionE K u
-
-noncomputable def lpSum (p : ℝ) (K L : Set (EuclideanSpace ℝ (Fin 2))) : Set (EuclideanSpace ℝ (Fin 2)) :=
-  lpSumE p K L
-
-def HasCentreOfSymmetry (K : Set (EuclideanSpace ℝ (Fin 2))) : Prop :=
-  ∃ c : (EuclideanSpace ℝ (Fin 2)), ∀ x, x ∈ K ↔ (2 • c - x) ∈ K
-
 noncomputable def rsConstant (q : ℝ) : ℝ :=
   2 * Real.Gamma (1 + 1 / q) ^ 2 / Real.Gamma (1 + 2 / q) + 2
 
-def IsParallelogramAtOrigin (K : Set (EuclideanSpace ℝ (Fin 2))) : Prop :=
-  ∃ a b : (EuclideanSpace ℝ (Fin 2)), LinearIndependent ℝ ![a, b] ∧
-    K = convexHull ℝ {0, a, b, a + b}
-
-/-! ## A dimension-generic Formal Conjectures target for Conjecture 4 -/
-
 abbrev Ambient (n : ℕ) := EuclideanSpace ℝ (Fin n)
-
-noncomputable def supportFunctionN {n : ℕ} (K : Set (Ambient n)) (u : Ambient n) : ℝ :=
-  supportFunctionE K u
 
 noncomputable def lpSumN {n : ℕ} (p : ℝ) (K L : Set (Ambient n)) : Set (Ambient n) :=
   lpSumE p K L
@@ -504,16 +467,6 @@ noncomputable def symmetricRSConstant (n : ℕ) (q : ℝ) : ℝ :=
     (Nat.choose n i : ℝ) / generalizedBinomial ((n : ℝ) / q) ((i : ℝ) / q)
 
 /-- The unit cube `[0,1]^n`, transported to the Euclidean-space model used by the theorem. -/
-noncomputable def unitCube (n : ℕ) : Set (Ambient n) :=
-  WithLp.ofLp ⁻¹' Set.Icc (0 : Fin n → ℝ) 1
-
-/--
-The universal-inequality clause of Conjecture 4.
-
-Keeping the proposition as a named definition makes the theorem statement reusable by both the
-mathlib-only package and the Formal Conjectures bridge.  Its proof is `conjecture4_proved`;
-the full paper statement is `Conjecture4FullTarget` below.
--/
 def Conjecture4Target : Prop :=
   ∀ (n : ℕ), 1 ≤ n → ∀ (K : Set (Ambient n)),
     Convex ℝ K → IsCompact K → (interior K).Nonempty →
@@ -523,35 +476,6 @@ def Conjecture4Target : Prop :=
         ENNReal.ofReal (symmetricRSConstant n q) * volume K
 
 /-- The sharpness clause in Conjecture 4: the unit cube attains the bound. -/
-def Conjecture4SharpnessTarget : Prop :=
-  ∀ (n : ℕ), 1 ≤ n → ∀ p q : ℝ, 1 < p → 1 / p + 1 / q = 1 →
-    volume (lpSumN p (unitCube n) (-(unitCube n))) =
-      ENNReal.ofReal (symmetricRSConstant n q) * volume (unitCube n)
-
-/-- Conjecture 4 exactly as stated in the paper: the bound together with cube equality. -/
-def Conjecture4FullTarget : Prop :=
-  Conjecture4Target ∧ Conjecture4SharpnessTarget
-
-/-! ## Conjecture 5 -/
-
-def Conjecture5Target : Prop :=
-  ∀ (K : Set (EuclideanSpace ℝ (Fin 2))), Convex ℝ K → IsCompact K → (interior K).Nonempty →
-    HasCentreOfSymmetry K → (0 : (EuclideanSpace ℝ (Fin 2))) ∈ K →
-    ∀ p q : ℝ, 1 < p → 1 / p + 1 / q = 1 →
-      volume (lpSum p K (-K)) = ENNReal.ofReal (rsConstant q) * volume K →
-        IsParallelogramAtOrigin K
-
-/-- A definitional audit that the copied target has exactly the intended statement. -/
-theorem conjecture5_target_unfolds :
-    Conjecture5Target ↔
-      ∀ (K : Set (EuclideanSpace ℝ (Fin 2))), Convex ℝ K → IsCompact K → (interior K).Nonempty →
-        HasCentreOfSymmetry K → (0 : (EuclideanSpace ℝ (Fin 2))) ∈ K →
-        ∀ p q : ℝ, 1 < p → 1 / p + 1 / q = 1 →
-          volume (lpSum p K (-K)) = ENNReal.ofReal (rsConstant q) * volume K →
-            IsParallelogramAtOrigin K := by
-  rfl
-
-
 noncomputable def parameterGraph {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (q : ℝ) (K L : Set E) : Set (E × ℝ) :=
   {w | w.2 ∈ Set.Icc (0 : ℝ) 1 ∧ w.1 ∈ weightedSlice q w.2 K L}

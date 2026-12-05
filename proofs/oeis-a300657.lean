@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a300657
 import Mathlib
 
-namespace OMAA300657Helpers
+namespace H
 open ArithmeticFunction
 
 theorem sigma_prime_mod (p : ℕ) (hp : p.Prime) : sigma 1 p % p = 1 := by
@@ -15,7 +15,7 @@ theorem proper_sum_zero_iff (n : ℕ) (hn : 1 ≤ n) :
     by_contra hc
     push Not at hc
     obtain ⟨h1, hp⟩ := hc
-    have hq : (Nat.minFac n).Prime := Nat.minFac_prime h1
+    have hq := Nat.minFac_prime h1
     have hmem : Nat.minFac n ∈ n.properDivisors := by
       rw [Nat.mem_properDivisors]
       refine ⟨Nat.minFac_dvd n, ?_⟩
@@ -26,10 +26,10 @@ theorem proper_sum_zero_iff (n : ℕ) (hn : 1 ≤ n) :
   · rintro (h | h)
     · subst h; simp
     · rw [Nat.Prime.properDivisors h]; simp
-end OMAA300657Helpers
+end H
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a300657.main := by
   intro n hn
   unfold OMA.S_oeis_a300657.a OMA.S_oeis_a300657.b
-  rw [← Nat.cons_self_properDivisors (by omega), Finset.sum_cons, ← OMAA300657Helpers.proper_sum_zero_iff n hn]
+  rw [← Nat.cons_self_properDivisors (by omega), Finset.sum_cons, ← H.proper_sum_zero_iff n hn]
   omega

@@ -1,92 +1,40 @@
 import FormalConjectures.Wikipedia.ElliottHalberstamConjecture
+/-!
+If the endpoint bound held with exponent 1, take a natural N > exp(8C) and x = 4N. For an odd modulus
+q = 2(N+n)+1 ≤ x the class of 2 contains a prime ≤ x, whereas the class of -1 contains none: p ≡ -1 forces
+p + 1 = q, so p would be an even prime larger than 2. These two classes give E(x;q) ≥ 1/2, and induction on n
+gives n/2 ≤ ∑_{q ≤ 2(N+n)} E(x;q). At n = N this contradicts log x > 8C.
 
--- Problem: Elliott–Halberstam conjecture — friedlander granville
--- Upstream: formal-conjectures FormalConjectures/Wikipedia/ElliottHalberstamConjecture.lean:73 (declaration ElliottHalberstamConjecture.elliott_halberstam.variants.friedlander_granville)
--- Credit: @senamakel (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+Credit: shortened from the solution by @senamakel. Reused from it: the specialisation to exponent 1, the choice
+of N from exp of a multiple of C, x = 4N, the odd moduli between x/2 and x, comparing a class without primes (class 1
+there, class -1 here) with the class of 2 as a unit via `ZMod.unitOfCoprime`, placing 2 in it by `mem_filter` and rfl, its
+positive cardinality, the parity contradiction for the class without primes, bounding each class by `le_ciSup`
+with `Set.finite_range`, the resulting bound E ≥ 1/2, discarding the other moduli by nonnegativity of E
+(`iSup_nonneg`), and the final comparison of N/2 with Cx/log x. New here: the class -1, the induction
+replacing the image sum, and the single-theorem form.
+-/
+open Finset Real ElliottHalberstamConjecture
 
-open ElliottHalberstamConjecture in
-theorem OMA.eh_key (x q : ℕ) (hq3 : 3 ≤ q) (hodd : q % 2 = 1) (hqx : q ≤ x) (hx : x < 2 * q + 1) :
-    (1 / 2 : ℝ) ≤ E x q := by
-  have : NeZero q := ⟨by omega⟩
-  have hcop : Nat.Coprime 2 q := by
-    rw [Nat.Prime.coprime_iff_not_dvd Nat.prime_two]
-    omega
-  set u : (ZMod q)ˣ := ZMod.unitOfCoprime 2 hcop
-  have hu : ((u : (ZMod q)) ) = ((2 : ℕ) : ZMod q) := rfl
-  set m : ℝ := (x.primeCounting : ℝ) / (q.totient : ℝ)
-  have hbdd : BddAbove (Set.range fun a : (ZMod q)ˣ =>
-      |(x.primeCountingMod q a : ℝ) - m|) := (Set.finite_range _).bddAbove
-  have h1 : |(x.primeCountingMod q ((1 : (ZMod q)ˣ) : ZMod q) : ℝ) - m| ≤ E x q :=
-    le_ciSup hbdd (1 : (ZMod q)ˣ)
-  have h2 : |(x.primeCountingMod q (u : ZMod q) : ℝ) - m| ≤ E x q :=
-    le_ciSup hbdd u
-  have hn1 : x.primeCountingMod q ((1 : (ZMod q)ˣ) : ZMod q) = 0 := by
-    have : ((1 : (ZMod q)ˣ) : ZMod q) = ((1 : ℕ) : ZMod q) := by simp
-    rw [this, Nat.primeCountingMod_natCast_eq_card_filter_mod, Finset.card_eq_zero,
-      Finset.filter_eq_empty_iff]
-    rintro p hp ⟨hpp, hpm⟩
-    rw [Finset.mem_Icc] at hp
-    rw [Nat.mod_eq_of_lt (by omega : 1 < q)] at hpm
-    have hp' : p = 1 ∨ p = q + 1 := by
-      have h0 := Nat.div_add_mod p q
-      rw [hpm] at h0
-      have hdiv : p / q ≤ 2 := Nat.div_le_of_le_mul (by omega)
-      interval_cases h : p / q <;> omega
-    rcases hp' with rfl | rfl
-    · exact Nat.not_prime_one hpp
-    · have := hpp.eq_one_or_self_of_dvd 2 (by omega)
-      omega
-  have hn2 : 1 ≤ x.primeCountingMod q (u : ZMod q) := by
-    rw [hu, Nat.primeCountingMod_natCast_eq_card_filter_mod, Nat.one_le_iff_ne_zero,
-      Ne, Finset.card_eq_zero, ← Ne, ← Finset.nonempty_iff_ne_empty]
-    refine ⟨2, ?_⟩
-    rw [Finset.mem_filter, Finset.mem_Icc]
-    exact ⟨⟨by omega, by omega⟩, Nat.prime_two, rfl⟩
-  rw [hn1] at h1
-  have hn2' : (1 : ℝ) ≤ (x.primeCountingMod q (u : ZMod q) : ℝ) := by exact_mod_cast hn2
-  have := abs_sub_abs_le_abs_sub ((x.primeCountingMod q (u : ZMod q) : ℝ)) m
-  rw [abs_of_nonneg (by positivity : (0:ℝ) ≤ (x.primeCountingMod q (u : ZMod q) : ℝ))] at this
-  push_cast at h1
-  rw [zero_sub, abs_neg] at h1
-  linarith
-
-open ElliottHalberstamConjecture in
 theorem OMA.solution : type_of% @ElliottHalberstamConjecture.elliott_halberstam.variants.friedlander_granville := by
   intro h
-  obtain ⟨C, hC, hb⟩ := h 1 one_pos
-  set N : ℕ := ⌈Real.exp (8 * C + 1)⌉₊ + 1 with hN
-  have hN1 : 1 ≤ N := by omega
-  have hx := hb (4 * N) (by omega)
-  -- lower bound on the sum
-  have hsub : (Finset.range N).image (fun i => 2 * N + 1 + 2 * i) ⊆ Finset.Icc 1 (4 * N) := by
-    intro q hq
-    simp only [Finset.mem_image, Finset.mem_range] at hq
-    obtain ⟨i, hi, rfl⟩ := hq
-    simp only [Finset.mem_Icc]; omega
-  have hnn : ∀ q ∈ Finset.Icc 1 (4 * N), q ∉ (Finset.range N).image (fun i => 2 * N + 1 + 2 * i) →
-      (0 : ℝ) ≤ E (4 * N) q := fun q _ _ => Real.iSup_nonneg fun _ => abs_nonneg _
-  have hlow := Finset.sum_le_sum_of_subset_of_nonneg hsub hnn
-  rw [Finset.sum_image (by intro a _ b _ hab; simp only at hab; omega)] at hlow
-  have hlow2 : ∑ i ∈ Finset.range N, (1 / 2 : ℝ) ≤
-      ∑ i ∈ Finset.range N, E (4 * N) (2 * N + 1 + 2 * i) := by
-    apply Finset.sum_le_sum
-    intro i hi
-    rw [Finset.mem_range] at hi
-    exact OMA.eh_key _ _ (by omega) (by omega) (by omega) (by omega)
-  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hlow2
-  have hsum : (N : ℝ) * (1 / 2) ≤ C * ((4 * N : ℕ) : ℝ) / Real.log ((4 * N : ℕ) : ℝ) ^ (1 : ℝ) :=
-    hlow2.trans (hlow.trans hx)
-  rw [Real.rpow_one] at hsum
-  have hNpos : (0 : ℝ) < N := by exact_mod_cast hN1
-  have hexp : Real.exp (8 * C + 1) < ((4 * N : ℕ) : ℝ) := by
-    have := Nat.le_ceil (Real.exp (8 * C + 1))
+  obtain ⟨C, _, b⟩ := h 1 one_pos
+  obtain ⟨N, l⟩ := exists_nat_gt (exp (8 * C))
+  have o := (one_lt_exp_iff.2 (by linarith)).trans l
+  have m := Nat.one_lt_cast.1 o
+  have y : 8 * C < log (2 * (N + N) : ℕ) := (lt_log_iff_exp_lt (by positivity)).2 (by simp; linarith)
+  have w x q : 0 ≤ E x q := iSup_nonneg fun _ => abs_nonneg _
+  have k n (g : n ≤ N) : n / 2 ≤ ∑ q ∈ Icc 1 (2 * (N + n)), E (2 * (N + N)) q := by
+    induction' n with n i
+    · simp [sum_nonneg, w]
+    have e a : _ ≤ E (2 * (N + N)) (2 * (N + n) + 1) := le_ciSup (Set.finite_range _).bddAbove a
+    rw [← add_assoc, mul_add_one]
+    iterate 2 rw [sum_Icc_succ_top (by omega)]
     push_cast
-    have : (⌈Real.exp (8 * C + 1)⌉₊ : ℝ) + 1 = N := by rw [hN]; push_cast; ring
-    linarith
-  have hlog : 8 * C + 1 < Real.log ((4 * N : ℕ) : ℝ) := by
-    rw [Real.lt_log_iff_exp_lt (by positivity)]; exact hexp
-  have hlpos : 0 < Real.log ((4 * N : ℕ) : ℝ) := by linarith
-  rw [le_div_iff₀ hlpos] at hsum
-  push_cast at hsum hlog
-  nlinarith [mul_lt_mul_of_pos_left hlog hNpos]
+    linarith [i (by omega), w (2 * (N + N)) (2 * (N + n) + 1 + 1),
+      (abs_le.1 (e (-1))).1.trans (sub_le_sub_right (Nat.cast_nonpos.2 (card_eq_zero.2 (filter_false_of_mem fun p r ⟨s, t⟩ => by
+        grind [s.eq_two_or_odd, Nat.eq_of_dvd_of_lt_two_mul (by simp) ((ZMod.natCast_eq_zero_iff (p + 1) (2 * (N + n) + 1)).1 (by simp [t])) (by grind)]))) _),
+      (abs_le.1 (e (ZMod.unitOfCoprime 2 (by simp)))).2.trans' (sub_le_sub_right (Nat.one_le_cast.2 (card_pos.2 ⟨2, mem_filter.2 ⟨by grind, Nat.prime_two, rfl⟩⟩)) _)]
+  have z := (k N le_rfl).trans (b _ (by omega))
+  rw [rpow_one, le_div_iff₀ (by linarith)] at z
+  push_cast at y z
+  nlinarith

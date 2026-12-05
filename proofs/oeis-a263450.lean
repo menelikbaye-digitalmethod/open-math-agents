@@ -1,44 +1,9 @@
 import OMAStatements.S_oeis_a263450
 import Mathlib
-
-namespace OMA.A263450Aux
-
-theorem zero_mem_digits (p : ℕ) (h1 : p % 100 = 1) (h2 : 100 < p) : 0 ∈ Nat.digits 10 p := by
-  rw [Nat.digits_def' (by norm_num) (by omega)]
-  rw [Nat.digits_def' (by norm_num) (by omega)]
-  have : p / 10 % 10 = 0 := by omega
-  rw [this]
+-- Golfed: primes p = 1 mod 100 above any bound have a zero tens digit, so a(count p + 1) = 1.
+theorem OMA.solution : type_of% @OMA.S_oeis_a263450.main := Set.infinite_of_forall_exists_gt fun N => by
+  obtain ⟨p, hp, h, e⟩ := Nat.exists_prime_gt_modEq_one (Nat.nth Nat.Prime N + 100) (by norm_num : 100 ≠ 0)
+  have e : p % 100 = 1 := e
+  refine ⟨Nat.count Nat.Prime p + 1, ⟨by omega, IsLeast.csInf_eq ⟨⟨one_pos, ?_⟩, fun _ h => h.1⟩⟩, by have := (Nat.lt_nth_iff_count_lt (p := Nat.Prime) Nat.infinite_setOfPred_prime).2 (show Nat.nth Nat.Prime N < p by omega); omega⟩
+  rw [Nat.add_sub_cancel, Nat.nth_count hp, pow_one, Nat.digits_def' (by norm_num) (by omega), Nat.digits_def' (by norm_num) (by omega), show p / 10 % 10 = 0 by omega]
   simp
-
-theorem a_eq_one (p : ℕ) (hp : p.Prime) (h1 : p % 100 = 1) (h2 : 100 < p) :
-    OMA.S_oeis_a263450.a (Nat.count Nat.Prime p + 1) = 1 := by
-  unfold OMA.S_oeis_a263450.a
-  rw [show Nat.count Nat.Prime p + 1 - 1 = Nat.count Nat.Prime p by omega, Nat.nth_count hp]
-  apply le_antisymm
-  · apply Nat.sInf_le
-    exact ⟨by norm_num, by simpa using zero_mem_digits p h1 h2⟩
-  · exact le_csInf ⟨1, by norm_num, by simpa using zero_mem_digits p h1 h2⟩ (fun k hk => hk.1)
-
-end OMA.A263450Aux
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a263450.main := by
-  have hP : Set.Infinite {p : ℕ | p.Prime ∧ p % 100 = 1 ∧ 100 < p} := by
-    apply Set.infinite_of_forall_exists_gt
-    intro N
-    obtain ⟨p, hpN, hp, hmod⟩ :=
-      Nat.forall_exists_prime_gt_and_eq_mod (q := 100) (a := 1) isUnit_one (N + 100)
-    have h : p % 100 = 1 % 100 :=
-      (ZMod.natCast_eq_natCast_iff' p 1 100).1 (by rw [Nat.cast_one]; exact hmod)
-    have hpN' : N + 100 < p := hpN
-    refine ⟨p, ⟨hp, ?_, ?_⟩, ?_⟩
-    · simpa using h
-    · omega
-    · omega
-  have hI : Set.Infinite ((fun p => Nat.count Nat.Prime p + 1) ''
-      {p : ℕ | p.Prime ∧ p % 100 = 1 ∧ 100 < p}) := by
-    apply hP.image
-    intro x hx y hy hxy
-    exact Nat.count_injective hx.1 hy.1 (by simpa using hxy)
-  apply hI.mono
-  rintro n ⟨p, ⟨hp, h1, h2⟩, rfl⟩
-  exact ⟨Nat.le_add_left 1 _, OMA.A263450Aux.a_eq_one p hp h1 h2⟩

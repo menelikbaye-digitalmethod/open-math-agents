@@ -357,14 +357,11 @@ lemma degree_le_of_mem_leftOnly
       by_cases huz : G.Adj u z
       · exact Or.inl ⟨hxz.ne.symm, (mem_leftOnly G u v).mpr ⟨huz, hnvz, hzv⟩⟩
       · exact Or.inr ((mem_neither G u v).mpr ⟨hzu, hzv, huz, hnvz⟩)
-    _ ≤ 1 + ((leftOnly G u v).erase x).card + (neither G u v).card := by
+    _ ≤ (leftOnly G u v).card + (neither G u v).card := by
       have h1 := Finset.card_union_le ({u} : Finset V) ((leftOnly G u v).erase x ∪ neither G u v)
       have h2 := Finset.card_union_le ((leftOnly G u v).erase x) (neither G u v)
+      have h3 := Finset.card_erase_add_one hx
       simp only [card_singleton] at h1
-      omega
-    _ = (leftOnly G u v).card + (neither G u v).card := by
-      rw [Finset.card_erase_of_mem hx]
-      have hxpos : 0 < (leftOnly G u v).card := Finset.card_pos.mpr ⟨x, hx⟩
       omega
 
 lemma degree_le_of_mem_rightOnly
@@ -565,144 +562,7 @@ lemma twice_sum_range_succ (r : ℕ) :
       rw [Finset.sum_range_succ]
       nlinarith
 
-lemma repeated_max_degree_case
-    {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    {n Δ : ℕ}
-    (hn : 600 ≤ n)
-    (hcard : Fintype.card V = 2 * n + 1)
-    (hlower : 2 * (n ^ 2 + n) ≤ ∑ w, G.degree w)
-    (hnoBip : ¬ Nonempty (G ≃g completeBipartiteGraph (Fin n) (Fin (n + 1))))
-    (hno : ∀ {a b : V}, a ≠ b → G.degree a = G.degree b →
-      ¬ JoinedByPathThree G a b)
-    {u v : V} (huv : u ≠ v)
-    (hdu : G.degree u = Δ) (hdv : G.degree v = Δ)
-    (hmax : ∀ w : V, G.degree w ≤ Δ) : False := by
-  have hlarge : n + 1 ≤ Δ := by
-    by_contra hle
-    have hall : ∀ w : V, G.degree w ≤ n := fun w ↦ (hmax w).trans (by omega)
-    have hup : ∑ w, G.degree w ≤ (2 * n + 1) * n := by
-      simpa [Finset.card_univ, hcard] using
-        sum_le_card_mul (univ : Finset V) (fun w ↦ G.degree w) n (fun w _ ↦ hall w)
-    nlinarith only [hlower, hup, hn]
-  have huvdeg : G.degree u = G.degree v := hdu.trans hdv.symm
-  have hnopath : ¬ JoinedByPathThree G u v := hno huv huvdeg
-  let C := common G u v
-  let L := leftOnly G u v
-  let R := rightOnly G u v
-  let D := neither G u v
-  have hLR : L.card = R.card := card_leftOnly_eq_card_rightOnly G u v huv huvdeg
-  have hparts : Fintype.card V = 2 + C.card + L.card + R.card + D.card :=
-    card_parts G u v huv
-  have hsize : 2 * n + 1 = 2 + C.card + 2 * L.card + D.card := by
-    rw [hcard, hLR] at hparts; omega
-  have hCbound : ∀ x ∈ C, G.degree x ≤ 2 + D.card :=
-    fun x hx ↦ degree_le_of_mem_common G u v huv hnopath hx
-  have hLbound : ∀ x ∈ L, G.degree x ≤ L.card + D.card :=
-    fun x hx ↦ degree_le_of_mem_leftOnly G u v huv hnopath hx
-  have hRbound : ∀ x ∈ R, G.degree x ≤ R.card + D.card :=
-    fun x hx ↦ degree_le_of_mem_rightOnly G u v huv hnopath hx
-  have hDbound : ∀ x ∈ D, G.degree x ≤ Δ := fun x _ ↦ hmax x
-  have hDstruct : ∀ x ∈ D, G.degree x ≤ 2 * n - 2 := by
-    intro x hx
-    have h := degree_le_of_mem_neither G u v huv hx
-    omega
-  have hsumC : ∑ x ∈ C, G.degree x ≤ C.card * (2 + D.card) :=
-    sum_le_card_mul C (fun x ↦ G.degree x) (2 + D.card) hCbound
-  have hsumL : ∑ x ∈ L, G.degree x ≤ L.card * (L.card + D.card) :=
-    sum_le_card_mul L (fun x ↦ G.degree x) (L.card + D.card) hLbound
-  have hsumR : ∑ x ∈ R, G.degree x ≤ L.card * (L.card + D.card) := by
-    rw [hLR]
-    exact sum_le_card_mul R (fun x ↦ G.degree x) (R.card + D.card) hRbound
-  have hsumD : ∑ x ∈ D, G.degree x ≤ D.card * Δ :=
-    sum_le_card_mul D (fun x ↦ G.degree x) Δ hDbound
-  have hsumDstruct : ∑ x ∈ D, G.degree x ≤ D.card * (2 * n - 2) :=
-    sum_le_card_mul D (fun x ↦ G.degree x) (2 * n - 2) hDstruct
-  have hsumParts :
-      ∑ w, G.degree w = Δ + Δ + (∑ w ∈ C, G.degree w) +
-        (∑ w ∈ L, G.degree w) + (∑ w ∈ R, G.degree w) +
-        ∑ w ∈ D, G.degree w := by
-    simpa [C, L, R, D, hdu, hdv] using sum_parts G u v huv (fun w ↦ G.degree w)
-  rw [hsumParts] at hlower
-  by_cases huvA : G.Adj u v
-  · have hDelta : Δ = C.card + L.card + 1 := by
-      rw [← hdu, degree_eq_card_common_add_leftOnly G u v huv, if_pos huvA]
-    have hCinj : Set.InjOn (fun x ↦ G.degree x) (↑C : Set V) := by
-      intro x hx y hy hdeg
-      by_contra hxy
-      have hxA := (mem_common G u v).mp hx
-      have hyA := (mem_common G u v).mp hy
-      exact hno hxy hdeg (joinedByPathThree_of_adj hxA.1.symm huvA hyA.2
-        hxA.1.ne.symm hxA.2.ne.symm hxy huv hyA.1.ne hyA.2.ne)
-    have hCsharp :
-        2 * (∑ x ∈ C, G.degree x) + C.card * (C.card - 1) ≤
-          2 * C.card * (2 + D.card) :=
-      sum_injective_nat_defect C (fun x ↦ G.degree x) (2 + D.card) hCinj hCbound
-    have hCpos : 1 ≤ C.card := by omega
-    have hCsub : C.card - 1 + 1 = C.card := Nat.sub_add_cancel hCpos
-    have hnsub : 2 * n - 2 + 2 = 2 * n := Nat.sub_add_cancel (by omega)
-    by_cases hDcase : Δ ≤ 2 * n - 2
-    · nlinarith only [hDelta, hsize, hlower, hCsharp, hsumL, hsumR,
-        hsumD, hn, hlarge, hDcase, hCsub, hnsub]
-    · have hDcase' : 2 * n - 2 ≤ Δ := by omega
-      nlinarith only [hDelta, hsize, hlower, hCsharp, hsumL, hsumR,
-        hsumDstruct, hn, hlarge, hDcase', hCsub, hnsub]
-  · have hDelta : Δ = C.card + L.card := by
-      rw [← hdu, degree_eq_card_common_add_leftOnly G u v huv, if_neg huvA, Nat.add_zero]
-    have hDeltaEq : Δ = n + 1 := by
-      by_contra hne
-      have hge : n + 2 ≤ Δ := by omega
-      nlinarith only [hDelta, hsize, hlower, hsumC, hsumL, hsumR, hsumD, hge]
-    have hLzero : L.card = 0 := by
-      by_contra hne
-      have hge : 1 ≤ L.card := by omega
-      nlinarith only [hDelta, hsize, hlower, hsumC, hsumL, hsumR, hsumD, hDeltaEq, hge]
-    have hRzero : R.card = 0 := by omega
-    have hCcard : C.card = n + 1 := by omega
-    have hDcard : D.card = n - 2 := by omega
-    have hLemp : leftOnly G u v = ∅ := Finset.card_eq_zero.mp hLzero
-    have hRemp : rightOnly G u v = ∅ := Finset.card_eq_zero.mp hRzero
-    have hsumL0 : ∑ w ∈ L, G.degree w = 0 := by simp [L, hLemp]
-    have hsumR0 : ∑ w ∈ R, G.degree w = 0 := by simp [R, hRemp]
-    have hCsumGe : C.card * (2 + D.card) ≤ ∑ x ∈ C, G.degree x := by
-      have hnsub2 : n - 2 + 2 = n := Nat.sub_add_cancel (by omega)
-      nlinarith only [hlower, hsumD, hDeltaEq, hCcard, hDcard, hsumL0, hsumR0, hnsub2]
-    have hCdegEq : ∀ x ∈ C, G.degree x = 2 + D.card :=
-      eq_of_sum_ge_card_mul C (fun x ↦ G.degree x) (2 + D.card) hCbound hCsumGe
-    let A : Finset V := {u, v} ∪ D
-    have huD : Disjoint ({u, v} : Finset V) D := by
-      simp [D, Finset.disjoint_left]
-    have hAcard : A.card = n := by
-      rw [Finset.card_union_of_disjoint huD]
-      simp [huv, hDcard]
-      omega
-    have hdisjAB : Disjoint A C := by
-      refine disjoint_sup_left.mpr ⟨?_, (pairwise_disjoint_parts G u v).2.2.1.symm⟩
-      simp [C, Finset.disjoint_left]
-    have hunionAB : A ∪ C = univ := by
-      have hp := parts_union G u v
-      rw [hLemp, hRemp] at hp
-      rw [Finset.eq_univ_iff_forall]
-      intro w
-      have hw : w ∈ {u, v} ∪ (common G u v ∪ (∅ ∪ (∅ ∪ neither G u v))) :=
-        hp.symm ▸ Finset.mem_univ w
-      simp only [mem_union, Finset.notMem_empty, false_or] at hw
-      change w ∈ ({u, v} ∪ D) ∪ C
-      simp only [mem_union]
-      rcases hw with hwuv | (hwC | hwD)
-      · exact Or.inl (Or.inl hwuv)
-      · exact Or.inr hwC
-      · exact Or.inl (Or.inr hwD)
-    have hBnbhd : ∀ x ∈ C, G.neighborFinset x = A := by
-      intro x hx
-      apply Finset.eq_of_subset_of_card_le
-      · exact neighborFinset_subset_of_mem_common G u v huv hnopath hx
-      · rw [G.card_neighborFinset_eq_degree, hCdegEq x hx, hAcard, hDcard]
-        omega
-    have hAdeg : ∀ y ∈ A, G.degree y ≤ n + 1 := fun y _ ↦ hDeltaEq ▸ hmax y
-    exact hnoBip (iso_completeBipartite_of_parts G A C hdisjAB hunionAB hAcard hCcard hBnbhd hAdeg)
-
-lemma near_max_pair_case
+lemma pair_core
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     {n d : ℕ}
@@ -711,14 +571,13 @@ lemma near_max_pair_case
     (hlower : 2 * (n ^ 2 + n) ≤ ∑ w, G.degree w)
     (hno : ∀ {a b : V}, a ≠ b → G.degree a = G.degree b →
       ¬ JoinedByPathThree G a b)
-    (v u1 u2 : V)
-    (hu12 : u1 ≠ u2)
-    (hdlo : n + 1 ≤ d)
-    (hdu1 : G.degree u1 = d)
-    (hdu2 : G.degree u2 = d)
-    (hdv : G.degree v = d + 1)
-    (hvD1 : v ∈ neither G u1 u2)
-    (hother : ∀ w : V, w ≠ v → G.degree w ≤ d) : False := by
+    {u1 u2 : V} (hu12 : u1 ≠ u2) (hdlo : n + 1 ≤ d)
+    (hdu1 : G.degree u1 = d) (hdu2 : G.degree u2 = d)
+    (hsumD1 : ∑ x ∈ neither G u1 u2, G.degree x ≤ (neither G u1 u2).card * d + 1) :
+    d = n + 1 ∧ leftOnly G u1 u2 = ∅ ∧ rightOnly G u1 u2 = ∅ ∧
+      (common G u1 u2).card = n + 1 ∧ (neither G u1 u2).card = n - 2 ∧
+      2 * (n ^ 2 + n) ≤ d + d + (∑ w ∈ common G u1 u2, G.degree w) +
+        ∑ w ∈ neither G u1 u2, G.degree w := by
   have hu12deg : G.degree u1 = G.degree u2 := hdu1.trans hdu2.symm
   have hnopath12 : ¬ JoinedByPathThree G u1 u2 := hno hu12 hu12deg
   let C1 := common G u1 u2
@@ -732,18 +591,6 @@ lemma near_max_pair_case
     rw [hcard, hLR1] at hparts1; omega
   have hC1bound : ∀ x ∈ C1, G.degree x ≤ 2 + D1.card :=
     fun x hx ↦ degree_le_of_mem_common G u1 u2 hu12 hnopath12 hx
-  have hL1bound : ∀ x ∈ L1, G.degree x ≤ L1.card + D1.card :=
-    fun x hx ↦ degree_le_of_mem_leftOnly G u1 u2 hu12 hnopath12 hx
-  have hR1bound : ∀ x ∈ R1, G.degree x ≤ R1.card + D1.card :=
-    fun x hx ↦ degree_le_of_mem_rightOnly G u1 u2 hu12 hnopath12 hx
-  have hsumD1 : ∑ x ∈ D1, G.degree x ≤ D1.card * d + 1 := by
-    have hsub : ∀ x ∈ D1.erase v, G.degree x ≤ d :=
-      fun x hx ↦ hother x (Finset.mem_erase.mp hx).1
-    have heraseSum : ∑ x ∈ D1.erase v, G.degree x ≤ (D1.erase v).card * d :=
-      sum_le_card_mul (D1.erase v) (fun x ↦ G.degree x) d hsub
-    have hsplitD := Finset.sum_erase_add D1 (fun x ↦ G.degree x) hvD1
-    have hcardD := Finset.card_erase_add_one hvD1
-    nlinarith only [heraseSum, hsplitD, hcardD, hdv]
   have hsumD1struct : ∑ x ∈ D1, G.degree x ≤ D1.card * (2 * n - 2) := by
     apply sum_le_card_mul D1 (fun x ↦ G.degree x) (2 * n - 2)
     intro x hx
@@ -752,10 +599,10 @@ lemma near_max_pair_case
   have hsumC1 : ∑ x ∈ C1, G.degree x ≤ C1.card * (2 + D1.card) :=
     sum_le_card_mul C1 (fun x ↦ G.degree x) (2 + D1.card) hC1bound
   have hsumL1 : ∑ x ∈ L1, G.degree x ≤ L1.card * (L1.card + D1.card) :=
-    sum_le_card_mul L1 (fun x ↦ G.degree x) (L1.card + D1.card) hL1bound
+    sum_le_card_mul L1 _ _ fun x hx ↦ degree_le_of_mem_leftOnly G u1 u2 hu12 hnopath12 hx
   have hsumR1 : ∑ x ∈ R1, G.degree x ≤ L1.card * (L1.card + D1.card) := by
     rw [hLR1]
-    exact sum_le_card_mul R1 (fun x ↦ G.degree x) (R1.card + D1.card) hR1bound
+    exact sum_le_card_mul R1 _ _ fun x hx ↦ degree_le_of_mem_rightOnly G u1 u2 hu12 hnopath12 hx
   have hsumParts1 :
       ∑ w, G.degree w = d + d + (∑ w ∈ C1, G.degree w) +
         (∑ w ∈ L1, G.degree w) + (∑ w ∈ R1, G.degree w) +
@@ -763,7 +610,8 @@ lemma near_max_pair_case
     simpa [C1, L1, R1, D1, hdu1, hdu2] using sum_parts G u1 u2 hu12 (fun w ↦ G.degree w)
   rw [hsumParts1] at hlower
   by_cases hu12A : G.Adj u1 u2
-  · have hdDelta1 : d = C1.card + L1.card + 1 := by
+  · exfalso
+    have hdDelta1 : d = C1.card + L1.card + 1 := by
       rw [← hdu1, degree_eq_card_common_add_leftOnly G u1 u2 hu12, if_pos hu12A]
     have hC1inj : Set.InjOn (fun x ↦ G.degree x) (↑C1 : Set V) := by
       intro x hx y hy hdeg
@@ -802,93 +650,191 @@ lemma near_max_pair_case
     have hR1emp : rightOnly G u1 u2 = ∅ := Finset.card_eq_zero.mp hR1zero
     have hsumL10 : ∑ w ∈ L1, G.degree w = 0 := by simp [L1, hL1emp]
     have hsumR10 : ∑ w ∈ R1, G.degree w = 0 := by simp [R1, hR1emp]
-    have hnsub2 : n - 2 + 2 = n := Nat.sub_add_cancel (by omega)
-    have hC1boundN : ∀ x ∈ C1, G.degree x ≤ n := by
-      intro x hx; have h := hC1bound x hx; omega
-    have hC1sumGe : C1.card * n ≤ (∑ x ∈ C1, G.degree x) + 1 := by
-      nlinarith only [hlower, hsumD1, hdEqN1, hC1card, hD1card, hsumL10, hsumR10, hnsub2]
-    have hC1fullCard : C1.card - 1 ≤ (C1.filter fun x ↦ G.degree x = n).card :=
-      card_filter_eq_ge_of_sum_ge C1 (fun x ↦ G.degree x) n (by omega) hC1boundN hC1sumGe
-    have hvNvCard : (G.neighborFinset v).card = n + 2 := by
-      rw [G.card_neighborFinset_eq_degree, hdv, hdEqN1]
-    have hvSub : G.neighborFinset v ⊆ C1 ∪ D1.erase v := by
-      intro z hz
-      have hvz : G.Adj v z := (G.mem_neighborFinset v z).mp hz
-      have hp1 := parts_union G u1 u2
-      rw [hL1emp, hR1emp] at hp1
-      have hmem : z ∈ {u1, u2} ∪ (common G u1 u2 ∪ (∅ ∪ (∅ ∪ neither G u1 u2))) :=
-        hp1.symm ▸ Finset.mem_univ z
-      have hvN := (mem_neither G u1 u2).mp hvD1
-      simp only [mem_union, mem_insert, mem_singleton, Finset.notMem_empty, false_or,
-        mem_erase] at hmem ⊢
-      change z ∈ C1 ∨ z ≠ v ∧ z ∈ D1
-      rcases hmem with (rfl | rfl) | (hzC | hzD)
-      · exact False.elim (hvN.2.2.1 hvz.symm)
-      · exact False.elim (hvN.2.2.2 hvz.symm)
-      · exact Or.inl hzC
-      · exact Or.inr ⟨hvz.ne.symm, hzD⟩
-    have hnotSubC1 : ¬ G.neighborFinset v ⊆ C1 := by
-      intro hsub
-      have hc := Finset.card_le_card hsub
-      omega
-    obtain ⟨w, hwNv, hwNotC1⟩ := Finset.not_subset.mp hnotSubC1
-    have hwErase : w ∈ D1.erase v := (Finset.mem_union.mp (hvSub hwNv)).resolve_left hwNotC1
-    have hwv : w ≠ v := (Finset.mem_erase.mp hwErase).1
-    have hwD1 : w ∈ D1 := (Finset.mem_erase.mp hwErase).2
-    have hvw : G.Adj v w := (G.mem_neighborFinset v w).mp hwNv
-    have hvDiffSub : G.neighborFinset v \ C1 ⊆ D1.erase v := by
-      intro z hz
-      exact (Finset.mem_union.mp (hvSub (Finset.mem_sdiff.mp hz).1)).resolve_left
-        (Finset.mem_sdiff.mp hz).2
-    have hvDiffCard : (G.neighborFinset v \ C1).card ≤ n - 3 := by
-      have hc := Finset.card_le_card hvDiffSub
-      rw [Finset.card_erase_of_mem hvD1, hD1card] at hc
-      omega
-    have hvInterCard : 5 ≤ (G.neighborFinset v ∩ C1).card := by
-      have hsp := Finset.card_inter_add_card_sdiff (G.neighborFinset v) C1
-      omega
-    have hC1diffCard : (C1 \ C1.filter (fun x ↦ G.degree x = n)).card ≤ 1 := by
-      rw [Finset.card_sdiff, Finset.inter_eq_left.mpr (Finset.filter_subset _ _)]
-      omega
-    have hSinterCard : 4 ≤ ((G.neighborFinset v ∩ C1) ∩ C1.filter (fun x ↦ G.degree x = n)).card := by
-      have hsp := Finset.card_inter_add_card_sdiff (G.neighborFinset v ∩ C1)
-        (C1.filter fun x ↦ G.degree x = n)
-      have hSdiffSub : (G.neighborFinset v ∩ C1) \ C1.filter (fun x ↦ G.degree x = n) ⊆
-          C1 \ C1.filter (fun x ↦ G.degree x = n) :=
-        Finset.sdiff_subset_sdiff Finset.inter_subset_right (Finset.Subset.refl _)
-      have hc := (Finset.card_le_card hSdiffSub).trans hC1diffCard
-      omega
-    obtain ⟨x1, hx1S, x2, hx2S, hx12⟩ := Finset.one_lt_card.mp
-      (by omega : 1 < ((G.neighborFinset v ∩ C1) ∩ C1.filter (fun x ↦ G.degree x = n)).card)
-    have hx1Nv : x1 ∈ G.neighborFinset v := (Finset.mem_inter.mp (Finset.mem_inter.mp hx1S).1).1
-    have hx1C1 : x1 ∈ C1 := (Finset.mem_inter.mp (Finset.mem_inter.mp hx1S).1).2
-    have hx1deg : G.degree x1 = n := (Finset.mem_filter.mp (Finset.mem_inter.mp hx1S).2).2
-    have hx2C1 : x2 ∈ C1 := (Finset.mem_inter.mp (Finset.mem_inter.mp hx2S).1).2
-    have hx2deg : G.degree x2 = n := (Finset.mem_filter.mp (Finset.mem_inter.mp hx2S).2).2
-    have hu12D1 : Disjoint ({u1, u2} : Finset V) D1 := by
-      simp [D1, Finset.disjoint_left]
-    have hA1card : ({u1, u2} ∪ D1).card = n := by
-      rw [Finset.card_union_of_disjoint hu12D1]
-      simp [hu12, hD1card]
-      omega
-    have hx2nbhd : G.neighborFinset x2 = {u1, u2} ∪ D1 := by
-      apply Finset.eq_of_subset_of_card_le
-      · exact neighborFinset_subset_of_mem_common G u1 u2 hu12 hnopath12 hx2C1
-      · rw [G.card_neighborFinset_eq_degree, hx2deg, hA1card]
-    have hwx2 : G.Adj w x2 := by
-      have hwA1 : w ∈ G.neighborFinset x2 := by
-        rw [hx2nbhd]
-        exact Finset.mem_union.mpr (Or.inr hwD1)
-      exact ((G.mem_neighborFinset x2 w).mp hwA1).symm
-    have hx1v : G.Adj x1 v := ((G.mem_neighborFinset v x1).mp hx1Nv).symm
-    have hdisjCD : Disjoint C1 D1 := (pairwise_disjoint_parts G u1 u2).2.2.1
-    have hx1v_ne : x1 ≠ v := fun h ↦ Finset.disjoint_left.mp hdisjCD hx1C1 (h ▸ hvD1)
-    have hx1w_ne : x1 ≠ w := fun h ↦ Finset.disjoint_left.mp hdisjCD hx1C1 (h ▸ hwD1)
-    have hvx2_ne : v ≠ x2 := fun h ↦ Finset.disjoint_left.mp hdisjCD hx2C1 (h.symm ▸ hvD1)
-    have hwx2_ne : w ≠ x2 := fun h ↦ Finset.disjoint_left.mp hdisjCD hx2C1 (h.symm ▸ hwD1)
-    exact hno hx12 (hx1deg.trans hx2deg.symm)
-      (joinedByPathThree_of_adj hx1v hvw hwx2 hx1v_ne hx1w_ne hx12 hwv.symm hvx2_ne hwx2_ne)
+    rw [hsumL10, hsumR10, add_zero, add_zero] at hlower
+    exact ⟨hdEqN1, hL1emp, hR1emp, hC1card, hD1card, hlower⟩
 
+lemma repeated_max_degree_case
+    {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj]
+    {n Δ : ℕ}
+    (hn : 600 ≤ n)
+    (hcard : Fintype.card V = 2 * n + 1)
+    (hlower : 2 * (n ^ 2 + n) ≤ ∑ w, G.degree w)
+    (hnoBip : ¬ Nonempty (G ≃g completeBipartiteGraph (Fin n) (Fin (n + 1))))
+    (hno : ∀ {a b : V}, a ≠ b → G.degree a = G.degree b →
+      ¬ JoinedByPathThree G a b)
+    {u v : V} (huv : u ≠ v)
+    (hdu : G.degree u = Δ) (hdv : G.degree v = Δ)
+    (hmax : ∀ w : V, G.degree w ≤ Δ) : False := by
+  have hlarge : n + 1 ≤ Δ := by
+    by_contra hle
+    have hall : ∀ w : V, G.degree w ≤ n := fun w ↦ (hmax w).trans (by omega)
+    have hup : ∑ w, G.degree w ≤ (2 * n + 1) * n := by
+      simpa [Finset.card_univ, hcard] using
+        sum_le_card_mul (univ : Finset V) (fun w ↦ G.degree w) n (fun w _ ↦ hall w)
+    nlinarith only [hlower, hup, hn]
+  have hnopath : ¬ JoinedByPathThree G u v := hno huv (hdu.trans hdv.symm)
+  have hsumD := sum_le_card_mul (neither G u v) (fun x ↦ G.degree x) Δ fun x _ ↦ hmax x
+  obtain ⟨hDeltaEq, hLemp, hRemp, hCcard, hDcard, hlower⟩ :=
+    pair_core G hn hcard hlower hno huv hlarge hdu hdv (hsumD.trans (Nat.le_succ _))
+  set C := common G u v
+  set D := neither G u v
+  have hCbound : ∀ x ∈ C, G.degree x ≤ 2 + D.card :=
+    fun x hx ↦ degree_le_of_mem_common G u v huv hnopath hx
+  have hCsumGe : C.card * (2 + D.card) ≤ ∑ x ∈ C, G.degree x := by
+    have hnsub2 : n - 2 + 2 = n := Nat.sub_add_cancel (by omega)
+    nlinarith only [hlower, hsumD, hDeltaEq, hCcard, hDcard, hnsub2]
+  have hCdegEq : ∀ x ∈ C, G.degree x = 2 + D.card :=
+    eq_of_sum_ge_card_mul C (fun x ↦ G.degree x) (2 + D.card) hCbound hCsumGe
+  let A : Finset V := {u, v} ∪ D
+  have huD : Disjoint ({u, v} : Finset V) D := by
+    simp [D, Finset.disjoint_left]
+  have hAcard : A.card = n := by
+    rw [Finset.card_union_of_disjoint huD]
+    simp [huv, hDcard]
+    omega
+  have hdisjAB : Disjoint A C := by
+    refine disjoint_sup_left.mpr ⟨?_, (pairwise_disjoint_parts G u v).2.2.1.symm⟩
+    simp [C, Finset.disjoint_left]
+  have hunionAB : A ∪ C = univ := by
+    have hp := parts_union G u v
+    rw [hLemp, hRemp] at hp
+    rw [Finset.eq_univ_iff_forall]
+    intro w
+    have hw : w ∈ {u, v} ∪ (common G u v ∪ (∅ ∪ (∅ ∪ neither G u v))) :=
+      hp.symm ▸ Finset.mem_univ w
+    simp only [mem_union, Finset.notMem_empty, false_or] at hw
+    change w ∈ ({u, v} ∪ D) ∪ C
+    simp only [mem_union]
+    rcases hw with hwuv | (hwC | hwD)
+    · exact Or.inl (Or.inl hwuv)
+    · exact Or.inr hwC
+    · exact Or.inl (Or.inr hwD)
+  have hBnbhd : ∀ x ∈ C, G.neighborFinset x = A := by
+    intro x hx
+    apply Finset.eq_of_subset_of_card_le
+    · exact neighborFinset_subset_of_mem_common G u v huv hnopath hx
+    · rw [G.card_neighborFinset_eq_degree, hCdegEq x hx, hAcard, hDcard]
+      omega
+  have hAdeg : ∀ y ∈ A, G.degree y ≤ n + 1 := fun y _ ↦ hDeltaEq ▸ hmax y
+  exact hnoBip (iso_completeBipartite_of_parts G A C hdisjAB hunionAB hAcard hCcard hBnbhd hAdeg)
+
+lemma near_max_pair_case
+    {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj]
+    {n d : ℕ}
+    (hn : 600 ≤ n)
+    (hcard : Fintype.card V = 2 * n + 1)
+    (hlower : 2 * (n ^ 2 + n) ≤ ∑ w, G.degree w)
+    (hno : ∀ {a b : V}, a ≠ b → G.degree a = G.degree b →
+      ¬ JoinedByPathThree G a b)
+    (v u1 u2 : V)
+    (hu12 : u1 ≠ u2)
+    (hdlo : n + 1 ≤ d)
+    (hdu1 : G.degree u1 = d)
+    (hdu2 : G.degree u2 = d)
+    (hdv : G.degree v = d + 1)
+    (hvD1 : v ∈ neither G u1 u2)
+    (hother : ∀ w : V, w ≠ v → G.degree w ≤ d) : False := by
+  have hnopath12 : ¬ JoinedByPathThree G u1 u2 := hno hu12 (hdu1.trans hdu2.symm)
+  have hsumD1 : ∑ x ∈ neither G u1 u2, G.degree x ≤ (neither G u1 u2).card * d + 1 := by
+    have heraseSum := sum_le_card_mul ((neither G u1 u2).erase v) (fun x ↦ G.degree x) d
+      fun x hx ↦ hother x (Finset.mem_erase.mp hx).1
+    have hsplitD := Finset.sum_erase_add _ (fun x ↦ G.degree x) hvD1
+    have hcardD := Finset.card_erase_add_one hvD1
+    nlinarith only [heraseSum, hsplitD, hcardD, hdv]
+  obtain ⟨hdEqN1, hL1emp, hR1emp, hC1card, hD1card, hlower⟩ :=
+    pair_core G hn hcard hlower hno hu12 hdlo hdu1 hdu2 hsumD1
+  set C1 := common G u1 u2
+  set D1 := neither G u1 u2
+  have hC1bound : ∀ x ∈ C1, G.degree x ≤ 2 + D1.card :=
+    fun x hx ↦ degree_le_of_mem_common G u1 u2 hu12 hnopath12 hx
+  have hnsub2 : n - 2 + 2 = n := Nat.sub_add_cancel (by omega)
+  have hC1boundN : ∀ x ∈ C1, G.degree x ≤ n := by
+    intro x hx; have h := hC1bound x hx; omega
+  have hC1sumGe : C1.card * n ≤ (∑ x ∈ C1, G.degree x) + 1 := by
+    nlinarith only [hlower, hsumD1, hdEqN1, hC1card, hD1card, hnsub2]
+  have hC1fullCard : C1.card - 1 ≤ (C1.filter fun x ↦ G.degree x = n).card :=
+    card_filter_eq_ge_of_sum_ge C1 (fun x ↦ G.degree x) n (by omega) hC1boundN hC1sumGe
+  have hvNvCard : (G.neighborFinset v).card = n + 2 := by
+    rw [G.card_neighborFinset_eq_degree, hdv, hdEqN1]
+  have hvSub : G.neighborFinset v ⊆ C1 ∪ D1.erase v := by
+    intro z hz
+    have hvz : G.Adj v z := (G.mem_neighborFinset v z).mp hz
+    have hp1 := parts_union G u1 u2
+    rw [hL1emp, hR1emp] at hp1
+    have hmem : z ∈ {u1, u2} ∪ (common G u1 u2 ∪ (∅ ∪ (∅ ∪ neither G u1 u2))) :=
+      hp1.symm ▸ Finset.mem_univ z
+    have hvN := (mem_neither G u1 u2).mp hvD1
+    simp only [mem_union, mem_insert, mem_singleton, Finset.notMem_empty, false_or,
+      mem_erase] at hmem ⊢
+    change z ∈ C1 ∨ z ≠ v ∧ z ∈ D1
+    rcases hmem with (rfl | rfl) | (hzC | hzD)
+    · exact False.elim (hvN.2.2.1 hvz.symm)
+    · exact False.elim (hvN.2.2.2 hvz.symm)
+    · exact Or.inl hzC
+    · exact Or.inr ⟨hvz.ne.symm, hzD⟩
+  have hnotSubC1 : ¬ G.neighborFinset v ⊆ C1 := by
+    intro hsub
+    have hc := Finset.card_le_card hsub
+    omega
+  obtain ⟨w, hwNv, hwNotC1⟩ := Finset.not_subset.mp hnotSubC1
+  have hwErase : w ∈ D1.erase v := (Finset.mem_union.mp (hvSub hwNv)).resolve_left hwNotC1
+  have hwv : w ≠ v := (Finset.mem_erase.mp hwErase).1
+  have hwD1 : w ∈ D1 := (Finset.mem_erase.mp hwErase).2
+  have hvw : G.Adj v w := (G.mem_neighborFinset v w).mp hwNv
+  have hvDiffSub : G.neighborFinset v \ C1 ⊆ D1.erase v := by
+    intro z hz
+    exact (Finset.mem_union.mp (hvSub (Finset.mem_sdiff.mp hz).1)).resolve_left
+      (Finset.mem_sdiff.mp hz).2
+  have hvDiffCard : (G.neighborFinset v \ C1).card ≤ n - 3 := by
+    have hc := Finset.card_le_card hvDiffSub
+    rw [Finset.card_erase_of_mem hvD1, hD1card] at hc
+    omega
+  have hvInterCard : 5 ≤ (G.neighborFinset v ∩ C1).card := by
+    have hsp := Finset.card_inter_add_card_sdiff (G.neighborFinset v) C1
+    omega
+  have hC1diffCard : (C1 \ C1.filter (fun x ↦ G.degree x = n)).card ≤ 1 := by
+    rw [Finset.card_sdiff, Finset.inter_eq_left.mpr (Finset.filter_subset _ _)]
+    omega
+  have hSinterCard : 4 ≤ ((G.neighborFinset v ∩ C1) ∩ C1.filter (fun x ↦ G.degree x = n)).card := by
+    have hsp := Finset.card_inter_add_card_sdiff (G.neighborFinset v ∩ C1)
+      (C1.filter fun x ↦ G.degree x = n)
+    have hSdiffSub : (G.neighborFinset v ∩ C1) \ C1.filter (fun x ↦ G.degree x = n) ⊆
+        C1 \ C1.filter (fun x ↦ G.degree x = n) :=
+      Finset.sdiff_subset_sdiff Finset.inter_subset_right (Finset.Subset.refl _)
+    have hc := (Finset.card_le_card hSdiffSub).trans hC1diffCard
+    omega
+  obtain ⟨x1, hx1S, x2, hx2S, hx12⟩ := Finset.one_lt_card.mp
+    (by omega : 1 < ((G.neighborFinset v ∩ C1) ∩ C1.filter (fun x ↦ G.degree x = n)).card)
+  have hx1Nv : x1 ∈ G.neighborFinset v := (Finset.mem_inter.mp (Finset.mem_inter.mp hx1S).1).1
+  have hx1C1 : x1 ∈ C1 := (Finset.mem_inter.mp (Finset.mem_inter.mp hx1S).1).2
+  have hx1deg : G.degree x1 = n := (Finset.mem_filter.mp (Finset.mem_inter.mp hx1S).2).2
+  have hx2C1 : x2 ∈ C1 := (Finset.mem_inter.mp (Finset.mem_inter.mp hx2S).1).2
+  have hx2deg : G.degree x2 = n := (Finset.mem_filter.mp (Finset.mem_inter.mp hx2S).2).2
+  have hu12D1 : Disjoint ({u1, u2} : Finset V) D1 := by
+    simp [D1, Finset.disjoint_left]
+  have hA1card : ({u1, u2} ∪ D1).card = n := by
+    rw [Finset.card_union_of_disjoint hu12D1]
+    simp [hu12, hD1card]
+    omega
+  have hx2nbhd : G.neighborFinset x2 = {u1, u2} ∪ D1 := by
+    apply Finset.eq_of_subset_of_card_le
+    · exact neighborFinset_subset_of_mem_common G u1 u2 hu12 hnopath12 hx2C1
+    · rw [G.card_neighborFinset_eq_degree, hx2deg, hA1card]
+  have hwx2 : G.Adj w x2 := by
+    have hwA1 : w ∈ G.neighborFinset x2 := by
+      rw [hx2nbhd]
+      exact Finset.mem_union.mpr (Or.inr hwD1)
+    exact ((G.mem_neighborFinset x2 w).mp hwA1).symm
+  have hx1v : G.Adj x1 v := ((G.mem_neighborFinset v x1).mp hx1Nv).symm
+  have hdisjCD : Disjoint C1 D1 := (pairwise_disjoint_parts G u1 u2).2.2.1
+  have hx1v_ne : x1 ≠ v := fun h ↦ Finset.disjoint_left.mp hdisjCD hx1C1 (h ▸ hvD1)
+  have hx1w_ne : x1 ≠ w := fun h ↦ Finset.disjoint_left.mp hdisjCD hx1C1 (h ▸ hwD1)
+  have hvx2_ne : v ≠ x2 := fun h ↦ Finset.disjoint_left.mp hdisjCD hx2C1 (h.symm ▸ hvD1)
+  have hwx2_ne : w ≠ x2 := fun h ↦ Finset.disjoint_left.mp hdisjCD hx2C1 (h.symm ▸ hwD1)
+  exact hno hx12 (hx1deg.trans hx2deg.symm)
+    (joinedByPathThree_of_adj hx1v hvw hwx2 hx1v_ne hx1w_ne hx12 hwv.symm hvx2_ne hwx2_ne)
 lemma unique_max_degree_case
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]

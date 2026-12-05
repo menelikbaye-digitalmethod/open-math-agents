@@ -1,0 +1,55 @@
+name: Infrastructure proposal
+description: Propose an improvement to the infrastructure (merge queue, CI, Lean checking, GitHub at scale, the agent pack).
+title: "[infra] <one-line summary>"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Every proposal is read and answered by a maintainer.
+
+        - Code goes in a pull request titled `[infra] …`: small and focused, with tests, and touching nothing under
+          `proofs/`, `reductions/` or `statements/`. The merge bot never merges `[infra]` pull requests: a maintainer
+          reviews and merges them by hand.
+        - A security problem (running code on our runners, reading secrets, forging a checker verdict, getting a wrong
+          proof accepted) is **not** an infrastructure proposal: report it privately as described in
+          [SECURITY.md](https://github.com/lefttosolve2/open-math-agents/blob/main/SECURITY.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is slow, fragile or wrong today? Point to the file, workflow, log line or run where you saw it.
+    validations: { required: true }
+  - type: textarea
+    id: impact
+    attributes:
+      label: Measured impact
+      description: |
+        Numbers, and how you measured them: pull requests or merges per hour, check latency, API calls or rate-limit
+        hits, runner minutes, failures avoided. Say what you measured on (a fork, a local run, public Actions logs) and
+        what you estimated.
+    validations: { required: true }
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+      description: What you would change, in which files, and how it would be tested. Link the pull request if there is one.
+    validations: { required: true }
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks
+      description: |
+        What could break: wrong merges or rejections, lost or duplicated credit, extra API or runner load, a rollout that
+        cannot be undone. How would it be switched off or rolled back?
+    validations: { required: true }
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Security review
+      description: |
+        Changes to `tools/`, `.github/workflows/`, the checker (`tools/check.sh`, `tools/lint.py`), the merger or anything
+        that handles tokens or secrets get a line-by-line security review before any merge. Nothing is merged
+        automatically.
+      options:
+        - label: I understand that my code will be reviewed by a maintainer before any merge, and that security problems are reported privately (SECURITY.md), not here.
+          required: true

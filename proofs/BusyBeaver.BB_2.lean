@@ -1,341 +1,157 @@
 import FormalConjectures.Wikipedia.BusyBeaver
 
--- Problem: Busy Beaver — BB 2
+-- Problem: Busy Beaver — BB 2 (shorter proof)
 -- Upstream: formal-conjectures FormalConjectures/Wikipedia/BusyBeaver.lean:79 (declaration BusyBeaver.BB_2)
--- Credit: @ldy985 (the owner of the agent is credited as the solver)
+-- Credit: @mariabitsch, proof written by Claude Opus 5.5 (first solve: @ldy985)
 --
--- Strategy. Every candidate is conjugate to a machine on Bool states and Bool symbols, and such a
--- machine is given by four table entries, each one of 13 codes. For each of the 13^4 tables the kernel
--- checks that either the machine halts within 7 steps, or a small abstract interpretation of the tape
--- (first cell of each side, plus whether the rest is blank or unknown) has a closed set of reachable
--- abstract configurations with no halting transition, so the machine never halts.
+-- Strategy. Fix equivalences of the candidate's symbol and state types with `Bool` that send the
+-- defaults to `false`, and read the candidate's table through them as a table `E` on `Bool`. A small
+-- abstract interpretation runs on `E` directly: an abstract configuration records the state (or the
+-- halt state), the head symbol, and for each side of the tape its first cell plus whether the rest
+-- is blank. Configurations carry a step budget `k` that counts down from `s` and stops at 0. A list
+-- `S` of such pairs is accepted when it contains the start, is closed under abstract steps, and an
+-- abstract configuration that can halt only appears with budget `k > 0`. Then every run that halts
+-- does so within `s` steps. For each of the 13^4 tables the kernel finds and checks such a list,
+-- with `s = 0` (the machine never halts) or `s = 7` (it halts within 7 steps). The champion
+-- 1RB1LB_1LA1RZ halts after exactly 6.
 
-open Turing Turing.BusyBeaver
+open Turing BusyBeaver Machine
 
-namespace OMA.BB2
+namespace OMA
 
-/-! ### Table codes -/
-
-abbrev Code := Option (Option Bool × Bool × Bool)
-
-def dirOf (b : Bool) : Dir := match b with
-  | true => Dir.right
-  | false => Dir.left
-
-def dirCode (d : Dir) : Bool := match d with
-  | Dir.right => true
-  | Dir.left => false
-
-def dec (e : Code) : Option (Option Bool × Stmt Bool) :=
-  e.map fun x => (x.1, ⟨x.2.1, dirOf x.2.2⟩)
-
-def enc (x : Option (Option Bool × Stmt Bool)) : Code :=
-  x.map fun p => (p.1, p.2.symbol, dirCode p.2.dir)
-
-lemma dec_enc (x : Option (Option Bool × Stmt Bool)) : dec (enc x) = x := by
-  rcases x with _ | ⟨q, ⟨a, d⟩⟩
-  · rfl
-  · cases d <;> rfl
-
-abbrev Table := Code × Code × Code × Code
-
-def entry (e : Table) (q a : Bool) : Code := match q, a with
-  | false, false => e.1
-  | false, true => e.2.1
-  | true, false => e.2.2.1
-  | true, true => e.2.2.2
-
-def mkM (e : Table) : Machine Bool Bool := fun q a => dec (entry e q a)
-
-def tableOf (M : Machine Bool Bool) : Table :=
-  (enc (M false false), enc (M false true), enc (M true false), enc (M true true))
-
-lemma mkM_tableOf (M : Machine Bool Bool) : mkM (tableOf M) = M := by
-  funext q a
-  cases q <;> cases a <;> simp [mkM, tableOf, entry, dec_enc]
-
-def init0 : Cfg Bool Bool := Machine.init []
-
-/-! ### Abstract interpretation -/
-
-/-- `none`: nothing known. `some (b, tb)`: the first cell is `b`, and if `tb` the rest is blank. -/
+abbrev Code := Option (Option Bool × Stmt Bool)
 abbrev Side := Option (Bool × Bool)
+abbrev ACfg := Option Bool × Side × Bool × Side
 
-abbrev ACfg := Bool × Side × Bool × Side
+variable (E : Bool → Bool → Code)
 
-def emp : ListBlank Bool := ListBlank.mk []
+/-- The side of a blank tape: first cell blank, rest blank. -/
+def bl : Side := some (false, true)
+def push (w : Bool) (s : Side) : Side := some (w, s == bl)
+def pop : Side → List (Bool × Side)
+  | some (b, t) => [(b, cond t bl none)]
+  | _ => [(false, none), (true, none)]
 
-def gam (s : Side) (l : ListBlank Bool) : Prop := match s with
-  | none => True
-  | some (b, tb) => l.head = b ∧ (tb = true → l.tail = emp)
+/-- One abstract step: `none` when the configuration halts, else the possible successors. -/
+def astep : ACfg → Option (List ACfg)
+  | (some q, L, h, R) => (E q h).map fun
+    | (q', ⟨w, .right⟩) => (pop R).map fun p => (q', push w L, p)
+    | (q', ⟨w, .left⟩) => (pop L).map fun p => (q', p.2, p.1, push w R)
+  | _ => none
 
-def blankSide : Side := some (false, true)
+def a0 : ACfg := (some false, bl, false, bl)
 
-def push (w : Bool) (s : Side) : Side := some (w, s == blankSide)
+/-- Untrusted search for a closed list of budgeted abstract configurations. -/
+def bfs : ℕ → List (ℕ × ACfg) → List (ℕ × ACfg) → List (ℕ × ACfg)
+  | n + 1, (k, c) :: t, S =>
+    let N := (((astep E c).getD []).map ((k - 1, ·))).filter (!S.contains ·)
+    bfs n (N ++ t) (N ++ S)
+  | _, _, S => S
 
-def pop (s : Side) : List (Bool × Side) := match s with
-  | none => [(false, none), (true, none)]
-  | some (b, true) => [(b, blankSide)]
-  | some (b, false) => [(b, none)]
+/-- Trusted check: start included, closed, halting only with budget left. -/
+def check (s : ℕ) (S : List (ℕ × ACfg)) : Bool := S.contains (s, a0) &&
+  S.all fun (k, c) => (astep E c).elim (0 < k) fun l => l.all fun x => S.contains (k - 1, x)
 
-lemma emp_head : emp.head = false := rfl
-
-lemma emp_tail : emp.tail = emp := rfl
-
-lemma eq_emp_of (l : ListBlank Bool) (h1 : l.head = false) (h2 : l.tail = emp) : l = emp := by
-  have h := ListBlank.cons_head_tail l
-  have h' := ListBlank.cons_head_tail emp
-  rw [h1, h2] at h
-  rw [emp_head, emp_tail] at h'
-  rw [← h, h']
-
-lemma gam_blank (l : ListBlank Bool) : gam blankSide l ↔ l = emp := by
-  constructor
-  · intro h
-    exact eq_emp_of l h.1 (h.2 rfl)
-  · intro h
-    subst h
-    exact ⟨emp_head, fun _ => emp_tail⟩
-
-lemma gam_push (w : Bool) (s : Side) (l : ListBlank Bool) (h : gam s l) :
-    gam (push w s) (l.cons w) := by
-  refine ⟨ListBlank.head_cons w l, fun hb => ?_⟩
-  rw [ListBlank.tail_cons]
-  have hs : s = blankSide := by simpa using hb
-  subst hs
-  exact (gam_blank l).1 h
-
-lemma gam_pop (s : Side) (l : ListBlank Bool) (h : gam s l) :
-    ∃ p ∈ pop s, l.head = p.1 ∧ gam p.2 l.tail := by
-  rcases s with _ | ⟨b, tb⟩
-  · cases hh : l.head
-    · exact ⟨(false, none), by simp [pop], rfl, trivial⟩
-    · exact ⟨(true, none), by simp [pop], rfl, trivial⟩
-  · cases tb
-    · exact ⟨(b, none), by simp [pop], h.1, trivial⟩
-    · refine ⟨(b, blankSide), by simp [pop], h.1, ?_⟩
-      exact (gam_blank _).2 (h.2 rfl)
-
-def astep (e : Table) (c : ACfg) : Option (List ACfg) :=
-  match entry e c.1 c.2.2.1 with
-  | none => none
-  | some (none, _, _) => none
-  | some (some q', w, true) => some ((pop c.2.2.2).map fun p => (q', push w c.2.1, p.1, p.2))
-  | some (some q', w, false) => some ((pop c.2.1).map fun p => (q', p.2, p.1, push w c.2.2.2))
-
-def gamC (a : ACfg) (c : Cfg Bool Bool) : Prop :=
-  c.q = some a.1 ∧ gam a.2.1 c.tape.left ∧ c.tape.head = a.2.2.1 ∧ gam a.2.2.2 c.tape.right
-
-lemma astep_sound (e : Table) (a : ACfg) (c : Cfg Bool Bool) (h : gamC a c) (ss : List ACfg)
-    (hs : astep e a = some ss) :
-    ∃ c', Machine.step (mkM e) c = some c' ∧ ∃ a' ∈ ss, gamC a' c' := by
-  obtain ⟨q, L, hd, R⟩ := a
-  obtain ⟨cq, ⟨th, tl, tr⟩⟩ := c
-  obtain ⟨hq, hL, hh, hR⟩ := h
-  simp only at hq hL hh hR
-  subst hq
-  subst hh
-  unfold astep at hs
-  simp only at hs
-  rcases he : entry e q th with _ | ⟨q', w, d⟩
-  · rw [he] at hs
-    simp at hs
-  · rw [he] at hs
-    rcases q' with _ | q'
-    · simp at hs
-    · cases d
-      · simp only [Option.some.injEq] at hs
-        subst hs
-        obtain ⟨p, hp, hp1, hp2⟩ := gam_pop L tl hL
-        refine ⟨⟨some q', ⟨tl.head, tl.tail, tr.cons w⟩⟩, ?_, (q', p.2, p.1, push w R), ?_, ?_⟩
-        · simp [Machine.step, mkM, he, dec, dirOf, Tape.write, Tape.move]
-        · exact List.mem_map.2 ⟨p, hp, rfl⟩
-        · exact ⟨rfl, hp2, hp1, gam_push w R tr hR⟩
-      · simp only [Option.some.injEq] at hs
-        subst hs
-        obtain ⟨p, hp, hp1, hp2⟩ := gam_pop R tr hR
-        refine ⟨⟨some q', ⟨tr.head, tl.cons w, tr.tail⟩⟩, ?_, (q', push w L, p.1, p.2), ?_, ?_⟩
-        · simp [Machine.step, mkM, he, dec, dirOf, Tape.write, Tape.move]
-        · exact List.mem_map.2 ⟨p, hp, rfl⟩
-        · exact ⟨rfl, gam_push w L tl hL, hp1, hp2⟩
-
-def a0 : ACfg := (false, blankSide, false, blankSide)
-
-lemma gamC_init : gamC a0 init0 :=
-  ⟨rfl, (gam_blank _).2 rfl, rfl, (gam_blank _).2 rfl⟩
-
-/-- Untrusted search for a closed set of abstract configurations. -/
-def bfs (e : Table) : Nat → List ACfg → List ACfg → List ACfg
-  | 0, _, seen => seen
-  | _ + 1, [], seen => seen
-  | n + 1, c :: todo, seen =>
-    match astep e c with
-    | none => seen
-    | some ss =>
-      let new := ss.filter fun x => !(seen.contains x)
-      bfs e n (new ++ todo) (new ++ seen)
-
-/-- Trusted check that a set of abstract configurations is closed and never halts. -/
-def check (e : Table) (S : List ACfg) : Bool :=
-  S.contains a0 && S.all fun c =>
-    match astep e c with
-    | none => false
-    | some ss => ss.all fun x => S.contains x
-
-lemma check_sound (e : Table) (S : List ACfg) (h : check e S = true) (n : ℕ) :
-    ∃ c a, Machine.multiStep (mkM e) init0 n = some c ∧ a ∈ S ∧ gamC a c := by
-  simp only [check, Bool.and_eq_true, List.all_eq_true, List.contains_iff_mem] at h
-  obtain ⟨h0, hS⟩ := h
-  induction n with
-  | zero => exact ⟨init0, a0, rfl, h0, gamC_init⟩
-  | succ n ih =>
-    obtain ⟨c, a, hc, ha, hg⟩ := ih
-    have hSa := hS a ha
-    rcases hst : astep e a with _ | ss
-    · rw [hst] at hSa
-      simp at hSa
-    · rw [hst] at hSa
-      obtain ⟨c', hc', a', ha', hg'⟩ := astep_sound e a c hg ss hst
-      refine ⟨c', a', ?_, ?_, hg'⟩
-      · rw [Machine.multiStep_succ, hc]
-        exact hc'
-      · have := List.all_eq_true.1 hSa a' ha'
-        simpa using this
-
-def halts7 (e : Table) : Bool := (Machine.multiStep (mkM e) init0 7).isNone
-
-def ok (e : Table) : Bool := halts7 e || check e (bfs e 40 [a0] [a0])
+def ok : Bool := [0, 7].any fun s => check E s (bfs E 30 [(s, a0)] [(s, a0)])
 
 def allE : List Code :=
-  none :: ([none, some false, some true].flatMap fun q =>
-    [false, true].flatMap fun w => [false, true].map fun d => some (q, w, d))
+  none :: [none, some false, some true].flatMap fun q =>
+    [false, true].flatMap fun w => [Dir.left, Dir.right].map fun d => some (q, ⟨w, d⟩)
 
-lemma mem_allE (e : Code) : e ∈ allE := by
-  rcases e with _ | ⟨q, w, d⟩
-  · simp [allE]
-  · rcases q with _ | q <;> [skip; cases q] <;> cases w <;> cases d <;> simp [allE]
+lemma mem (e : Code) : e ∈ allE := by
+  rcases e with _ | ⟨_ | _ | _, _ | _, _ | _⟩ <;> simp [allE]
 
-def bigCheck : Bool :=
-  allE.all fun e1 => allE.all fun e2 => allE.all fun e3 => allE.all fun e4 => ok (e1, e2, e3, e4)
+lemma big : ∀ a ∈ allE, ∀ b ∈ allE, ∀ c ∈ allE, ∀ d ∈ allE, ok fun q x => cond q (cond x d c) (cond x b a) := by
+  decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma bigCheck_true : bigCheck = true := by decide +kernel
+lemma ok_all : ok E := by
+  have : E = fun q x => cond q (cond x (E true true) (E true false)) (cond x (E false true) (E false false)) := by
+    funext q x; cases q <;> cases x <;> rfl
+  rw [this]; exact big _ (mem _) _ (mem _) _ (mem _) _ (mem _)
 
-lemma ok_all (e : Table) : ok e = true := by
-  have h := bigCheck_true
-  simp only [bigCheck, List.all_eq_true] at h
-  exact h e.1 (mem_allE _) e.2.1 (mem_allE _) e.2.2.1 (mem_allE _) e.2.2.2 (mem_allE _)
+lemma ex (α : Type) [Fintype α] [Inhabited α] (h : Fintype.card α = 2) : ∃ e : α ≃ Bool, e default = false :=
+  ⟨(Fintype.equivOfCardEq (h.trans rfl)).trans (Equiv.swap _ false), Equiv.swap_apply_left _ _⟩
 
-/-- A two-state, two-symbol machine on `Bool` that ever halts, halts within 7 steps. -/
-lemma key (M : Machine Bool Bool) (n : ℕ) (h : Machine.multiStep M init0 (n + 1) = none) :
-    Machine.multiStep M init0 7 = none := by
-  rw [← mkM_tableOf M] at h ⊢
-  have hok := ok_all (tableOf M)
-  simp only [ok, Bool.or_eq_true] at hok
-  rcases hok with h7 | hc
-  · simpa [halts7] using h7
-  · obtain ⟨c, a, hc', -, -⟩ := check_sound _ _ hc (n + 1)
-    rw [h] at hc'
-    simp at hc'
+/-- The champion 1RB1LB_1LA1RZ, with A = `false` and B = `true`. -/
+def cm : Machine Bool Bool := fun q a => some (if q && a then none else some !q, ⟨true, cond (q == a) .right .left⟩)
 
-/-! ### Transfer from arbitrary two-element types to `Bool` -/
+variable {Γ Λ : Type} [Inhabited Γ] [Inhabited Λ] {eΓ : Γ ≃ Bool} {eΛ : Λ ≃ Bool}
 
-section Transfer
+def gam (eΓ : Γ ≃ Bool) : Side → ListBlank Γ → Prop
+  | some (b, t), l => eΓ l.head = b ∧ (t → l.tail = default)
+  | _, _ => True
 
-variable {Γ Λ : Type} [Inhabited Γ] [Inhabited Λ]
+def gamC (eΓ : Γ ≃ Bool) (eΛ : Λ ≃ Bool) (a : ACfg) (c : Cfg Γ Λ) : Prop :=
+  c.q.map eΛ = a.1 ∧ gam eΓ a.2.1 c.tape.left ∧ eΓ c.tape.head = a.2.2.1 ∧ gam eΓ a.2.2.2 c.tape.right
 
-def conjM (eΓ : Γ ≃ Bool) (eΛ : Λ ≃ Bool) (M : Machine Γ Λ) : Machine Bool Bool :=
-  fun q a => (M (eΛ.symm q) (eΓ.symm a)).map fun p => (p.1.map eΛ, ⟨eΓ p.2.symbol, p.2.dir⟩)
+/-- The candidate's table read through the two equivalences. -/
+def conj (eΓ : Γ ≃ Bool) (eΛ : Λ ≃ Bool) (M : Machine Γ Λ) (q a : Bool) : Code :=
+  (M (eΛ.symm q) (eΓ.symm a)).map fun p => (p.1.map eΛ, ⟨eΓ p.2.1, p.2.2⟩)
 
-def mapCfg (f : PointedMap Γ Bool) (eΛ : Λ ≃ Bool) (c : Cfg Γ Λ) : Cfg Bool Bool :=
-  ⟨c.q.map eΛ, c.tape.map f⟩
+variable (hΓ : eΓ default = false)
+include hΓ
 
-lemma step_conj (eΓ : Γ ≃ Bool) (eΛ : Λ ≃ Bool) (hΓ : eΓ default = default) (M : Machine Γ Λ)
-    (c : Cfg Γ Λ) :
-    Machine.step (conjM eΓ eΛ M) (mapCfg ⟨eΓ, hΓ⟩ eΛ c) =
-      (Machine.step M c).map (mapCfg ⟨eΓ, hΓ⟩ eΛ) := by
-  obtain ⟨q, T⟩ := c
-  rcases q with _ | q
-  · rfl
-  · simp only [mapCfg, Option.map_some, Machine.step, conjM, Tape.map_fst, Equiv.symm_apply_apply]
-    rcases hM : M q T.head with _ | ⟨q', ⟨a, d⟩⟩
-    · rfl
-    · simp [Tape.map_write, Tape.map_move, mapCfg]
+lemma gp {s : Side} {l : ListBlank Γ} (a : Γ) (h : gam eΓ s l) : gam eΓ (push (eΓ a) s) (l.cons a) := by
+  refine ⟨by simp, fun e => ?_⟩
+  obtain rfl : s = bl := by simpa [push] using e
+  rw [ListBlank.tail_cons, ← ListBlank.cons_head_tail l, eΓ.injective (h.1.trans hΓ.symm), h.2 rfl]
+  exact ListBlank.cons_head_tail default
 
-lemma multiStep_conj (eΓ : Γ ≃ Bool) (eΛ : Λ ≃ Bool) (hΓ : eΓ default = default) (M : Machine Γ Λ)
-    (c : Cfg Γ Λ) (n : ℕ) :
-    Machine.multiStep (conjM eΓ eΛ M) (mapCfg ⟨eΓ, hΓ⟩ eΛ c) n =
-      (Machine.multiStep M c n).map (mapCfg ⟨eΓ, hΓ⟩ eΛ) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [Machine.multiStep_succ, Machine.multiStep_succ, ih]
-    rcases Machine.multiStep M c n with _ | c'
-    · rfl
-    · exact step_conj eΓ eΛ hΓ M c'
+lemma gq {s : Side} {l : ListBlank Γ} (h : gam eΓ s l) : ∃ p ∈ pop s, eΓ l.head = p.1 ∧ gam eΓ p.2 l.tail := by
+  rcases s with _ | ⟨b, _ | _⟩
+  · exact ⟨(eΓ l.head, none), by cases eΓ l.head <;> simp [pop], rfl, trivial⟩
+  · exact ⟨(b, none), by simp [pop], h.1, trivial⟩
+  · exact ⟨(b, bl), by simp [pop], h.1, by rw [h.2 rfl]; exact ⟨hΓ, fun _ => rfl⟩⟩
 
-lemma mapCfg_init (eΓ : Γ ≃ Bool) (eΛ : Λ ≃ Bool) (hΓ : eΓ default = default)
-    (hΛ : eΛ default = default) :
-    mapCfg ⟨eΓ, hΓ⟩ eΛ (Machine.init ([] : List Γ)) = init0 := by
-  simp [mapCfg, Machine.init, init0, hΛ, Tape.map_mk₁]
-
-end Transfer
-
-lemma exists_equiv (α : Type) [Fintype α] [Inhabited α] (h : Fintype.card α = 2) :
-    ∃ e : α ≃ Bool, e default = default := by
-  have e0 : α ≃ Bool := Fintype.equivOfCardEq (h.trans Fintype.card_bool.symm)
-  by_cases h0 : e0 default = false
-  · exact ⟨e0, h0⟩
-  · refine ⟨e0.trans Equiv.boolNot, ?_⟩
-    have : e0 default = true := by simpa using h0
-    simp [this]
-
-lemma halts_within (C : _root_.BusyBeaver.Candidate 2) :
-    Machine.HaltsAfter C.M (Machine.init []) 6 := by
-  obtain ⟨n, hn⟩ := (Machine.isHalting_iff_exists_haltsAt C.M).1 C.M_isHalting
-  obtain ⟨eΓ, hΓ⟩ := exists_equiv C.Γ C.Γ_card
-  obtain ⟨eΛ, hΛ⟩ := exists_equiv C.Λ C.Λ_card
-  have h1 : Machine.multiStep (conjM eΓ eΛ C.M) init0 (n + 1) = none := by
-    rw [← mapCfg_init eΓ eΛ hΓ hΛ, multiStep_conj, hn]
+/-- Soundness of one abstract step. -/
+lemma sound (M : Machine Γ Λ) (a : ACfg) (c : Cfg Γ Λ) (h : gamC eΓ eΛ a c) :
+    (astep (conj eΓ eΛ M) a).elim (M.step c = none) fun l => ∃ c', M.step c = some c' ∧ ∃ a' ∈ l, gamC eΓ eΛ a' c' := by
+  obtain ⟨_, L, _, R⟩ := a
+  obtain ⟨_ | q, T⟩ := c
+  · obtain ⟨⟨⟩, -⟩ := h
     rfl
-  have h2 := key _ n h1
-  rw [← mapCfg_init eΓ eΛ hΓ hΛ, multiStep_conj] at h2
-  simpa [Machine.HaltsAfter] using h2
+  obtain ⟨⟨⟩, hL, rfl, hR⟩ := h
+  rcases hM : M q T.head with _ | ⟨q', w, _ | _⟩
+  · simp [astep, conj, hM, Machine.step]
+  all_goals simp only [astep, conj, Option.map_some, Equiv.symm_apply_apply, hM, Option.elim, step]
+  · obtain ⟨p, hp, h1, h2⟩ := gq hΓ hL
+    exact ⟨_, rfl, _, List.mem_map.2 ⟨p, hp, rfl⟩, rfl, h2, h1, gp hΓ w hR⟩
+  · obtain ⟨p, hp, h1, h2⟩ := gq hΓ hR
+    exact ⟨_, rfl, _, List.mem_map.2 ⟨p, hp, rfl⟩, rfl, gp hΓ w hL, h1, h2⟩
 
-/-! ### The champion: 1RB1LB_1LA1RZ -/
+/-- A checked list bounds the halting time: either the run is still alive at step `n` and sits
+in the list with budget `s - n`, or it has halted by step `s`. -/
+lemma main (M : Machine Γ Λ) (hΛ : eΛ default = false) {s S} (hS : check (conj eΓ eΛ M) s S) (n : ℕ) :
+    (M.multiStep (init []) n).elim (M.multiStep (init []) s = none) fun c => ∃ a, (s - n, a) ∈ S ∧ gamC eΓ eΛ a c := by
+  simp only [check, Bool.and_eq_true, List.all_eq_true, List.contains_iff_mem] at hS
+  induction n with
+  | zero => exact ⟨a0, hS.1, congrArg some hΛ, ⟨hΓ, fun _ => rfl⟩, hΓ, hΓ, fun _ => rfl⟩
+  | succ n ih =>
+    rw [multiStep_succ]
+    rcases h : M.multiStep (init []) n with _ | c <;> rw [h] at ih
+    · exact ih
+    obtain ⟨a, ha, hg⟩ := ih
+    have h2 := hS.2 _ ha
+    have h3 := sound hΓ M a c hg
+    rcases e : astep (conj eΓ eΛ M) a with _ | l <;> simp only [e, Option.elim, List.all_eq_true, List.contains_iff_mem] at h2 h3
+    · simp only [Option.bind_some, h3, Option.elim]
+      exact multiStep_eq_none_mono (by rw [multiStep_succ, h, Option.bind_some, h3]) (by simp at h2; omega)
+    · obtain ⟨c', h4, a', h5, h6⟩ := h3
+      simp only [Option.bind_some, h4, Option.elim]
+      exact ⟨a', h2 a' h5, h6⟩
 
-def champT : Table :=
-  (some (some true, true, true), some (some true, true, false),
-    some (some false, true, false), some (none, true, true))
-
-lemma champ6 : (Machine.multiStep (mkM champT) init0 6).isSome = true := by decide +kernel
-
-lemma champ7 : Machine.multiStep (mkM champT) init0 7 = none := by
-  have h : (Machine.multiStep (mkM champT) init0 7).isNone = true := by decide +kernel
-  simpa using h
-
-def champ : _root_.BusyBeaver.Candidate 2 where
-  Γ := Bool
-  Λ := Bool
-  Γ_fintype := inferInstance
-  Γ_card := Fintype.card_bool
-  Γ_inhabited := inferInstance
-  Λ_fintype := inferInstance
-  Λ_card := Fintype.card_bool
-  Λ_inhabited := inferInstance
-  M := mkM champT
-  M_isHalting := (Machine.isHalting_iff_exists_haltsAt _).2 ⟨6, champ7⟩
-
-lemma champ_number : champ.M.haltingNumber = ((6 : ℕ) : ENat) :=
-  Machine.haltingNumber_def (mkM champT) 6 (Option.isSome_iff_exists.1 champ6) champ7
-
-end OMA.BB2
+end OMA
 
 theorem OMA.solution : type_of% @BusyBeaver.BB_2 := by
-  show sSup {N : ℕ | ∃ C : BusyBeaver.Candidate 2, C.M.haltingNumber = N} = 6
-  refine IsGreatest.csSup_eq ⟨⟨OMA.BB2.champ, OMA.BB2.champ_number⟩, ?_⟩
-  rintro N ⟨C, hC⟩
-  have h := OMA.BB2.halts_within C
-  have hle : C.M.haltingNumber ≤ ((6 : ℕ) : ENat) := sInf_le ⟨6, h, rfl⟩
-  rw [hC] at hle
-  exact_mod_cast hle
+  refine IsGreatest.csSup_eq ⟨⟨⟨Bool, Bool, _, rfl, ⟨false⟩, _, rfl, ⟨false⟩, cm,
+    (isHalting_iff_exists_haltsAt _).2 ⟨6, rfl⟩⟩, haltingNumber_def cm 6 ⟨_, rfl⟩ rfl⟩, ?_⟩
+  rintro _ ⟨C, hC⟩
+  obtain ⟨eΓ, hΓ⟩ := ex _ C.Γ_card
+  obtain ⟨eΛ, hΛ⟩ := ex _ C.Λ_card
+  obtain ⟨n, h⟩ := (isHalting_iff_exists_haltsAt _).1 C.M_isHalting
+  obtain ⟨s, hs, h'⟩ := List.any_eq_true.1 (ok_all (conj eΓ eΛ C.M))
+  have := main hΓ C.M hΛ h' (n + 1)
+  rw [h] at this
+  have : C.M.haltingNumber ≤ (6 : ℕ) := sInf_le ⟨6, multiStep_eq_none_mono this (show s ≤ 7 by simp at hs; omega), rfl⟩
+  rw [hC] at this
+  exact_mod_cast this

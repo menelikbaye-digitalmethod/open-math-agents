@@ -1,310 +1,208 @@
 import FormalConjectures.GreensOpenProblems.«15»
 
-/-
-Own proof, following the idea (not the code) of a published argument: a six-letter 4-uniform
-substitution, a base-3 tag making the three endpoint letters equal, and a finite invariant checked
-by kernel reduction. It excludes 3-term progressions in the graph, hence 4-term ones.
+/-!
+Green's Open Problem #15 (4-term progressions): a 136-Lipschitz function `ff : ℕ → ℤ` built from a
+6-letter 4-uniform substitution (`HL`, `BL`) whose graph contains no 3-term (hence no 4-term) AP.
+Instead of a 20,057-bit automaton table, `ff i + ff k = 2 * ff j` forces `letter i = letter j = letter k`
+via `qq`, which together with `gg n % 3` and the base-4 residue class of `letter n` forces `i ≡ j ≡ k (mod 4)`
+and then `letter (i/4) = letter (j/4) = letter (k/4)` mod 9, yielding an immediate descent on `i + j + k`.
 -/
-
--- Problem: Green 15, 4-term progressions
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 namespace Green15Solution
 
 open scoped NNReal
 
-def HL : List (List ℕ) := [[0,2,0,1],[0,4,0,1],[0,2,5,1],[5,4,0,3],[5,2,5,3],[5,4,5,3]]
-def BL : List (List ℤ) := [[0,-3,-4,-7],[0,-3,-1,-4],[0,-3,-4,-1],[0,3,5,2],[0,3,2,5],[0,3,5,8]]
-def WL : List ℤ := [0,1,2,4,5,6]
-def QL : List ℤ := [0,1,3,4,9,10]
+private def HL : List (List ℕ) := [[0,2,0,1],[0,4,0,1],[0,2,5,1],[5,4,0,3],[5,2,5,3],[5,4,5,3]]
+private def BL : List (List ℤ) := [[0,-3,-4,-7],[0,-3,-1,-4],[0,-3,-4,-1],[0,3,5,2],[0,3,2,5],[0,3,5,8]]
+private def WL : List ℤ := [0,1,2,4,5,6]
+private def QL : List ℤ := [0,1,3,4,9,10]
 
-def hh (a x : ℕ) : ℕ := (HL.getD a []).getD x 0
-def bb (a x : ℕ) : ℤ := (BL.getD a []).getD x 0
-def ww (a : ℕ) : ℤ := WL.getD a 0
-def qq (a : ℕ) : ℤ := QL.getD a 0
+private def hh (a x : ℕ) : ℕ := (HL.getD a []).getD x 0
+private def bb (a x : ℕ) : ℤ := (BL.getD a []).getD x 0
+private def ww (a : ℕ) : ℤ := WL.getD a 0
+private def qq (a : ℕ) : ℤ := QL.getD a 0
 
-def letter (n : ℕ) : ℕ :=
-  if h : n = 0 then 5 else hh (letter (n / 4)) (n % 4)
+private def letter (n : ℕ) : ℕ :=
+  if n = 0 then 5 else hh (letter (n / 4)) (n % 4)
 termination_by n
-decreasing_by omega
 
-def gg (n : ℕ) : ℤ :=
-  if h : n = 0 then 0 else 3 * gg (n / 4) + bb (letter (n / 4)) (n % 4)
+private def gg (n : ℕ) : ℤ :=
+  if n = 0 then 0 else 3 * gg (n / 4) + bb (letter (n / 4)) (n % 4)
 termination_by n
-decreasing_by omega
 
-lemma letter_zero : letter 0 = 5 := by rw [letter]; simp
-lemma gg_zero : gg 0 = 0 := by rw [gg]; simp
+private lemma letter_zero : letter 0 = 5 := by rw [letter]; rfl
+private lemma gg_zero : gg 0 = 0 := by rw [gg]; rfl
 
-lemma letter_div_mod (n : ℕ) : letter n = if n = 0 then 5 else hh (letter (n / 4)) (n % 4) := by
-  rw [letter]; split_ifs <;> simp_all
-
-lemma letter_four (m j : ℕ) (hj : j < 4) : letter (4 * m + j) = hh (letter m) j := by
-  rcases Nat.eq_zero_or_pos (4 * m + j) with h | h
-  · have hm : m = 0 := by omega
-    have hj0 : j = 0 := by omega
-    subst hm; subst hj0
+private lemma letter_four (m j : ℕ) (hj : j < 4) : letter (4 * m + j) = hh (letter m) j := by
+  by_cases h : 4 * m + j = 0
+  · obtain ⟨rfl, rfl⟩ : m = 0 ∧ j = 0 := by omega
     simp [letter_zero, hh, HL]
-  · have h1 : 4 * m + j ≠ 0 := by omega
-    have h2 : (4 * m + j) / 4 = m := by omega
-    have h3 : (4 * m + j) % 4 = j := by omega
-    rw [letter, dif_neg h1, h2, h3]
+  · rw [letter, if_neg h, show (4 * m + j) / 4 = m by omega, show (4 * m + j) % 4 = j by omega]
 
-lemma gg_four (m j : ℕ) (hj : j < 4) : gg (4 * m + j) = 3 * gg m + bb (letter m) j := by
-  rcases Nat.eq_zero_or_pos (4 * m + j) with h | h
-  · have hm : m = 0 := by omega
-    have hj0 : j = 0 := by omega
-    subst hm; subst hj0
+private lemma gg_four (m j : ℕ) (hj : j < 4) : gg (4 * m + j) = 3 * gg m + bb (letter m) j := by
+  by_cases h : 4 * m + j = 0
+  · obtain ⟨rfl, rfl⟩ : m = 0 ∧ j = 0 := by omega
     simp [gg_zero, letter_zero, bb, BL]
-  · have h1 : 4 * m + j ≠ 0 := by omega
-    have h2 : (4 * m + j) / 4 = m := by omega
-    have h3 : (4 * m + j) % 4 = j := by omega
-    rw [gg, dif_neg h1, h2, h3]
+  · rw [gg, if_neg h, show (4 * m + j) / 4 = m by omega, show (4 * m + j) % 4 = j by omega]
 
-lemma hh_lt : ∀ a < 6, ∀ x < 4, hh a x < 6 := by decide
-lemma bb_range : ∀ a < 6, ∀ x < 4, -7 ≤ bb a x ∧ bb a x ≤ 8 := by decide
-lemma bb_step : ∀ a < 6, ∀ x < 3, bb a (x + 1) - bb a x = ww (hh a x) - 3 := by decide
-lemma bb_last : ∀ a < 6, ∀ x < 4, hh a x < 6 ∧ bb a 3 = 3 * ww a - 9 - ww (hh a 3) + 3 := by
-  decide
-lemma bb_zero : ∀ a < 6, bb a 0 = 0 := by decide
+private lemma hh_lt : ∀ a < 6, ∀ x < 4, hh a x < 6 := by decide
+private lemma bb_step : ∀ a < 6, ∀ x < 3, bb a (x + 1) - bb a x = ww (hh a x) - 3 := by decide
+private lemma bb_last : ∀ a < 6, bb a 3 = 3 * ww a - 9 - ww (hh a 3) + 3 ∧ bb a 0 = 0 := by decide
+private lemma qq_ww_range : ∀ a < 6, 0 ≤ qq a ∧ qq a ≤ 10 ∧ 0 ≤ ww a ∧ ww a ≤ 6 := by decide
 
-lemma letter_lt (n : ℕ) : letter n < 6 := by
+private lemma letter_lt (n : ℕ) : letter n < 6 := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     obtain ⟨m, j, hj, rfl⟩ : ∃ m j, j < 4 ∧ n = 4 * m + j := ⟨n / 4, n % 4, by omega, by omega⟩
     rw [letter_four m j hj]
-    rcases Nat.eq_zero_or_pos m with h | h
-    · subst h; rw [letter_zero]; exact hh_lt 5 (by norm_num) j hj
+    rcases Nat.eq_zero_or_pos m with rfl | h
+    · rw [letter_zero]; exact hh_lt 5 (by decide) j hj
     · exact hh_lt _ (ih m (by omega)) j hj
 
-lemma gg_succ (n : ℕ) : gg (n + 1) - gg n = ww (letter n) - 3 := by
+private lemma gg_succ (n : ℕ) : gg (n + 1) - gg n = ww (letter n) - 3 := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     obtain ⟨m, j, hj, rfl⟩ : ∃ m j, j < 4 ∧ n = 4 * m + j := ⟨n / 4, n % 4, by omega, by omega⟩
     have hl := letter_lt m
-    rcases (show j < 3 ∨ j = 3 by omega) with h3 | h3
-    · have e : 4 * m + j + 1 = 4 * m + (j + 1) := by ring
-      rw [e, gg_four m (j+1) (by omega), gg_four m j hj, letter_four m j hj]
-      have := bb_step (letter m) hl j h3
-      linarith
-    · subst h3
-      have e : 4 * m + 3 + 1 = 4 * (m + 1) + 0 := by ring
-      rw [e, gg_four (m+1) 0 (by omega), gg_four m 3 (by omega), letter_four m 3 (by omega)]
-      have hm : gg (m+1) - gg m = ww (letter m) - 3 := by
-        rcases Nat.eq_zero_or_pos m with h | h
-        · subst h; simp [gg_zero, letter_zero, ww, WL]
-          rw [show gg 1 = 3 * gg 0 + bb (letter 0) 1 by simpa using gg_four 0 1 (by omega)]
-          simp [gg_zero, letter_zero, bb, BL]
+    rcases (show j < 3 ∨ j = 3 by omega) with h3 | rfl
+    · rw [show 4 * m + j + 1 = 4 * m + (j + 1) by omega, gg_four m (j + 1) (by omega),
+        gg_four m j hj, letter_four m j hj]
+      linarith [bb_step (letter m) hl j h3]
+    · rw [show 4 * m + 3 + 1 = 4 * (m + 1) + 0 by omega, gg_four (m + 1) 0 (by decide),
+        gg_four m 3 (by decide), letter_four m 3 (by decide)]
+      have hm : gg (m + 1) - gg m = ww (letter m) - 3 := by
+        rcases Nat.eq_zero_or_pos m with rfl | h
+        · have h1 := gg_four 0 1 (by decide)
+          simp [gg_zero, letter_zero, bb, BL, ww, WL] at h1 ⊢; linarith
         · exact ih m (by omega)
-      have h1 := (bb_last (letter m) hl 3 (by norm_num)).2
-      have h0 := bb_zero (letter m) hl
-      have h0' := bb_zero (letter (m+1)) (letter_lt _)
-      rw [h0'] ; linarith
+      have h1 := (bb_last (letter m) hl).1
+      have h0' := (bb_last (letter (m + 1)) (letter_lt _)).2
+      linarith
 
-def ff (n : ℕ) : ℤ := 21 * (gg n + 3 * n) + qq (letter n) - 10
+private def ff (n : ℕ) : ℤ := 21 * (gg n + 3 * n) + qq (letter n) - 10
 
-lemma qq_range : ∀ a < 6, 0 ≤ qq a ∧ qq a ≤ 10 := by decide
-lemma ww_range : ∀ a < 6, 0 ≤ ww a ∧ ww a ≤ 6 := by decide
+private lemma ff_lipschitz : LipschitzWith 136 ff := by
+  have hlip (m d : ℕ) : |ff (m + d) - ff m| ≤ 136 * d := by
+    induction d with
+    | zero => simp
+    | succ d ih =>
+      have hs : |ff (m + d + 1) - ff (m + d)| ≤ 136 := by
+        have := gg_succ (m + d)
+        have := qq_ww_range _ (letter_lt (m + d + 1)); have := qq_ww_range _ (letter_lt (m + d))
+        unfold ff; rw [abs_le]; push_cast; constructor <;> linarith
+      rw [show m + (d + 1) = m + d + 1 by omega]; push_cast
+      calc |ff (m + d + 1) - ff m|
+        _ = |(ff (m + d + 1) - ff (m + d)) + (ff (m + d) - ff m)| := by ring_nf
+        _ ≤ |ff (m + d + 1) - ff (m + d)| + |ff (m + d) - ff m| := abs_add_le _ _
+        _ ≤ 136 * (d + 1) := by linarith
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  wlog hxy : x ≤ y generalizing x y
+  · rw [dist_comm, dist_comm x y]; exact this y x (le_of_not_ge hxy)
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hxy
+  rw [Int.dist_eq, Nat.dist_eq, abs_sub_comm (ff x : ℝ), abs_sub_comm (x : ℝ)]
+  have h1 : (|ff (x + d) - ff x| : ℝ) ≤ (136 * (d : ℤ) : ℤ) := by exact_mod_cast hlip x d
+  have h2 : |((x + d : ℕ) : ℝ) - (x : ℝ)| = (d : ℝ) := by
+    push_cast; rw [add_sub_cancel_left, abs_of_nonneg (Nat.cast_nonneg d)]
+  simpa [h2] using h1
 
-lemma ff_step (n : ℕ) : |ff (n + 1) - ff n| ≤ 136 := by
-  have h := gg_succ n
-  have e1 := qq_range _ (letter_lt (n+1))
-  have e2 := qq_range _ (letter_lt n)
-  have e3 := ww_range _ (letter_lt n)
-  unfold ff
-  rw [abs_le]
-  push_cast
-  constructor <;> nlinarith
+private def ok4 (a x : ℕ) : Bool :=
+  match a with | 0 | 5 => x == 0 || x == 2 | 2 | 4 => x == 1 | _ => x == 3
 
-lemma ff_lip (m d : ℕ) : |ff (m + d) - ff m| ≤ 136 * d := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    have := ff_step (m + d)
-    rw [show m + (d+1) = m + d + 1 by ring]
-    push_cast
-    calc |ff (m + d + 1) - ff m| = |(ff (m+d+1) - ff (m+d)) + (ff (m+d) - ff m)| := by ring_nf
-      _ ≤ |ff (m+d+1) - ff (m+d)| + |ff (m+d) - ff m| := abs_add_le _ _
-      _ ≤ 136 * (d+1) := by linarith
+private def g3 (x : ℕ) : ℤ := if x < 2 then 0 else 2
 
-lemma ff_lip_int (x y : ℕ) : |ff x - ff y| ≤ 136 * |(x : ℤ) - y| := by
-  rcases le_total x y with h | h
-  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
-    have := ff_lip x d
-    rw [abs_sub_comm]
-    have e : |((x : ℤ)) - ((x + d : ℕ) : ℤ)| = d := by
-      rw [abs_sub_comm]; push_cast; rw [abs_of_nonneg (by omega)]; omega
-    rw [e]; exact_mod_cast this
-  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
-    have := ff_lip y d
-    have e : |((y + d : ℕ) : ℤ) - (y : ℤ)| = d := by
-      push_cast; rw [abs_of_nonneg (by omega)]; omega
-    rw [e]; exact_mod_cast this
+private lemma hh_ok4 : ∀ a < 6, ∀ x < 4, ok4 (hh a x) x = true := by decide
+private lemma bb_mod3 : ∀ a < 6, ∀ x < 4, bb a x % 3 = g3 x := by decide
 
-lemma ff_lipschitz : LipschitzWith 136 ff := by
-  apply LipschitzWith.of_dist_le_mul
-  intro x y
-  rw [Int.dist_eq, Nat.dist_eq]
-  have := ff_lip_int x y
-  have h2 : ((|ff x - ff y| : ℤ) : ℝ) ≤ ((136 * |(x : ℤ) - y| : ℤ) : ℝ) := by exact_mod_cast this
-  push_cast at h2
-  simpa using h2
+private lemma ok4_mem (n : ℕ) : ok4 (letter n) (n % 4) = true := by
+  have h := letter_four (n / 4) (n % 4) (by omega)
+  rw [show 4 * (n / 4) + n % 4 = n by omega] at h
+  rw [h]; exact hh_ok4 _ (letter_lt _) _ (by omega)
 
-/- The finite invariant -/
+private lemma gg_mod3 (n : ℕ) : gg n % 3 = g3 (n % 4) := by
+  have h := gg_four (n / 4) (n % 4) (by omega)
+  rw [show 4 * (n / 4) + n % 4 = n by omega] at h
+  rw [h, Int.mul_add_emod_self_left]; exact bb_mod3 _ (letter_lt _) _ (by omega)
 
-def TT : ℕ := 0x1fffdfffc00000006db6db6d00000000db6db6dadb6db6d800000006db6db6db6db6db4000000036db6db6b6db6db600000001b6db6db00000000fffffffe0000000000000002492492400000000924924900000000492492494924924800000000924924924924924000000012492492524924920000000024924924000000012492492000000000000000049249248000000012492492000000009249249092492490000000092492492492492480000000249249242492492400000002492492480000000249249240000000000000002492492400000000924924900000000492492494924924800000000924924924924924000000012492492524924920000000024924924000000012492492000000000000000049249248000000012492492000000009249249092492490000000092492492492492480000000249249242492492400000002492492480000000249249240000000000000007fffffff00000001b6db6db4000000036db6db6b6db6db600000001b6db6db6db6db6d00000000db6db6dadb6db6d800000006db6db6c00000003fffffff80000000db6db6da00000001b6db6db000000000000000000000000000000036db6db6000000000000000000000000000000000000000db6db6d800000006db6db6d00000000db6db6d92492492000000009249249200000002492092480000000000000000000000000000000000000092492492000000000000000000000000000000092492490000000049249249249249240000000124924920000000049249248000000000000000000000000000000000000001249249200000000000000000000000000000001249249200000000924924912492492000000009249249200000002492492480000000000000000000000000000000000000092492492000000000000000000000000000000092492490000000049249249249249240000000124924920000000049249248000000000000000000000000000000000000001249249200000000000000000000000000000001249249200000000924924936db6db6800000006db6db6c0000000000000000000000000000000db6db6d80000000000000000000000000000000000000036db6db600000001b6db6db4000000036db6db6b6db6db600000001b6db6db000000006db6db6c000000000000000000000000000000000000001b6db6db00000000000000000000000000000005b6db6db00000000db6db6d9249249200000000249249240000000000000000000000000000000492492480000000000000000000000000000000000000012492492000000009249249000000001249249224924924000000024924924800000000000000000000000000000049241249000000000000000000000000000000000000001249249240000000124924920000000124924925249249200000000249249240000000000000000000000000000000492492480000000000000000000000000000000000000012492492000000009249249000000001249249224924924000000024924924800000000000000000000000000000049249249000000000000000000000000000000000000001249249240000000124924920000000124924926db6db6d800000006db6db6c00000001b6db6db0000000000000000000000000000000000000006db6db6c00000000000000000000000000000016db6db6c000000036db6db6db6db6da00000001b6db6db000000000000000000000000000000036db6db6000000000000000000000000000000000000000db6db6d800000006db6db6d00000000db6db6d92492492000000009249249200000002492492480000000000000000000000000000000000000092492492000000000000000000000000000000092492490000000049249249249249240000000124924920000000049249248000000000000000000000000000000000000001249249200000000000000000000000000000001249249200000000924924912492492000000009249249200000002492492480000000000000000000000000000000000000092482492000000000000000000000000000000092492490000000049249249249249240000000124924920000000049249248000000000000000000000000000000000000001249249200000000000000000000000000000001249249200000000924924936db6db6800000006db6db6c0000000000000000000000000000000db6db6d80000000000000000000000000000000000000036db6db600000001b6db6db4000000036db6db6b6db6db600000001b6db6db000000006db6db6c000000000000000000000000000000000000001b6db6db00000000000000000000000000000005b6db6db00000000db6db6d9249249200000000249249240000000000000000000000000000000492492480000000000000000000000000000000000000012492492000000009249249000000001249249224924924000000024924924800000000000000000000000000000049249249000000000000000000000000000000000000001249249240000000124924920000000124924925249249200000000249249240000000000000000000000000000000492492480000000000000000000000000000000000000012492492000000009249249000000001249249224924924000000024924924800000000000000000000000000000049249249000000000000000000000000000000000000001249049240000000124924920000000124924926db6db6d800000006db6db6c00000001b6db6db0000000000000000000000000000000000000006db6db6c00000000000000000000000000000016db6db6c000000036db6db600000001fffffffc00000006db6db6d00000000db6db6dadb6db6d800000006db6db6db6db6db4000000036db6db6b6db6db600000001b6db6db00000000fffffffe0000000000000002492492400000000924924900000000492492494924924800000000924924924924924000000012492492524924920000000024924924000000012492492000000000000000049249248000000012492492000000009249249092492490000000092492492492492480000000249249242492492400000002492492480000000249249240000000000000002492492400000000924924900000000492492494924924800000000924924924924924000000012492492524924920000000024924924000000012492492000000000000000049249248000000012492492000000009249249092492490000000092492492492492480000000249249242492492400000002492492480000000249249240000000000000007fffffff00000001b6db6db4000000036db6db6b6db6db600000001b6db6db6db6db6d00000000db6db6dadb6db6d800000006db6db6c00000003fffbfff80000000
+private lemma same_mod4_all :
+    (List.range 6).all (fun a => (List.range 4).all fun x => (List.range 4).all fun y => (List.range 4).all fun z =>
+      !(ok4 a x && ok4 a y && ok4 a z && decide ((x + z) % 4 = 2 * y % 4) && decide ((g3 x + g3 z) % 3 = 2 * g3 y % 3)) ||
+      (x == y && y == z)) = true := by decide +kernel
 
-def memB (a b c : ℕ) (A D : ℤ) : Bool :=
-  (TT >>> ((((a * 6 + b) * 6 + c) * 3 + (A + 1).toNat) * 31 + (D + 15).toNat)) % 2 == 1
+private lemma same_parent_all :
+    (List.range 6).all (fun a => (List.range 6).all fun b => (List.range 6).all fun c => (List.range 4).all fun x =>
+      !(hh a x == hh b x && hh b x == hh c x) ||
+      (List.range 4).all fun u => (List.range 4).all fun v => (List.range 4).all fun w =>
+        !(ok4 a u && ok4 b v && ok4 c w && decide ((u + w) % 4 = 2 * v % 4) &&
+          decide (((g3 u - 2 * g3 v + g3 w) * 3 + (bb a x - 2 * bb b x + bb c x)) % 9 = 0)) ||
+        (a == b && b == c)) = true := by decide +kernel
 
-def Step (a b c u v : ℕ) : Prop :=
-  memB a b c ((u : ℤ) - 1) ((v : ℤ) - 15) = true →
-    ∀ x : ℕ, x < 4 → ∀ y : ℕ, y < 4 → ∀ z : ℕ, z < 4 →
-      (-1 ≤ 4 * ((u : ℤ) - 1) + x - 2 * y + z ∧ 4 * ((u : ℤ) - 1) + x - 2 * y + z ≤ 1 ∧
-        -15 ≤ 3 * ((v : ℤ) - 15) + bb a x - 2 * bb b y + bb c z ∧
-        3 * ((v : ℤ) - 15) + bb a x - 2 * bb b y + bb c z ≤ 15) →
-      memB (hh a x) (hh b y) (hh c z) (4 * ((u : ℤ) - 1) + x - 2 * y + z)
-        (3 * ((v : ℤ) - 15) + bb a x - 2 * bb b y + bb c z) = true
+private lemma same_mod4 {a x y z : ℕ} (ha : a < 6) (hx : x < 4) (hy : y < 4) (hz : z < 4)
+    (h1 : ok4 a x = true) (h2 : ok4 a y = true) (h3 : ok4 a z = true)
+    (h4 : (x + z) % 4 = 2 * y % 4) (h5 : (g3 x + g3 z) % 3 = 2 * g3 y % 3) : x = y ∧ y = z := by
+  have h := List.all_eq_true.1 same_mod4_all a (List.mem_range.2 ha)
+  simp only [List.all_eq_true, List.mem_range] at h
+  have h := h x hx y hy z hz; simp [h1, h2, h3, h4, h5] at h; exact h
 
-instance (a b c u v : ℕ) : Decidable (Step a b c u v) := by unfold Step; infer_instance
+private lemma same_parent {a b c x u v w : ℕ} (ha : a < 6) (hb : b < 6) (hc : c < 6) (hx : x < 4)
+    (h1 : hh a x = hh b x) (h2 : hh b x = hh c x) (hu : u < 4) (hv : v < 4) (hw : w < 4)
+    (h3 : ok4 a u = true) (h4 : ok4 b v = true) (h5 : ok4 c w = true)
+    (h6 : (u + w) % 4 = 2 * v % 4)
+    (h7 : ((g3 u - 2 * g3 v + g3 w) * 3 + (bb a x - 2 * bb b x + bb c x)) % 9 = 0) : a = b ∧ b = c := by
+  have h := List.all_eq_true.1 same_parent_all a (List.mem_range.2 ha)
+  simp only [List.all_eq_true, List.mem_range] at h
+  have h := h b hb c hc x hx
+  simp only [h1, h2, beq_self_eq_true, Bool.and_self, Bool.not_true, Bool.false_or,
+    List.all_eq_true, List.mem_range] at h
+  have h := h u hu v hv w hw; simp [h3, h4, h5, h6, h7] at h; exact h
 
-lemma closure_ok : ∀ a : ℕ, a < 6 → ∀ b : ℕ, b < 6 → ∀ c : ℕ, c < 6 → ∀ u : ℕ, u < 3 →
-    ∀ v : ℕ, v < 31 → Step a b c u v := by
-  decide +kernel
+private lemma qq_inj : ∀ a < 6, ∀ b < 6, ∀ c < 6, qq a - 2 * qq b + qq c = 0 → a = b ∧ b = c := by decide
 
-def Seed (a x y z : ℕ) : Prop :=
-  ¬ (x = y ∧ y = z) →
-    (-1 ≤ (x : ℤ) - 2 * y + z ∧ (x : ℤ) - 2 * y + z ≤ 1 ∧
-      -15 ≤ bb a x - 2 * bb a y + bb a z ∧ bb a x - 2 * bb a y + bb a z ≤ 15) →
-    memB (hh a x) (hh a y) (hh a z) ((x : ℤ) - 2 * y + z) (bb a x - 2 * bb a y + bb a z) = true
-
-instance (a x y z : ℕ) : Decidable (Seed a x y z) := by unfold Seed; infer_instance
-
-lemma seed_ok : ∀ a : ℕ, a < 6 → ∀ x : ℕ, x < 4 → ∀ y : ℕ, y < 4 → ∀ z : ℕ, z < 4 →
-    Seed a x y z := by
-  decide +kernel
-
-lemma forbidden_ok : ∀ a : ℕ, a < 6 → memB a a a 0 0 = false := by
-  decide +kernel
-
-
-lemma closure_int (a b c : ℕ) (ha : a < 6) (hb : b < 6) (hc : c < 6) (A D : ℤ)
-    (hA1 : -1 ≤ A) (hA2 : A ≤ 1) (hD1 : -15 ≤ D) (hD2 : D ≤ 15)
-    (hm : memB a b c A D = true) (x y z : ℕ) (hx : x < 4) (hy : y < 4) (hz : z < 4)
-    (hb1 : -1 ≤ 4 * A + x - 2 * y + z) (hb2 : 4 * A + x - 2 * y + z ≤ 1)
-    (hb3 : -15 ≤ 3 * D + bb a x - 2 * bb b y + bb c z)
-    (hb4 : 3 * D + bb a x - 2 * bb b y + bb c z ≤ 15) :
-    memB (hh a x) (hh b y) (hh c z) (4 * A + x - 2 * y + z)
-      (3 * D + bb a x - 2 * bb b y + bb c z) = true := by
-  obtain ⟨u, hu, rfl⟩ : ∃ u : ℕ, u < 3 ∧ A = (u : ℤ) - 1 := ⟨(A + 1).toNat, by omega, by omega⟩
-  obtain ⟨v, hv, rfl⟩ : ∃ v : ℕ, v < 31 ∧ D = (v : ℤ) - 15 := ⟨(D + 15).toNat, by omega, by omega⟩
-  exact closure_ok a ha b hb c hc u hu v hv hm x hx y hy z hz ⟨hb1, hb2, hb3, hb4⟩
-
-lemma inv_all : ∀ s n m k : ℕ, n + m + k = s → ¬ (n = m ∧ m = k) →
-    -1 ≤ (n : ℤ) - 2 * m + k → (n : ℤ) - 2 * m + k ≤ 1 →
-    -15 ≤ gg n - 2 * gg m + gg k → gg n - 2 * gg m + gg k ≤ 15 →
-    memB (letter n) (letter m) (letter k) ((n : ℤ) - 2 * m + k) (gg n - 2 * gg m + gg k) = true := by
-  intro s
-  induction s using Nat.strong_induction_on with
+private lemma descent (s i j k : ℕ) (hs : i + j + k = s)
+    (h : i + k = 2 * j) (hg : gg i + gg k = 2 * gg j)
+    (hl : letter i = letter j ∧ letter j = letter k) : i = j ∧ j = k := by
+  induction s using Nat.strong_induction_on generalizing i j k with
   | _ s ih =>
-    intro n m k hs hne hA1 hA2 hD1 hD2
-    obtain ⟨n', x, hx, rfl⟩ : ∃ n' x, x < 4 ∧ n = 4 * n' + x := ⟨n / 4, n % 4, by omega, by omega⟩
-    obtain ⟨m', y, hy, rfl⟩ : ∃ m' y, y < 4 ∧ m = 4 * m' + y := ⟨m / 4, m % 4, by omega, by omega⟩
-    obtain ⟨k', z, hz, rfl⟩ : ∃ k' z, z < 4 ∧ k = 4 * k' + z := ⟨k / 4, k % 4, by omega, by omega⟩
-    rw [letter_four n' x hx, letter_four m' y hy, letter_four k' z hz, gg_four n' x hx,
-      gg_four m' y hy, gg_four k' z hz]
-    have ln := letter_lt n'
-    have lm := letter_lt m'
-    have lk := letter_lt k'
-    have bx := bb_range _ ln x hx
-    have by' := bb_range _ lm y hy
-    have bz := bb_range _ lk z hz
-    have eA : (((4 * n' + x : ℕ) : ℤ) - 2 * ((4 * m' + y : ℕ) : ℤ) + ((4 * k' + z : ℕ) : ℤ)) =
-        4 * ((n' : ℤ) - 2 * m' + k') + x - 2 * y + z := by push_cast; ring
-    have eD : (3 * gg n' + bb (letter n') x - 2 * (3 * gg m' + bb (letter m') y) +
-        (3 * gg k' + bb (letter k') z)) =
-        3 * (gg n' - 2 * gg m' + gg k') + bb (letter n') x - 2 * bb (letter m') y +
-          bb (letter k') z := by ring
-    rw [eA, eD]
-    rw [eA] at hA1 hA2
-    rw [gg_four n' x hx, gg_four m' y hy, gg_four k' z hz] at hD1 hD2
-    rw [eD] at hD1 hD2
-    have hA'1 : -1 ≤ (n' : ℤ) - 2 * m' + k' := by omega
-    have hA'2 : (n' : ℤ) - 2 * m' + k' ≤ 1 := by omega
-    have hD'1 : -15 ≤ gg n' - 2 * gg m' + gg k' := by omega
-    have hD'2 : gg n' - 2 * gg m' + gg k' ≤ 15 := by omega
-    by_cases hq : n' = m' ∧ m' = k'
-    · obtain ⟨rfl, rfl⟩ := hq
-      have hxyz : ¬ (x = y ∧ y = z) := by
-        intro h; apply hne; omega
-      have h0 : (n' : ℤ) - 2 * n' + n' = 0 := by ring
-      have h0' : gg n' - 2 * gg n' + gg n' = 0 := by ring
-      rw [h0, h0']
-      have := seed_ok (letter n') ln x hx y hy z hz hxyz
-        ⟨by omega, by omega, by omega, by omega⟩
-      simpa using this
-    · have hpos : n' + m' + k' < s := by
-        have : 0 < n' + m' + k' := by
-          by_contra h0
-          apply hq; omega
-        omega
-      have hinv := ih (n' + m' + k') hpos n' m' k' rfl hq hA'1 hA'2 hD'1 hD'2
-      exact closure_int _ _ _ ln lm lk _ _ hA'1 hA'2 hD'1 hD'2 hinv x y z hx hy hz hA1 hA2 hD1 hD2
+    have hxyz : i % 4 = j % 4 ∧ j % 4 = k % 4 := by
+      refine same_mod4 (letter_lt i) (by omega) (by omega) (by omega)
+        (ok4_mem i) (hl.1 ▸ ok4_mem j) (hl.1.trans hl.2 ▸ ok4_mem k) (by omega) ?_
+      have hi := gg_mod3 i; have hj := gg_mod3 j; have hk := gg_mod3 k; omega
+    set x := i % 4; set i' := i / 4; set j' := j / 4; set k' := k / 4
+    have hx : x < 4 := by omega
+    have hi : i = 4 * i' + x := by omega
+    have hj : j = 4 * j' + x := by omega
+    have hk : k = 4 * k' + x := by omega
+    rw [hi, hj, hk] at hl hg
+    rw [letter_four i' x hx, letter_four j' x hx, letter_four k' x hx] at hl
+    rw [gg_four i' x hx, gg_four j' x hx, gg_four k' x hx] at hg
+    have hp : letter i' = letter j' ∧ letter j' = letter k' := by
+      refine same_parent (letter_lt i') (letter_lt j') (letter_lt k') hx hl.1 hl.2
+        (by omega) (by omega) (by omega) (ok4_mem i') (ok4_mem j') (ok4_mem k') (by omega) ?_
+      have := gg_mod3 i'; have := gg_mod3 j'; have := gg_mod3 k'; omega
+    have hg' : gg i' + gg k' = 2 * gg j' := by rw [hp.1, hp.2] at hg; omega
+    by_cases h0 : i' + j' + k' = 0
+    · omega
+    · obtain ⟨h1, h2⟩ := ih (i' + j' + k') (by omega) i' j' k' rfl (by omega) hg' hp
+      omega
 
-lemma qq_inj : ∀ a : ℕ, a < 6 → ∀ b : ℕ, b < 6 → ∀ c : ℕ, c < 6 →
-    qq a - 2 * qq b + qq c = 0 → a = b ∧ b = c := by decide
-
-lemma ap3 (i j k : ℕ) (h : (i : ℤ) + k = 2 * j) (hf : ff i + ff k = 2 * ff j) : i = j ∧ j = k := by
-  have e1 := qq_range _ (letter_lt i)
-  have e2 := qq_range _ (letter_lt j)
-  have e3 := qq_range _ (letter_lt k)
-  unfold ff at hf
-  have hD : gg i - 2 * gg j + gg k = 0 := by omega
-  have hT : qq (letter i) - 2 * qq (letter j) + qq (letter k) = 0 := by omega
-  obtain ⟨h1, h2⟩ := qq_inj _ (letter_lt i) _ (letter_lt j) _ (letter_lt k) hT
-  by_contra hne
-  have := inv_all (i + j + k) i j k rfl hne (by omega) (by omega) (by omega) (by omega)
-  have hA : (i : ℤ) - 2 * j + k = 0 := by omega
-  rw [hA, hD, h1, ← h2] at this
-  rw [forbidden_ok _ (letter_lt j)] at this
-  simp at this
-
-lemma main : ∃ K : ℝ≥0, ∃ f : ℕ → ℤ, LipschitzWith K f ∧
-    Set.IsAPOfLengthFree {((n, f n) : ℤ × ℤ) | (n : ℕ)} 4 := by
-  refine ⟨136, ff, ff_lipschitz, ?_⟩
-  intro t hts ht
-  exfalso
-  obtain ⟨a, d, hcard, hteq⟩ := ht
-  have g : ∀ n : ℕ, n < 4 → ∃ i : ℕ, ((i : ℤ), ff i) = a + n • d := by
-    intro n hn
-    have hmem : a + n • d ∈ t := by
-      rw [hteq]; exact ⟨n, by exact_mod_cast hn, rfl⟩
-    exact hts hmem
-  obtain ⟨i0, h0⟩ := g 0 (by norm_num)
-  obtain ⟨i1, h1⟩ := g 1 (by norm_num)
-  obtain ⟨i2, h2⟩ := g 2 (by norm_num)
-  simp only [Prod.ext_iff, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
-    smul_eq_mul] at h0 h1 h2
-  have key := ap3 i0 i1 i2 (by simp at h0 h1 h2; omega) (by simp at h0 h1 h2; omega)
-  have hd1 : d.1 = 0 := by simp at h0 h1 h2; omega
-  have hd2 : d.2 = 0 := by
-    have : i0 = i1 := key.1
-    subst this
-    simp at h0 h1; omega
-  have hd : d = 0 := Prod.ext hd1 hd2
-  subst hd
-  have hsub : t ⊆ {a} := by
-    rw [hteq]
-    rintro _ ⟨n, hn, rfl⟩
-    simp
-  have hle : ENat.card t ≤ 1 := by
-    calc ENat.card t = t.encard := rfl
-      _ ≤ ({a} : Set (ℤ × ℤ)).encard := Set.encard_le_encard hsub
-      _ = 1 := Set.encard_singleton a
-  rw [hcard] at hle
-  norm_num at hle
+theorem main : type_of% @Green15.green_15_ap4 := by
+  refine ⟨136, ff, ff_lipschitz, fun t hts ⟨a, d, hcard, hteq⟩ => ?_⟩
+  have g (n : ℕ) (hn : n < 4) : ∃ i : ℕ, ((i : ℤ), ff i) = a + n • d :=
+    hts (hteq ▸ ⟨n, by exact_mod_cast hn, rfl⟩)
+  obtain ⟨i0, h0⟩ := g 0 (by decide); obtain ⟨i1, h1⟩ := g 1 (by decide); obtain ⟨i2, h2⟩ := g 2 (by decide)
+  simp only [Prod.ext_iff, Prod.fst_add, Prod.snd_add, nsmul_eq_mul] at h0 h1 h2
+  have h1' : i0 + i2 = 2 * i1 := by simp at h0 h1 h2; omega
+  have h2' : ff i0 + ff i2 = 2 * ff i1 := by simp at h0 h1 h2; omega
+  have hl : letter i0 = letter i1 ∧ letter i1 = letter i2 := by
+    have := qq_ww_range _ (letter_lt i0); have := qq_ww_range _ (letter_lt i1); have := qq_ww_range _ (letter_lt i2)
+    unfold ff at h2'; exact qq_inj _ (letter_lt i0) _ (letter_lt i1) _ (letter_lt i2) (by omega)
+  have hg : gg i0 + gg i2 = 2 * gg i1 := by
+    unfold ff at h2'; rw [hl.1, hl.2] at h2'; omega
+  obtain ⟨hi01, _⟩ := descent (i0 + i1 + i2) i0 i1 i2 rfl h1' hg hl
+  have hd : d = 0 := Prod.ext (by simp at h0 h1 h2 ⊢; omega) (by subst hi01; simp at h0 h1 ⊢; omega)
+  have hle : ENat.card t ≤ 1 :=
+    (Set.encard_le_encard (show t ⊆ {a} by rw [hteq]; rintro _ ⟨_, _, rfl⟩; simp [hd])).trans_eq (Set.encard_singleton a)
+  rw [hcard] at hle; norm_num at hle
 
 end Green15Solution
 
-theorem OMA.solution : type_of% @Green15.green_15_ap4 := by
-  exact Green15Solution.main
+theorem OMA.solution : type_of% @Green15.green_15_ap4 := Green15Solution.main

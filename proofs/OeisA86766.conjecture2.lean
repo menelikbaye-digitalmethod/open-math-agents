@@ -1,76 +1,31 @@
 import FormalConjectures.OEIS.«86766»
 
-/-
-For the six-digit block 104040, multiplying each candidate by 999999 gives
-(1020 * 1000^r - 201) * (1020 * 1000^r + 201). Both factors exceed 999999.
-In 2022, Mersenne Forum contributor sweety439 gave other counterexamples, including
-1010 and 101010 (https://archive.ph/zao2Y).
--/
-
-namespace A086766Counterexample
-
-private lemma geometric (r : ℕ) :
-    999999 * (∑ i ∈ Finset.range r, (1000000 : ℕ) ^ i) + 1 = 1000000 ^ r := by
-  induction r with
-  | zero => simp
-  | succ r ih => rw [Finset.sum_range_succ, pow_succ]; omega
-
-private lemma not_prime (r : ℕ) (hr : 0 < r) :
-    ¬ ((104040 * ∑ i ∈ Finset.range r, (1000000 : ℕ) ^ i) * 10 + 1).Prime := by
-  let t := (1000 : ℕ) ^ r
-  let s := ∑ i ∈ Finset.range r, (1000000 : ℕ) ^ i
-  let c := (104040 * s) * 10 + 1
-  let u := 1020 * t - 201
-  let v := 1020 * t + 201
-  have ht : 1000 ≤ t := (show (1000 : ℕ) ^ 1 ≤ 1000 ^ r from
-    Nat.pow_le_pow_right (by decide) hr)
-  have hsub : 201 ≤ 1020 * t := by omega
-  have hgeom : 999999 * s + 1 = t * t := by
-    dsimp [s, t]
-    rw [← mul_pow]
-    exact geometric r
-  have hfac : u * v = 999999 * c := by
-    dsimp [u, v, c]
-    zify [hsub] at hgeom ⊢
-    nlinarith only [hgeom]
-  have hu : 999999 < u := by dsimp [u]; omega
-  have hv : 999999 < v := by dsimp [v]; omega
-  change ¬ c.Prime
-  intro hp
-  have hd : c ∣ u * v := by rw [hfac]; exact dvd_mul_left c 999999
-  rcases hp.dvd_mul.mp hd with h | h
-  · have hc := Nat.le_of_dvd (by omega : 0 < u) h
-    have hle := Nat.mul_le_mul_left 999999 hc
-    have hlt := Nat.mul_lt_mul_of_pos_left hv (by omega : 0 < u)
-    rw [hfac, Nat.mul_comm u 999999] at hlt
-    omega
-  · have hc := Nat.le_of_dvd (by omega : 0 < v) h
-    have hle := Nat.mul_le_mul_left 999999 hc
-    have hlt := Nat.mul_lt_mul_of_pos_right hu (by omega : 0 < v)
-    rw [hfac] at hlt
-    omega
-
-private lemma zero_value : OeisA86766.a 104040 = 0 := by
-  have hd : (Nat.digits 10 104040).length = 6 := by decide
-  simp only [OeisA86766.a, show (104040 : ℕ) ≠ 0 by decide, if_false, hd]
-  have he : {r : ℕ | 0 < r ∧ ((104040 * ∑ i ∈ Finset.range r, (1000000 : ℕ) ^ i) * 10 + 1).Prime} = ∅ := by
-    ext r
-    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-    exact fun h => not_prime r h.1 h.2
-  change sInf {r : ℕ | 0 < r ∧ ((104040 * ∑ i ∈ Finset.range r, (1000000 : ℕ) ^ i) * 10 + 1).Prime} = 0
-  rw [he, Nat.sInf_empty]
-
-private lemma nonpower (m : ℕ) : (104040 : ℕ) ≠ 10 ^ m := by
-  rcases le_or_gt m 5 with h | h
-  · have hb : (10 : ℕ) ^ m ≤ 10 ^ 5 := Nat.pow_le_pow_right (by decide) h
-    norm_num at hb
-    omega
-  · have hb : (10 : ℕ) ^ 6 ≤ 10 ^ m := Nat.pow_le_pow_right (by decide) h
-    norm_num at hb
-    omega
-
-end A086766Counterexample
+/-! The block 1010 is the counterexample recorded in the Mersenne Forum discussion
+“The conjecture in OEIS A086766 is false” (https://archive.ph/zao2Y).
+Appending a 1 after r copies yields the base-100 repunit of length 2r+1.
+The difference of squares gives two factors smaller than the candidate. -/
 
 theorem OMA.disproof : ¬ (type_of% @OeisA86766.conjecture2) := by
   intro h
-  exact h 104040 (by decide) A086766Counterexample.nonpower A086766Counterexample.zero_value
+  refine h 1010 (by decide) (fun m hm => ?_) ?_
+  · exact (by decide : ¬101 ∣ 10) ((by decide : Nat.Prime 101).dvd_of_dvd_pow
+      (hm ▸ (by decide : 101 ∣ 1010)))
+  simp only [OeisA86766.a, show (1010 : ℕ) ≠ 0 by decide, if_false,
+    show (Nat.digits 10 1010).length = 4 by decide]
+  refine Nat.sInf_eq_zero.mpr (Or.inr (Set.eq_empty_iff_forall_notMem.mpr fun r ⟨hr, hp⟩ => ?_))
+  let t := (100 : ℕ) ^ r
+  let s := ∑ i ∈ Finset.range r, (10000 : ℕ) ^ i
+  let c := 1010 * s * 10 + 1
+  change c.Prime at hp
+  have ht : 100 ≤ t := Nat.pow_le_pow_right (by decide : 0 < 100) hr
+  have hg : s * 9999 + 1 = t * t := by
+    rw [← mul_pow]
+    exact geom_sum_mul_add 9999 r
+  have hf : (10*t-1) * (10*t+1) = 99*c := by
+    dsimp [c]
+    zify [show 1 ≤ 10*t by omega] at hg ⊢
+    nlinarith only [hg]
+  rcases hp.dvd_mul.mp (hf.symm ▸ dvd_mul_left c 99) with hd | hd <;>
+    (have := Nat.le_of_dvd (by omega) hd
+     zify [show 1 ≤ 10*t by omega] at hf this
+     nlinarith)

@@ -1,0 +1,39 @@
+import Mathlib
+
+/-!
+# A004402: Expansion of 1 / Sum_{n=-oo..oo} x^(n^2).
+
+Source: https://oeis.org/A004402
+Credit: @marcusbuffett
+
+Conjecture (Simon Plouffe, Sep 09 2025), in the formula section of A004402:
+  Sum_{k>=0} a(k) / exp(k*Pi) = (1/Pi^(1/4))*Gamma(3/4) = A327995.
+
+Here Sum_{k >= 0} a(k) * x^k = 1 / theta_3(x) with theta_3(x) = Sum_{m in ℤ} x^(m^2) =
+1 + 2 * Sum_{m >= 1} x^(m^2) (offset 0, data 1, -2, 4, -8, 14, -24, 40, ...). The coefficients
+are defined recursively from those of theta_3, as in the formalization of the companion entry
+https://oeis.org/A004405 (the expansion of 1 / theta_3^4, whose conjecture evaluates the same
+theta value). The conjecture is stated as `HasSum`, so it also asserts that the series
+converges.
+-/
+
+namespace OMA.S_oeis_a004402
+
+open Classical
+
+/-- Coefficient of x^n in theta_3(x) = 1 + 2 * Sum_{m >= 1} x^(m^2). -/
+noncomputable def theta3Coeff (n : ℕ) : ℤ :=
+  if n = 0 then 1 else if IsSquare n then 2 else 0
+
+/-- Coefficient of x^n in 1 / theta_3(x), defined recursively since theta3Coeff 0 = 1. -/
+noncomputable def a : ℕ → ℤ
+  | 0 => 1
+  | n + 1 => - ∑ k : Fin (n + 1), a k.1 * theta3Coeff (n + 1 - k.1)
+
+/-- Plouffe's conjecture: Sum_{k >= 0} a(k) / exp(k * Pi) = Gamma(3/4) / Pi^(1/4). -/
+theorem main :
+    HasSum (fun k : ℕ => (a k : ℝ) / Real.exp ((k : ℝ) * Real.pi))
+      (Real.Gamma (3 / 4) / Real.pi ^ (1 / 4 : ℝ)) := by
+  sorry
+
+end OMA.S_oeis_a004402

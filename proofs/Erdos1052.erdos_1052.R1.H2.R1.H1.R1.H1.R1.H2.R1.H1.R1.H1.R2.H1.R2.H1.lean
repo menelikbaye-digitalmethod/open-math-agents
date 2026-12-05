@@ -1,0 +1,1543 @@
+import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H1_R2
+
+/-! An exhaustive bound on odd indices in the four-threes case of #52040. -/
+/- ## OddIndexData -/
+
+
+/- Least-step interface for the odd-index balance of PR #52040 H1. -/
+
+namespace OddIndexData
+
+/-- The six primes that the reduction removes from `T`. -/
+def excl : Finset ℕ := {7, 17, 67, 83, 331, 661}
+
+def weight (X : Finset ℕ) : ℚ := ∏ p ∈ X, (1 + 1/(p:ℚ))
+
+/-- The primes of `K` that divide no shift `r + 1` with `r ∈ K`. -/
+def tops (K : Finset ℕ) : Finset ℕ := K.filter (fun t => ∀ p ∈ K, ¬ t ∣ p+1)
+
+/-- The ternary budget spent by the shifts of `K`. -/
+def spent (K : Finset ℕ) : ℕ := ∑ p ∈ K, (p+1).factorization 3
+
+/-- The search envelope stays above the floor `3^v / (2^s (1 + 2^-bits))`. -/
+def Gap (s v bits : ℕ) (X : Finset ℕ) : Prop :=
+  ∀ K ⊆ X, ∀ N : ℕ, 4 ≤ N → N < 2^bits → (∀ p ∈ X \ K, N < p) →
+    (3:ℚ)^v * 2^bits < 2^s * (2^bits + 1) *
+      (weight K * (((N:ℚ)+2)/N)^(tops K).card * (((N:ℚ)+2)/((N:ℚ)-2))^(v - spent K))
+
+/-- The least-step interface. -/
+structure Steps (s v bits : ℕ) (X : Finset ℕ) : Prop where
+  prime : ∀ p ∈ X, p.Prime ∧ 3 < p ∧ p ∉ excl
+  upper : 2^s * weight X < 3^v
+  least : ∀ K ⊆ X, ∀ p ∈ X \ K, (∀ t ∈ K, t < p) → (∀ t ∈ X \ K, p ≤ t) → p < 2^bits →
+    ∃ j w : ℕ, 1 ≤ j ∧ spent K + w + 1 ≤ v ∧ ∃ U ⊆ tops K, p+1 = 2^j * 3^w * ∏ t ∈ U, t
+
+/-- What the kernel certificate proves for one `(s, v, bits)`. -/
+def Finite (s v bits : ℕ) : Prop := ∀ X : Finset ℕ, Steps s v bits X → Gap s v bits X → False
+
+end OddIndexData
+
+/- ## OddIndexFactorHints -/
+
+/- Composite hints for odd-index weight search. Each rejection checks a proper gcd. -/
+
+namespace OddIndexFactorHints
+
+def compatible (r witness : Nat) : Bool :=
+  let d := Nat.gcd r witness
+  Nat.beq d 1 || Nat.beq d r
+
+private def table0 (r : Nat) : Nat :=
+  let slot := r % 1021
+  let word := slot / 32
+  let data : Nat :=
+    if Nat.blt word 16 then
+      if Nat.blt word 8 then
+        if Nat.blt word 4 then
+          if Nat.blt word 2 then
+            if Nat.blt word 1 then
+              18389224448616424396430289585589449970991675178136514698482093788802324057992903777643367985380691630439212502947452520732514939488088580296446854083409512836650481868723707664828700110680556828719190983395312764647547409759734946246560503478430524260833562035429393013640398153682642999436601053239752285564475193251851246496373479990708580244777027683494741040709408752812937005522601767422471420321180602263293239080651581127146147020697978415404319507453
+            else
+              18389224448555273972740793303032033184076504542170886570103848207699918053228577532500618388613268771978729602392082849592030389821403476101935999536742943215024500107838488852663279224661846292513912585571585370145051689950736476091547544976248597909306706593796655485108180503509775227866584314831223449018802602100017339403529289479731462805496204902200236918329563224538908185262481943053987440839169810122393187181361139290014553595266725926093818168177
+          else
+            if Nat.blt word 3 then
+              8274875163483130264965689037918450845652154231310136879786790224392528206576968480346815860428292836415589186631371647695522496607924228379619226429498986952324861777093693260426494572405402161661607416586948638455703448063914784867167595339786387939056986567546179559830825428171816887032374457288853590491368108566492366537232154429280991473265230861504816696916871138386038107692862777908986706111487612138976068657258140097489300680998482424644577759802163351
+            else
+              9544007489228320972929056531309643973671067665239571629078936283770689494958194623595992195086033735524897985323596349194066643875961662003051616313060195748225237569672102111318496848966920586658912989740325330288034675261786210061723265863490805843994185362051670760734828981544419299888772715640854655563632753245201783750608177964632357732659454907005437406424464235837594389692187409683690009314798699571251394992204545593627731825891668886916511798657355
+        else
+          if Nat.blt word 6 then
+            if Nat.blt word 5 then
+              207816625493122782042125494266002530540212151912698387614608589587643497794134935058765575543887684221393057590885818100564814371039379501984961356604885998072623775205660744903334666325678920081886609039041108734460845870333272795827605964025951936979590360574755135827143146995601673737026745179295622348221231021224275220869335116669751709956388716215069364115261947150630243076539081630371949865416433088105622150983757042034856117243539016358555182610517029
+            else
+              5093815172249801874681604496404253631742181465575358585776388204904759280851205975016710039364362684327416754179167635072030275601968410372446916129923250095571907690458075244181370418498918857351948711900042894050150409374159557294022137758240808162331773337035574562611945939713872804788280825204265713034641686324364740160264123232965535750831215498246879660920676589373773869502974222210319730323132900435459739349964169074787167878453632079885049696092161
+          else
+            if Nat.blt word 7 then
+              450958951151920221801160676790223238588865060147742039919709518834341099145613922918887456365043311833681655744148301033871729917710239663438181853146681394155543600300492202222235258971621097804658790918917439627912744660850327540624363914817399284968820843933371362354704284066277581405474578423592796636346600304187914778230580561888575469099363590718938268895820950726726476592105870393178497596051301055924084997036769332473715352832659550433132424940486657
+            else
+              55167673345665756586573215221286497582866667507288125335260257808791512299513158772321613984837347463908903446966088906902351216575858013534192849778294877066773000100474815936404208669192170511784187196200122178336176732043747127361099695298875470078703255711074494337527399832073823936629378385934719044594041389815326824202486952597784136860074720935214185834060043999177313102826786271614734842310986895411894619983701600439853082188673113162712134713345
+      else
+        if Nat.blt word 12 then
+          if Nat.blt word 10 then
+            if Nat.blt word 9 then
+              59871986354870677196675172753045298869994194928097842877658073269890536445759935906855387493650561475160660305300300755066074834082410540219840240966339454133283729260946727127375494648838260253186413758368197460055413474481117211516444696615211952295424065171651315823924448132420709876434706031805002487112239137835363853268776104051282236481357298523951730294242490225862095192948751794107825432889712117656757007208937557517017741467348394030186050297083723777
+            else
+              202281468934107687041902521659177256828408715760532666746813943258359376047640982402752212510937053074262879648772522974661690845747022935602714028188211446521551961552534669587878673046974601006226885204143056330715344926057269999199392621851776245499605098444256058339463642900242045540925409634303451408695838822101043986862963477888352500027956457978870882292832533043273001172704008037681375169507650446377558342199590989076650853049867516797630571082957
+          else
+            if Nat.blt word 11 then
+              83873252709860455633510488927823950921325879430187350850576062622081540672034394156582418482789313824974818009860044823733178569623114699615723216718781706177817950002507997766161556285611265571661086749456908416051676498369856758390630689282557781251663879968384380819087614027958494592203492793365826607594157240858275839310883050709639691773788030178784686176135349708965786582558388741251619559341342272896013182861527678827289833143268674288433030496256863
+            else
+              14214870498733201693575324704916936713378945848786241567665377375191813954440458975516828312891771344232955702044878443199602508361784969918510677844936226840390489241354273566928808231150201948705315478677091666457651936353389882770280358508144499420598733241606357405786918467896749035479916450421583907849831272492567336527450952201286090283124335905028126590213388325348027274748069824445601236305233709727091181853285809392872110485115997001256511484199229
+        else
+          if Nat.blt word 14 then
+            if Nat.blt word 13 then
+              18389224448555731294285479767242081336301090027161382102017343900056844456032802420682266126455404123350430741871217241113924904439672969479658587403836264654558206870322577359094223659651772324601692636262820219467339555852705496082684898290434162629418223050276511448779172127054380847508801553937088187729196387757613404523581905150945241443339920424774617544476991139007286728027908724881497405028459446154522485204307708639600896619871159844041983525093
+            else
+              18389224448555273972740799198025779382820389400635584988394563031688946262620324381791195023234895550852769415050269457775824631028590530892758379730427197319405725616227431097488994586379912809536086110193790481406365335869852700114993261204111996229133675341297816027017508299901126095667500400831990780208240149626669240104648499038948466040250853077162556792632900627716856162408789794028192298704041413706083030531144861490989418447044754095453614637057
+          else
+            if Nat.blt word 15 then
+              2202128016938938701777184437970066193935755400278901639821610431258520923140899550161935639461947463264510963250075947269495361776312379646486358088412692942011169596673726950026564272010871551124943248962883879509137865975138848922941481810810195727583272840054275624015702769493971141729909857476292855198853149071157635971598406127117540168742178110392045288258939374969833497055520883333658279834432911704437529452637485546575178964272193539680556768867592427
+            else
+              60285449677371993242219875983101599553981238974858076078827477314329040988906823704193950960974064843583960288551084640914878857737103092603605200842970563555496721176942311605485727159895026409228054993131100089123645588796130336741472772407908855845406137284642432100291316139927210052003948490422686962982076256214968859790017626262876816802809339669118779996588039216320227009276059149117365657670058347130263330948887812023858162667596507465241209423169397659
+    else
+      if Nat.blt word 24 then
+        if Nat.blt word 20 then
+          if Nat.blt word 18 then
+            if Nat.blt word 17 then
+              28742357813091842195375802764741925493978828843654879718940713118344054686289308268671090182442945865690524509204138533545940090241514064612738987495501570568536882787294981273406089621027777796077238374302795514647712171517352628100983384295258936513018808469345046145214580881933223288113455774477544048698550011545604225609310779382337944698151744834494566730612803228082491097857876602813649598884297181171652291075189817599706893431739297534168996641376645
+            else
+              23512039427760414764636288639901174501443561264233452811486984214856031297713512038388150118803574767817440240879169913554838363125022938626094219757092104584798733347394237795402103051077500258262290993621810562179956166320849416051513372788272395195152724343573402772104965029420719778640856867134600302034228026013414359727964744493786625715547972470759621449679389336057489964770896134773092160179420459731208313202344534451949117372288774029169031493567119929
+          else
+            if Nat.blt word 19 then
+              18389224448555273972740793293979952071321606872750912195970689262950448697930654303097258009374617870221988059005554237527926338591799989628797199989583717302136377312598363025190642105266513051935126692690334858349664227901086854469372428340558886456870007539071415042203604013555586477777130687410011673282662772999906377584310197041154092877290470577643545697526168269569894094242884824278056318417108478660802346205369540038560914728401834340020022935553
+            else
+              18389224448555273972740793325430131322047190884508190488592888111153372063616405808404090014041314350722075216767419850690536768476068257523525488180617095426654186084093468985711218996360703158103638596255862984596544398171858364857842290539298920780383059067194600608188593288329492563668557368020546068032401365284808682427562752499143562205173417251953939890844579889071218399408628612363375947487314521065691352528516237598605353887976736418995311214593
+        else
+          if Nat.blt word 22 then
+            if Nat.blt word 21 then
+              18389224448574089487722176769830016225909964384357852352077719429576779878547825186884101725903606097322532487141433079534089701876074340847851899899621827795675120808985535325657270633977499801840466558923824900815534413477667173033616975936686442527822728162454028939881843277014370663952383933482522685195213859106963693313934997474570973727633683012221030479591070145825963193771433739854365082721206839908492485222454090733404852879010899036559661600619
+            else
+              7300522106082929044003292827574531032115105270186495208012793314643092433915486722994894845690373255544885579674059914320286753107841526159923076039982080591419617104731450593060702040974107644413996373605566736462501037887969626929964313306670123040908869762467808452773396021131870025905486831576369078395039125217177260824915914035000612069087867810833806400702860735740910247583128122264162887114222564631503389436444405581740991885211448072265530150700695
+          else
+            if Nat.blt word 23 then
+              18389224448555273972740793293979952071321605429697438987956392600142115224418137756102712582901243155791448418679888263921787972982772357707314522145836004161810174558724483528107622445197443309698986207518562846866363440261122200517254025703587024411300342580907685167691135357855384478013648053334111551917755558518253931903159028384426175951534270231256970472727382938265148868908284786498093370243692525985171657045619316243943550499158925159494133482229
+            else
+              239059917831218234987384108247021108649093812263825395974390850513296490631261439776473574156991043310933345139671731406224716021349352720054034455368848737997857467910945560061809458516613080456705472341556149175150112686330809740959686921842264086411091604075190712110520828174303874748500094859933658115070016931430717428155462009664272095377165179803716831369094862730399948270171965812125263327424687518574221130360753783326729080692194178951388199911425
+      else
+        if Nat.blt word 28 then
+          if Nat.blt word 26 then
+            if Nat.blt word 25 then
+              1857311669304206997375325583558928367321056310417998719652001391213223142465805971210521714169707918634621967527452411711862447463650415926257305255228675167720206683407108270276129470000131566978970330284140867789869716162083232465712328988633852052908731430846174876343274700621938204260792548327292285956059304586601682488146531376549482045567926281467409002134815060899449529380875881228472780377741941237313286319786886609397638854024634575487230410275767
+            else
+              18389224448555273972740793315217527015761348386789674570697811107179227300826354599748506782294009733183656026444490954725325906467342265113584629583079262670973636612749997140735696630648027070757270079208663294940893369709824265681235436850525682003319507142330456019340227814643214362628853983644843911274902120862164011332578109300040063012154711991895664087198898773697729690546369411585049904512952269195441050587672923816802364877478220618966839067367
+          else
+            if Nat.blt word 27 then
+              55167673345810139531395784598046110108114579295614806007633079459582560801015119558598541286377303418738350092721895220388504707878655349846259180800576948909623256179440550092954959365230466015977413242266164117749955592735246771199393927229050439293108164016551690060173651454759945080045499881306855197995531397483569392509270010046935287805110530194931318418747577962625790745151097123946356006239569812562044874967341926727567060855104179827712880279557
+            else
+              18389224448555273972740793293979952071321524824916121795194501640448511234194906086860662421440570983654570889232888116576843884454614539107595935893912757393572332600220880703548556020884851580918739331896082282923030088273342082136213505008148293469146637193637608832174033966808941804009647085926619715159790951701398534686184892015666255752081528317961826678860880018084783572018648288693896373806946421610258588288471447003286991046027157708369408557057
+        else
+          if Nat.blt word 30 then
+            if Nat.blt word 29 then
+              1349536653116149422713250587034375372994211696238652971444245595218072056523312768150597812601646170292241241693320696318307631707011560073642450893968243104105350799132100379638834223765647813575901729126677664768667572450273188140336144304511445208845091447900511922804365974117776800090193440388473765756203536392520975802427661840918969158117349192671719646817191715690481169238121339688573086308959772955209106241742373653763169156606265630024474222133567090095
+            else
+              29462829237761787974580652656400308305011799513805933983178226607141334583541036127443417909075073212813428414541829439319368794429569455988577035789548850355613173949162167246213936532599190665371209691097075623345896946195371996395692924469448719937296858164123193783999355674911884861992542671727993686849213967832625295511387019659517287865479623884716932020545641706027869955057230414676901521174566669081827782626944531052815069490940941172808363284040253453
+          else
+            if Nat.blt word 31 then
+              18389224449291365664738180642823583486164841105582532406803974410921713155217336895888029011589488794801384039624856452889730888784529811977066450716144635473813219390760924856180031331707007859713606839774949736636120831490145311073296956579177615336645780085913445290129263391139076884827224467693195664649302409163880829325929775860190072175374730638282858829831963474065971891820910538921981005727939478632836494271941806467360108329223964440133967544321
+            else
+              103075167921267627398138001040820889553329948498947678397864733223400481639328340978210550375749950277614006493774092096274465572846972826704568645196453191021363815721780589520833885849199037600279550611008259261016793570463147877462577199829417362770807560419420195855919525268739617870185630571760182839931693857334896021683682313939915999755589241604885694876668538404117500560989868972978781973990979452010497
+  (data >>> (49 * (slot % 32))) % 562949953421312
+
+private def table1 (r : Nat) : Nat :=
+  let slot := r % 251
+  let word := slot / 32
+  let data : Nat :=
+    if Nat.blt word 4 then
+      if Nat.blt word 2 then
+        if Nat.blt word 1 then
+          454086624460063511464984254936031011189294057512315937409637584344757371137
+        else
+          454086624460063511464984254936031011189294057512315937409637584344757371137
+      else
+        if Nat.blt word 3 then
+          454086624460063511464984254936031011189294057512315937409637584344757371137
+        else
+          454086624460063511464984254936031011189294057512315937409637584344757371137
+    else
+      if Nat.blt word 6 then
+        if Nat.blt word 5 then
+          454086624460063511464984254936031011189294057512315937409637584344757371137
+        else
+          454086624460063515093933695706455827781859817804248084218811825675527323905
+      else
+        if Nat.blt word 7 then
+          454086624460063511464984254936031011189294057512315937409637584344757371137
+        else
+          412989379092381124305560892877138950270176844708035730409062657
+  (data >>> (8 * (slot % 32))) % 256
+
+def keep (r : Nat) : Bool :=
+  compatible r 2007238469666518094547220599513022568322942623865 &&
+  compatible r (table0 r) &&
+  compatible r (table1 r)
+
+end OddIndexFactorHints
+
+/- ## OddIndexFactorSound -/
+
+
+/- The contents of the lookup tables are arbitrary. A proper gcd certifies every rejection. -/
+
+namespace OddIndexFactorHints
+
+theorem compatible_of_prime {p : ℕ} (hp : p.Prime) (witness : ℕ) : compatible p witness = true := by
+  have hd := (Nat.dvd_prime hp).mp (Nat.gcd_dvd_left p witness)
+  rcases hd with h | h <;> simp [compatible, h]
+
+theorem keep_of_prime {p : ℕ} (hp : p.Prime) : keep p = true := by
+  simp [keep, compatible_of_prime hp]
+
+end OddIndexFactorHints
+
+
+/- ## OddIndexFast -/
+
+/-
+# The odd-index least-unseen search, written for the kernel
+
+Adapted from `../e1052_ternary_k3/TernaryFast.lean`, with one more allowed power of 3
+at each least-step node: `w < v - sp`. The evaluator uses:
+
+* Recursion uses explicit `Nat.rec`/`List.rec` instead of compiled structural recursion
+  (`brecOn`), which costs about 5× more per kernel step.
+* Arithmetic and comparisons call `Nat.add`, `Nat.mul`, `Nat.ble`, … directly. Each
+  instance-based `+`, `*`, … costs several delta steps before the GMP fast path.
+* Branches are `Bool.rec` (`sel`).
+* Eligibility is a pluggable filter `keep` that must accept every prime. The whole query sits behind
+  `eligibleLit`, so a repeated value costs one whnf-cache hit.
+* Tops ascend. The subset scan stops at the first top that is too large, and each row
+  `w0·2^i` is visited only inside the window, through `Nat.log2`.
+* Enumeration and the child checks are fused in continuation-passing style (`every`), with no
+  candidate list.
+* The window ends at `N_lin + N_lin/64 + 16`, which needs one envelope evaluation. `N_lin`
+  bounds the envelope crossing from below, so candidates under it skip the cut test. The
+  children are still exactly the candidates `p` up to the true crossing, as before.
+* Chunks consult their frontier only at their own root (`chunk`).
+
+Everything is `noncomputable`: the code generator does not support `Bool.rec`/`List.rec`.
+`replay.py` replays the search outside Lean in the same visit order, and `plan.py` writes the
+chunk files.
+-/
+
+namespace OddIndexFast
+
+noncomputable section
+
+/-- A node `(num, den, tops, H, sp)`. -/
+abbrev State := Nat × Nat × List Nat × Nat × Nat
+
+/-- Above 3, outside the six exclusions, and accepted by a prime-safe filter. -/
+def eligible (keep : Nat → Bool) (r : Nat) : Bool :=
+  (Bool.rec (motive := fun _ => _) false ((Bool.rec (motive := fun _ => _) ((Bool.rec (motive := fun _ => _) ((Bool.rec (motive := fun _ => _) ((Bool.rec (motive := fun _ => _) ((Bool.rec (motive := fun _ => _) ((Bool.rec (motive := fun _ => _) ((Bool.rec (motive := fun _ => _) (keep r) false (Nat.beq r 661))) false (Nat.beq r 331))) false (Nat.beq r 83))) false (Nat.beq r 67))) false (Nat.beq r 17))) false (Nat.beq r 7))) (keep r) (Nat.blt 661 r))) (Nat.blt 3 r))
+
+/-- `eligible` behind a match on its argument (see the module doc). The kernel caches `whnf`
+only at its entry points, such as the major premise of a recursor, so the whole query sits in
+one: a repeat costs a cache hit, not a re-run of `eligible` and `keep`. -/
+def eligibleLit (keep : Nat → Bool) (r : Nat) : Bool :=
+  Nat.rec (motive := fun _ => Bool) false
+    (fun n _ => (Bool.rec (motive := fun _ => _) false true (eligible keep (Nat.succ n)))) r
+
+/-- `num/den · ((N+2)/N)^T · ((N+2)/(N-2))^f < 3^v / (2^s (1 + 2^-bits))`, cross-multiplied,
+with `4 ≤ N`. -/
+def upperLt (s v bits num den T f N : Nat) : Bool :=
+  (Bool.rec (motive := fun _ => _) false (Nat.blt
+      (Nat.mul (Nat.mul (Nat.mul num (Nat.pow (Nat.add N 2) T)) (Nat.pow (Nat.add N 2) f))
+        (Nat.mul (Nat.pow 2 s) (Nat.add (Nat.pow 2 bits) 1)))
+      (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.pow 3 v) (Nat.pow 2 bits)) den)
+        (Nat.pow N T)) (Nat.pow (Nat.sub N 2) f))) (Nat.ble 4 N))
+
+/-- The least `w0 * 2^a` above `D + 1`. -/
+def start (D w0 : Nat) : Nat :=
+  (Bool.rec (motive := fun _ => _) (Nat.mul w0 (Nat.pow 2 (Nat.succ (Nat.log2 (Nat.div (Nat.add D 1) w0))))) w0 (Nat.blt (Nat.add D 1) w0))
+
+/-- How many of `w, 2w, 4w, …` are at most `N + 1`. -/
+def count (N w : Nat) : Nat :=
+  (Bool.rec (motive := fun _ => _) (Nat.succ (Nat.log2 (Nat.div (Nat.add N 1) w))) 0 (Nat.blt (Nat.add N 1) w))
+
+/-- `visit` holds for the eligible ones of `w - 1, 2w - 1, …` (`f` of them), and then `k`.
+`visit p g e`: the candidate `p`, with used tops `g` and 3-exponent `e`, is cut or its child
+closes. -/
+def emitW (keep : Nat → Bool) (visit : Nat → List Nat → Nat → Bool) (g : List Nat) (e : Nat)
+    (f : Nat) : Nat → Bool → Bool :=
+  Nat.rec (motive := fun _ => Nat → Bool → Bool)
+    (fun _ k => k)
+    (fun _ ih w k =>
+      (Bool.rec (motive := fun _ => _) (ih (Nat.mul 2 w) k) ((Bool.rec (motive := fun _ => _) false (ih (Nat.mul 2 w) k) (visit (Nat.sub w 1) g e))) (eligibleLit keep (Nat.sub w 1))))
+    f
+
+/-- Row `w0 · 2^i` inside `D + 1 < w ≤ N + 1`, then `k`. -/
+def emitR (keep : Nat → Bool) (visit : Nat → List Nat → Nat → Bool) (D N : Nat) (g : List Nat)
+    (e w0 : Nat) (k : Bool) : Bool :=
+  (fun w => emitW keep visit g e (count N w) w k) (start D w0)
+
+/-- Rows for odd parts `m, 3m, 9m, …` with 3-exponents `e, e+1, …`: at most `f` of them, each
+with `2m ≤ N + 1`; then `k`. -/
+def emitV (keep : Nat → Bool) (visit : Nat → List Nat → Nat → Bool) (D N : Nat) (g : List Nat)
+    (f : Nat) : Nat → Nat → Bool → Bool :=
+  Nat.rec (motive := fun _ => Nat → Nat → Bool → Bool)
+    (fun _ _ k => k)
+    (fun _ ih e m k =>
+      (Bool.rec (motive := fun _ => _) (emitR keep visit D N g e (Nat.mul 2 m) (ih (Nat.add e 1) (Nat.mul 3 m) k)) k (Nat.blt (Nat.add N 1) (Nat.mul 2 m))))
+    f
+
+/-- Rows for the nonempty sublists of the ascending tops, odd part `m` times their product; then
+`k`. The first top with `2 m t > N + 1` ends the scan, since every later top is larger. -/
+def comb (keep : Nat → Bool) (visit : Nat → List Nat → Nat → Bool) (D N b : Nat)
+    (ts : List Nat) : Nat → List Nat → Bool → Bool :=
+  List.rec (motive := fun _ => Nat → List Nat → Bool → Bool)
+    (fun _ _ k => k)
+    (fun t _ ih m g k =>
+      (Bool.rec (motive := fun _ => _) (emitV keep visit D N (t :: g) b 0 (Nat.mul m t) (ih (Nat.mul m t) (t :: g) (ih m g k))) k (Nat.blt (Nat.add N 1) (Nat.mul 2 (Nat.mul m t)))))
+    ts
+
+/-- `visit` holds for every eligible candidate in `(D, N]` that uses fewer than `b` powers of 3. -/
+def every (keep : Nat → Bool) (visit : Nat → List Nat → Nat → Bool) (tops : List Nat)
+    (D N b : Nat) : Bool :=
+  emitV keep visit D N [] b 0 1 (comb keep visit D N b tops 1 [] true)
+
+def memNat (g : List Nat) (t : Nat) : Bool :=
+  List.rec (motive := fun _ => Bool) false (fun x _ ih => (Bool.rec (motive := fun _ => _) ih true (Nat.beq x t))) g
+
+def lenL (ts : List Nat) : Nat :=
+  List.rec (motive := fun _ => Nat) 0 (fun _ _ ih => Nat.succ ih) ts
+
+/-- The child's tops `(tops \\ g) ++ [p]`; ascending, since `p` exceeds every top. -/
+def update (tops g : List Nat) (p : Nat) : List Nat :=
+  List.rec (motive := fun _ => List Nat) [p] (fun t _ ih => (Bool.rec (motive := fun _ => _) (t :: ih) ih (memNat g t))) tops
+
+def eqList (a b : List Nat) : Bool :=
+  List.rec (motive := fun _ => List Nat → Bool)
+    (fun b => List.rec (motive := fun _ => Bool) true (fun _ _ _ => false) b)
+    (fun x _ ih b => List.rec (motive := fun _ => Bool) false
+      (fun y ys _ => (Bool.rec (motive := fun _ => _) false (ih ys) (Nat.beq x y))) b)
+    a b
+
+def eqState (a b : State) : Bool :=
+  (Bool.rec (motive := fun _ => _) false ((Bool.rec (motive := fun _ => _) false ((Bool.rec (motive := fun _ => _) false ((Bool.rec (motive := fun _ => _) false (eqList a.2.2.1 b.2.2.1) (Nat.beq a.2.2.2.2 b.2.2.2.2))) (Nat.beq a.2.2.2.1 b.2.2.2.1))) (Nat.beq a.2.1 b.2.1))) (Nat.beq a.1 b.1))
+
+def memState (fr : List State) (st : State) : Bool :=
+  List.rec (motive := fun _ => Bool) false (fun x _ ih => (Bool.rec (motive := fun _ => _) ih true (eqState x st))) fr
+
+/-- The first doubling `N = D·2^i` with the envelope below the floor, and `N < 2^bits`. -/
+def findN (s v bits num den T f : Nat) (k : Nat) : Nat → Option Nat :=
+  Nat.rec (motive := fun _ => Nat → Option Nat)
+    (fun _ => none)
+    (fun _ ih N =>
+      (Bool.rec (motive := fun _ => _) (ih (Nat.mul 2 N)) ((Bool.rec (motive := fun _ => _) none (some N) (Nat.blt N (Nat.pow 2 bits)))) (upperLt s v bits num den T f N)))
+    k
+
+/-- The window end. `N_lin` is below the true crossing, since the envelope is at least
+`w (1 + (2T + 4f)/N)`. `N_lin + N_lin/64 + 16` is used when the envelope there is already below
+the floor (almost always); otherwise the first doubling of `D` is. -/
+def window (s v bits num den T f D nlin : Nat) : Option Nat :=
+  (fun N0 =>
+    (Bool.rec (motive := fun _ => _) (findN s v bits num den T f 128 D) (some N0) ((Bool.rec (motive := fun _ => _) false (Nat.blt N0 (Nat.pow 2 bits)) (upperLt s v bits num den T f N0)))))
+  (Nat.add (Nat.add nlin (Nat.div nlin 64)) 16)
+
+/-- `N_lin = ⌊(2T + 4f) · w / (floor - w)⌋`, cross-multiplied. -/
+def linear (s v bits num den T f : Nat) : Nat :=
+  Nat.div
+    (Nat.mul (Nat.add (Nat.mul 2 T) (Nat.mul 4 f))
+      (Nat.mul (Nat.mul num (Nat.pow 2 s)) (Nat.add (Nat.pow 2 bits) 1)))
+    (Nat.sub (Nat.mul (Nat.mul (Nat.pow 3 v) (Nat.pow 2 bits)) den)
+      (Nat.mul (Nat.mul num (Nat.pow 2 s)) (Nat.add (Nat.pow 2 bits) 1)))
+
+/-- `D = max(H, ⌊w / (W - w)⌋)`: a smaller unseen prime would push the weight to `W`. -/
+def lower (s v num den H : Nat) : Nat :=
+  Nat.max H (Nat.div (Nat.mul num (Nat.pow 2 s))
+    (Nat.sub (Nat.mul (Nat.pow 3 v) den) (Nat.mul num (Nat.pow 2 s))))
+
+/-- Below `N_lin` the envelope cannot cut, so only candidates above it pay for `upperLt`. -/
+def expand (keep : Nat → Bool) (s v bits : Nat) (rec : Nat → Nat → List Nat → Nat → Nat → Bool)
+    (num den : Nat) (tops : List Nat) (H sp T f nlin : Nat) : Bool :=
+  (fun D => Option.rec (motive := fun _ => Bool) false
+      (fun N => every keep
+        (fun p g e =>
+          (Bool.rec (motive := fun _ => _) (rec (Nat.mul num (Nat.add p 1)) (Nat.mul den p) (update tops g p) p (Nat.add sp e)) true ((Bool.rec (motive := fun _ => _) false (upperLt s v bits num den T f (Nat.sub p 1)) (Nat.ble nlin (Nat.sub p 1))))))
+        tops D N (Nat.sub v sp))
+      (window s v bits num den T f D nlin))
+    (lower s v num den H)
+
+/-- One node: close, fail, or check every candidate with `rec`. -/
+def node (keep : Nat → Bool) (s v bits : Nat) (rec : Nat → Nat → List Nat → Nat → Nat → Bool)
+    (num den : Nat) (tops : List Nat) (H sp : Nat) : Bool :=
+  (Bool.rec (motive := fun _ => _) ((Bool.rec (motive := fun _ => _) ((fun T f => expand keep s v bits rec num den tops H sp T f (linear s v bits num den T f))
+        (lenL tops) (Nat.sub v sp)) false (Nat.ble (Nat.mul (Nat.mul (Nat.pow 3 v) (Nat.pow 2 bits)) den)
+          (Nat.mul (Nat.mul num (Nat.pow 2 s)) (Nat.add (Nat.pow 2 bits) 1))))) true (Nat.ble (Nat.mul (Nat.pow 3 v) den) (Nat.mul num (Nat.pow 2 s))))
+
+def closed (keep : Nat → Bool) (s v bits : Nat) (fuel : Nat) :
+    Nat → Nat → List Nat → Nat → Nat → Bool :=
+  Nat.rec (motive := fun _ => Nat → Nat → List Nat → Nat → Nat → Bool)
+    (fun _ _ _ _ _ => false) (fun _ ih => node keep s v bits ih) fuel
+
+/-- A chunk: the node `(num, den, tops, H, sp)`, whose children in `fr` are refuted
+separately. Only the chunk root consults `fr`. -/
+def chunk (keep : Nat → Bool) (s v bits : Nat) (fr : List State) (num den : Nat)
+    (tops : List Nat) (H sp : Nat) : Bool :=
+  node keep s v bits
+    (fun n d t h p => (Bool.rec (motive := fun _ => _) (closed keep s v bits 64 n d t h p) true (memState fr (n, d, t, h, p))))
+    num den tops H sp
+
+/-- The root: `K = ∅`, weight 1, no tops, nothing spent. -/
+def root (keep : Nat → Bool) (s v bits : Nat) : Bool :=
+  closed keep s v bits 64 1 1 [] 3 0
+
+end
+
+end OddIndexFast
+
+/- ## OddIndexSound -/
+
+
+/-
+# Soundness of the fast ternary search
+
+`OddIndexFast.closed keep s v bits f …` and `OddIndexFast.chunk …` refute every `X` with
+`OddIndexData.Steps s v bits X` and `OddIndexData.Gap s v bits X`. The only requirement on the
+composite filter is `∀ r, r.Prime → keep r = true`.
+-/
+
+namespace OddIndexFast
+
+open OddIndexData
+
+/- ## Recursor and comparison basics -/
+
+theorem sel_true {α : Sort _} (t e : α) : Bool.rec (motive := fun _ => α) e t true = t := rfl
+theorem sel_false {α : Sort _} (t e : α) : Bool.rec (motive := fun _ => α) e t false = e := rfl
+
+theorem sel_and {c t : Bool} (h : Bool.rec (motive := fun _ => Bool) false t c = true) :
+    c = true ∧ t = true := by
+  cases c
+  · exact absurd h (by simp)
+  · exact ⟨rfl, h⟩
+
+theorem sel_or {c e : Bool} (h : Bool.rec (motive := fun _ => Bool) e true c = true) :
+    c = true ∨ e = true := by
+  cases c
+  · exact Or.inr h
+  · exact Or.inl rfl
+
+theorem ble_iff {a b : ℕ} : Nat.ble a b = true ↔ a ≤ b := by simp [Nat.ble_eq]
+theorem blt_iff {a b : ℕ} : Nat.blt a b = true ↔ a < b := by simp [Nat.blt_eq]
+theorem ble_false {a b : ℕ} (h : ¬ a ≤ b) : Nat.ble a b = false := by
+  cases hc : Nat.ble a b
+  · rfl
+  · exact absurd (ble_iff.mp hc) h
+theorem blt_false {a b : ℕ} (h : ¬ a < b) : Nat.blt a b = false := by
+  cases hc : Nat.blt a b
+  · rfl
+  · exact absurd (blt_iff.mp hc) h
+theorem beq_false {a b : ℕ} (h : a ≠ b) : Nat.beq a b = false := by
+  cases hc : Nat.beq a b
+  · rfl
+  · exact absurd (Nat.eq_of_beq_eq_true hc) h
+
+/- ## Eligibility -/
+
+theorem eligible_of_prime {keep : ℕ → Bool} (hkeep : ∀ r, r.Prime → keep r = true) {r : ℕ}
+    (hr : r.Prime) (h3 : 3 < r) (hx : r ∉ excl) : eligible keep r = true := by
+  have hk := hkeep r hr
+  unfold eligible
+  rw [blt_iff.mpr h3]; dsimp only
+  by_cases h661 : 661 < r
+  · rw [blt_iff.mpr h661]; exact hk
+  · rw [blt_false h661]; dsimp only
+    simp only [excl, Finset.mem_insert, Finset.mem_singleton, not_or] at hx
+    obtain ⟨a1, a2, a3, a4, a5, a6⟩ := hx
+    rw [beq_false a1, beq_false a2, beq_false a3, beq_false a4, beq_false a5, beq_false a6]
+    exact hk
+
+theorem eligibleLit_eq {keep : ℕ → Bool} (n : ℕ) :
+    eligibleLit keep (n + 1) = eligible keep (n + 1) := by
+  show Bool.rec (motive := fun _ => Bool) false true (eligible keep (n + 1)) = _
+  cases eligible keep (n + 1) <;> rfl
+
+/- ## The window of one row: `start` and `count` -/
+
+theorem start_spec (D w0 : ℕ) (hw : 1 ≤ w0) :
+    ∃ a, start D w0 = 2 ^ a * w0 ∧ ∀ i, D + 1 < 2 ^ i * w0 → a ≤ i := by
+  unfold start
+  simp only [Nat.add_eq, Nat.mul_eq, Nat.pow_eq]
+  by_cases h : D + 1 < w0
+  · rw [blt_iff.mpr h]; dsimp only
+    exact ⟨0, by simp, fun i _ => Nat.zero_le _⟩
+  · rw [blt_false h]; dsimp only
+    have hq : (D + 1) / w0 ≠ 0 := by
+      have : 1 ≤ (D + 1) / w0 := (Nat.le_div_iff_mul_le (by omega)).mpr (by omega)
+      omega
+    refine ⟨Nat.succ (Nat.log2 (Nat.div (D + 1) w0)), by rw [mul_comm], fun i hi => ?_⟩
+    have hlt : (D + 1) / w0 < 2 ^ i := by
+      by_contra hc
+      push Not at hc
+      have := Nat.mul_le_mul_right w0 hc
+      have := Nat.div_mul_le_self (D + 1) w0
+      omega
+    exact Nat.succ_le_of_lt ((Nat.log2_lt hq).mpr hlt)
+
+theorem count_spec (N w : ℕ) (hw : 1 ≤ w) : ∀ i, 2 ^ i * w ≤ N + 1 → i < count N w := by
+  intro i hi
+  unfold count
+  simp only [Nat.add_eq]
+  have hwi : w ≤ 2 ^ i * w := Nat.le_mul_of_pos_left w (by positivity)
+  rw [blt_false (by omega)]; dsimp only
+  have hq : (N + 1) / w ≠ 0 := by
+    have : 1 ≤ (N + 1) / w := (Nat.le_div_iff_mul_le (by omega)).mpr (by omega)
+    omega
+  have : 2 ^ i ≤ (N + 1) / w := (Nat.le_div_iff_mul_le (by omega)).mpr hi
+  exact Nat.lt_succ_of_le ((Nat.le_log2 hq).mpr this)
+
+/- ## The enumeration, in continuation-passing style -/
+
+section Enum
+
+variable {keep : ℕ → Bool} {visit : ℕ → List ℕ → ℕ → Bool}
+
+theorem emitW_spec {g : List ℕ} {e : ℕ} : ∀ f w k, emitW keep visit g e f w k = true →
+    k = true ∧ ∀ i < f, eligibleLit keep (2 ^ i * w - 1) = true →
+      visit (2 ^ i * w - 1) g e = true := by
+  intro f
+  induction f with
+  | zero => intro w k h; exact ⟨h, fun i hi => absurd hi (Nat.not_lt_zero _)⟩
+  | succ f ih =>
+    intro w k h
+    change Bool.rec (motive := fun _ => Bool) (emitW keep visit g e f (2 * w) k)
+      (Bool.rec (motive := fun _ => Bool) false (emitW keep visit g e f (2 * w) k)
+        (visit (w - 1) g e)) (eligibleLit keep (w - 1)) = true at h
+    have step : ∀ i < f, eligibleLit keep (2 ^ (i + 1) * w - 1) = true →
+        visit (2 ^ (i + 1) * w - 1) g e = true → True := fun _ _ _ _ => trivial
+    clear step
+    cases hE : eligibleLit keep (w - 1)
+    · rw [hE] at h; dsimp only at h
+      obtain ⟨hk, hrow⟩ := ih (2 * w) k h
+      refine ⟨hk, fun i hi he => ?_⟩
+      rcases i with _ | i
+      · simp only [pow_zero, one_mul] at he; rw [hE] at he; exact absurd he (by simp)
+      · have e2 : 2 ^ (i + 1) * w = 2 ^ i * (2 * w) := by ring
+        rw [e2] at he ⊢
+        exact hrow i (by omega) he
+    · rw [hE] at h; dsimp only at h
+      obtain ⟨hv, hrest⟩ := sel_and h
+      obtain ⟨hk, hrow⟩ := ih (2 * w) k hrest
+      refine ⟨hk, fun i hi he => ?_⟩
+      rcases i with _ | i
+      · simpa using hv
+      · have e2 : 2 ^ (i + 1) * w = 2 ^ i * (2 * w) := by ring
+        rw [e2] at he ⊢
+        exact hrow i (by omega) he
+
+theorem emitR_spec {D N : ℕ} {g : List ℕ} {e w0 : ℕ} {k : Bool} (hw : 1 ≤ w0)
+    (h : emitR keep visit D N g e w0 k = true) :
+    k = true ∧ ∀ i, D + 1 < 2 ^ i * w0 → 2 ^ i * w0 ≤ N + 1 →
+      eligibleLit keep (2 ^ i * w0 - 1) = true → visit (2 ^ i * w0 - 1) g e = true := by
+  change emitW keep visit g e (count N (start D w0)) (start D w0) k = true at h
+  obtain ⟨a, ha, hmin⟩ := start_spec D w0 hw
+  have hs : 1 ≤ start D w0 := by rw [ha]; exact Nat.mul_pos (by positivity) hw
+  obtain ⟨hk, hrow⟩ := emitW_spec _ _ _ h
+  refine ⟨hk, fun i hlo hhi he => ?_⟩
+  have hai := hmin i hlo
+  have e2 : 2 ^ i * w0 = 2 ^ (i - a) * start D w0 := by
+    rw [ha, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hai]
+  rw [e2] at hhi he ⊢
+  exact hrow (i - a) (count_spec N _ hs _ hhi) he
+
+theorem emitV_spec {D N : ℕ} {g : List ℕ} : ∀ f e m k, emitV keep visit D N g f e m k = true →
+    1 ≤ m → k = true ∧ ∀ c < f, ∀ i, D + 1 < 2 ^ i * (2 * (3 ^ c * m)) →
+      2 ^ i * (2 * (3 ^ c * m)) ≤ N + 1 →
+      eligibleLit keep (2 ^ i * (2 * (3 ^ c * m)) - 1) = true →
+      visit (2 ^ i * (2 * (3 ^ c * m)) - 1) g (e + c) = true := by
+  intro f
+  induction f with
+  | zero => intro e m k h _; exact ⟨h, fun c hc => absurd hc (Nat.not_lt_zero _)⟩
+  | succ f ih =>
+    intro e m k h hm
+    change Bool.rec (motive := fun _ => Bool)
+      (emitR keep visit D N g e (Nat.mul 2 m) (emitV keep visit D N g f (Nat.add e 1) (Nat.mul 3 m) k))
+      k (Nat.blt (Nat.add N 1) (Nat.mul 2 m)) = true at h
+    simp only [Nat.add_eq, Nat.mul_eq] at h
+    by_cases hb : N + 1 < 2 * m
+    · rw [blt_iff.mpr hb] at h; dsimp only at h
+      refine ⟨h, fun c _ i _ hhi _ => ?_⟩
+      have a : m ≤ 3 ^ c * m := Nat.le_mul_of_pos_left m (by positivity)
+      have b : 2 * (3 ^ c * m) ≤ 2 ^ i * (2 * (3 ^ c * m)) :=
+        Nat.le_mul_of_pos_left _ (by positivity)
+      omega
+    · rw [blt_false hb] at h; dsimp only at h
+      obtain ⟨hrest, hrow⟩ := emitR_spec (by omega) h
+      obtain ⟨hk, hrows⟩ := ih _ _ _ hrest (by omega)
+      refine ⟨hk, fun c hc i hlo hhi he => ?_⟩
+      rcases c with _ | c
+      · simp only [pow_zero, one_mul, Nat.add_zero] at hlo hhi he ⊢
+        exact hrow i hlo hhi he
+      · have e3 : 3 ^ (c + 1) * m = 3 ^ c * (3 * m) := by ring
+        rw [e3] at hlo hhi he ⊢
+        rw [show e + (c + 1) = (e + 1) + c by omega]
+        exact hrows c (by omega) i hlo hhi he
+
+theorem le_prod_of_mem_le {t : ℕ} : ∀ s : List ℕ, s ≠ [] → (∀ x ∈ s, t ≤ x) →
+    (∀ x ∈ s, 1 ≤ x) → t ≤ s.prod
+  | [], h, _, _ => absurd rfl h
+  | x :: s, _, hle, hpos => by
+    rw [List.prod_cons]
+    have hp : 1 ≤ s.prod := Nat.one_le_iff_ne_zero.mpr (List.prod_ne_zero (by
+      intro h0; have := hpos 0 (List.mem_cons_of_mem _ h0); omega))
+    have := hle x (List.mem_cons_self ..)
+    calc t ≤ x := this
+      _ ≤ x * s.prod := Nat.le_mul_of_pos_right _ hp
+
+theorem comb_spec {D N b : ℕ} : ∀ (ts : List ℕ) m g k, comb keep visit D N b ts m g k = true →
+    1 ≤ m → (∀ t ∈ ts, 1 ≤ t) → ts.Pairwise (· < ·) →
+    k = true ∧ ∀ s : List ℕ, s.Sublist ts → s ≠ [] → ∀ c < b, ∀ i,
+      D + 1 < 2 ^ i * (2 * (3 ^ c * (m * s.prod))) →
+      2 ^ i * (2 * (3 ^ c * (m * s.prod))) ≤ N + 1 →
+      eligibleLit keep (2 ^ i * (2 * (3 ^ c * (m * s.prod))) - 1) = true →
+      visit (2 ^ i * (2 * (3 ^ c * (m * s.prod))) - 1) (s.reverse ++ g) c = true := by
+  intro ts
+  induction ts with
+  | nil =>
+    intro m g k h _ _ _
+    exact ⟨h, fun s hs hne => absurd (List.sublist_nil.mp hs) hne⟩
+  | cons t rest ih =>
+    intro m g k h hm hpos hsort
+    have hpos' : ∀ x ∈ rest, 1 ≤ x := fun x hx => hpos x (List.mem_cons_of_mem _ hx)
+    have ht : 1 ≤ t := hpos t (List.mem_cons_self ..)
+    have hsort' := (List.pairwise_cons.mp hsort).2
+    have hgt := (List.pairwise_cons.mp hsort).1
+    change Bool.rec (motive := fun _ => Bool)
+      (emitV keep visit D N (t :: g) b 0 (Nat.mul m t)
+        (comb keep visit D N b rest (Nat.mul m t) (t :: g) (comb keep visit D N b rest m g k)))
+      k (Nat.blt (Nat.add N 1) (Nat.mul 2 (Nat.mul m t))) = true at h
+    simp only [Nat.add_eq, Nat.mul_eq] at h
+    by_cases hb : N + 1 < 2 * (m * t)
+    · rw [blt_iff.mpr hb] at h; dsimp only at h
+      refine ⟨h, fun s hs hne c _ i _ hhi _ => ?_⟩
+      have hst : t ≤ s.prod := le_prod_of_mem_le s hne
+        (fun x hx => by
+          rcases List.mem_cons.mp (hs.subset hx) with rfl | hx'
+          · exact le_rfl
+          · exact (hgt x hx').le)
+        (fun x hx => hpos x (hs.subset hx))
+      have a : m * t ≤ m * s.prod := Nat.mul_le_mul_left m hst
+      have b : m * s.prod ≤ 3 ^ c * (m * s.prod) := Nat.le_mul_of_pos_left _ (by positivity)
+      have c' : 2 * (3 ^ c * (m * s.prod)) ≤ 2 ^ i * (2 * (3 ^ c * (m * s.prod))) :=
+        Nat.le_mul_of_pos_left _ (by positivity)
+      omega
+    · rw [blt_false hb] at h; dsimp only at h
+      have hmt : 1 ≤ m * t := Nat.mul_pos (by omega) (by omega)
+      obtain ⟨hmid, hrow⟩ := emitV_spec _ _ _ _ h hmt
+      obtain ⟨hin, hinc⟩ := ih _ _ _ hmid hmt hpos' hsort'
+      obtain ⟨hk, hexc⟩ := ih _ _ _ hin hm hpos' hsort'
+      refine ⟨hk, fun s hs hne c hc i hlo hhi he => ?_⟩
+      cases hs with
+      | cons _ hs' => exact hexc s hs' hne c hc i hlo hhi he
+      | cons_cons _ hs' =>
+        rename_i s'
+        have hrev : (t :: s').reverse ++ g = s'.reverse ++ (t :: g) := by simp
+        have hp : m * (t :: s').prod = m * t * s'.prod := by rw [List.prod_cons]; ring
+        rw [hp] at hlo hhi he
+        rw [hrev, hp]
+        rcases s' with _ | ⟨a, s''⟩
+        · simp only [List.prod_nil, mul_one, List.reverse_nil, List.nil_append] at hlo hhi he ⊢
+          have := hrow c hc i hlo hhi he
+          rwa [Nat.zero_add] at this
+        · exact hinc (a :: s'') hs' (by simp) c hc i hlo hhi he
+
+/-- Every eligible candidate of the window is visited, with its used tops listed. -/
+theorem every_spec {ts : List ℕ} {D N b p j e : ℕ} {U : Finset ℕ}
+    (h : every keep visit ts D N b = true) (hpos : ∀ t ∈ ts, 1 ≤ t) (hsort : ts.Pairwise (· < ·))
+    (hU : U ⊆ ts.toFinset) (hj : 1 ≤ j) (hp : p + 1 = 2 ^ j * 3 ^ e * ∏ t ∈ U, t)
+    (hlo : D < p) (hhi : p ≤ N) (he : e < b) (hel : eligible keep p = true) :
+    ∃ g : List ℕ, (∀ t, t ∈ g ↔ t ∈ U) ∧ visit p g e = true := by
+  classical
+  have hnd : ts.Nodup := hsort.imp (fun h => Nat.ne_of_lt h)
+  let s := ts.filter (· ∈ U)
+  have hs : s.Sublist ts := List.filter_sublist
+  have hsU : ∀ t, t ∈ s ↔ t ∈ U := by
+    intro t
+    simp only [s, List.mem_filter, decide_eq_true_eq]
+    exact ⟨fun h => h.2, fun h => ⟨List.mem_toFinset.mp (hU h), h⟩⟩
+  have hsnd : s.Nodup := hnd.filter _
+  have hUs : U = s.toFinset := by ext t; simp [hsU]
+  have hprod : ∏ t ∈ U, t = s.prod := by rw [hUs, List.prod_toFinset _ hsnd]; simp
+  obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+  have hw : p + 1 = 2 ^ i * (2 * (3 ^ e * (1 * s.prod))) := by rw [hp, hprod]; ring
+  have hp1 : p = p - 1 + 1 := by omega
+  have hel' : eligibleLit keep (2 ^ i * (2 * (3 ^ e * (1 * s.prod))) - 1) = true := by
+    rw [← hw, Nat.add_sub_cancel, hp1, eligibleLit_eq, ← hp1]; exact hel
+  change emitV keep visit D N [] b 0 1 (comb keep visit D N b ts 1 [] true) = true at h
+  obtain ⟨hcomb, hroot⟩ := emitV_spec _ _ _ _ h le_rfl
+  by_cases hne : s = []
+  · refine ⟨[], fun t => by rw [← hsU, hne], ?_⟩
+    have hw0 : 2 ^ i * (2 * (3 ^ e * 1)) = p + 1 := by rw [hw, hne]; simp
+    have hel0 : eligibleLit keep (2 ^ i * (2 * (3 ^ e * 1)) - 1) = true := by
+      rw [hw0, Nat.add_sub_cancel, hp1, eligibleLit_eq, ← hp1]; exact hel
+    have := hroot e he i (by rw [hw0]; omega) (by rw [hw0]; omega) hel0
+    rwa [hw0, Nat.add_sub_cancel, Nat.zero_add] at this
+  · obtain ⟨_, hsub⟩ := comb_spec ts 1 [] true hcomb le_rfl hpos hsort
+    refine ⟨s.reverse ++ [], fun t => by simp [hsU], ?_⟩
+    have := hsub s hs hne e he i (by rw [← hw]; omega) (by rw [← hw]; omega) hel'
+    rwa [← hw, Nat.add_sub_cancel] at this
+
+end Enum
+
+/- ## Lists and frontier states -/
+
+theorem memNat_iff {g : List ℕ} {t : ℕ} : memNat g t = true ↔ t ∈ g := by
+  induction g with
+  | nil => exact ⟨fun h => absurd h (by simp [memNat]), fun h => absurd h (by simp)⟩
+  | cons x g ih =>
+    change Bool.rec (motive := fun _ => Bool) (memNat g t) true (Nat.beq x t) = true ↔ _
+    by_cases h : x = t
+    · subst h; rw [Nat.beq_refl]; simp
+    · rw [beq_false h]; dsimp only; rw [ih]; simp [Ne.symm h]
+
+theorem lenL_eq (ts : List ℕ) : lenL ts = ts.length := by
+  induction ts with
+  | nil => rfl
+  | cons x ts ih => change Nat.succ (lenL ts) = _; rw [ih]; rfl
+
+theorem update_eq (ts g : List ℕ) (p : ℕ) :
+    update ts g p = ts.filter (fun t => !memNat g t) ++ [p] := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih =>
+    change Bool.rec (motive := fun _ => List ℕ) (t :: update ts g p) (update ts g p)
+      (memNat g t) = _
+    rw [ih]
+    cases h : memNat g t <;> simp [List.filter_cons, h]
+
+theorem eqList_eq : ∀ a b : List ℕ, eqList a b = true → a = b := by
+  intro a
+  induction a with
+  | nil =>
+    intro b h
+    cases b with
+    | nil => rfl
+    | cons y b => change false = true at h; exact absurd h (by simp)
+  | cons x a ih =>
+    intro b h
+    cases b with
+    | nil => change false = true at h; exact absurd h (by simp)
+    | cons y b =>
+      change Bool.rec (motive := fun _ => Bool) false (eqList a b) (Nat.beq x y) = true at h
+      obtain ⟨hxy, hab⟩ := sel_and h
+      rw [Nat.eq_of_beq_eq_true hxy, ih b hab]
+
+theorem eqState_eq {a b : State} (h : eqState a b = true) : a = b := by
+  obtain ⟨a1, a2, a3, a4, a5⟩ := a
+  obtain ⟨b1, b2, b3, b4, b5⟩ := b
+  unfold eqState at h
+  dsimp only at h
+  obtain ⟨h1, h⟩ := sel_and h
+  obtain ⟨h2, h⟩ := sel_and h
+  obtain ⟨h4, h⟩ := sel_and h
+  obtain ⟨h5, h3⟩ := sel_and h
+  rw [Nat.eq_of_beq_eq_true h1, Nat.eq_of_beq_eq_true h2, eqList_eq _ _ h3,
+    Nat.eq_of_beq_eq_true h4, Nat.eq_of_beq_eq_true h5]
+
+theorem memState_mem {fr : List State} {st : State} (h : memState fr st = true) : st ∈ fr := by
+  induction fr with
+  | nil => exact absurd h (by simp [memState])
+  | cons x fr ih =>
+    change Bool.rec (motive := fun _ => Bool) (memState fr st) true (eqState x st) = true at h
+    rcases sel_or h with hx | hr
+    · rw [eqState_eq hx]; exact List.mem_cons_self ..
+    · exact List.mem_cons_of_mem _ (ih hr)
+
+/- ## The envelope and the window -/
+
+theorem upperLt_spec {s v bits num den T f N : ℕ} (hden : 0 < den)
+    (h : upperLt s v bits num den T f N = true) :
+    4 ≤ N ∧ (2 : ℚ) ^ s * (2 ^ bits + 1) *
+      ((num : ℚ) / den * (((N : ℚ) + 2) / N) ^ T * (((N : ℚ) + 2) / ((N : ℚ) - 2)) ^ f) <
+      3 ^ v * 2 ^ bits := by
+  unfold upperLt at h
+  obtain ⟨h4, h⟩ := sel_and h
+  have hN := ble_iff.mp h4
+  refine ⟨hN, ?_⟩
+  have hc : ((num * (N + 2) ^ T * (N + 2) ^ f * (2 ^ s * (2 ^ bits + 1)) : ℕ) : ℚ) <
+      ((3 ^ v * 2 ^ bits * den * N ^ T * (N - 2) ^ f : ℕ) : ℚ) := by
+    exact_mod_cast blt_iff.mp h
+  push_cast [Nat.cast_sub (by omega : 2 ≤ N)] at hc
+  have hNq : (4 : ℚ) ≤ N := by exact_mod_cast hN
+  have hdq : (0 : ℚ) < den := by exact_mod_cast hden
+  have hY : (0 : ℚ) < den * (N : ℚ) ^ T * ((N : ℚ) - 2) ^ f := by
+    have : (0 : ℚ) < (N : ℚ) - 2 := by linarith
+    have : (0 : ℚ) < N := by linarith
+    positivity
+  have e : (2 : ℚ) ^ s * (2 ^ bits + 1) *
+      ((num : ℚ) / den * (((N : ℚ) + 2) / N) ^ T * (((N : ℚ) + 2) / ((N : ℚ) - 2)) ^ f) =
+      (num * ((N : ℚ) + 2) ^ T * ((N : ℚ) + 2) ^ f * (2 ^ s * (2 ^ bits + 1))) /
+        (den * (N : ℚ) ^ T * ((N : ℚ) - 2) ^ f) := by
+    have : (N : ℚ) - 2 ≠ 0 := by linarith
+    have : (N : ℚ) ≠ 0 := by linarith
+    rw [div_pow, div_pow]
+    field_simp
+  rw [e, div_lt_iff₀ hY]
+  linarith
+
+theorem findN_spec {s v bits num den T f : ℕ} : ∀ k N0 N, findN s v bits num den T f k N0 = some N →
+    upperLt s v bits num den T f N = true ∧ N < 2 ^ bits := by
+  intro k
+  induction k with
+  | zero => intro N0 N h; exact absurd h (by simp [findN])
+  | succ k ih =>
+    intro N0 N h
+    change Bool.rec (motive := fun _ => Option ℕ) (findN s v bits num den T f k (Nat.mul 2 N0))
+      (Bool.rec (motive := fun _ => Option ℕ) none (some N0) (Nat.blt N0 (Nat.pow 2 bits)))
+      (upperLt s v bits num den T f N0) = some N at h
+    cases hu : upperLt s v bits num den T f N0
+    · rw [hu] at h; exact ih _ _ h
+    · rw [hu] at h
+      cases hb : Nat.blt N0 (Nat.pow 2 bits)
+      · rw [hb] at h; exact absurd h (by simp)
+      · rw [hb] at h
+        cases h
+        exact ⟨hu, blt_iff.mp hb⟩
+
+theorem window_spec {s v bits num den T f D nlin N : ℕ}
+    (h : window s v bits num den T f D nlin = some N) :
+    upperLt s v bits num den T f N = true ∧ N < 2 ^ bits := by
+  unfold window at h
+  dsimp only at h
+  cases hc : Bool.rec (motive := fun _ => Bool) false
+      (Nat.blt (Nat.add (Nat.add nlin (Nat.div nlin 64)) 16) (Nat.pow 2 bits))
+      (upperLt s v bits num den T f (Nat.add (Nat.add nlin (Nat.div nlin 64)) 16))
+  · rw [hc] at h; exact findN_spec _ _ _ h
+  · rw [hc] at h
+    cases h
+    obtain ⟨hu, hb⟩ := sel_and hc
+    exact ⟨hu, blt_iff.mp hb⟩
+
+/- ## The node invariant -/
+
+/-- The known part of a node: all primes of `X` up to `H`. -/
+def Kset (X : Finset ℕ) (H : ℕ) : Finset ℕ := X.filter (· ≤ H)
+
+/-- Node invariant; the tops list ascends. -/
+def Inv (X : Finset ℕ) (num den : ℕ) (ts : List ℕ) (H sp : ℕ) : Prop :=
+  0 < den ∧ (num : ℚ) / den = weight (Kset X H) ∧ ts.Pairwise (· < ·) ∧
+    (∀ t, t ∈ ts ↔ t ∈ tops (Kset X H)) ∧ sp ≤ spent (Kset X H)
+
+theorem weight_insert {K : Finset ℕ} {p : ℕ} (hp : p ∉ K) :
+    weight (insert p K) = (1 + 1 / (p : ℚ)) * weight K := by
+  unfold weight; rw [Finset.prod_insert hp]
+
+theorem weight_mono {K X : Finset ℕ} (h : K ⊆ X) : weight K ≤ weight X := by
+  unfold weight
+  apply Finset.prod_le_prod_of_subset_of_one_le h
+  · intro i _; positivity
+  · intro i _ _
+    have : (0 : ℚ) ≤ 1 / (i : ℚ) := by positivity
+    linarith
+
+theorem tops_insert {s v bits : ℕ} {X K U : Finset ℕ} (c : Steps s v bits X) (hKX : K ⊆ X)
+    {p j w : ℕ} (hpX : p ∈ X) (hlt : ∀ t ∈ K, t < p) (hU : U ⊆ tops K)
+    (hshift : p + 1 = 2 ^ j * 3 ^ w * ∏ t ∈ U, t) :
+    tops (insert p K) = insert p ((tops K).filter (· ∉ U)) := by
+  have hpo := c.prime p hpX
+  ext t
+  simp only [tops, Finset.mem_filter, Finset.mem_insert]
+  constructor
+  · rintro ⟨ht, hno⟩
+    rcases ht with ht | htK
+    · exact Or.inl ht
+    · right
+      refine ⟨⟨htK, fun r hr => hno r (Or.inr hr)⟩, fun htU => hno p (Or.inl rfl) ?_⟩
+      rw [hshift]; exact Dvd.dvd.mul_left (Finset.dvd_prod_of_mem _ htU) _
+  · rintro (ht | ⟨⟨htK, hno⟩, htU⟩)
+    · subst ht
+      refine ⟨Or.inl rfl, ?_⟩
+      rintro r (hr | hr) hdvd
+      · subst hr
+        have := (Nat.dvd_add_right (dvd_refl r)).mp hdvd
+        exact hpo.1.one_lt.ne' (Nat.dvd_one.mp this)
+      · have hro := c.prime r (hKX hr)
+        have hrp := hlt r hr
+        obtain ⟨a, ha⟩ := hro.1.odd_of_ne_two (by omega)
+        obtain ⟨b, hb⟩ := hpo.1.odd_of_ne_two (by omega)
+        obtain ⟨k, hk⟩ := hdvd
+        rcases k with _ | _ | k
+        · omega
+        · omega
+        · nlinarith
+    · refine ⟨Or.inr htK, ?_⟩
+      have hto := c.prime t (hKX htK)
+      rintro r (hr | hr) hdvd
+      · subst hr
+        rw [hshift] at hdvd
+        rcases (Nat.Prime.dvd_mul hto.1).mp hdvd with h23 | hU'
+        · rcases (Nat.Prime.dvd_mul hto.1).mp h23 with h2 | h3
+          · have := (Nat.prime_dvd_prime_iff_eq hto.1 Nat.prime_two).mp (hto.1.dvd_of_dvd_pow h2)
+            omega
+          · have := (Nat.prime_dvd_prime_iff_eq hto.1 Nat.prime_three).mp (hto.1.dvd_of_dvd_pow h3)
+            omega
+        · obtain ⟨u, hu, htu⟩ := (Prime.dvd_finsetProd_iff hto.1.prime _).mp hU'
+          have huK := (Finset.mem_filter.mp (hU hu)).1
+          have hup := (c.prime u (hKX huK)).1
+          have := (Nat.prime_dvd_prime_iff_eq hto.1 hup).mp htu
+          exact htU (this ▸ hu)
+      · exact hno r hr hdvd
+
+/- ## Nodes, chunks and the root -/
+
+/-- One node is sound once its children are. -/
+theorem node_sound {keep : ℕ → Bool} (hkeep : ∀ r, r.Prime → keep r = true) {s v bits : ℕ}
+    {X : Finset ℕ} (c : Steps s v bits X) (gap : Gap s v bits X)
+    {rec : ℕ → ℕ → List ℕ → ℕ → ℕ → Bool}
+    (hrec : ∀ n d t h q, rec n d t h q = true → Inv X n d t h q → False)
+    {num den : ℕ} {ts : List ℕ} {H sp : ℕ} (hn : node keep s v bits rec num den ts H sp = true)
+    (hI : Inv X num den ts H sp) : False := by
+  classical
+  obtain ⟨hden, hw, hsort, hts, hsp⟩ := hI
+  set K := Kset X H with hKdef
+  have hKX : K ⊆ X := Finset.filter_subset _ _
+  have hdq : (0 : ℚ) < den := by exact_mod_cast hden
+  have h2s : (0 : ℚ) < 2 ^ s := by positivity
+  have hWX : (2 : ℚ) ^ s * weight K ≤ 2 ^ s * weight X :=
+    mul_le_mul_of_nonneg_left (weight_mono hKX) h2s.le
+  unfold node at hn
+  simp only [Nat.mul_eq, Nat.pow_eq, Nat.add_eq, Nat.sub_eq] at hn
+  by_cases h1 : 3 ^ v * den ≤ num * 2 ^ s
+  · have h1q : ((3 ^ v * den : ℕ) : ℚ) ≤ ((num * 2 ^ s : ℕ) : ℚ) := by exact_mod_cast h1
+    push_cast at h1q
+    have : (3 : ℚ) ^ v ≤ 2 ^ s * weight K := by
+      rw [← hw, ← mul_div_assoc, le_div_iff₀ hdq]; linarith
+    linarith [c.upper]
+  rw [ble_false h1] at hn; dsimp only at hn
+  by_cases h2 : 3 ^ v * 2 ^ bits * den ≤ num * 2 ^ s * (2 ^ bits + 1)
+  · rw [ble_iff.mpr h2] at hn; dsimp only at hn; exact absurd hn (by simp)
+  rw [ble_false h2] at hn; dsimp only at hn
+  unfold expand at hn
+  dsimp only at hn
+  generalize hD : lower s v num den H = D at hn
+  generalize hnl : linear s v bits num den (lenL ts) (v - sp) = nlin at hn
+  cases hN : window s v bits num den (lenL ts) (v - sp) D nlin with
+  | none => rw [hN] at hn; exact absurd hn (by simp)
+  | some N =>
+    rw [hN] at hn
+    dsimp only at hn
+    obtain ⟨hup, hNb⟩ := window_spec hN
+    have hcard : (tops K).card = lenL ts := by
+      rw [lenL_eq, ← List.toFinset_card_of_nodup (hsort.imp (fun h => Nat.ne_of_lt h))]
+      congr 1; ext t; simp [hts]
+    -- the envelope at `M` contradicts `Gap` once every unseen prime exceeds `M`
+    have env : ∀ M, upperLt s v bits num den (lenL ts) (v - sp) M = true → M < 2 ^ bits →
+        (∀ p ∈ X \ K, M < p) → False := by
+      intro M hM hMb hmiss
+      obtain ⟨h4, hlt⟩ := upperLt_spec hden hM
+      have hg := gap K hKX M h4 hMb hmiss
+      rw [hcard, ← hw] at hg
+      have hM4 : (4 : ℚ) ≤ M := by exact_mod_cast h4
+      have hB : (1 : ℚ) ≤ ((M : ℚ) + 2) / ((M : ℚ) - 2) := by
+        rw [le_div_iff₀ (by linarith)]; linarith
+      have hpow := pow_le_pow_right₀ hB (show v - spent K ≤ v - sp by omega)
+      have hA : (0 : ℚ) ≤ (num : ℚ) / den * (((M : ℚ) + 2) / M) ^ lenL ts := by
+        have : (0 : ℚ) < M := by linarith
+        positivity
+      have h3 := mul_le_mul_of_nonneg_left hpow hA
+      have h5 := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℚ) ≤ 2 ^ s * (2 ^ bits + 1))
+      linarith
+    by_cases hex : ∃ p ∈ X \ K, p ≤ N
+    · have hne : (X \ K).Nonempty := let ⟨p, hp, _⟩ := hex; ⟨p, hp⟩
+      obtain ⟨p, hpdef⟩ : ∃ p, p = (X \ K).min' hne := ⟨_, rfl⟩
+      have hpmem : p ∈ X \ K := hpdef ▸ Finset.min'_mem _ hne
+      have hpmin : ∀ t ∈ X \ K, p ≤ t := fun t ht => hpdef ▸ Finset.min'_le _ _ ht
+      have hpN : p ≤ N := let ⟨r, hr, hrN⟩ := hex; (hpmin r hr).trans hrN
+      have hpX := (Finset.mem_sdiff.mp hpmem).1
+      have hpK := (Finset.mem_sdiff.mp hpmem).2
+      have hHp : H < p := by
+        by_contra h; exact hpK (Finset.mem_filter.mpr ⟨hpX, by omega⟩)
+      have hlt : ∀ t ∈ K, t < p := fun t ht => by
+        have := (Finset.mem_filter.mp ht).2; omega
+      have hpD : D < p := by
+        rw [← hD]
+        show max H _ < p
+        refine max_lt hHp ?_
+        by_contra hle
+        push Not at hle
+        have hmul : p * (3 ^ v * den - num * 2 ^ s) ≤ num * 2 ^ s :=
+          (Nat.le_div_iff_mul_le (by omega)).mp hle
+        have hle2 : num * 2 ^ s ≤ 3 ^ v * den := by omega
+        have hmq : (p : ℚ) * (3 ^ v * den - num * 2 ^ s) ≤ num * 2 ^ s := by
+          have : ((p * (3 ^ v * den - num * 2 ^ s) : ℕ) : ℚ) ≤ ((num * 2 ^ s : ℕ) : ℚ) := by
+            exact_mod_cast hmul
+          push_cast [Nat.cast_sub hle2] at this
+          linarith
+        have hins := weight_mono (Finset.insert_subset hpX hKX)
+        rw [weight_insert hpK, ← hw] at hins
+        have hp0 : (0 : ℚ) < p := by exact_mod_cast (show 0 < p by omega)
+        have : (3 : ℚ) ^ v ≤ 2 ^ s * ((1 + 1 / (p : ℚ)) * (num / den)) := by
+          rw [show (2 : ℚ) ^ s * ((1 + 1 / (p : ℚ)) * (num / den)) =
+              (2 ^ s * num * (p + 1)) / (den * p) by field_simp]
+          rw [le_div_iff₀ (by positivity)]
+          nlinarith
+        have := mul_le_mul_of_nonneg_left hins h2s.le
+        linarith [c.upper]
+      obtain ⟨j, w, hj, hbud, U, hU, hshift⟩ :=
+        c.least K hKX p hpmem hlt hpmin (by omega)
+      have hpo := c.prime p hpX
+      have hel := eligible_of_prime hkeep hpo.1 hpo.2.1 hpo.2.2
+      have hUts : U ⊆ ts.toFinset := fun u hu => List.mem_toFinset.mpr ((hts u).mpr (hU hu))
+      have hpos : ∀ t ∈ ts, 1 ≤ t := fun t ht => by
+        have := (Finset.mem_filter.mp ((hts t).mp ht)).1
+        exact (c.prime t (hKX this)).1.one_lt.le
+      obtain ⟨g, hgU, hv⟩ := every_spec hn hpos hsort hUts hj hshift hpD hpN
+        (show w < v - sp by omega) hel
+      rcases sel_or hv with hcut | hchild
+      · obtain ⟨_, hcut⟩ := sel_and hcut
+        exact env (p - 1) hcut (by omega) (fun t ht => by have := hpmin t ht; omega)
+      have hK' : Kset X p = insert p K := by
+        ext x
+        simp only [Kset, Finset.mem_filter, Finset.mem_insert, hKdef]
+        constructor
+        · rintro ⟨hxX, hxp⟩
+          by_cases hxH : x ≤ H
+          · exact Or.inr ⟨hxX, hxH⟩
+          · left
+            have := hpmin x (Finset.mem_sdiff.mpr ⟨hxX, fun h =>
+              hxH (Finset.mem_filter.mp h).2⟩)
+            omega
+        · rintro (rfl | ⟨hxX, hxH⟩)
+          · exact ⟨hpX, le_rfl⟩
+          · exact ⟨hxX, by omega⟩
+      have hw3 : w ≤ (p + 1).factorization 3 := by
+        have hd : 3 ^ w ∣ p + 1 := ⟨2 ^ j * ∏ t ∈ U, t, by rw [hshift]; ring⟩
+        exact (Nat.prime_three.pow_dvd_iff_le_factorization (by omega)).mp hd
+      simp only [Nat.mul_eq, Nat.add_eq] at hchild
+      refine hrec _ _ _ _ _ hchild ⟨Nat.mul_pos hden (by omega), ?_, ?_, ?_, ?_⟩
+      · rw [hK', weight_insert hpK, ← hw]
+        have hp0 : (p : ℚ) ≠ 0 := by exact_mod_cast (show p ≠ 0 by omega)
+        push_cast
+        field_simp
+      · rw [update_eq]
+        refine List.pairwise_append.mpr ⟨hsort.filter _, List.pairwise_singleton _ _, ?_⟩
+        intro a ha b hb
+        rw [List.mem_singleton] at hb
+        subst hb
+        exact hlt a (Finset.mem_filter.mp ((hts a).mp (List.mem_of_mem_filter ha))).1
+      · intro t
+        rw [hK', tops_insert c hKX hpX hlt hU hshift, update_eq]
+        simp only [List.mem_append, List.mem_filter, List.mem_singleton, Bool.not_eq_true',
+          Finset.mem_insert, Finset.mem_filter, hts]
+        constructor
+        · rintro (⟨h1, h2⟩ | h)
+          · right
+            refine ⟨h1, fun htU => ?_⟩
+            have : memNat g t = true := memNat_iff.mpr ((hgU t).mpr htU)
+            rw [this] at h2; exact absurd h2 (by simp)
+          · left; exact h
+        · rintro (h | ⟨h1, h2⟩)
+          · right; exact h
+          · left
+            refine ⟨h1, ?_⟩
+            cases hm : memNat g t
+            · rfl
+            · exact absurd ((hgU t).mp (memNat_iff.mp hm)) h2
+      · rw [hK']
+        unfold spent at hsp ⊢
+        rw [Finset.sum_insert hpK]
+        omega
+    · push Not at hex
+      exact env N hup hNb (fun p hp => hex p hp)
+
+theorem closed_sound {keep : ℕ → Bool} (hkeep : ∀ r, r.Prime → keep r = true) {s v bits : ℕ}
+    {X : Finset ℕ} (c : Steps s v bits X) (gap : Gap s v bits X) :
+    ∀ f num den (ts : List ℕ) H sp, closed keep s v bits f num den ts H sp = true →
+      Inv X num den ts H sp → False := by
+  intro f
+  induction f with
+  | zero => intro num den ts H sp h; exact absurd h (by simp [closed])
+  | succ f ih =>
+    intro num den ts H sp h hI
+    exact node_sound hkeep c gap ih h hI
+
+/-- No admissible `X` reaches the state `st`. -/
+def Refuted (s v bits : ℕ) (st : State) : Prop :=
+  ∀ X : Finset ℕ, Steps s v bits X → Gap s v bits X →
+    Inv X st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 → False
+
+/-- A chunk check refutes its root once every frontier state is refuted. -/
+theorem chunk_refuted {keep : ℕ → Bool} (hkeep : ∀ r, r.Prime → keep r = true) {s v bits : ℕ}
+    {fr : List State} (hfr : ∀ st ∈ fr, Refuted s v bits st) {num den : ℕ} {ts : List ℕ}
+    {H sp : ℕ} (h : chunk keep s v bits fr num den ts H sp = true) :
+    Refuted s v bits (num, den, ts, H, sp) := by
+  intro X c gap hI
+  refine node_sound hkeep c gap ?_ h hI
+  intro n d t q r hr hI'
+  rcases sel_or hr with hm | hc
+  · exact hfr _ (memState_mem hm) X c gap hI'
+  · exact closed_sound hkeep c gap 64 n d t q r hc hI'
+
+theorem root_inv {s v bits : ℕ} {X : Finset ℕ} (c : Steps s v bits X) : Inv X 1 1 [] 3 0 := by
+  have hK : Kset X 3 = ∅ := by
+    ext x
+    simp only [Kset, Finset.mem_filter, Finset.notMem_empty, iff_false, not_and, not_le]
+    intro hx; exact (c.prime x hx).2.1
+  refine ⟨one_pos, ?_, List.Pairwise.nil, ?_, Nat.zero_le _⟩
+  · rw [hK]; simp [weight]
+  · intro t; rw [hK]; simp [tops]
+
+theorem finite_of_refuted {s v bits : ℕ} (h : Refuted s v bits (1, 1, [], 3, 0)) :
+    Finite s v bits :=
+  fun X c gap => h X c gap (root_inv c)
+
+/-- A whole search in one check. -/
+theorem finite_of_root {keep : ℕ → Bool} (hkeep : ∀ r, r.Prime → keep r = true) {s v bits : ℕ}
+    (h : root keep s v bits = true) : Finite s v bits :=
+  fun X c gap => closed_sound hkeep c gap 64 1 1 [] 3 0 h (root_inv c)
+
+end OddIndexFast
+
+
+/- ## OddIndexRoots -/
+
+
+namespace OddIndexFast
+
+/-- All 18,967 nodes close with the weaker odd-index budget. -/
+theorem root_52040 : root OddIndexFactorHints.keep 6 4 56 = true := by decide +kernel
+
+end OddIndexFast
+
+/- ## OddIndexCert -/
+
+
+namespace OddIndexCert
+
+theorem finite : OddIndexData.Finite 6 4 56 :=
+  OddIndexFast.finite_of_root (fun _ h => OddIndexFactorHints.keep_of_prime h)
+    OddIndexFast.root_52040
+
+end OddIndexCert
+
+/- A bound for odd indices in the four-unit ternary balance of #52040. -/
+
+open scoped BigOperators
+
+namespace OddIndexStructure
+
+open OddIndexData (weight spent tops)
+
+theorem two_mul_le_succ {t p : ℕ} (ht : t.Prime) (ht2 : t ≠ 2) (hp : p.Prime) (hp2 : p ≠ 2)
+    (hd : t ∣ p+1) : 2*t ≤ p+1 := by
+  have h2 : 2 ∣ p+1 := even_iff_two_dvd.mp ((hp.odd_of_ne_two hp2).add_one)
+  have hc : Nat.Coprime 2 t := (Nat.coprime_primes Nat.prime_two ht).mpr (Ne.symm ht2)
+  exact Nat.le_of_dvd (by omega) (hc.mul_dvd_of_dvd_of_dvd h2 hd)
+
+section Graham
+
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1
+  (path_bound tail_bound exists_child two_mul_le B_step B_anti one_add_le_B)
+
+/-- Same body as `SparseCard.chainWeight`. -/
+def chainWeight (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
+
+/-- A partial search configuration consists of known primes K, possible attachment points T,
+and a lower bound Y on each unknown parent at an attachment point.
+(Verbatim `SparseCard.partial_weight_of_leaf_bound` of the merged proof of
+`Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R3.H1`.) -/
+theorem partial_weight_of_leaf_bound {P S K T : Finset ℕ} {Y : ℕ → ℕ} {C : ℚ}
+    (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
+    (hK : K ⊆ P) (hY : ∀ t ∈ T, 2 ≤ Y t)
+    (hchild : ∀ p ∈ P, ∀ r : ℕ, r.Prime → r ≠ 2 → r ∉ S → r ∣ p+1 → r ∈ P)
+    (huniq : ∀ t ∈ P, ∀ p ∈ P, ∀ q ∈ P, t ∣ p+1 → t ∣ q+1 → p=q)
+    (hattach : ∀ p ∈ P \ K, ∀ c ∈ K, c ∣ p+1 → c ∈ T ∧ Y c ≤ p)
+    (hbound : ∀ F ⊆ P \ K, (∀ p ∈ F, 2 ∣ p+1 ∧ ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ p+1 → r ∈ S) →
+      (∏ p ∈ F, chainWeight p) ≤ C) :
+    (∏ p ∈ P, (1+1/(p:ℚ))) ≤ (∏ p ∈ K, (1+1/(p:ℚ))) * (∏ t ∈ T, chainWeight (Y t)) * C := by
+  classical
+  let R := P \ K
+  obtain ⟨g,hg⟩ := exists_child S
+  have hRP {p} (hp : p ∈ R) : p ∈ P := (Finset.mem_sdiff.mp hp).1
+  have hdouble {p} (hp : p ∈ R) (hgp : g p ∈ P) : 2 * g p ≤ p+1 :=
+    two_mul_le (hP _ hgp).1 (hP _ hgp).2 (hP _ (hRP hp)).1 (hP _ (hRP hp)).2 (hg p).1
+  have hinj {p q} (hp : p ∈ R) (hq : q ∈ R) (hgp : g p ∈ P) (he : g p = g q) : p=q :=
+    huniq _ hgp _ (hRP hp) _ (hRP hq) (hg p).1 (he ▸ (hg q).1)
+  let L := R.filter (fun p => g p ∉ R)
+  have hpath : (∏ p ∈ R, (1+1/(p:ℚ))) ≤ ∏ p ∈ L, chainWeight p :=
+    path_bound g chainWeight R.card R rfl (fun p hp => (hP _ (hRP hp)).1.pos)
+      (fun p hp hgp => by have := hdouble hp (hRP hgp); have := (hP _ (hRP hgp)).1.two_le; omega)
+      (fun _ hp _ hq hgp he => hinj hp hq (hRP hgp) he)
+      (fun _ hp => one_add_le_B (hP _ (hRP hp)).1.two_le)
+      (fun _ hp hgp => B_step (hP _ (hRP hgp)).1.two_le (hdouble hp (hRP hgp)))
+  let A := L.filter (fun p => g p ∈ K)
+  let F := L.filter (fun p => g p ∉ K)
+  have hAL {p} (hp : p ∈ A) : p ∈ R ∧ g p ∈ K := by
+    obtain ⟨hl,hc⟩ := Finset.mem_filter.mp hp
+    exact ⟨(Finset.mem_filter.mp hl).1,hc⟩
+  have hopen {p} (hp : p ∈ A) : g p ∈ T ∧ Y (g p) ≤ p :=
+    hattach _ (hAL hp).1 _ (hAL hp).2 (hg p).1
+  have hweight {p} (hp : 2 ≤ p) : 1 ≤ chainWeight p :=
+    (show (1:ℚ) ≤ 1+1/(p:ℚ) by linarith [show (0:ℚ) ≤ 1/(p:ℚ) by positivity]).trans (one_add_le_B hp)
+  have ha : (∏ p ∈ A, chainWeight p) ≤ ∏ t ∈ T, chainWeight (Y t) := calc
+    _ ≤ ∏ p ∈ A, chainWeight (Y (g p)) := Finset.prod_le_prod
+      (fun p hp => (hweight (hP _ (hRP (hAL hp).1)).1.two_le).trans' zero_le_one)
+      (fun p hp => B_anti (hY _ (hopen hp).1) (hopen hp).2)
+    _ = ∏ t ∈ A.image g, chainWeight (Y t) := by
+      rw [Finset.prod_image (fun p hp q hq he =>
+        hinj (hAL hp).1 (hAL hq).1 (hK (hAL hp).2) he)]
+    _ ≤ _ := by
+      have ht : A.image g ⊆ T := fun t ht => by
+        obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp ht; exact (hopen hp).1
+      exact Finset.prod_le_prod_of_subset_of_one_le ht (fun t ht' => zero_le_one.trans (hweight (hY _ (ht ht'))))
+        (fun t ht' _ => hweight (hY _ ht'))
+  have hFR {p} (hp : p ∈ F) : p ∈ R ∧ g p = 1 := by
+    obtain ⟨hl,hgK⟩ := Finset.mem_filter.mp hp
+    obtain ⟨hr,hnr⟩ := Finset.mem_filter.mp hl
+    refine ⟨hr, by_contra (fun h => ?_)⟩
+    obtain ⟨hpr,h2,hs⟩ := (hg p).2.2.1 h
+    exact hnr (Finset.mem_sdiff.mpr ⟨hchild _ (hRP hr) _ hpr h2 hs (hg p).1,hgK⟩)
+  have hf := hbound F (fun p hp => (hFR hp).1) (fun p hp => by
+    have hpm := hP _ (hRP (hFR hp).1)
+    exact ⟨even_iff_two_dvd.mp ((hpm.1.odd_of_ne_two hpm.2).add_one), (hg p).2.1 (hFR hp).2⟩)
+  have hf0 : 0 ≤ ∏ p ∈ F, chainWeight p := Finset.prod_nonneg (fun p hp =>
+    zero_le_one.trans (hweight (hP _ (hRP (hFR hp).1)).1.two_le))
+  have ht0 : 0 ≤ ∏ t ∈ T, chainWeight (Y t) := Finset.prod_nonneg (fun t ht => zero_le_one.trans (hweight (hY _ ht)))
+  have hsplit : (∏ p ∈ A, chainWeight p) * (∏ p ∈ F, chainWeight p) = ∏ p ∈ L, chainWeight p :=
+    Finset.prod_filter_mul_prod_filter_not L (fun p => g p ∈ K) chainWeight
+  rw [← hsplit] at hpath
+  have h := hpath.trans (mul_le_mul ha hf hf0 ht0)
+  have hK0 : 0 ≤ ∏ p ∈ K, (1+1/(p:ℚ)) := Finset.prod_nonneg (fun p hp => by positivity)
+  have hfull := mul_le_mul_of_nonneg_right h hK0
+  rw [Finset.prod_sdiff hK] at hfull
+  calc
+    _ ≤ ((∏ t ∈ T, chainWeight (Y t)) * C) *
+        (∏ p ∈ K, (1+1/(p:ℚ))) := hfull
+    _ = _ := by ring
+
+/-- A ternary leaf: `p+1` is even and `3` is its only odd prime factor. -/
+abbrev IsLeaf (p : ℕ) : Prop :=
+  2 ∣ p+1 ∧ ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ p+1 → r ∈ ({3} : Finset ℕ)
+
+/-- Canonical leaf form `p+1 = 2^v₂(p+1) 3^v₃(p+1)` (after `FixedLeaf.leaf_form` with `q = 3`). -/
+theorem leaf_form {p : ℕ} (hp : IsLeaf p) :
+    p+1 = 2^(p+1).factorization 2 * 3^(p+1).factorization 3 := by
+  have hm : p+1 ≠ 0 := by omega
+  set c := ordCompl[2] (p+1) with hc
+  have he : 2^(p+1).factorization 2 * c = p+1 := Nat.ordProj_mul_ordCompl_eq_self (p+1) 2
+  have hc0 : c ≠ 0 := by
+    intro h0; rw [h0, mul_zero] at he; omega
+  have hcq : c = 3 ^ c.primeFactorsList.length := by
+    apply Nat.eq_prime_pow_of_unique_prime_dvd hc0
+    intro d hd hdc
+    have hd2 : d ≠ 2 := by
+      rintro rfl
+      exact Nat.not_dvd_ordCompl Nat.prime_two hm hdc
+    exact Finset.mem_singleton.mp (hp.2 d hd hd2 (hdc.trans (Dvd.intro_left _ he)))
+  obtain ⟨n, hn⟩ : ∃ n, c = 3^n := ⟨_, hcq⟩
+  have h3 : (p+1).factorization 3 = n := by
+    rw [← he, hn, Nat.factorization_mul (by positivity) (by positivity), Nat.factorization_pow,
+      Nat.factorization_pow, Nat.prime_two.factorization, Nat.prime_three.factorization]
+    simp
+  rw [h3, ← hn, he]
+
+/-- Equal ternary exponent and `p < p'` force `2p+1 ≤ p'` (the shifts double). -/
+theorem fiber_double {p p' : ℕ} (hp : IsLeaf p) (hp' : IsLeaf p')
+    (hv : (p+1).factorization 3 = (p'+1).factorization 3) (hlt : p < p') : 2*p+1 ≤ p' := by
+  have e := leaf_form hp
+  have e' := leaf_form hp'
+  rw [hv] at e
+  set Q := 3 ^ (p'+1).factorization 3
+  set h := (p+1).factorization 2
+  set h' := (p'+1).factorization 2
+  have hQ : 0 < Q := pow_pos (by norm_num) _
+  have hhh : h < h' := by
+    by_contra hge
+    rw [not_lt] at hge
+    have h1 := Nat.mul_le_mul_right Q (Nat.pow_le_pow_right (by norm_num : 0 < 2) hge)
+    omega
+  have h2 := Nat.mul_le_mul_right Q (Nat.pow_le_pow_right (by norm_num : 0 < 2) hhh)
+  have h3 : 2*(p+1) ≤ p'+1 := by
+    calc 2*(p+1) = 2^(h+1) * Q := by rw [e, pow_succ]; ring
+      _ ≤ 2^h' * Q := h2
+      _ = p'+1 := e'.symm
+  omega
+
+/-- Leaves above `N` with ternary exponents summing to at most `m`: one doubling chain per
+exponent and at most `m+1` exponents. -/
+theorem budget_leaf_bound {N m : ℕ} (hN : 4 ≤ N) {F : Finset ℕ}
+    (hmin : ∀ p ∈ F, N < p) (hform : ∀ p ∈ F, IsLeaf p)
+    (hsum : ∑ p ∈ F, (p+1).factorization 3 ≤ m) :
+    ∏ p ∈ F, chainWeight p ≤ (((N:ℚ)+2)/((N:ℚ)-2))^(m+1) := by
+  classical
+  let v : ℕ → ℕ := fun p => (p+1).factorization 3
+  let J := F.image v
+  have hN' : (4:ℚ) ≤ N := by exact_mod_cast hN
+  have hc : (1:ℚ) ≤ ((N:ℚ)+2)/((N:ℚ)-2) := by
+    rw [le_div_iff₀ (by linarith)]; linarith
+  have hfib : ∀ j ∈ J, ∏ p ∈ F.filter (fun p => v p = j), chainWeight p ≤
+      ((N:ℚ)+2)/((N:ℚ)-2) := by
+    intro j _
+    set G := F.filter (fun p => v p = j)
+    have hG (p) (hp : p ∈ G) := Finset.mem_filter.mp hp
+    have h := tail_bound G.card G (N+1) rfl (by omega)
+      (fun p hp => hmin p (hG p hp).1)
+      (fun p hp p' hp' hlt => fiber_double (hform p (hG p hp).1) (hform p' (hG p' hp').1)
+        ((hG p hp).2.trans (hG p' hp').2.symm) hlt)
+    have eq : (((N+1:ℕ):ℚ)+1)/(((N+1:ℕ):ℚ)-3) = ((N:ℚ)+2)/((N:ℚ)-2) := by
+      push_cast; ring
+    rw [eq] at h
+    exact h
+  have hJ : J.card ≤ m+1 := by
+    have hpos : (J.filter (fun j => j ≠ 0)).card ≤ m := calc
+      (J.filter (fun j => j ≠ 0)).card = ∑ j ∈ J.filter (fun j => j ≠ 0), 1 :=
+          Finset.card_eq_sum_ones _
+      _ ≤ ∑ j ∈ J.filter (fun j => j ≠ 0), j :=
+          Finset.sum_le_sum (fun j hj => by have := (Finset.mem_filter.mp hj).2; omega)
+      _ ≤ ∑ j ∈ J, j := Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+      _ ≤ ∑ j ∈ J, ∑ p ∈ F.filter (fun p => v p = j), v p := Finset.sum_le_sum (fun j hj => by
+          obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hj
+          exact Finset.single_le_sum (f := v) (fun _ _ => Nat.zero_le _)
+            (Finset.mem_filter.mpr ⟨hp, rfl⟩))
+      _ = ∑ p ∈ F, v p := Finset.sum_fiberwise_of_maps_to (fun p hp => Finset.mem_image_of_mem v hp) v
+      _ ≤ m := hsum
+    have hzero : (J.filter (fun j => ¬ j ≠ 0)).card ≤ 1 :=
+      Finset.card_le_one.mpr (fun a ha b hb => by
+        have := (Finset.mem_filter.mp ha).2; have := (Finset.mem_filter.mp hb).2; omega)
+    have := Finset.card_filter_add_card_filter_not (s := J) (fun j => j ≠ 0)
+    omega
+  rw [← Finset.prod_fiberwise_of_maps_to (g := v) (t := J) (fun p hp => Finset.mem_image_of_mem v hp)]
+  calc _ ≤ ∏ j ∈ J, ((N:ℚ)+2)/((N:ℚ)-2) := Finset.prod_le_prod
+        (fun j _ => Finset.prod_nonneg (fun p hp => by
+          have : (N:ℚ) < p := by exact_mod_cast hmin p (Finset.mem_filter.mp hp).1
+          exact div_nonneg (by linarith) (by linarith))) hfib
+    _ = (((N:ℚ)+2)/((N:ℚ)-2))^J.card := Finset.prod_const _
+    _ ≤ _ := pow_le_pow_right₀ hc hJ
+
+end Graham
+
+def target (s v : ℕ) : ℚ := (3:ℚ)^v / 2^s
+
+structure Data (s v B : ℕ) (X : Finset ℕ) : Prop where
+  prime : ∀ r ∈ X, r.Prime ∧ 3 < r
+  excl : ∀ r ∈ X, r ∉ OddIndexData.excl
+  closed : ∀ r ∈ X, ∀ t : ℕ, t.Prime → t ≠ 2 → t ≠ 3 → t ∣ r+1 → t ∈ X ∧ ¬ t*t ∣ r+1
+  unique : ∀ t ∈ X, ∀ r ∈ X, ∀ u ∈ X, t ∣ r+1 → t ∣ u+1 → r = u
+  budget : spent X ≤ v - 1
+  window : (B:ℚ) * target s v < ((B:ℚ)+1) * weight X ∧ weight X < target s v
+
+/-- Attachment factor per open top times one doubling leaf chain per possible ternary exponent. -/
+def envelope (v N : ℕ) (K : Finset ℕ) : ℚ :=
+  (((N:ℚ)+2)/N)^(tops K).card * (((N:ℚ)+2)/((N:ℚ)-2))^(v - spent K)
+
+/-- What the structural half supplies for every `K ⊆ X` and horizon `N` (no upper limit on `N`). -/
+def Gap (v : ℕ) (X : Finset ℕ) : Prop := ∀ K ⊆ X, ∀ N : ℕ, 4 ≤ N →
+  (∀ r ∈ X \ K, N < r) → weight X ≤ weight K * envelope v N K
+
+/-- The finite certificate for a terminal pair `(s,v)`. -/
+def Finite (s v B : ℕ) : Prop := ∀ X : Finset ℕ, Data s v B X → Gap v X → False
+
+/-- The least unseen prime `r` of `X` (above the known part `K`) has `r+1 = 2^h 3^j ∏ U` with
+`h ≥ 1`, `j = v₃(r+1)` and `U` a set of tops of `K`. -/
+theorem Data.least_shift {s v B r : ℕ} {X K : Finset ℕ} (c : Data s v B X)
+    (hK : K ⊆ X) (hr : r ∈ X \ K) (hmin : ∀ t ∈ X \ K, r ≤ t) :
+    ∃ h : ℕ, 1 ≤ h ∧ ∃ U ⊆ tops K, r+1 = 2^h * 3^(r+1).factorization 3 * ∏ t ∈ U, t := by
+  classical
+  let n := r+1
+  have hrx := (Finset.mem_sdiff.mp hr).1
+  have hro := c.prime r hrx
+  have hr2 : r ≠ 2 := by have := hro.2; omega
+  have hn : n ≠ 0 := by dsimp [n]; omega
+  have h2d : 2 ∣ n := even_iff_two_dvd.mp ((hro.1.odd_of_ne_two hr2).add_one)
+  have h2mem := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, h2d, hn⟩
+  let A := n.primeFactors.erase 2
+  let U := A.erase 3
+  have ht {t} (hm : t ∈ U) : t ∈ tops K ∧ n.factorization t = 1 := by
+    obtain ⟨ht3, hA⟩ := Finset.mem_erase.mp hm
+    obtain ⟨ht2, hpf⟩ := Finset.mem_erase.mp hA
+    have hpr := Nat.prime_of_mem_primeFactors hpf
+    have hd := Nat.dvd_of_mem_primeFactors hpf
+    obtain ⟨htX, hsq⟩ := c.closed r hrx t hpr ht2 ht3 hd
+    have hh := two_mul_le_succ hpr ht2 hro.1 hr2 hd
+    have htK : t ∈ K := by
+      by_contra hnot
+      have := hmin t (Finset.mem_sdiff.mpr ⟨htX, hnot⟩)
+      have := hpr.two_le
+      omega
+    refine ⟨Finset.mem_filter.mpr ⟨htK, fun u hu hdu =>
+      (Finset.mem_sdiff.mp hr).2 ((c.unique t htX r hrx u (hK hu) hd hdu).symm ▸ hu)⟩, ?_⟩
+    have hpos := hpr.factorization_pos_of_dvd hn hd
+    have hsq' : ¬ t^2 ∣ n := by simpa only [pow_two] using hsq
+    have hlt : ¬ 2 ≤ n.factorization t := fun h => hsq' ((hpr.pow_dvd_iff_le_factorization hn).mpr h)
+    omega
+  have hprod : (∏ t ∈ U, t^n.factorization t) = ∏ t ∈ U, t :=
+    Finset.prod_congr rfl (fun t hm => by rw [(ht hm).2, pow_one])
+  have hself : (∏ t ∈ n.primeFactors, t^n.factorization t) = n :=
+    Nat.prod_factorization_pow_eq_self hn
+  rw [← Finset.mul_prod_erase _ _ h2mem] at hself
+  change 2^n.factorization 2 * (∏ t ∈ A, t^n.factorization t) = n at hself
+  refine ⟨_, Nat.prime_two.factorization_pos_of_dvd hn h2d, U, fun t hm => (ht hm).1, ?_⟩
+  by_cases h3A : 3 ∈ A
+  · rw [← Finset.mul_prod_erase _ _ h3A] at hself
+    change 2^n.factorization 2 * (3^n.factorization 3 * ∏ t ∈ U, t^n.factorization t) = n at hself
+    simpa only [← mul_assoc, hprod] using hself.symm
+  · have hu : U = A := Finset.erase_eq_of_notMem h3A
+    have h30 : n.factorization 3 = 0 := Nat.factorization_eq_zero_of_not_dvd (fun h3 =>
+      h3A (Finset.mem_erase.mpr ⟨by decide, Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3, hn⟩⟩))
+    rw [← hu, hprod] at hself
+    change n = 2^n.factorization 2 * 3^n.factorization 3 * ∏ t ∈ U, t
+    rw [h30, pow_zero, mul_one]
+    exact hself.symm
+
+/-- The coarse Graham envelope for every `Data` set. -/
+theorem gap {s v B : ℕ} (hv : 1 ≤ v) {X : Finset ℕ} (c : Data s v B X) : Gap v X := by
+  classical
+  intro K hK N hN hmiss
+  have hsplit : spent (X \ K) + spent K = spent X := Finset.sum_sdiff hK
+  have hbudget := c.budget
+  have hleaf : ∀ F ⊆ X \ K, (∀ p ∈ F, IsLeaf p) →
+      (∏ p ∈ F, chainWeight p) ≤ (((N:ℚ)+2)/((N:ℚ)-2))^(v - spent K) := by
+    intro F hF hform
+    have h1 : ∑ p ∈ F, (p+1).factorization 3 ≤ spent (X \ K) := Finset.sum_le_sum_of_subset hF
+    have h := budget_leaf_bound (m := v - 1 - spent K) hN (fun p hp => hmiss p (hF hp)) hform
+      (by omega)
+    rwa [show v - 1 - spent K + 1 = v - spent K by omega] at h
+  have hbound := partial_weight_of_leaf_bound (P := X) (S := ({3} : Finset ℕ)) (K := K)
+    (T := tops K) (Y := fun _ => N+1) (C := (((N:ℚ)+2)/((N:ℚ)-2))^(v - spent K))
+    (fun r hr => ⟨(c.prime r hr).1, by have := (c.prime r hr).2; omega⟩) hK (fun _ _ => by omega)
+    (fun r hr t ht ht2 ht3 hd => (c.closed r hr t ht ht2 (by simpa using ht3) hd).1)
+    c.unique
+    (fun r hr t ht hd => ⟨Finset.mem_filter.mpr ⟨ht, fun u hu hdu =>
+      (Finset.mem_sdiff.mp hr).2
+        ((c.unique t (hK ht) r (Finset.mem_sdiff.mp hr).1 u (hK hu) hd hdu).symm ▸ hu)⟩,
+      hmiss r hr⟩)
+    hleaf
+  have chain : chainWeight (N+1) = ((N:ℚ)+2)/N := by simp [chainWeight]; ring
+  rw [Finset.prod_const, chain] at hbound
+  calc weight X ≤ _ := hbound
+    _ = weight K * envelope v N K := by unfold weight envelope; ring
+
+/-- Every odd source consumes at least one of the terminal ternary units. -/
+theorem extract {p s v B : ℕ} (hodd : Odd p) (hs : s ≤ p) (hB : B < 2^p) {T : Finset ℕ}
+    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
+    (E : (2^p+1)*(∏ r ∈ T, (r+1)) = 2^(p-s)*3^v*(∏ r ∈ T, r)) : Data s v B T := by
+  classical
+  -- Match the merged balance lemma by moving a binary factor to the left.
+  have hpow : 2^(p+1) = 2^(p-s) * 2^(s+1) := by rw [← pow_add]; congr 1; omega
+  have E' : (2^p+1) * 2^(s+1) * ∏ r ∈ T, (r+1) = 2^(p+1) * 3^v * ∏ r ∈ T, r := by
+    rw [hpow, mul_right_comm, E]; ring
+  have hK : ∀ c : ℕ, c.Prime → c ∣ 3^v → c ∈ ({3} : Finset ℕ) := fun c hc hd =>
+    Finset.mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_three).mp
+      (hc.dvd_of_dvd_pow hd))
+  obtain ⟨F1, -, F3, -, -, F6, -, -⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.facts
+    (fun r hr => ⟨(hT r hr).1, by have := (hT r hr).2.1; omega⟩) hK E'
+  have hn3 {t : ℕ} (ht : t ≠ 3) : t ∉ ({3} : Finset ℕ) := by simpa using ht
+  obtain ⟨d, hsource, _⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.exists_quot_mod (z := 2) hodd
+  change 1+2^p = 3*d at hsource
+  -- the ternary count `v₃(2^p+1) + spent T = v`
+  have hA0 : ∀ r ∈ T, r+1 ≠ 0 := fun _ _ => Nat.succ_ne_zero _
+  have hP0 : (∏ r ∈ T, (r+1)) ≠ 0 := Finset.prod_ne_zero_iff.mpr hA0
+  have hD0 : (∏ r ∈ T, r) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun r hr => (hT r hr).1.ne_zero)
+  have hA3 : (∏ r ∈ T, (r+1)).factorization 3 = spent T := by
+    rw [Nat.factorization_prod hA0, Finsupp.finsetSum_apply]; rfl
+  have hD3 : (∏ r ∈ T, r).factorization 3 = 0 := by
+    apply Nat.factorization_eq_zero_of_not_dvd
+    intro h
+    obtain ⟨q, hq, hd⟩ := (Nat.prime_three.prime.dvd_finsetProd_iff _).mp h
+    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hT q hq).1).mp hd
+    have := (hT q hq).2.1
+    omega
+  have h3seed : 1 ≤ (2^p+1).factorization 3 :=
+    (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp ⟨d, by rw [Nat.add_comm]; exact hsource⟩
+  have hcount : (2^p+1).factorization 3 + spent T = v := by
+    have h := congrArg (fun n => n.factorization 3) E
+    rw [Nat.factorization_mul (by positivity) hP0, Nat.factorization_mul (by positivity) hD0,
+      Nat.factorization_mul (by positivity) (by positivity)] at h
+    simp only [Finsupp.coe_add, Pi.add_apply, hA3, hD3, Nat.factorization_pow,
+      Nat.prime_two.factorization, Nat.prime_three.factorization, Finsupp.smul_apply,
+      Finsupp.single_apply, smul_eq_mul] at h
+    norm_num at h
+    omega
+  -- the weight window: `(2^p+1) · weight T = (3^v/2^s) · 2^p`
+  have hEq : ((2:ℚ)^p+1) * ∏ r ∈ T, ((r:ℚ)+1) = 2^(p-s) * 3^v * ∏ r ∈ T, (r:ℚ) := by
+    have h := congrArg (Nat.cast : ℕ → ℚ) E
+    push_cast at h
+    exact h
+  have hDpos : (0:ℚ) < ∏ r ∈ T, (r:ℚ) :=
+    Finset.prod_pos (fun r hr => by exact_mod_cast (hT r hr).1.pos)
+  have hw : weight T * ∏ r ∈ T, (r:ℚ) = ∏ r ∈ T, ((r:ℚ)+1) := by
+    rw [weight, ← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl (fun r hr => ?_)
+    have : (r:ℚ) ≠ 0 := by exact_mod_cast (hT r hr).1.ne_zero
+    field_simp
+  have h2p : (2:ℚ)^p = 2^(p-s) * 2^s := by rw [← pow_add, Nat.sub_add_cancel hs]
+  have key : ((2:ℚ)^p+1) * weight T = target s v * 2^p := by
+    apply mul_right_cancel₀ hDpos.ne'
+    rw [mul_assoc, hw, hEq, target, h2p]
+    field_simp
+  have ht : 0 < target s v := by unfold target; positivity
+  have hBp : (B:ℚ) < 2^p := by exact_mod_cast hB
+  have h2pos : (0:ℚ) < 2^p := by positivity
+  refine ⟨fun r hr => ⟨(hT r hr).1, (hT r hr).2.1⟩, fun r hr => (hT r hr).2.2,
+    fun r hr t ht ht2 ht3 hd => ⟨F1 t ht ht2 (hn3 ht3) r hr hd, F6 t ht ht2 (hn3 ht3) r hr⟩,
+    fun t ht r hr u hu hd hd' => F3 t (hT t ht).1 (by have := (hT t ht).2.1; omega)
+      (hn3 (by have := (hT t ht).2.1; omega)) r hr u hu hd hd',
+    by omega, ?_, ?_⟩
+  · have hpos : 0 < ((2:ℚ)^p+1) * (((B:ℚ)+1) * weight T - B * target s v) := by
+      have e : ((2:ℚ)^p+1) * (((B:ℚ)+1) * weight T - B * target s v) = target s v * (2^p - B) := by
+        linear_combination ((B:ℚ)+1) * key
+      rw [e]
+      exact mul_pos ht (by linarith)
+    have := pos_of_mul_pos_right hpos (by positivity)
+    linarith
+  · nlinarith
+
+theorem steps {s v bits : ℕ} (hv : 2 ≤ v) {X : Finset ℕ} (c : Data s v (2^bits) X) :
+    OddIndexData.Steps s v bits X := by
+  classical
+  refine ⟨fun p hp => ⟨(c.prime p hp).1, (c.prime p hp).2, c.excl p hp⟩, ?_, ?_⟩
+  · change (2:ℚ)^s * weight X < 3^v
+    have hu : weight X < (3:ℚ)^v / 2^s := c.window.2
+    simpa [mul_comm] using (lt_div_iff₀ (by positivity)).mp hu
+  · intro K hK p hp hlt hmin hbits
+    obtain ⟨j, hj, U, hU, he⟩ := c.least_shift hK hp hmin
+    refine ⟨j, (p+1).factorization 3, hj, ?_, U, hU, he⟩
+    have hsub : insert p K ⊆ X := Finset.insert_subset (Finset.mem_sdiff.mp hp).1 hK
+    have hsum : spent (insert p K) ≤ v-1 := (Finset.sum_le_sum_of_subset hsub).trans c.budget
+    unfold OddIndexData.spent at hsum
+    rw [Finset.sum_insert (Finset.mem_sdiff.mp hp).2] at hsum
+    change spent K + (p+1).factorization 3 + 1 ≤ v
+    unfold OddIndexData.spent
+    omega
+
+theorem search_gap {s v bits : ℕ} {X : Finset ℕ} (c : Data s v (2^bits) X) (g : Gap v X) :
+    OddIndexData.Gap s v bits X := by
+  intro K hK N hN _ hmiss
+  have w := c.window.1
+  change ((2^bits : ℕ):ℚ) * ((3:ℚ)^v / 2^s) < (((2^bits : ℕ):ℚ)+1) * weight X at w
+  push_cast at w
+  field_simp at w
+  have low : (3:ℚ)^v * 2^bits < 2^s * (2^bits+1) * weight X := by linarith only [w]
+  have h := mul_le_mul_of_nonneg_left (g K hK N hN hmiss) (by positivity : (0:ℚ) ≤ 2^s * (2^bits+1))
+  change (3:ℚ)^v * 2^bits < 2^s * (2^bits+1) *
+    (weight K * (((N:ℚ)+2)/N)^(tops K).card * (((N:ℚ)+2)/((N:ℚ)-2))^(v-spent K))
+  simpa only [envelope, mul_assoc] using low.trans_le h
+
+theorem bound {d s v bits : ℕ} (hs : s ≤ d) (hv : 2 ≤ v) (hd : Odd d) (T : Finset ℕ)
+    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ OddIndexData.excl)
+    (E : (2^d+1)*(∏ r ∈ T, (r+1)) = 2^(d-s)*3^v*(∏ r ∈ T, r))
+    (finite : OddIndexData.Finite s v bits) : d ≤ bits := by
+  by_contra! large
+  have hB := Nat.pow_lt_pow_right (by decide : 1 < 2) large
+  have c := extract hd hs hB hT E
+  exact finite T (steps hv c) (search_gap c (gap (by omega) c))
+
+theorem H1_of_finite (finite : OddIndexData.Finite 6 4 56) : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H1_R2.H1 := by
+  refine ⟨56, ?_⟩
+  intro d hd odd _ T hT E
+  exact bound (by omega) (by decide) odd T hT E finite
+
+end OddIndexStructure
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H1_R2.H1 :=
+  OddIndexStructure.H1_of_finite OddIndexCert.finite

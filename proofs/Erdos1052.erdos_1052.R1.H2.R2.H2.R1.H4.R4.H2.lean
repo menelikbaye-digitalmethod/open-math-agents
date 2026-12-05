@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R2_H2_R1_H4_R4
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H2_R1_H4_R4.H2 :=
+  OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H2_R1_H4_R4.small_support_bound

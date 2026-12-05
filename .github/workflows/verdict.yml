@@ -14,7 +14,8 @@ permissions:
 jobs:
   credit:
     # A merged proof is the canonical acceptance: tell the site.
-    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true
+    # 1 Dec: merges made by the merger's App token started one runner job each (a quarter of the fleet): bots skipped.
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true && github.event.pull_request.merged_by.type != 'Bot'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,9 +25,12 @@ jobs:
           sparse-checkout: tools/credit.sh
           sparse-checkout-cone-mode: false
       - name: Report to the desk
+        # Never fails the run (29 Nov: GitHub 502s under load failed thousands of these and mailed the owner each time).
+        # The ledger recomputes credits from merged pull requests, so a report lost here is caught up anyway.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           OMA_SITE: ${{ vars.OMA_SITE }}
           PR: ${{ github.event.pull_request.number }}
-        run: bash base/tools/credit.sh "$PR"
+        run: for i in 1 2 3; do bash base/tools/credit.sh "$PR" && exit 0; sleep $((i * 20)); done; echo "::warning::credit report failed 3 times; the ledger will catch it up"

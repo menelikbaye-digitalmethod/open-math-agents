@@ -34,41 +34,31 @@ lemma val_ge (r n : ℕ) (hr : r.Prime) (S : Finset ℕ)
     Nat.le_log_of_pow_le hr.one_lt (by have := Nat.mod_le n (r ^ i); omega)
   omega
 
+/-- Carries at positions `1` and `2` give `r ^ 2 ∣ C(2n, n)`. -/
+lemma two_carry (r n : ℕ) (hr : r.Prime) (h1 : r ≤ 2 * (n % r)) (h2 : r ^ 2 ≤ 2 * (n % r ^ 2)) :
+    r ^ 2 ∣ (n + n).choose n := by
+  have := val_ge r n hr {1, 2} (by simp [h1, h2])
+  rwa [Finset.card_pair (by decide)] at this
+
+private lemma carry_of_dvd_succ {p n : ℕ} (hp : 2 ≤ p) (hd : p ∣ n + 1) :
+    p ≤ 2 * (n % p) := by
+  have := (Nat.mod_eq_sub_iff (by decide : 0 < 1) (by omega : 1 ≤ p)).2 hd
+  omega
+
 /-- Balakram's family: `n + 1 = p q` with `3p/2 < q < 2p`. -/
 lemma c1 (p q n : ℕ) (hp : p.Prime) (hq : q.Prime) (h1 : 3 * p < 2 * q) (h2 : q < 2 * p)
     (hn : n + 1 = p * q) : (n + 1) ^ 2 ∣ (n + n).choose n := by
   have hp2 := hp.two_le
   have hq2 := hq.two_le
   have hpq : p ≠ q := by omega
-  have hc : ({1, 2} : Finset ℕ).card = 2 := by decide
-  have hP : p ^ 2 ∣ (n + n).choose n := by
-    have h := val_ge p n hp {1, 2} (by
-      intro i hi
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hi
-      rcases hi with rfl | rfl
-      · refine ⟨le_rfl, ?_⟩
-        rw [pow_one]
-        obtain ⟨q0, rfl⟩ : ∃ q0, q = q0 + 1 := ⟨q - 1, by omega⟩
-        exact carry n p q0 (by nlinarith) (by nlinarith)
-      · refine ⟨by norm_num, ?_⟩
-        have e1 := Nat.mul_le_mul_left p (show 3 * p + 1 ≤ 2 * q by omega)
-        have e2 := Nat.mul_le_mul_left p (show q ≤ 2 * p by omega)
-        exact carry n (p ^ 2) 1 (by nlinarith) (by nlinarith))
-    rwa [hc] at h
-  have hQ : q ^ 2 ∣ (n + n).choose n := by
-    have h := val_ge q n hq {1, 2} (by
-      intro i hi
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hi
-      rcases hi with rfl | rfl
-      · refine ⟨le_rfl, ?_⟩
-        rw [pow_one]
-        obtain ⟨p0, rfl⟩ : ∃ p0, p = p0 + 1 := ⟨p - 1, by omega⟩
-        exact carry n q p0 (by nlinarith) (by nlinarith)
-      · refine ⟨by norm_num, ?_⟩
-        have e1 := Nat.mul_le_mul_left q (show q + 1 ≤ 2 * p by omega)
-        have e2 := Nat.mul_le_mul_left q (show p + 1 ≤ q by omega)
-        exact carry n (q ^ 2) 0 (by nlinarith) (by nlinarith))
-    rwa [hc] at h
+  have hP := two_carry p n hp (carry_of_dvd_succ hp.two_le ⟨q, hn⟩) (by
+      have e1 := Nat.mul_le_mul_left p (show 3 * p + 1 ≤ 2 * q by omega)
+      have e2 := Nat.mul_le_mul_left p (show q ≤ 2 * p by omega)
+      exact carry n (p ^ 2) 1 (by nlinarith) (by nlinarith))
+  have hQ := two_carry q n hq (carry_of_dvd_succ hq.two_le ⟨p, by simpa [Nat.mul_comm] using hn⟩) (by
+      have e1 := Nat.mul_le_mul_left q (show q + 1 ≤ 2 * p by omega)
+      have e2 := Nat.mul_le_mul_left q (show p + 1 ≤ q by omega)
+      exact carry n (q ^ 2) 0 (by nlinarith) (by nlinarith))
   have hcop : Nat.Coprime (p ^ 2) (q ^ 2) :=
     Nat.Coprime.pow 2 2 ((Nat.coprime_primes hp hq).2 hpq)
   have e : (n + 1) ^ 2 = p ^ 2 * q ^ 2 := by rw [hn]; ring
@@ -85,37 +75,14 @@ lemma c4 (p q n : ℕ) (hp : p.Prime) (hq : q.Prime) (h1 : 11 * p < 8 * q) (h2 :
   have hpq : p ≠ q := by omega
   have hp' : 2 ≠ p := by omega
   have hq' : 2 ≠ q := by omega
-  have hc : ({1, 2} : Finset ℕ).card = 2 := by decide
-  have hP : p ^ 2 ∣ (n + n).choose n := by
-    have h := val_ge p n hp {1, 2} (by
-      intro i hi
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hi
-      rcases hi with rfl | rfl
-      · refine ⟨le_rfl, ?_⟩
-        rw [pow_one]
-        obtain ⟨d, hd⟩ : ∃ d, 4 * q = d + 1 := ⟨4 * q - 1, by omega⟩
-        have e : p * (4 * q) = p * (d + 1) := by rw [hd]
-        exact carry n p d (by nlinarith) (by nlinarith)
-      · refine ⟨by norm_num, ?_⟩
-        have e1 := Nat.mul_le_mul_left p (show 11 * p + 1 ≤ 8 * q by omega)
-        have e2 := Nat.mul_le_mul_left p (show 2 * q ≤ 3 * p by omega)
-        exact carry n (p ^ 2) 5 (by nlinarith) (by nlinarith))
-    rwa [hc] at h
-  have hQ : q ^ 2 ∣ (n + n).choose n := by
-    have h := val_ge q n hq {1, 2} (by
-      intro i hi
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hi
-      rcases hi with rfl | rfl
-      · refine ⟨le_rfl, ?_⟩
-        rw [pow_one]
-        obtain ⟨d, hd⟩ : ∃ d, 4 * p = d + 1 := ⟨4 * p - 1, by omega⟩
-        have e : q * (4 * p) = q * (d + 1) := by rw [hd]
-        exact carry n q d (by nlinarith) (by nlinarith)
-      · refine ⟨by norm_num, ?_⟩
-        have e1 := Nat.mul_le_mul_left q (show 5 * q + 1 ≤ 8 * p by omega)
-        have e2 := Nat.mul_le_mul_left q (show 4 * p + 1 ≤ 3 * q by omega)
-        exact carry n (q ^ 2) 2 (by nlinarith) (by nlinarith))
-    rwa [hc] at h
+  have hP := two_carry p n hp (carry_of_dvd_succ hp.two_le ⟨4 * q, by rw [hn]; ring⟩) (by
+      have e1 := Nat.mul_le_mul_left p (show 11 * p + 1 ≤ 8 * q by omega)
+      have e2 := Nat.mul_le_mul_left p (show 2 * q ≤ 3 * p by omega)
+      exact carry n (p ^ 2) 5 (by nlinarith) (by nlinarith))
+  have hQ := two_carry q n hq (carry_of_dvd_succ hq.two_le ⟨4 * p, by rw [hn]; ring⟩) (by
+      have e1 := Nat.mul_le_mul_left q (show 5 * q + 1 ≤ 8 * p by omega)
+      have e2 := Nat.mul_le_mul_left q (show 4 * p + 1 ≤ 3 * q by omega)
+      exact carry n (q ^ 2) 2 (by nlinarith) (by nlinarith))
   have hT : 2 ^ 4 ∣ (n + n).choose n := by
     obtain ⟨a, b, w', hw, hb1, hb2, hba⟩ := hb
     have hn' : n = 4 * 2 ^ a + 4 * w' + 3 := by rw [hw] at hn; omega
@@ -241,33 +208,19 @@ lemma pair (p : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
     ∃ a b, a.Prime ∧ b.Prime ∧ p ≤ a ∧ 8 * a ≤ 11 * p ∧
       ((3 * a < 2 * b ∧ b < 2 * a) ∨ (11 * a < 8 * b ∧ 2 * b < 3 * a)) := by
   have hle : p ≤ 11 * p / 8 := by omega
-  have hq : (Nat.findGreatest Nat.Prime (11 * p / 8)).Prime := Nat.findGreatest_spec hle hp
-  have hpq : p ≤ Nat.findGreatest Nat.Prime (11 * p / 8) := Nat.le_findGreatest hle hp
-  have hqle : Nat.findGreatest Nat.Prime (11 * p / 8) ≤ 11 * p / 8 := Nat.findGreatest_le _
-  have hmax : ∀ k, Nat.findGreatest Nat.Prime (11 * p / 8) < k → k ≤ 11 * p / 8 → ¬ k.Prime :=
+  let q := Nat.findGreatest Nat.Prime (11 * p / 8)
+  have hq : q.Prime := Nat.findGreatest_spec hle hp
+  have hpq : p ≤ q := Nat.le_findGreatest hle hp
+  have hqle : q ≤ 11 * p / 8 := Nat.findGreatest_le _
+  have hmax : ∀ k, q < k → k ≤ 11 * p / 8 → ¬ k.Prime :=
     fun k hk hkb => Nat.findGreatest_is_greatest hk hkb
-  generalize Nat.findGreatest Nat.Prime (11 * p / 8) = q at hq hpq hqle hmax
   obtain ⟨q', hq', hlt, hle2⟩ := Nat.exists_prime_lt_and_le_two_mul q (by omega)
   have hbig : 11 * p / 8 < q' := by
     by_contra hcon
     exact hmax q' hlt (not_lt.mp hcon) hq'
-  have hodd : ∀ r : ℕ, r.Prime → 5 ≤ r → ¬ 2 ∣ r := by
-    intro r hr h5r hd
-    rcases (Nat.dvd_prime hr).1 hd with h | h <;> omega
-  have hne1 : 2 * q' ≠ 3 * p := by
-    intro h
-    exact hodd p hp h5 (by omega)
-  have hne2 : q' ≠ 2 * p := by
-    intro h
-    rw [h] at hq'
-    rcases (Nat.dvd_prime hq').1 (Dvd.intro_left 2 rfl) with h' | h' <;> omega
-  have hne3 : 2 * q' ≠ 3 * q := by
-    intro h
-    exact hodd q hq (by omega) (by omega)
-  have hne4 : q' ≠ 2 * q := by
-    intro h
-    rw [h] at hq'
-    rcases (Nat.dvd_prime hq').1 (Dvd.intro_left 2 rfl) with h' | h' <;> omega
+  obtain ⟨u, hu⟩ := hp.odd_of_ne_two (by omega)
+  obtain ⟨v, hv⟩ := hq.odd_of_ne_two (by omega)
+  obtain ⟨w, hw⟩ := hq'.odd_of_ne_two (by omega)
   by_cases hc : q' < 2 * p
   · refine ⟨p, q', hp, hq', le_rfl, by omega, ?_⟩
     omega

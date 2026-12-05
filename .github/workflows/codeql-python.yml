@@ -1,0 +1,38 @@
+name: CodeQL (python)
+
+'on':
+  push: &changes
+    branches: [main]
+    paths:
+      - '**/*.py'
+      - '**/*.pyi'
+      - '**/*.pyw'
+      - '**/*requirements*.txt'
+      - '**/pyproject.toml'
+      - '**/setup.cfg'
+      - '**/Pipfile'
+      - '**/Pipfile.lock'
+      - '**/poetry.lock'
+      - '**/uv.lock'
+      - '.github/workflows/codeql-python.yml'
+  pull_request: *changes
+  schedule:
+    - cron: '27 4 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: Analyze (python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: python
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:python

@@ -5,27 +5,28 @@ import OMAStatements.S_oeis_a348546
 -- Credit: @marcelopierry (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
+open Real Finset
 namespace OMA.Proof_oeis_a348546
 
 open OMA.S_oeis_a348546
 open Filter Topology ArithmeticFunction vonMangoldt
 
-private lemma log_div_rpow_le (n : ℕ) (hn : 1 ≤ n) {x : ℝ} (hx : 1 < x) :
-    Real.log (n : ℝ) / (n : ℝ) ^ x ≤ (1 / (n : ℝ)) / (x - 1) := by
+private lemma q0 (n : ℕ) (hn : 1 ≤ n) {x : ℝ} (hx : 1 < x) :
+    log (n : ℝ) / (n : ℝ) ^ x ≤ (1 / (n : ℝ)) / (x - 1) := by
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
   have hx_pos : 0 < x - 1 := sub_pos.mpr hx
   have hpow : (n : ℝ) ^ x = (n : ℝ) * (n : ℝ) ^ (x - 1) := by
     conv_lhs => rw [show x = 1 + (x - 1) by ring]
-    rw [Real.rpow_add hn_pos, Real.rpow_one]
-  have hexp : (x - 1) * Real.log (n : ℝ) ≤ (n : ℝ) ^ (x - 1) := by
+    rw [Real.rpow_add hn_pos, rpow_one]
+  have hexp : (x - 1) * log (n : ℝ) ≤ (n : ℝ) ^ (x - 1) := by
     rw [Real.rpow_def_of_pos hn_pos]
-    have h1 := Real.add_one_le_exp (Real.log (n : ℝ) * (x - 1))
+    have h1 := add_one_le_exp (log (n : ℝ) * (x - 1))
     linarith
   rw [hpow, div_div, div_le_div_iff₀ (mul_pos hn_pos (Real.rpow_pos_of_pos hn_pos _))
     (mul_pos hn_pos hx_pos)]
   nlinarith
 
-private lemma not_summable_prime_recip_mod10 {a : ZMod 10} (ha : IsUnit a) :
+private lemma q1 {a : ZMod 10} (ha : IsUnit a) :
     ¬ Summable (fun n : ℕ => if n.Prime ∧ (n : ZMod 10) = a then (1 : ℝ) / n else 0) := by
   intro hsum
   let f : ℕ → ℝ := fun n => if n.Prime ∧ (n : ZMod 10) = a then (1 : ℝ) / n else 0
@@ -38,9 +39,9 @@ private lemma not_summable_prime_recip_mod10 {a : ZMod 10} (ha : IsUnit a) :
     positivity
   let ε : ℝ := ((10 : ℕ).totient : ℝ)⁻¹ / 2
   have hε_pos : 0 < ε := by positivity
-  have htend : Tendsto (fun N : ℕ => ∑ n ∈ Finset.range N, f n) atTop (𝓝 (∑' n, f n)) :=
+  have htend : Tendsto (fun N : ℕ => ∑ n ∈ range N, f n) atTop (𝓝 (∑' n, f n)) :=
     hsum.hasSum.tendsto_sum_nat
-  have hev : ∀ᶠ N in atTop, ∑' n, f n - ε < ∑ n ∈ Finset.range N, f n :=
+  have hev : ∀ᶠ N in atTop, ∑' n, f n - ε < ∑ n ∈ range N, f n :=
     (tendsto_order.mp htend).1 _ (by linarith)
   obtain ⟨N, hN⟩ := hev.exists
   have htail_sum : Summable (fun n : ℕ => if N ≤ n then f n else 0) :=
@@ -54,13 +55,13 @@ private lemma not_summable_prime_recip_mod10 {a : ZMod 10} (ha : IsUnit a) :
         · simp [h, f]
         · simpa [h, f] using hf_nonneg n)
   have htail_lt : ∑' n : ℕ, (if N ≤ n then f n else 0) < ε := by
-    have hsplit : (∑ n ∈ Finset.range N, f n) + (∑' n : ℕ, (if N ≤ n then f n else 0)) =
+    have hsplit : (∑ n ∈ range N, f n) + (∑' n : ℕ, (if N ≤ n then f n else 0)) =
         ∑' n, f n := by
-      have h1 : (∑ n ∈ Finset.range N, f n) = ∑' n : ℕ, (if n < N then f n else 0) := by
-        rw [tsum_eq_sum (s := Finset.range N)]
-        · refine Finset.sum_congr rfl fun n hn => by simp [Finset.mem_range.mp hn]
+      have h1 : (∑ n ∈ range N, f n) = ∑' n : ℕ, (if n < N then f n else 0) := by
+        rw [tsum_eq_sum (s := range N)]
+        · refine sum_congr rfl fun n hn => by simp [mem_range.mp hn]
         · intro n hn
-          have : ¬ n < N := by simpa [Finset.mem_range] using hn
+          have : ¬ n < N := by simpa [mem_range] using hn
           simp [this]
       rw [h1, ← Summable.tsum_add]
       · refine tsum_congr fun n => ?_
@@ -69,16 +70,16 @@ private lemma not_summable_prime_recip_mod10 {a : ZMod 10} (ha : IsUnit a) :
           simp [hlt, hge]
         · have hge : N ≤ n := by omega
           simp [hlt, hge]
-      · exact summable_of_ne_finset_zero (s := Finset.range N) fun n hn => by
-          have : ¬ n < N := by simpa [Finset.mem_range] using hn
+      · exact summable_of_ne_finset_zero (s := range N) fun n hn => by
+          have : ¬ n < N := by simpa [mem_range] using hn
           simp [this]
       · exact htail_sum
     linarith
   have hnonprime : Summable (fun n : ℕ => (if n.Prime then 0 else residueClass a n) / n) :=
     summable_residueClass_non_primes_div (a := a)
   have hfin : Summable (fun n : ℕ => if n < N then residueClass a n else 0) :=
-    summable_of_ne_finset_zero (s := Finset.range N) fun n hn => by
-      have : ¬ n < N := by simpa [Finset.mem_range] using hn
+    summable_of_ne_finset_zero (s := range N) fun n hn => by
+      have : ¬ n < N := by simpa [mem_range] using hn
       simp [this]
   obtain ⟨C, hC⟩ := LSeries_residueClass_lower_bound (a := a) ha
   let M : ℝ := ∑' n : ℕ, (if n < N then residueClass a n else 0)
@@ -126,12 +127,12 @@ private lemma not_summable_prime_recip_mod10 {a : ZMod 10} (ha : IsUnit a) :
             linarith
           · have hge : N ≤ n := by omega
             by_cases hmod : (n : ZMod 10) = a
-            · have hrc : residueClass a n = Real.log (n : ℝ) := by
+            · have hrc : residueClass a n = log (n : ℝ) := by
                 simp only [residueClass, Set.indicator_apply, Set.mem_ofPred_eq, hmod, ite_true,
                   vonMangoldt_apply_prime hp]
               have hfn : f n = (1 : ℝ) / n := by
                 simp [f, hp, hmod]
-              have hle := log_div_rpow_le n (by omega) hx1
+              have hle := q0 n (by omega) hx1
               have h3eq : (if N ≤ n then f n else 0) / (x - 1) = (1 / (n : ℝ)) / (x - 1) := by
                 rw [if_pos hge, hfn]
               have hle' : residueClass a n / (n : ℝ) ^ x ≤ (1 / (n : ℝ)) / (x - 1) := by
@@ -144,7 +145,7 @@ private lemma not_summable_prime_recip_mod10 {a : ZMod 10} (ha : IsUnit a) :
               linarith
         · have hle : residueClass a n / (n : ℝ) ^ x ≤ residueClass a n / (n : ℝ) := by
             refine div_le_div_of_nonneg_left (residueClass_nonneg a n) (mod_cast hn_pos) ?_
-            conv_lhs => rw [← Real.rpow_one (n : ℝ)]
+            conv_lhs => rw [← rpow_one (n : ℝ)]
             exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hn_pos) hx1.le
           have h2eq : (if n.Prime then 0 else residueClass a n) / (n : ℝ) =
               residueClass a n / (n : ℝ) := by rw [if_neg hp]
@@ -182,63 +183,63 @@ private lemma not_summable_prime_recip_mod10 {a : ZMod 10} (ha : IsUnit a) :
       _ = ε / 2 := by field_simp [hK.ne']
   linarith
 
-private lemma exists_finset_primes_prod_lt (r : ℕ) (hr : r.Coprime 10) (hrlt : r < 10)
+private lemma q2 (r : ℕ) (hr : r.Coprime 10) (hrlt : r < 10)
     (ε : ℝ) (hε : 0 < ε) :
     ∃ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p % 10 = r) ∧
       ∏ p ∈ S, (1 - (1 : ℝ) / p) < ε := by
   have ha : IsUnit (r : ZMod 10) := (ZMod.isUnit_iff_coprime r 10).mpr hr
   let f : ℕ → ℝ := fun n => if n.Prime ∧ (n : ZMod 10) = (r : ZMod 10) then (1 : ℝ) / n else 0
   have hf_nonneg : ∀ n, 0 ≤ f n := fun n => by dsimp [f]; split_ifs <;> positivity
-  have hns : ¬ Summable f := not_summable_prime_recip_mod10 ha
-  have htend : Tendsto (fun N : ℕ => ∑ n ∈ Finset.range N, f n) atTop atTop :=
+  have hns : ¬ Summable f := q1 ha
+  have htend : Tendsto (fun N : ℕ => ∑ n ∈ range N, f n) atTop atTop :=
     not_summable_iff_tendsto_nat_atTop_of_nonneg hf_nonneg |>.mp hns
-  obtain ⟨N, hN⟩ := (tendsto_atTop.mp htend (|Real.log ε| + 1)).exists
-  let S : Finset ℕ := (Finset.range N).filter (fun n => n.Prime ∧ n % 10 = r)
+  obtain ⟨N, hN⟩ := (tendsto_atTop.mp htend (|log ε| + 1)).exists
+  let S : Finset ℕ := (range N).filter (fun n => n.Prime ∧ n % 10 = r)
   have hmod_iff : ∀ n : ℕ, (n : ZMod 10) = (r : ZMod 10) ↔ n % 10 = r := by
     intro n
     rw [ZMod.natCast_eq_natCast_iff, Nat.ModEq, Nat.mod_eq_of_lt hrlt]
-  have hsum_eq : ∑ p ∈ S, (1 : ℝ) / p = ∑ n ∈ Finset.range N, f n := by
+  have hsum_eq : ∑ p ∈ S, (1 : ℝ) / p = ∑ n ∈ range N, f n := by
     rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun n _ => ?_
+    refine sum_congr rfl fun n _ => ?_
     dsimp [f]
     simp [hmod_iff n]
-  refine ⟨S, fun p hp => (Finset.mem_filter.mp hp).2, ?_⟩
-  have hprod_le : ∏ p ∈ S, (1 - (1 : ℝ) / p) ≤ Real.exp (-∑ p ∈ S, (1 : ℝ) / p) := by
+  refine ⟨S, fun p hp => (mem_filter.mp hp).2, ?_⟩
+  have hprod_le : ∏ p ∈ S, (1 - (1 : ℝ) / p) ≤ exp (-∑ p ∈ S, (1 : ℝ) / p) := by
     rw [← Finset.sum_neg_distrib, Real.exp_sum]
-    refine Finset.prod_le_prod ?_ ?_
+    refine prod_le_prod ?_ ?_
     · intro p hp
-      have hp2 : 2 ≤ p := ((Finset.mem_filter.mp hp).2.1).two_le
+      have hp2 : 2 ≤ p := ((mem_filter.mp hp).2.1).two_le
       have h1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast (show 1 ≤ p by omega)
       have hdiv : (1 : ℝ) / p ≤ 1 := div_le_one_of_le₀ h1 (by linarith)
       linarith
     · intro p _
-      have := Real.add_one_le_exp (-(1 / (p : ℝ)))
+      have := add_one_le_exp (-(1 / (p : ℝ)))
       linarith
-  have hlt : -∑ p ∈ S, (1 : ℝ) / p < Real.log ε := by
+  have hlt : -∑ p ∈ S, (1 : ℝ) / p < log ε := by
     rw [hsum_eq]
-    have habs : -Real.log ε ≤ |Real.log ε| := neg_le_abs _
+    have habs : -log ε ≤ |log ε| := neg_le_abs _
     linarith
-  calc ∏ p ∈ S, (1 - (1 : ℝ) / p) ≤ Real.exp (-∑ p ∈ S, (1 : ℝ) / p) := hprod_le
-    _ < Real.exp (Real.log ε) := Real.exp_lt_exp.mpr hlt
+  calc ∏ p ∈ S, (1 - (1 : ℝ) / p) ≤ exp (-∑ p ∈ S, (1 : ℝ) / p) := hprod_le
+    _ < exp (log ε) := Real.exp_lt_exp.mpr hlt
     _ = ε := Real.exp_log hε
 
-private lemma card_mod10_avoid_primes (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime ∧ p.Coprime 10) :
-    ((Finset.range (10 * ∏ p ∈ S, p)).filter
+private lemma q3 (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime ∧ p.Coprime 10) :
+    ((range (10 * ∏ p ∈ S, p)).filter
       (fun r => r % 10 = 9 ∧ ∀ p ∈ S, ¬ p ∣ r)).card = ∏ p ∈ S, (p - 1) := by
   classical
   induction S using Finset.induction_on with
   | empty =>
     decide
   | @insert p S hpS ih =>
-    have hp_prime : p.Prime := (hS p (Finset.mem_insert_self p S)).1
-    have hp_cop10 : p.Coprime 10 := (hS p (Finset.mem_insert_self p S)).2
+    have hp_prime : p.Prime := (hS p (mem_insert_self p S)).1
+    have hp_cop10 : p.Coprime 10 := (hS p (mem_insert_self p S)).2
     have hS' : ∀ q ∈ S, q.Prime ∧ q.Coprime 10 :=
       fun q hq => hS q (Finset.mem_insert_of_mem hq)
     have hih := ih hS'
     set M := ∏ q ∈ S, q with hM_def
-    have hprod_eq : ∏ q ∈ insert p S, q = p * M := Finset.prod_insert hpS
+    have hprod_eq : ∏ q ∈ insert p S, q = p * M := prod_insert hpS
     have hprod_sub : ∏ q ∈ insert p S, (q - 1) = (p - 1) * ∏ q ∈ S, (q - 1) :=
-      Finset.prod_insert hpS
+      prod_insert hpS
     have hp_copM : p.Coprime M := by
       rw [hM_def]
       refine Nat.Coprime.prod_right fun q hq => ?_
@@ -246,19 +247,19 @@ private lemma card_mod10_avoid_primes (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prim
       have hne : p ≠ q := fun h => hpS (h ▸ hq)
       exact (Nat.coprime_primes hp_prime hq_prime).mpr hne
     have hp_cop10M : p.Coprime (10 * M) := hp_cop10.mul_right hp_copM
-    have hM_pos : 0 < M := Finset.prod_pos fun q hq => (hS' q hq).1.pos
+    have hM_pos : 0 < M := prod_pos fun q hq => (hS' q hq).1.pos
     have h10M_pos : 0 < 10 * M := by positivity
-    let A : Finset ℕ := (Finset.range (10 * M)).filter (fun r => r % 10 = 9 ∧ ∀ q ∈ S, ¬ q ∣ r)
-    let B : Finset ℕ := (Finset.range (10 * (p * M))).filter
+    let A : Finset ℕ := (range (10 * M)).filter (fun r => r % 10 = 9 ∧ ∀ q ∈ S, ¬ q ∣ r)
+    let B : Finset ℕ := (range (10 * (p * M))).filter
       (fun r => r % 10 = 9 ∧ ∀ q ∈ insert p S, ¬ q ∣ r)
     rw [hprod_eq, hprod_sub, ← hih]
     change B.card = (p - 1) * A.card
     have hB_eq : B = A.biUnion (fun r =>
-        ((Finset.range p).filter (fun k => ¬ p ∣ (r + k * (10 * M)))).image
+        ((range p).filter (fun k => ¬ p ∣ (r + k * (10 * M)))).image
           (fun k => r + k * (10 * M))) := by
       ext x
-      simp only [B, A, Finset.mem_filter, Finset.mem_range, Finset.mem_biUnion,
-        Finset.mem_image, Finset.mem_insert]
+      simp only [B, A, mem_filter, mem_range, mem_biUnion,
+        mem_image, Finset.mem_insert]
       constructor
       · rintro ⟨hx_lt, hx9, hx_ndvd⟩
         refine ⟨x % (10 * M), ⟨Nat.mod_lt x h10M_pos, ?_, ?_⟩, x / (10 * M), ⟨?_, ?_⟩, ?_⟩
@@ -266,7 +267,7 @@ private lemma card_mod10_avoid_primes (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prim
           rw [Nat.mod_mod_of_dvd x h10dvd]
           exact hx9
         · intro q hq
-          have hqdvd : q ∣ 10 * M := dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hq) 10
+          have hqdvd : q ∣ 10 * M := dvd_mul_of_dvd_right (dvd_prod_of_mem _ hq) 10
           intro hqmod
           have : q ∣ x := (Nat.dvd_mod_iff hqdvd).mp hqmod
           exact hx_ndvd q (Or.inr hq) this
@@ -289,23 +290,23 @@ private lemma card_mod10_avoid_primes (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prim
           rw [this, hr9]
         · rintro q (rfl | hq)
           · exact hk_ndvd
-          · have hqdvd : q ∣ 10 * M := dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hq) 10
+          · have hqdvd : q ∣ 10 * M := dvd_mul_of_dvd_right (dvd_prod_of_mem _ hq) 10
             intro hdvd
             have : q ∣ r := by
               have hkm : q ∣ k * (10 * M) := dvd_mul_of_dvd_right hqdvd k
               exact (Nat.dvd_add_left hkm).mp hdvd
             exact hr_ndvd q hq this
-    rw [hB_eq, Finset.card_biUnion]
+    rw [hB_eq, card_biUnion]
     · have hconst : ∀ r ∈ A,
-          (((Finset.range p).filter (fun k => ¬ p ∣ (r + k * (10 * M)))).image
+          (((range p).filter (fun k => ¬ p ∣ (r + k * (10 * M)))).image
             (fun k => r + k * (10 * M))).card = p - 1 := by
         intro r _
         rw [Finset.card_image_of_injective]
         · let g : ℕ → ℕ := fun k => (r + k * (10 * M)) % p
-          have hginj : Set.InjOn g (Finset.range p : Set ℕ) := by
+          have hginj : Set.InjOn g (range p : Set ℕ) := by
             intro k₁ hk₁ k₂ hk₂ heq
-            have hk1' : k₁ < p := Finset.mem_range.mp hk₁
-            have hk2' : k₂ < p := Finset.mem_range.mp hk₂
+            have hk1' : k₁ < p := mem_range.mp hk₁
+            have hk2' : k₂ < p := mem_range.mp hk₂
             have hmod : (r + k₁ * (10 * M)) ≡ (r + k₂ * (10 * M)) [MOD p] := heq
             have hmod2 : k₁ * (10 * M) ≡ k₂ * (10 * M) [MOD p] :=
               Nat.ModEq.add_left_cancel' r hmod
@@ -313,47 +314,47 @@ private lemma card_mod10_avoid_primes (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prim
               Nat.ModEq.cancel_right_of_coprime hp_cop10M hmod2
             rw [Nat.ModEq, Nat.mod_eq_of_lt hk1', Nat.mod_eq_of_lt hk2'] at hmod3
             exact hmod3
-          have hgimg : (Finset.range p).image g = Finset.range p := by
+          have hgimg : (range p).image g = range p := by
             refine Finset.eq_of_subset_of_card_le ?_ ?_
             · intro y hy
-              obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hy
-              exact Finset.mem_range.mpr (Nat.mod_lt _ hp_prime.pos)
-            · rw [Finset.card_image_of_injOn hginj]
+              obtain ⟨k, _, rfl⟩ := mem_image.mp hy
+              exact mem_range.mpr (Nat.mod_lt _ hp_prime.pos)
+            · rw [card_image_of_injOn hginj]
           have hfilt_eq :
-              ((Finset.range p).filter (fun k => ¬ p ∣ (r + k * (10 * M)))).image g =
-                (Finset.range p).erase 0 := by
+              ((range p).filter (fun k => ¬ p ∣ (r + k * (10 * M)))).image g =
+                (range p).erase 0 := by
             ext y
-            simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_range, Finset.mem_erase]
+            simp only [mem_image, mem_filter, mem_range, Finset.mem_erase]
             constructor
             · rintro ⟨k, ⟨hk, hndvd⟩, rfl⟩
               refine ⟨?_, Nat.mod_lt _ hp_prime.pos⟩
               intro h0
               exact hndvd (Nat.dvd_of_mod_eq_zero h0)
             · rintro ⟨hy0, hylt⟩
-              have hymem : y ∈ (Finset.range p).image g := by
-                rw [hgimg]; exact Finset.mem_range.mpr hylt
-              obtain ⟨k, hk, hgk⟩ := Finset.mem_image.mp hymem
-              refine ⟨k, ⟨Finset.mem_range.mp hk, ?_⟩, hgk⟩
+              have hymem : y ∈ (range p).image g := by
+                rw [hgimg]; exact mem_range.mpr hylt
+              obtain ⟨k, hk, hgk⟩ := mem_image.mp hymem
+              refine ⟨k, ⟨mem_range.mp hk, ?_⟩, hgk⟩
               intro hdvd
               have : g k = 0 := Nat.mod_eq_zero_of_dvd hdvd
               omega
           have hcard_img :
-              (((Finset.range p).filter (fun k => ¬ p ∣ (r + k * (10 * M)))).image g).card =
-                ((Finset.range p).filter (fun k => ¬ p ∣ (r + k * (10 * M)))).card :=
-            Finset.card_image_of_injOn (hginj.mono (by intro k hk; exact (Finset.mem_filter.mp hk).1))
-          rw [← hcard_img, hfilt_eq, Finset.card_erase_of_mem (Finset.mem_range.mpr hp_prime.pos),
-            Finset.card_range]
+              (((range p).filter (fun k => ¬ p ∣ (r + k * (10 * M)))).image g).card =
+                ((range p).filter (fun k => ¬ p ∣ (r + k * (10 * M)))).card :=
+            card_image_of_injOn (hginj.mono (by intro k hk; exact (mem_filter.mp hk).1))
+          rw [← hcard_img, hfilt_eq, Finset.card_erase_of_mem (mem_range.mpr hp_prime.pos),
+            card_range]
         · intro k₁ k₂ h
           exact Nat.eq_of_mul_eq_mul_right h10M_pos (Nat.add_left_cancel h)
-      rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [sum_congr rfl hconst, sum_const, smul_eq_mul, mul_comm]
     · intro r₁ hr₁ r₂ hr₂ hne
       dsimp only [Function.onFun]
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro x hx₁ hx₂
-      obtain ⟨k₁, _, rfl⟩ := Finset.mem_image.mp hx₁
-      obtain ⟨k₂, _, heq⟩ := Finset.mem_image.mp hx₂
-      have hr1_lt : r₁ < 10 * M := Finset.mem_range.mp (Finset.mem_filter.mp hr₁).1
-      have hr2_lt : r₂ < 10 * M := Finset.mem_range.mp (Finset.mem_filter.mp hr₂).1
+      obtain ⟨k₁, _, rfl⟩ := mem_image.mp hx₁
+      obtain ⟨k₂, _, heq⟩ := mem_image.mp hx₂
+      have hr1_lt : r₁ < 10 * M := mem_range.mp (mem_filter.mp hr₁).1
+      have hr2_lt : r₂ < 10 * M := mem_range.mp (mem_filter.mp hr₂).1
       have hmod1 : (r₁ + k₁ * (10 * M)) % (10 * M) = r₁ := by
         rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hr1_lt]
       have hmod2 : (r₂ + k₂ * (10 * M)) % (10 * M) = r₂ := by
@@ -361,26 +362,26 @@ private lemma card_mod10_avoid_primes (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prim
       rw [← heq] at hmod1
       exact hne (hmod1.symm.trans hmod2)
 
-private lemma card_Ico_mod10_avoid_primes (a : ℕ) (S : Finset ℕ)
+private lemma q4 (a : ℕ) (S : Finset ℕ)
     (hS : ∀ p ∈ S, p.Prime ∧ p.Coprime 10) :
-    ((Finset.Ico a (a + 10 * ∏ p ∈ S, p)).filter
+    ((Ico a (a + 10 * ∏ p ∈ S, p)).filter
       (fun m => m % 10 = 9 ∧ ∀ p ∈ S, ¬ p ∣ m)).card = ∏ p ∈ S, (p - 1) := by
   set M := ∏ p ∈ S, p
-  have hM_pos : 0 < M := Finset.prod_pos fun p hp => (hS p hp).1.pos
+  have hM_pos : 0 < M := prod_pos fun p hp => (hS p hp).1.pos
   have h10M_pos : 0 < 10 * M := by positivity
-  rw [← card_mod10_avoid_primes S hS]
+  rw [← q3 S hS]
   refine Finset.card_bij (fun m _ => m % (10 * M)) ?_ ?_ ?_
   · intro m hm
-    simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_range] at hm ⊢
+    simp only [mem_filter, mem_Ico, mem_range] at hm ⊢
     refine ⟨Nat.mod_lt m h10M_pos, ?_, ?_⟩
     · rw [Nat.mod_mod_of_dvd m (dvd_mul_right 10 M)]
       exact hm.2.1
     · intro p hp hpmod
-      have hpdvd : p ∣ 10 * M := dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hp) 10
+      have hpdvd : p ∣ 10 * M := dvd_mul_of_dvd_right (dvd_prod_of_mem _ hp) 10
       exact hm.2.2 p hp ((Nat.dvd_mod_iff hpdvd).mp hpmod)
   · intro m₁ hm₁ m₂ hm₂ heq
-    have h1 := Finset.mem_Ico.mp (Finset.mem_filter.mp hm₁).1
-    have h2 := Finset.mem_Ico.mp (Finset.mem_filter.mp hm₂).1
+    have h1 := mem_Ico.mp (mem_filter.mp hm₁).1
+    have h2 := mem_Ico.mp (mem_filter.mp hm₂).1
     have hq1 : m₁ = 10 * M * (m₁ / (10 * M)) + m₁ % (10 * M) := (Nat.div_add_mod m₁ (10 * M)).symm
     have hq2 : m₂ = 10 * M * (m₂ / (10 * M)) + m₂ % (10 * M) := (Nat.div_add_mod m₂ (10 * M)).symm
     by_contra hne
@@ -402,12 +403,12 @@ private lemma card_Ico_mod10_avoid_primes (a : ℕ) (S : Finset ℕ)
       have hdiff : m₂ + 10 * M ≤ m₁ := by nlinarith
       omega
   · intro r hr
-    simp only [Finset.mem_filter, Finset.mem_range] at hr
+    simp only [mem_filter, mem_range] at hr
     let b := a % (10 * M)
     let m := if b ≤ r then a + (r - b) else a + (10 * M + r - b)
     have hb_lt : b < 10 * M := Nat.mod_lt a h10M_pos
-    have hm_in : m ∈ Finset.Ico a (a + 10 * M) := by
-      simp only [Finset.mem_Ico, m]
+    have hm_in : m ∈ Ico a (a + 10 * M) := by
+      simp only [mem_Ico, m]
       split_ifs <;> omega
     have hm_mod : m % (10 * M) = r := by
       have ha_eq : a = (a / (10 * M)) * (10 * M) + b := by
@@ -421,17 +422,17 @@ private lemma card_Ico_mod10_avoid_primes (a : ℕ) (S : Finset ℕ)
           omega
         rw [this, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hr.1]
     refine ⟨m, ?_, hm_mod⟩
-    simp only [Finset.mem_filter]
+    simp only [mem_filter]
     refine ⟨hm_in, ?_, ?_⟩
     · rw [← Nat.mod_mod_of_dvd m (dvd_mul_right 10 M), hm_mod]
       exact hr.2.1
     · intro p hp hdvd
-      have hpdvd : p ∣ 10 * M := dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hp) 10
+      have hpdvd : p ∣ 10 * M := dvd_mul_of_dvd_right (dvd_prod_of_mem _ hp) 10
       have : p ∣ r := by rw [← hm_mod]; exact (Nat.dvd_mod_iff hpdvd).mpr hdvd
       exact hr.2.2 p hp this
 
-private lemma card_Ico_mod10_nine (n : ℕ) (hn : 2 ≤ n) :
-    ((Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter (fun m => m % 10 = 9)).card = 9 * 10 ^ (n - 2) := by
+private lemma q5 (n : ℕ) (hn : 2 ≤ n) :
+    ((Ico (10 ^ (n - 1)) (10 ^ n)).filter (fun m => m % 10 = 9)).card = 9 * 10 ^ (n - 2) := by
   have hlen : 10 ^ n = 10 ^ (n - 1) + (9 * 10 ^ (n - 2)) * 10 := by
     have h1 : 10 ^ (n - 1) = 10 * 10 ^ (n - 2) := by
       conv_lhs => rw [show n - 1 = (n - 2) + 1 by omega]
@@ -441,12 +442,12 @@ private lemma card_Ico_mod10_nine (n : ℕ) (hn : 2 ≤ n) :
       rw [pow_succ']
     linarith
   let blocks : ℕ → Finset ℕ := fun j =>
-    (Finset.Ico (10 ^ (n - 1) + j * 10) (10 ^ (n - 1) + (j + 1) * 10)).filter (fun m => m % 10 = 9)
+    (Ico (10 ^ (n - 1) + j * 10) (10 ^ (n - 1) + (j + 1) * 10)).filter (fun m => m % 10 = 9)
   have heq :
-      (Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter (fun m => m % 10 = 9) =
-        (Finset.range (9 * 10 ^ (n - 2))).biUnion blocks := by
+      (Ico (10 ^ (n - 1)) (10 ^ n)).filter (fun m => m % 10 = 9) =
+        (range (9 * 10 ^ (n - 2))).biUnion blocks := by
     ext m
-    simp only [blocks, Finset.mem_filter, Finset.mem_Ico, Finset.mem_biUnion, Finset.mem_range]
+    simp only [blocks, mem_filter, mem_Ico, mem_biUnion, mem_range]
     constructor
     · rintro ⟨⟨hlo, hhi⟩, h9⟩
       refine ⟨(m - 10 ^ (n - 1)) / 10, ?_, ⟨?_, ?_⟩, h9⟩
@@ -459,42 +460,42 @@ private lemma card_Ico_mod10_nine (n : ℕ) (hn : 2 ≤ n) :
       have : j + 1 ≤ 9 * 10 ^ (n - 2) := hj
       have : (j + 1) * 10 ≤ (9 * 10 ^ (n - 2)) * 10 := Nat.mul_le_mul_right 10 this
       omega
-  rw [heq, Finset.card_biUnion]
-  · have h1 : ∀ j ∈ Finset.range (9 * 10 ^ (n - 2)), (blocks j).card = 1 := by
+  rw [heq, card_biUnion]
+  · have h1 : ∀ j ∈ range (9 * 10 ^ (n - 2)), (blocks j).card = 1 := by
       intro j _
-      have hspec := card_Ico_mod10_avoid_primes (10 ^ (n - 1) + j * 10) ∅ (by simp)
+      have hspec := q4 (10 ^ (n - 1) + j * 10) ∅ (by simp)
       simp only [Finset.prod_empty, mul_one, Finset.notMem_empty, IsEmpty.forall_iff,
         implies_true, and_true] at hspec
       have hhi : 10 ^ (n - 1) + j * 10 + 10 = 10 ^ (n - 1) + (j + 1) * 10 := by ring
       rw [hhi] at hspec
       exact hspec
-    rw [Finset.sum_congr rfl h1, Finset.sum_const, smul_eq_mul, mul_one, Finset.card_range]
+    rw [sum_congr rfl h1, sum_const, smul_eq_mul, mul_one, card_range]
   · intro i _ j _ hij
     dsimp only [Function.onFun]
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro m hmi hmj
-    have hi := Finset.mem_Ico.mp (Finset.mem_filter.mp hmi).1
-    have hj := Finset.mem_Ico.mp (Finset.mem_filter.mp hmj).1
+    have hi := mem_Ico.mp (mem_filter.mp hmi).1
+    have hj := mem_Ico.mp (mem_filter.mp hmj).1
     rcases lt_or_gt_of_ne hij with hlt | hgt <;> omega
 
-private lemma bad_count_le (n : ℕ) (hn : 2 ≤ n) (S : Finset ℕ)
+private lemma q6 (n : ℕ) (hn : 2 ≤ n) (S : Finset ℕ)
     (hS : ∀ p ∈ S, p.Prime ∧ p.Coprime 10) :
-    (((Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter
+    (((Ico (10 ^ (n - 1)) (10 ^ n)).filter
       (fun m => m % 10 = 9 ∧ ∀ p ∈ S, ¬ p ∣ m)).card : ℝ) ≤
       (9 * (10 : ℝ) ^ (n - 2)) * (∏ p ∈ S, (1 - (1 : ℝ) / p)) + (∏ p ∈ S, (p : ℝ)) := by
   set M := ∏ p ∈ S, p
-  have hM_pos : 0 < M := Finset.prod_pos fun p hp => (hS p hp).1.pos
+  have hM_pos : 0 < M := prod_pos fun p hp => (hS p hp).1.pos
   have h10M_pos : 0 < 10 * M := by positivity
   let K := (9 * 10 ^ (n - 2)) / M + 1
   have hcov :
-      (Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter (fun m => m % 10 = 9 ∧ ∀ p ∈ S, ¬ p ∣ m) ⊆
-        (Finset.range K).biUnion (fun j =>
-          (Finset.Ico (10 ^ (n - 1) + j * (10 * M))
+      (Ico (10 ^ (n - 1)) (10 ^ n)).filter (fun m => m % 10 = 9 ∧ ∀ p ∈ S, ¬ p ∣ m) ⊆
+        (range K).biUnion (fun j =>
+          (Ico (10 ^ (n - 1) + j * (10 * M))
             (10 ^ (n - 1) + (j + 1) * (10 * M))).filter
             (fun m => m % 10 = 9 ∧ ∀ p ∈ S, ¬ p ∣ m)) := by
     intro m hm
-    simp only [Finset.mem_filter, Finset.mem_Ico] at hm
-    simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter, Finset.mem_Ico]
+    simp only [mem_filter, mem_Ico] at hm
+    simp only [mem_biUnion, mem_range, mem_filter, mem_Ico]
     have hlen : 10 ^ n - 10 ^ (n - 1) = (9 * 10 ^ (n - 2)) * 10 := by
       have h1 : 10 ^ (n - 1) = 10 * 10 ^ (n - 2) := by
         conv_lhs => rw [show n - 1 = (n - 2) + 1 by omega]
@@ -522,21 +523,21 @@ private lemma bad_count_le (n : ℕ) (hn : 2 ≤ n) (S : Finset ℕ)
       have h2 : (j + 1) * (10 * M) = j * (10 * M) + 10 * M := by ring
       omega
   have hcard_nat :
-      ((Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter
+      ((Ico (10 ^ (n - 1)) (10 ^ n)).filter
         (fun m => m % 10 = 9 ∧ ∀ p ∈ S, ¬ p ∣ m)).card ≤ K * ∏ p ∈ S, (p - 1) := by
-    calc _ ≤ _ := Finset.card_le_card hcov
-      _ ≤ ∑ j ∈ Finset.range K,
-            ((Finset.Ico (10 ^ (n - 1) + j * (10 * M))
+    calc _ ≤ _ := card_le_card hcov
+      _ ≤ ∑ j ∈ range K,
+            ((Ico (10 ^ (n - 1) + j * (10 * M))
               (10 ^ (n - 1) + (j + 1) * (10 * M))).filter
               (fun m => m % 10 = 9 ∧ ∀ p ∈ S, ¬ p ∣ m)).card := Finset.card_biUnion_le
-      _ = ∑ _j ∈ Finset.range K, ∏ p ∈ S, (p - 1) := by
-        refine Finset.sum_congr rfl fun j _ => ?_
+      _ = ∑ _j ∈ range K, ∏ p ∈ S, (p - 1) := by
+        refine sum_congr rfl fun j _ => ?_
         have hhi : 10 ^ (n - 1) + (j + 1) * (10 * M) =
             10 ^ (n - 1) + j * (10 * M) + 10 * M := by ring
         rw [hhi]
-        exact card_Ico_mod10_avoid_primes (10 ^ (n - 1) + j * (10 * M)) S hS
+        exact q4 (10 ^ (n - 1) + j * (10 * M)) S hS
       _ = K * ∏ p ∈ S, (p - 1) := by
-        rw [Finset.sum_const, smul_eq_mul, Finset.card_range]
+        rw [sum_const, smul_eq_mul, card_range]
   have hM_cast : (M : ℝ) = ∏ p ∈ S, (p : ℝ) := by simp [M]
   have hprod_rat :
       ((∏ p ∈ S, (p - 1) : ℕ) : ℝ) = (M : ℝ) * ∏ p ∈ S, (1 - (1 : ℝ) / p) := by
@@ -558,7 +559,7 @@ private lemma bad_count_le (n : ℕ) (hn : 2 ≤ n) (S : Finset ℕ)
     linarith
   have hM_pos' : (0 : ℝ) < M := by exact_mod_cast hM_pos
   calc
-    (((Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter
+    (((Ico (10 ^ (n - 1)) (10 ^ n)).filter
         (fun m => m % 10 = 9 ∧ ∀ p ∈ S, ¬ p ∣ m)).card : ℝ)
         ≤ (K : ℝ) * ((∏ p ∈ S, (p - 1) : ℕ) : ℝ) := by exact_mod_cast hcard_nat
     _ ≤ ((9 * (10 : ℝ) ^ (n - 2)) / (M : ℝ) + 1) * ((∏ p ∈ S, (p - 1) : ℕ) : ℝ) :=
@@ -572,42 +573,42 @@ private lemma bad_count_le (n : ℕ) (hn : 2 ≤ n) (S : Finset ℕ)
     _ ≤ (9 * (10 : ℝ) ^ (n - 2)) * (∏ p ∈ S, (1 - (1 : ℝ) / p)) + (∏ p ∈ S, (p : ℝ)) := by
         rw [← hM_cast]; linarith
 
-private lemma mod10_nine_of_hasPair3 {m : ℕ} (h : hasPairEndingIn m 3 = true) : m % 10 = 9 := by
+private lemma q7 {m : ℕ} (h : hasPairEndingIn m 3 = true) : m % 10 = 9 := by
   unfold hasPairEndingIn at h
   rw [decide_eq_true_eq] at h
   obtain ⟨a, ha⟩ := h
-  rw [Finset.mem_filter, Nat.mem_divisors] at ha
+  rw [mem_filter, Nat.mem_divisors] at ha
   have hmul : a * (m / a) = m := Nat.mul_div_cancel' ha.1.1
   have : (a * (m / a)) % 10 = ((a % 10) * ((m / a) % 10)) % 10 := Nat.mul_mod _ _ _
   rw [hmul, ha.2.1, ha.2.2] at this
   exact this
 
-private lemma hasPair3_of_dvd {m p : ℕ} (hm0 : m ≠ 0) (hm9 : m % 10 = 9)
+private lemma q8 {m p : ℕ} (hm0 : m ≠ 0) (hm9 : m % 10 = 9)
     (hp3 : p % 10 = 3) (hdvd : p ∣ m) : hasPairEndingIn m 3 = true := by
   unfold hasPairEndingIn
   rw [decide_eq_true_eq]
-  refine ⟨p, Finset.mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨hdvd, hm0⟩, hp3, ?_⟩⟩
+  refine ⟨p, mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨hdvd, hm0⟩, hp3, ?_⟩⟩
   have hmul : p * (m / p) = m := Nat.mul_div_cancel' hdvd
   have hmod : (p * (m / p)) % 10 = ((p % 10) * ((m / p) % 10)) % 10 := Nat.mul_mod _ _ _
   rw [hmul, hm9, hp3] at hmod
   omega
 
-private lemma hasPair7_of_dvd {m q : ℕ} (hm0 : m ≠ 0) (hm9 : m % 10 = 9)
+private lemma q9 {m q : ℕ} (hm0 : m ≠ 0) (hm9 : m % 10 = 9)
     (hq7 : q % 10 = 7) (hdvd : q ∣ m) : hasPairEndingIn m 7 = true := by
   unfold hasPairEndingIn
   rw [decide_eq_true_eq]
-  refine ⟨q, Finset.mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨hdvd, hm0⟩, hq7, ?_⟩⟩
+  refine ⟨q, mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨hdvd, hm0⟩, hq7, ?_⟩⟩
   have hmul : q * (m / q) = m := Nat.mul_div_cancel' hdvd
   have hmod : (q * (m / q)) % 10 = ((q % 10) * ((m / q) % 10)) % 10 := Nat.mul_mod _ _ _
   rw [hmul, hm9, hq7] at hmod
   omega
 
-private lemma tendsto_scaled :
+private lemma q10 :
     Tendsto (fun n : ℕ => (term n : ℝ) / (9 * (10 : ℝ) ^ (n - 2))) atTop (𝓝 1) := by
   rw [Metric.tendsto_atTop]
   intro ε hε
-  obtain ⟨S3, hS3, hprod3⟩ := exists_finset_primes_prod_lt 3 (by decide) (by omega) (ε / 4) (by linarith)
-  obtain ⟨S7, hS7, hprod7⟩ := exists_finset_primes_prod_lt 7 (by decide) (by omega) (ε / 4) (by linarith)
+  obtain ⟨S3, hS3, hprod3⟩ := q2 3 (by decide) (by omega) (ε / 4) (by linarith)
+  obtain ⟨S7, hS7, hprod7⟩ := q2 7 (by decide) (by omega) (ε / 4) (by linarith)
   have hS3' : ∀ p ∈ S3, p.Prime ∧ p.Coprime 10 := fun p hp => by
     have ⟨hp1, hp2⟩ := hS3 p hp
     refine ⟨hp1, ?_⟩
@@ -634,57 +635,57 @@ private lemma tendsto_scaled :
   have hD_pos : 0 < D := by positivity
   have hupper : (term n : ℝ) ≤ D := by
     have hsub :
-        (Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter
+        (Ico (10 ^ (n - 1)) (10 ^ n)).filter
           (fun m => hasPairEndingIn m 3 = true ∧ hasPairEndingIn m 7 = true) ⊆
-        (Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter (fun m => m % 10 = 9) := by
+        (Ico (10 ^ (n - 1)) (10 ^ n)).filter (fun m => m % 10 = 9) := by
       intro m hm
-      rw [Finset.mem_filter] at hm ⊢
-      exact ⟨hm.1, mod10_nine_of_hasPair3 hm.2.1⟩
-    have hle := Finset.card_le_card hsub
-    rw [card_Ico_mod10_nine n hn2] at hle
+      rw [mem_filter] at hm ⊢
+      exact ⟨hm.1, q7 hm.2.1⟩
+    have hle := card_le_card hsub
+    rw [q5 n hn2] at hle
     dsimp [term, D]
     exact_mod_cast hle
-  let All9 := (Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter (fun m => m % 10 = 9)
-  let Good := (Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter
+  let All9 := (Ico (10 ^ (n - 1)) (10 ^ n)).filter (fun m => m % 10 = 9)
+  let Good := (Ico (10 ^ (n - 1)) (10 ^ n)).filter
     (fun m => hasPairEndingIn m 3 = true ∧ hasPairEndingIn m 7 = true)
-  let Bad3 := (Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter
+  let Bad3 := (Ico (10 ^ (n - 1)) (10 ^ n)).filter
     (fun m => m % 10 = 9 ∧ ∀ p ∈ S3, ¬ p ∣ m)
-  let Bad7 := (Finset.Ico (10 ^ (n - 1)) (10 ^ n)).filter
+  let Bad7 := (Ico (10 ^ (n - 1)) (10 ^ n)).filter
     (fun m => m % 10 = 9 ∧ ∀ p ∈ S7, ¬ p ∣ m)
   have hcov : All9 ⊆ Good ∪ (Bad3 ∪ Bad7) := by
     intro m hm
     by_cases h3 : ∃ p ∈ S3, p ∣ m
     · by_cases h7 : ∃ q ∈ S7, q ∣ m
-      · apply Finset.mem_union_left
+      · apply mem_union_left
         obtain ⟨p, hpS, hpm⟩ := h3
         obtain ⟨q, hqS, hqm⟩ := h7
-        rw [Finset.mem_filter] at hm ⊢
+        rw [mem_filter] at hm ⊢
         have hm0 : m ≠ 0 := by
-          have := (Finset.mem_Ico.mp hm.1).1
+          have := (mem_Ico.mp hm.1).1
           have : 0 < 10 ^ (n - 1) := by positivity
           omega
-        exact ⟨hm.1, hasPair3_of_dvd hm0 hm.2 (hS3 p hpS).2 hpm,
-          hasPair7_of_dvd hm0 hm.2 (hS7 q hqS).2 hqm⟩
-      · apply Finset.mem_union_right
-        apply Finset.mem_union_right
-        rw [Finset.mem_filter] at hm ⊢
+        exact ⟨hm.1, q8 hm0 hm.2 (hS3 p hpS).2 hpm,
+          q9 hm0 hm.2 (hS7 q hqS).2 hqm⟩
+      · apply mem_union_right
+        apply mem_union_right
+        rw [mem_filter] at hm ⊢
         push Not at h7
         exact ⟨hm.1, hm.2, h7⟩
-    · apply Finset.mem_union_right
-      apply Finset.mem_union_left
-      rw [Finset.mem_filter] at hm ⊢
+    · apply mem_union_right
+      apply mem_union_left
+      rw [mem_filter] at hm ⊢
       push Not at h3
       exact ⟨hm.1, hm.2, h3⟩
   have hcard_ineq : All9.card ≤ Good.card + Bad3.card + Bad7.card := by
-    calc All9.card ≤ (Good ∪ (Bad3 ∪ Bad7)).card := Finset.card_le_card hcov
-      _ ≤ Good.card + (Bad3 ∪ Bad7).card := Finset.card_union_le _ _
-      _ ≤ Good.card + (Bad3.card + Bad7.card) := Nat.add_le_add_left (Finset.card_union_le _ _) _
+    calc All9.card ≤ (Good ∪ (Bad3 ∪ Bad7)).card := card_le_card hcov
+      _ ≤ Good.card + (Bad3 ∪ Bad7).card := card_union_le _ _
+      _ ≤ Good.card + (Bad3.card + Bad7.card) := Nat.add_le_add_left (card_union_le _ _) _
       _ = Good.card + Bad3.card + Bad7.card := by omega
   have hAll9_card : (All9.card : ℝ) = D := by
     dsimp [All9, D]
-    exact_mod_cast card_Ico_mod10_nine n hn2
-  have hBad3 := bad_count_le n hn2 S3 hS3'
-  have hBad7 := bad_count_le n hn2 S7 hS7'
+    exact_mod_cast q5 n hn2
+  have hBad3 := q6 n hn2 S3 hS3'
+  have hBad7 := q6 n hn2 S7 hS7'
   have hD_big : 2 * (C + 1) / ε ≤ D := hN₀ n hn0
   have hC_lt : C < (ε / 2) * D := by
     have hmul : 2 * (C + 1) ≤ D * ε := (div_le_iff₀ hε).mp hD_big
@@ -710,7 +711,7 @@ private lemma main_proof :
     Filter.Tendsto (fun n : ℕ => (term n : ℝ) / (term (n - 1) : ℝ))
       Filter.atTop (nhds 10) := by
   let g : ℕ → ℝ := fun n => (term n : ℝ) / (9 * (10 : ℝ) ^ (n - 2))
-  have hg : Tendsto g atTop (𝓝 1) := tendsto_scaled
+  have hg : Tendsto g atTop (𝓝 1) := q10
   have hsub : Tendsto (fun n : ℕ => n - 1) atTop atTop :=
     tendsto_atTop_atTop.mpr fun b => ⟨b + 1, fun n hn => by omega⟩
   have hg1 : Tendsto (fun n : ℕ => g (n - 1)) atTop (𝓝 1) := hg.comp hsub

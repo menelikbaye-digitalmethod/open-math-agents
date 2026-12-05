@@ -1,107 +1,74 @@
 import OMAStatements.S_oeis_a328002
 import Mathlib.Tactic
 
-namespace OMA.Ratio328002
+/-!
+A328002 was first proved in Lean by @rleshner (PR #7912).
+This proof tracks the partial sum relative to the next product. A single residual
+ratio covers both parities, and reduction modulo six gives the period-twelve table.
+-/
+
+namespace Z328
 open OMA.S_oeis_a328002
 
-def prod (k : ℕ) : ℚ := ∏ i ∈ Finset.range k, factor (i+1)
-def total (k : ℕ) : ℚ := ∑ i ∈ Finset.range (k+1), prod i
+private def P (n : ℕ) : ℚ := ∏ i ∈ Finset.range n, factor (i+1)
+private def T (n : ℕ) : ℚ := ∑ i ∈ Finset.range (n+1), P i
 
-lemma prod_step (k : ℕ) : prod (k+1) = prod k * factor (k+1) :=
-  Finset.prod_range_succ _ _
-lemma total_step (k : ℕ) : total (k+1) = total k + prod (k+1) :=
-  Finset.sum_range_succ _ _
+/-- Three times the partial sum in units of its next product term. -/
+def scale (n : ℕ) : ℕ :=
+  if n % 2 = 0 then n + 6 else (n/2+1)*(n+8)
 
-lemma prod_pos (k : ℕ) : 0 < prod k := by
-  apply Finset.prod_pos
-  intro i hi
-  unfold factor
-  split <;> positivity
-
-lemma prod_odd (m : ℕ) : prod (2*m+1) = prod (2*m) * ((2*(m:ℚ)+1)/2) := by
-  rw [prod_step, factor, if_neg (by omega)]
-  push_cast
-  ring
-
-lemma prod_even (m : ℕ) :
-    prod (2*m+1+1) = prod (2*m+1) * (1/((m:ℚ)+1)) := by
-  rw [prod_step, factor, if_pos (by omega)]
-  push_cast
-  field_simp
-  ring
-
-lemma total_even (m : ℕ) :
-    total (2*m) = (2*(m:ℚ)+1)*(m+3)*prod (2*m)/3 := by
-  induction m with
-  | zero => norm_num [total, prod]
-  | succ m ih =>
-    rw [show 2*(m+1) = 2*m+1+1 by omega, total_step, total_step, ih,
-      prod_even, prod_odd]
-    push_cast
+private lemma scale_step (n : ℕ) :
+    (scale (n+1) : ℚ) * factor (n+2) = scale n + 3 := by
+  obtain ⟨m, rfl | rfl⟩ : ∃ m, n = 2*m ∨ n = 2*m+1 := ⟨n/2, by omega⟩
+  all_goals
+    simp [scale, factor, Nat.add_mod, Nat.mul_add_div]
     field_simp
     ring
 
-lemma total_odd (m : ℕ) :
-    total (2*m+1) = (2*(m:ℚ)+1)*(2*m+9)*prod (2*m)/6 := by
-  rw [total_step, total_even, prod_odd]
-  ring
+private lemma invariant (n : ℕ) : 3 * T n = scale n * P (n+1) := by
+  induction n with
+  | zero => norm_num [T, P, scale, factor]
+  | succ n ih =>
+    rw [show T (n+1) = T n + P (n+1) from Finset.sum_range_succ _ _,
+      mul_add, ih, show P (n+1+1) = P (n+1) * factor (n+2) from Finset.prod_range_succ _ _,
+      mul_left_comm (scale (n+1) : ℚ), scale_step]
+    ring
 
-lemma q_even (m : ℕ) : q (2*m) - 2 = 3/((m:ℚ)+3) := by
-  change (2:ℚ)^(2*m+1) * total (2*m+1) / (2^(2*m)*total (2*m)) - 2 = _
-  rw [pow_succ, total_odd, total_even]
-  have hp := prod_pos (2*m)
+lemma ratio (n : ℕ) : q n - 2 = 6 / scale n := by
+  have hp : 0 < P (n+1) := Finset.prod_pos fun i _ => by unfold factor; split <;> positivity
+  have hs : (0 : ℚ) < scale n := by unfold scale; split <;> positivity
+  have hi := invariant n
+  have ht : 0 < T n := by nlinarith [mul_pos hs hp]
+  change 2^(n+1) * T (n+1) / (2^n * T n) - 2 = _
+  rw [pow_succ, show T (n+1) = T n + P (n+1) from Finset.sum_range_succ _ _]
   field_simp
-  ring
+  linear_combination -2 * hi
 
-lemma q_odd (m : ℕ) : q (2*m+1) - 2 = 6/(((m:ℚ)+1)*(2*m+9)) := by
-  change (2:ℚ)^(2*m+1+1) * total (2*m+1+1) / (2^(2*m+1)*total (2*m+1)) - 2 = _
-  rw [pow_succ, show 2*m+1+1 = 2*(m+1) by omega, total_even, total_odd,
-    show 2*(m+1) = 2*m+1+1 by omega, prod_even, prod_odd]
-  push_cast
-  have hp := prod_pos (2*m)
-  field_simp
-  ring
+private theorem numerator (n u v : ℕ) (hv : v ≠ 0) (h : q n - 2 = (u : ℚ) / v) :
+    d n = (u : ℤ) / ((v % u).gcd u : ℕ) := by
+  have delta : ((q n - 2).num : ℚ) = d n := by
+    simp only [d, Int.cast_sub, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast,
+      ← Rat.mul_den_eq_num, Rat.sub_ofNat_den, sub_mul]
+  have heq : q n - 2 = mkRat (u : ℤ) v := by simpa [Rat.mkRat_eq_div] using h
+  have ht : (q n - 2).num = d n := by exact_mod_cast delta
+  rw [← ht, heq, Rat.num_mkRat, if_neg hv, Int.natAbs_natCast, Nat.gcd_comm v u, Nat.gcd_rec u v]
 
-lemma excess_num (r : ℚ) : (r-2).num = r.num-2*(r.den:ℤ) := by
-  have hd : (r-2).den = r.den := Rat.sub_intCast_den r (2:ℤ)
-  have h := Rat.num_div_den (r-2)
-  rw [hd] at h
-  have h' := Rat.num_div_den r
-  have hpos : (r.den:ℚ) ≠ 0 := by exact_mod_cast r.den_ne_zero
-  field_simp at h h'
-  exact_mod_cast (show ((r-2).num:ℚ) = (r.num:ℚ)-2*(r.den:ℚ) by linarith)
+private theorem scale_period (n : ℕ) : scale n % 6 = scale (n % 12) % 6 := by
+  unfold scale
+  rw [show n % 12 % 2 = n % 2 by omega]
+  split
+  · omega
+  · rw [Nat.mul_mod, Nat.mul_mod (n % 12 / 2 + 1)]
+    congr 2 <;> omega
 
-lemma frac_num (a b : ℕ) (hb : 0 < b) :
-    ((a:ℚ)/b).num = (a:ℤ)/(Nat.gcd b a : ℕ) := by
-  have hpos : 0 < (b:ℤ) := by exact_mod_cast hb
-  rw [show (a:ℚ)/(b:ℚ) = Rat.divInt (a:ℤ) (b:ℤ) by simp [Rat.divInt_eq_div],
-    Rat.num_divInt, Int.sign_eq_one_of_pos hpos, one_mul]
-  rfl
+end Z328
 
-end OMA.Ratio328002
-
-open OMA.S_oeis_a328002 OMA.Ratio328002
+open OMA.S_oeis_a328002 Z328
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a328002.main := by
+  have table : ∀ i : Fin 12, (6 : ℤ) / ((scale i % 6).gcd 6 : ℕ) =
+      ([1,2,3,3,3,2,1,1,3,6,3,1] : List ℤ)[i.val]! := by decide
   intro n
-  obtain ⟨m, hm | hm⟩ : ∃ m, n = 2*m ∨ n = 2*m+1 := ⟨n/2, by omega⟩
-  · subst n
-    unfold d
-    rw [← excess_num, q_even]
-    rw [show (3:ℚ)/((m:ℚ)+3) = ((3:ℕ):ℚ)/((m+3:ℕ):ℚ) by push_cast; rfl,
-      frac_num _ _ (by omega), Nat.gcd_comm, Nat.gcd_rec]
-    have h := Nat.mod_lt m (by decide : 0 < 6)
-    interval_cases v : m % 6 <;>
-      rw [show (2*m)%12 = 2*(m%6) by omega, v,
-        show (m+3)%3 = (m%6)%3 by omega, v] <;> decide
-  · subst n
-    unfold d
-    rw [← excess_num, q_odd]
-    rw [show (6:ℚ)/(((m:ℚ)+1)*(2*m+9)) =
-      ((6:ℕ):ℚ)/(((m+1)*(2*m+9):ℕ):ℚ) by push_cast; rfl,
-      frac_num _ _ (by positivity), Nat.gcd_comm, Nat.gcd_rec]
-    have h := Nat.mod_lt m (by decide : 0 < 6)
-    interval_cases v : m % 6 <;>
-      rw [show (2*m+1)%12 = 2*(m%6)+1 by omega, v,
-        Nat.mul_mod, show (m+1)%6 = ((m%6)+1)%6 by omega,
-        show (2*m+9)%6 = (2*(m%6)+9)%6 by omega, v] <;> decide
+  have h : scale n ≠ 0 := by unfold scale; split <;> positivity
+  rw [numerator _ 6 _ h (by simpa using ratio n), scale_period]
+  exact table ⟨_, Nat.mod_lt n (by decide)⟩

@@ -31,13 +31,11 @@ lemma oma_sum_ge_of_pos (D : Finset ℕ) (hD : ∀ x ∈ D, 1 ≤ x) :
     Finset.sum_le_sum fun i _ => hge i.val i.isLt
   have hid : 2 * ∑ i : Fin D.card, (i.val + 1) = D.card * (D.card + 1) := by
     rw [Fin.sum_univ_eq_sum_range (fun i => i + 1)]
-    have : 2 * ∑ i ∈ Finset.range D.card, (i + 1) = D.card * (D.card + 1) := by
-      induction D.card with
-      | zero => simp
-      | succ m ihm =>
-        rw [Finset.sum_range_succ, mul_add, ihm]
-        ring
-    exact this
+    induction D.card with
+    | zero => simp
+    | succ m ihm =>
+      rw [Finset.sum_range_succ, mul_add, ihm]
+      ring
   omega
 
 lemma oma_sidon_lindstrom (N : ℕ) (A : Finset ℕ) (hA : A ⊆ Finset.Icc 1 N)
@@ -113,18 +111,23 @@ lemma oma_sidon_lindstrom (N : ℕ) (A : Finset ℕ) (hA : A ⊆ Finset.Icc 1 N)
       ha_mono (Fin.mk_lt_mk.mpr (by omega))
     simp only [diffFn, dif_pos hm.2.2]
     omega
+  have hdisj : (Finset.Icc 1 r : Set ℕ).PairwiseDisjoint fun d =>
+      (Finset.range (k - d)).image fun j => (d, j) := by
+    intro d₁ _ d₂ _ hne
+    dsimp [Function.onFun]
+    rw [Finset.disjoint_left]
+    intro ⟨a₁, b₁⟩ h1 h2
+    simp only [Finset.mem_image] at h1 h2
+    rcases h1 with ⟨_, _, e1⟩
+    rcases h2 with ⟨_, _, e2⟩
+    exact hne (congrArg Prod.fst (e1.trans e2.symm))
+  have htri : 2 * ∑ d ∈ Finset.Icc 1 r, d = r * (r + 1) := by
+    induction r with
+    | zero => simp
+    | succ m ihm =>
+      rw [Finset.sum_Icc_succ_top (by omega), mul_add, ihm]
+      ring
   have hP_card : P.card = r * k - r * (r + 1) / 2 := by
-    have hdisj : (Finset.Icc 1 r : Set ℕ).PairwiseDisjoint fun d =>
-        (Finset.range (k - d)).image fun j => (d, j) := by
-      intro d₁ _ d₂ _ hne
-      dsimp [Function.onFun]
-      rw [Finset.disjoint_left]
-      intro ⟨a₁, b₁⟩ h1 h2
-      simp only [Finset.mem_image] at h1 h2
-      rcases h1 with ⟨_, _, e1⟩
-      rcases h2 with ⟨_, _, e2⟩
-      have := congrArg Prod.fst (e1.trans e2.symm)
-      exact hne this
     dsimp [P]
     rw [Finset.card_biUnion hdisj]
     have hterm : ∀ d ∈ Finset.Icc 1 r,
@@ -146,27 +149,11 @@ lemma oma_sidon_lindstrom (N : ℕ) (A : Finset ℕ) (hA : A ⊆ Finset.Icc 1 N)
       have h2 : ∑ _d ∈ Finset.Icc 1 r, k = r * k := by
         simp [Nat.card_Icc]
       omega
-    have htri : 2 * ∑ d ∈ Finset.Icc 1 r, d = r * (r + 1) := by
-      induction r with
-      | zero => simp
-      | succ m ihm =>
-        rw [Finset.sum_Icc_succ_top (by omega), mul_add, ihm]
-        ring
     rw [hsum_d, show ∑ d ∈ Finset.Icc 1 r, d = r * (r + 1) / 2 by omega]
   have h_lower := oma_sum_ge_of_pos D hD_pos
   rw [hD_card] at h_lower
   have hsum_D_eq : ∑ x ∈ D, x = ∑ p ∈ P, diffFn p := Finset.sum_image (fun x hx y hy h => hdiff_inj hx hy h)
   have h_upper_nat : ∑ p ∈ P, diffFn p ≤ (r * (r + 1) / 2) * N := by
-    have hdisj : (Finset.Icc 1 r : Set ℕ).PairwiseDisjoint fun d =>
-        (Finset.range (k - d)).image fun j => (d, j) := by
-      intro d₁ _ d₂ _ hne
-      dsimp [Function.onFun]
-      rw [Finset.disjoint_left]
-      intro ⟨a₁, b₁⟩ h1 h2
-      simp only [Finset.mem_image] at h1 h2
-      rcases h1 with ⟨_, _, e1⟩
-      rcases h2 with ⟨_, _, e2⟩
-      exact hne (congrArg Prod.fst (e1.trans e2.symm))
     dsimp [P]
     rw [Finset.sum_biUnion hdisj]
     have h_each : ∀ d ∈ Finset.Icc 1 r,
@@ -236,21 +223,14 @@ lemma oma_sidon_lindstrom (N : ℕ) (A : Finset ℕ) (hA : A ⊆ Finset.Icc 1 N)
       _ = (∑ d ∈ Finset.Icc 1 r, d) * N := (Finset.sum_mul _ _ _).symm
       _ = (r * (r + 1) / 2) * N := by
         congr 1
-        have htri : 2 * ∑ d ∈ Finset.Icc 1 r, d = r * (r + 1) := by
-          induction r with
-          | zero => simp
-          | succ m ihm =>
-            rw [Finset.sum_Icc_succ_top (by omega), mul_add, ihm]
-            ring
         omega
+  have heven : 2 ∣ r * (r + 1) := Nat.even_mul_succ_self r |>.two_dvd
   have hineq_nat : P.card * (P.card + 1) ≤ r * (r + 1) * N := by
     have h1 : P.card * (P.card + 1) ≤ 2 * (r * (r + 1) / 2 * N) := by linarith
-    have heven : 2 ∣ r * (r + 1) := Nat.even_mul_succ_self r |>.two_dvd
     have h2 : 2 * (r * (r + 1) / 2 * N) = r * (r + 1) * N := by
       rw [← mul_assoc, Nat.mul_div_cancel' heven]
     linarith
   have hP_real : (P.card : ℝ) = (r : ℝ) * (k : ℝ) - (r : ℝ) * ((r : ℝ) + 1) / 2 := by
-    have heven : 2 ∣ r * (r + 1) := Nat.even_mul_succ_self r |>.two_dvd
     have hle : r * (r + 1) / 2 ≤ r * k := by
       have : r * (r + 1) ≤ 2 * (r * k) := by
         nlinarith [show r + 1 ≤ k by omega]

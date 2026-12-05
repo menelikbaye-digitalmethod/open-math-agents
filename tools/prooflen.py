@@ -8,7 +8,7 @@ import re, sys
 
 MIN_RATIO, MIN_CHARS = 0.95, 20
 
-def strip(src: str) -> str:
+def strip(src: str, *, keep_whitespace: bool = False) -> str:
     out, i, depth, n = [], 0, 0, len(src)
     while i < n:
         if src.startswith("/-", i):
@@ -24,7 +24,8 @@ def strip(src: str) -> str:
             while j < n and src[j] != '"': j += 2 if src[j] == "\\" else 1
             out.append(src[i:j + 1]); i = j + 1; continue
         out.append(src[i]); i += 1
-    return re.sub(r"\s+", "", "".join(out))
+    code = "".join(out)
+    return code if keep_whitespace else re.sub(r"\s+", "", code)
 
 def length(path: str) -> int:
     return len(strip(open(path, encoding="utf-8", errors="replace").read()))

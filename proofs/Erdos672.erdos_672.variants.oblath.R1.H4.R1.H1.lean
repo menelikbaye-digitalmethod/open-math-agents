@@ -37,23 +37,15 @@ namespace OMA672H2
 
 /- ## Section 1: Euclidean Structure and Units of `ℤ[(1 + √5)/2]` -/
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 abbrev R := QuadraticAlgebra ℤ 1 1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma five_dvd_of_sq_dvd {x : ℤ} (h : (5 : ℤ) ∣ x ^ 2) : (5 : ℤ) ∣ x :=
   Int.Prime.dvd_pow' Nat.prime_five h
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma not_isUnit_five : ¬ IsUnit (5 : ℤ) := by
   rw [Int.isUnit_iff]
   omega
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma isCoprime_five_of_not_dvd {n : ℤ} (h : ¬ (5 : ℤ) ∣ n) : IsCoprime n 5 := by
   have hdiv : 5 * (n / 5) + n % 5 = n := Int.mul_ediv_add_emod n 5
   have hr0 : 0 ≤ n % 5 := Int.emod_nonneg n (by omega)
@@ -68,22 +60,16 @@ lemma isCoprime_five_of_not_dvd {n : ℤ} (h : ¬ (5 : ℤ) ∣ n) : IsCoprime n
   · exact ⟨2, -2 * q - 1, by omega⟩
   · exact ⟨-1, q + 1, by omega⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma even_iff_zmod2 (n : ℤ) : Even n ↔ (n : ZMod 2) = 0 := by
   have h2 : Even n ↔ ((2 : ℕ) : ℤ) ∣ n :=
     ⟨fun ⟨k, hk⟩ => ⟨k, by omega⟩, fun ⟨k, hk⟩ => ⟨k, by omega⟩⟩
   rw [h2, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_iff_zmod2 (n : ℤ) : Odd n ↔ (n : ZMod 2) = 1 := by
   rw [← Int.not_even_iff_odd, even_iff_zmod2]
   generalize (n : ZMod 2) = x
   revert x; decide
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma norm_eq_zero_aux : ∀ n : ℕ, ∀ x y : ℤ, y.natAbs = n →
     (2 * x + y) ^ 2 = 5 * y ^ 2 → x = 0 ∧ y = 0 := by
   intro n
@@ -121,8 +107,6 @@ lemma norm_eq_zero_aux : ∀ n : ℕ, ∀ x y : ℤ, y.natAbs = n →
       obtain ⟨hx1, hy1⟩ := ih _ hlt x1 y1 rfl h1
       exact ⟨by simp [hx1], by simp [hy1]⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma R_norm_eq_zero {z : R} (hz : z.norm = 0) : z = 0 := by
   have h4 : (2 * z.re + z.im) ^ 2 = 5 * z.im ^ 2 := by
     have : z.re * z.re + 1 * z.re * z.im - 1 * z.im * z.im = 0 := hz
@@ -130,8 +114,6 @@ lemma R_norm_eq_zero {z : R} (hz : z.norm = 0) : z = 0 := by
   obtain ⟨hre, him⟩ := norm_eq_zero_aux _ z.re z.im rfl h4
   ext <;> simp [hre, him]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 instance : NoZeroDivisors R where
   eq_zero_or_eq_zero_of_mul_eq_zero {a b} hab := by
     have hn : a.norm * b.norm = 0 := by
@@ -140,18 +122,12 @@ instance : NoZeroDivisors R where
     · exact Or.inl (R_norm_eq_zero ha)
     · exact Or.inr (R_norm_eq_zero hb)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 instance : IsDomain R := NoZeroDivisors.to_isDomain R
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 def nearestDiv (N d : ℤ) : ℤ :=
   let Ns := if 0 ≤ d then N else -N
   (2 * Ns + |d|) / (2 * |d|)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma nearestDiv_spec (N : ℤ) {d : ℤ} (hd : d ≠ 0) :
     4 * (N - nearestDiv N d * d) ^ 2 ≤ d ^ 2 := by
   dsimp [nearestDiv]
@@ -177,16 +153,12 @@ lemma nearestDiv_spec (N : ℤ) {d : ℤ} (hd : d ≠ 0) :
   have habs : |d| ^ 2 = d ^ 2 := sq_abs d
   nlinarith
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 def R_div (a b : R) : R :=
   if b = 0 then 0 else
     let d := b.norm
     let num := a * star b
     ⟨nearestDiv num.re d, nearestDiv num.im d⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 instance : EuclideanDomain R where
   quotient := R_div
   quotient_zero a := by simp [R_div]
@@ -243,38 +215,24 @@ instance : EuclideanDomain R where
     have hb1 : 1 ≤ b.norm.natAbs := Int.natAbs_pos.mpr hbn
     exact not_lt.mpr (Nat.le_mul_of_pos_right _ hb1)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 def ω₀ : R := ⟨0, 1⟩
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 def ω_inv : R := ⟨-1, 1⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma ω₀_mul_inv : ω₀ * ω_inv = 1 := by
   ext <;> simp [ω₀, ω_inv]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma isUnit_ω₀ : IsUnit ω₀ :=
   ⟨⟨ω₀, ω_inv, ω₀_mul_inv, by rw [mul_comm]; exact ω₀_mul_inv⟩, rfl⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma isUnit_ω_inv : IsUnit ω_inv :=
   ⟨⟨ω_inv, ω₀, by rw [mul_comm]; exact ω₀_mul_inv, ω₀_mul_inv⟩, rfl⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma unit_form_neg {v : R}
     (hv : ∃ r ∈ Finset.range 5, ∃ η : R, IsUnit η ∧ v = ω₀ ^ r * η ^ 5) :
     ∃ r ∈ Finset.range 5, ∃ η : R, IsUnit η ∧ -v = ω₀ ^ r * η ^ 5 := by
   obtain ⟨r, hr, η, hη, rfl⟩ := hv
   exact ⟨r, hr, -η, hη.neg, by ring⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma unit_form_mul_ω₀ {v : R}
     (hv : ∃ r ∈ Finset.range 5, ∃ η : R, IsUnit η ∧ v = ω₀ ^ r * η ^ 5) :
     ∃ r ∈ Finset.range 5, ∃ η : R, IsUnit η ∧ ω₀ * v = ω₀ ^ r * η ^ 5 := by
@@ -287,8 +245,6 @@ lemma unit_form_mul_ω₀ {v : R}
   · exact ⟨4, by simp, η, hη, by ring⟩
   · exact ⟨0, by simp, ω₀ * η, isUnit_ω₀.mul hη, by ring⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma unit_form_mul_inv {v : R}
     (hv : ∃ r ∈ Finset.range 5, ∃ η : R, IsUnit η ∧ v = ω₀ ^ r * η ^ 5) :
     ∃ r ∈ Finset.range 5, ∃ η : R, IsUnit η ∧ ω_inv * v = ω₀ ^ r * η ^ 5 := by
@@ -315,8 +271,6 @@ lemma unit_form_mul_inv {v : R}
     calc ω_inv * (ω₀ ^ 4 * η ^ 5) = (ω₀ * ω_inv) * (ω₀ ^ 3 * η ^ 5) := by ring
       _ = ω₀ ^ 3 * η ^ 5 := by rw [ω₀_mul_inv]; ring
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma unit_form_aux : ∀ n : ℕ, ∀ u : R, u.re.natAbs + u.im.natAbs = n →
     (u.norm = 1 ∨ u.norm = -1) →
     ∃ r ∈ Finset.range 5, ∃ η : R, IsUnit η ∧ u = ω₀ ^ r * η ^ 5 := by
@@ -435,8 +389,6 @@ lemma unit_form_aux : ∀ n : ℕ, ∀ u : R, u.re.natAbs + u.im.natAbs = n →
               _ = u := by rw [ω₀_mul_inv, one_mul]
           rwa [heq] at h1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma unit_form (u : R) (hu : IsUnit u) :
     ∃ r ∈ Finset.range 5, ∃ η : R, IsUnit η ∧ u = ω₀ ^ r * η ^ 5 := by
   have hn : IsUnit u.norm := QuadraticAlgebra.isUnit_iff_norm_isUnit.mp hu
@@ -444,28 +396,20 @@ lemma unit_form (u : R) (hu : IsUnit u) :
 
 /- ## Section 2: Dirichlet's 1825 Lemma and Second-Case Infinite Descent -/
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma mk_pow5 (c d : ℤ) :
     (⟨c, d⟩ : R) ^ 5 =
       ⟨c ^ 5 + 10 * c ^ 3 * d ^ 2 + 10 * c ^ 2 * d ^ 3 + 10 * c * d ^ 4 + 3 * d ^ 5,
        5 * d * (c ^ 4 + 2 * c ^ 3 * d + 4 * c ^ 2 * d ^ 2 + 3 * c * d ^ 3 + d ^ 4)⟩ := by
   ext <;> simp [pow_succ, pow_zero] <;> ring
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma isCoprime_two_of_odd {n : ℤ} (h : Odd n) : IsCoprime n 2 := by
   obtain ⟨k, rfl⟩ := h
   exact ⟨1, -k, by ring⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma zmod2_im_zero : ∀ c d : ZMod 2,
     d * (c ^ 4 + 2 * c ^ 3 * d + 4 * c ^ 2 * d ^ 2 + 3 * c * d ^ 3 + d ^ 4) = 0 → d = 0 := by
   decide
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 theorem dirichlet_lemma {P Q w : ℤ} (hcop : IsCoprime P Q) (h5P : ¬ (5 : ℤ) ∣ P)
     (h5Q : (5 : ℤ) ∣ Q) (hpar : Odd (P + Q)) (hw : P ^ 2 - 5 * Q ^ 2 = w ^ 5) :
     ∃ a b : ℤ, P = a * (a ^ 4 + 50 * a ^ 2 * b ^ 2 + 125 * b ^ 4) ∧
@@ -598,14 +542,10 @@ theorem dirichlet_lemma {P Q w : ℤ} (hcop : IsCoprime P Q) (h5P : ¬ (5 : ℤ)
       dsimp [Y5]; rw [hb]; ring
     linarith [him, hY_eq]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma pow5_of_coprime_int {a b c : ℤ} (h : IsCoprime a b) (habc : a * b = c ^ 5) :
     ∃ d : ℤ, a = d ^ 5 :=
   Int.eq_pow_of_mul_eq_pow_odd_left h (by decide) habc
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_add_of_odd_PQ5 {a b : ℤ}
     (h : Odd (a * (a ^ 4 + 50 * a ^ 2 * b ^ 2 + 125 * b ^ 4) +
       5 * b * (a ^ 4 + 10 * a ^ 2 * b ^ 2 + 5 * b ^ 4))) : Odd (a + b) := by
@@ -615,14 +555,10 @@ lemma odd_add_of_odd_PQ5 {a b : ℤ}
   generalize (a : ZMod 2) = x, (b : ZMod 2) = y
   revert x y; decide
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 def Eq2 (a b Z : ℤ) (M N : ℕ) : Prop :=
   1 ≤ M ∧ 1 ≤ N ∧ IsCoprime a b ∧ Odd (a + b) ∧ ¬ (5 : ℤ) ∣ a ∧ b ≠ 0 ∧ IsCoprime Z 10 ∧
     b * (a ^ 4 + 10 * a ^ 2 * b ^ 2 + 5 * b ^ 4) = 2 ^ M * 5 ^ N * Z ^ 5
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 theorem no_eq2_aux : ∀ n : ℕ, ∀ a b Z : ℤ, ∀ M N : ℕ, b.natAbs = n → Eq2 a b Z M N → False := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -766,8 +702,6 @@ theorem no_eq2_aux : ∀ n : ℕ, ∀ a b Z : ℤ, ∀ M N : ℕ, b.natAbs = n �
     exact ih _ hb1_lt a1 b1 (c ^ 2) (2 * M + 1) (2 * N - 1) rfl
       ⟨by omega, by omega, hcop1, hodd1, h5a1, hb1_pos.ne', hc10, heq1⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 theorem no_sol_case2 {x y Z : ℤ} {m n : ℕ} (hm : 1 ≤ m) (hn : 3 ≤ n)
     (hcop : IsCoprime x y) (hZ10 : IsCoprime Z 10) (hZ0 : Z ≠ 0) :
     x ^ 5 + y ^ 5 ≠ 2 ^ m * 5 ^ n * Z ^ 5 := by
@@ -942,8 +876,6 @@ theorem no_sol_case2 {x y Z : ℤ} {m n : ℕ} (hm : 1 ≤ m) (hn : 3 ≤ n)
   exact no_eq2_aux _ a1 b1 (t ^ 2) (2 * m - 1) (2 * (n - 2)) rfl
     ⟨by omega, by omega, hcop1, hodd1, h5a1, hb1_ne, ht10, heq1⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma strip_two_five : ∀ n : ℕ, ∀ B : ℤ, B.natAbs = n → B ≠ 0 →
     ∃ a c : ℕ, ∃ B0 : ℤ, B0 ≠ 0 ∧ IsCoprime B0 10 ∧ B = 2 ^ a * 5 ^ c * B0 := by
   intro n
@@ -991,22 +923,16 @@ Théorèmes nouveaux sur l'équation indéterminée x⁵ + y⁵ = az⁵.
 -/
 
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 private theorem pow5_residue (a : Fin 25) :
     a.val ^ 5 % 25 = (a.val % 5) ^ 5 % 25 := by
   fin_cases a <;> norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 private theorem mod25_fifth_fin (a b c : Fin 5)
     (h : (a.val ^ 5 + b.val ^ 5) % 25 = (2 * c.val ^ 5) % 25) :
     (a.val = b.val ∧ a.val = c.val) ∨
     ((a.val + b.val) % 5 = 0 ∧ c.val = 0) := by
   fin_cases a <;> fin_cases b <;> fin_cases c <;> norm_num at *
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 private theorem mod25_fifth (a b c : Fin 25)
     (h : (a.val ^ 5 + b.val ^ 5) % 25 = (2 * c.val ^ 5) % 25) :
     (a.val % 5 = b.val % 5 ∧ a.val % 5 = c.val % 5) ∨
@@ -1020,8 +946,6 @@ private theorem mod25_fifth (a b c : Fin 25)
 
 
 /- A necessary congruence for the target equation; this is not sufficient for the target. -/
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 theorem fifth_ap_mod_five (x y z : ℤ) (h : x ^ 5 + y ^ 5 = 2 * z ^ 5) :
     (x % 5 = y % 5 ∧ x % 5 = z % 5) ∨ ((x + y) % 5 = 0 ∧ z % 5 = 0) := by
   let f (t : ℤ) : Fin 25 := ⟨(t % 25).toNat, by omega⟩
@@ -1072,8 +996,6 @@ This file is supporting material, not a completed exact target proof.
 namespace OblathH1
 open OMA672H2
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma primitive_five_not_dvd {x y z : ℤ} (hcop : IsCoprime x y)
     (hz : z ≠ 0) (heq : x ^ 5 + y ^ 5 = 2 * z ^ 5) : ¬ (5 : ℤ) ∣ z := by
   intro h5z
@@ -1099,8 +1021,6 @@ lemma primitive_five_not_dvd {x y z : ℤ} (hcop : IsCoprime x y)
         Nat.mul_comm c 5, pow_succ]
       ring
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma primitive_five_dvd_sub {x y z : ℤ} (hcop : IsCoprime x y)
     (hz : z ≠ 0) (heq : x ^ 5 + y ^ 5 = 2 * z ^ 5) : (5 : ℤ) ∣ x - y := by
   have hz5 := primitive_five_not_dvd hcop hz heq
@@ -1108,8 +1028,6 @@ lemma primitive_five_dvd_sub {x y z : ℤ} (hcop : IsCoprime x y)
   · exact Int.dvd_of_emod_eq_zero (by omega)
   · exact False.elim (hz5 (Int.dvd_of_emod_eq_zero hzmod))
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma primitive_odd_xy {x y z : ℤ} (hcop : IsCoprime x y)
     (heq : x ^ 5 + y ^ 5 = 2 * z ^ 5) : Odd x ∧ Odd y := by
   have hev : Even (x ^ 5 + y ^ 5) := ⟨z ^ 5, by linarith⟩
@@ -1138,8 +1056,6 @@ This file is supporting work for exact Oblath H1, not a complete solution.
 
 namespace OblathH1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma even_pow_signed {A B C : ℤ} {k : ℕ} (hk : Even k) (hk0 : k ≠ 0)
     (hc : C ≠ 0) (hab : IsCoprime A B) (heq : A * B = C ^ k) :
     ∃ u v ε : ℤ, (ε = 1 ∨ ε = -1) ∧ IsCoprime u v ∧
@@ -1178,8 +1094,6 @@ lemma even_pow_signed {A B C : ℤ} {k : ℕ} (hk : Even k) (hk0 : k ≠ 0)
     omega
   · exact finish (-1) (Or.inr rfl) (by simpa using hu) (by simpa using hv)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma five_pow_split_left {A B C : ℤ} {r k : ℕ} (hk : Even k) (hk0 : k ≠ 0)
     (hc : C ≠ 0) (hab : IsCoprime A B) (hA5 : ¬ (5 : ℤ) ∣ A)
     (heq : A * B = 5 ^ r * C ^ k) :
@@ -1205,8 +1119,6 @@ lemma five_pow_split_left {A B C : ℤ} {r k : ℕ} (hk : Even k) (hk0 : k ≠ 0
     rw [hu]
     exact dvd_mul_of_dvd_right (dvd_pow h5u hk0) _
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma five_pow_split {A B C : ℤ} {r k : ℕ} (hk : Even k) (hk0 : k ≠ 0)
     (hc : C ≠ 0) (hab : IsCoprime A B) (heq : A * B = 5 ^ r * C ^ k) :
     ∃ u v ε : ℤ, (ε = 1 ∨ ε = -1) ∧ IsCoprime u v ∧
@@ -1224,8 +1136,6 @@ lemma five_pow_split {A B C : ℤ} {r k : ℕ} (hk : Even k) (hk0 : k ≠ 0)
       five_pow_split_left hk hk0 hc hab hA5 heq
     exact ⟨u, v, ε, hε, huv, by rw [hA, hB]; ring, hcuv, hu5⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma coprime_factors_of_sum {A B M D : ℤ} (hsum : A + B = M)
     (hprod : A * B = D) (hcop : IsCoprime M D) : IsCoprime A B := by
   rw [← hsum, ← hprod] at hcop
@@ -1233,8 +1143,6 @@ lemma coprime_factors_of_sum {A B M D : ℤ} (hsum : A + B = M)
   obtain ⟨r, s, hrs⟩ := h
   exact ⟨r, r + s, by linear_combination hrs⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma coprime_factors_five_pow {A B M C : ℤ} {r k : ℕ} (hsum : A + B = M)
     (hprod : A * B = 5 ^ r * C ^ k) (hcop : IsCoprime M C)
     (h5 : ¬ (5 : ℤ) ∣ M) : IsCoprime A B := by
@@ -1255,14 +1163,10 @@ This is incomplete supporting work; no exact target theorem is claimed here.
 -/
 namespace OblathH1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma even_pow_of_abs_eq {a b : ℤ} (h : |a| = |b|) {k : ℕ} (hk : Even k) :
     a ^ k = b ^ k := by
   rw [← hk.pow_abs a, ← hk.pow_abs b, h]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_four_mod16 {a : ℤ} (ha : Odd a) : a ^ 4 % 16 = 1 := by
   have hz : ((a ^ 4 : ℤ) : ZMod 16) = (1 : ℤ) := by
     obtain ⟨t, rfl⟩ := ha
@@ -1271,28 +1175,20 @@ lemma odd_four_mod16 {a : ℤ} (ha : Odd a) : a ^ 4 % 16 = 1 := by
     simpa [two_mul] using h (t : ZMod 16)
   exact (ZMod.intCast_eq_intCast_iff' _ _ 16).mp hz
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_eight_mod16 {a : ℤ} (ha : Odd a) : a ^ 8 % 16 = 1 := by
   have h : Int.ModEq 16 (a ^ 4) 1 := odd_four_mod16 ha
   have hh := h.pow 2
   simpa [← pow_mul] using hh.eq
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma not_five_dvd_four {a : ℤ} (ha : ¬ (5 : ℤ) ∣ a) : ¬ (5 : ℤ) ∣ a ^ 4 :=
   fun h => ha (Int.Prime.dvd_pow' Nat.prime_five h)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_product_of_abs_eq {a b c : ℤ} (ha : Odd a) (h : |a| = |b * c|) :
     Odd b ∧ Odd c := by
   have hbc : Odd |b * c| := h ▸ (odd_abs.mpr ha)
   exact Int.odd_mul.mp (odd_abs.mp hbc)
 
 /- The first factorization of the odd branch. -/
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_quartic_first {a d h : ℤ} (hah : IsCoprime a h) (ha5 : ¬ (5 : ℤ) ∣ a)
     (ha : Odd a) (hh : Odd h) (hh0 : h ≠ 0)
     (heq : d ^ 2 = a ^ 4 + 250 * a ^ 2 * h ^ 4 + 3125 * h ^ 8) :
@@ -1369,26 +1265,18 @@ Supporting work for exact Oblath H1. Not a complete exact solution.
 -/
 namespace OblathH1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_four_zmod16 {a : ℤ} (ha : Odd a) : (a : ZMod 16) ^ 4 = 1 := by
   have h := (ZMod.intCast_eq_intCast_iff' (a ^ 4) 1 16).mpr (odd_four_mod16 ha)
   simpa using h
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_eight_zmod16 {a : ℤ} (ha : Odd a) : (a : ZMod 16) ^ 8 = 1 := by
   have h := (ZMod.intCast_eq_intCast_iff' (a ^ 8) 1 16).mpr (odd_eight_mod16 ha)
   simpa using h
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma nonzero_of_odd {a : ℤ} (ha : Odd a) : a ≠ 0 := by
   rw [Int.odd_iff] at ha
   omega
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma coprime_of_abs_product {a b c d : ℤ} (hab : IsCoprime a b) (h : |b| = |c * d|) :
     IsCoprime a c ∧ IsCoprime a d := by
   rcases abs_eq_abs.mp h with hb | hb
@@ -1398,8 +1286,6 @@ lemma coprime_of_abs_product {a b c d : ℤ} (hab : IsCoprime a b) (h : |b| = |c
       simpa [hb] using hab.neg_right
     exact ⟨h'.of_mul_right_left, h'.of_mul_right_right⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_quartic_second {a u v : ℤ} (huv : IsCoprime u v)
     (huodd : Odd u) (hvodd : Odd v) (hu5 : ¬ (5 : ℤ) ∣ u)
     (heq : a ^ 2 = u ^ 8 - 125 * u ^ 4 * v ^ 4 + 3125 * v ^ 8) :
@@ -1460,22 +1346,16 @@ lemma odd_quartic_second {a u v : ℤ} (huv : IsCoprime u v)
   rw [hL] at hid
   nlinarith only [hid]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_sq_zmod8 {a : ℤ} (ha : Odd a) : (a : ZMod 8) ^ 2 = 1 := by
   obtain ⟨t, rfl⟩ := ha
   push_cast
   have h (t : ZMod 8) : (t + t + 1) ^ 2 = 1 := by fin_cases t <;> decide
   simpa [two_mul] using h (t : ZMod 8)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_four_zmod8 {a : ℤ} (ha : Odd a) : (a : ZMod 8) ^ 4 = 1 := by
   calc (a : ZMod 8) ^ 4 = ((a : ZMod 8) ^ 2) ^ 2 := by ring
     _ = 1 := by rw [odd_sq_zmod8 ha]; norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_quartic_final {p q u L : ℤ} (hpq : IsCoprime p q)
     (hpodd : Odd p) (huodd : Odd u) (hLodd : Odd L)
     (hp5 : ¬ (5 : ℤ) ∣ p) (heq : p ^ 8 - u ^ 4 = 80 * L ^ 2)
@@ -1573,8 +1453,6 @@ lemma odd_quartic_final {p q u L : ℤ} (hpq : IsCoprime p q)
   have hpzero : (p : ZMod 5) = 0 := hres5 (p : ZMod 5) (t : ZMod 5) hmod
   exact hp5 ((ZMod.intCast_zmod_eq_zero_iff_dvd p 5).mp hpzero)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_quartic_no_solution {a h d : ℤ} (hah : IsCoprime a h)
     (ha5 : ¬ (5 : ℤ) ∣ a) (ha : Odd a) (hh : Odd h) (hh0 : h ≠ 0)
     (heq : d ^ 2 = a ^ 4 + 250 * a ^ 2 * h ^ 4 + 3125 * h ^ 8) : False := by
@@ -1596,8 +1474,6 @@ Théorèmes nouveaux sur l'équation indéterminée x⁵+y⁵=az⁵, Proposition
 -/
 namespace OblathH1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma positive_five_square_extract {A B H : ℤ} (hA : 0 < A) (hB : 0 < B)
     (hcop : IsCoprime A B) (hA5 : ¬ (5 : ℤ) ∣ A) (heq : A * B = 5 * H ^ 2) :
     ∃ v : ℤ, B = 5 * v ^ 2 := by
@@ -1609,8 +1485,6 @@ lemma positive_five_square_extract {A B H : ℤ} (hA : 0 < A) (hB : 0 < B)
   · exact ⟨v, by simpa using hBv⟩
   · nlinarith [sq_nonneg v]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma squareclass_descend {A B H : ℤ} (hA : 0 < A) (hB : 0 < B)
     (hcop : IsCoprime A B) (hA5 : ¬ (5 : ℤ) ∣ A)
     (heq : 2 * A * B = 5 * H ^ 2 ∨ 2 * A * B = 10 * H ^ 2) :
@@ -1665,8 +1539,6 @@ Supporting work for exact Oblath H1, not a complete solution.
 -/
 namespace OblathH1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma even_quartic_first {a c d : ℤ} (hac : IsCoprime a c)
     (haodd : Odd a) (hceven : Even c) (hc0 : c ≠ 0) (ha5 : ¬ (5 : ℤ) ∣ a)
     (heq : d ^ 2 = a ^ 4 + 10 * a ^ 2 * c ^ 2 + 5 * c ^ 4) :
@@ -1724,8 +1596,6 @@ lemma even_quartic_first {a c d : ℤ} (hac : IsCoprime a c)
   rw [hc2] at hgf_sum
   linear_combination hgf_sum
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma even_quartic_step_even {a g h : ℤ} (hgh : IsCoprime g h)
     (haodd : Odd a) (hgodd : Odd g) (hg5 : ¬ (5 : ℤ) ∣ g) (hh0 : h ≠ 0)
     (heq : a ^ 2 = g ^ 4 - 20 * g ^ 2 * h ^ 2 + 80 * h ^ 4) :
@@ -1791,8 +1661,6 @@ lemma even_quartic_step_even {a g h : ℤ} (hgh : IsCoprime g h)
     exact (Int.odd_pow' (by decide : (2 : ℕ) ≠ 0)).mp (Int.odd_iff.mpr (by omega))
   exact ⟨u, v, huv, huodd, hu5, huv_abs, hnew⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma even_quartic_step_odd {a f h : ℤ} (hhf : IsCoprime h f)
     (hfodd : Odd f) (hh5 : ¬ (5 : ℤ) ∣ h)
     (heq : a ^ 2 = 16 * h ^ 4 - 20 * h ^ 2 * f ^ 2 + 5 * f ^ 4) :
@@ -1860,30 +1728,20 @@ Théorèmes nouveaux sur l'équation indéterminée x⁵+y⁵=az⁵, Proposition
 -/
 namespace OblathH1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 def FiveSquareclass (c : ℤ) : Prop := ∃ H : ℤ, c = 5 * H ^ 2 ∨ c = 10 * H ^ 2
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 def QuarticCandidate (c : ℤ) : Prop :=
   0 < c ∧ ∃ a d : ℤ, IsCoprime a c ∧ Odd a ∧ ¬ (5 : ℤ) ∣ a ∧
     FiveSquareclass c ∧ d ^ 2 = a ^ 4 + 10 * a ^ 2 * c ^ 2 + 5 * c ^ 4
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma nonzero_of_not_five_dvd {a : ℤ} (ha : ¬ (5 : ℤ) ∣ a) : a ≠ 0 := by
   intro h; apply ha; simp [h]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma coprime_abs_right_int {a b : ℤ} (h : IsCoprime a b) : IsCoprime a |b| := by
   rcases le_total 0 b with hb | hb
   · simpa [abs_of_nonneg hb] using h
   · simpa [abs_of_nonpos hb] using h.neg_right
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma odd_quartic_candidate {c : ℤ} (hc : QuarticCandidate c) (hcodd : Odd c) : False := by
   obtain ⟨hcpos, a, d, hac, haodd, ha5, ⟨H, hH⟩, heq⟩ := hc
   rcases hH with hH | hH
@@ -1900,8 +1758,6 @@ lemma odd_quartic_candidate {c : ℤ} (hc : QuarticCandidate c) (hcodd : Odd c) 
   · have hceven : Even c := ⟨5 * H ^ 2, by linarith⟩
     exact Int.not_even_iff_odd.mpr hcodd hceven
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma package_descent {c k u v d : ℤ} (_hc : 0 < c)
     (hclass : FiveSquareclass c) (hcid : c = 2 * |k * u| * |v|)
     (hkv : IsCoprime k v) (huv : IsCoprime u v)
@@ -1926,8 +1782,6 @@ lemma package_descent {c k u v d : ℤ} (_hc : 0 < c)
   · rw [Even.pow_abs (by decide : Even 2), Even.pow_abs (by decide : Even 4)]
     exact heq
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma even_quartic_candidate {c : ℤ} (hc : QuarticCandidate c) (hceven : Even c) :
     ∃ c' : ℤ, c' < c ∧ QuarticCandidate c' := by
   obtain ⟨hcpos, a, d, hac, haodd, ha5, hclass, heq⟩ := hc
@@ -1992,8 +1846,6 @@ lemma even_quartic_candidate {c : ℤ} (hc : QuarticCandidate c) (hceven : Even 
         _ = 2 * |h * u| * |v| := by rw [hfabs]; simp only [abs_mul]; ring
     exact package_descent hcpos hclass hcid hhv huv hh5 hu5 huodd hv0 hnew
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma no_quartic_candidate_aux : ∀ n : ℕ, ∀ c : ℤ, c.natAbs = n → ¬ QuarticCandidate c := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -2008,8 +1860,6 @@ lemma no_quartic_candidate_aux : ∀ n : ℕ, ∀ c : ℤ, c.natAbs = n → ¬ Q
       exact ih _ hn c' rfl hc'
     · exact odd_quartic_candidate hc hcodd
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma no_quartic_candidate (c : ℤ) : ¬ QuarticCandidate c :=
   no_quartic_candidate_aux _ c rfl
 
@@ -2028,16 +1878,12 @@ x⁵+y⁵=az⁵, Propositions III–IV. Existing exact reduction authored by @mu
 namespace OblathH1
 open OMA672H2
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma square_of_pos_mul {A B C : ℤ} (hA : 0 < A) (hcop : IsCoprime A B)
     (heq : A * B = C ^ 2) : ∃ r : ℤ, A = r ^ 2 := by
   obtain ⟨r, hr | hr⟩ := Int.sq_of_isCoprime hcop heq
   · exact ⟨r, hr⟩
   · nlinarith [sq_nonneg r]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma quartic_fifth_impossible {u v w : ℤ} (huv : IsCoprime u v)
     (hpar : Odd (u + v)) (hu5 : ¬ (5 : ℤ) ∣ u) (hv5 : (5 : ℤ) ∣ v) (hv0 : v ≠ 0)
     (heq : u ^ 4 + 10 * u ^ 2 * v ^ 2 + 5 * v ^ 4 = w ^ 5) : False := by
@@ -2136,8 +1982,6 @@ lemma quartic_fifth_impossible {u v w : ℤ} (huv : IsCoprime u v)
   apply no_quartic_candidate b
   exact ⟨hbpos, a, l, hab, haodd, ha5, ⟨H, Or.inr hbclass⟩, hl.symm⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma primitive_eq {x y z : ℤ} (hcop : IsCoprime x y) (hz : z ≠ 0)
     (heq : x ^ 5 + y ^ 5 = 2 * z ^ 5) : x = y := by
   by_contra hxy
@@ -2194,8 +2038,6 @@ The exact H1 reduction is due to @mudkjp, PR3625.
 -/
 namespace OblathH1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma all_int_aux : ∀ n : ℕ, ∀ x y z : ℤ, z.natAbs = n →
     x ^ 5 + y ^ 5 = 2 * z ^ 5 → x = y ∨ z = 0 := by
   intro n
@@ -2246,15 +2088,11 @@ lemma all_int_aux : ∀ n : ℕ, ∀ x y z : ℤ, z.natAbs = n →
     · exact Or.inl (by rw [hX, hY, hXY])
     · exact False.elim (hZ0 hZzero)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 lemma all_int (x y z : ℤ) (h : x ^ 5 + y ^ 5 = 2 * z ^ 5) : x = y ∨ z = 0 :=
   all_int_aux _ x y z rfl h
 
 end OblathH1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 theorem OMA.solution : OMA.R_Erdos672_erdos_672_variants_oblath_R1_H4_R1.H1 := by
   intro x y z h
   exact OblathH1.all_int x y z h

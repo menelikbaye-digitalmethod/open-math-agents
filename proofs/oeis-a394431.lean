@@ -39,37 +39,22 @@ private theorem lower_base {b n : ℕ} (hb : 1 < b) (hn : 8 < n) (hl : 2*b ≤ n
   · subst b
     have hq3 : 3 ≤ q := (Nat.le_div_iff_mul_le (by decide)).mpr (by omega)
     omega
-  have hprod : 2*q+b ≤ b*q := by
-    calc
-      2*q+b ≤ 2*q+(b-2)*2 := by omega
-      _ ≤ 2*q+(b-2)*q := Nat.add_le_add_left (Nat.mul_le_mul_left _ hq) _
-      _ = b*q := by rw [← Nat.add_mul, show 2+(b-2)=b by omega]
+  have hb4 : 4 ≤ b := by omega
+  have hprod : 2*q+b ≤ b*q := by nlinarith
   omega
 
 end OMA.S_oeis_a394431
 
+-- Golfed main theorem: the base n/2+1 gives digit sum 1 + (n - (n/2+1)); smaller bases give less.
 open OMA.S_oeis_a394431 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a394431.main := by
-  intro n hn
-  let b := n/2+1
-  have h1 : 1 < b := by dsimp only [b]; omega
-  have h2 : b < n := by dsimp only [b]; omega
-  have hb : ds b n = 1+(n-b) := upper_base h1 h2.le (by dsimp only [b]; omega)
-  have less {c : ℕ} (hc1 : 1 < c) (hcn : c < n) (hc : c ≠ b) : ds c n < ds b n := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a394431.main := fun n hn => by
+  have hb := upper_base (b := n / 2 + 1) (n := n) (by omega) (by omega) (by omega)
+  have below {c : ℕ} (hc : 1 < c) (h : c < n / 2 + 1) : ds c n < ds (n / 2 + 1) n := by
+    have := lower_base hc hn (by omega)
     rw [hb]
-    rcases lt_or_gt_of_ne hc with h | h
-    · have hsmall := lower_base hc1 hn (show 2*c ≤ n by dsimp only [b] at h; omega)
-      dsimp only [b]
-      omega
-    · rw [upper_base hc1 hcn.le (by dsimp only [b] at h; omega)]
-      omega
-  constructor
-  · refine ⟨h1,h2,?_⟩
-    intro c hc hc'
-    by_cases h : c = b
-    · subst c; exact le_rfl
-    · exact (less hc hc' h).le
-  · intro c hc
-    by_contra! h
-    have hlt := less hc.1 hc.2.1 (by omega : c ≠ b)
-    exact (not_le_of_gt hlt) (hc.2.2 b h1 h2)
+    omega
+  refine ⟨⟨by omega, by omega, fun c hc hcn => ?_⟩, fun c hc => not_lt.1 fun h => (below hc.1 h).not_ge (hc.2.2 (n / 2 + 1) (by omega) (by omega))⟩
+  by_cases h : c < n / 2 + 1
+  · exact (below hc h).le
+  · rw [upper_base hc hcn.le (by omega), hb]
+    omega

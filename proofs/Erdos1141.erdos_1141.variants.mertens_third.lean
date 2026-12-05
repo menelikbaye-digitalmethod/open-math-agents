@@ -205,17 +205,11 @@ lemma H_step (m : ℕ) (hm : 64 ≤ m) : Hm (m+1) ≤ Hm m := by
     rw [eb]; linarith
 
 lemma H_le (n : ℕ) (hn : 64 ≤ n) : Hm n ≤ Hm 64 := by
-  induction n, hn using Nat.le_induction with
-  | base => exact le_refl _
-  | succ n hn ih => exact le_trans (H_step n hn) ih
+  exact Nat.le_induction le_rfl (fun n hn ih => (H_step n hn).trans ih) n hn
 
-lemma log_ge (p q m : ℕ) (hq : 0 < q) (h : 2 ^ m ≤ p ^ q) :
+lemma log_ge (p q m : ℕ) (hq : 0 < q := by simp) (h : 2 ^ m ≤ p ^ q := by simp) :
     (m:ℝ) / q * Real.log 2 ≤ Real.log p := by
   have hq' : (0:ℝ) < q := by exact_mod_cast hq
-  have hp : 0 < p := by
-    rcases Nat.eq_zero_or_pos p with h0 | h0
-    · subst h0; rw [zero_pow hq.ne'] at h; have := Nat.one_le_two_pow (n := m); omega
-    · exact h0
   have : (m:ℝ) * Real.log 2 ≤ q * Real.log p := by
     rw [← Real.log_pow, ← Real.log_pow]
     apply Real.log_le_log (by positivity)
@@ -235,23 +229,23 @@ lemma S64 : (419/100 : ℝ) * Real.log 2 ≤ Sm 64 := by
   unfold Sm
   rw [filt64]
   norm_num [sum_insert]
-  have h3 := log_ge 3 2 3 (by norm_num) (by norm_num)
-  have h5 := log_ge 5 4 9 (by norm_num) (by norm_num)
-  have h7 := log_ge 7 4 11 (by norm_num) (by norm_num)
-  have h11 := log_ge 11 3 10 (by norm_num) (by norm_num)
-  have h13 := log_ge 13 3 11 (by norm_num) (by norm_num)
-  have h17 := log_ge 17 1 4 (by norm_num) (by norm_num)
-  have h19 := log_ge 19 1 4 (by norm_num) (by norm_num)
-  have h23 := log_ge 23 2 9 (by norm_num) (by norm_num)
-  have h29 := log_ge 29 4 19 (by norm_num) (by norm_num)
-  have h31 := log_ge 31 4 19 (by norm_num) (by norm_num)
-  have h37 := log_ge 37 1 5 (by norm_num) (by norm_num)
-  have h41 := log_ge 41 3 16 (by norm_num) (by norm_num)
-  have h43 := log_ge 43 3 16 (by norm_num) (by norm_num)
-  have h47 := log_ge 47 2 11 (by norm_num) (by norm_num)
-  have h53 := log_ge 53 3 17 (by norm_num) (by norm_num)
-  have h59 := log_ge 59 4 23 (by norm_num) (by norm_num)
-  have h61 := log_ge 61 4 23 (by norm_num) (by norm_num)
+  have h3 := log_ge 3 2 3
+  have h5 := log_ge 5 4 9
+  have h7 := log_ge 7 4 11
+  have h11 := log_ge 11 3 10
+  have h13 := log_ge 13 3 11
+  have h17 := log_ge 17 1 4
+  have h19 := log_ge 19 1 4
+  have h23 := log_ge 23 2 9
+  have h29 := log_ge 29 4 19
+  have h31 := log_ge 31 4 19
+  have h37 := log_ge 37 1 5
+  have h41 := log_ge 41 3 16
+  have h43 := log_ge 43 3 16
+  have h47 := log_ge 47 2 11
+  have h53 := log_ge 53 3 17
+  have h59 := log_ge 59 4 23
+  have h61 := log_ge 61 4 23
   norm_num at h3 h5 h7 h11 h13 h17 h19 h23 h29 h31 h37 h41 h43 h47 h53 h59 h61
   have := Real.log_two_gt_d9
   linarith
@@ -302,8 +296,9 @@ lemma big (n : ℕ) (hn : 64 ≤ n) : 1 / (3 * Real.log n) ≤ Qm n := by
   rw [e]
   exact Real.exp_le_exp.mpr (by linarith)
 
-lemma small (a b : ℕ) (qb r : ℝ) (hQ : Qm b = qb) (hr : r ≤ Real.log a) (hrpos : 0 < r)
-    (h : 1 ≤ 3 * r * qb) (n : ℕ) (han : a ≤ n) (hnb : n ≤ b) :
+lemma small (a b : ℕ) (qb r : ℝ) (hQ : Qm b = qb) (hr : r ≤ Real.log a)
+    (n : ℕ) (han : a ≤ n) (hnb : n ≤ b) (hrpos : 0 < r := by norm_num)
+    (h : 1 ≤ 3 * r * qb := by norm_num) :
     1 / (3 * Real.log n) ≤ Qm n := by
   have ha : (a:ℝ) ≤ n := by exact_mod_cast han
   have hapos : 0 < (a:ℝ) := by
@@ -335,23 +330,23 @@ lemma Q42 : Qm 42 = 19110297600/131710070791 := by
 lemma main (n : ℕ) (hn : 3 ≤ n) : 1 / (3 * Real.log n) ≤ Qm n := by
   have hl2 := Real.log_two_gt_d9
   rcases le_or_gt n 4 with h4 | h4
-  · have := log_ge 3 2 3 (by norm_num) (by norm_num)
+  · have := log_ge 3 2 3
     norm_num at this
-    exact small 3 4 (1/3) 1.03 Q4 (by push_cast; linarith) (by norm_num) (by norm_num) n hn h4
+    exact small 3 4 (1/3) 1.03 Q4 (by push_cast; linarith) n hn h4
   rcases le_or_gt n 10 with h10 | h10
-  · have := log_ge 5 4 9 (by norm_num) (by norm_num)
+  · have := log_ge 5 4 9
     norm_num at this
-    exact small 5 10 (8/35) 1.5 Q10 (by push_cast; linarith) (by norm_num) (by norm_num) n
+    exact small 5 10 (8/35) 1.5 Q10 (by push_cast; linarith) n
       (by omega) h10
   rcases le_or_gt n 42 with h42 | h42
-  · have := log_ge 11 3 10 (by norm_num) (by norm_num)
+  · have := log_ge 11 3 10
     norm_num at this
-    exact small 11 42 _ 2.3 Q42 (by push_cast; linarith) (by norm_num) (by norm_num) n
+    exact small 11 42 _ 2.3 Q42 (by push_cast; linarith) n
       (by omega) h42
   rcases le_or_gt n 64 with h64 | h64
-  · have := log_ge 43 3 16 (by norm_num) (by norm_num)
+  · have := log_ge 43 3 16
     norm_num at this
-    exact small 43 64 _ 3 Q64 (by push_cast; linarith) (by norm_num) (by norm_num) n
+    exact small 43 64 _ 3 Q64 (by push_cast; linarith) n
       (by omega) h64
   exact big n h64.le
 

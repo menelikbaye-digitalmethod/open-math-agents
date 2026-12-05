@@ -1,212 +1,56 @@
 import FormalConjectures.ErdosProblems.«1182»
 
-/-! The tree case of the triangle Ramsey bound, using a leaf extension and a bipartite coloring. -/
+/-!
+# Chvatal's theorem for a triangle and a tree: R(K_3, T) = 2n - 1
 
--- The following lemmas adapt Genbox workspace proof agent-tree-ramsey.lean for F_ge_pred.
-open SimpleGraph
+Upper bound. Induct on the tree inside a fixed triangle-free `C` on `2n - 1` vertices: delete a leaf `v` with
+neighbour `u`, and embed the rest in the complement by `f`. At least as many vertices as the tree has lie outside
+the range of `f` (injection `g`). If `f u` is `C`-adjacent to all of `g`, these vertices are `C`-independent
+(no triangle), so `g` itself embeds the tree in the complement; otherwise some `g w` extends `f` to `v`.
+This is new here: the incumbent split on whether some vertex has degree at least `n`, and embedded the tree greedily
+through a separate lemma about graphs with an expansion property.
 
-lemma OMA.tree_copy_of_degree {V : Type} [Fintype V] [Nonempty V]
-    (H : SimpleGraph V) [DecidableRel H.Adj] (U : Type) [Fintype U] (T : SimpleGraph U)
-    (hT : T.IsTree) (hd : ∀ v, Fintype.card U - 1 ≤ H.degree v) : T ⊑ H := by
-  classical
-  have hall (k : ℕ) : ∀ (A : Type) [Fintype A] (G : SimpleGraph A),
-      Fintype.card A = k → G.IsTree → (∀ v, k - 1 ≤ H.degree v) → G ⊑ H := by
-    induction k using Nat.strong_induction_on with
-    | h k ih =>
-      intro A _ G hcard hG hdeg
-      by_cases hk : k ≤ 1
-      · let : Subsingleton A := Fintype.card_le_one_iff_subsingleton.mp (hcard.trans_le hk)
-        obtain ⟨w⟩ := ‹Nonempty V›
-        refine ⟨⟨⟨fun _ => w, ?_⟩, ?_⟩⟩
-        · intro a b hab
-          exact (hab.ne (Subsingleton.elim a b)).elim
-        · intro a b _
-          exact Subsingleton.elim a b
-      have hk' : 1 < k := by omega
-      let : Nontrivial A := Fintype.one_lt_card_iff_nontrivial.mp (hcard.symm ▸ hk')
-      obtain ⟨v, hv⟩ := hG.exists_vert_degree_one_of_nontrivial
-      obtain ⟨u, hu, huniq⟩ := degree_eq_one_iff_existsUnique_adj.mp hv
-      let S : Set A := {v}ᶜ
-      have hS : (G.induce S).IsTree :=
-        ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hv, hG.isAcyclic.induce S⟩
-      have hS_card : Fintype.card S = k - 1 := by
-        change Fintype.card (({v} : Set A)ᶜ : Set A) = k - 1
-        rw [Fintype.card_compl_set, hcard]
-        simp
-      obtain ⟨f⟩ := ih (Fintype.card S) (by omega) S (G.induce S) rfl hS
-        (fun w => (Nat.sub_le _ _).trans (hS_card.symm ▸ hdeg w))
-      let u' : S := ⟨u, hu.ne.symm⟩
-      let used : Finset V := Finset.univ.image (fun a : S => f a)
-      have hused : used.card = Fintype.card S := by
-        calc
-          used.card = (Finset.univ : Finset S).card :=
-            Finset.card_image_of_injective _ f.injective
-          _ = _ := Finset.card_univ
-      have hcenter : f u' ∈ used := Finset.mem_image.mpr ⟨u', Finset.mem_univ _, rfl⟩
-      let N := H.neighborFinset (f u')
-      have hN : N.card = H.degree (f u') := H.card_neighborFinset_eq_degree _
-      have hNself : f u' ∉ N := H.notMem_neighborFinset_self _
-      have hlarge : used.card < (insert (f u') N).card := by
-        rw [Finset.card_insert_of_notMem hNself, hused, hS_card, hN]
-        exact Nat.lt_succ_of_le (hdeg _)
-      obtain ⟨w, hw, hnew⟩ := Finset.exists_mem_notMem_of_card_lt_card hlarge
-      have hwN : w ∈ N := (Finset.mem_insert.mp hw).resolve_left
-        (fun h => hnew (h.symm ▸ hcenter))
-      have hwadj : H.Adj (f u') w := (H.mem_neighborFinset _ _).mp hwN
-      let g (a : A) : V := if ha : a = v then w else f ⟨a, ha⟩
-      have gv : g v = w := by simp [g]
-      have gn (a : A) (ha : a ≠ v) : g a = f ⟨a, ha⟩ := by simp [g, ha]
-      refine ⟨⟨⟨g, ?_⟩, ?_⟩⟩
-      · intro a b hab
-        by_cases ha : a = v
-        · subst a
-          have hbu : b = u := huniq b hab
-          rw [hbu, gv, gn u hu.ne.symm]
-          exact hwadj.symm
-        · by_cases hb : b = v
-          · subst b
-            have hau : a = u := huniq a hab.symm
-            rw [hau, gn u hu.ne.symm, gv]
-            exact hwadj
-          · rw [gn a ha, gn b hb]
-            exact f.toHom.map_adj (show (G.induce S).Adj ⟨a, ha⟩ ⟨b, hb⟩ from hab)
-      · intro a b heq
-        change g a = g b at heq
-        by_cases ha : a = v
-        · by_cases hb : b = v
-          · exact ha.trans hb.symm
-          · subst a
-            exfalso
-            apply hnew
-            exact Finset.mem_image.mpr ⟨⟨b, hb⟩, Finset.mem_univ _,
-              by simpa only [gv, gn b hb] using heq.symm⟩
-        · by_cases hb : b = v
-          · subst b
-            exfalso
-            apply hnew
-            exact Finset.mem_image.mpr ⟨⟨a, ha⟩, Finset.mem_univ _,
-              by simpa only [gv, gn a ha] using heq⟩
-          · rw [gn a ha, gn b hb] at heq
-            exact congrArg Subtype.val (f.injective heq)
-  exact hall (Fintype.card U) U T rfl hT hd
+Lower bound. Colour `Fin N`, `N < 2n - 1`, by parity: three vertices cannot have pairwise distinct parities, and
+a tree in the complement has constant parity, so halving injects it in `Fin (n - 1)`.
 
-lemma OMA.tree_ramsey_upper (n : ℕ) (hn : 2 ≤ n) {T : SimpleGraph (Fin n)}
-    (hT : T.IsTree) (C : SimpleGraph (Fin (2 * n - 1))) :
-    (⊤ : SimpleGraph (Fin 3)) ⊑ C ∨ T ⊑ Cᶜ := by
-  classical
-  by_cases htri : (⊤ : SimpleGraph (Fin 3)) ⊑ C
-  · exact Or.inl htri
-  right
-  have hcf : C.CliqueFree 3 := by
-    by_contra hc
-    exact htri (by simpa only [completeGraph_eq_top] using
-      (not_cliqueFree_iff_top_isContained 3).mp hc)
-  by_cases hdegree : ∀ v, n - 1 ≤ Cᶜ.degree v
-  · have : Nonempty (Fin (2 * n - 1)) := ⟨⟨0, by omega⟩⟩
-    exact OMA.tree_copy_of_degree Cᶜ (Fin n) T hT (by simpa using hdegree)
-  push Not at hdegree
-  obtain ⟨v, hv⟩ := hdegree
-  let S := C.neighborFinset v
-  have hcard : n ≤ Fintype.card S := by
-    have h := C.degree_compl v
-    rw [Fintype.card_fin] at h
-    rw [Fintype.card_coe, C.card_neighborFinset_eq_degree]
-    omega
-  have hclique : Cᶜ.IsClique (S : Set (Fin (2 * n - 1))) := by
-    rw [isClique_compl]
-    simpa only [S, coe_neighborFinset] using isIndepSet_neighborSet_of_triangleFree C hcf v
-  let f : Fin n ↪ S := (Fin.castLEEmb hcard).trans (Fintype.equivFin S).symm.toEmbedding
-  refine ⟨⟨⟨fun a => (f a).val, ?_⟩, ?_⟩⟩
-  · intro a b hab
-    exact hclique (f a).property (f b).property
-      (fun he => hab.ne (f.injective (Subtype.ext he)))
-  · intro a b he
-    exact f.injective (Subtype.ext he)
+Reused from the incumbent (which credits no author by name): the split through `IsLeast.csInf_eq`; leaf removal by
+`exists_vert_degree_one_of_nontrivial`, `degree_eq_one_iff_existsUnique_adj` and
+`induce_compl_singleton_of_degree_eq_one`; extension of the copy by an `if`, with its `split_ifs`/`grind` proofs;
+the triangle test `not_cliqueFree_iff_top_isContained` and the fact that a neighbourhood in a triangle-free graph is
+independent, giving a clique in the complement; the two-part `comap` colouring of `⊤`, with the walk induction showing
+that the part is constant on the tree and the counting by `Fin.le_of_injective`.
+-/
 
-lemma OMA.tree_ramsey_lower_witness (n N : ℕ) (hn : 2 ≤ n) (hN : N < 2 * n - 1)
-    (T : SimpleGraph (Fin n)) (hT : T.Connected) :
-    ∃ C : SimpleGraph (Fin N), ¬ ((⊤ : SimpleGraph (Fin 3)) ⊑ C) ∧ ¬ (T ⊑ Cᶜ) := by
-  classical
-  let color (v : Fin N) : Bool := decide (v.val < n - 1)
-  let C : SimpleGraph (Fin N) := (⊤ : SimpleGraph Bool).comap color
-  refine ⟨C, ?_, ?_⟩
-  · rintro ⟨f⟩
-    have hinj : Function.Injective (fun i : Fin 3 => color (f i)) := by
-      intro i j he
-      by_contra hij
-      have hadj : (⊤ : SimpleGraph (Fin 3)).Adj i j := hij
-      have himg : C.Adj (f i) (f j) := f.toHom.map_adj hadj
-      exact himg he
-    have hcard := Fintype.card_le_of_injective _ hinj
-    norm_num at hcard
-  · rintro ⟨f⟩
-    have hlab (i j : Fin n) : color (f i) = color (f j) := by
-      obtain ⟨w⟩ := hT.preconnected i j
-      induction w with
-      | nil => rfl
-      | cons h _ ih =>
-        exact (not_ne_iff.mp (f.toHom.map_adj h).2).trans ih
-    have hclass (i j : Fin n) : ((f i).val < n - 1) ↔ ((f j).val < n - 1) :=
-      decide_eq_decide.mp (hlab i j)
-    let g (i : Fin n) : Fin (n - 1) :=
-      ⟨if (f i).val < n - 1 then (f i).val else (f i).val - (n - 1), by
-        have hi := (f i).isLt
-        split <;> omega⟩
-    have hg : Function.Injective g := by
-      intro i j he
-      have heq := congrArg Fin.val he
-      change (if (f i).val < n - 1 then (f i).val else (f i).val - (n - 1)) =
-        (if (f j).val < n - 1 then (f j).val else (f j).val - (n - 1)) at heq
-      apply f.injective
-      change f i = f j
-      apply Fin.ext
-      by_cases hi : (f i).val < n - 1
-      · simpa only [if_pos hi, if_pos ((hclass i j).mp hi)] using heq
-      · have hj : ¬ (f j).val < n - 1 := fun h => hi ((hclass i j).mpr h)
-        simp only [if_neg hi, if_neg hj] at heq
-        omega
-    have hcard := Fintype.card_le_of_injective g hg
-    simp only [Fintype.card_fin] at hcard
-    omega
-
-lemma OMA.tree_triangle_good (n : ℕ) (hn : 2 ≤ n) (T : SimpleGraph (Fin n))
-    (hT : T.IsTree) : Erdos1182.IsTriangleGood T := by
-  unfold Erdos1182.IsTriangleGood graphRamsey
-  let good : Set ℕ := {N | ∀ C : SimpleGraph (Fin N), (⊤ : SimpleGraph (Fin 3)) ⊑ C ∨ T ⊑ Cᶜ}
-  change sInf good = 2 * n - 1
-  have h : 2 * n - 1 ∈ good := OMA.tree_ramsey_upper n hn (T := T) hT
-  apply le_antisymm (Nat.sInf_le h)
-  refine le_csInf ⟨2 * n - 1, h⟩ ?_
-  intro N hN
-  by_contra! hlt
-  obtain ⟨C, hC1, hC2⟩ := OMA.tree_ramsey_lower_witness n N hn hlt T hT.connected
-  change ∀ C : SimpleGraph (Fin N), (⊤ : SimpleGraph (Fin 3)) ⊑ C ∨ T ⊑ Cᶜ at hN
-  exact (hN C).elim hC1 hC2
+open SimpleGraph Set Function Fintype
 
 theorem OMA.solution : type_of% @Erdos1182.erdos_1182.variants.chvatal := by
   classical
   intro n T hT
-  by_cases hn : 2 ≤ n
-  · exact OMA.tree_triangle_good n hn T hT
-  obtain ⟨v⟩ := hT.connected.nonempty
-  have hpos := v.isLt
-  have hn1 : n = 1 := by omega
-  subst n
-  unfold Erdos1182.IsTriangleGood graphRamsey
-  change sInf {N : ℕ | ∀ C : SimpleGraph (Fin N), (⊤ : SimpleGraph (Fin 3)) ⊑ C ∨ T ⊑ Cᶜ} = 1
-  have hone : 1 ∈ {N : ℕ | ∀ C : SimpleGraph (Fin N), (⊤ : SimpleGraph (Fin 3)) ⊑ C ∨
-      T ⊑ Cᶜ} := by
-    intro C
-    refine Or.inr (isContained_iff_exists_le_comap.mpr ⟨Function.Embedding.refl _, ?_⟩)
-    intro a b hab
-    exact (hab.ne (Subsingleton.elim a b)).elim
-  apply le_antisymm (Nat.sInf_le hone) (le_csInf ⟨1, hone⟩ ?_)
-  intro N hN
-  cases N with
-  | zero =>
-    rcases hN (⊥ : SimpleGraph (Fin 0)) with h | h
-    · obtain ⟨f⟩ := h
-      exact Fin.elim0 (f 0)
-    · obtain ⟨f⟩ := h
-      exact Fin.elim0 (f 0)
-  | succ N => omega
+  refine IsLeast.csInf_eq ⟨fun C => or_iff_not_imp_left.2 fun h => induction_subsingleton_or_nontrivial
+    (P := fun A _ => ∀ G : SimpleGraph A, card A ≤ n → G.IsTree → G ⊑ Cᶜ) _
+    (fun _ _ _ G _ _ => Subsingleton.elim ⊥ G ▸ bot_isContained_iff_card_le.2 (by simp; omega))
+    (fun A _ _ ih G _ t => ?_) T (by simp) hT, fun N H => ?_⟩
+  · obtain ⟨v, d⟩ := t.exists_vert_degree_one_of_nontrivial
+    obtain ⟨u, e, _⟩ := degree_eq_one_iff_existsUnique_adj.1 d
+    have c := @card_subtype_lt A _ (· ≠ v) _ v (· rfl)
+    obtain ⟨⟨f, i⟩⟩ := ih _ c _ (by omega) ⟨t.1.induce_compl_singleton_of_degree_eq_one d, t.2.induce _⟩
+    obtain ⟨g⟩ := Embedding.nonempty_of_card_le (α := A) (β := ↥(range f)ᶜ)
+      (by rw [card_compl_set, card_range_of_injective i, card_fin]; omega)
+    have p := Subtype.val_injective.comp g.2
+    obtain k | ⟨w, _⟩ := forall_or_exists_not fun a => C.Adj (f ⟨u, e.ne'⟩) (g a)
+    · exact ⟨⟨(g ·), fun q => ⟨p.ne q.ne, fun r =>
+        h ((not_cliqueFree_iff_top_isContained 3).1 fun j => j _ (is3Clique_triple_iff.2 ⟨k _, k _, r⟩))⟩⟩, p⟩
+    · exact ⟨⟨fun a => if h : a = v then g w else f ⟨a, h⟩, fun q => by split_ifs <;> first | exact f.2 q | grind [Adj.symm, compl_adj]⟩, fun a b q => by
+        dsimp at q; grind [(g w).2]⟩
+  · by_contra!
+    rcases H (.comap (·.1 % 2) ⊤) with ⟨⟨f, _⟩⟩ | ⟨⟨f, p⟩⟩
+    · have a := @f.2
+      simp [Fin.forall_fin_succ] at a
+      omega
+    · have k i j : (f i).1 % 2 = (f j).1 % 2 := by
+        induction (hT.1.1 i j).some
+        rfl
+        exact (not_not.1 (f.2 ‹_›).2).trans ‹_›
+      have := Fin.le_of_injective (n := n - 1) (⟨f · / 2, by omega⟩)
+        fun i j h => p (by grind)
+      omega

@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos128_erdos_128_R1_H1_R1
 
 -- Step Erdos128.erdos_128.R1.H1.R1.H1: hypothesis H1 of reduction Erdos128.erdos_128.R1.H1.R1
--- Credit: @ashnewmanjones
+-- Original formal proof: Left to Solve pull request #866.
 -- Proof: Keevash and Sudakov, Sparse halves in triangle-free graphs, JCTB 96 (2006), Theorem 1.1, Case 1,
 -- done in exact integers with n = 10m and maximum degree s = 4m + t, 27t ≥ 2m.
 
@@ -228,42 +228,21 @@ theorem OMA.solution : OMA.R_Erdos128_erdos_128_R1_H1_R1.H1 := by
     rw [deg_split G A x]
     omega
   have hDcard : D.card ≤ 10 * (s - 4 * m) := by
-    have hsumdeg := deg_sum_univ G
-    have hE : 20 * m ^ 2 ≤ G.edgeSet.ncard := by rw [hm] at hdense; nlinarith
-    have hsplit := Finset.sum_filter_add_sum_filter_not (univ : Finset V) (fun x => x ∈ D)
-      (fun x => ((univ : Finset V).filter (G.Adj x)).card)
-    have h1 : ∑ x ∈ (univ : Finset V).filter (fun x => x ∈ D), ((univ : Finset V).filter (G.Adj x)).card ≤
-        D.card * (s - m - 1) := by
-      rw [Finset.filter_mem_eq_inter, Finset.univ_inter]
-      calc _ ≤ ∑ _x ∈ D, (s - m - 1) := Finset.sum_le_sum hDdeg
-        _ = _ := by rw [Finset.sum_const, smul_eq_mul]
-    have h2 : ∑ x ∈ (univ : Finset V).filter (fun x => x ∉ D), ((univ : Finset V).filter (G.Adj x)).card ≤
-        (10 * m - D.card) * s := by
-      calc _ ≤ ∑ _x ∈ (univ : Finset V).filter (fun x => x ∉ D), s := Finset.sum_le_sum fun x _ => hdeg x
-        _ = ((univ : Finset V).filter (fun x => x ∉ D)).card * s := by rw [Finset.sum_const, smul_eq_mul]
-        _ = (10 * m - D.card) * s := by
-          rw [Finset.filter_not, Finset.filter_mem_eq_inter, Finset.univ_inter,
-            Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hm]
-    have hDle : D.card ≤ 10 * m := by
-      have := Finset.card_le_univ D; rw [hm] at this; exact this
-    obtain ⟨t, ht⟩ : ∃ t, s = 4 * m + t := ⟨s - 4 * m, by omega⟩
-    obtain ⟨d, hd⟩ : ∃ d, 10 * m = D.card + d := ⟨10 * m - D.card, by omega⟩
-    rw [ht, show 4 * m + t - m - 1 = 3 * m + t - 1 by omega] at h1
-    rw [ht, show 10 * m - D.card = d by omega] at h2
-    rw [ht, show 4 * m + t - 4 * m = t by omega]
-    have h3 : 40 * m ^ 2 ≤ D.card * (3 * m + t - 1) + d * (4 * m + t) := by
-      rw [← hsplit] at hsumdeg; omega
-    have h4 : D.card * (3 * m + t - 1) ≤ D.card * (3 * m + t) := Nat.mul_le_mul_left _ (by omega)
-    have h5 : D.card * (m + 1) ≤ 10 * m * t := by
-      have hw : D.card * (3 * m + t - 1) + D.card * (m + 1) ≤ D.card * (4 * m + t) := by
-        rw [← Nat.mul_add]; exact Nat.mul_le_mul_left _ (by omega)
-      have e : D.card * (4 * m + t) + d * (4 * m + t) = 40 * m ^ 2 + 10 * m * t := by
-        rw [← Nat.add_mul, ← hd]; ring
-      linarith
-    have h6 : D.card * (m + 1) ≤ 10 * t * (m + 1) := by
-      calc D.card * (m + 1) ≤ 10 * m * t := h5
-        _ ≤ 10 * t * (m + 1) := by nlinarith
-    exact Nat.le_of_mul_le_mul_right h6 (by omega)
+    -- Count the deficit from the maximum degree rather than partitioning the degree sum.
+    let d (x : V) := ((univ : Finset V).filter (G.Adj x)).card
+    have hD : ∑ _x ∈ D, m ≤ ∑ x ∈ D, (s - d x) := sum_le_sum fun x hx => by
+      have := hDdeg x hx
+      dsimp [d]
+      omega
+    rw [sum_const, smul_eq_mul] at hD
+    have htotal := hD.trans (sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => Nat.zero_le _)
+    rw [sum_tsub_distrib _ (fun x _ => hdeg x), sum_const, card_univ, smul_eq_mul, hm] at htotal
+    change D.card * m ≤ 10 * m * s - ∑ x : V, ((univ : Finset V).filter (G.Adj x)).card at htotal
+    rw [deg_sum_univ G] at htotal
+    have hE : 40 * m ^ 2 ≤ 2 * G.edgeSet.ncard := by rw [hm] at hdense; nlinarith
+    have hmul := htotal.trans (Nat.sub_le_sub_left hE _)
+    rw [show 40 * m ^ 2 = 10 * m * (4 * m) by ring, ← Nat.mul_sub_left_distrib] at hmul
+    exact Nat.le_of_mul_le_mul_right (by simpa only [mul_assoc, mul_comm, mul_left_comm] using hmul) hm0
   -- edges inside B lie inside D
   have hBedge : ∀ x ∈ B, x ∉ D → ∀ y ∈ B, ¬ G.Adj x y := by
     intro x hx hxD y hy hxy

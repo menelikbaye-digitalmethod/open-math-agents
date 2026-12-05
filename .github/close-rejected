@@ -1,0 +1,7 @@
+dry 200
+# Switch of .github/workflows/close-rejected.yml (tools/close_rejected.py): closes open pull requests the merger
+# Dry run again (2 Dec): read limits now pause the run with a cursor.
+# already rejected, only when they are certainly already found (class A) or wrong (class B).
+# The first line decides:  off | dry N | apply N   (N closes per run at most, 350 at most; 350 an hour in all runs).
+# A push that changes this file starts a run; the hourly schedule runs only "apply" (a "dry" run is started by a push
+# or by hand). The report (pr, class, reason, decision) is the run's summary and artifact.

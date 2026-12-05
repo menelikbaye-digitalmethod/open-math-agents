@@ -46,14 +46,7 @@ theorem pow_dvd_geom (r : ℕ) : ∀ j m x : ℕ, x ≡ 1 [MOD r] → r ^ j ∣ 
     · exact dvd_mul_right _ _
 
 theorem num_dvd (k : ℕ) (y : ℚ) (h : Nat.Coprime k y.den) : (k : ℤ) ∣ ((k : ℚ) * y).num := by
-  set z := (k : ℚ) * y with hz
-  have e1 : (z.num : ℚ) * y.den = k * y.num * z.den := by
-    have a1 := Rat.mul_den_eq_num z
-    have a2 := Rat.mul_den_eq_num y
-    rw [← a1, ← a2, hz]; ring
-  have e2 : z.num * (y.den : ℤ) = k * y.num * z.den := by exact_mod_cast e1
-  have hc : IsCoprime (k : ℤ) (y.den : ℤ) := Nat.isCoprime_iff_coprime.mpr h
-  exact hc.dvd_of_dvd_mul_right ⟨y.num * z.den, by rw [e2]; ring⟩
+  simp [Rat.mul_num, Int.natAbs_mul, (h.mul_left y.reduced).gcd_eq_one]
 
 theorem den_dvd_nat (t c : ℕ) : ((t : ℚ) / (c : ℚ)).den ∣ c := by
   have h := Rat.den_dvd (t : ℤ) (c : ℤ)

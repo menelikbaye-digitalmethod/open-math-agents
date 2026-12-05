@@ -16,15 +16,12 @@ lemma Squarefree.not_mul_self_dvd_of_not_isUnit {R : Type*} [Monoid R]
   have hbad : (2 : ℕ) = 0 ∨ (2 : ℕ) = 1 :=
     Squarefree.eq_zero_or_one_of_pow_of_not_isUnit hsq hp
   omega
-lemma squarefree_int_not_dvd_four (d : ℤ) (hd : Squarefree d) : ¬ (4 : ℤ) ∣ d := by
+lemma q22 (d : ℤ) (hd : Squarefree d) : ¬ (4 : ℤ) ∣ d := by
   intro h
   exact Squarefree.not_mul_self_dvd_of_not_isUnit hd (p := (2 : ℤ))
     (fun hunit => absurd (Int.isUnit_iff.mp hunit) (by omega)) (by simpa using h)
-lemma squarefree_int_emod_four (d : ℤ) (hd : Squarefree d) :
-    d % 4 = 1 ∨ d % 4 = 2 ∨ d % 4 = 3 := by
-  have hnd : ¬ (4 : ℤ) ∣ d := squarefree_int_not_dvd_four d hd
-  omega
-lemma eq_one_of_squarefree_isSquare {d : ℤ} (hd : Squarefree d) (hsq : IsSquare d) :
+
+lemma q18 {d : ℤ} (hd : Squarefree d) (hsq : IsSquare d) :
     d = 1 ∨ d = -1 := by
   obtain ⟨z, rfl⟩ := hsq
   have hsqz2 : Squarefree (z ^ 2) := by simpa [pow_two] using hd
@@ -54,22 +51,22 @@ end CommSemiring
 section Int
 
 open Matrix
-theorem trace_int (a b : ℤ) (x : QuadraticAlgebra ℤ a b) :
+theorem q58 (a b : ℤ) (x : QuadraticAlgebra ℤ a b) :
     Algebra.trace ℤ (QuadraticAlgebra ℤ a b) x = 2 * x.re + b * x.im := by
   rw [Algebra.trace_eq_matrix_trace (QuadraticAlgebra.basis a b)]
   rw [leftMulMatrix_eq]
   simp [Matrix.trace, Fin.sum_univ_two]
   ring
-theorem traceMatrix_basis_int (a b : ℤ) :
+theorem q33 (a b : ℤ) :
     Algebra.traceMatrix ℤ (QuadraticAlgebra.basis a b) =
       !![2, b; b, 2 * a + b ^ 2] := by
   ext i j
   simp only [Algebra.traceMatrix_apply]
   fin_cases i <;> fin_cases j <;>
-    simp [trace_int, QuadraticAlgebra.basis, pow_two]
+    simp [q58, QuadraticAlgebra.basis, pow_two]
 theorem discr_basis_int (a b : ℤ) :
     Algebra.discr ℤ (QuadraticAlgebra.basis a b) = 4 * a + b ^ 2 := by
-  rw [Algebra.discr_def, traceMatrix_basis_int]
+  rw [Algebra.discr_def, q33]
   simp [Matrix.det_fin_two]
   ring
 
@@ -79,14 +76,14 @@ end QuadraticAlgebra
 end
 
 section
-lemma nat_eq_one_of_squarefree_intcast_of_isSquare (m : ℕ)
+lemma q7 (m : ℕ)
     (hsm : Squarefree (m : ℤ)) (hsq : IsSquare (m : ℤ)) : m = 1 := by
   have hmz : (m : ℤ) = 1 ∨ (m : ℤ) = -1 :=
-    eq_one_of_squarefree_isSquare hsm hsq
+    q18 hsm hsq
   cases hmz with
   | inl h => exact_mod_cast h
   | inr h => omega
-lemma int_dvd_of_ratio_square (d₁ d₂ : ℤ) (hd₂ : d₂ ≠ 0)
+lemma q29 (d₁ d₂ : ℤ) (hd₂ : d₂ ≠ 0)
     (hsq_d₂ : Squarefree d₂) (hr : IsSquare ((d₁ : ℚ) / (d₂ : ℚ))) : d₂ ∣ d₁ := by
   have hsq_den_nat : IsSquare (((d₁ : ℚ) / (d₂ : ℚ)).den) := (Rat.isSquare_iff.mp hr).2
   have hsq_den_int : IsSquare ((((d₁ : ℚ) / (d₂ : ℚ)).den : ℤ)) := by
@@ -97,7 +94,7 @@ lemma int_dvd_of_ratio_square (d₁ d₂ : ℤ) (hd₂ : d₂ ≠ 0)
   have hsqf_den_int : Squarefree ((((d₁ : ℚ) / (d₂ : ℚ)).den : ℤ)) :=
     Squarefree.squarefree_of_dvd hden_dvd hsq_d₂
   have hden1_nat : ((d₁ : ℚ) / (d₂ : ℚ)).den = 1 :=
-    nat_eq_one_of_squarefree_intcast_of_isSquare _ hsqf_den_int hsq_den_int
+    q7 _ hsqf_den_int hsq_den_int
   exact (Rat.den_div_intCast_eq_one_iff d₁ d₂ hd₂).1 hden1_nat
 end
 
@@ -113,94 +110,94 @@ lemma Int.sq_emod_four_of_odd (n : ℤ) (h : ¬ 2 ∣ n) : n ^ 2 % 4 = 1 := by
   ring_nf
   omega
 
-private lemma div4_iff_mod (a' b' d : ℤ) :
+private lemma q53 (a' b' d : ℤ) :
     4 ∣ (a' ^ 2 - d * b' ^ 2) ↔ (a' ^ 2 - d * b' ^ 2) % 4 = 0 := by
   omega
 
-private lemma sq_eq_four_mul_div_of_even (n : ℤ) (h : 2 ∣ n) :
+private lemma q23 (n : ℤ) (h : 2 ∣ n) :
     n ^ 2 = 4 * (n ^ 2 / 4) := by
   have hn2 : n ^ 2 % 4 = 0 := Int.sq_emod_four_of_even n h
   omega
 
-private lemma sq_eq_four_mul_div_add_one_of_odd (n : ℤ) (h : ¬ 2 ∣ n) :
+private lemma q16 (n : ℤ) (h : ¬ 2 ∣ n) :
     n ^ 2 = 4 * (n ^ 2 / 4) + 1 := by
   have hn2 : n ^ 2 % 4 = 1 := Int.sq_emod_four_of_odd n h
   omega
 
-private lemma odd_eq_two_mul_div_add_one (n : ℤ) (h : ¬ 2 ∣ n) :
+private lemma q24 (n : ℤ) (h : ¬ 2 ∣ n) :
     n = 2 * (n / 2) + 1 := by
   omega
 
-private lemma even_odd_impossible_of_mod_eq_zero
+private lemma q14
     (d a' b' : ℤ) (hd : Squarefree d)
     (hmod : (a' ^ 2 - d * b' ^ 2) % 4 = 0)
     (ha : 2 ∣ a') (hb : ¬ 2 ∣ b') : False := by
   have hmod' := hmod
-  have ha_eq : a' ^ 2 = 4 * (a' ^ 2 / 4) := sq_eq_four_mul_div_of_even a' ha
-  have hb_eq : b' ^ 2 = 4 * (b' ^ 2 / 4) + 1 := sq_eq_four_mul_div_add_one_of_odd b' hb
+  have ha_eq : a' ^ 2 = 4 * (a' ^ 2 / 4) := q23 a' ha
+  have hb_eq : b' ^ 2 = 4 * (b' ^ 2 / 4) + 1 := q16 b' hb
   rw [hb_eq] at hmod'
   ring_nf at hmod'
   have hdvd : (4 : ℤ) ∣ d := by omega
-  exact squarefree_int_not_dvd_four d hd hdvd
+  exact q22 d hd hdvd
 
-private lemma odd_even_impossible_of_mod_eq_zero
+private lemma q15
     (d a' b' : ℤ) (hmod : (a' ^ 2 - d * b' ^ 2) % 4 = 0)
     (ha : ¬ 2 ∣ a') (hb : 2 ∣ b') : False := by
   have hmod' := hmod
-  have ha_eq : a' ^ 2 = 4 * (a' ^ 2 / 4) + 1 := sq_eq_four_mul_div_add_one_of_odd a' ha
-  have hb_eq : b' ^ 2 = 4 * (b' ^ 2 / 4) := sq_eq_four_mul_div_of_even b' hb
+  have ha_eq : a' ^ 2 = 4 * (a' ^ 2 / 4) + 1 := q16 a' ha
+  have hb_eq : b' ^ 2 = 4 * (b' ^ 2 / 4) := q23 b' hb
   rw [ha_eq, hb_eq] at hmod'
   ring_nf at hmod'
   omega
 
-private lemma mod_four_eq_one_of_odd_odd_of_mod_eq_zero
+private lemma q9
     (d a' b' : ℤ) (hmod : (a' ^ 2 - d * b' ^ 2) % 4 = 0)
     (ha : ¬ 2 ∣ a') (hb : ¬ 2 ∣ b') : d % 4 = 1 := by
   have hmod' := hmod
-  have ha_eq : a' ^ 2 = 4 * (a' ^ 2 / 4) + 1 := sq_eq_four_mul_div_add_one_of_odd a' ha
-  have hb_eq : b' ^ 2 = 4 * (b' ^ 2 / 4) + 1 := sq_eq_four_mul_div_add_one_of_odd b' hb
+  have ha_eq : a' ^ 2 = 4 * (a' ^ 2 / 4) + 1 := q16 a' ha
+  have hb_eq : b' ^ 2 = 4 * (b' ^ 2 / 4) + 1 := q16 b' hb
   rw [ha_eq, hb_eq] at hmod'
   ring_nf at hmod'
   omega
-theorem dvd_four_sub_sq_iff_even_even_or_odd_odd_mod_four_one
+theorem q2
     (d a' b' : ℤ) (hd : Squarefree d) :
     4 ∣ (a' ^ 2 - d * b' ^ 2) ↔
       (2 ∣ a' ∧ 2 ∣ b') ∨ (¬ 2 ∣ a' ∧ ¬ 2 ∣ b' ∧ d % 4 = 1) := by
   constructor
   · intro hdvd
-    have hmod : (a' ^ 2 - d * b' ^ 2) % 4 = 0 := (div4_iff_mod a' b' d).1 hdvd
+    have hmod : (a' ^ 2 - d * b' ^ 2) % 4 = 0 := (q53 a' b' d).1 hdvd
     by_cases ha : 2 ∣ a' <;> by_cases hb : 2 ∣ b'
     · exact Or.inl ⟨ha, hb⟩
-    · exact (even_odd_impossible_of_mod_eq_zero d a' b' hd hmod ha hb).elim
-    · exact (odd_even_impossible_of_mod_eq_zero d a' b' hmod ha hb).elim
-    · exact Or.inr ⟨ha, hb, mod_four_eq_one_of_odd_odd_of_mod_eq_zero d a' b' hmod ha hb⟩
+    · exact (q14 d a' b' hd hmod ha hb).elim
+    · exact (q15 d a' b' hmod ha hb).elim
+    · exact Or.inr ⟨ha, hb, q9 d a' b' hmod ha hb⟩
   · intro h
     rcases h with ⟨ha, hb⟩ | ⟨ha, hb, hd1⟩
     · obtain ⟨p, rfl⟩ := ha
       obtain ⟨q, rfl⟩ := hb
       exact ⟨p ^ 2 - d * q ^ 2, by ring⟩
-    · have ha_eq : a' = 2 * (a' / 2) + 1 := odd_eq_two_mul_div_add_one a' ha
-      have hb_eq : b' = 2 * (b' / 2) + 1 := odd_eq_two_mul_div_add_one b' hb
+    · have ha_eq : a' = 2 * (a' / 2) + 1 := q24 a' ha
+      have hb_eq : b' = 2 * (b' / 2) + 1 := q24 b' hb
       rw [ha_eq, hb_eq]
       ring_nf
       have hd_eq : d = 4 * (d / 4) + 1 := by omega
       rw [hd_eq]
       ring_nf
       omega
-theorem even_even_of_dvd_four_sub_sq_of_ne_one_mod_four
+theorem q4
     (d a' b' : ℤ) (hd : Squarefree d) (hd4 : d % 4 ≠ 1)
     (h : 4 ∣ (a' ^ 2 - d * b' ^ 2)) :
     2 ∣ a' ∧ 2 ∣ b' := by
-  rcases (dvd_four_sub_sq_iff_even_even_or_odd_odd_mod_four_one d a' b' hd).mp h with
+  rcases (q2 d a' b' hd).mp h with
       hab | ⟨_, _, hd1⟩
   · exact hab
   · exact absurd hd1 hd4
-theorem dvd_four_sub_sq_iff_even_even_of_ne_one_mod_four
+theorem q3
     (d a' b' : ℤ) (hd : Squarefree d) (hd4 : d % 4 ≠ 1) :
     4 ∣ (a' ^ 2 - d * b' ^ 2) ↔ (2 ∣ a' ∧ 2 ∣ b') := by
   constructor
-  · exact even_even_of_dvd_four_sub_sq_of_ne_one_mod_four d a' b' hd hd4
-  · exact fun h => (dvd_four_sub_sq_iff_even_even_or_odd_odd_mod_four_one d a' b' hd).2 (Or.inl h)
+  · exact q4 d a' b' hd hd4
+  · exact fun h => (q2 d a' b' hd).2 (Or.inl h)
 end
 
 section
@@ -229,7 +226,7 @@ instance instFact_of_not_isSquare (d : ℚ) [Fact (¬ IsSquare d)] :
     Fact (∀ r : ℚ, r ^ 2 ≠ d + 0 * r) :=
   ⟨by intro r hr; exact (Fact.out : ¬ IsSquare d) ⟨r, by nlinarith [hr]⟩⟩
 
-theorem finrank_ratAlgebra_eq_finrank_quadraticAlgebra (d : ℚ)
+theorem q5 (d : ℚ)
     [Fact (¬ IsSquare d)] :
     @Module.finrank ℚ (Qsqrtd d) _ _
       (@Algebra.toModule ℚ (Qsqrtd d) _ _ DivisionRing.toRatAlgebra) =
@@ -248,7 +245,7 @@ local instance ratAlg1140 (d:ℚ) [Fact (¬IsSquare d)] : Algebra ℚ (Qsqrtd d)
 theorem finrank_ratAlgebra_eq_two (d : ℚ) [Fact (¬ IsSquare d)] :
     @Module.finrank ℚ (Qsqrtd d) _ _
       (@Algebra.toModule ℚ (Qsqrtd d) _ _ DivisionRing.toRatAlgebra) = 2 := by
-  rw [finrank_ratAlgebra_eq_finrank_quadraticAlgebra]
+  rw [q5]
   exact QuadraticAlgebra.finrank_eq_two d 0
 
 instance instRatAlgebraIsQuadraticExtension (d : ℚ) [Fact (¬ IsSquare d)] :
@@ -258,20 +255,20 @@ instance instRatAlgebraIsQuadraticExtension (d : ℚ) [Fact (¬ IsSquare d)] :
 end RatAlgebra
 end Qsqrtd
 
-lemma not_isSquare_int_of_squarefree_ne_one {d : ℤ}
+lemma q12 {d : ℤ}
     (hd : Squarefree d) (h1 : d ≠ 1) : ¬ IsSquare d := by
   intro hsq
-  rcases eq_one_of_squarefree_isSquare hd hsq with rfl | rfl <;> simp_all
+  rcases q18 hd hsq with rfl | rfl <;> simp_all
 
-lemma not_isSquare_ratCast_of_squarefree_ne_one {d : ℤ}
+lemma q10 {d : ℤ}
     (hd : Squarefree d) (h1 : d ≠ 1) : ¬ IsSquare ((d : ℤ) : ℚ) := by
   intro hsqQ
-  exact not_isSquare_int_of_squarefree_ne_one hd h1 (Rat.isSquare_intCast_iff.mp hsqQ)
+  exact q12 hd h1 (Rat.isSquare_intCast_iff.mp hsqQ)
 
 instance instFact_not_isSquare_ratCast_of_squarefree_ne_one
     (d : ℤ) [Fact (Squarefree d)] [Fact (d ≠ 1)] :
     Fact (¬ IsSquare ((d : ℤ) : ℚ)) :=
-  ⟨not_isSquare_ratCast_of_squarefree_ne_one
+  ⟨q10
     (d := d) (Fact.out : Squarefree d) (Fact.out : d ≠ 1)⟩
 end
 
@@ -333,7 +330,7 @@ variable {d : ℤ}
 theorem ext {x y : Zsqrtd d} (hre : x.re = y.re) (him : x.im = y.im) : x = y :=
   QuadraticAlgebra.ext hre him
 
-def toQsqrtd (z : Zsqrtd d) : Qsqrtd (d : ℚ) := ⟨(z.re : ℚ), (z.im : ℚ)⟩
+def q60 (z : Zsqrtd d) : Qsqrtd (d : ℚ) := ⟨(z.re : ℚ), (z.im : ℚ)⟩
 
 def toQsqrtdHom (d : ℤ) : Zsqrtd d →+* Qsqrtd (d : ℚ) where
   toFun := fun z => ⟨(z.re : ℚ), (z.im : ℚ)⟩
@@ -351,7 +348,7 @@ def toQsqrtdHom (d : ℤ) : Zsqrtd d →+* Qsqrtd (d : ℚ) where
     ext <;> simp
 
 @[simp] theorem toQsqrtdHom_apply (d : ℤ) (z : Zsqrtd d) :
-    toQsqrtdHom d z = toQsqrtd z := rfl
+    toQsqrtdHom d z = q60 z := rfl
 
 theorem toQsqrtdHom_injective (d : ℤ) : Function.Injective (toQsqrtdHom d) := by
   intro x y hxy
@@ -393,7 +390,7 @@ namespace RingOfIntegers
 abbrev halfInt (d : ℤ) (a' b' : ℤ) : Qsqrtd (d : ℚ) :=
   Zsqrtd.halfInt (d := d) a' b'
 
-abbrev omegaHalf (d : ℤ) : Qsqrtd (d : ℚ) := halfInt d 1 1
+
 
 @[simp] theorem halfInt_re (d a' b' : ℤ) :
     (halfInt d a' b').re = (a' : ℚ) / 2 := rfl
@@ -401,7 +398,7 @@ abbrev omegaHalf (d : ℤ) : Qsqrtd (d : ℚ) := halfInt d 1 1
 @[simp] theorem halfInt_im (d a' b' : ℤ) :
     (halfInt d a' b').im = (b' : ℚ) / 2 := rfl
 
-theorem norm_halfInt (d a' b' : ℤ) :
+theorem q54 (d a' b' : ℤ) :
     Qsqrtd.norm (halfInt d a' b') = (a' ^ 2 - (d : ℚ) * b' ^ 2) / 4 := by
   simp [halfInt, Qsqrtd.norm, QuadraticAlgebra.norm]
   ring
@@ -431,43 +428,43 @@ theorem norm_image_eq_mul_star {d : ℤ} (x : Qsqrtd (d : ℚ)) :
 
 end Qsqrtd
 
-private lemma isIntegral_star {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
+private lemma q47 {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
     IsIntegral ℤ (star x) :=
   map_isIntegral_int (starRingEnd (Qsqrtd (d : ℚ))) hx
 
-theorem norm_eq_sqr_minus_d_sqr {d : ℤ} (x : Qsqrtd (d : ℚ)) :
+theorem q30 {d : ℤ} (x : Qsqrtd (d : ℚ)) :
     Qsqrtd.norm x = x.re ^ 2 - (d : ℚ) * x.im ^ 2 := by
   simp [Qsqrtd.norm, QuadraticAlgebra.norm]
   ring
 
-private lemma isIntegral_trace_image {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
+private lemma q31 {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
     IsIntegral ℤ (algebraMap ℚ (Qsqrtd (d : ℚ)) (Algebra.trace ℚ (Qsqrtd d) x)) := by
-  simpa [Qsqrtd.add_star_eq_trace_image x] using hx.add (isIntegral_star hx)
+  simpa [Qsqrtd.add_star_eq_trace_image x] using hx.add (q47 hx)
 
-private lemma isIntegral_trace {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
+private lemma q46 {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
     IsIntegral ℤ (Algebra.trace ℚ (Qsqrtd d) x) :=
   (isIntegral_algHom_iff (algebraMap ℚ (Qsqrtd (d : ℚ))).toIntAlgHom
-    (algebraMap ℚ (Qsqrtd (d : ℚ))).injective).1 (isIntegral_trace_image hx)
+    (algebraMap ℚ (Qsqrtd (d : ℚ))).injective).1 (q31 hx)
 
 lemma exists_int_trace {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
     ∃ a' : ℤ, (a' : ℚ) = Algebra.trace ℚ (Qsqrtd d) x := by
   obtain ⟨a', ha'⟩ := (IsIntegrallyClosed.isIntegral_iff (R := ℤ) (K := ℚ)).1
-    (isIntegral_trace hx)
+    (q46 hx)
   exact ⟨a', by simpa using ha'⟩
 
-private lemma isIntegral_norm_image {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
+private lemma q34 {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
     IsIntegral ℤ (algebraMap ℚ (Qsqrtd (d : ℚ)) (Qsqrtd.norm x)) := by
-  simpa [Qsqrtd.norm_image_eq_mul_star x] using hx.mul (isIntegral_star hx)
+  simpa [Qsqrtd.norm_image_eq_mul_star x] using hx.mul (q47 hx)
 
-private lemma isIntegral_norm {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
+private lemma q48 {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
     IsIntegral ℤ (Qsqrtd.norm x) :=
   (isIntegral_algHom_iff (algebraMap ℚ (Qsqrtd (d : ℚ))).toIntAlgHom
-    (algebraMap ℚ (Qsqrtd (d : ℚ))).injective).1 (isIntegral_norm_image hx)
+    (algebraMap ℚ (Qsqrtd (d : ℚ))).injective).1 (q34 hx)
 
 lemma exists_int_norm {d : ℤ} {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
     ∃ n' : ℤ, (n' : ℚ) = Qsqrtd.norm x := by
   obtain ⟨n', hn'⟩ := (IsIntegrallyClosed.isIntegral_iff (R := ℤ) (K := ℚ)).1
-    (isIntegral_norm hx)
+    (q48 hx)
   exact ⟨n', by simpa using hn'⟩
 
 lemma re_eq_half_trace_int {d : ℤ} {x : Qsqrtd (d : ℚ)} {a' : ℤ}
@@ -478,14 +475,14 @@ lemma re_eq_half_trace_int {d : ℤ} {x : Qsqrtd (d : ℚ)} {a' : ℤ}
       2 * x.re = Algebra.trace ℚ (Qsqrtd d) x := (Qsqrtd.trace_eq_two_re x).symm
       _ = (a' : ℚ) := ha'trace.symm]
 
-lemma isIntegral_of_sq_int {q : ℚ} {k : ℤ} (hq2 : q ^ 2 = (k : ℚ)) :
+lemma q38 {q : ℚ} {k : ℤ} (hq2 : q ^ 2 = (k : ℚ)) :
     IsIntegral ℤ q := by
   refine ⟨Polynomial.X ^ 2 - Polynomial.C k,
     Polynomial.monic_X_pow_sub_C (R := ℤ) (n := 2) k (by decide), ?_⟩
   rw [Polynomial.eval₂_sub, Polynomial.eval₂_pow, Polynomial.eval₂_X, Polynomial.eval₂_C]
   simp [hq2]
 
-private lemma double_im_sq_mul_eq
+private lemma q40
     (d : ℤ) {x : Qsqrtd (d : ℚ)} {a' n' : ℤ}
     (ha'trace : (a' : ℚ) = Algebra.trace ℚ (Qsqrtd d) x)
     (hn'norm : (n' : ℚ) = Qsqrtd.norm x) :
@@ -495,7 +492,7 @@ private lemma double_im_sq_mul_eq
       (n' : ℚ) = ((a' : ℚ) / 2) ^ 2 - (d : ℚ) * x.im ^ 2 := by
     calc
       (n' : ℚ) = Qsqrtd.norm x := hn'norm
-      _ = x.re ^ 2 - (d : ℚ) * x.im ^ 2 := norm_eq_sqr_minus_d_sqr x
+      _ = x.re ^ 2 - (d : ℚ) * x.im ^ 2 := q30 x
       _ = ((a' : ℚ) / 2) ^ 2 - (d : ℚ) * x.im ^ 2 := by simp [hre]
   have haux : (a' : ℚ) ^ 2 - 4 * (n' : ℚ) = 4 * (d : ℚ) * x.im ^ 2 := by
     nlinarith [hnorm']
@@ -506,7 +503,7 @@ private lemma double_im_sq_mul_eq
     _ = (a' : ℚ) ^ 2 - 4 * (n' : ℚ) := by linarith [haux]
     _ = (a' ^ 2 - 4 * n' : ℤ) := hmcast.symm
 
-private lemma double_im_sq_eq_ratio
+private lemma q35
     (d : ℤ) (hd0Q : (d : ℚ) ≠ 0) {x : Qsqrtd (d : ℚ)} {a' n' : ℤ}
     (ha'trace : (a' : ℚ) = Algebra.trace ℚ (Qsqrtd d) x)
     (hn'norm : (n' : ℚ) = Qsqrtd.norm x) :
@@ -514,25 +511,25 @@ private lemma double_im_sq_eq_ratio
   calc
     (2 * x.im) ^ 2 = ((d : ℚ) * (2 * x.im) ^ 2) / (d : ℚ) := by field_simp [hd0Q]
     _ = (a' ^ 2 - 4 * n' : ℤ) / (d : ℚ) := by
-      simp [double_im_sq_mul_eq d ha'trace hn'norm]
+      simp [q40 d ha'trace hn'norm]
 
-private lemma isSquare_trace_norm_ratio
+private lemma q27
     (d : ℤ) (hd0Q : (d : ℚ) ≠ 0) {x : Qsqrtd (d : ℚ)} {a' n' : ℤ}
     (ha'trace : (a' : ℚ) = Algebra.trace ℚ (Qsqrtd d) x)
     (hn'norm : (n' : ℚ) = Qsqrtd.norm x) :
     IsSquare ((a' ^ 2 - 4 * n' : ℤ) / (d : ℚ)) :=
-  ⟨2 * x.im, by simpa [pow_two] using (double_im_sq_eq_ratio d hd0Q ha'trace hn'norm).symm⟩
+  ⟨2 * x.im, by simpa [pow_two] using (q35 d hd0Q ha'trace hn'norm).symm⟩
 
-private lemma dvd_trace_norm_delta
+private lemma q39
     (d : ℤ) (hd0 : d ≠ 0) (hd_sf : Squarefree d) (hd0Q : (d : ℚ) ≠ 0)
     {x : Qsqrtd (d : ℚ)} {a' n' : ℤ}
     (ha'trace : (a' : ℚ) = Algebra.trace ℚ (Qsqrtd d) x)
     (hn'norm : (n' : ℚ) = Qsqrtd.norm x) :
     d ∣ (a' ^ 2 - 4 * n') :=
-  int_dvd_of_ratio_square (a' ^ 2 - 4 * n') d hd0 hd_sf
-    (isSquare_trace_norm_ratio d hd0Q ha'trace hn'norm)
+  q29 (a' ^ 2 - 4 * n') d hd0 hd_sf
+    (q27 d hd0Q ha'trace hn'norm)
 
-private lemma double_im_sq_eq_int
+private lemma q41
     (d : ℤ) (hd0Q : (d : ℚ) ≠ 0) {x : Qsqrtd (d : ℚ)} {a' n' k : ℤ}
     (hk : a' ^ 2 - 4 * n' = d * k)
     (ha'trace : (a' : ℚ) = Algebra.trace ℚ (Qsqrtd d) x)
@@ -542,16 +539,16 @@ private lemma double_im_sq_eq_int
     exact_mod_cast hk
   calc
     (2 * x.im) ^ 2 = (a' ^ 2 - 4 * n' : ℤ) / (d : ℚ) :=
-      double_im_sq_eq_ratio d hd0Q ha'trace hn'norm
+      q35 d hd0Q ha'trace hn'norm
     _ = ((d : ℚ) * k) / (d : ℚ) := by simp [hmk]
     _ = (k : ℚ) := by field_simp [hd0Q]
 
-private lemma exists_int_of_isIntegral_rat {q : ℚ} (hq : IsIntegral ℤ q) :
+private lemma q20 {q : ℚ} (hq : IsIntegral ℤ q) :
     ∃ b' : ℤ, (b' : ℚ) = q := by
   obtain ⟨b', hb'⟩ := (IsIntegrallyClosed.isIntegral_iff (R := ℤ) (K := ℚ)).1 hq
   exact ⟨b', by simpa using hb'⟩
 
-private lemma im_eq_half_of_double_im_eq {d : ℤ} {x : Qsqrtd (d : ℚ)} {b' : ℤ}
+private lemma q25 {d : ℤ} {x : Qsqrtd (d : ℚ)} {b' : ℤ}
     (hb' : (b' : ℚ) = 2 * x.im) :
     x.im = (b' : ℚ) / 2 := by
   nlinarith [hb']
@@ -564,11 +561,11 @@ lemma exists_int_double_im
   have hd0 : d ≠ 0 := hd_sf.ne_zero
   have hd0Q : (d : ℚ) ≠ 0 := by
     exact_mod_cast hd0
-  rcases dvd_trace_norm_delta d hd0 hd_sf hd0Q ha'trace hn'norm with ⟨k, hk⟩
-  rcases exists_int_of_isIntegral_rat
-      (isIntegral_of_sq_int (double_im_sq_eq_int d hd0Q hk ha'trace hn'norm)) with
+  rcases q39 d hd0 hd_sf hd0Q ha'trace hn'norm with ⟨k, hk⟩
+  rcases q20
+      (q38 (q41 d hd0Q hk ha'trace hn'norm)) with
     ⟨b', hb'⟩
-  exact ⟨b', im_eq_half_of_double_im_eq hb'⟩
+  exact ⟨b', q25 hb'⟩
 
 lemma dvd_four_sub_sq_of_norm_eq_int
     (a' b' d n' : ℤ)
@@ -592,7 +589,7 @@ open scoped NumberField
 
 section RingOfIntegersEquiv
 
-noncomputable def ringOfIntegers_equiv_of_integralClosure
+noncomputable def q11
     (K : Type*) [Field K] (R : Type*) [CommRing R] [Algebra R K] [IsIntegralClosure R ℤ K] :
     𝓞 K ≃+* R :=
   NumberField.RingOfIntegers.equiv (K := K) (R := R)
@@ -601,7 +598,7 @@ noncomputable def ringOfIntegers_equiv_of_integralClosure
 lemma ringOfIntegers_equiv_of_integralClosure_apply
     {K : Type*} [Field K] {R : Type*} [CommRing R] [Algebra R K] [IsIntegralClosure R ℤ K]
     (α : 𝓞 K) :
-    algebraMap R K (ringOfIntegers_equiv_of_integralClosure K R α) = (algebraMap (𝓞 K) K) α := by
+    algebraMap R K (q11 K R α) = (algebraMap (𝓞 K) K) α := by
   change algebraMap R K ((IsIntegralClosure.equiv ℤ R K (𝓞 K)).symm α) =
     algebraMap (𝓞 K) K α
   have key := IsIntegralClosure.algebraMap_equiv ℤ R K (𝓞 K)
@@ -609,7 +606,7 @@ lemma ringOfIntegers_equiv_of_integralClosure_apply
   rw [(IsIntegralClosure.equiv ℤ R K (𝓞 K)).apply_symm_apply α] at key
   exact key.symm
 
-noncomputable def ringOfIntegers_equiv_of_embedding
+noncomputable def q17
     (K : Type*) [Field K]
     (R : Type*) [CommRing R]
     (φ : R →+* K)
@@ -628,61 +625,41 @@ noncomputable def ringOfIntegers_equiv_of_embedding
           exact ⟨z, hz⟩
         · rintro ⟨z, rfl⟩
           exact h_integral z }
-  ringOfIntegers_equiv_of_integralClosure K R
+  q11 K R
 
-lemma ringOfIntegers_equiv_of_embedding_apply
-    {K : Type*} [Field K]
-    {R : Type*} [CommRing R]
-    (φ : R →+* K)
-    (h_inj : Function.Injective φ)
-    (h_exists : ∀ x : K, IsIntegral ℤ x → ∃ z : R, φ z = x)
-    (h_integral : ∀ z : R, IsIntegral ℤ (φ z))
-    (α : 𝓞 K) :
-    φ (ringOfIntegers_equiv_of_embedding K R φ h_inj h_exists h_integral α) = (α : K) := by
-  letI : Algebra R K := φ.toAlgebra
-  letI : IsIntegralClosure R ℤ K :=
-    { algebraMap_injective := h_inj
-      isIntegral_iff := by
-        intro x
-        refine ⟨fun hx => ?_, ?_⟩
-        · rcases h_exists x hx with ⟨z, hz⟩
-          exact ⟨z, hz⟩
-        · rintro ⟨z, rfl⟩
-          exact h_integral z }
-  change algebraMap R K _ = algebraMap (𝓞 K) K α
-  exact ringOfIntegers_equiv_of_integralClosure_apply (R := R) α
+
 
 end RingOfIntegersEquiv
 
-theorem dvd_four_sub_sq_iff_exists_zsqrtd_image_of_ne_one_mod_four
+theorem q0
     (d a' b' : ℤ) (hd : Squarefree d) (hd4 : d % 4 ≠ 1) :
     4 ∣ (a' ^ 2 - d * b' ^ 2) ↔
       ∃ z : Zsqrtd d, Zsqrtd.toQsqrtdHom d z = Zsqrtd.halfInt (d := d) a' b' := by
-  rw [dvd_four_sub_sq_iff_even_even_of_ne_one_mod_four d a' b' hd hd4,
+  rw [q3 d a' b' hd hd4,
     (Zsqrtd.halfInt_mem_range_toQsqrtdHom_iff_even_even d a' b').symm]
 
-theorem exists_zsqrtd_image_of_dvd_four_sub_sq_of_ne_one_mod_four
+theorem q1
     (d a' b' : ℤ) (hd : Squarefree d) (hd4 : d % 4 ≠ 1)
     (hdiv : 4 ∣ (a' ^ 2 - d * b' ^ 2)) :
     ∃ z : Zsqrtd d, Zsqrtd.toQsqrtdHom d z = Zsqrtd.halfInt (d := d) a' b' :=
-  (dvd_four_sub_sq_iff_exists_zsqrtd_image_of_ne_one_mod_four d a' b' hd hd4).1 hdiv
-private lemma isIntegral_of_intModel_image
+  (q0 d a' b' hd hd4).1 hdiv
+private lemma q21
     (R S : Type*) [CommRing R] [CommRing S]
     [Algebra.IsIntegral ℤ R] (φ : R →+* S) (z : R) :
     IsIntegral ℤ (φ z) :=
   map_isIntegral_int φ (Algebra.IsIntegral.isIntegral (R := ℤ) z)
 
-lemma isIntegral_toQsqrtd (d : ℤ) (z : Zsqrtd d) :
+lemma q42 (d : ℤ) (z : Zsqrtd d) :
     IsIntegral ℤ (Zsqrtd.toQsqrtdHom d z) :=
-  isIntegral_of_intModel_image (Zsqrtd d) (Qsqrtd (d : ℚ)) (Zsqrtd.toQsqrtdHom d) z
+  q21 (Zsqrtd d) (Qsqrtd (d : ℚ)) (Zsqrtd.toQsqrtdHom d) z
 
-private lemma eq_halfInt_of_re_im
+private lemma q43
     (d a' b' : ℤ) {x : Qsqrtd (d : ℚ)}
     (hre : x.re = (a' : ℚ) / 2) (him : x.im = (b' : ℚ) / 2) :
     x = Zsqrtd.halfInt (d := d) a' b' := by
   ext <;> simp [Zsqrtd.halfInt, hre, him]
 
-private lemma int_norm_eq_norm_halfInt
+private lemma q28
     (d a' b' n' : ℤ) {x : Qsqrtd (d : ℚ)}
     (hxHalf : x = Zsqrtd.halfInt (d := d) a' b')
     (hn'norm : (n' : ℚ) = Qsqrtd.norm x) :
@@ -690,18 +667,18 @@ private lemma int_norm_eq_norm_halfInt
   calc
     (n' : ℚ) = Qsqrtd.norm x := hn'norm
     _ = Qsqrtd.norm (Zsqrtd.halfInt (d := d) a' b') := by simp [hxHalf]
-    _ = (a' ^ 2 - (d : ℚ) * b' ^ 2) / 4 := norm_halfInt d a' b'
+    _ = (a' ^ 2 - (d : ℚ) * b' ^ 2) / 4 := q54 d a' b'
     _ = (((a' ^ 2 - d * b' ^ 2 : ℤ) : ℚ) / (4 : ℤ)) := by norm_num
 
-private lemma dvd_four_sub_sq_of_int_norm_halfInt
+private lemma q13
     (d a' b' n' : ℤ) {x : Qsqrtd (d : ℚ)}
     (hxHalf : x = Zsqrtd.halfInt (d := d) a' b')
     (hn'norm : (n' : ℚ) = Qsqrtd.norm x) :
     (4 : ℤ) ∣ (a' ^ 2 - d * b' ^ 2) :=
   TraceNorm.dvd_four_sub_sq_of_norm_eq_int a' b' d n'
-    (int_norm_eq_norm_halfInt d a' b' n' hxHalf hn'norm)
+    (q28 d a' b' n' hxHalf hn'norm)
 
-lemma exists_halfInt_with_div_four_of_isIntegral
+lemma q8
     (d : ℤ) (hd_sf : Squarefree d) (_hd_ne : d ≠ 1)
     {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
     ∃ a' b' : ℤ,
@@ -711,11 +688,11 @@ lemma exists_halfInt_with_div_four_of_isIntegral
   obtain ⟨n', hn'norm⟩ := TraceNorm.exists_int_norm hx
   obtain ⟨b', him⟩ := TraceNorm.exists_int_double_im d hd_sf ha'trace hn'norm
   have hxHalf : x = Zsqrtd.halfInt (d := d) a' b' :=
-    eq_halfInt_of_re_im d a' b'
+    q43 d a' b'
       (TraceNorm.re_eq_half_trace_int ha'trace) him
-  exact ⟨a', b', hxHalf, dvd_four_sub_sq_of_int_norm_halfInt d a' b' n' hxHalf hn'norm⟩
+  exact ⟨a', b', hxHalf, q13 d a' b' n' hxHalf hn'norm⟩
 
-private lemma exists_intModel_of_isIntegral
+private lemma q19
     (d : ℤ) (hd_sf : Squarefree d) (hd_ne : d ≠ 1)
     (R : Type*) [CommRing R]
     (φ : R →+* Qsqrtd (d : ℚ))
@@ -724,18 +701,18 @@ private lemma exists_intModel_of_isIntegral
         ∃ z : R, φ z = Zsqrtd.halfInt (d := d) a' b')
     {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
     ∃ z : R, φ z = x := by
-  rcases exists_halfInt_with_div_four_of_isIntegral d hd_sf hd_ne (x := x) hx with
+  rcases q8 d hd_sf hd_ne (x := x) hx with
     ⟨a', b', hxHalf, hdiv⟩
   rcases h_lift a' b' hdiv with ⟨z, hz⟩
   exact ⟨z, by simpa [hxHalf] using hz⟩
 
-lemma exists_zsqrtd_of_isIntegral_of_ne_one_mod_four
+lemma q6
     (d : ℤ) (hd_sf : Squarefree d) (hd_ne : d ≠ 1) (hd4 : d % 4 ≠ 1)
     {x : Qsqrtd (d : ℚ)} (hx : IsIntegral ℤ x) :
     ∃ z : Zsqrtd d, Zsqrtd.toQsqrtdHom d z = x :=
-  exists_intModel_of_isIntegral d hd_sf hd_ne (Zsqrtd d) (Zsqrtd.toQsqrtdHom d)
+  q19 d hd_sf hd_ne (Zsqrtd d) (Zsqrtd.toQsqrtdHom d)
     (fun a' b' hdiv =>
-      exists_zsqrtd_image_of_dvd_four_sub_sq_of_ne_one_mod_four d a' b' hd_sf hd4 hdiv)
+      q1 d a' b' hd_sf hd4 hdiv)
     hx
 end RingOfIntegers
 end QuadraticNumberFields
@@ -755,11 +732,11 @@ noncomputable def ringOfIntegers_equiv_zsqrtd_of_mod_four_ne_one (hd4 : d % 4 �
     𝓞 (Qsqrtd (d : ℚ)) ≃+* Zsqrtd d :=
   let hd_sf : Squarefree d := Fact.out
   let hd_ne : d ≠ 1 := Fact.out
-  ringOfIntegers_equiv_of_embedding (Qsqrtd (d : ℚ)) (Zsqrtd d)
+  q17 (Qsqrtd (d : ℚ)) (Zsqrtd d)
     (Zsqrtd.toQsqrtdHom d)
     (Zsqrtd.toQsqrtdHom_injective d)
-    (fun _ hx => exists_zsqrtd_of_isIntegral_of_ne_one_mod_four d hd_sf hd_ne hd4 hx)
-    (fun z => isIntegral_toQsqrtd d z)
+    (fun _ hx => q6 d hd_sf hd_ne hd4 hx)
+    (fun z => q42 d z)
 
 end SquarefreeIntegerParameter
 
@@ -789,7 +766,7 @@ open scoped NumberField
 namespace QuadraticNumberFields
 namespace RingOfIntegers
 
-theorem discr_zsqrtd_basis (d : ℤ) :
+theorem q44 (d : ℤ) :
     Algebra.discr ℤ (QuadraticAlgebra.basis d 0 :
       Module.Basis (Fin 2) ℤ (Zsqrtd d)) = 4 * d := by
   rw [QuadraticAlgebra.discr_basis_int]
@@ -808,7 +785,7 @@ theorem discr_of_mod_four_ne_one (hd4 : d % 4 ≠ 1) :
   rw [← NumberField.discr_eq_discr (Qsqrtd (d : ℚ)) b']
   change Algebra.discr ℤ (⇑f ∘ ⇑(QuadraticAlgebra.basis d 0)) = 4 * d
   rw [← Algebra.discr_eq_discr_of_algEquiv _ f]
-  exact discr_zsqrtd_basis d
+  exact q44 d
 
 end SquarefreeIntegerParameter
 
@@ -826,32 +803,32 @@ variable {d : ℤ} [Fact (¬ IsSquare ((d : ℤ) : ℚ))]
 instance : Algebra.IsQuadraticExtension ℚ (Qsqrtd (d : ℚ)) where
   finrank_eq_two' := QuadraticAlgebra.finrank_eq_two (d : ℚ) 0
 
-theorem embedding_omega_sq
+theorem q45
     (v : NumberField.InfinitePlace (Qsqrtd (d : ℚ))) :
     v.embedding QuadraticAlgebra.omega ^ 2 = ((d : ℚ) : ℂ) := by
   rw [sq, ← map_mul, QuadraticAlgebra.omega_mul_omega_eq_add]
   simp [Algebra.smul_def]
 
-private theorem embedding_omega_sq_re
+private theorem q36
     (v : NumberField.InfinitePlace (Qsqrtd (d : ℚ))) :
     (v.embedding QuadraticAlgebra.omega).re ^ 2 -
     (v.embedding QuadraticAlgebra.omega).im ^ 2 = (d : ℝ) := by
-  have := congr_arg Complex.re (embedding_omega_sq v)
+  have := congr_arg Complex.re (q45 v)
   simp [sq, Complex.mul_re] at this; linarith
 
-private theorem embedding_omega_sq_im
+private theorem q37
     (v : NumberField.InfinitePlace (Qsqrtd (d : ℚ))) :
     2 * (v.embedding QuadraticAlgebra.omega).re *
     (v.embedding QuadraticAlgebra.omega).im = 0 := by
-  have := congr_arg Complex.im (embedding_omega_sq v)
+  have := congr_arg Complex.im (q45 v)
   simp [sq, Complex.mul_im] at this; linarith
 
-private theorem embedding_omega_im_eq_zero
+private theorem q26
     (v : NumberField.InfinitePlace (Qsqrtd (d : ℚ)))
     (hd : 0 < d) :
     (v.embedding QuadraticAlgebra.omega).im = 0 := by
-  have hre := embedding_omega_sq_re v
-  have him := embedding_omega_sq_im v
+  have hre := q36 v
+  have him := q37 v
   rcases mul_eq_zero.mp him with h | h
   · rcases mul_eq_zero.mp h with h | h
     · norm_num at h
@@ -860,7 +837,7 @@ private theorem embedding_omega_im_eq_zero
                  (show (d : ℝ) > 0 from by exact_mod_cast hd)]
   · exact h
 
-private theorem conjugate_embedding_eq
+private theorem q32
     (v : NumberField.InfinitePlace (Qsqrtd (d : ℚ)))
     (hω_im : (v.embedding QuadraticAlgebra.omega).im = 0) :
     NumberField.ComplexEmbedding.conjugate v.embedding = v.embedding := by
@@ -881,16 +858,16 @@ section InfinitePlaceClassification
 
 variable (d : ℤ) [Fact (¬ IsSquare ((d : ℤ) : ℚ))]
 
-theorem isTotallyReal (hd : 0 < d) :
+theorem q51 (hd : 0 < d) :
     NumberField.IsTotallyReal (Qsqrtd (d : ℚ)) := {
     isReal := fun v => by
       rw [NumberField.InfinitePlace.isReal_iff, NumberField.ComplexEmbedding.isReal_iff]
-      simpa using conjugate_embedding_eq v (embedding_omega_im_eq_zero v hd)
+      simpa using q32 v (q26 v hd)
   }
 
 theorem nrComplexPlaces_eq_zero_of_pos (hd : 0 < d) :
     NumberField.InfinitePlace.nrComplexPlaces (Qsqrtd (d : ℚ)) = 0 := by
-  haveI := isTotallyReal d hd
+  haveI := q51 d hd
   exact NumberField.IsTotallyReal.nrComplexPlaces_eq_zero (Qsqrtd (d : ℚ))
 
 end InfinitePlaceClassification
@@ -953,7 +930,7 @@ end General
 
 end ClassGroup
 namespace NearSquare1140
-lemma no_two {t:ℕ} (ht:2≤t) (x y:ℤ) : (x^2-((t:ℤ)^2+1)*y^2).natAbs≠2 := by
+lemma q61 {t:ℕ} (ht:2≤t) (x y:ℤ) : (x^2-((t:ℤ)^2+1)*y^2).natAbs≠2 := by
   have go : ∀ b a:ℕ, ((a:ℤ)^2-((t:ℤ)^2+1)*(b:ℤ)^2).natAbs≠2 := by
     intro b
     induction b using Nat.strong_induction_on with
@@ -993,13 +970,13 @@ open NumberField Ideal
 open scoped nonZeroDivisors
 namespace NearSquare1140
 noncomputable section
-lemma coordinate_norm {K:Type} [Field K] [NumberField K] {d:ℤ}
+lemma q49 {K:Type} [Field K] [NumberField K] {d:ℤ}
     (j:QuadraticAlgebra ℤ d 0 ≃ₐ[ℤ] 𝓞 K) (a b:ℤ) :
     Algebra.norm ℤ (j ⟨a,b⟩)=a^2-d*b^2 := by
   rw [Algebra.norm_eq_of_algEquiv j,Algebra.norm_eq_matrix_det (QuadraticAlgebra.basis d 0),QuadraticAlgebra.leftMulMatrix_eq,Matrix.det_fin_two]
   simp; ring
 
-lemma prime_quot {K:Type} [Field K] [NumberField K] (P:Ideal (𝓞 K)) {p:ℕ} (hp:p.Prime) (norm:P.absNorm=p) :
+lemma q55 {K:Type} [Field K] [NumberField K] (P:Ideal (𝓞 K)) {p:ℕ} (hp:p.Prime) (norm:P.absNorm=p) :
     ∃ f:𝓞 K →+* ZMod p, ∀ z, f z=0 ↔ z∈P := by
   letI := (Ideal.absNorm_ne_zero_iff P).mp (norm ▸ hp.ne_zero)
   letI := Fintype.ofFinite (𝓞 K ⧸ P)
@@ -1008,20 +985,20 @@ lemma prime_quot {K:Type} [Field K] [NumberField K] (P:Ideal (𝓞 K)) {p:ℕ} (
   change u.symm (Ideal.Quotient.mk P z)=0 ↔ _
   rw [map_eq_zero_iff _ u.symm.injective,Ideal.Quotient.eq_zero_iff_mem]
 
-lemma coord_eval {K:Type} [Field K] [NumberField K] {d:ℤ}
+lemma q56 {K:Type} [Field K] [NumberField K] {d:ℤ}
     (j:QuadraticAlgebra ℤ d 0 ≃ₐ[ℤ] 𝓞 K) {p:ℕ} (f:𝓞 K→+*ZMod p) (a b:ℤ) :
     f (j ⟨a,b⟩)=(a:ZMod p)+(b:ZMod p)*f (j QuadraticAlgebra.omega) := by
   have z : (⟨a,b⟩:QuadraticAlgebra ℤ d 0)=(a:QuadraticAlgebra ℤ d 0)+(b:QuadraticAlgebra ℤ d 0)*QuadraticAlgebra.omega := by
     ext <;> simp
   rw [z]; simp only [map_add,map_mul,map_intCast]
 
-lemma omega_eval {K:Type} [Field K] [NumberField K] {d:ℤ}
+lemma q57 {K:Type} [Field K] [NumberField K] {d:ℤ}
     (j:QuadraticAlgebra ℤ d 0 ≃ₐ[ℤ] 𝓞 K) {p:ℕ} (f:𝓞 K→+*ZMod p) :
     f (j QuadraticAlgebra.omega)^2=(d:ZMod p) := by
   have z : (QuadraticAlgebra.omega:QuadraticAlgebra ℤ d 0)^2=d := by ext <;> simp [pow_two]
   simpa only [map_pow,map_intCast] using congrArg (fun x => f (j x)) z
 
-lemma unique_norm_two {K:Type} [Field K] [NumberField K] {d:ℤ}
+lemma q50 {K:Type} [Field K] [NumberField K] {d:ℤ}
     (j:QuadraticAlgebra ℤ d 0 ≃ₐ[ℤ] 𝓞 K) (even:(d:ZMod 2)=0) :
     ∃ Q:(Ideal (𝓞 K))⁰,Q.val.absNorm=2 ∧ ∀ D:Ideal (𝓞 K), D.absNorm=2 → D=Q.val := by
   classical
@@ -1036,11 +1013,11 @@ lemma unique_norm_two {K:Type} [Field K] [NumberField K] {d:ℤ}
   have size : (RingHom.ker f).absNorm=2 := (Nat.card_congr (f.quotientKerEquivOfSurjective sur).toEquiv).trans (by simp [Nat.card_eq_fintype_card])
   refine ⟨⟨RingHom.ker f,Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors.mp (by omega)⟩,size,?_⟩
   intro D norm
-  obtain ⟨g,hg⟩ := prime_quot D Nat.prime_two norm
-  have gz : g (j QuadraticAlgebra.omega)=0 := by simpa only [even,pow_eq_zero_iff (by decide : 2≠0)] using omega_eval j g
+  obtain ⟨g,hg⟩ := q55 D Nat.prime_two norm
+  have gz : g (j QuadraticAlgebra.omega)=0 := by simpa only [even,pow_eq_zero_iff (by decide : 2≠0)] using q57 j g
   ext x
   obtain ⟨⟨a,b⟩,rfl⟩ := j.surjective x
-  rw [←hg,coord_eval j g,gz,mul_zero,add_zero]
+  rw [←hg,q56 j g,gz,mul_zero,add_zero]
   change (a:ZMod 2)=0 ↔ h (j.symm (j ⟨a,b⟩))=0
   rw [j.symm_apply_apply]; rfl
 
@@ -1052,7 +1029,7 @@ open NumberField Ideal
 open scoped nonZeroDivisors
 namespace NearSquare1140
 noncomputable section
-lemma factor_at_two {K:Type} [Field K] [NumberField K] (Q:(Ideal (𝓞 K))⁰)
+lemma q52 {K:Type} [Field K] [NumberField K] (Q:(Ideal (𝓞 K))⁰)
     (unique : ∀ D:Ideal (𝓞 K), D.absNorm=2 → D=Q.val)
     (P:(Ideal (𝓞 K))⁰) (x:𝓞 K) (mem:x∈P.val)
     (norm :(Ideal.span {x}).absNorm=P.val.absNorm*2) :
@@ -1064,7 +1041,7 @@ lemma factor_at_two {K:Type} [Field K] [NumberField K] (Q:(Ideal (𝓞 K))⁰)
   intro hx; simp [hx] at norm
   exact (Nat.ne_of_gt (Ideal.absNorm_pos_of_nonZeroDivisors P)) (by omega)
 
-lemma class_two {K:Type} [Field K] [NumberField K] (Q:(Ideal (𝓞 K))⁰)
+lemma q59 {K:Type} [Field K] [NumberField K] (Q:(Ideal (𝓞 K))⁰)
     (nontrivial : ¬ Q.val.IsPrincipal) (selfinv:ClassGroup.mk0 Q=(ClassGroup.mk0 Q)⁻¹)
     (M:ℕ) (mink : ∀ c:ClassGroup (𝓞 K), ∃ I:(Ideal (𝓞 K))⁰,ClassGroup.mk0 I=c ∧ I.val.absNorm≤M)
     (small : ∀ P:(Ideal (𝓞 K))⁰, P.val.IsPrime → P.val.absNorm≤M →
@@ -1126,19 +1103,19 @@ lemma near (n t:ℕ) (pn:n.Prime) (pt:t.Prime) (ot:Odd t) (shape:2*n=t^2+1)
   let e := QuadraticNumberFields.RingOfIntegers.ringOfIntegers_equiv_zsqrtd_of_mod_four_ne_one d md
   let j : QuadraticAlgebra ℤ d 0 ≃ₐ[ℤ] 𝓞 K := QuadraticNumberFields.RingOfIntegers.ringEquivToIntAlgEquiv e.symm
   have rk := Qsqrtd.finrank_ratAlgebra_eq_two (d:ℚ)
-  obtain ⟨Q,qn,uni⟩ := unique_norm_two j (by simp [d,show (2:ZMod 2)=0 from rfl])
+  obtain ⟨Q,qn,uni⟩ := q50 j (by simp [d,show (2:ZMod 2)=0 from rfl])
   have notp : ¬Q.val.IsPrincipal := by
     rintro ⟨x,hx⟩
     obtain ⟨⟨a,b⟩,rfl⟩ := j.surjective x
-    apply no_two (show 2≤t by omega) a b
+    apply q61 (show 2≤t by omega) a b
     rw [submodule_span_eq] at hx
-    simpa only [hx,Ideal.absNorm_span_singleton,coordinate_norm,form] using qn
+    simpa only [hx,Ideal.absNorm_span_singleton,q49,form] using qn
   have qinv : ClassGroup.mk0 Q=(ClassGroup.mk0 Q)⁻¹ := by
-    apply factor_at_two Q uni Q (2:𝓞 K)
+    apply q52 Q uni Q (2:𝓞 K)
     · simpa only [qn,Nat.cast_ofNat] using Ideal.absNorm_mem Q.val
     · change (Ideal.span {((2:ℕ):𝓞 K)}).absNorm=_
       rw [Ideal.absNorm_span_natCast,NumberField.RingOfIntegers.rank,rk,qn]; decide
-  apply class_two Q notp qinv t
+  apply q59 Q notp qinv t
   · intro c
     obtain ⟨I,hc,B⟩ := NumberField.exists_ideal_in_class_of_norm_le c
     refine ⟨I,hc,?_⟩
@@ -1161,10 +1138,10 @@ lemma near (n t:ℕ) (pn:n.Prime) (pt:t.Prime) (ot:Odd t) (shape:2*n=t^2+1)
     · have nP : P.val.absNorm=p := by simpa using eq
       by_cases two : p=2
       · right; have ePQ : P=Q := Subtype.ext (uni P.val (nP.trans two)); rw [ePQ]
-      obtain ⟨f,hf⟩ := prime_quot P.val hp nP
+      obtain ⟨f,hf⟩ := q55 P.val hp nP
       letI : Fact p.Prime := ⟨hp⟩
       let u:=f (j QuadraticAlgebra.omega)
-      have ur : u^2=((2*n:ℕ):ZMod p) := by simpa only [d,Int.cast_mul,Int.cast_natCast,Int.cast_ofNat,Nat.cast_mul,Nat.cast_ofNat] using omega_eval j f
+      have ur : u^2=((2*n:ℕ):ZMod p) := by simpa only [d,Int.cast_mul,Int.cast_natCast,Int.cast_ofNat,Nat.cast_mul,Nat.cast_ofNat] using q57 j f
       have eqp : p=t := by
         by_contra! hn
         exact inert p hp (by have := hp.two_le; omega) (by omega) ⟨u,by simpa [sq] using ur.symm⟩
@@ -1175,11 +1152,11 @@ lemma near (n t:ℕ) (pn:n.Prime) (pt:t.Prime) (ot:Odd t) (shape:2*n=t^2+1)
         · exact ⟨-1,by norm_num,by simp [v,tp]⟩
         · exact ⟨1,by norm_num,by simp [v,tp]⟩
       let x:=j ⟨(t:ℤ)+1,b⟩
-      have mem : x∈P.val := (hf x).mp (by simpa only [x,coord_eval,Int.cast_add,Int.cast_natCast,Int.cast_one,u] using hz)
+      have mem : x∈P.val := (hf x).mp (by simpa only [x,q56,Int.cast_add,Int.cast_natCast,Int.cast_one,u] using hz)
       right
       rw [qinv]
-      apply factor_at_two Q uni P x mem
-      rw [Ideal.absNorm_span_singleton,coordinate_norm,nP,eqp]
+      apply q52 Q uni P x mem
+      rw [Ideal.absNorm_span_singleton,q49,nP,eqp]
       have nx : ((t:ℤ)+1)^2-d*b^2=2*t := by rw [form,hb]; ring
       rw [nx,Int.natAbs_mul,Int.natAbs_natCast]
       exact Nat.mul_comm 2 t

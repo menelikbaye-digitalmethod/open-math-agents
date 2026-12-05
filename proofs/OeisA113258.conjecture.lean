@@ -41,6 +41,9 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Instances.Matrix
+
+/-! Disproof of `OeisA113258.conjecture`. -/
+
 section
 /-
 # Partial results on OEIS A113258
@@ -664,301 +667,6 @@ end OeisA113258.PackedCompute
 end
 
 section
-namespace OeisA113258.Interval9To100
-open PackedCompute OeisA113258.Compact
-def modulus : Nat := 3459514068906069830533040149019041282518384597395812302645929377390059746531332823026963879246270584432559688196701351560997078660164524556367946916343269127328702865646621523854507954635392155088744023928215241773430913553558949533052429983977292739476106547913526120746681659201878229194608653994575651313697295208195037779955927289725625161435066418862536040690867023294172365458934927843477348202608100888213278641363168426104561198715997697488564799140487439363620918228997027039918167628110287037424487133956888772999447432649284929055415297284545608384468732454076403314680283753284327974572312030845458347966584300577217145149140578766809746240826440594425326476389375709488494814182037411923456564485113578270793498491673889040984621103595074490429013468635669664261024066886127358683046785505020801243304469580108771496729051845411299005991144291980906812542796335957023088439013149689470712372003245703444543602951672154358751488117831774935663761564782050435016469324052778415679582072651379494715855702504862747380259391128221437389139826878381673672937125505785798093834032836854625817831402719162389314016683973272597064061829743890099029969481522694155857963919049264971893611866474662255443950431859387054889721487579025482447770591180721438479872466959110210072351570092485809416438241363436150603128278844042718092015467776460971904372734613374600602131603125267245381161730940443435752560964033610223228894509523825539526493746371167147813092563152536862510485430833138119208086452541381991346992814126339201180325796622258150867713625182094278483527789359007358097240250667545084026192242787402924999691209968955673944163235795072618570856661016820157057823125173960452320287431790718606781866603240285725097304305537619422905171778724047175524943135792010508674405372163303626499104002648054168268596857333217618760619718274037546006084328134606493749156343615486677916649564447164771549451981902489885624966625128540508279266472566996557436373351519625743877177764087571204103331736112104667249610764686758941773510717345518985280379785976098493172261040060183171072467400768670091570598610372596015561347138530182977308582363542289871602723678520604749082789529194342512768123857118935342434056254009611126395406908221132898297267139134255082132134070544847999608867909146103897707995897739646155274162432574188310152668090784243403147996088053917672286583091070781713886636958915738996727268689537068291383114605943534610287999689069650128669640828870447460450854392917435058133195880294202301658927618501068449305622764035161091784129525699917344988406712639416938725120930777068688052040170001172149026807239351235757661940527991635740099616183382754584189970934432010754860529699580441891565829276510507588820080555071901169765371636854316232703695105818920835560504232705847651364650162884374196028994407076427304141232548969516134078764156479126624687784621925801905208776251716841443783907552697731820803136188905022922823157701468533734638798204463042782852881096441151474461289645859363416524884648509621582578399837297979144138909630791699914388011024025642826701301665881728799153988022933904477196279121632201982069865148428504285936923663736694721272285011288726223268417205693519021980879355645403392608477718167816710579339546841012718611724937642336419136275264041957971812154141083899691983031321656033213366598090689281656262602463230110048581987983091599790341428148212205394959303002403910571691676167283868249199823314213348874058948582204720967407643
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def trace : { v : List Nat × State // blockResult modulus 100 0 (state modulus 0) = v } := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def values := trace.val.1
-noncomputable def active := values.drop 8
-theorem replayValues : replay modulus 0 (state modulus 0) values = true :=
-  (checkpoint_sound (verified_block trace.property).2).1
-theorem lengthValues : values.length = 100 := (verified_block trace.property).1
-theorem lengthActive : active.length = 92 := by simp [active,lengthValues]
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book0 : Book := [(11,[23,67]),(13,[53]),(17,[103,137]),(19,[191]),(23,[47]),(29,[59,233]),(31,[311]),(37,[149,223]),(41,[83,739]),(43,[173,431]),(47,[283,659]),(53,[107]),(59,[709]),(61,[367]),(67,[269]),(71,[569,853]),(73,[293]),(79,[317,1423]),(83,[167]),(89,[179,1069]),(97,[389]),(101,[607]),(103,[619]),(107,[643,857]),(109,[1091]),(113,[227,1583]),(127,[509,2287]),(131,[263,787]),(137,[823]),(139,[557]),(149,[1193]),(151,[907]),(157,[1571,3769]),(163,[653,2609]),(167,[2339,5011]),(173,[347,1039])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 9 active book0 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book1 : Book := [(179,[359,1433]),(181,[1087,1811]),(191,[383,2293]),(193,[773,1931]),(197,[3547]),(199,[797,2389]),(211,[2111]),(223,[2677,6691]),(227,[5449,5903]),(229,[2749]),(233,[467]),(239,[479]),(241,[1447]),(251,[503]),(257,[1543]),(263,[1579]),(269,[2153]),(271,[1627]),(277,[1109,1663]),(281,[563]),(283,[1699]),(293,[587]),(307,[1229]),(311,[1867]),(313,[1879]),(317,[8243]),(331,[1987]),(337,[3371]),(347,[2083]),(349,[3491]),(353,[4943]),(359,[719]),(367,[2203]),(373,[1493,2239]),(379,[4549]),(383,[4597])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 9 active book1 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book2 : Book := [(389,[9337]),(397,[2383]),(401,[3209]),(409,[1637]),(419,[839,5867]),(421,[4211]),(431,[863]),(433,[1733]),(439,[4391]),(443,[887]),(449,[3593]),(457,[13711]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833,5749]),(487,[1949,4871]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231,6277]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829,10243]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 9 active book2 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book3 : Book := [(617,[4937]),(619,[2477]),(631,[6311,7573]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967,7933]),(673,[2693]),(677,[5417,9479]),(683,[1367]),(691,[6911]),(701,[12619,21031]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619,6473]),(811,[8111]),(821,[6569]),(823,[8231,19753]),(827,[11579]),(829,[8291]),(839,[10069,25171]),(853,[3413]),(857,[6857])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 9 active book3 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book4 : Book := [(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells4 : checked 9 active book4 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book5 : Book := [(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579,10313]),(1291,[12911]),(1297,[5189]),(1301,[26021]),(1303,[20849]),(1307,[10457]),(1319,[23743]),(1321,[7927]),(1327,[5309]),(1361,[8167]),(1367,[10937]),(1373,[16477])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells5 : checked 9 active book5 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book6 : Book := [(1381,[8287]),(1399,[25183]),(1409,[2819]),(1423,[5693,8539]),(1427,[8563]),(1429,[5717]),(1433,[8599]),(1439,[2879]),(1447,[34729]),(1451,[2903]),(1453,[5813]),(1459,[14591]),(1471,[23537]),(1481,[2963]),(1483,[14831]),(1487,[8923]),(1489,[14891]),(1493,[20903]),(1499,[2999]),(1511,[3023]),(1523,[21323]),(1531,[9187]),(1543,[6173]),(1549,[6197]),(1553,[9319]),(1559,[3119]),(1567,[6269]),(1571,[12569]),(1579,[6317]),(1583,[3167]),(1597,[6389]),(1601,[3203]),(1607,[9643]),(1609,[16091]),(1613,[9679]),(1619,[12953])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells6 : checked 9 active book6 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book7 : Book := [(1621,[29179]),(1627,[29287]),(1637,[62207]),(1657,[26513]),(1663,[6653]),(1667,[13337]),(1669,[16691]),(1693,[10159]),(1697,[13577]),(1699,[20389]),(1709,[20509]),(1721,[34421]),(1723,[17231]),(1733,[3467,10399]),(1741,[38303]),(1747,[17471]),(1753,[7013]),(1759,[31663]),(1777,[7109]),(1783,[21397]),(1787,[10723]),(1789,[17891,32203]),(1801,[21613]),(1811,[3623]),(1823,[10939]),(1831,[10987]),(1847,[11083]),(1861,[74441]),(1867,[18671]),(1871,[14969]),(1873,[11239]),(1877,[15017]),(1879,[7517,22549]),(1889,[3779]),(1901,[3803,68437]),(1907,[11443])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells7 : checked 9 active book7 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book8 : Book := [(1913,[26783,38261]),(1931,[3863]),(1933,[23197]),(1949,[35083]),(1951,[42923]),(1973,[3947]),(1979,[39581]),(1987,[7949]),(1993,[11959]),(1997,[87869]),(1999,[19991]),(2003,[4007]),(2011,[24133]),(2017,[8069]),(2027,[12163]),(2029,[8117]),(2039,[4079]),(2053,[94439]),(2063,[4127]),(2069,[4139,16553]),(2081,[12487]),(2083,[33329]),(2087,[37567]),(2089,[45959]),(2099,[25189]),(2111,[16889]),(2113,[25357]),(2129,[4259]),(2131,[59669]),(2137,[12823]),(2141,[4283]),(2143,[8573]),(2153,[12919]),(2161,[12967]),(2179,[47939]),(2203,[13219])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells8 : checked 9 active book8 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book9 : Book := [(2207,[17657]),(2213,[26557]),(2221,[13327]),(2237,[31319]),(2239,[22391]),(2243,[71777]),(2251,[22511]),(2267,[45341]),(2269,[22691]),(2273,[4547]),(2281,[13687]),(2287,[13723]),(2293,[9173]),(2297,[32159]),(2309,[32327]),(2311,[27733]),(2333,[13999]),(2339,[4679]),(2341,[42139]),(2347,[14083]),(2351,[4703]),(2357,[14143]),(2371,[52163]),(2377,[42787]),(2381,[28573]),(2383,[9533]),(2389,[28669,43003]),(2393,[4787]),(2399,[4799]),(2411,[19289]),(2417,[14503]),(2423,[29077]),(2437,[9749]),(2441,[48821]),(2447,[14683]),(2459,[4919])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells9 : checked 9 active book9 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book10 : Book := [(2467,[24671]),(2473,[39569]),(2477,[34679]),(2503,[25031]),(2521,[30253]),(2531,[15187]),(2539,[25391]),(2543,[5087]),(2549,[5099]),(2551,[15307]),(2557,[46027]),(2579,[30949]),(2591,[46639]),(2593,[15559]),(2609,[20873]),(2617,[26171]),(2621,[15727]),(2633,[94789]),(2647,[10589]),(2657,[37199]),(2659,[26591]),(2663,[31957]),(2671,[26711]),(2677,[10709]),(2683,[10733,42929]),(2687,[37619]),(2689,[26891]),(2693,[5387]),(2699,[5399]),(2707,[43313]),(2711,[16267]),(2713,[10853]),(2719,[27191]),(2729,[32749]),(2731,[60083]),(2741,[5483])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells10 : checked 9 active book10 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book11 : Book := [(2749,[82471]),(2753,[5507]),(2767,[11069,16603]),(2777,[55541]),(2789,[33469]),(2791,[16747]),(2797,[44753]),(2801,[22409]),(2803,[11213]),(2819,[5639,33829]),(2833,[33997]),(2837,[22697]),(2843,[90977]),(2851,[17107]),(2857,[28571]),(2861,[17167]),(2879,[34549]),(2887,[11549]),(2897,[17383]),(2903,[5807,17419]),(2909,[52363]),(2917,[70009]),(2927,[23417]),(2939,[5879]),(2953,[11813]),(2957,[41399]),(2963,[5927]),(2969,[5939]),(2971,[17827]),(2999,[23993]),(3001,[30011]),(3011,[96353]),(3019,[36229]),(3023,[6047]),(3037,[12149]),(3041,[24329])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells11 : checked 9 active book11 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book12 : Book := [(3049,[12197]),(3061,[18367]),(3067,[12269]),(3079,[73897]),(3083,[36997]),(3089,[55603,61781]),(3109,[12437]),(3119,[24953,74857]),(3121,[49937]),(3137,[25097]),(3163,[12653]),(3167,[114013]),(3169,[95071]),(3181,[19087]),(3187,[50993,57367]),(3191,[95731]),(3203,[19219]),(3209,[25673]),(3217,[51473]),(3221,[38653]),(3229,[12917]),(3251,[19507]),(3253,[32531,110603]),(3257,[19543,45599]),(3259,[13037]),(3271,[71963]),(3299,[6599]),(3301,[52817,59419]),(3307,[13229]),(3313,[99391]),(3319,[33191]),(3323,[39877]),(3329,[6659]),(3331,[33311]),(3343,[73547]),(3347,[26777])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells12 : checked 9 active book12 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book13 : Book := [(3359,[6719]),(3361,[53777]),(3371,[60679]),(3373,[80953]),(3389,[6779]),(3391,[20347]),(3407,[20443]),(3413,[6827]),(3433,[20599]),(3449,[6899]),(3457,[13829]),(3461,[27689]),(3463,[34631]),(3467,[27737]),(3469,[13877]),(3491,[6983]),(3499,[13997]),(3511,[21067]),(3517,[35171]),(3527,[21163]),(3529,[35291]),(3533,[42397]),(3539,[7079]),(3541,[21247]),(3547,[21283]),(3557,[85369]),(3559,[35591]),(3571,[42853]),(3581,[21487]),(3583,[21499]),(3593,[7187]),(3607,[57713]),(3613,[36131]),(3617,[72341]),(3623,[7247]),(3631,[21787])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells13 : checked 9 active book13 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book14 : Book := [(3637,[14549]),(3643,[21859]),(3659,[73181]),(3671,[22027,44053]),(3673,[22039]),(3677,[22063]),(3691,[22147,44293]),(3697,[88729]),(3701,[74021]),(3709,[66763]),(3719,[29753]),(3727,[89449]),(3733,[44797]),(3739,[14957]),(3761,[7523,22567]),(3767,[30137]),(3769,[15077]),(3779,[7559]),(3793,[15173]),(3797,[22783]),(3803,[7607]),(3821,[7643]),(3823,[38231]),(3833,[229981]),(3847,[61553]),(3851,[7703]),(3853,[15413]),(3863,[7727]),(3877,[108557]),(3881,[46573]),(3889,[38891]),(3907,[15629]),(3911,[7823]),(3917,[31337]),(3919,[39191]),(3923,[23539])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells14 : checked 9 active book14 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book15 : Book := [(3929,[47149]),(3931,[62897]),(3943,[15773]),(3947,[55259]),(3967,[39671,63473]),(3989,[47869]),(4001,[24007]),(4003,[24019]),(4007,[24043]),(4013,[48157]),(4019,[8039]),(4021,[72379]),(4027,[64433]),(4049,[48589]),(4051,[64817]),(4057,[16229]),(4073,[8147]),(4079,[32633]),(4091,[24547]),(4093,[49117]),(4099,[73783]),(4111,[49333]),(4127,[24763]),(4129,[49549]),(4133,[24799]),(4139,[33113]),(4153,[24919]),(4157,[24943]),(4159,[91499]),(4177,[41771]),(4201,[67217]),(4211,[8423]),(4217,[25303]),(4219,[168761]),(4229,[59207]),(4231,[50773])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells15 : checked 9 active book15 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book16 : Book := [(4241,[25447]),(4243,[101833,127291]),(4253,[85061]),(4259,[51109]),(4261,[42611]),(4271,[8543]),(4273,[17093]),(4283,[85661]),(4289,[34313]),(4297,[17189]),(4327,[43271]),(4337,[60719]),(4339,[43391]),(4349,[8699]),(4357,[78427]),(4363,[69809]),(4373,[8747]),(4391,[8783]),(4397,[61559]),(4409,[8819]),(4421,[79579]),(4423,[26539]),(4441,[26647]),(4447,[17789]),(4451,[89021]),(4457,[115883]),(4463,[62483]),(4481,[8963]),(4483,[98627]),(4493,[26959]),(4507,[27043]),(4513,[45131]),(4517,[27103]),(4519,[18077]),(4523,[54277]),(4547,[27283])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells16 : checked 9 active book16 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book17 : Book := [(4549,[45491]),(4561,[27367]),(4567,[18269]),(4583,[119159]),(4591,[128549]),(4597,[27583]),(4603,[18413]),(4621,[101663]),(4637,[27823]),(4639,[102059]),(4643,[55717]),(4649,[111577]),(4651,[46511]),(4657,[27943]),(4663,[74609]),(4673,[65423]),(4679,[56149]),(4691,[37529]),(4703,[28219]),(4721,[84979]),(4723,[160583]),(4729,[18917]),(4733,[9467,123059]),(4751,[95021]),(4759,[19037]),(4783,[57397]),(4787,[28723]),(4789,[19157]),(4793,[9587]),(4799,[38393]),(4801,[28807]),(4813,[28879]),(4817,[125243]),(4831,[48311]),(4861,[29167]),(4871,[9743])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells17 : checked 9 active book17 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book18 : Book := [(4877,[68279]),(4889,[39113]),(4903,[49031]),(4909,[58909]),(4919,[9839]),(4931,[29587]),(4933,[29599]),(4937,[69119]),(4943,[9887]),(4951,[89119]),(4957,[89227]),(4967,[29803]),(4969,[59629]),(4973,[69623]),(4987,[19949]),(4993,[19973]),(4999,[19997]),(5003,[10007]),(5009,[90163]),(5011,[50111]),(5021,[40169]),(5023,[30139]),(5039,[10079]),(5051,[10103]),(5059,[50591]),(5077,[81233]),(5081,[10163]),(5087,[40697]),(5099,[71387]),(5101,[112223]),(5107,[30643]),(5113,[51131]),(5119,[20477,92143]),(5147,[41177]),(5153,[61837]),(5167,[186013])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells18 : checked 9 active book18 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book19 : Book := [(5171,[10343]),(5179,[20717]),(5189,[41513]),(5197,[20789]),(5209,[93763]),(5227,[397253,407707]),(5231,[10463]),(5233,[115127]),(5237,[41897]),(5261,[31567]),(5273,[63277]),(5279,[10559]),(5281,[31687]),(5297,[74159]),(5303,[10607]),(5309,[42473]),(5323,[53231]),(5333,[10667,63997]),(5347,[32083]),(5351,[107021]),(5381,[43049]),(5387,[32323]),(5393,[32359]),(5399,[10799]),(5407,[32443]),(5413,[32479]),(5417,[32503]),(5419,[65029]),(5431,[32587,54311]),(5437,[54371]),(5441,[10883]),(5443,[21773]),(5449,[185267]),(5471,[98479]),(5477,[76679]),(5479,[120539])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells19 : checked 9 active book19 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book20 : Book := [(5483,[109661]),(5501,[11003]),(5503,[22013]),(5507,[132169,165211]),(5519,[77267]),(5521,[88337]),(5527,[22109]),(5531,[44249]),(5557,[22229]),(5563,[55631]),(5569,[22277]),(5573,[66877]),(5581,[33487]),(5591,[33547]),(5623,[33739]),(5639,[11279]),(5641,[327179]),(5647,[90353]),(5651,[101719]),(5653,[22613]),(5657,[147083]),(5659,[22637]),(5669,[79367]),(5683,[136393]),(5689,[56891]),(5693,[34159]),(5701,[125423]),(5711,[11423]),(5717,[34303]),(5737,[160637]),(5741,[11483]),(5743,[22973]),(5749,[103483]),(5779,[23117]),(5783,[80963]),(5791,[34747])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells20 : checked 9 active book20 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book21 : Book := [(5801,[34807]),(5807,[34843]),(5813,[209269]),(5821,[58211]),(5827,[34963]),(5839,[23357]),(5843,[35059]),(5849,[11699]),(5851,[35107]),(5857,[163997]),(5861,[46889,105499]),(5867,[82139]),(5869,[70429]),(5879,[70549]),(5881,[70573]),(5897,[82559]),(5903,[11807]),(5923,[130307]),(5927,[47417]),(5939,[47513]),(5953,[23813]),(5981,[215317]),(5987,[35923])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells21 : checked 9 active book21 = true := by decide +kernel
-end OeisA113258.Interval9To100
-end
-
-section
-namespace OeisA113258.Interval9To100
-open PackedCompute BookCheck
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-def book : Book := book0 ++ book1 ++ book2 ++ book3 ++ book4 ++ book5 ++ book6 ++ book7 ++ book8 ++ book9 ++ book10 ++ book11 ++ book12 ++ book13 ++ book14 ++ book15 ++ book16 ++ book17 ++ book18 ++ book19 ++ book20 ++ book21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 9 active book = true := by
-  simp only [book, checked_append, cells0, cells1, cells2, cells3, cells4, cells5, cells6, cells7, cells8, cells9, cells10, cells11, cells12, cells13, cells14, cells15, cells16, cells17, cells18, cells19, cells20, cells21, Bool.and_self]
-end OeisA113258.Interval9To100
-end
-
-section
 namespace OeisA113258.BookCheck
 
 /- The factorials are literal integers so that all trial checks share them. -/
@@ -979,21 +687,6 @@ def gcdValidBook (M : Nat) (book : Book) :=
 
 end OeisA113258.BookCheck
 end
-
-section
-namespace OeisA113258.Interval9To100
-open BookCheck
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem validByGcd : gcdValidBook modulus book = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem keysByGcd : book.map Prod.fst = gcdPrimeKeys 9 6000 := by decide +kernel
-
-end OeisA113258.Interval9To100
-end
-
 section
 namespace OeisA113258.BookCheck
 
@@ -1053,38 +746,525 @@ end OeisA113258.BookCheck
 end
 
 section
-namespace OeisA113258.Interval9To100
-open BookCheck
-theorem fastValid : fastValidBook modulus book = true := by
-  exact (gcdValidBook_eq modulus book).symm.trans validByGcd
-theorem keyList : book.map Prod.fst = primeKeys 9 6000 := by
-  exact keysByGcd.trans (gcdPrimeKeys_eq 9 6000)
-end OeisA113258.Interval9To100
+namespace OeisA113258.BookCheck
+open PackedCompute
+
+abbrev TimedBook := List (Nat × List (Nat × Nat))
+
+def toBook (tb : TimedBook) : Book :=
+  tb.map fun e => (e.1, e.2.map Prod.fst)
+
+def filterQsRev (n0 : Nat) : List (Nat × Nat) → List (Nat × Nat) → List (Nat × Nat)
+  | [], acc => acc
+  | (q, exp) :: xs, acc =>
+    match Nat.ble n0 exp with
+    | true => filterQsRev n0 xs ((q, exp) :: acc)
+    | false => filterQsRev n0 xs acc
+
+def pruneRev (n0 : Nat) : TimedBook → TimedBook → TimedBook
+  | [], acc => acc
+  | (p, qs) :: rest, acc =>
+    match Nat.ble p n0 with
+    | true => pruneRev n0 rest acc
+    | false =>
+      match (filterQsRev n0 qs []).reverse with
+      | [] => pruneRev n0 rest ((p, []) :: acc)
+      | x :: xs => pruneRev n0 rest ((p, x :: xs) :: acc)
+
+def pruneBook (tb : TimedBook) (n0 : Nat) : TimedBook :=
+  (pruneRev n0 tb []).reverse
+
+private theorem filterQsRev_eq (n0 : Nat) : ∀ l acc,
+    filterQsRev n0 l acc = (l.filter (fun x => Nat.ble n0 x.2)).reverse ++ acc
+  | [], acc => rfl
+  | (q, exp) :: xs, acc => by
+    unfold filterQsRev
+    cases hb : Nat.ble n0 exp <;> simp [filterQsRev_eq, hb, List.reverse_cons, List.append_assoc]
+
+private theorem pruneRev_eq (n0 : Nat) : ∀ tb acc,
+    pruneRev n0 tb acc =
+      ((tb.filter (fun e => !(Nat.ble e.1 n0))).map fun e =>
+        (e.1, e.2.filter (fun x => Nat.ble n0 x.2))).reverse ++ acc
+  | [], acc => rfl
+  | (p, qs) :: rest, acc => by
+    unfold pruneRev
+    cases hp : Nat.ble p n0 with
+    | true => simp [pruneRev_eq, hp]
+    | false =>
+      have hfq : (filterQsRev n0 qs []).reverse = qs.filter (fun x => Nat.ble n0 x.2) := by
+        rw [filterQsRev_eq, List.append_nil, List.reverse_reverse]
+      cases hq : (filterQsRev n0 qs []).reverse with
+      | nil =>
+        dsimp only
+        rw [pruneRev_eq]
+        simp [hp, List.reverse_cons, List.append_assoc, ← hfq, hq]
+      | cons x xs =>
+        dsimp only
+        rw [pruneRev_eq]
+        simp [hp, List.reverse_cons, List.append_assoc, ← hfq, hq]
+
+theorem pruneBook_eq (tb : TimedBook) (n0 : Nat) :
+    pruneBook tb n0 =
+      (tb.filter (fun e => !(Nat.ble e.1 n0))).map fun e =>
+        (e.1, e.2.filter (fun x => Nat.ble n0 x.2)) := by
+  unfold pruneBook
+  rw [pruneRev_eq, List.append_nil, List.reverse_reverse]
+
+def listProdAcc : Nat → List Nat → Nat
+  | acc, [] => acc
+  | acc, q :: qs =>
+    match Nat.beq (Nat.mod acc q) 0 with
+    | true => listProdAcc acc qs
+    | false =>
+      match Nat.mul acc q with
+      | 0 => listProdAcc 0 qs
+      | v + 1 => listProdAcc (v + 1) qs
+
+def bookModulus (b : Book) : Nat :=
+  listProdAcc 1 (b.flatMap Prod.snd)
+
+def validBookNoMod (book : Book) : Bool :=
+  book.all (fun e => e.2.all (fun q => gcdPrime q && decide (e.1 ∣ q - 1)))
+
+private theorem dvd_listProdAcc : ∀ (acc : Nat) (l : List Nat), acc ∣ listProdAcc acc l
+  | acc, [] => dvd_refl acc
+  | acc, q :: qs => by
+    unfold listProdAcc
+    cases Nat.beq (Nat.mod acc q) 0 with
+    | true => exact dvd_listProdAcc acc qs
+    | false =>
+      cases hm : Nat.mul acc q with
+      | zero =>
+        have hmul : acc * q = 0 := hm
+        have h0 : acc ∣ 0 := dvd_zero acc
+        exact dvd_trans h0 (dvd_listProdAcc 0 qs)
+      | succ v =>
+        have hmul : acc * q = v + 1 := hm
+        exact dvd_trans (hmul ▸ Nat.dvd_mul_right acc q) (dvd_listProdAcc (v + 1) qs)
+
+private theorem mem_dvd_listProdAcc : ∀ {acc q : Nat} {l : List Nat}, q ∈ l → q ∣ listProdAcc acc l
+  | acc, q, [], h => by cases h
+  | acc, q, x :: xs, h => by
+    unfold listProdAcc
+    rcases List.mem_cons.mp h with rfl | h'
+    · cases hb : Nat.beq (Nat.mod acc q) 0 with
+      | true => exact dvd_trans (Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hb)) (dvd_listProdAcc acc xs)
+      | false =>
+        cases hm : Nat.mul acc q with
+        | zero => exact dvd_trans (dvd_zero q) (dvd_listProdAcc 0 xs)
+        | succ v =>
+          have hmul : acc * q = v + 1 := hm
+          exact dvd_trans (hmul ▸ Nat.dvd_mul_left q acc) (dvd_listProdAcc (v + 1) xs)
+    · cases Nat.beq (Nat.mod acc x) 0 with
+      | true => exact mem_dvd_listProdAcc h'
+      | false =>
+        cases Nat.mul acc x with
+        | zero => exact mem_dvd_listProdAcc h'
+        | succ v => exact mem_dvd_listProdAcc h'
+
+private theorem listProdAcc_dvd_of_forall : ∀ (acc : Nat) (l : List Nat) {M : Nat},
+    acc ∣ M → (∀ q ∈ l, q.Prime ∧ q ∣ M) → listProdAcc acc l ∣ M
+  | acc, [], M, hacc, _ => hacc
+  | acc, q :: qs, M, hacc, h => by
+    unfold listProdAcc
+    obtain ⟨hq, hqM⟩ := h q List.mem_cons_self
+    have hqs := fun x hx => h x (List.mem_cons_of_mem q hx)
+    cases hb : Nat.beq (Nat.mod acc q) 0 with
+    | true => exact listProdAcc_dvd_of_forall acc qs hacc hqs
+    | false =>
+      have hndvd : ¬ q ∣ acc := fun hd => by
+        have : Nat.mod acc q = 0 := Nat.mod_eq_zero_of_dvd hd
+        rw [this] at hb; cases hb
+      have hmul : acc * q ∣ M :=
+        Nat.mul_comm q acc ▸ (hq.coprime_iff_not_dvd.mpr hndvd).mul_dvd_of_dvd_of_dvd hqM hacc
+      cases hm : Nat.mul acc q with
+      | zero => exact listProdAcc_dvd_of_forall 0 qs (hm ▸ hmul) hqs
+      | succ v => exact listProdAcc_dvd_of_forall (v + 1) qs (hm ▸ hmul) hqs
+
+theorem validBook_of_noMod {book : Book} (h : validBookNoMod book = true) :
+    validBook (bookModulus book) book = true := by
+  rw [validBook, List.all_eq_true]
+  intro e he
+  rw [List.all_eq_true]
+  intro q hq
+  have hw := List.all_eq_true.mp (List.all_eq_true.mp h e he) q hq
+  rw [Bool.and_eq_true, gcdPrime_iff, decide_eq_true_eq] at hw
+  exact decide_eq_true ⟨hw.1, hw.2, mem_dvd_listProdAcc (List.mem_flatMap.mpr ⟨e, he, hq⟩)⟩
+
+theorem mem_toBook_prune {tb : TimedBook} {n0 : Nat} {e : Nat × List Nat}
+    (he : e ∈ toBook (pruneBook tb n0)) :
+    ∃ e' ∈ tb, e'.1 = e.1 ∧ ∀ q ∈ e.2, q ∈ e'.2.map Prod.fst := by
+  rw [toBook, pruneBook_eq, List.mem_map] at he
+  obtain ⟨⟨p, l⟩, h1, rfl⟩ := he
+  rw [List.mem_map] at h1
+  obtain ⟨e', h2, h3⟩ := h1
+  have he' : e' ∈ tb := (List.mem_filter.mp h2).1
+  have hp : e'.1 = p := congrArg Prod.fst h3
+  have hl : e'.2.filter (fun x => Nat.ble n0 x.2) = l := congrArg Prod.snd h3
+  refine ⟨e', he', hp, fun q hq => ?_⟩
+  rw [← hl, List.mem_map] at hq
+  obtain ⟨x, hx, rfl⟩ := hq
+  exact List.mem_map.mpr ⟨x, (List.mem_filter.mp hx).1, rfl⟩
+
+theorem validBookNoMod_prune {tb : TimedBook} (n0 : Nat)
+    (h : validBookNoMod (toBook tb) = true) : validBookNoMod (toBook (pruneBook tb n0)) = true := by
+  rw [validBookNoMod, List.all_eq_true] at h ⊢
+  intro e he
+  obtain ⟨e', he', hp, hsub⟩ := mem_toBook_prune he
+  have h' := List.all_eq_true.mp (h (e'.1, e'.2.map Prod.fst) (List.mem_map.mpr ⟨e', he', rfl⟩))
+  rw [List.all_eq_true]
+  intro q hq
+  rw [← hp]
+  exact h' q (hsub q hq)
+
+theorem bookModulus_prune_dvd {tb : TimedBook} (n0 : Nat)
+    (h : validBookNoMod (toBook tb) = true) :
+    bookModulus (toBook (pruneBook tb n0)) ∣ bookModulus (toBook tb) := by
+  apply listProdAcc_dvd_of_forall 1 _ (one_dvd _)
+  intro q hq
+  obtain ⟨e, he, hqe⟩ := List.mem_flatMap.mp hq
+  obtain ⟨e', he', _, hsub⟩ := mem_toBook_prune he
+  have hmem' : (e'.1, e'.2.map Prod.fst) ∈ toBook tb := List.mem_map.mpr ⟨e', he', rfl⟩
+  have hq' : q ∈ e'.2.map Prod.fst := hsub q hqe
+  rw [validBookNoMod] at h
+  have hw := List.all_eq_true.mp (List.all_eq_true.mp h _ hmem') q hq'
+  rw [Bool.and_eq_true, gcdPrime_iff] at hw
+  exact ⟨hw.1, mem_dvd_listProdAcc (List.mem_flatMap.mpr ⟨_, hmem', hq'⟩)⟩
+
+theorem mem_prune_keys {tb : TimedBook} {n0 p : Nat}
+    (hmem : p ∈ (toBook tb).map Prod.fst) (hle : n0 + 1 ≤ p) :
+    p ∈ (toBook (pruneBook tb n0)).map Prod.fst := by
+  simp only [toBook, pruneBook_eq, List.map_map] at hmem ⊢
+  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hmem
+  refine List.mem_map.mpr ⟨e, List.mem_filter.mpr ⟨he, ?_⟩, rfl⟩
+  have hble : Nat.ble e.1 n0 = false := by
+    rw [Bool.eq_false_iff]; intro hlt; rw [Nat.ble_eq] at hlt; dsimp only [Function.comp_def] at hle; omega
+  simp [hble]
+
+def p8 (m b e : Nat) : Nat :=
+  match Nat.blt e 8 with
+  | true => Nat.mod (Nat.pow b e) m
+  | false =>
+    Nat.mod (Nat.mul (Nat.mod (Nat.pow (Nat.mod (Nat.pow b (Nat.div e 8)) m) 8) m)
+      (Nat.mod (Nat.pow b (Nat.mod e 8)) m)) m
+
+def fastPow (m b e : Nat) : Nat :=
+  match Nat.blt e 64 with
+  | true => p8 m b e
+  | false =>
+    match Nat.blt e 512 with
+    | true =>
+      Nat.mod (Nat.mul (Nat.mod (Nat.pow (p8 m b (Nat.div e 8)) 8) m)
+        (Nat.mod (Nat.pow b (Nat.mod e 8)) m)) m
+    | false =>
+      Nat.mod (Nat.mul (Nat.mod (Nat.pow (Nat.mod (Nat.mul
+        (Nat.mod (Nat.pow (p8 m b (Nat.div e 64)) 8) m)
+        (Nat.mod (Nat.pow b (Nat.mod (Nat.div e 8) 8)) m)) m) 8) m)
+        (Nat.mod (Nat.pow b (Nat.mod e 8)) m)) m
+
+private theorem pow8_step (m b a c : Nat) :
+    (((b ^ a % m) ^ 8 % m) * (b ^ c % m)) % m = b ^ (8 * a + c) % m := by
+  rw [← Nat.pow_mod, ← Nat.mul_mod, ← Nat.pow_mul, ← Nat.pow_add, Nat.mul_comm a 8]
+
+theorem p8_eq (m b e : Nat) : p8 m b e = b ^ e % m := by
+  unfold p8
+  cases Nat.blt e 8
+  · change (((b ^ (e / 8) % m) ^ 8 % m) * (b ^ (e % 8) % m)) % m = _
+    rw [pow8_step]; congr 2; omega
+  · rfl
+
+theorem fastPow_eq (m b e : Nat) : fastPow m b e = b ^ e % m := by
+  unfold fastPow
+  cases Nat.blt e 64
+  · cases Nat.blt e 512
+    · change (((((p8 m b (e / 64)) ^ 8 % m * (b ^ ((e / 8) % 8) % m)) % m) ^ 8 % m) * (b ^ (e % 8) % m)) % m = _
+      rw [p8_eq, pow8_step, pow8_step]; congr 2; omega
+    · change (((p8 m b (e / 8)) ^ 8 % m) * (b ^ (e % 8) % m)) % m = _
+      rw [p8_eq, pow8_step]; congr 2; omega
+  · exact p8_eq m b e
+
+def fastGoodResidue (p r q : Nat) : Bool :=
+  match Nat.mod r q with
+  | 0 => false
+  | t + 1 => !(Nat.beq (fastPow q (t + 1) (Nat.div (Nat.sub q 1) p)) 1)
+
+theorem fastGoodResidue_eq (p r q : Nat) : fastGoodResidue p r q = goodResidue p r q := by
+  unfold fastGoodResidue goodResidue
+  cases hm : Nat.mod r q with
+  | zero => change false = (decide (r % q ≠ 0) && _); rw [show r % q = 0 from hm]; simp
+  | succ t =>
+    dsimp only
+    rw [fastPow_eq, PackedCompute.power_eq]
+    change (!(Nat.beq ((t + 1) ^ ((q - 1) / p) % q) 1)) =
+      (decide (r % q ≠ 0) && decide ((r % q) ^ ((q - 1) / p) % q ≠ 1))
+    rw [show r % q = t + 1 from hm]
+    simp only [Nat.succ_ne_zero, ne_eq, not_false_eq_true, decide_true, Bool.true_and]
+    cases hb : Nat.beq ((t + 1) ^ ((q - 1) / p) % q) 1 with
+    | true => have h1 := Nat.eq_of_beq_eq_true hb; simp [h1]
+    | false =>
+      have hne1 : (t + 1) ^ ((q - 1) / p) % q ≠ 1 := fun h => by rw [h] at hb; cases hb
+      simp [hne1]
+
+def rowOk (b : Book) (n r : Nat) : Bool :=
+  b.all (fun e => (Nat.blt n 9 || Nat.blt e.1 n) || e.2.any (fastGoodResidue e.1 r))
+
+def rowOkTimed (tb : TimedBook) (n r : Nat) : Bool :=
+  tb.all (fun e => (Nat.blt n 9 || Nat.blt e.1 n) || e.2.any (fun x => fastGoodResidue e.1 r x.1))
+
+theorem rowOkTimed_eq (tb : TimedBook) (n r : Nat) : rowOkTimed tb n r = rowOk (toBook tb) n r := by
+  simp [rowOkTimed, rowOk, toBook, List.all_map, List.any_map, Function.comp_def]
+
+theorem witness_of_rowOk {M n p r : ℕ} {book : Book} {f : ℕ → ℕ}
+    (hrow : rowOk book n r = true) (hvalid : validBook M book = true)
+    (hres : f n % M = r) (hmem : p ∈ book.map Prod.fst) (h9 : 9 ≤ n) (hnp : n ≤ p) :
+    ∃ q : ℕ, q.Prime ∧ p ∣ q - 1 ∧ (f n : ZMod q) ≠ 0 ∧ (f n : ZMod q) ^ ((q - 1) / p) ≠ 1 := by
+  obtain ⟨⟨p', qs⟩, he, hep⟩ := List.mem_map.mp hmem
+  change p' = p at hep; subst p'
+  have h1 := List.all_eq_true.mp hrow _ he
+  have hskip1 : Nat.blt n 9 = false := by
+    rw [Bool.eq_false_iff]; intro hlt; rw [Nat.blt_eq] at hlt; omega
+  have hskip2 : Nat.blt p n = false := by
+    rw [Bool.eq_false_iff]; intro hlt; rw [Nat.blt_eq] at hlt; omega
+  have hgood : qs.any (fastGoodResidue p r) = true := by simpa [hskip1, hskip2] using h1
+  obtain ⟨q, hq, hg⟩ := List.any_eq_true.mp hgood
+  rw [fastGoodResidue_eq] at hg
+  obtain ⟨hprime, hd, hqM⟩ := validBook_entry hvalid he hq
+  let t := r % q
+  have ht : t = f n % q := by dsimp [t]; rw [← hres, Nat.mod_mod_of_dvd _ hqM]
+  change (decide (t ≠ 0) && decide (PackedCompute.power q t ((q - 1) / p) ≠ 1)) = true at hg
+  rw [Bool.and_eq_true] at hg
+  have not0 : t ≠ 0 := of_decide_eq_true hg.1
+  have not1 : t ^ ((q - 1) / p) % q ≠ 1 := by rw [← PackedCompute.power_eq]; exact of_decide_eq_true hg.2
+  have cast_t : (t : ZMod q) = f n := by rw [ht, ZMod.natCast_mod]
+  refine ⟨q, hprime, hd, fun hz => not0 (ht.trans (Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ _).mp hz))), fun hz => ?_⟩
+  let _ : Fact (1 < q) := ⟨hprime.one_lt⟩
+  rw [← cast_t, ← Nat.cast_pow] at hz
+  exact not1 (by simpa only [ZMod.val_natCast, ZMod.val_one] using congrArg ZMod.val hz)
+
+def updateSumRev (m : Nat) : Nat → List Nat → Nat → List Nat → Nat × List Nat
+  | _, [], s, acc => (s, acc)
+  | j, b :: bs, s, acc =>
+    match fastPow m b j with
+    | 0 => updateSumRev m (Nat.add j 1) bs s (0 :: acc)
+    | v + 1 =>
+      match Nat.add s (v + 1) with
+      | 0 => updateSumRev m (Nat.add j 1) bs 0 ((v + 1) :: acc)
+      | s' + 1 => updateSumRev m (Nat.add j 1) bs (s' + 1) ((v + 1) :: acc)
+
+private theorem updateSumRev_eq (m : Nat) : ∀ j l s acc,
+    updateSumRev m j l s acc = (s + (update m j l).sum, (update m j l).reverse ++ acc)
+  | _, [], s, acc => by simp [updateSumRev, update]
+  | j, b :: bs, s, acc => by
+    unfold updateSumRev
+    have hfp : fastPow m b j = power m b j := by rw [fastPow_eq, power_eq]
+    cases hv : fastPow m b j with
+    | zero =>
+      dsimp only
+      rw [updateSumRev_eq, update, ← hfp, hv]
+      simp [List.sum_cons, List.reverse_cons, List.append_assoc]
+    | succ v =>
+      dsimp only
+      rw [updateSumRev_eq, update, ← hfp, hv]
+      change (s + (v + 1) + (update m (j + 1) bs).sum, (update m (j + 1) bs).reverse ++ (v + 1) :: acc) = _
+      simp [List.sum_cons, List.reverse_cons, List.append_assoc, Nat.add_assoc]
+
+def stepRow (m nextN : Nat) (st : State) : Nat × State :=
+  match Nat.mod (Nat.mul st.1 nextN) m with
+  | 0 =>
+    match updateSumRev m 2 st.2 0 [] with
+    | (s, rev) =>
+      match Nat.mod s m with
+      | 0 => (0, (0, 0 :: rev.reverse))
+      | r + 1 => (r + 1, (0, 0 :: rev.reverse))
+  | fac + 1 =>
+    match updateSumRev m 2 st.2 (fac + 1) [] with
+    | (s, rev) =>
+      match Nat.mod s m with
+      | 0 => (0, (fac + 1, (fac + 1) :: rev.reverse))
+      | r + 1 => (r + 1, (fac + 1, (fac + 1) :: rev.reverse))
+
+theorem stepRow_eq (m nextN : Nat) (st : State) :
+    stepRow m nextN st = ((step m nextN st).2.sum % m, step m nextN st) := by
+  unfold stepRow step
+  cases hf : Nat.mod (Nat.mul st.1 nextN) m with
+  | zero =>
+    dsimp only
+    simp only [updateSumRev_eq, List.append_nil, List.reverse_reverse, Nat.zero_add,
+      show st.1 * nextN % m = 0 from hf, List.sum_cons]
+    cases hr : Nat.mod (update m 2 st.2).sum m with
+    | zero => exact Prod.ext (Eq.symm hr) rfl
+    | succ r => exact Prod.ext (Eq.symm hr) rfl
+  | succ fac =>
+    dsimp only
+    simp only [updateSumRev_eq, List.append_nil, List.reverse_reverse,
+      show st.1 * nextN % m = fac + 1 from hf, List.sum_cons]
+    cases hr : Nat.mod (fac + 1 + (update m 2 st.2).sum) m with
+    | zero => exact Prod.ext (Eq.symm hr) rfl
+    | succ r => exact Prod.ext (Eq.symm hr) rfl
+
+def reduceListRev (m : Nat) : List Nat → List Nat → List Nat
+  | [], acc => acc
+  | x :: xs, acc =>
+    match Nat.mod x m with
+    | 0 => reduceListRev m xs (0 :: acc)
+    | v + 1 => reduceListRev m xs ((v + 1) :: acc)
+
+private theorem reduceListRev_eq (m : Nat) : ∀ l acc,
+    reduceListRev m l acc = (l.map (· % m)).reverse ++ acc
+  | [], acc => rfl
+  | x :: xs, acc => by
+    unfold reduceListRev
+    cases hx : Nat.mod x m with
+    | zero => dsimp only; rw [reduceListRev_eq]; change _ = (x % m :: xs.map (· % m)).reverse ++ acc; rw [show x % m = 0 from hx]; simp [List.reverse_cons, List.append_assoc]
+    | succ v => dsimp only; rw [reduceListRev_eq]; change _ = (x % m :: xs.map (· % m)).reverse ++ acc; rw [show x % m = v + 1 from hx]; simp [List.reverse_cons, List.append_assoc]
+
+def reduceStateStrict (m : Nat) (st : State) : State :=
+  match Nat.mod st.1 m with
+  | 0 => (0, (reduceListRev m st.2 []).reverse)
+  | f + 1 => (f + 1, (reduceListRev m st.2 []).reverse)
+
+theorem reduceStateStrict_eq (m : Nat) (st : State) : reduceStateStrict m st = reduceState m st := by
+  unfold reduceStateStrict reduceState
+  rw [reduceListRev_eq, List.append_nil, List.reverse_reverse]
+  cases hf : Nat.mod st.1 m with
+  | zero => exact Prod.ext (Eq.symm hf) rfl
+  | succ f => exact Prod.ext (Eq.symm hf) rfl
+
+def advance (m : Nat) : Nat → Nat → State → State
+  | 0, _, s => s
+  | k + 1, n, s =>
+    match stepRow m (Nat.add n 1) s with
+    | (_, s') => advance m k (Nat.add n 1) s'
+
+theorem advance_eq (m : Nat) : ∀ k n, advance m k n (state m n) = state m (n + k)
+  | 0, n => rfl
+  | k + 1, n => by
+    simp only [advance, stepRow_eq]
+    change advance m k (n + 1) (state m (n + 1)) = state m (n + (k + 1))
+    rw [advance_eq m k (n + 1), Nat.add_assoc, Nat.add_comm 1 k]
+
+def runRows (b : Book) (m : Nat) : Nat → Nat → State → Option State
+  | 0, _, s => some s
+  | k + 1, n, s =>
+    match stepRow m (Nat.add n 1) s with
+    | (r, s') =>
+      match rowOk b (Nat.add n 1) r with
+      | true => runRows b m k (Nat.add n 1) s'
+      | false => none
+
+def runRowsTimed (tb : TimedBook) (m : Nat) : Nat → Nat → State → Option State
+  | 0, _, s => some s
+  | k + 1, n, s =>
+    match stepRow m (Nat.add n 1) s with
+    | (r, s') =>
+      match rowOkTimed tb (Nat.add n 1) r with
+      | true => runRowsTimed tb m k (Nat.add n 1) s'
+      | false => none
+
+theorem runRowsTimed_eq (tb : TimedBook) (m : Nat) : ∀ k n s,
+    runRowsTimed tb m k n s = runRows (toBook tb) m k n s
+  | 0, _, _ => rfl
+  | k + 1, n, s => by
+    unfold runRowsTimed runRows
+    cases stepRow m (Nat.add n 1) s with
+    | mk r s' =>
+      dsimp only
+      rw [rowOkTimed_eq]
+      cases rowOk (toBook tb) (Nat.add n 1) r <;> [rfl; exact runRowsTimed_eq tb m k (Nat.add n 1) s']
+
+theorem runRows_sound (b : Book) (m : Nat) (hval : validBook m b = true) :
+    ∀ k n s', runRows b m k n (state m n) = some s' →
+      state m (n + k) = s' ∧
+      ∀ j p, n + 1 ≤ j → j ≤ n + k → 9 ≤ j → j ≤ p → p ∈ b.map Prod.fst →
+        ∃ q : ℕ, q.Prime ∧ p ∣ q - 1 ∧ (seq j : ZMod q) ≠ 0 ∧ (seq j : ZMod q) ^ ((q - 1) / p) ≠ 1
+  | 0, n, s', h => by
+    simp only [runRows, Option.some.injEq] at h
+    exact ⟨h, fun j _ h1 h2 => by omega⟩
+  | k + 1, n, s', h => by
+    simp only [runRows, stepRow_eq] at h
+    change (match rowOk b (n + 1) ((state m (n + 1)).2.sum % m) with
+      | true => runRows b m k (n + 1) (state m (n + 1))
+      | false => none) = some s' at h
+    cases hrow : rowOk b (n + 1) ((state m (n + 1)).2.sum % m) with
+    | false => rw [hrow] at h; cases h
+    | true =>
+      rw [hrow] at h
+      have hrec := runRows_sound b m hval k (n + 1) s' h
+      refine ⟨by simpa [Nat.add_assoc, Nat.add_comm 1 k] using hrec.1, fun j p hj1 hj2 h9 hjp hp => ?_⟩
+      by_cases hjeq : j = n + 1
+      · subst hjeq
+        exact witness_of_rowOk hrow hval (state_sum m (n + 1)).symm hp h9 hjp
+      · exact hrec.2 j p (by omega) (by omega) h9 hjp hp
+
+end OeisA113258.BookCheck
 end
+
 
 section
 namespace OeisA113258.Interval9To100
-
 open PackedCompute BookCheck
 
-private theorem Range100Verified_active_residue (i : Fin active.length) :
-    seq (9+i.val) % modulus = active[i.val] := by
-  have hi : i.val < 92 := by simpa only [lengthActive] using i.isLt
-  have hi' : 8+i.val < values.length := by rw [lengthValues]; omega
-  have h := replay_sound replayValues ⟨8+i.val,hi'⟩
-  change seq (0+(8+i.val)+1) % modulus = values[8+i.val] at h
-  rw [show 0+(8+i.val)+1 = 9+i.val by omega] at h
-  simpa only [active, List.getElem_drop] using h
+def b0 : Book := [(11,[23,67]),(13,[53]),(17,[103,137]),(19,[191]),(23,[47]),(29,[59,233]),(31,[311]),(37,[149,223]),(41,[83,739]),(43,[173,431]),(47,[283,659]),(53,[107]),(59,[709]),(61,[367]),(67,[269]),(71,[569,853]),(73,[293]),(79,[317,1423]),(83,[167]),(89,[179,1069]),(97,[389]),(101,[607]),(103,[619]),(107,[643,857]),(109,[1091]),(113,[227,1583]),(127,[509,2287]),(131,[263,787]),(137,[823]),(139,[557]),(149,[1193]),(151,[907]),(157,[1571,3769]),(163,[653,2609]),(167,[2339,5011]),(173,[347,1039]),(179,[359,1433]),(181,[1087,1811]),(191,[383,2293]),(193,[773,1931])]
+def b1 : Book := [(197,[3547]),(199,[797,2389]),(211,[2111]),(223,[2677,6691]),(227,[5449,5903]),(229,[2749]),(233,[467]),(239,[479]),(241,[1447]),(251,[503]),(257,[1543]),(263,[1579]),(269,[2153]),(271,[1627]),(277,[1109,1663]),(281,[563]),(283,[1699]),(293,[587]),(307,[1229]),(311,[1867]),(313,[1879]),(317,[8243]),(331,[1987]),(337,[3371]),(347,[2083]),(349,[3491]),(353,[4943]),(359,[719]),(367,[2203]),(373,[1493,2239]),(379,[4549]),(383,[4597]),(389,[9337]),(397,[2383]),(401,[3209]),(409,[1637]),(419,[839,5867]),(421,[4211]),(431,[863]),(433,[1733])]
+def b2 : Book := [(439,[4391]),(443,[887]),(449,[3593]),(457,[13711]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833,5749]),(487,[1949,4871]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231,6277]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829,10243]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311,7573]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967,7933]),(673,[2693]),(677,[5417,9479]),(683,[1367])]
+def b3 : Book := [(691,[6911]),(701,[12619,21031]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619,6473]),(811,[8111]),(821,[6569]),(823,[8231,19753]),(827,[11579]),(829,[8291]),(839,[10069,25171]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827])]
+def b4 : Book := [(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491])]
+def b5 : Book := [(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579,10313]),(1291,[12911]),(1297,[5189]),(1301,[26021]),(1303,[20849]),(1307,[10457]),(1319,[23743]),(1321,[7927]),(1327,[5309]),(1361,[8167]),(1367,[10937]),(1373,[16477]),(1381,[8287]),(1399,[25183]),(1409,[2819]),(1423,[5693,8539]),(1427,[8563]),(1429,[5717]),(1433,[8599]),(1439,[2879]),(1447,[34729]),(1451,[2903]),(1453,[5813]),(1459,[14591]),(1471,[23537]),(1481,[2963]),(1483,[14831]),(1487,[8923]),(1489,[14891]),(1493,[20903]),(1499,[2999]),(1511,[3023]),(1523,[21323]),(1531,[9187]),(1543,[6173]),(1549,[6197])]
+def b6 : Book := [(1553,[9319]),(1559,[3119]),(1567,[6269]),(1571,[12569]),(1579,[6317]),(1583,[3167]),(1597,[6389]),(1601,[3203]),(1607,[9643]),(1609,[16091]),(1613,[9679]),(1619,[12953]),(1621,[29179]),(1627,[29287]),(1637,[62207]),(1657,[26513]),(1663,[6653]),(1667,[13337]),(1669,[16691]),(1693,[10159]),(1697,[13577]),(1699,[20389]),(1709,[20509]),(1721,[34421]),(1723,[17231]),(1733,[3467,10399]),(1741,[38303]),(1747,[17471]),(1753,[7013]),(1759,[31663]),(1777,[7109]),(1783,[21397]),(1787,[10723]),(1789,[17891,32203]),(1801,[21613]),(1811,[3623]),(1823,[10939]),(1831,[10987]),(1847,[11083]),(1861,[74441])]
+def b7 : Book := [(1867,[18671]),(1871,[14969]),(1873,[11239]),(1877,[15017]),(1879,[7517,22549]),(1889,[3779]),(1901,[3803,68437]),(1907,[11443]),(1913,[26783,38261]),(1931,[3863]),(1933,[23197]),(1949,[35083]),(1951,[42923]),(1973,[3947]),(1979,[39581]),(1987,[7949]),(1993,[11959]),(1997,[87869]),(1999,[19991]),(2003,[4007]),(2011,[24133]),(2017,[8069]),(2027,[12163]),(2029,[8117]),(2039,[4079]),(2053,[94439]),(2063,[4127]),(2069,[4139,16553]),(2081,[12487]),(2083,[33329]),(2087,[37567]),(2089,[45959]),(2099,[25189]),(2111,[16889]),(2113,[25357]),(2129,[4259]),(2131,[59669]),(2137,[12823]),(2141,[4283]),(2143,[8573])]
+def b8 : Book := [(2153,[12919]),(2161,[12967]),(2179,[47939]),(2203,[13219]),(2207,[17657]),(2213,[26557]),(2221,[13327]),(2237,[31319]),(2239,[22391]),(2243,[71777]),(2251,[22511]),(2267,[45341]),(2269,[22691]),(2273,[4547]),(2281,[13687]),(2287,[13723]),(2293,[9173]),(2297,[32159]),(2309,[32327]),(2311,[27733]),(2333,[13999]),(2339,[4679]),(2341,[42139]),(2347,[14083]),(2351,[4703]),(2357,[14143]),(2371,[52163]),(2377,[42787]),(2381,[28573]),(2383,[9533]),(2389,[28669,43003]),(2393,[4787]),(2399,[4799]),(2411,[19289]),(2417,[14503]),(2423,[29077]),(2437,[9749]),(2441,[48821]),(2447,[14683]),(2459,[4919])]
+def b9 : Book := [(2467,[24671]),(2473,[39569]),(2477,[34679]),(2503,[25031]),(2521,[30253]),(2531,[15187]),(2539,[25391]),(2543,[5087]),(2549,[5099]),(2551,[15307]),(2557,[46027]),(2579,[30949]),(2591,[46639]),(2593,[15559]),(2609,[20873]),(2617,[26171]),(2621,[15727]),(2633,[94789]),(2647,[10589]),(2657,[37199]),(2659,[26591]),(2663,[31957]),(2671,[26711]),(2677,[10709]),(2683,[10733,42929]),(2687,[37619]),(2689,[26891]),(2693,[5387]),(2699,[5399]),(2707,[43313]),(2711,[16267]),(2713,[10853]),(2719,[27191]),(2729,[32749]),(2731,[60083]),(2741,[5483]),(2749,[82471]),(2753,[5507]),(2767,[11069,16603]),(2777,[55541])]
+def b10 : Book := [(2789,[33469]),(2791,[16747]),(2797,[44753]),(2801,[22409]),(2803,[11213]),(2819,[5639,33829]),(2833,[33997]),(2837,[22697]),(2843,[90977]),(2851,[17107]),(2857,[28571]),(2861,[17167]),(2879,[34549]),(2887,[11549]),(2897,[17383]),(2903,[5807,17419]),(2909,[52363]),(2917,[70009]),(2927,[23417]),(2939,[5879]),(2953,[11813]),(2957,[41399]),(2963,[5927]),(2969,[5939]),(2971,[17827]),(2999,[23993]),(3001,[30011]),(3011,[96353]),(3019,[36229]),(3023,[6047]),(3037,[12149]),(3041,[24329]),(3049,[12197]),(3061,[18367]),(3067,[12269]),(3079,[73897]),(3083,[36997]),(3089,[55603,61781]),(3109,[12437]),(3119,[24953,74857])]
+def b11 : Book := [(3121,[49937]),(3137,[25097]),(3163,[12653]),(3167,[114013]),(3169,[95071]),(3181,[19087]),(3187,[50993,57367]),(3191,[95731]),(3203,[19219]),(3209,[25673]),(3217,[51473]),(3221,[38653]),(3229,[12917]),(3251,[19507]),(3253,[32531,110603]),(3257,[19543,45599]),(3259,[13037]),(3271,[71963]),(3299,[6599]),(3301,[52817,59419]),(3307,[13229]),(3313,[99391]),(3319,[33191]),(3323,[39877]),(3329,[6659]),(3331,[33311]),(3343,[73547]),(3347,[26777]),(3359,[6719]),(3361,[53777]),(3371,[60679]),(3373,[80953]),(3389,[6779]),(3391,[20347]),(3407,[20443]),(3413,[6827]),(3433,[20599]),(3449,[6899]),(3457,[13829]),(3461,[27689])]
+def b12 : Book := [(3463,[34631]),(3467,[27737]),(3469,[13877]),(3491,[6983]),(3499,[13997]),(3511,[21067]),(3517,[35171]),(3527,[21163]),(3529,[35291]),(3533,[42397]),(3539,[7079]),(3541,[21247]),(3547,[21283]),(3557,[85369]),(3559,[35591]),(3571,[42853]),(3581,[21487]),(3583,[21499]),(3593,[7187]),(3607,[57713]),(3613,[36131]),(3617,[72341]),(3623,[7247]),(3631,[21787]),(3637,[14549]),(3643,[21859]),(3659,[73181]),(3671,[22027,44053]),(3673,[22039]),(3677,[22063]),(3691,[22147,44293]),(3697,[88729]),(3701,[74021]),(3709,[66763]),(3719,[29753]),(3727,[89449]),(3733,[44797]),(3739,[14957]),(3761,[7523,22567]),(3767,[30137])]
+def b13 : Book := [(3769,[15077]),(3779,[7559]),(3793,[15173]),(3797,[22783]),(3803,[7607]),(3821,[7643]),(3823,[38231]),(3833,[229981]),(3847,[61553]),(3851,[7703]),(3853,[15413]),(3863,[7727]),(3877,[108557]),(3881,[46573]),(3889,[38891]),(3907,[15629]),(3911,[7823]),(3917,[31337]),(3919,[39191]),(3923,[23539]),(3929,[47149]),(3931,[62897]),(3943,[15773]),(3947,[55259]),(3967,[39671,63473]),(3989,[47869]),(4001,[24007]),(4003,[24019]),(4007,[24043]),(4013,[48157]),(4019,[8039]),(4021,[72379]),(4027,[64433]),(4049,[48589]),(4051,[64817]),(4057,[16229]),(4073,[8147]),(4079,[32633]),(4091,[24547]),(4093,[49117])]
+def b14 : Book := [(4099,[73783]),(4111,[49333]),(4127,[24763]),(4129,[49549]),(4133,[24799]),(4139,[33113]),(4153,[24919]),(4157,[24943]),(4159,[91499]),(4177,[41771]),(4201,[67217]),(4211,[8423]),(4217,[25303]),(4219,[168761]),(4229,[59207]),(4231,[50773]),(4241,[25447]),(4243,[101833,127291]),(4253,[85061]),(4259,[51109]),(4261,[42611]),(4271,[8543]),(4273,[17093]),(4283,[85661]),(4289,[34313]),(4297,[17189]),(4327,[43271]),(4337,[60719]),(4339,[43391]),(4349,[8699]),(4357,[78427]),(4363,[69809]),(4373,[8747]),(4391,[8783]),(4397,[61559]),(4409,[8819]),(4421,[79579]),(4423,[26539]),(4441,[26647]),(4447,[17789])]
+def b15 : Book := [(4451,[89021]),(4457,[115883]),(4463,[62483]),(4481,[8963]),(4483,[98627]),(4493,[26959]),(4507,[27043]),(4513,[45131]),(4517,[27103]),(4519,[18077]),(4523,[54277]),(4547,[27283]),(4549,[45491]),(4561,[27367]),(4567,[18269]),(4583,[119159]),(4591,[128549]),(4597,[27583]),(4603,[18413]),(4621,[101663]),(4637,[27823]),(4639,[102059]),(4643,[55717]),(4649,[111577]),(4651,[46511]),(4657,[27943]),(4663,[74609]),(4673,[65423]),(4679,[56149]),(4691,[37529]),(4703,[28219]),(4721,[84979]),(4723,[160583]),(4729,[18917]),(4733,[9467,123059]),(4751,[95021]),(4759,[19037]),(4783,[57397]),(4787,[28723]),(4789,[19157])]
+def b16 : Book := [(4793,[9587]),(4799,[38393]),(4801,[28807]),(4813,[28879]),(4817,[125243]),(4831,[48311]),(4861,[29167]),(4871,[9743]),(4877,[68279]),(4889,[39113]),(4903,[49031]),(4909,[58909]),(4919,[9839]),(4931,[29587]),(4933,[29599]),(4937,[69119]),(4943,[9887]),(4951,[89119]),(4957,[89227]),(4967,[29803]),(4969,[59629]),(4973,[69623]),(4987,[19949]),(4993,[19973]),(4999,[19997]),(5003,[10007]),(5009,[90163]),(5011,[50111]),(5021,[40169]),(5023,[30139]),(5039,[10079]),(5051,[10103]),(5059,[50591]),(5077,[81233]),(5081,[10163]),(5087,[40697]),(5099,[71387]),(5101,[112223]),(5107,[30643]),(5113,[51131])]
+def b17 : Book := [(5119,[20477,92143]),(5147,[41177]),(5153,[61837]),(5167,[186013]),(5171,[10343]),(5179,[20717]),(5189,[41513]),(5197,[20789]),(5209,[93763]),(5227,[397253,407707]),(5231,[10463]),(5233,[115127]),(5237,[41897]),(5261,[31567]),(5273,[63277]),(5279,[10559]),(5281,[31687]),(5297,[74159]),(5303,[10607]),(5309,[42473]),(5323,[53231]),(5333,[10667,63997]),(5347,[32083]),(5351,[107021]),(5381,[43049]),(5387,[32323]),(5393,[32359]),(5399,[10799]),(5407,[32443]),(5413,[32479]),(5417,[32503]),(5419,[65029]),(5431,[32587,54311]),(5437,[54371]),(5441,[10883]),(5443,[21773]),(5449,[185267]),(5471,[98479]),(5477,[76679]),(5479,[120539])]
+def b18 : Book := [(5483,[109661]),(5501,[11003]),(5503,[22013]),(5507,[132169,165211]),(5519,[77267]),(5521,[88337]),(5527,[22109]),(5531,[44249]),(5557,[22229]),(5563,[55631]),(5569,[22277]),(5573,[66877]),(5581,[33487]),(5591,[33547]),(5623,[33739]),(5639,[11279]),(5641,[327179]),(5647,[90353]),(5651,[101719]),(5653,[22613]),(5657,[147083]),(5659,[22637]),(5669,[79367]),(5683,[136393]),(5689,[56891]),(5693,[34159]),(5701,[125423]),(5711,[11423]),(5717,[34303]),(5737,[160637]),(5741,[11483]),(5743,[22973]),(5749,[103483]),(5779,[23117]),(5783,[80963]),(5791,[34747]),(5801,[34807]),(5807,[34843]),(5813,[209269]),(5821,[58211])]
+def b19 : Book := [(5827,[34963]),(5839,[23357]),(5843,[35059]),(5849,[11699]),(5851,[35107]),(5857,[163997]),(5861,[46889,105499]),(5867,[82139]),(5869,[70429]),(5879,[70549]),(5881,[70573]),(5897,[82559]),(5903,[11807]),(5923,[130307]),(5927,[47417]),(5939,[47513]),(5953,[23813]),(5981,[215317]),(5987,[35923])]
+def book : Book := b0 ++ b1 ++ b2 ++ b3 ++ b4 ++ b5 ++ b6 ++ b7 ++ b8 ++ b9 ++ b10 ++ b11 ++ b12 ++ b13 ++ b14 ++ b15 ++ b16 ++ b17 ++ b18 ++ b19
+
+def checkInterval : Bool :=
+  match bookModulus book with
+  | 0 => false
+  | m + 1 =>
+    let s0 := advance (m + 1) 8 0 (1 % (m + 1), [])
+    (runRows book (m + 1) 92 8 s0).isSome
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem allCells : checkInterval = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem validNoMod : validBookNoMod book = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem keysByGcd : book.map Prod.fst = gcdPrimeKeys 9 6000 := by decide +kernel
 
 theorem certificates_up_to_100 (n p : ℕ) (hn : 9 ≤ n) (h100 : n ≤ 100)
     (hp : p.Prime) (hnp : n ≤ p) (h6 : p < 6000) :
     ∃ q : ℕ, q.Prime ∧ p ∣ q-1 ∧ (seq n : ZMod q) ≠ 0 ∧
       (seq n : ZMod q)^((q-1)/p) ≠ 1 := by
-  have hkey : p ∈ book.map Prod.fst := by
-    rw [keyList, mem_primeKeys]
-    exact ⟨by omega, h6, hp⟩
-  exact witness_of_checked power_eq allCells (validBook_of_fast fastValid)
-    Range100Verified_active_residue hkey hn (by rw [lengthActive]; omega) hn hnp
+  have hchk := allCells
+  unfold checkInterval at hchk
+  cases hm : bookModulus book with
+  | zero => rw [hm] at hchk; cases hchk
+  | succ m =>
+    rw [hm] at hchk
+    dsimp only at hchk
+    have hs0 : advance (m + 1) 8 0 (1 % (m + 1), []) = state (m + 1) 8 := by
+      simpa [state] using advance_eq (m + 1) 8 0
+    rw [hs0, Option.isSome_iff_exists] at hchk
+    obtain ⟨s', hs'⟩ := hchk
+    have hkey : p ∈ book.map Prod.fst := by
+      rw [keysByGcd, gcdPrimeKeys_eq, mem_primeKeys]
+      exact ⟨by omega, h6, hp⟩
+    exact (runRows_sound book (m + 1) (hm ▸ validBook_of_noMod validNoMod) 92 8 s' hs').2
+      n p (by omega) (by omega) hn hnp hkey
 
 end OeisA113258.Interval9To100
 end
@@ -4097,3290 +4277,375 @@ theorem no_perfect_power_of_prefix1300 {m : ℕ} {s : PackedCompute.State}
 end OeisA113258.Direct
 end
 
+
 section
-namespace OeisA113258.Compact
+namespace OeisA113258.ChainVerify
 open PackedCompute BookCheck
 
-theorem certifyBlock {n old m k : ℕ} {s : State} {v : List Nat × State} {book : Book}
-    (hn : 100 ≤ n) (prev : Chain1300.Prefix n old s) (hd : m ∣ old)
-    (block : blockResult m k n (reduceState m s) = v)
-    (hc : checked (n+1) v.1 book = true)
-    (hg : gcdValidBook m book = true) (hk : book.map Prod.fst = gcdPrimeKeys (n+1) 1300) :
-    Chain1300.Prefix (n+k) m v.2 := by
-  have hv := verified_block block
-  have hp := Chain1300.extend prev hd hv.2 hc
-    (validBook_of_fast (by rw [← gcdValidBook_eq]; exact hg)) (by
-      intro p hprime hlo hhi
-      have hlo' : n+1 ≤ p := by omega
-      have hhi' : p < 1300 := by simpa [if_neg (not_lt.mpr hn)] using hhi
-      rw [hk,gcdPrimeKeys_eq,mem_primeKeys]
-      exact ⟨hlo',hhi',hprime⟩)
-  rw [hv.1] at hp
-  exact hp
+def m0 : TimedBook := [(101,[(607,100)]),(103,[(619,100)]),(107,[(643,100)]),(109,[(1091,100)]),(113,[(227,100),(1583,100)]),(127,[(509,100)]),(131,[(263,100)]),(137,[(823,100)]),(139,[(557,100)]),(149,[(1193,100)]),(151,[(907,150)]),(157,[(1571,150)]),(163,[(653,150)]),(167,[(2339,150),(5011,100)]),(173,[(347,150),(1039,100)]),(179,[(359,150)]),(181,[(1087,150)]),(191,[(383,150),(2293,100)]),(193,[(773,150),(1931,100)]),(197,[(3547,150)]),(199,[(797,150)]),(211,[(2111,200),(4643,150)]),(223,[(2677,200)]),(227,[(5449,200)]),(229,[(2749,200)]),(233,[(467,200),(1399,100)]),(239,[(479,200)]),(241,[(1447,239)]),(251,[(503,239),(4519,200)]),(257,[(1543,239)]),(263,[(1579,239)]),(269,[(2153,239),(3229,150)]),(271,[(1627,239),(2711,239)]),(277,[(1109,272)]),(281,[(563,272),(3373,150)]),(283,[(1699,272)]),(293,[(587,272),(1759,239)]),(307,[(1229,301),(5527,100)]),(311,[(1867,301),(3733,200)]),(313,[(1879,301)])]
+def m1 : TimedBook := [(317,[(8243,301)]),(331,[(1987,327),(5297,100)]),(337,[(3371,327),(5393,200)]),(347,[(2083,327),(2777,239)]),(349,[(3491,327),(8377,327)]),(353,[(4943,351),(14827,272)]),(359,[(719,351),(10771,200)]),(367,[(2203,351)]),(373,[(1493,351)]),(379,[(4549,373)]),(383,[(4597,373)]),(389,[(9337,373)]),(397,[(2383,394),(6353,351)]),(401,[(3209,394)]),(409,[(1637,394),(4091,272)]),(419,[(839,414),(5867,351)]),(421,[(4211,414)]),(431,[(863,414),(3449,414)]),(433,[(1733,414),(5197,394)]),(439,[(4391,433),(13171,414)]),(443,[(887,433),(2659,301)]),(449,[(3593,433),(6287,373)]),(457,[(13711,451),(16453,373)]),(461,[(2767,451),(9221,351)]),(463,[(5557,451),(11113,373)]),(467,[(2803,451)]),(479,[(3833,468),(5749,373)]),(487,[(1949,485),(4871,150)]),(491,[(983,485)]),(499,[(1997,485),(10979,327)]),(503,[(3019,501)]),(509,[(1019,501),(4073,394)]),(521,[(16673,516)]),(523,[(5231,516)]),(541,[(9739,531)]),(547,[(5471,546)]),(557,[(3343,546),(4457,485)]),(563,[(7883,560),(11261,150)]),(569,[(6829,560),(10243,546)]),(571,[(5711,560),(9137,150)])]
+def m2 : TimedBook := [(577,[(2309,574),(3463,373)]),(587,[(8219,574)]),(593,[(1187,587)]),(599,[(4793,587)]),(601,[(3607,600),(6011,451)]),(607,[(3643,600),(18211,485)]),(613,[(6131,600)]),(617,[(4937,613),(23447,560)]),(619,[(2477,613)]),(631,[(6311,626)]),(641,[(1283,638),(3847,516)]),(643,[(7717,638),(10289,150)]),(647,[(9059,638),(12941,546)]),(653,[(1307,650),(3919,516)]),(659,[(1319,650),(5273,638)]),(661,[(3967,650),(7933,239)]),(673,[(2693,662),(24229,574)]),(677,[(5417,674),(9479,560)]),(683,[(1367,674),(4099,546)]),(691,[(6911,685),(8293,200)]),(701,[(12619,696),(21031,100)]),(709,[(2837,707),(12763,272)]),(719,[(1439,718)]),(727,[(2909,718),(4363,516)]),(733,[(7331,729),(16127,327)]),(739,[(2957,729),(17737,200)]),(743,[(1487,739),(19319,516)]),(751,[(4507,749)]),(757,[(12113,749)]),(761,[(1523,759),(4567,200)]),(769,[(7691,759)]),(773,[(4639,769),(9277,100),(15461,451)]),(787,[(4723,779)]),(797,[(4783,789),(11159,546)]),(809,[(1619,799)]),(811,[(8111,809),(9733,739)]),(821,[(6569,818),(14779,100)]),(823,[(8231,818),(19753,433)]),(827,[(11579,818),(14887,809)]),(829,[(8291,827),(9949,587)])]
+def m3 : TimedBook := [(839,[(10069,836),(25171,809)]),(853,[(3413,845)]),(857,[(6857,854)]),(859,[(18899,854),(25771,301)]),(863,[(5179,854),(10357,818)]),(877,[(14033,872)]),(881,[(15859,872),(22907,818)]),(883,[(3533,881)]),(887,[(5323,881)]),(907,[(5443,906),(27211,301)]),(911,[(1823,906),(23687,150)]),(919,[(3677,914),(20219,351)]),(929,[(7433,922),(11149,696)]),(937,[(5623,930),(9371,872)]),(941,[(5647,938),(7529,239)]),(947,[(5683,946)]),(953,[(1907,946),(11437,718)]),(967,[(15473,962),(23209,779)]),(971,[(5827,970),(19421,638)]),(977,[(7817,970),(13679,100)]),(983,[(13763,978)]),(991,[(17839,986),(21803,818)]),(997,[(3989,994),(23929,239)]),(1009,[(10091,1002)]),(1013,[(2027,1009)]),(1019,[(2039,1016),(32609,930)]),(1021,[(10211,1016),(12253,100)]),(1031,[(2063,1030)]),(1033,[(4133,1030),(6199,946)]),(1039,[(4157,1037)]),(1049,[(2099,1044)]),(1051,[(12613,1044),(18919,485)]),(1061,[(6367,1058),(21221,574)]),(1063,[(4253,1058)]),(1069,[(10691,1065),(12829,516)]),(1087,[(4349,1086),(17393,468)]),(1091,[(6547,1086)]),(1093,[(4373,1086),(17489,946)]),(1097,[(15359,1093),(32911,749)]),(1103,[(2207,1100),(6619,587)])]
+def m4 : TimedBook := [(1109,[(13309,1107)]),(1117,[(6703,1114)]),(1123,[(4493,1121),(13477,531)]),(1129,[(4517,1128)]),(1151,[(6907,1148),(9209,516)]),(1153,[(25367,1148),(27673,200)]),(1163,[(37217,1160),(48847,1016)]),(1171,[(7027,1166),(25763,994)]),(1181,[(14173,1178)]),(1187,[(9497,1184),(16619,150)]),(1193,[(7159,1190),(16703,1023)]),(1201,[(7207,1196),(12011,872)]),(1213,[(14557,1208)]),(1217,[(29209,1214)]),(1223,[(2447,1220),(17123,1196)]),(1229,[(2459,1226)]),(1231,[(19697,1226)]),(1237,[(19793,1232),(44533,239)]),(1249,[(12491,1244),(22483,759)]),(1259,[(17627,1256)]),(1277,[(25541,1274)]),(1279,[(12791,1274),(15349,200)]),(1283,[(7699,1280)]),(1289,[(2579,1286),(10313,1079)]),(1291,[(12911,1286),(15493,501)]),(1297,[(5189,1292),(20753,685)])]
+def masterBook : TimedBook := m0 ++ m1 ++ m2 ++ m3 ++ m4
 
-end OeisA113258.Compact
+def bookModulusTimed (tb : TimedBook) : Nat :=
+  listProdAcc 1 (tb.flatMap fun e => e.2.map Prod.fst)
+
+theorem bookModulusTimed_eq (tb : TimedBook) : bookModulusTimed tb = bookModulus (toBook tb) := by
+  simp [bookModulusTimed, bookModulus, toBook, List.flatMap_map]
+
+def runSeg : TimedBook → Nat → State → List Nat → Option (TimedBook × Nat × State)
+  | tb, n0, s, [] => some (tb, n0, s)
+  | tb, n0, s, k :: ks =>
+    match pruneBook tb n0 with
+    | [] => none
+    | e :: es =>
+      let tb' := e :: es
+      match bookModulusTimed tb' with
+      | 0 => none
+      | m + 1 =>
+        match reduceStateStrict (m + 1) s with
+        | (f0, xs0) =>
+          match runRowsTimed tb' (m + 1) k n0 (f0, xs0) with
+          | none => none
+          | some s' => runSeg tb' (Nat.add n0 k) s' ks
+
+def SegInv (tb : TimedBook) (n0 : Nat) (s : State) : Prop :=
+  100 ≤ n0 ∧
+  Chain1300.Prefix n0 (bookModulus (toBook tb)) s ∧
+  validBookNoMod (toBook tb) = true ∧
+  (∀ p : ℕ, p.Prime → n0 + 1 ≤ p → p < 1300 → p ∈ (toBook tb).map Prod.fst)
+
+theorem runSeg_sound {tb tb' : TimedBook} {n0 n0' : Nat} {s s' : State} {ks : List Nat}
+    (hinv : SegInv tb n0 s)
+    (hrun : runSeg tb n0 s ks = some (tb', n0', s')) :
+    SegInv tb' n0' s' := by
+  induction ks generalizing tb n0 s with
+  | nil =>
+    simp only [runSeg, Option.some.injEq, Prod.mk.injEq] at hrun
+    obtain ⟨rfl, rfl, rfl⟩ := hrun
+    exact hinv
+  | cons k ks ih =>
+    obtain ⟨hn, hpref, hval, hcov⟩ := hinv
+    simp only [runSeg] at hrun
+    cases hpr : pruneBook tb n0 with
+    | nil => rw [hpr] at hrun; cases hrun
+    | cons e es =>
+      rw [hpr] at hrun
+      dsimp only at hrun
+      set tb1 : TimedBook := e :: es
+      have htb_eq : tb1 = pruneBook tb n0 := hpr.symm
+      cases hm : bookModulusTimed tb1 with
+      | zero => rw [hm] at hrun; cases hrun
+      | succ m =>
+        rw [hm] at hrun
+        dsimp only at hrun
+        have hm_eq : m + 1 = bookModulus (toBook tb1) := by rw [← hm, bookModulusTimed_eq]
+        have hd : m + 1 ∣ bookModulus (toBook tb) := by
+          rw [hm_eq, htb_eq]; exact bookModulus_prune_dvd n0 hval
+        have hst : reduceStateStrict (m + 1) s = state (m + 1) n0 := by
+          rw [reduceStateStrict_eq, ← hpref.1, reduceState_correct hd]
+        simp only [Prod.mk.eta] at hrun
+        cases hrr : runRowsTimed tb1 (m + 1) k n0 (reduceStateStrict (m + 1) s) with
+        | none => rw [hrr] at hrun; cases hrun
+        | some s1 =>
+          rw [hrr] at hrun
+          rw [hst, runRowsTimed_eq] at hrr
+          have hvalb : validBookNoMod (toBook tb1) = true := by
+            rw [htb_eq]; exact validBookNoMod_prune n0 hval
+          have hcovb : ∀ p : ℕ, p.Prime → n0 + 1 ≤ p → p < 1300 → p ∈ (toBook tb1).map Prod.fst :=
+            fun p hp hlo hhi => by rw [htb_eq]; exact mem_prune_keys (hcov p hp hlo hhi) hlo
+          obtain ⟨hst', hwit⟩ := runRows_sound (toBook tb1) (m + 1)
+            (hm_eq ▸ validBook_of_noMod hvalb) k n0 s1 hrr
+          have hpref' : Chain1300.Prefix (n0 + k) (bookModulus (toBook tb1)) s1 := by
+            rw [← hm_eq]
+            refine ⟨hst', fun j p h9 hj hp hjp h6 h3 => ?_⟩
+            by_cases hprev : j ≤ n0
+            · exact hpref.2 j p h9 hprev hp hjp h6 h3
+            · have hp13 : p < 1300 := h3.resolve_right (by omega)
+              exact hwit j p (by omega) hj h9 hjp (hcovb p hp (by omega) hp13)
+          exact ih ⟨by omega, hpref', hvalb, fun p hp hlo hhi => hcovb p hp (by omega) hhi⟩ hrun
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem validMaster : validBookNoMod (toBook masterBook) = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem keysMaster : (toBook masterBook).map Prod.fst = gcdPrimeKeys 101 1300 := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg0 :
+    {r : State // advance (bookModulusTimed masterBook) 100 0 (1 % (bookModulusTimed masterBook), []) = r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg1 : {r : TimedBook × Nat × State // runSeg masterBook 100 seg0.val [50] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg2 : {r : TimedBook × Nat × State // runSeg seg1.val.1 seg1.val.2.1 seg1.val.2.2 [50] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg3 : {r : TimedBook × Nat × State // runSeg seg2.val.1 seg2.val.2.1 seg2.val.2.2 [39] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg4 : {r : TimedBook × Nat × State // runSeg seg3.val.1 seg3.val.2.1 seg3.val.2.2 [33] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg5 : {r : TimedBook × Nat × State // runSeg seg4.val.1 seg4.val.2.1 seg4.val.2.2 [29] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg6 : {r : TimedBook × Nat × State // runSeg seg5.val.1 seg5.val.2.1 seg5.val.2.2 [26] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg7 : {r : TimedBook × Nat × State // runSeg seg6.val.1 seg6.val.2.1 seg6.val.2.2 [24, 22] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg8 : {r : TimedBook × Nat × State // runSeg seg7.val.1 seg7.val.2.1 seg7.val.2.2 [21, 20] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg9 : {r : TimedBook × Nat × State // runSeg seg8.val.1 seg8.val.2.1 seg8.val.2.2 [19, 18] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg10 : {r : TimedBook × Nat × State // runSeg seg9.val.1 seg9.val.2.1 seg9.val.2.2 [17, 17] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg11 : {r : TimedBook × Nat × State // runSeg seg10.val.1 seg10.val.2.1 seg10.val.2.2 [16, 15] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg12 : {r : TimedBook × Nat × State // runSeg seg11.val.1 seg11.val.2.1 seg11.val.2.2 [15, 15] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg13 : {r : TimedBook × Nat × State // runSeg seg12.val.1 seg12.val.2.1 seg12.val.2.2 [14, 14] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg14 : {r : TimedBook × Nat × State // runSeg seg13.val.1 seg13.val.2.1 seg13.val.2.2 [13, 13, 13] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg15 : {r : TimedBook × Nat × State // runSeg seg14.val.1 seg14.val.2.1 seg14.val.2.2 [13, 12, 12] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg16 : {r : TimedBook × Nat × State // runSeg seg15.val.1 seg15.val.2.1 seg15.val.2.2 [12, 12, 11] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg17 : {r : TimedBook × Nat × State // runSeg seg16.val.1 seg16.val.2.1 seg16.val.2.2 [11, 11, 11] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg18 : {r : TimedBook × Nat × State // runSeg seg17.val.1 seg17.val.2.1 seg17.val.2.2 [11, 10, 10, 10] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg19 : {r : TimedBook × Nat × State // runSeg seg18.val.1 seg18.val.2.1 seg18.val.2.2 [10, 10, 10, 10] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg20 : {r : TimedBook × Nat × State // runSeg seg19.val.1 seg19.val.2.1 seg19.val.2.2 [10, 9, 9, 9] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg21 : {r : TimedBook × Nat × State // runSeg seg20.val.1 seg20.val.2.1 seg20.val.2.2 [9, 9, 9, 9] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg22 : {r : TimedBook × Nat × State // runSeg seg21.val.1 seg21.val.2.1 seg21.val.2.2 [9, 9, 8, 8] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg23 : {r : TimedBook × Nat × State // runSeg seg22.val.1 seg22.val.2.1 seg22.val.2.2 [8, 8, 8, 8] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg24 : {r : TimedBook × Nat × State // runSeg seg23.val.1 seg23.val.2.1 seg23.val.2.2 [8, 8, 8, 8] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg25 : {r : TimedBook × Nat × State // runSeg seg24.val.1 seg24.val.2.1 seg24.val.2.2 [8, 8, 8, 8, 7] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg26 : {r : TimedBook × Nat × State // runSeg seg25.val.1 seg25.val.2.1 seg25.val.2.2 [7, 7, 7, 7, 7] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg27 : {r : TimedBook × Nat × State // runSeg seg26.val.1 seg26.val.2.1 seg26.val.2.2 [7, 7, 7, 7, 7] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg28 : {r : TimedBook × Nat × State // runSeg seg27.val.1 seg27.val.2.1 seg27.val.2.2 [7, 7, 7, 7, 7] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg29 : {r : TimedBook × Nat × State // runSeg seg28.val.1 seg28.val.2.1 seg28.val.2.2 [7, 7, 7, 7, 6] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg30 : {r : TimedBook × Nat × State // runSeg seg29.val.1 seg29.val.2.1 seg29.val.2.2 [6, 6, 6, 6, 6] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg31 : {r : TimedBook × Nat × State // runSeg seg30.val.1 seg30.val.2.1 seg30.val.2.2 [6, 6, 6, 6, 6] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg32 : {r : TimedBook × Nat × State // runSeg seg31.val.1 seg31.val.2.1 seg31.val.2.2 [6, 6, 6, 6, 6] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg33 : {r : TimedBook × Nat × State // runSeg seg32.val.1 seg32.val.2.1 seg32.val.2.2 [6, 6, 6, 6, 6] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+noncomputable def seg34 : {r : TimedBook × Nat × State // runSeg seg33.val.1 seg33.val.2.1 seg33.val.2.2 [6, 6, 6, 6, 7] = some r} := by
+  refine ⟨?v, ?p⟩
+  case p => conv => lhs; reduce; rfl
+
+private theorem inv0_aux {m : Nat} {s : State} (hm : m = bookModulus (toBook masterBook))
+    (hs : advance m 100 0 (1 % m, []) = s) : SegInv masterBook 100 s := by
+  subst hm
+  have ha := advance_eq (bookModulus (toBook masterBook)) 100 0
+  change advance _ 100 0 (1 % _, []) = _ at ha
+  rw [Nat.zero_add] at ha
+  refine ⟨le_refl 100, ⟨ha.symm.trans hs, fun k p h9 h100 hp hkp h6 _ =>
+    Interval9To100.certificates_up_to_100 k p h9 h100 hp hkp h6⟩, validMaster, fun p hp hlo hhi => ?_⟩
+  rw [keysMaster, gcdPrimeKeys_eq, mem_primeKeys]
+  exact ⟨hlo, hhi, hp⟩
+
+theorem inv0 : SegInv masterBook 100 seg0.val :=
+  inv0_aux (bookModulusTimed_eq masterBook) seg0.property
+
+theorem inv_all : SegInv seg34.val.1 seg34.val.2.1 seg34.val.2.2 := by
+  have h := inv0
+  have h := runSeg_sound h seg1.property
+  have h := runSeg_sound h seg2.property
+  have h := runSeg_sound h seg3.property
+  have h := runSeg_sound h seg4.property
+  have h := runSeg_sound h seg5.property
+  have h := runSeg_sound h seg6.property
+  have h := runSeg_sound h seg7.property
+  have h := runSeg_sound h seg8.property
+  have h := runSeg_sound h seg9.property
+  have h := runSeg_sound h seg10.property
+  have h := runSeg_sound h seg11.property
+  have h := runSeg_sound h seg12.property
+  have h := runSeg_sound h seg13.property
+  have h := runSeg_sound h seg14.property
+  have h := runSeg_sound h seg15.property
+  have h := runSeg_sound h seg16.property
+  have h := runSeg_sound h seg17.property
+  have h := runSeg_sound h seg18.property
+  have h := runSeg_sound h seg19.property
+  have h := runSeg_sound h seg20.property
+  have h := runSeg_sound h seg21.property
+  have h := runSeg_sound h seg22.property
+  have h := runSeg_sound h seg23.property
+  have h := runSeg_sound h seg24.property
+  have h := runSeg_sound h seg25.property
+  have h := runSeg_sound h seg26.property
+  have h := runSeg_sound h seg27.property
+  have h := runSeg_sound h seg28.property
+  have h := runSeg_sound h seg29.property
+  have h := runSeg_sound h seg30.property
+  have h := runSeg_sound h seg31.property
+  have h := runSeg_sound h seg32.property
+  have h := runSeg_sound h seg33.property
+  exact runSeg_sound h seg34.property
+
+theorem seg_end_n : seg34.val.2.1 = 1299 := rfl
+
+theorem exists_prefix1300 : ∃ m s', Chain1300.Prefix 1299 m s' :=
+  ⟨bookModulus (toBook seg34.val.1), seg34.val.2.2,
+    Eq.mp (congrArg (fun n => Chain1300.Prefix n (bookModulus (toBook seg34.val.1)) seg34.val.2.2) seg_end_n) inv_all.2.1⟩
+
+end OeisA113258.ChainVerify
 end
 
-section
-namespace OeisA113258.BookCheck
-
-theorem checked_append_true {n : Nat} {rs : List Nat} {a b : Book}
-    (ha : checked n rs a = true) (hb : checked n rs b = true) :
-    checked n rs (a++b) = true := by
-  rw [checked_append, ha, hb]
-  rfl
-
-end OeisA113258.BookCheck
-end
-
-namespace OeisA113258.Block0
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x4ae4d779acb0f65df78a4407a98af9b85eecf0679bad9e1de4cac6483ee0b4f5f82b885acfabf62f91506489c4bbbb8c71d3c2de43eb7ec32c4dc23395972ab34dee198e4c5c24afcf36e88cfbd8e436612fb4836ff22f70dce5370b8a773b99c6c20b5941af37e21941d107b481cc0877172d8988d446c7c5366494d7130bdc9f25537fc3cee54d954cdc3eb8b45b9fccb76bdb7a894ffd1b1431b4136ba1f704e974ced414f1dd52ff763e1ee40f6e49196c03d1e0bbbc3e854d9602a18d7a422783f4da2449af9f7be7e0426366c167a359d9646e2518afeae015646a99f818003a726b288419f961868bcc1ca741478d20e5b1591a9d83acf11f1b4383ffee4a2b7b9a01f9e51f272af89e7f806e156bc8c6162df56a97672a84fa86481fa170b370b615088d1ecd28c8586807f3ab6152c173f98379b40deed53cfae38b6c755f21be93d14b59a590091eb5f69dee8fe6ea68237ad56dc5217d7202d9847258a8a67044e8610447c07a005bcc9a4359a63684668b109f47c25239e2d4a30c6cbca46f39f49dd7dd41d18cdf6ea626358ac30b9bbdf370591b7d8a818474a9a01fc977cf12e522a2cbce6bbf6ed80777c055422ea235116cdf62e1ef37702aef61523f3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 100 0 (reduceState modulus (1,[])) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-theorem verified : Chain1300.Prefix 100 modulus last :=
-  Chain1300.start (verified_block data.property).2 (verified_block data.property).1
-end OeisA113258.Block0
-namespace OeisA113258.Block1
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x4ae4d779acb0f65df78a4407a98af9b85eecf0679bad9e1de4cac6483ee0b4f5f82b885acfabf62f91506489c4bbbb8c71d3c2de43eb7ec32c4dc23395972ab34dee198e4c5c24afcf36e88cfbd8e436612fb4836ff22f70dce5370b8a773b99c6c20b5941af37e21941d107b481cc0877172d8988d446c7c5366494d7130bdc9f25537fc3cee54d954cdc3eb8b45b9fccb76bdb7a894ffd1b1431b4136ba1f704e974ced414f1dd52ff763e1ee40f6e49196c03d1e0bbbc3e854d9602a18d7a422783f4da2449af9f7be7e0426366c167a359d9646e2518afeae015646a99f818003a726b288419f961868bcc1ca741478d20e5b1591a9d83acf11f1b4383ffee4a2b7b9a01f9e51f272af89e7f806e156bc8c6162df56a97672a84fa86481fa170b370b615088d1ecd28c8586807f3ab6152c173f98379b40deed53cfae38b6c755f21be93d14b59a590091eb5f69dee8fe6ea68237ad56dc5217d7202d9847258a8a67044e8610447c07a005bcc9a4359a63684668b109f47c25239e2d4a30c6cbca46f39f49dd7dd41d18cdf6ea626358ac30b9bbdf370591b7d8a818474a9a01fc977cf12e522a2cbce6bbf6ed80777c055422ea235116cdf62e1ef37702aef61523f3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 50 100 (reduceState modulus Block0.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(101,[607]),(103,[619]),(107,[643]),(109,[1091]),(113,[227,1583]),(127,[509]),(131,[263]),(137,[823]),(139,[557]),(149,[1193]),(151,[907]),(157,[1571]),(163,[653]),(167,[2339,5011]),(173,[347,1039]),(179,[359]),(181,[1087]),(191,[383,2293]),(193,[773,1931]),(197,[3547])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 101 rs part0 = true := rfl
-noncomputable def part1 : Book := [(199,[797]),(211,[2111,4643]),(223,[2677]),(227,[5449]),(229,[2749]),(233,[467,1399]),(239,[479]),(241,[1447]),(251,[503]),(257,[1543]),(263,[1579]),(269,[2153]),(271,[1627]),(277,[1109]),(281,[563,3373]),(283,[1699]),(293,[587,1759]),(307,[1229,5527]),(311,[1867]),(313,[1879])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 101 rs part1 = true := rfl
-noncomputable def part2 : Book := [(317,[8243]),(331,[1987,5297]),(337,[3371]),(347,[2083]),(349,[3491]),(353,[4943]),(359,[719]),(367,[2203]),(373,[1493]),(379,[4549]),(383,[4597]),(389,[9337]),(397,[2383]),(401,[3209]),(409,[1637]),(419,[839]),(421,[4211]),(431,[863]),(433,[1733]),(439,[4391])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 101 rs part2 = true := rfl
-noncomputable def part3 : Book := [(443,[887,2659]),(449,[3593]),(457,[13711]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833]),(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 101 rs part3 = true := rfl
-noncomputable def part4 : Book := [(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937,23447]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells4 : checked 101 rs part4 = true := rfl
-noncomputable def part5 : Book := [(701,[12619,21031]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523,4567]),(769,[7691]),(773,[4639,9277]),(787,[4723]),(797,[4783,11159]),(809,[1619]),(811,[8111]),(821,[6569,14779]),(823,[8231]),(827,[11579]),(829,[8291,9949])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells5 : checked 101 rs part5 = true := rfl
-noncomputable def part6 : Book := [(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433,11149]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817,13679])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells6 : checked 101 rs part6 = true := rfl
-noncomputable def part7 : Book := [(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211,12253]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691,12829]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells7 : checked 101 rs part7 = true := rfl
-noncomputable def part8 : Book := [(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027,25763]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491,22483]),(1259,[17627])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells8 : checked 101 rs part8 = true := rfl
-noncomputable def part9 : Book := [(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells9 : checked 101 rs part9 = true := rfl
-noncomputable def book : Book := (((part0 ++ part1) ++ (part2 ++ (part3 ++ part4))) ++ ((part5 ++ part6) ++ (part7 ++ (part8 ++ part9))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 101 rs book = true := (checked_append_true (a := ((part0 ++ part1) ++ (part2 ++ (part3 ++ part4)))) (b := ((part5 ++ part6) ++ (part7 ++ (part8 ++ part9)))) (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ (part3 ++ part4))) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := (part3 ++ part4)) cells2 (checked_append_true (a := part3) (b := part4) cells3 cells4))) (checked_append_true (a := (part5 ++ part6)) (b := (part7 ++ (part8 ++ part9))) (checked_append_true (a := part5) (b := part6) cells5 cells6) (checked_append_true (a := part7) (b := (part8 ++ part9)) cells7 (checked_append_true (a := part8) (b := part9) cells8 cells9))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 150 modulus last :=
-  certifyBlock (by decide) Block0.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block1
-namespace OeisA113258.Block2
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xab4b3bacde565bb75ed72279d5291e47e962edc465a111981d6c5844cfea1ae40a21503ea3a34007c96169143532a0854cf7d50fbe44dc6378be3ec6c17fc261a7a4e7c43205f338c09ee423d238f9606e9331b86baa1b4c385c30b0c48f8972acda527c9f2884d57d1d54963c69b4b6b3ff931a60daf068822b8b6b72e3377b0da4cd1962c28ddcbd665f0d7292044ec8e60c41b9ec9f80f844054038cd125f598648d79339f8767d102750fc5f6d72b7c90a1ede143f673a2ad3efed4644a8a9b78afcf47fc61320185f109c67a60e0a55101c0bc2891199af09c3e0d2bafe594becb8de8b846e9fab88f86aa9c37a750186ee00eb9b28a247ccd66c55cfe1e4823a1860f8524cd3a33ce472b1124a8617bbb1dcdf33e2f5c5df10db076d0cb57ac0b84f03bb8e7a5622b960cffc3eb3a5573f7531feda4048e4250e9d0f59a436dd141c599ccb1d94c4346db9fc47f888c07474cbb2c093b7599103b341888a5ba6acfd327aa4a66e158d8a9e1e17524ab2da0ba0985238085c5a646b7ec1953fd16f366edff76d113d2a0e65f17b6219c8d314f25afa02cb3fb9fa7dc4c2e23463046de3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 50 150 (reduceState modulus Block1.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(151,[907]),(157,[1571]),(163,[653]),(167,[2339]),(173,[347]),(179,[359]),(181,[1087]),(191,[383]),(193,[773]),(197,[3547]),(199,[797]),(211,[2111,4643]),(223,[2677]),(227,[5449]),(229,[2749]),(233,[467]),(239,[479]),(241,[1447]),(251,[503,4519]),(257,[1543])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 151 rs part0 = true := rfl
-noncomputable def part1 : Book := [(263,[1579]),(269,[2153,3229]),(271,[1627]),(277,[1109]),(281,[563,3373]),(283,[1699]),(293,[587]),(307,[1229]),(311,[1867,3733]),(313,[1879]),(317,[8243]),(331,[1987]),(337,[3371]),(347,[2083]),(349,[3491]),(353,[4943]),(359,[719]),(367,[2203]),(373,[1493]),(379,[4549])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 151 rs part1 = true := rfl
-noncomputable def part2 : Book := [(383,[4597]),(389,[9337]),(397,[2383]),(401,[3209]),(409,[1637]),(419,[839]),(421,[4211]),(431,[863]),(433,[1733,5197]),(439,[4391]),(443,[887]),(449,[3593,6287]),(457,[13711,16453]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833]),(487,[1949,4871]),(491,[983]),(499,[1997])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 151 rs part2 = true := rfl
-noncomputable def part3 : Book := [(503,[3019]),(509,[1019,4073]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883,11261]),(569,[6829]),(571,[5711,9137]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 151 rs part3 = true := rfl
-noncomputable def part4 : Book := [(641,[1283]),(643,[7717,10289]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells4 : checked 151 rs part4 = true := rfl
-noncomputable def part5 : Book := [(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells5 : checked 151 rs part5 = true := rfl
-noncomputable def part6 : Book := [(911,[1823,23687]),(919,[3677]),(929,[7433]),(937,[5623,9371]),(941,[5647]),(947,[5683]),(953,[1907,11437]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells6 : checked 151 rs part6 = true := rfl
-noncomputable def part7 : Book := [(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497,16619])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells7 : checked 151 rs part7 = true := rfl
-noncomputable def part8 : Book := [(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells8 : checked 151 rs part8 = true := rfl
-noncomputable def book : Book := (((part0 ++ part1) ++ (part2 ++ part3)) ++ ((part4 ++ part5) ++ (part6 ++ (part7 ++ part8))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 151 rs book = true := (checked_append_true (a := ((part0 ++ part1) ++ (part2 ++ part3))) (b := ((part4 ++ part5) ++ (part6 ++ (part7 ++ part8)))) (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3)) (checked_append_true (a := (part4 ++ part5)) (b := (part6 ++ (part7 ++ part8))) (checked_append_true (a := part4) (b := part5) cells4 cells5) (checked_append_true (a := part6) (b := (part7 ++ part8)) cells6 (checked_append_true (a := part7) (b := part8) cells7 cells8))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 200 modulus last :=
-  certifyBlock (by decide) Block1.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block2
-namespace OeisA113258.Block3
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xb6651cb3282ef5920604917ffcb681c1aacc0a62199a57d9ec6d97ff9dc62691b14cdc130677cef50235e4cf571aa8ce729d3ed3f9c8f71518acd31add4cc150b02f1f6f21a4ee3839ee67e983aea5601278aebd0d8ba7a7907e3d110eff2889390558de462ddf74bcf6bcbbbea2f0bff3b8016d2bbd2a8896a9f13dce8d41355ccd82ad316685615cfeb8b11db9ec30c8903fd9d8abbb7ae86789b91547ae199b3bd104fe91821748967886bee3e4df07419581e710278d62458604b91296a612359749cf9497eb85f5f72dbad5a4e33b881959e1556aab2f87cbd1e298a5ef4a6543f6123b6c9d3a944402564fafd6657e5806bb2f4a8d42a4d8183416a030a729b932591d1e66e61d921339683f3bd13fe96336c7e78c3bbf4de3aee5c6da1d571661e2f4e4f7b62a275bb2a8fa153bb9b68d4bfa6b71effd2e79d5b560a12a43d7011066fafe9430eccd9122b6c704b5d85fec87d3a471f13b35a303a91d02e125a37ccc06f8bf20711b02cf33de8520109c60a3badf0a806a6115119be33f8cbb7edd24b696d61f
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 39 200 (reduceState modulus Block2.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(211,[2111]),(223,[2677]),(227,[5449]),(229,[2749]),(233,[467]),(239,[479]),(241,[1447]),(251,[503,4519]),(257,[1543]),(263,[1579]),(269,[2153]),(271,[1627]),(277,[1109]),(281,[563]),(283,[1699]),(293,[587]),(307,[1229]),(311,[1867,3733]),(313,[1879]),(317,[8243]),(331,[1987]),(337,[3371,5393]),(347,[2083]),(349,[3491]),(353,[4943])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 201 rs part0 = true := rfl
-noncomputable def part1 : Book := [(359,[719,10771]),(367,[2203]),(373,[1493]),(379,[4549]),(383,[4597]),(389,[9337]),(397,[2383]),(401,[3209]),(409,[1637]),(419,[839]),(421,[4211]),(431,[863]),(433,[1733]),(439,[4391]),(443,[887]),(449,[3593]),(457,[13711]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833]),(487,[1949]),(491,[983]),(499,[1997]),(503,[3019])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 201 rs part1 = true := rfl
-noncomputable def part2 : Book := [(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 201 rs part2 = true := rfl
-noncomputable def part3 : Book := [(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911,8293]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957,17737]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523,4567]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 201 rs part3 = true := rfl
-noncomputable def part4 : Book := [(853,[3413]),(857,[6857]),(859,[18899,25771]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells4 : checked 201 rs part4 = true := rfl
-noncomputable def part5 : Book := [(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367,27673]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells5 : checked 201 rs part5 = true := rfl
-noncomputable def part6 : Book := [(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447,17123]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791,15349]),(1283,[7699]),(1289,[2579,10313]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells6 : checked 201 rs part6 = true := rfl
-noncomputable def book : Book := ((part0 ++ (part1 ++ part2)) ++ ((part3 ++ part4) ++ (part5 ++ part6)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 201 rs book = true := (checked_append_true (a := (part0 ++ (part1 ++ part2))) (b := ((part3 ++ part4) ++ (part5 ++ part6))) (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2)) (checked_append_true (a := (part3 ++ part4)) (b := (part5 ++ part6)) (checked_append_true (a := part3) (b := part4) cells3 cells4) (checked_append_true (a := part5) (b := part6) cells5 cells6)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 239 modulus last :=
-  certifyBlock (by decide) Block2.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block3
-namespace OeisA113258.Block4
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x34cb4ba371f6144d7179f6ef3dda5c631e76c90c78ed58af6cdc5e930cb69aaa8bbe510e98a72fb1851f4853f4035b67fd2e65e6c1cc3e0037e6d4d7ef48c84cc7af91aa54de681512339307a6841dc0b08e5f683de61c087c8d0005da6050c2f1d8a79710beae41c0fc8dcdc084c5facaad7d41a66e575fa4975a3d32f9724b093e56be5ee88271a235f42ec4ccb4c7d90b4d743186d12abaccb9722b65cc09e44edd25a26a2c64037252a7df1623501e653f8c6c56156457e67861d50359ae4595d13076a49664889234436e312d13cca5c18549d4a584059f468f172243f4e9d898a5122869223c8ead88f1a46c0170df120e90f3a6b96ed1cf2f8542f97a559f67cde9d5ea788654041d2b3c3acb0c603958989151ec0cf830a11ce5bee58aca8bbcde66701a36d27e4b48cefdadc2ea662f7782b55c2851720d6dd0cb02f16d4cb37de0f1153c690f8d133fdad3da41bf880d2d0565ac4e398180bf26e2c348644b204ba1b69904bfc23b183085c3d990b
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 33 239 (reduceState modulus Block3.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(241,[1447]),(251,[503]),(257,[1543]),(263,[1579]),(269,[2153]),(271,[1627,2711]),(277,[1109]),(281,[563]),(283,[1699]),(293,[587,1759]),(307,[1229]),(311,[1867]),(313,[1879]),(317,[8243]),(331,[1987]),(337,[3371]),(347,[2083,2777]),(349,[3491]),(353,[4943]),(359,[719]),(367,[2203]),(373,[1493]),(379,[4549]),(383,[4597]),(389,[9337]),(397,[2383]),(401,[3209]),(409,[1637]),(419,[839]),(421,[4211])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 240 rs part0 = true := rfl
-noncomputable def part1 : Book := [(431,[863,3449]),(433,[1733]),(439,[4391]),(443,[887]),(449,[3593]),(457,[13711]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833]),(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 240 rs part1 = true := rfl
-noncomputable def part2 : Book := [(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967,7933]),(673,[2693,24229]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837,12763]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 240 rs part2 = true := rfl
-noncomputable def part3 : Book := [(823,[8231,19753]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647,7529]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827,19421]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989,23929]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 240 rs part3 = true := rfl
-noncomputable def part4 : Book := [(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613,18919]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027,25763]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells4 : checked 240 rs part4 = true := rfl
-noncomputable def part5 : Book := [(1237,[19793,44533]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells5 : checked 240 rs part5 = true := rfl
-noncomputable def book : Book := ((part0 ++ (part1 ++ part2)) ++ (part3 ++ (part4 ++ part5)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 240 rs book = true := (checked_append_true (a := (part0 ++ (part1 ++ part2))) (b := (part3 ++ (part4 ++ part5))) (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2)) (checked_append_true (a := part3) (b := (part4 ++ part5)) cells3 (checked_append_true (a := part4) (b := part5) cells4 cells5)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 272 modulus last :=
-  certifyBlock (by decide) Block3.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block4
-namespace OeisA113258.Block5
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x39913e2a66319c3ab8e5cb250875665cb429a4b56d33939a7f4f33643d5d78eeb327dbca9559559394b4bbb62f074319e90ceeadd99a8fabe61b26d069e57fea80d7f2c58fba60721ef19e37f3942abd320d49526e8438464ca5e3dbc9b582573e6be8867c08ca02f67f9fe6b178fb50cbc41d2eba0eb3b17cb430a057e785372b4c5b8e81400cfe8c2bb014f3fc2ef7442681e5181a851098c34b651255aa297d0472cdd148fbb7ab22227caa8ff8bd38cb35862408edbdad107b44685f222717c1c09028723176d99d81d4099462733d39ec702c89e851fd2d53498f61a2868b7f6bf89ff5f5842778d8cc1c03ccff4dd1ace24bc788e3dfe8a9d00110b3ab56e0b9c02ead0fd2a3708cb53c43221751e4e8a3ca213fa925bd9a4a4a1ca2617aea4a2c2df82c53ae9a1052e2eec391a57df3ea005f8beb23e810b63b3ab8a764377a4b9fa61ef7ab7c1aea1fe29d481bcab586a7c815270c5f7900cbdd45cad
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 29 272 (reduceState modulus Block4.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(277,[1109]),(281,[563]),(283,[1699]),(293,[587]),(307,[1229]),(311,[1867]),(313,[1879]),(317,[8243]),(331,[1987]),(337,[3371]),(347,[2083]),(349,[3491]),(353,[4943,14827]),(359,[719]),(367,[2203]),(373,[1493]),(379,[4549]),(383,[4597]),(389,[9337]),(397,[2383]),(401,[3209]),(409,[1637,4091]),(419,[839]),(421,[4211]),(431,[863]),(433,[1733]),(439,[4391]),(443,[887]),(449,[3593]),(457,[13711]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 273 rs part0 = true := rfl
-noncomputable def part1 : Book := [(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417,9479]),(683,[1367]),(691,[6911]),(701,[12619])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 273 rs part1 = true := rfl
-noncomputable def part2 : Book := [(709,[2837,12763]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 273 rs part2 = true := rfl
-noncomputable def part3 : Book := [(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039,32609]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 273 rs part3 = true := rfl
-noncomputable def part4 : Book := [(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells4 : checked 273 rs part4 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ (part3 ++ part4)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 273 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ (part3 ++ part4))) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := (part3 ++ part4)) cells2 (checked_append_true (a := part3) (b := part4) cells3 cells4)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 301 modulus last :=
-  certifyBlock (by decide) Block4.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block5
-namespace OeisA113258.Block6
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x905e0a552260eb803d4acfc5cb48ede7129d3f13dc589f9729277a74cf067ffa205ff85a7ca114310fbaa49e6dfc89e6b68ac05dc35069163a206d4f4166c19332352ee4844b2ba9c1c0cf0373ce4130df6c5bd74beb7e658f11b16cb89070f0b30d8f67db107cd576836f2268407952c4a520c396956ef56d508f2a743c54ce411f42ffea06484059a1db7c100308ba8a712e92c5086324584fd986ec299c418a62c796a38a97ef12156bc32ddd48f0f41446008e3c90428955ae8c324f541b2b5cb5f702f608f74bc5d23329a465dfb67926d29b3945660b500e60484de26677fc22c74694f50cbd47cc2384c480ddbb35b36b0a1d09d07114aedba7426d7adb3b644fba0338ff8653a4faaba91a38915d381724d4f5136b8ba8449ad2821175559331d9e82190ade390d82e40f7a0957f3ca106f10fe2dba8344f9ebc2fb3e5a7f8f0e2ff567bf80735624ed55ab72b2501e0533b1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 26 301 (reduceState modulus Block5.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(307,[1229]),(311,[1867]),(313,[1879]),(317,[8243]),(331,[1987]),(337,[3371]),(347,[2083]),(349,[3491]),(353,[4943]),(359,[719]),(367,[2203]),(373,[1493]),(379,[4549]),(383,[4597]),(389,[9337]),(397,[2383]),(401,[3209]),(409,[1637]),(419,[839]),(421,[4211]),(431,[863]),(433,[1733]),(439,[4391]),(443,[887,2659]),(449,[3593]),(457,[13711]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833]),(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 302 rs part0 = true := rfl
-noncomputable def part1 : Book := [(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 302 rs part1 = true := rfl
-noncomputable def part2 : Book := [(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899,25771]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443,27211]),(911,[1823]),(919,[3677]),(929,[7433,11149]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 302 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 302 rs part3 = true := rfl
-noncomputable def part4 : Book := [(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells4 : checked 302 rs part4 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ (part3 ++ part4)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 302 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ (part3 ++ part4))) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := (part3 ++ part4)) cells2 (checked_append_true (a := part3) (b := part4) cells3 cells4)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 327 modulus last :=
-  certifyBlock (by decide) Block5.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block6
-namespace OeisA113258.Block7
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x2a23a2276ce4671a1ac788c7eb6de2ed992a0ea7d409b7578ac4f607054374b8aaf203b2a225df10c950fe980f1f80c8222e04ca1d562d67c625d81acc3b8a69714f9f54a4708d7ca25944cb1055e8328046a8d1040fcdc48d44a1b82f4af40a82f35ebdda7652985694210f3703ddce768a99242525212b223000ba7c95c103321ccadb864001ce50861c8b78cf8cd89c46253ed4d8b8be0abb45746de4ce557a96ccecfcd4ba7cfb9e1d5740d127f56cf4d62819f9d793e2438729dbed5a0a26be32463ca597af02a55f06ce660c1659512caa3bb24510ea8770929a787e3c95f7c69a0755d327daa5ed529492eafa7022f80c74bf85056a94f71dad28d0d166f8ca02566cb8ebccca220d16d9368911613f4f09d9496b59e7a7c811a63fdcdbc7d742b6f9f5c15e93182eac220a905515f7ba68feca5a855f24e7773b42f551506374f23b168e5be9e4c9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 24 327 (reduceState modulus Block6.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(331,[1987]),(337,[3371]),(347,[2083]),(349,[3491,8377]),(353,[4943]),(359,[719]),(367,[2203]),(373,[1493]),(379,[4549]),(383,[4597]),(389,[9337]),(397,[2383]),(401,[3209]),(409,[1637]),(419,[839]),(421,[4211]),(431,[863]),(433,[1733]),(439,[4391]),(443,[887]),(449,[3593]),(457,[13711]),(461,[2767,9221]),(463,[5557]),(467,[2803]),(479,[3833]),(487,[1949]),(491,[983]),(499,[1997,10979]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 328 rs part0 = true := rfl
-noncomputable def part1 : Book := [(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331,16127]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 328 rs part1 = true := rfl
-noncomputable def part2 : Book := [(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 328 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 328 rs part3 = true := rfl
-noncomputable def part4 : Book := [(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells4 : checked 328 rs part4 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ (part3 ++ part4)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 328 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ (part3 ++ part4))) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := (part3 ++ part4)) cells2 (checked_append_true (a := part3) (b := part4) cells3 cells4)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 351 modulus last :=
-  certifyBlock (by decide) Block6.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block7
-namespace OeisA113258.Block8
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xb4851b89ed45e646cdabc8b0a510f67b01cc4f61ea38597e156a1d8b2ebdd78ded97afd0545ce729fd2fb35f46accc235530c83b42801a97eacd1c3f093bef12e52ce9f1a311714300fa80a5d0f5026006173b126d69dc71bf0d87da9e1883971e914d7eec077c6f63cf0aa6e43651f86e3746b641745c6cce28c18953c40aaf34c099f1255f5a1acb23abeb8452a4f71ebf04ba5e0bb3cc668b40e0905700b3785d0db9416f8bb9e76b32f6b9ed324d878e733a51aa9a228593e828da1f32259ad0d5f2baf14cea8627e76feff7589f993d4590237c4c365d977d8457a416539b8cebf14d47ae974d8be7f4135db08a3fc6369e2386a71a6d85ba5a9e4e532c71b52e527180fa63be726c465328fdc6adf819a1ebab791cd560539dcc05f419c5628c0e74d4969ae79f8585f9166daa0fabba7e66237f956dfd2bb5f4ddd7611d
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 22 351 (reduceState modulus Block7.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(353,[4943]),(359,[719]),(367,[2203]),(373,[1493]),(379,[4549]),(383,[4597]),(389,[9337]),(397,[2383,6353]),(401,[3209]),(409,[1637]),(419,[839,5867]),(421,[4211]),(431,[863]),(433,[1733]),(439,[4391]),(443,[887]),(449,[3593]),(457,[13711]),(461,[2767,9221]),(463,[5557]),(467,[2803]),(479,[3833]),(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019,4073]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 352 rs part0 = true := rfl
-noncomputable def part1 : Book := [(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 352 rs part1 = true := rfl
-noncomputable def part2 : Book := [(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677,20219]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 352 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027,25763]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 352 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 352 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 373 modulus last :=
-  certifyBlock (by decide) Block7.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block8
-namespace OeisA113258.Block9
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xb011311c8777ff01fcd825095c6445f422c80c1592583a4192c253707f767ffe215ddfe7260529bc567fc2091b690d6aee0205baf3e58d74d2426466c524de094a50da25a4d8a09858849b9d8161af16083d5c62247ef369fe2f50bc152123d553ab5a7cab988ee53de85b79bdb48d126d7b46da87e9a6f86614446c181cc01be5d492d0b38ec5075d006336ed645270f72a6868bb72fd6ce00ae0fee6b9388675287e030d08a63e65f2c1a3ab21093f801bef85681245a033dc11497e6aa7d2450e2164e729b2a3709d5bdf261f9303221d607f15e981fb6794e6eeb93e6c382e699b514ac63757da3bffdb654cf7d57508265dc5eb77d50e4fefc12711ecc818c4004a8237f41f102988551b334aa2d4968973750876dc403219311dc4e95515b1c1b7592afc02db69c56f6826e71e60f8b9dd27
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 21 373 (reduceState modulus Block8.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(379,[4549]),(383,[4597]),(389,[9337]),(397,[2383]),(401,[3209]),(409,[1637]),(419,[839]),(421,[4211]),(431,[863,3449]),(433,[1733]),(439,[4391]),(443,[887]),(449,[3593,6287]),(457,[13711,16453]),(461,[2767]),(463,[5557,11113]),(467,[2803]),(479,[3833,5749]),(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309,3463]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 374 rs part0 = true := rfl
-noncomputable def part1 : Book := [(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291,9949]),(839,[10069])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 374 rs part1 = true := rfl
-noncomputable def part2 : Book := [(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 374 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 374 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 374 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 394 modulus last :=
-  certifyBlock (by decide) Block8.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block9
-namespace OeisA113258.Block10
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x31f29c13793fdc60d74f2c9edf8b6663bab17ce7f6524604e002fef1485488f29ec0451606442aeed845a0efff23bc9d31c8e0e69e21e2a4fbfb3697927fa85ac289a44761424551c8c465c14f28e69f3cd46df0a63ca97bfdb310a9c17a31e0950560db6454bc37570a7a8972c7f5ebdb9a83b8752147846c29ed8bae5f5edaecc14549addf5232c16d0b31e0b4e9a38f25e948b3497942acd39f26d6e8623f630af40cbdd6cc79844627b868f75ac35dd19853c4596ee06f1cd44d3b4f81882038e7facfaa7248d7eef755c7c5d9645a91e50b7be61f5934fda570b0dfabd8b157d373e29a0d1f7dc46926aecd9382deea731a89172d0aa5c2deb2990ce657a8baba7aad6c7c6c24e226861ce78a8628e7b567ea5497ec0463026140ecf336915a39014bc2da3ff
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 20 394 (reduceState modulus Block9.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(397,[2383]),(401,[3209]),(409,[1637]),(419,[839]),(421,[4211]),(431,[863]),(433,[1733,5197]),(439,[4391]),(443,[887]),(449,[3593]),(457,[13711]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833]),(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019,4073]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 395 rs part0 = true := rfl
-noncomputable def part1 : Book := [(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059,12941]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417,9479]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 395 rs part1 = true := rfl
-noncomputable def part2 : Book := [(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 395 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217,48847]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 395 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 395 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 414 modulus last :=
-  certifyBlock (by decide) Block9.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block10
-namespace OeisA113258.Block11
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xd952adacb58ac8471f9c1da0482549b76041bdc1d21a733624f49b7e6ff657620f0c4c6f386d294f67b8d29ebfbc0700916d16a51172658840068d311496d0762f45ca84b35b05cc5c8dfd354db0af6e05ace9c4b00aaf682cf5234216b82a135d5bec1380b1473786c0b7f55d126af84f870c3990e2af2956efaf308e8eaef82cdefe9bf260b0fd34ea0493bd3790dcbdff27d01403c7c9116fc50407d548848c1cc148e7e0589c0a46601e0e2b9cab4995f40e8aa262f9a99d7bae049949b882317dc2af1f7c7e7cb9fa02629d955dcefde57677b9b736e2d3a8b07ca6fa90c90a0556601f57b146e4c0a533af8e3bc14c1e27546c1a2e783b22d56c9a886851b9aca17ee5a5c65ec3124a3e0a12e3b7a04afd8ad08125b9dbc72ae584768841
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 19 414 (reduceState modulus Block10.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(419,[839]),(421,[4211]),(431,[863,3449]),(433,[1733]),(439,[4391,13171]),(443,[887]),(449,[3593]),(457,[13711]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833]),(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 415 rs part0 = true := rfl
-noncomputable def part1 : Book := [(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 415 rs part1 = true := rfl
-noncomputable def part2 : Book := [(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367,21221]),(1063,[4253]),(1069,[10691]),(1087,[4349,17393]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 415 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 415 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 415 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 433 modulus last :=
-  certifyBlock (by decide) Block10.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block11
-namespace OeisA113258.Block12
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x10b398ec44a560d15710171c62e4d40497dd7fc976c4676cbeae10a7a28b93e9103b4cf2bbdfa3626955ad75db22b58ec9051543cf4b3a6f65c01dab8a875ed78b92b672a423302fd32e9af89283bac837cc0765583cec186ffadc39ca3b0c7ca3ece3412db413e30bc4b244972a0426ebebd177ff8c81430dee9e60a950149aa6c038abb61c37e01539f8fc3e03aa13a756840a625662022ca1b9399f813bb7bed9d2ff9edcddc0626f0a5d3c00c50eb26224508c313108120e0e56a85c40c991a5c2523fe7b2a1f421ee1bf8d32582dc1816c27d53519aa86b2203379dc14090da9ed3077e1f6f0929718a3df35d9c05918497830782960b58bafca18cc53ec9e05e8636655565ea8b7259a25bae5b47daaf77436f0961b5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 18 433 (reduceState modulus Block11.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(439,[4391]),(443,[887]),(449,[3593]),(457,[13711]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833]),(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319,5273])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 434 rs part0 = true := rfl
-noncomputable def part1 : Book := [(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231,19753]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 434 rs part1 = true := rfl
-noncomputable def part2 : Book := [(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473,23209]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133,6199]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 434 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 434 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 434 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 451 modulus last :=
-  certifyBlock (by decide) Block11.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block12
-namespace OeisA113258.Block13
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1101b5227fa966784e1a5b0dc4174cc460fd37d84a27ef26a8b1bcdcdbb90dedc095664625e1520ada853c55156b4926382095f303d66fa3498151704292c2c83c6568f1ae816060cc4a97d293d369bc4b15d645a6e73f5a2cb361f537f29ab58aea55a967f9c3bf33927d6a23c5d6e48241204169a768e7e549cbed048cb13bbf37e2ec00d3130000de7701a71c289ee03209c236a1abf77572cb3ccad213297b4a7bef79442d995c04a32724a7393bb6245f55946e2038323d42cad9bf51c63419bc222529f62505413f90eecf99eec012cd0f9cda0507a78a49f6430529755a0826744d08fad23e4d9b0edc1550686ab24d80c1daeb82cb856de431a9e69931cd3fb5be40e245a71aa99ec2f9ec526890e5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 17 451 (reduceState modulus Block12.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(457,[13711]),(461,[2767]),(463,[5557]),(467,[2803]),(479,[3833]),(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607,6011]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 452 rs part0 = true := rfl
-noncomputable def part1 : Book := [(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639,15461]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 452 rs part1 = true := rfl
-noncomputable def part2 : Book := [(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 452 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 452 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 452 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 468 modulus last :=
-  certifyBlock (by decide) Block12.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block13
-namespace OeisA113258.Block14
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1765ce99d20e3f2fc2e78f23ce6784c8ea9906811eab0f84fb28102ec3fd4da990179d676115742095158eecf233439ece2b2c5de55a6a559c184301869a8dae6b27966024596c0ccb3d07599ab4663e7688f4d7e758a2b097cfa3dfe510bb26753457a889ff2d00ac9b1014ac666df507e3a2dfb07746117fba9f8762d351d03481dcef2af42e1a9764d70451f7989f8981e82da84e0a789576926fe568154417f5831265f969c7afc7dd1239cbc5539c3f1b4babf01eeea22609f6b1e4e5b537d5dc0f680fbf5015935d10a9e3ad6e2f67ebda2e492cc83cbb07a66408c82a3f62e5ba5a4ad17fb113e4a6f48be3afefaa3db1fef12ebbc916c75a51d47202b574e4b9348c597363d
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 17 468 (reduceState modulus Block13.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(479,[3833]),(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 469 rs part0 = true := rfl
-noncomputable def part1 : Book := [(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 469 rs part1 = true := rfl
-noncomputable def part2 : Book := [(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349,17393]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 469 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 469 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 469 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 485 modulus last :=
-  certifyBlock (by decide) Block13.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block14
-namespace OeisA113258.Block15
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x5e35e50853c3fe11f28cbd05b71cf4a40fadb0c0ec4a825d6495dea1fc414b87099acae3ad114358012e731421291a92c57241715c6ab8639cc6aee4d9ff7aff2c9d97a720e2f3646a675006e275e1551a6591033bf6b93bdcd7f2e25764efece70b8a21aa48db888baece38ea5521b5ee93ca3e8c3dedb758661b4e931dcc9df4e308d505018f87fe730d8a8b5e342514a5dbbf0d06840652770edaa62edbf61c1eef038ea18f6781479f2e35b490b979977ce811208a097ae8fbfade17bf0f8aeee32acf5197b1016d3514e048233eb768f8af22abe5e5da0cdf2cb24c2627f57236a50085fc6676c9ac28e83182577cecaff017eead4c59f4926fa1db3e46c3657a0d85b5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 16 485 (reduceState modulus Block14.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(487,[1949]),(491,[983]),(499,[1997]),(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343,4457]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643,18211]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 486 rs part0 = true := rfl
-noncomputable def part1 : Book := [(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 486 rs part1 = true := rfl
-noncomputable def part2 : Book := [(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613,18919]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 486 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 486 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 486 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 501 modulus last :=
-  certifyBlock (by decide) Block14.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block15
-namespace OeisA113258.Block16
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x4bb9ae3f7c17db1a96a9c3a0381d4692867c51dee6fefba1ae5dd95a9b2e85181d8c6df7b82952c06459989b8d07f357eb40c3c585ec0ce1ec9121d688edea8bbefaba4298e998302b9dc526f2b36bd7c220311c2e093d682bc94dbf4ea111b6929e146c4a1f6f5df53ecc12ed025c85cc2f12f9f5523fcdf33094d2e422d02608a7a35f08339b45c1a002b5089d5a0e62ac516eb19ff14ccf32e206205a0c3bf504424552cdf47c53565e14782bd8fe6e2e43778e9f4469848185a881b8f9c35360ca0302a86798f2a3331c448fd1df85b775a70b8451812955658390d148fae7c3b9deb7ed6c5ba80ac5e8c012392f9fa62b293cf4b70e82d81f8427
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 15 501 (reduceState modulus Block15.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(503,[3019]),(509,[1019]),(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 502 rs part0 = true := rfl
-noncomputable def part1 : Book := [(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 502 rs part1 = true := rfl
-noncomputable def part2 : Book := [(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 502 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911,15493]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 502 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 502 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 516 modulus last :=
-  certifyBlock (by decide) Block15.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block16
-namespace OeisA113258.Block17
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x6d2e6744f09bcff9fc9fb28df4e657d6bc52be6da41848f0c053f3239ea91490cda624a049661a03afee1259aae184c5eaf64a60667afe74323d3e69527f024d5715cd531c45b5052bff837e613e9920fee7fc636772f61467dd6e568e37826cfacc093dc59046bc5f0ae54bc1fd38b769ce544cbb113a7aebfbb94939fa3033ea1342a204356138e2f1686a073258d7eebc14dc4d8d4fc5b98c1f7595bca6eb567dda6878a6efcf46d4ccadccd1e50b7d8ea06b9a34f7a0cc0e8995dafbb5d064747ca189c68991991818e95e510718d4f5d3a4125be513f3590fecb67ecf90763bb7204105836149168a12303b7a7263e0327c14476b3a3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 15 516 (reduceState modulus Block16.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(521,[16673]),(523,[5231]),(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283,3847]),(643,[7717]),(647,[9059]),(653,[1307,3919]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909,4363]),(733,[7331]),(739,[2957]),(743,[1487,19319]),(751,[4507])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 517 rs part0 = true := rfl
-noncomputable def part1 : Book := [(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 517 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691,12829]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907,9209]),(1153,[25367]),(1163,[37217,48847]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 517 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 517 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 517 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 531 modulus last :=
-  certifyBlock (by decide) Block16.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block17
-namespace OeisA113258.Block18
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xa91ee22f856ecb1f4017d3958c04ad2403b17156af201717996b93578113e80ea6f8c0ba87ab980b974b61db24877305bfb077b0efcbfda2b3082e46ab22448e982767207220a0b93875f68289e9f653a1b0ff2849d7af1d23e152337839ca7cc71961e17e422a0fd36aabb5d533cd690bd5d2931b5d1d394673721a8e4432a90a94ebc9fd7932c8e3d174809f9bc418b8ebb75ee772b4630fd18c4d9f733b14efcedcd77155c742d991ebd675c83c481adfc03fa9a37f73000fe00dd47d3b600df29b0e07a1cf179082db0972ae5481f65fec5bd6ff1115fa4586655c2f3a6a1ff173a1ed12ac2d09e8da5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 15 531 (reduceState modulus Block17.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(541,[9739]),(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 532 rs part0 = true := rfl
-noncomputable def part1 : Book := [(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291,9949]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 532 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1021,[10211]),(1031,[2063]),(1033,[4133,6199]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493,13477]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447,17123]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 532 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 532 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 532 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 546 modulus last :=
-  certifyBlock (by decide) Block17.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block18
-namespace OeisA113258.Block19
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x159e1fb76b943b0a0730a7edc99c6d993bc1ef17255d121a4a08dfc6b69f3fa0c882312cb97b9e750183cd26f4543c4cd0bbbdf0e508c82d02b3296cfd99fe8d47944c94e481c9921b227233f5d4e6e71e8609c3c1e72e781d6e03880bcedab8f0e9e563cf344c36d09735104554057a4af3a370e92e9148b3fdb9e184ac5c4c354d387de2a700b499c763ea2ecfb84cfe60cd4dac4cf4fd1dcab8bfb24bc693befcc09798e6ec1b60a29a6a0fd97abe8877251a9874c4e31c477ff334a3204f07bb4a91e66ae6459baa19ef124cdbac8e6442bf1b3a19efea03c729ece811cbcf5e78f04e228c4a3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 14 546 (reduceState modulus Block18.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(547,[5471]),(557,[3343]),(563,[7883]),(569,[6829,10243]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059,12941]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367,4099]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 547 rs part0 = true := rfl
-noncomputable def part1 : Book := [(773,[4639]),(787,[4723]),(797,[4783,11159]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 547 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 547 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 547 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 547 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 560 modulus last :=
-  certifyBlock (by decide) Block18.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block19
-namespace OeisA113258.Block20
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xebabee9c3e04836f8ee898714c64520307203dc45b9ffe6cb0e8c7168b60d6dc1c792cff377271ec61f9707721794dfef1354b61c7cabb9f2d81ce0394ff9a406152b38580c6aed871ef9af6d6b343c0d5e9868f81098499b95902744156420f24b7d8cf9df7eb143cb1ca9500d509dfe8673acc62fdb7abdb5e5d234c57bf23f8c0f2d02bf6a58c0848405581f0de12e5b17daf7665546267ce8f506465f9851af456cf57f8caf67a6953e68f7386a3577a2201e4434fc28186ed72692e548cfdf448a11d79edb35a058719dc29a93a0418ef5c3e047c57e542f312fb5d1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 14 560 (reduceState modulus Block19.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(563,[7883]),(569,[6829]),(571,[5711]),(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937,23447]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417,9479]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 561 rs part0 = true := rfl
-noncomputable def part1 : Book := [(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 561 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 561 rs part2 = true := rfl
-noncomputable def part3 : Book := [(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells3 : checked 561 rs part3 = true := rfl
-noncomputable def book : Book := ((part0 ++ part1) ++ (part2 ++ part3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 561 rs book = true := (checked_append_true (a := (part0 ++ part1)) (b := (part2 ++ part3)) (checked_append_true (a := part0) (b := part1) cells0 cells1) (checked_append_true (a := part2) (b := part3) cells2 cells3))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 574 modulus last :=
-  certifyBlock (by decide) Block19.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block20
-namespace OeisA113258.Block21
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x3f9f92718a773cd4825120584180feb02125f7bb42c05012564dc7c8bdcf67646cd9da680e3bc958d98af608c786414c76de006700f6a053273f31c46eedb8523f0a2ac451d5a8b5403b3d57be9a0a74e1f63d450c38cbc4dfc9b3e81314eb80c99a7cb48f205f638e6021a0d05fd7e3d02c7c3cfff7db0378a100bd764347a20d50bfd57fb6e680b8c5a79487c53dbb246a43f484a0212b5688b29128e6762fb7109f7e56a91bd666ca8f0a9d17ee6a7df14cd44320dd3579ee4d2ee59a6e9ced199f29379944e8c4b994baad99595743b43c8c74831
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 13 574 (reduceState modulus Block20.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(577,[2309]),(587,[8219]),(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693,24229]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 575 rs part0 = true := rfl
-noncomputable def part1 : Book := [(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 575 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1061,[6367,21221]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 575 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 575 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 587 modulus last :=
-  certifyBlock (by decide) Block20.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block21
-namespace OeisA113258.Block22
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1d5d791501cffa85d71e1c137cb130e8516d5b48e31efc50a550430fa84adab6c0ee246c0f1ee1193858650e1050918f8e61311bb56bb1f59df8d3c97f30894ed4601ae4b265772ca02de0061097e204b0590a43674a172b3e73bf1f25cfea22058f3927e66895ea2e412bb5f805cd1d6299db94c1a2ca24f598bf2fc1e05e6c1df2df637739d39c2b6b4828082464f6a976db55cbcd45c2eda52c603007852076ccdc2012332e0c17bc6279759e958bb92125bb57a049f984f991a44e44f008062143c604ccf6b765d63f1e1e447d1f
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 13 587 (reduceState modulus Block21.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(593,[1187]),(599,[4793]),(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 588 rs part0 = true := rfl
-noncomputable def part1 : Book := [(827,[11579]),(829,[8291,9949]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 588 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207,6619]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 588 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 588 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 600 modulus last :=
-  certifyBlock (by decide) Block21.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block22
-namespace OeisA113258.Block23
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x160fd4c8f89b2cb5d78dce8ced9126575eda437f40d8fd36daf04019711ce7abef1be31e6cc7d8736e4db7c3172fca6246fec1af35fcf0bb266c57342526aa022c41e3b2f4c7fb4c0cb29b13f7f1c3b8ede09c0ec57b19ac5cfd62ec8cb07c7c57f34c3e75b4aadf4f8c8dbe4b0e3e00d66663b3e8ec0314fa05d1bc7afdd5f33ee3b23f66b7e65727ca9a83b69b877801813e00a0d96dc7e748b8868c9882df1b09e4a1d6a7f1ae9f975cf2a0c9bd08515040103bde51acad8add60f8842d5cd4fba2083183787a21b3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 13 600 (reduceState modulus Block22.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(601,[3607]),(607,[3643]),(613,[6131]),(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 601 rs part0 = true := rfl
-noncomputable def part1 : Book := [(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907,11437]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 601 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 601 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 601 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 613 modulus last :=
-  certifyBlock (by decide) Block22.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block23
-namespace OeisA113258.Block24
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x12d189153405017bedabcf74067af5f356c19d90f141954717e4b07478eebcf3887d6f4ddea71c8b2d5d144e93949ec4086fc41f3d079013753f8de9fe3a4686a0a44f920028520c74276bd6bde007dbb40f23a5c5982eba0a4092e4f7ab0f286380f9697ee985eec2642ef6208dc2e1d5dd8c6fd33b019b935681d14e725b2e8a264a0d4f404b409eb2c992c5a468d8439169529034981cb7f1a3b7101fefbd1d8b352096690c568219735f0d53ed27fb29b4bc0ae01d0b61936663a39528389b6f6fafbc5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 13 613 (reduceState modulus Block23.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(617,[4937]),(619,[2477]),(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 614 rs part0 = true := rfl
-noncomputable def part1 : Book := [(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 614 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 614 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 614 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 626 modulus last :=
-  certifyBlock (by decide) Block23.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block24
-namespace OeisA113258.Block25
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x19d14da6f2de2c20bd2e9f5883ad3ee20ab5e641f8427c06bc210e162112c05caf1b893ac8e2744dbb94ddaa3606a0d90ccfe2945dc3ccf7aae778e19246227762e281e0946330db476724749625f6cc855773c2d232bec50f53eefd9c8cc8ff558f38fd15a74b5dd2fbc829273954c6608f19f1f7bec28838e37a75cc3a10100cb20fb6c5ea6bf3fa8c701a59036375f24f0bdf45f32332dc05db0f68d9ad2f41c93876687567e5117a6be87b4228dd07903c95f10f7e45e030765935a311d3b18b1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 12 626 (reduceState modulus Block24.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(631,[6311]),(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 627 rs part0 = true := rfl
-noncomputable def part1 : Book := [(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 627 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 627 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 627 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 638 modulus last :=
-  certifyBlock (by decide) Block24.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block25
-namespace OeisA113258.Block26
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x10c19b41a3d5703e23159e77063d6944dd4ac6869271537519462bc8c121f3fc102218e4a44a722ea333a1d6080c6a2ddeb25388548b92c7c3e7281f3315f390c7d338d4ee9b28eacdc25a975c37a16fafbe17c7181a1ec2aa56aed33fc234006111625c4c32a71e5979444ae64e57642777722700716c72dc074999144ebc2d4d3d40454c689ac3197718b06fa4172d5b444caa0f4cf54c5f426411f3a7092a64dd9f83a6e4f6b9428d31781927bc1692a3ca063580b49b32de590fc0cf1596e7
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 12 638 (reduceState modulus Block25.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(641,[1283]),(643,[7717]),(647,[9059]),(653,[1307]),(659,[1319,5273]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 639 rs part0 = true := rfl
-noncomputable def part1 : Book := [(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827,19421]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 639 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 639 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 639 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 650 modulus last :=
-  certifyBlock (by decide) Block25.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block26
-namespace OeisA113258.Block27
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x21a6f15b79b18b52cbcf0ca20672c7c7862e1b5adb4b35891fe8b24075470efcf605373815503cf4ccff70624b22753d2eb375305cfa5cf640b6e4618c67064558c99ef208535deda8407b437e0799c16291cdfa7706ad0f79fc56654e1ca73567d9ea68e1c9c3feeb95f14a30260ca5245a177f0046326175414b231202d76a89d11afb529eb3d4a68a6efd8ac9b00dc770298908f5923261d6323600cf9873302e72769becd699008a3fafbc2e0444bc52c592f3a8c12ad7
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 12 650 (reduceState modulus Block26.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(653,[1307]),(659,[1319]),(661,[3967]),(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 651 rs part0 = true := rfl
-noncomputable def part1 : Book := [(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 651 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 651 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 651 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 662 modulus last :=
-  certifyBlock (by decide) Block26.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block27
-namespace OeisA113258.Block28
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1522675c9dec0a16e2df5659502d62a97e08d505aadc757f6bb45578602dcd6e93216d1ceacd3da77ad0933d0fd4b8a61d5aa07824540d9dd623271bfdf3cd0b9d5566c721c266af8c6882d1c2333474ad264c321dfaf12380958e6c6d2625fe4f4ee28578d50825fdfc3744a3774e0f704651db69c7ef0cc9a113769c8579e80228804ccde1c0301eb69881c67b8285f39f4aaf3aadca313801309b0107e0a04e04e8f3314dcce94dbc74d71be8934cfd8adaf6fd
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 12 662 (reduceState modulus Block27.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(673,[2693]),(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 663 rs part0 = true := rfl
-noncomputable def part1 : Book := [(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133,6199]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359,32911]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217,48847]),(1171,[7027])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 663 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 663 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 663 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 674 modulus last :=
-  certifyBlock (by decide) Block27.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block28
-namespace OeisA113258.Block29
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x20251e1d443aff7875ae91f9711b7d0fdd11e6bf53eb062cf03ede353c417b618d2ca9618081a64e7d63a4b945fe3ec6da3a8f7eeeb911f4275fc4d91b97213ed1d512944e5841af458a54b5c52d15e451faf06c2af00956395ade846745e7d82a4baf0a51b001bf27ff916051521f14ea44bd86613323275148a5bb27ac4f54245d296d7f7cd10a5aa1f09c51b9dc1a29d29fcb1d4407845f72d66db4f2ca4acd2be05d129e72e3a885c7abc05c224c9ad3019
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 11 674 (reduceState modulus Block28.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(677,[5417]),(683,[1367]),(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 675 rs part0 = true := rfl
-noncomputable def part1 : Book := [(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 675 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 675 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 675 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 685 modulus last :=
-  certifyBlock (by decide) Block28.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block29
-namespace OeisA113258.Block30
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x48d449e026421c61940077a1c5cfeb3541f00910a00e735a2a2932965a24a25465123ff76c08e3cb937f946c873e521c9e5e778172cae7724323fa88f558acb31a818675b5ad4afe8fe118f901c4453199f7eceef8286d0ac8e76e40de3f51c7620f28083e19026a1b286289ac0a70573080ed5117ff57c50179c01189355807a3b9a714b020fffcb458a60367b500e9c6b48fa15d07dd7738d567eae8a1518f1174b3f530ac6dce1559c92728d513a77
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 11 685 (reduceState modulus Block29.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(691,[6911]),(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 686 rs part0 = true := rfl
-noncomputable def part1 : Book := [(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 686 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189,20753])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 686 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 686 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 696 modulus last :=
-  certifyBlock (by decide) Block29.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block30
-namespace OeisA113258.Block31
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x884f0eab99c75b87f0d3dbface0ca7a94f07636c974135a84b75659c8c91d948d3fdc11fe40ed21cca6feff4f2706c256b8de34a184610126437d2e8a9614a302d497ac685133dba3fee450fae429c8a3b3463e868e17e61f73ea99b6790bd77dcb68e2d6cf86c2a6e27d639040f8bda7daf8e02dd40d8b3071990e4a5ca601040251583a70ca6d3f62031a2470d55c264138fd7d138cce70a64f580076a20dc5ed326f5fef65eb38bf9306ff9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 11 696 (reduceState modulus Block30.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(701,[12619]),(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433,11149]),(937,[5623]),(941,[5647]),(947,[5683])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 697 rs part0 = true := rfl
-noncomputable def part1 : Book := [(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 697 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 697 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 697 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 707 modulus last :=
-  certifyBlock (by decide) Block30.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block31
-namespace OeisA113258.Block32
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x10413de8e3f4d5f390975c067e6d1248a650820832f0557cd2111391bc74f01eba72e5bd51b44d58913c829f972657309da113bd27f81c773e166435cc80f7a1f3f4b9b9c9dbe402e553c69869f647b4935df7ceacff7aea93d67bb367d91939440543c9de4af2b77ef7d38555cea894de6e2f60ce8ad720a5bd0ec16840e23c0e4213c7c11f5d4414586553abd29680221f153fa0786af320725e23d8d3a8902394a7045b0a456bca37
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 11 707 (reduceState modulus Block31.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(709,[2837]),(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 708 rs part0 = true := rfl
-noncomputable def part1 : Book := [(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 708 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 708 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 708 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 718 modulus last :=
-  certifyBlock (by decide) Block31.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block32
-namespace OeisA113258.Block33
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1777e97db8a684f01f2c489624e3dbf44e0ea13541836a30a6217f6c5a88e39185064237dda4efce496ebc0cc37cbf36c28e249eae1c7ea466460c08bbb259867964f05aa7181d9d2196d26350e313e0b50095dff300c8907d5fe5947b95a9e070a4f91b832cc5bfed2f4db9328651df252ac4b829ee438013d5da4a0a4aba67da1cce810b46a3b61eff943040b6c3d02fd1eb3e5b1884087c168c6dde0068c3d529ffd8166fbe31b
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 11 718 (reduceState modulus Block32.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(719,[1439]),(727,[2909]),(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907,11437]),(967,[15473])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 719 rs part0 = true := rfl
-noncomputable def part1 : Book := [(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 719 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 719 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 719 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 729 modulus last :=
-  certifyBlock (by decide) Block32.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block33
-namespace OeisA113258.Block34
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x21af904eb55ccedd5e7886efcd887a02f9ed804e798d1728a5da2be4a0e475544a7e77b9fbbcd4da16e2440670ec8d2f8a71b063574452922321574824576028d6bcfdfb8defe48e729f5798e149c5780db29323edb23de2f04128016a65f84f24d508cdf57da87786a706a5e9450c9dd58a33667f75277a425f1af21c6cf1e8dc8817fc01c4017a3bd0d0c9ba1c3ec2b29ec764e9f9f40d4090f1b31fcefc70bd16610d
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 10 729 (reduceState modulus Block33.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(733,[7331]),(739,[2957]),(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 730 rs part0 = true := rfl
-noncomputable def part1 : Book := [(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 730 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 730 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 730 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 739 modulus last :=
-  certifyBlock (by decide) Block33.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block34
-namespace OeisA113258.Block35
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1a12174f9ae5b87603ba1c005e3d84ca0bf928909d9bc086b966702191a8e2e47a1c405a2e84761a33d469136fdf5a5aca7651d629e5f6cc6818c5f99c3a93b6591e80171936a4395f19bf6c759ac3c2fa5a47ea60984fe633470598bae562fea78068f203ab342173c948e41fefb8ecf65048cb1590c34bc68e73ea1083470304a6e7644dd21c4c0a17326d24d85ceac73800f1c3afd6d5a57ccc707a7cc0f58b
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 10 739 (reduceState modulus Block34.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(743,[1487]),(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111,9733]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 740 rs part0 = true := rfl
-noncomputable def part1 : Book := [(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133,6199]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 740 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 740 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 740 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 749 modulus last :=
-  certifyBlock (by decide) Block34.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block35
-namespace OeisA113258.Block36
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1e38acb3596d46cca2b3fb2d043c8a327aed17765e7964ac2b9c689beb4e9f211c77c2f708eca091aa94d12dce720a2230132bd58ebb3f4f594ae7d495cb376558004711eb2ef52819789755283e08121393daa5b215ad6e18db3f4bcfb77b5087a54505c10352ac1373d8296e5fb4238ff309e224533ea14777469930aad8f16e0a9a7b786bd5987560a8f6cad7bdaff13a022a6b04d083dcd6e1256b81
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 10 749 (reduceState modulus Block35.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(751,[4507]),(757,[12113]),(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 750 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359,32911]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 750 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 750 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 750 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 759 modulus last :=
-  certifyBlock (by decide) Block35.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block36
-namespace OeisA113258.Block37
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x127e7f1def5bea274824f6629e567a65eff7e6210478515c0442934cb7f4fffb6f904b0133c907afb527a55fa1c82a00f29e63a0649fbad393404b2d78363642d1b51d53d7055f29078a14e56acaf6bc44177bd571a1d03cb4750f700cea01ba0390e42cd4c95eb57f56d0bfd71e20b3b25dec5b457ab858c27a6dc0c0138a6ddbd788f544139bea6f3190f663e6ebb0e58398d8482e25ba2d
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 10 759 (reduceState modulus Block36.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(761,[1523]),(769,[7691]),(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 760 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373,17489]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491,22483]),(1259,[17627]),(1277,[25541])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 760 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 760 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 760 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 769 modulus last :=
-  certifyBlock (by decide) Block36.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block37
-namespace OeisA113258.Block38
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x4d36d0271d3060c3bc10bf3644215dd3e992f58508d70f45885ea175a1c9b450a11b461fb694b289b69c2f13d72fc1d56bc4b3424299bf73ab1b5bca69dc4e79dd1ae4aaeaea3b5822e23661ce00447552f1b0992c4fa956813185215fd3aa48e7138dc9b98dccf101f62aedd164d91d5b0b9e17be01534c4832599a6e2d77042fcc4ea24125067bc4f326448be437c9b37b206f
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 10 769 (reduceState modulus Block37.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(773,[4639]),(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 770 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 770 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 770 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 770 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 779 modulus last :=
-  certifyBlock (by decide) Block37.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block38
-namespace OeisA113258.Block39
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x442d160b06f45bd6ede6f19035f99754306826ddfb556c3c4a45fa8e61b5ae7eb4fcfc697adb41898ac67ea9466a1210600972a0276149bd27a9589b529921960940db8f927073165c0e18110b88d138d998f9141309943f5b0f31814bd5fc2af53235c8765cdd5904e0a348681825a0675857ef70157a62cee4e1e7c48ec9376783557cff1446668cacf81fd3c1b949847b1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 10 779 (reduceState modulus Block38.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(787,[4723]),(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473,23209]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 780 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 780 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 780 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 780 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 789 modulus last :=
-  certifyBlock (by decide) Block38.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block39
-namespace OeisA113258.Block40
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xa6f451128996b9658d21717ca025d50765bcf19ec544ae8f73073f38d4a7f57001065456049fe5e689759923c93ed74f2696390dc852c815f277f97db2e65675b57fd012a7c45cb556a85b095928ce3d490dcab193e811b609b7e6b551940ba93e00fd3ef3c8cb83a34b67f5074e8b998b3d47f7e985011d6c03a16601af4c5e35e7895c838bc35f924fcc9c570fd3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 10 789 (reduceState modulus Block39.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(797,[4783]),(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 790 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 790 rs part1 = true := rfl
-noncomputable def part2 : Book := [(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells2 : checked 790 rs part2 = true := rfl
-noncomputable def book : Book := (part0 ++ (part1 ++ part2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 790 rs book = true := (checked_append_true (a := part0) (b := (part1 ++ part2)) cells0 (checked_append_true (a := part1) (b := part2) cells1 cells2))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 799 modulus last :=
-  certifyBlock (by decide) Block39.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block40
-namespace OeisA113258.Block41
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x8ef95de33c9c43c74f45b1189147d8342686b8f893f3f3d934be89f541e9ce6260e5c9cd2b3150777ea7658bac127d66bb82f2813b6b728f1330186613ee850603515ae4089408872ae6588ee21c335f762bd147a06f63099cf49f3f972984eda28d65f525c357f345c74ad781f2df46a2611dffd1584352bba9d533a7bd07dca4205bf0cfb54b1757fdafeae1d
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 10 799 (reduceState modulus Block40.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(809,[1619]),(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 800 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027,25763]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 800 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 800 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 809 modulus last :=
-  certifyBlock (by decide) Block40.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block41
-namespace OeisA113258.Block42
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x169b7e0175e5cb26f271cca01c0832a19ff1e21c3cb6263ddbbfe3371138bc39eebf9c59ff8e5c19da276f6784ad1031223c3c7b87bc3c7db815850b3d2eba6e0e1f85c112977c8696acb968579dfef3bd4ca913b4cd76480ae745ede8c81b580432d1face276d4130822e4e08d8c3f5081fcd15a249ba00bf974bee3c5c81a37113d2738ebd00a59bbfc0bcf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 9 809 (reduceState modulus Block41.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(811,[8111]),(821,[6569]),(823,[8231]),(827,[11579,14887]),(829,[8291]),(839,[10069,25171]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 810 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 810 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 810 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 818 modulus last :=
-  certifyBlock (by decide) Block41.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block42
-namespace OeisA113258.Block43
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x82dab775ce56f33671004d54e0229ac930fd72e023d66e4fb32e85282837af70392273ea5de626eba5f51f1aaaf62c232335d137b738085590c0ab4575a669fd4eb060285bc89f9510ec0bdbc3c91a1689ea6e8639a9cc1b2ae32b0e270ca720e2127194a5322b7b8991c8088dbac6b886d6eef40d6c9d6c4caa6235cfaac7d577b6ecd0505f8d
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 9 818 (reduceState modulus Block42.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(821,[6569]),(823,[8231]),(827,[11579]),(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179,10357]),(877,[14033]),(881,[15859,22907]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839,21803]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 819 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 819 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 819 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 827 modulus last :=
-  certifyBlock (by decide) Block42.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block43
-namespace OeisA113258.Block44
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x30d9145be3d1c6675b1d6a4177ffbca6e2327c9285f44dd8a89689555db246d05610f99c9c77a6e8a072c3050cb2a8fd60a68c4b5edbd3a18e6fe24b57d96ac63794c381406e1c86bf69bb8d9a98c17d9e85d280ac59cb50e0bb9c5a1817dfef1eb05e76788bb97d298b395651c54e13ac000ed9b5b4cf107ca005e31d
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 9 827 (reduceState modulus Block43.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(829,[8291]),(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 828 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 828 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 828 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 836 modulus last :=
-  certifyBlock (by decide) Block43.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block44
-namespace OeisA113258.Block45
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1821e15cbb0647c5a2211ea9de779c47f282f916a4ebed07068efa543a44de5849e3e3c5a2cc2bccce9a34704af1796f00e876f5a76fe79c3bdeb81c150b9980371fd73eb6335f547272caa3e24851042a5fd0d24b93169a825a861e1edc75eac112dcdfe79172c387d9544e5686f5824ae848cba4d4763a796867f
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 9 836 (reduceState modulus Block44.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(839,[10069]),(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 837 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 837 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 837 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 845 modulus last :=
-  certifyBlock (by decide) Block44.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block45
-namespace OeisA113258.Block46
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x9d11e879b54246abc58d4d1c011bd8d8463f55b8fcb7e5889ed3a47a3283e954208a67d31ed82794c64419207dbc8f447dd005d6bf3dbf1253eb5ba85cd7214946daaed662949d70b7f1040a204c189d7d431dc798f4da9d07f8a13ee5987812f17422e14d334cffc470485dee884361eedefe63a27306cce83
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 9 845 (reduceState modulus Block45.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(853,[3413]),(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 846 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 846 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 846 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 854 modulus last :=
-  certifyBlock (by decide) Block45.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block46
-namespace OeisA113258.Block47
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xbc809a2f811928a2578559770ab4e255fcd8b915cfceabcea3c2109fda36f2f7d3a4fa506705f60be16a8d9dbad3be03bd77f6ce443f00760140dc69253cafdc54221f753fa0ba8bed072506ad52d9359e0e1749b2fd7fdfa25b36f9a68e53a59f7c268f536c724f60e9297827a481c5906266ed55ac2c77
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 9 854 (reduceState modulus Block46.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(857,[6857]),(859,[18899]),(863,[5179]),(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 855 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 855 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 855 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 863 modulus last :=
-  certifyBlock (by decide) Block46.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block47
-namespace OeisA113258.Block48
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x134d08491c1036fbf21a4108cb8e5aa4b6844519d827cb901e74b5635f1b77c84b298dd27a84bf636bf043b85be5d9db63d5535e5916d16a1629966d964ff6f49c50ba98fdced368da52eeda4d07e7a68e2d999d2a1b4202b13f75a97559653e7928fe04e9da34c98242afbdfa1f93dfcec40df
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 9 863 (reduceState modulus Block47.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 864 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 864 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 864 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 872 modulus last :=
-  certifyBlock (by decide) Block47.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block48
-namespace OeisA113258.Block49
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x134d08491c1036fbf21a4108cb8e5aa4b6844519d827cb901e74b5635f1b77c84b298dd27a84bf636bf043b85be5d9db63d5535e5916d16a1629966d964ff6f49c50ba98fdced368da52eeda4d07e7a68e2d999d2a1b4202b13f75a97559653e7928fe04e9da34c98242afbdfa1f93dfcec40df
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 9 872 (reduceState modulus Block48.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(877,[14033]),(881,[15859]),(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623,9371]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 873 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207,12011]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 873 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 873 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 881 modulus last :=
-  certifyBlock (by decide) Block48.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block49
-namespace OeisA113258.Block50
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x3785a9d4fc361cb81995a5886b64c34b61be8a9e5980a7d9562b96abb8685242b7021c12f8bb8c69bdaa50bf0c406e6d40f628f2d2686c9775bb38d5a253203855146498d3668d31a6cf808d549c424a2aad7082e25f21a7ff688365519b74115a709e70e51d0a2888997d8ad
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 9 881 (reduceState modulus Block49.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(883,[3533]),(887,[5323]),(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 882 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 882 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 882 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 890 modulus last :=
-  certifyBlock (by decide) Block49.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block50
-namespace OeisA113258.Block51
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x31883112bf6cb3b36126045ee1b2cedae235839edfb752bd89739ea5de07528dfaa4a277841dd98d4dcb21055a1f7ff1de00878c5abc23ac103b9709aab357ed34c460d571b626cdaa5840649dd97ff73b9a38f2c8b0bc56d9962a322cc570dfcfd68c8b3a812498803
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 890 (reduceState modulus Block50.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 891 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 891 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 891 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 898 modulus last :=
-  certifyBlock (by decide) Block50.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block51
-namespace OeisA113258.Block52
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x31883112bf6cb3b36126045ee1b2cedae235839edfb752bd89739ea5de07528dfaa4a277841dd98d4dcb21055a1f7ff1de00878c5abc23ac103b9709aab357ed34c460d571b626cdaa5840649dd97ff73b9a38f2c8b0bc56d9962a322cc570dfcfd68c8b3a812498803
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 898 (reduceState modulus Block51.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373,17489]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 899 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 899 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 899 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 906 modulus last :=
-  certifyBlock (by decide) Block51.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block52
-namespace OeisA113258.Block53
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x31883112bf6cb3b36126045ee1b2cedae235839edfb752bd89739ea5de07528dfaa4a277841dd98d4dcb21055a1f7ff1de00878c5abc23ac103b9709aab357ed34c460d571b626cdaa5840649dd97ff73b9a38f2c8b0bc56d9962a322cc570dfcfd68c8b3a812498803
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 906 (reduceState modulus Block52.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(907,[5443]),(911,[1823]),(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 907 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 907 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 907 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 914 modulus last :=
-  certifyBlock (by decide) Block52.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block53
-namespace OeisA113258.Block54
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x53bfcc9358d219ea0c170b419b957aebadd7a34e29796c04ea548a9bf0b37e15109e82dd11c5a83fae6424972132adefd5637850097a7158683a09958768168d2514e51e8327b1b55c753a24d10c8d07a8b6c9092ab5fd922ce3ce18d2cd1fa3fa4cc80c4f69f
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 914 (reduceState modulus Block53.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(919,[3677]),(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 915 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 915 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 915 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 922 modulus last :=
-  certifyBlock (by decide) Block53.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block54
-namespace OeisA113258.Block55
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x5d4ae5f9d78f0bf2f6b388d06dd154c7e013a5d4e02775559c40607a77d5a957b9f42d3dd4ff8c6d1733bfc51ae2bff272793f7ed2a6e3c522b725c258df72074346b046bfe9615ad75d0f2101609f5412571118e6d2aa5fdb1dedddf7902f7fdeea61f12b
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 922 (reduceState modulus Block54.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(929,[7433]),(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 923 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 923 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 923 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 930 modulus last :=
-  certifyBlock (by decide) Block54.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block55
-namespace OeisA113258.Block56
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x3368d11ccf177ae452e838617f6f4136ba17b53d33b645f635ef78271b7f010cc3bcbb143174d0f283beb3090c069cd0aef21e831f63fd88036ccfc0d1e1de55138adde22c8499cd6c08fcbaf2e11adf6c811f2761794a036effb84a195085a17dd5d93
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 930 (reduceState modulus Block55.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(937,[5623]),(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039,32609]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 931 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 931 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 931 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 938 modulus last :=
-  certifyBlock (by decide) Block55.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block56
-namespace OeisA113258.Block57
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x4b4322c71fe83269ff180d17d98b053bb07e692031806a4b0623f8686e7ad31c92cb07affbcf4b143404ebecf6e5883257bfda694060ce8c9f8030feae63cf0a2e4c72b8d7ae8c567810d92478cbb903e01d486ae41f86264fba23a3383b7d65
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 938 (reduceState modulus Block56.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(941,[5647]),(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 939 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 939 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 939 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 946 modulus last :=
-  certifyBlock (by decide) Block56.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block57
-namespace OeisA113258.Block58
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x36973dcf66e2b8a0a9129420b6745764306978e7e2fccf7a8dff299851393857181a7f29498788bd1943cecde15eb9bd3ec97295b17bf042753bd7ebd267acfa31448d6bd3579314c9260400860a39c428e2261c7b3747826116a1c29894b
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 946 (reduceState modulus Block57.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(947,[5683]),(953,[1907]),(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133,6199]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373,17489]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 947 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 947 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 947 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 954 modulus last :=
-  certifyBlock (by decide) Block57.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block58
-namespace OeisA113258.Block59
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xd13fd6ec9075f574a634e0e4f2c79c7a8c90a7cfdae9c4e6cb859f6bdeaa26ee50673299853e0c00ff2e5c126ffb87b2c87e99d930f59c64de34bd22db1290107d27e090abb75c08343fcc111fbf5424da56175c03012775
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 954 (reduceState modulus Block58.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 955 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 955 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 955 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 962 modulus last :=
-  certifyBlock (by decide) Block58.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block59
-namespace OeisA113258.Block60
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xd13fd6ec9075f574a634e0e4f2c79c7a8c90a7cfdae9c4e6cb859f6bdeaa26ee50673299853e0c00ff2e5c126ffb87b2c87e99d930f59c64de34bd22db1290107d27e090abb75c08343fcc111fbf5424da56175c03012775
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 962 (reduceState modulus Block59.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(967,[15473]),(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 963 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 963 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 963 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 970 modulus last :=
-  certifyBlock (by decide) Block59.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block60
-namespace OeisA113258.Block61
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x37646f5c49c7b4038c0a9f6ea7ce86e6e1974fc7939312b8283e3dd2ff114377f3885544167fc5c34778f4c0801e95413eda521f412070dfeae08312714931e66b273a8966c0725dff0a4971b692a46548464e9e12d45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 970 (reduceState modulus Block60.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(971,[5827]),(977,[7817]),(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 971 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 971 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 971 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 978 modulus last :=
-  certifyBlock (by decide) Block60.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block61
-namespace OeisA113258.Block62
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x14670d381402ffedc2b88c812a4b9e34b1cd8ba8c19f819fa4b731edb2f9cd8d586bad4ba8297c04a9872ee0af1fc455054e6ecaecfe7d7cb26aad3d2f70b334957a3dba63d0e0d297389d9f5e80ef5749792df
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 978 (reduceState modulus Block61.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(983,[13763]),(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 979 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 979 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 979 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 986 modulus last :=
-  certifyBlock (by decide) Block61.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block62
-namespace OeisA113258.Block63
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x6126e11b19ede1b6ba20b59040cc2073cdbb94a6c4140b607e9e2d9a626e41894c7f8cbe8c2a1cb1c69557874d9428f0b74c5ec4c68d47d471f5b7e391606de736db8e6e9881076ec087120ca863d5f30b5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 986 (reduceState modulus Block62.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(991,[17839]),(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 987 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 987 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 987 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 994 modulus last :=
-  certifyBlock (by decide) Block62.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block63
-namespace OeisA113258.Block64
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x164e95b36b7be3dd52e00f836159d2188d435da4c33e4701d23fabdf325e74f72f83ad91a7aab9d3c704c569c2f880aeaade7d83b37e9f47f4a007c7fdacf3892b4354de39f2d5349868d5341d4eacdb
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 8 994 (reduceState modulus Block63.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(997,[3989]),(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027,25763]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 995 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 995 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 995 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1002 modulus last :=
-  certifyBlock (by decide) Block63.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block64
-namespace OeisA113258.Block65
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x3a4442f859afd811479fb69be4ae2543b16574291a915fbbbdb0b0de2c8f68b2588f78e9724c503bcb9e76dd82cd6d9137fade37f6c931fc3db35001a0a3cff7cedd1ffc6dd6101cc07eda285
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1002 (reduceState modulus Block64.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1009,[10091]),(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1003 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 1003 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1003 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1009 modulus last :=
-  certifyBlock (by decide) Block64.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block65
-namespace OeisA113258.Block66
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x17a69a9660d57180e9a63aa59dfefe5b5b42ee2e0fcea1983c8ea6ed11b4ebcf548775c0cf2218b3efb5e85a1d9a099de901e65d4b07f81430b04a488e87a6142aaa95033e6aee5d0109cf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1009 (reduceState modulus Block65.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1013,[2027]),(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1010 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 1010 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1010 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1016 modulus last :=
-  certifyBlock (by decide) Block65.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block66
-namespace OeisA113258.Block67
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x2fcaa928ccc4668f0ac8c44e8a28a76e37d8748e149345c7a52ee8fdbd7b3b19ccc879c1397b147da9482e2d7280a4ecbf7a6e1b9e902a9830e0e2e4b56b86692961cabaa6cbb3710ad
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1016 (reduceState modulus Block66.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1019,[2039]),(1021,[10211]),(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217,48847]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1017 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 1017 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1017 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1023 modulus last :=
-  certifyBlock (by decide) Block66.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block67
-namespace OeisA113258.Block68
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x33ab36a2ca7c0b39964d4a81c7e566ee942fb494df7fd1df2dc793e32ab9a23341d779947baefa89b6aec10ec28c0ed8c4d8b337aaf1575bfd4c7f77cde209e9c77430027
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1023 (reduceState modulus Block67.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159,16703]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1024 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 1024 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1024 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1030 modulus last :=
-  certifyBlock (by decide) Block67.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block68
-namespace OeisA113258.Block69
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xcaba618cef7699c00034261939d944c77e64d3c3f931363293096c937bc98849b7ed2450eb6696cf2a24f40aa5212a155122656d1fda97e2e63e5efdbec54852a1f19
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1030 (reduceState modulus Block68.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1031,[2063]),(1033,[4133]),(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1031 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 1031 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1031 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1037 modulus last :=
-  certifyBlock (by decide) Block68.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block69
-namespace OeisA113258.Block70
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x18ee797ae8863504150ea4264b227e602d1ab7083721aabf56cc14a322dbdf2d4f91fa3f417c5447e2cf2994f68fc62198608da9c6ccb5c78cfa36d531599dcb
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1037 (reduceState modulus Block69.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1039,[4157]),(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1038 rs part0 = true := rfl
-noncomputable def part1 : Book := [(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells1 : checked 1038 rs part1 = true := rfl
-noncomputable def book : Book := (part0 ++ part1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1038 rs book = true := (checked_append_true (a := part0) (b := part1) cells0 cells1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1044 modulus last :=
-  certifyBlock (by decide) Block69.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block70
-namespace OeisA113258.Block71
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1890d15cb70c55fc434e0a9dd173f44cc85ecd98622b654d20bf3b900da7cf66986cdb3b6ee5892ce79c264316c8e82c6ef97695ac2c4ce26db7e9aa57ea7
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1044 (reduceState modulus Block70.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1049,[2099]),(1051,[12613]),(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1045 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1045 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1051 modulus last :=
-  certifyBlock (by decide) Block70.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block71
-namespace OeisA113258.Block72
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xf9145e28ac394a2d7c2b7965aba0cf107c2aba6f93b509adccc69f522623660f66bdbb8eb8f29c226fbe383f87f7fd8454a4f5742fb1cfeb86cc19
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1051 (reduceState modulus Block71.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1052 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1052 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1058 modulus last :=
-  certifyBlock (by decide) Block71.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block72
-namespace OeisA113258.Block73
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xf9145e28ac394a2d7c2b7965aba0cf107c2aba6f93b509adccc69f522623660f66bdbb8eb8f29c226fbe383f87f7fd8454a4f5742fb1cfeb86cc19
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1058 (reduceState modulus Block72.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1061,[6367]),(1063,[4253]),(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1059 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1059 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1065 modulus last :=
-  certifyBlock (by decide) Block72.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block73
-namespace OeisA113258.Block74
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x9a526c91feda5f8608d964f8a6cca22dfec3d3c768c1b4ba2e9d7b8725a0ca3a4548be625181d1f318f15a7ee57f419ba490253cff5041f3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1065 (reduceState modulus Block73.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1069,[10691]),(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1066 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1066 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1072 modulus last :=
-  certifyBlock (by decide) Block73.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block74
-namespace OeisA113258.Block75
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x3b1ff0209061d70ffc1c681a7e67106c6c3d2360df44ebff352dcd01cde84f33e5c4da3dda689286c10693a541588748eba58ace8d411
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1072 (reduceState modulus Block74.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1073 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1073 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1079 modulus last :=
-  certifyBlock (by decide) Block74.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block75
-namespace OeisA113258.Block76
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x3b1ff0209061d70ffc1c681a7e67106c6c3d2360df44ebff352dcd01cde84f33e5c4da3dda689286c10693a541588748eba58ace8d411
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1079 (reduceState modulus Block75.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579,10313]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1080 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1080 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1086 modulus last :=
-  certifyBlock (by decide) Block75.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block76
-namespace OeisA113258.Block77
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x177b85070ce2d1ae20a95af7c7f5e5ce5f77081e5526919c57f1d2475cecef467b475b783594d7c5b7939a7b5f622303aac42b1d89
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1086 (reduceState modulus Block76.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1087,[4349]),(1091,[6547]),(1093,[4373]),(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1087 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1087 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1093 modulus last :=
-  certifyBlock (by decide) Block76.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block77
-namespace OeisA113258.Block78
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xcf5d20d4795234081b7f06025642de90fe87c1ca0a09ce9855bb57972f414f59141b0e2ee8d69b21db5bbfa5514464b3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1093 (reduceState modulus Block77.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1097,[15359]),(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1094 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1094 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1100 modulus last :=
-  certifyBlock (by decide) Block77.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block78
-namespace OeisA113258.Block79
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x374cf4b4346c20be70e805782e56deeea5b807cf9b7868083921d7ebea221e42ece07efd8f1dbf329d78f51f1a74d
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1100 (reduceState modulus Block78.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1103,[2207]),(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1101 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1101 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1107 modulus last :=
-  certifyBlock (by decide) Block78.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block79
-namespace OeisA113258.Block80
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x66a21418f88c5bdb3c7dc71b2174cc7d1566b639801e72e4ec6908526dfa6b6ea2dc267e146611c420e432cc93
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1107 (reduceState modulus Block79.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1109,[13309]),(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1108 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1108 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1114 modulus last :=
-  certifyBlock (by decide) Block79.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block80
-namespace OeisA113258.Block81
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1f9627764487c1a2522197d11b47f939c9eb40b7e342c9aab020a1fb52cce7f458d2b589e1ec70a54ebbfcf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1114 (reduceState modulus Block80.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1117,[6703]),(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1115 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1115 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1121 modulus last :=
-  certifyBlock (by decide) Block80.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block81
-namespace OeisA113258.Block82
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x134d341bd082024c0b89a97f82e70b678fd1b6936da7ccc5a4a58739e7d1321e3b16da195d2dfc0a6c61
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1121 (reduceState modulus Block81.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1123,[4493]),(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1122 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1122 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1128 modulus last :=
-  certifyBlock (by decide) Block81.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block82
-namespace OeisA113258.Block83
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x119899b5dfc204425ce8635df75d501491783ef8ed2b10423973f998c8d99acd372dbb601c6cb2f25
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1128 (reduceState modulus Block82.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1129,[4517]),(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1129 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1129 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1135 modulus last :=
-  certifyBlock (by decide) Block82.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block83
-namespace OeisA113258.Block84
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xff4c190b09b13c9b1d189e1ee88deb100247eb3239303eb1ed85c94bef8aba8767fba84612f81
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1135 (reduceState modulus Block83.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1136 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1136 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1142 modulus last :=
-  certifyBlock (by decide) Block83.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block84
-namespace OeisA113258.Block85
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xff4c190b09b13c9b1d189e1ee88deb100247eb3239303eb1ed85c94bef8aba8767fba84612f81
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1142 (reduceState modulus Block84.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1143 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1143 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1148 modulus last :=
-  certifyBlock (by decide) Block84.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block85
-namespace OeisA113258.Block86
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0xff4c190b09b13c9b1d189e1ee88deb100247eb3239303eb1ed85c94bef8aba8767fba84612f81
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1148 (reduceState modulus Block85.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1151,[6907]),(1153,[25367]),(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1149 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1149 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1154 modulus last :=
-  certifyBlock (by decide) Block85.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block86
-namespace OeisA113258.Block87
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x18722bd8ff00b0aed445987dc2b88346fe97d901049d03350bf526e2662621dea885ac5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1154 (reduceState modulus Block86.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1155 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1155 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1160 modulus last :=
-  certifyBlock (by decide) Block86.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block87
-namespace OeisA113258.Block88
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x18722bd8ff00b0aed445987dc2b88346fe97d901049d03350bf526e2662621dea885ac5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1160 (reduceState modulus Block87.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1163,[37217]),(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1161 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1161 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1166 modulus last :=
-  certifyBlock (by decide) Block87.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block88
-namespace OeisA113258.Block89
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x2b0c1cb44b5dcecf64165f5ce9f52b0bcd03d3137dc11544d568ad6963407c5afe5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1166 (reduceState modulus Block88.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1171,[7027]),(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1167 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1167 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1172 modulus last :=
-  certifyBlock (by decide) Block88.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block89
-namespace OeisA113258.Block90
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x191790340c99a05e12ec1222b4743d6063af0566544db818ad110b34a66ae147
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1172 (reduceState modulus Block89.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1173 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1173 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1178 modulus last :=
-  certifyBlock (by decide) Block89.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block90
-namespace OeisA113258.Block91
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x191790340c99a05e12ec1222b4743d6063af0566544db818ad110b34a66ae147
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1178 (reduceState modulus Block90.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1181,[14173]),(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1179 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1179 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1184 modulus last :=
-  certifyBlock (by decide) Block90.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block91
-namespace OeisA113258.Block92
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x74069413ceaebe4ed76a31248c755be41b137a862340c17f7346978e64f3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1184 (reduceState modulus Block91.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1187,[9497]),(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1185 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1185 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1190 modulus last :=
-  certifyBlock (by decide) Block91.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block92
-namespace OeisA113258.Block93
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x320a8bef344ad3a0f068e3234e6590160aa7476a9db173fd7fa5aefeb
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1190 (reduceState modulus Block92.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1193,[7159]),(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1191 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1191 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1196 modulus last :=
-  certifyBlock (by decide) Block92.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block93
-namespace OeisA113258.Block94
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1ca183e0cab50e8e5bb4d75964f5ea85b10f5b75bff56370d1c6ad
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1196 (reduceState modulus Block93.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1201,[7207]),(1213,[14557]),(1217,[29209]),(1223,[2447,17123]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1197 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1197 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1202 modulus last :=
-  certifyBlock (by decide) Block93.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block94
-namespace OeisA113258.Block95
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x3e4764900c71c69c66d0ef9d6da398440a5e9df4ea0dbb9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1202 (reduceState modulus Block94.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1203 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1203 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1208 modulus last :=
-  certifyBlock (by decide) Block94.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block95
-namespace OeisA113258.Block96
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x3e4764900c71c69c66d0ef9d6da398440a5e9df4ea0dbb9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1208 (reduceState modulus Block95.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1213,[14557]),(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1209 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1209 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1214 modulus last :=
-  certifyBlock (by decide) Block95.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block96
-namespace OeisA113258.Block97
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1186193c6bf670c1fb4537de36f157a2bc2b4b6a128d
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1214 (reduceState modulus Block96.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1217,[29209]),(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1215 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1215 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1220 modulus last :=
-  certifyBlock (by decide) Block96.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block97
-namespace OeisA113258.Block98
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x27516c6da8fd9d2c1660a2a6eafc6506717e3a95
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1220 (reduceState modulus Block97.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1223,[2447]),(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1221 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1221 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1226 modulus last :=
-  certifyBlock (by decide) Block97.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block98
-namespace OeisA113258.Block99
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x41d06020e8a7945295d1260583100a15dff9b
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1226 (reduceState modulus Block98.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1229,[2459]),(1231,[19697]),(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1227 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1227 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1232 modulus last :=
-  certifyBlock (by decide) Block98.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block99
-namespace OeisA113258.Block100
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x16cc0ddf0890957f0674ceb52b18611
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1232 (reduceState modulus Block99.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1237,[19793]),(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1233 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1233 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1238 modulus last :=
-  certifyBlock (by decide) Block99.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block100
-namespace OeisA113258.Block101
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x4b7b94d7e63e48716258bc47cc1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1238 (reduceState modulus Block100.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1239 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1239 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1244 modulus last :=
-  certifyBlock (by decide) Block100.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block101
-namespace OeisA113258.Block102
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x4b7b94d7e63e48716258bc47cc1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1244 (reduceState modulus Block101.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1249,[12491]),(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1245 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1245 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1250 modulus last :=
-  certifyBlock (by decide) Block101.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block102
-namespace OeisA113258.Block103
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x18c0837167cdc1f6d2445323
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1250 (reduceState modulus Block102.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1251 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1251 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1256 modulus last :=
-  certifyBlock (by decide) Block102.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block103
-namespace OeisA113258.Block104
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x18c0837167cdc1f6d2445323
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1256 (reduceState modulus Block103.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1259,[17627]),(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1257 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1257 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1262 modulus last :=
-  certifyBlock (by decide) Block103.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block104
-namespace OeisA113258.Block105
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x5c06bb0cc3554b491959
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1262 (reduceState modulus Block104.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1263 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1263 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1268 modulus last :=
-  certifyBlock (by decide) Block104.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block105
-namespace OeisA113258.Block106
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x5c06bb0cc3554b491959
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1268 (reduceState modulus Block105.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1269 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1269 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1274 modulus last :=
-  certifyBlock (by decide) Block105.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block106
-namespace OeisA113258.Block107
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x5c06bb0cc3554b491959
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1274 (reduceState modulus Block106.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1277,[25541]),(1279,[12791]),(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1275 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1275 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1280 modulus last :=
-  certifyBlock (by decide) Block106.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block107
-namespace OeisA113258.Block108
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x4b9d812936e63
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1280 (reduceState modulus Block107.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1283,[7699]),(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1281 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1281 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1286 modulus last :=
-  certifyBlock (by decide) Block107.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block108
-namespace OeisA113258.Block109
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x283a863871
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 6 1286 (reduceState modulus Block108.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1289,[2579]),(1291,[12911]),(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1287 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1287 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1292 modulus last :=
-  certifyBlock (by decide) Block108.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block109
-namespace OeisA113258.Block110
-open PackedCompute BookCheck OeisA113258.Compact
-noncomputable def modulus : Nat := 0x1445
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-noncomputable def data : {v : List Nat × State // blockResult modulus 7 1292 (reduceState modulus Block109.last) = v} := by
-  refine ⟨?value, ?proof⟩
-  case proof => conv => lhs; reduce
-noncomputable def last : State := data.val.2
-noncomputable def rs : List Nat := data.val.1
-noncomputable def part0 : Book := [(1297,[5189])]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem cells0 : checked 1293 rs part0 = true := rfl
-noncomputable def book : Book := part0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem allCells : checked 1293 rs book = true := cells0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem verified : Chain1300.Prefix 1299 modulus last :=
-  certifyBlock (by decide) Block109.verified (by decide +kernel) data.property allCells
-    (by decide +kernel) (by decide +kernel)
-end OeisA113258.Block110
-theorem OMA.disproof : ¬ (type_of% @OeisA113258.conjecture) :=
-  OeisA113258.Direct.no_perfect_power_of_prefix1300 OeisA113258.Block110.verified
+theorem OMA.disproof : ¬ (type_of% @OeisA113258.conjecture) := by
+  obtain ⟨_, _, h⟩ := OeisA113258.ChainVerify.exists_prefix1300
+  exact OeisA113258.Direct.no_perfect_power_of_prefix1300 h

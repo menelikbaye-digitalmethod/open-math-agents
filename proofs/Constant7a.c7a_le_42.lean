@@ -25,14 +25,14 @@ open scoped Nat Topology
 
 /- ### Section 1: Elementary Chebyshev bound on `Nat.lcmUpto` -/
 
-private noncomputable def chebT (x : ℝ) : ℝ :=
-  ∑ k ∈ Icc 1 ⌊x⌋₊, Real.log k
+private noncomputable def q0 (x : ℝ) : ℝ :=
+  ∑ k ∈ Icc 1 ⌊x⌋₊, log k
 
-private lemma chebT_eq_sum_psi (x : ℝ) :
-    chebT x = ∑ m ∈ Icc 1 ⌊x⌋₊, Chebyshev.psi (x / m) := by
-  unfold chebT
+private lemma q1 (x : ℝ) :
+    q0 x = ∑ m ∈ Icc 1 ⌊x⌋₊, Chebyshev.psi (x / m) := by
+  unfold q0
   have h1 : ∀ k ∈ Icc 1 ⌊x⌋₊,
-      Real.log (k : ℝ) = ∑ d ∈ k.divisors, ArithmeticFunction.vonMangoldt d :=
+      log (k : ℝ) = ∑ d ∈ k.divisors, ArithmeticFunction.vonMangoldt d :=
     fun k _ => (ArithmeticFunction.vonMangoldt_sum).symm
   rw [sum_congr rfl h1]
   have hswap :
@@ -81,25 +81,25 @@ private lemma chebT_eq_sum_psi (x : ℝ) :
   simp only [mem_Icc, mem_Ioc]
   omega
 
-private lemma integral_log_eq (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
-    ∫ t in a..b, Real.log t = (b * Real.log b - b) - (a * Real.log a - a) := by
-  have hderiv : ∀ t ∈ Set.uIcc a b, HasDerivAt (fun u => u * Real.log u - u) (Real.log t) t := by
+private lemma q2 (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
+    ∫ t in a..b, log t = (b * log b - b) - (a * log a - a) := by
+  have hderiv : ∀ t ∈ Set.uIcc a b, HasDerivAt (fun u => u * log u - u) (log t) t := by
     intro t ht
     have htpos : 0 < t := by
       rcases Set.mem_uIcc.1 ht with ⟨h1, _⟩ | ⟨h1, _⟩ <;> linarith
-    have h1 := (hasDerivAt_id' t).fun_mul (Real.hasDerivAt_log htpos.ne')
+    have h1 := (hasDerivAt_id' t).fun_mul (hasDerivAt_log htpos.ne')
     have h2 := h1.fun_sub (hasDerivAt_id' t)
     refine h2.congr_deriv ?_
     rw [one_mul, mul_inv_cancel₀ htpos.ne', add_sub_cancel_right]
-  have hint : IntervalIntegrable Real.log volume a b := by
+  have hint : IntervalIntegrable log volume a b := by
     refine ContinuousOn.intervalIntegrable fun t ht => ?_
     have htpos : 0 < t := by
       rcases Set.mem_uIcc.1 ht with ⟨h1, _⟩ | ⟨h1, _⟩ <;> linarith
-    exact (Real.continuousAt_log htpos.ne').continuousWithinAt
+    exact (continuousAt_log htpos.ne').continuousWithinAt
   exact intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint
 
-private lemma sum_log_ge (n : ℕ) (hn : 1 ≤ n) :
-    (n : ℝ) * Real.log n - n + 1 ≤ ∑ k ∈ Icc 1 n, Real.log k := by
+private lemma q3 (n : ℕ) (hn : 1 ≤ n) :
+    (n : ℝ) * log n - n + 1 ≤ ∑ k ∈ Icc 1 n, log k := by
   induction n with
   | zero => omega
   | succ n ih =>
@@ -108,94 +108,94 @@ private lemma sum_log_ge (n : ℕ) (hn : 1 ≤ n) :
     have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.2 hn0
     have hstep := ih hn1
     rw [sum_Icc_succ_top (by omega : 1 ≤ n + 1)]
-    have hlog : ((n + 1 : ℕ) : ℝ) * Real.log (n + 1 : ℕ) - (n + 1 : ℕ) -
-        ((n : ℝ) * Real.log n - n) ≤ Real.log (n + 1 : ℕ) := by
+    have hlog : ((n + 1 : ℕ) : ℝ) * log (n + 1 : ℕ) - (n + 1 : ℕ) -
+        ((n : ℝ) * log n - n) ≤ log (n + 1 : ℕ) := by
       have hpos1 : (0 : ℝ) < n := Nat.cast_pos.2 hn1
       have hpos2 : (0 : ℝ) < (n + 1 : ℕ) := Nat.cast_pos.2 (by omega)
-      rw [← integral_log_eq (n : ℝ) ((n + 1 : ℕ) : ℝ) hpos1 hpos2]
-      calc ∫ t in (n : ℝ)..((n + 1 : ℕ) : ℝ), Real.log t
-          ≤ ∫ _ in (n : ℝ)..((n + 1 : ℕ) : ℝ), Real.log ((n + 1 : ℕ) : ℝ) := by
+      rw [← q2 (n : ℝ) ((n + 1 : ℕ) : ℝ) hpos1 hpos2]
+      calc ∫ t in (n : ℝ)..((n + 1 : ℕ) : ℝ), log t
+          ≤ ∫ _ in (n : ℝ)..((n + 1 : ℕ) : ℝ), log ((n + 1 : ℕ) : ℝ) := by
             refine intervalIntegral.integral_mono_on (by push_cast; linarith) ?_
               intervalIntegrable_const ?_
             · refine ContinuousOn.intervalIntegrable fun t ht =>
-                (Real.continuousAt_log (by
+                (continuousAt_log (by
                   rcases Set.mem_uIcc.1 ht with ⟨h1, _⟩ | ⟨h1, _⟩ <;> linarith)).continuousWithinAt
             · intro t ht
-              exact Real.log_le_log (by linarith [ht.1]) ht.2
-        _ = Real.log ((n + 1 : ℕ) : ℝ) := by simp
+              exact log_le_log (by linarith [ht.1]) ht.2
+        _ = log ((n + 1 : ℕ) : ℝ) := by simp
     linarith
 
-private lemma sum_log_le (n : ℕ) (hn : 1 ≤ n) :
-    ∑ k ∈ Icc 1 n, Real.log k ≤ (n : ℝ) * Real.log n - n + Real.log (n + 1) + 1 := by
-  have h1 : ∑ k ∈ Icc 1 n, Real.log k ≤
-      ((n + 1 : ℕ) : ℝ) * Real.log (n + 1 : ℕ) - (n + 1 : ℕ) + 1 := by
+private lemma q4 (n : ℕ) (hn : 1 ≤ n) :
+    ∑ k ∈ Icc 1 n, log k ≤ (n : ℝ) * log n - n + log (n + 1) + 1 := by
+  have h1 : ∑ k ∈ Icc 1 n, log k ≤
+      ((n + 1 : ℕ) : ℝ) * log (n + 1 : ℕ) - (n + 1 : ℕ) + 1 := by
     induction n with
     | zero => omega
     | succ n ih =>
       rcases eq_or_ne n 0 with rfl | hn0
-      · simp only [Nat.reduceAdd, Icc_self, sum_singleton, Nat.cast_one, Real.log_one,
+      · simp only [Nat.reduceAdd, Icc_self, sum_singleton, Nat.cast_one, log_one,
           Nat.cast_ofNat]
-        have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 1 / 2 by norm_num)
-        rw [Real.log_div one_ne_zero (by norm_num), Real.log_one, zero_sub] at this
+        have := log_le_sub_one_of_pos (show (0 : ℝ) < 1 / 2 by norm_num)
+        rw [log_div one_ne_zero (by norm_num), log_one, zero_sub] at this
         linarith
       have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.2 hn0
       have hstep := ih hn1
       rw [sum_Icc_succ_top (by omega : 1 ≤ n + 1)]
-      have hlog : Real.log ((n + 1 : ℕ) : ℝ) ≤
-          ((n + 2 : ℕ) : ℝ) * Real.log (n + 2 : ℕ) - (n + 2 : ℕ) -
-          (((n + 1 : ℕ) : ℝ) * Real.log (n + 1 : ℕ) - (n + 1 : ℕ)) := by
+      have hlog : log ((n + 1 : ℕ) : ℝ) ≤
+          ((n + 2 : ℕ) : ℝ) * log (n + 2 : ℕ) - (n + 2 : ℕ) -
+          (((n + 1 : ℕ) : ℝ) * log (n + 1 : ℕ) - (n + 1 : ℕ)) := by
         have hpos1 : (0 : ℝ) < (n + 1 : ℕ) := by positivity
         have hpos2 : (0 : ℝ) < (n + 2 : ℕ) := by positivity
-        rw [← integral_log_eq ((n + 1 : ℕ) : ℝ) ((n + 2 : ℕ) : ℝ) hpos1 hpos2]
-        calc Real.log ((n + 1 : ℕ) : ℝ)
-            = ∫ _ in ((n + 1 : ℕ) : ℝ)..((n + 2 : ℕ) : ℝ), Real.log ((n + 1 : ℕ) : ℝ) := by
+        rw [← q2 ((n + 1 : ℕ) : ℝ) ((n + 2 : ℕ) : ℝ) hpos1 hpos2]
+        calc log ((n + 1 : ℕ) : ℝ)
+            = ∫ _ in ((n + 1 : ℕ) : ℝ)..((n + 2 : ℕ) : ℝ), log ((n + 1 : ℕ) : ℝ) := by
               rw [intervalIntegral.integral_const, smul_eq_mul]
               push_cast
               ring
-          _ ≤ ∫ t in ((n + 1 : ℕ) : ℝ)..((n + 2 : ℕ) : ℝ), Real.log t := by
+          _ ≤ ∫ t in ((n + 1 : ℕ) : ℝ)..((n + 2 : ℕ) : ℝ), log t := by
               refine intervalIntegral.integral_mono_on (by push_cast; linarith)
                 intervalIntegrable_const ?_ ?_
               · refine ContinuousOn.intervalIntegrable fun t ht =>
-                  (Real.continuousAt_log (by
+                  (continuousAt_log (by
                     rcases Set.mem_uIcc.1 ht with ⟨h1, _⟩ | ⟨h1, _⟩ <;> linarith)).continuousWithinAt
               · intro t ht
-                exact Real.log_le_log hpos1 ht.1
+                exact log_le_log hpos1 ht.1
       have hcast : ((n + 1 + 1 : ℕ) : ℝ) = ((n + 2 : ℕ) : ℝ) := by push_cast; ring
       rw [hcast]
       linarith
-  have h2 : (n : ℝ) * (Real.log (n + 1) - Real.log n) ≤ 1 := by
+  have h2 : (n : ℝ) * (log (n + 1) - log n) ≤ 1 := by
     have hnpos : (0 : ℝ) < n := Nat.cast_pos.2 hn
-    rw [← Real.log_div (by positivity) hnpos.ne']
-    have hle := Real.log_le_sub_one_of_pos (show (0 : ℝ) < ((n : ℝ) + 1) / n by positivity)
-    calc (n : ℝ) * Real.log (((n : ℝ) + 1) / n)
+    rw [← log_div (by positivity) hnpos.ne']
+    have hle := log_le_sub_one_of_pos (show (0 : ℝ) < ((n : ℝ) + 1) / n by positivity)
+    calc (n : ℝ) * log (((n : ℝ) + 1) / n)
         ≤ (n : ℝ) * (((n : ℝ) + 1) / n - 1) := mul_le_mul_of_nonneg_left hle hnpos.le
       _ = 1 := by field_simp [hnpos.ne']; ring
   push_cast at h1
   linarith
 
-private lemma abs_chebT_sub_le (x : ℝ) (hx : 0 ≤ x) :
-    |chebT x - (x * Real.log x - x)| ≤ Real.log (x + 1) + 1 := by
+private lemma q5 (x : ℝ) (hx : 0 ≤ x) :
+    |q0 x - (x * log x - x)| ≤ log (x + 1) + 1 := by
   by_cases hx1 : x < 1
   · have hfl : ⌊x⌋₊ = 0 := Nat.floor_eq_zero.2 hx1
-    have hT : chebT x = 0 := by simp [chebT, hfl]
+    have hT : q0 x = 0 := by simp [q0, hfl]
     rw [hT, zero_sub, abs_neg]
-    have hnonpos : x * Real.log x - x ≤ 0 := by
+    have hnonpos : x * log x - x ≤ 0 := by
       rcases eq_or_lt_of_le hx with rfl | hxpos
       · simp
-      have hlog : Real.log x ≤ 0 := Real.log_nonpos hx hx1.le
+      have hlog : log x ≤ 0 := log_nonpos hx hx1.le
       nlinarith
-    have hge : -1 ≤ x * Real.log x - x := by
+    have hge : -1 ≤ x * log x - x := by
       rcases eq_or_lt_of_le hx with rfl | hxpos
       · simp
-      have hlog : Real.log x ≥ 1 - 1 / x := by
-        have := Real.log_le_sub_one_of_pos (show 0 < x⁻¹ by positivity)
-        rw [Real.log_inv] at this
+      have hlog : log x ≥ 1 - 1 / x := by
+        have := log_le_sub_one_of_pos (show 0 < x⁻¹ by positivity)
+        rw [log_inv] at this
         linarith [show x⁻¹ = 1 / x by rw [one_div]]
-      have hmul : x * (1 - 1 / x) ≤ x * Real.log x :=
+      have hmul : x * (1 - 1 / x) ≤ x * log x :=
         mul_le_mul_of_nonneg_left hlog hx
       have hsimp : x * (1 - 1 / x) = x - 1 := by field_simp [hxpos.ne']
       linarith
-    have hlog1 : 0 ≤ Real.log (x + 1) := Real.log_nonneg (by linarith)
+    have hlog1 : 0 ≤ log (x + 1) := log_nonneg (by linarith)
     rw [abs_le]
     constructor <;> linarith
   · push Not at hx1
@@ -204,121 +204,121 @@ private lemma abs_chebT_sub_le (x : ℝ) (hx : 0 ≤ x) :
     have hnx : (n : ℝ) ≤ x := Nat.floor_le hx
     have hxlt : x < (n : ℝ) + 1 := Nat.lt_floor_add_one x
     have hnpos : (0 : ℝ) < n := Nat.cast_pos.2 hn1
-    have hmono : (n : ℝ) * Real.log n - n ≤ x * Real.log x - x := by
-      have h := integral_log_eq (n : ℝ) x hnpos (by linarith)
-      have hnn : 0 ≤ ∫ t in (n : ℝ)..x, Real.log t :=
-        intervalIntegral.integral_nonneg hnx fun t ht => Real.log_nonneg (by
+    have hmono : (n : ℝ) * log n - n ≤ x * log x - x := by
+      have h := q2 (n : ℝ) x hnpos (by linarith)
+      have hnn : 0 ≤ ∫ t in (n : ℝ)..x, log t :=
+        intervalIntegral.integral_nonneg hnx fun t ht => log_nonneg (by
           have : (1 : ℝ) ≤ n := Nat.one_le_cast.2 hn1
           linarith [ht.1])
       linarith
-    have hdiff : (x * Real.log x - x) - ((n : ℝ) * Real.log n - n) ≤ Real.log (x + 1) := by
-      have h := integral_log_eq (n : ℝ) x hnpos (by linarith)
+    have hdiff : (x * log x - x) - ((n : ℝ) * log n - n) ≤ log (x + 1) := by
+      have h := q2 (n : ℝ) x hnpos (by linarith)
       rw [← h]
-      calc ∫ t in (n : ℝ)..x, Real.log t
-          ≤ ∫ _ in (n : ℝ)..x, Real.log (x + 1) := by
+      calc ∫ t in (n : ℝ)..x, log t
+          ≤ ∫ _ in (n : ℝ)..x, log (x + 1) := by
             refine intervalIntegral.integral_mono_on hnx ?_ intervalIntegrable_const ?_
             · refine ContinuousOn.intervalIntegrable fun t ht =>
-                (Real.continuousAt_log (by
+                (continuousAt_log (by
                   rcases Set.mem_uIcc.1 ht with ⟨h1, _⟩ | ⟨h1, _⟩ <;> linarith)).continuousWithinAt
             · intro t ht
-              exact Real.log_le_log (by linarith [ht.1]) (by linarith [ht.2])
-        _ = (x - n) * Real.log (x + 1) := by simp
-        _ ≤ 1 * Real.log (x + 1) := by
+              exact log_le_log (by linarith [ht.1]) (by linarith [ht.2])
+        _ = (x - n) * log (x + 1) := by simp
+        _ ≤ 1 * log (x + 1) := by
             gcongr
-            · exact Real.log_nonneg (by linarith)
+            · exact log_nonneg (by linarith)
             · linarith
-        _ = Real.log (x + 1) := one_mul _
-    have hlo := sum_log_ge n hn1
-    have hhi := sum_log_le n hn1
-    have hlogn : Real.log ((n : ℝ) + 1) ≤ Real.log (x + 1) :=
-      Real.log_le_log (by positivity) (by linarith)
-    unfold chebT
+        _ = log (x + 1) := one_mul _
+    have hlo := q3 n hn1
+    have hhi := q4 n hn1
+    have hlogn : log ((n : ℝ) + 1) ≤ log (x + 1) :=
+      log_le_log (by positivity) (by linarith)
+    unfold q0
     rw [abs_le]
     constructor <;> linarith
 
-private noncomputable def chebA : ℝ :=
-  Real.log 2 / 2 + Real.log 3 / 3 + Real.log 5 / 5 - Real.log 30 / 30
+private noncomputable def q6 : ℝ :=
+  log 2 / 2 + log 3 / 3 + log 5 / 5 - log 30 / 30
 
-private noncomputable def chebE (x : ℝ) : ℝ :=
-  chebT x - chebT (x / 2) - chebT (x / 3) - chebT (x / 5) + chebT (x / 30)
+private noncomputable def q7 (x : ℝ) : ℝ :=
+  q0 x - q0 (x / 2) - q0 (x / 3) - q0 (x / 5) + q0 (x / 30)
 
-private lemma abs_chebE_sub_le (x : ℝ) (hx : 0 ≤ x) :
-    |chebE x - chebA * x| ≤ 5 * (Real.log (x + 1) + 1) := by
+private lemma q8 (x : ℝ) (hx : 0 ≤ x) :
+    |q7 x - q6 * x| ≤ 5 * (log (x + 1) + 1) := by
   have hmain :
-      (x * Real.log x - x) -
-      ((x / 2) * Real.log (x / 2) - x / 2) -
-      ((x / 3) * Real.log (x / 3) - x / 3) -
-      ((x / 5) * Real.log (x / 5) - x / 5) +
-      ((x / 30) * Real.log (x / 30) - x / 30) = chebA * x := by
+      (x * log x - x) -
+      ((x / 2) * log (x / 2) - x / 2) -
+      ((x / 3) * log (x / 3) - x / 3) -
+      ((x / 5) * log (x / 5) - x / 5) +
+      ((x / 30) * log (x / 30) - x / 30) = q6 * x := by
     rcases eq_or_lt_of_le hx with rfl | hxpos
     · simp
-    rw [Real.log_div hxpos.ne' (by norm_num),
-        Real.log_div hxpos.ne' (by norm_num),
-        Real.log_div hxpos.ne' (by norm_num),
-        Real.log_div hxpos.ne' (by norm_num)]
-    unfold chebA
+    rw [log_div hxpos.ne' (by norm_num),
+        log_div hxpos.ne' (by norm_num),
+        log_div hxpos.ne' (by norm_num),
+        log_div hxpos.ne' (by norm_num)]
+    unfold q6
     ring
-  have h1 := abs_chebT_sub_le x hx
-  have h2 := abs_chebT_sub_le (x / 2) (by positivity)
-  have h3 := abs_chebT_sub_le (x / 3) (by positivity)
-  have h5 := abs_chebT_sub_le (x / 5) (by positivity)
-  have h30 := abs_chebT_sub_le (x / 30) (by positivity)
-  have hl2 : Real.log (x / 2 + 1) ≤ Real.log (x + 1) := Real.log_le_log (by positivity) (by linarith)
-  have hl3 : Real.log (x / 3 + 1) ≤ Real.log (x + 1) := Real.log_le_log (by positivity) (by linarith)
-  have hl5 : Real.log (x / 5 + 1) ≤ Real.log (x + 1) := Real.log_le_log (by positivity) (by linarith)
-  have hl30 : Real.log (x / 30 + 1) ≤ Real.log (x + 1) := Real.log_le_log (by positivity) (by linarith)
+  have h1 := q5 x hx
+  have h2 := q5 (x / 2) (by positivity)
+  have h3 := q5 (x / 3) (by positivity)
+  have h5 := q5 (x / 5) (by positivity)
+  have h30 := q5 (x / 30) (by positivity)
+  have hl2 : log (x / 2 + 1) ≤ log (x + 1) := log_le_log (by positivity) (by linarith)
+  have hl3 : log (x / 3 + 1) ≤ log (x + 1) := log_le_log (by positivity) (by linarith)
+  have hl5 : log (x / 5 + 1) ≤ log (x + 1) := log_le_log (by positivity) (by linarith)
+  have hl30 : log (x / 30 + 1) ≤ log (x + 1) := log_le_log (by positivity) (by linarith)
   rw [abs_le] at h1 h2 h3 h5 h30 ⊢
-  unfold chebE
+  unfold q7
   constructor <;> linarith
 
-private def chebCoeff (m : ℕ) : ℤ :=
+private def q9 (m : ℕ) : ℤ :=
   1 - (if 2 ∣ m then 1 else 0) - (if 3 ∣ m then 1 else 0) -
     (if 5 ∣ m then 1 else 0) + (if 30 ∣ m then 1 else 0)
 
-private def chebPartSum (k : ℕ) : ℤ :=
-  ∑ m ∈ Icc 1 k, chebCoeff m
+private def q10 (k : ℕ) : ℤ :=
+  ∑ m ∈ Icc 1 k, q9 m
 
-private lemma chebCoeff_add_30 (m : ℕ) : chebCoeff (m + 30) = chebCoeff m := by
-  unfold chebCoeff
+private lemma q11 (m : ℕ) : q9 (m + 30) = q9 m := by
+  unfold q9
   have h2 : (2 ∣ m + 30) ↔ (2 ∣ m) := by omega
   have h3 : (3 ∣ m + 30) ↔ (3 ∣ m) := by omega
   have h5 : (5 ∣ m + 30) ↔ (5 ∣ m) := by omega
   have h30 : (30 ∣ m + 30) ↔ (30 ∣ m) := by omega
   simp [h2, h3, h5, h30]
 
-private lemma chebPartSum_30 : chebPartSum 30 = 0 := by decide
+private lemma q12 : q10 30 = 0 := by decide
 
-private lemma chebPartSum_add_30 (k : ℕ) : chebPartSum (k + 30) = chebPartSum k := by
+private lemma q13 (k : ℕ) : q10 (k + 30) = q10 k := by
   induction k with
-  | zero => exact chebPartSum_30
+  | zero => exact q12
   | succ k ih =>
-    unfold chebPartSum at ih ⊢
+    unfold q10 at ih ⊢
     rw [show k + 1 + 30 = (k + 30) + 1 by omega]
     rw [sum_Icc_succ_top (by omega : 1 ≤ k + 30 + 1),
-        sum_Icc_succ_top (by omega : 1 ≤ k + 1), ih, chebCoeff_add_30]
+        sum_Icc_succ_top (by omega : 1 ≤ k + 1), ih, q11]
 
-private lemma chebPartSum_mod (k : ℕ) : chebPartSum k = chebPartSum (k % 30) := by
+private lemma q14 (k : ℕ) : q10 k = q10 (k % 30) := by
   induction k using Nat.strong_induction_on with
   | h k ih =>
     by_cases hk : k < 30
     · rw [Nat.mod_eq_of_lt hk]
     · have hk30 : k = (k - 30) + 30 := by omega
       conv_lhs => rw [hk30]
-      rw [chebPartSum_add_30, ih (k - 30) (by omega)]
+      rw [q13, ih (k - 30) (by omega)]
       congr 1
       omega
 
-private lemma chebPartSum_bounds (k : ℕ) : 0 ≤ chebPartSum k ∧ chebPartSum k ≤ 1 := by
-  rw [chebPartSum_mod]
+private lemma q15 (k : ℕ) : 0 ≤ q10 k ∧ q10 k ≤ 1 := by
+  rw [q14]
   have hlt : k % 30 < 30 := Nat.mod_lt k (by omega)
-  have hfin : ∀ r : Fin 30, 0 ≤ chebPartSum r.1 ∧ chebPartSum r.1 ≤ 1 := by decide
+  have hfin : ∀ r : Fin 30, 0 ≤ q10 r.1 ∧ q10 r.1 ≤ 1 := by decide
   exact hfin ⟨k % 30, hlt⟩
 
-private lemma chebE_eq_sum_psi (x : ℝ) (N : ℕ) (hN : ⌊x⌋₊ ≤ N) :
-    chebE x = ∑ m ∈ Icc 1 N, (chebCoeff m : ℝ) * Chebyshev.psi (x / m) := by
+private lemma q16 (x : ℝ) (N : ℕ) (hN : ⌊x⌋₊ ≤ N) :
+    q7 x = ∑ m ∈ Icc 1 N, (q9 m : ℝ) * Chebyshev.psi (x / m) := by
   have hT_ext (y : ℝ) (M : ℕ) (hM : ⌊y⌋₊ ≤ M) :
-      chebT y = ∑ m ∈ Icc 1 M, Chebyshev.psi (y / m) := by
-    rw [chebT_eq_sum_psi]
+      q0 y = ∑ m ∈ Icc 1 M, Chebyshev.psi (y / m) := by
+    rw [q1]
     refine sum_subset (Icc_subset_Icc_right hM) fun m hm hnot => ?_
     simp only [mem_Icc] at hm hnot
     have hgt : ⌊y⌋₊ < m := by omega
@@ -330,7 +330,7 @@ private lemma chebE_eq_sum_psi (x : ℝ) (N : ℕ) (hN : ⌊x⌋₊ ≤ N) :
     have hdiv : y / (m : ℝ) < 1 := (div_lt_one (by exact_mod_cast hm.1)).2 hy
     linarith
   have hdiv_sum (d : ℕ) (hd : 1 ≤ d) :
-      chebT (x / d) = ∑ m ∈ Icc 1 N, (if d ∣ m then (1 : ℝ) else 0) * Chebyshev.psi (x / m) := by
+      q0 (x / d) = ∑ m ∈ Icc 1 N, (if d ∣ m then (1 : ℝ) else 0) * Chebyshev.psi (x / m) := by
     have hfl : ⌊x / (d : ℝ)⌋₊ ≤ N / d := by
       rw [Nat.floor_div_natCast]
       exact Nat.div_le_div_right hN
@@ -359,30 +359,30 @@ private lemma chebE_eq_sum_psi (x : ℝ) (N : ℕ) (hN : ⌊x⌋₊ ≤ N) :
   have h3 := hdiv_sum 3 (by omega); norm_num at h3
   have h5 := hdiv_sum 5 (by omega); norm_num at h5
   have h30 := hdiv_sum 30 (by omega); norm_num at h30
-  unfold chebE
+  unfold q7
   rw [hT_ext x N hN, h2, h3, h5, h30]
   rw [← sum_sub_distrib, ← sum_sub_distrib, ← sum_sub_distrib, ← sum_add_distrib]
   refine sum_congr rfl fun m _ => ?_
-  unfold chebCoeff
+  unfold q9
   push_cast
   split_ifs <;> ring
 
-private lemma sum_by_parts_cheb (f : ℕ → ℝ) (N : ℕ) (hN : 1 ≤ N) :
-    ∑ m ∈ Icc 1 N, (chebCoeff m : ℝ) * f m =
-    (chebPartSum N : ℝ) * f N +
-      ∑ m ∈ Icc 1 (N - 1), (chebPartSum m : ℝ) * (f m - f (m + 1)) := by
+private lemma q17 (f : ℕ → ℝ) (N : ℕ) (hN : 1 ≤ N) :
+    ∑ m ∈ Icc 1 N, (q9 m : ℝ) * f m =
+    (q10 N : ℝ) * f N +
+      ∑ m ∈ Icc 1 (N - 1), (q10 m : ℝ) * (f m - f (m + 1)) := by
   induction N with
   | zero => omega
   | succ N ih =>
     rcases eq_or_ne N 0 with rfl | hN0
-    · simp [chebPartSum, chebCoeff]
+    · simp [q10, q9]
     have hN1 : 1 ≤ N := Nat.one_le_iff_ne_zero.2 hN0
     have hstep := ih hN1
     rw [sum_Icc_succ_top (by omega : 1 ≤ N + 1), hstep]
     have hsub : N + 1 - 1 = N := by omega
     rw [hsub]
-    have hps : (chebPartSum (N + 1) : ℝ) = (chebPartSum N : ℝ) + (chebCoeff (N + 1) : ℝ) := by
-      unfold chebPartSum
+    have hps : (q10 (N + 1) : ℝ) = (q10 N : ℝ) + (q9 (N + 1) : ℝ) := by
+      unfold q10
       rw [sum_Icc_succ_top (by omega : 1 ≤ N + 1)]
       push_cast
       rfl
@@ -392,19 +392,19 @@ private lemma sum_by_parts_cheb (f : ℕ → ℝ) (N : ℕ) (hN : 1 ≤ N) :
     rw [sum_insert (by simp only [mem_Icc]; omega)]
     ring
 
-private lemma chebE_le_psi (x : ℝ) (hx : 0 ≤ x) :
-    chebE x ≤ Chebyshev.psi x := by
+private lemma q18 (x : ℝ) (hx : 0 ≤ x) :
+    q7 x ≤ Chebyshev.psi x := by
   let N := max ⌊x⌋₊ 1
-  rw [chebE_eq_sum_psi x N (le_max_left _ _),
-      sum_by_parts_cheb (fun m => Chebyshev.psi (x / m)) N (le_max_right _ _)]
-  have h1 : (chebPartSum N : ℝ) * Chebyshev.psi (x / N) ≤ 1 * Chebyshev.psi (x / N) := by
-    have hb : (chebPartSum N : ℝ) ≤ 1 := by exact_mod_cast (chebPartSum_bounds N).2
+  rw [q16 x N (le_max_left _ _),
+      q17 (fun m => Chebyshev.psi (x / m)) N (le_max_right _ _)]
+  have h1 : (q10 N : ℝ) * Chebyshev.psi (x / N) ≤ 1 * Chebyshev.psi (x / N) := by
+    have hb : (q10 N : ℝ) ≤ 1 := by exact_mod_cast (q15 N).2
     exact mul_le_mul_of_nonneg_right hb (Chebyshev.psi_nonneg _)
-  have h2 : ∑ m ∈ Icc 1 (N - 1), (chebPartSum m : ℝ) *
+  have h2 : ∑ m ∈ Icc 1 (N - 1), (q10 m : ℝ) *
       (Chebyshev.psi (x / m) - Chebyshev.psi (x / (m + 1 : ℕ))) ≤
       ∑ m ∈ Icc 1 (N - 1), 1 * (Chebyshev.psi (x / m) - Chebyshev.psi (x / (m + 1 : ℕ))) := by
     refine sum_le_sum fun m hm => ?_
-    have hb : (chebPartSum m : ℝ) ≤ 1 := by exact_mod_cast (chebPartSum_bounds m).2
+    have hb : (q10 m : ℝ) ≤ 1 := by exact_mod_cast (q15 m).2
     have hdiff : 0 ≤ Chebyshev.psi (x / m) - Chebyshev.psi (x / (m + 1 : ℕ)) := by
       have hmpos : (0 : ℝ) < m := Nat.cast_pos.2 (mem_Icc.1 hm).1
       have hle : x / ((m + 1 : ℕ) : ℝ) ≤ x / m := by
@@ -433,23 +433,23 @@ private lemma chebE_le_psi (x : ℝ) (hx : 0 ≤ x) :
   simp only [one_mul] at h1 h2
   linarith
 
-private lemma psi_sub_le_chebE (x : ℝ) (hx : 0 ≤ x) :
+private lemma q19 (x : ℝ) (hx : 0 ≤ x) :
     Chebyshev.psi x - Chebyshev.psi (x / 6) + Chebyshev.psi (x / 7) - Chebyshev.psi (x / 10) ≤
-      chebE x := by
+      q7 x := by
   let N := max ⌊x⌋₊ 10
-  rw [chebE_eq_sum_psi x N (le_max_left _ _),
-      sum_by_parts_cheb (fun m => Chebyshev.psi (x / m)) N (by omega)]
-  have htail1 : 0 ≤ (chebPartSum N : ℝ) * Chebyshev.psi (x / N) := by
-    have hb : (0 : ℝ) ≤ chebPartSum N := by exact_mod_cast (chebPartSum_bounds N).1
+  rw [q16 x N (le_max_left _ _),
+      q17 (fun m => Chebyshev.psi (x / m)) N (by omega)]
+  have htail1 : 0 ≤ (q10 N : ℝ) * Chebyshev.psi (x / N) := by
+    have hb : (0 : ℝ) ≤ q10 N := by exact_mod_cast (q15 N).1
     exact mul_nonneg hb (Chebyshev.psi_nonneg _)
   have hsub : Icc 1 9 ⊆ Icc 1 (N - 1) := Icc_subset_Icc_right (by omega)
   have htail2 :
-      ∑ m ∈ Icc 1 9, (chebPartSum m : ℝ) *
+      ∑ m ∈ Icc 1 9, (q10 m : ℝ) *
         (Chebyshev.psi (x / m) - Chebyshev.psi (x / (m + 1 : ℕ))) ≤
-      ∑ m ∈ Icc 1 (N - 1), (chebPartSum m : ℝ) *
+      ∑ m ∈ Icc 1 (N - 1), (q10 m : ℝ) *
         (Chebyshev.psi (x / m) - Chebyshev.psi (x / (m + 1 : ℕ))) := by
     refine sum_le_sum_of_subset_of_nonneg hsub fun m hm _ => ?_
-    have hb : (0 : ℝ) ≤ chebPartSum m := by exact_mod_cast (chebPartSum_bounds m).1
+    have hb : (0 : ℝ) ≤ q10 m := by exact_mod_cast (q15 m).1
     have hdiff : 0 ≤ Chebyshev.psi (x / m) - Chebyshev.psi (x / (m + 1 : ℕ)) := by
       have hmpos : (0 : ℝ) < m := Nat.cast_pos.2 (mem_Icc.1 hm).1
       have hle : x / ((m + 1 : ℕ) : ℝ) ≤ x / m := by
@@ -457,13 +457,13 @@ private lemma psi_sub_le_chebE (x : ℝ) (hx : 0 ≤ x) :
       linarith [Chebyshev.psi_mono hle]
     exact mul_nonneg hb hdiff
   have h9 :
-      ∑ m ∈ Icc 1 9, (chebPartSum m : ℝ) *
+      ∑ m ∈ Icc 1 9, (q10 m : ℝ) *
         (Chebyshev.psi (x / m) - Chebyshev.psi (x / (m + 1 : ℕ))) =
       Chebyshev.psi x - Chebyshev.psi (x / 6) + Chebyshev.psi (x / 7) - Chebyshev.psi (x / 10) := by
     have hvals :
-        chebPartSum 1 = 1 ∧ chebPartSum 2 = 1 ∧ chebPartSum 3 = 1 ∧
-        chebPartSum 4 = 1 ∧ chebPartSum 5 = 1 ∧ chebPartSum 6 = 0 ∧
-        chebPartSum 7 = 1 ∧ chebPartSum 8 = 1 ∧ chebPartSum 9 = 1 := by decide
+        q10 1 = 1 ∧ q10 2 = 1 ∧ q10 3 = 1 ∧
+        q10 4 = 1 ∧ q10 5 = 1 ∧ q10 6 = 0 ∧
+        q10 7 = 1 ∧ q10 8 = 1 ∧ q10 9 = 1 := by decide
     have hIcc : Icc 1 9 = {1, 2, 3, 4, 5, 6, 7, 8, 9} := by decide
     rw [hIcc]
     simp only [sum_insert (show (1 : ℕ) ∉ ({2, 3, 4, 5, 6, 7, 8, 9} : Finset ℕ) by decide),
@@ -481,21 +481,21 @@ private lemma psi_sub_le_chebE (x : ℝ) (hx : 0 ≤ x) :
     ring
   linarith
 
-private lemma psi_le_cheb (x : ℝ) (hx : 0 ≤ x) :
-    Chebyshev.psi x ≤ (90 / 77 : ℝ) * chebA * x + 120 * Real.sqrt x := by
-  have hchebA_pos : 0 ≤ chebA := by
-    have hlog30 : Real.log 30 = Real.log 2 + Real.log 3 + Real.log 5 := by
+private lemma q20 (x : ℝ) (hx : 0 ≤ x) :
+    Chebyshev.psi x ≤ (90 / 77 : ℝ) * q6 * x + 120 * sqrt x := by
+  have hchebA_pos : 0 ≤ q6 := by
+    have hlog30 : log 30 = log 2 + log 3 + log 5 := by
       rw [show (30 : ℝ) = 2 * 3 * 5 by norm_num,
-          Real.log_mul (by norm_num) (by norm_num),
-          Real.log_mul (by norm_num) (by norm_num)]
-    unfold chebA
+          log_mul (by norm_num) (by norm_num),
+          log_mul (by norm_num) (by norm_num)]
+    unfold q6
     rw [hlog30]
-    have h2 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-    have h3 : 0 ≤ Real.log 3 := Real.log_nonneg (by norm_num)
-    have h5 : 0 ≤ Real.log 5 := Real.log_nonneg (by norm_num)
+    have h2 : 0 ≤ log 2 := log_nonneg (by norm_num)
+    have h3 : 0 ≤ log 3 := log_nonneg (by norm_num)
+    have h5 : 0 ≤ log 5 := log_nonneg (by norm_num)
     linarith
   suffices ∀ n : ℕ, ∀ y : ℝ, 0 ≤ y → ⌊y⌋₊ ≤ n →
-      Chebyshev.psi y ≤ (90 / 77 : ℝ) * chebA * y + 120 * Real.sqrt y by
+      Chebyshev.psi y ≤ (90 / 77 : ℝ) * q6 * y + 120 * sqrt y by
     exact this ⌊x⌋₊ x hx le_rfl
   intro n
   induction n using Nat.strong_induction_on with
@@ -505,23 +505,23 @@ private lemma psi_le_cheb (x : ℝ) (hx : 0 ≤ x) :
     · rw [Chebyshev.psi_eq_zero_of_lt_two hy2]
       positivity
     push Not at hy2
-    have hEhi := (abs_le.1 (abs_chebE_sub_le y hy)).2
-    have hE7lo := (abs_le.1 (abs_chebE_sub_le (y / 7) (by positivity))).1
-    have hpsi7 : chebE (y / 7) ≤ Chebyshev.psi (y / 7) := chebE_le_psi (y / 7) (by positivity)
-    have hmain := psi_sub_le_chebE y hy
-    have hlog7 : Real.log (y / 7 + 1) ≤ Real.log (y + 1) :=
-      Real.log_le_log (by positivity) (by linarith)
-    have hlog_sqrt : Real.log (y + 1) + 1 ≤ 3 * Real.sqrt y := by
-      have h1 : Real.log (y + 1) = 2 * Real.log (Real.sqrt (y + 1)) := by
-        rw [Real.log_sqrt (by linarith)]; ring
-      have h2 : Real.log (Real.sqrt (y + 1)) ≤ Real.sqrt (y + 1) - 1 :=
-        Real.log_le_sub_one_of_pos (Real.sqrt_pos.2 (by linarith))
-      have h3 : Real.sqrt (y + 1) ≤ Real.sqrt y + 1 := by
-        rw [← Real.sqrt_sq (by positivity : 0 ≤ Real.sqrt y + 1)]
-        apply Real.sqrt_le_sqrt
-        nlinarith [Real.sq_sqrt hy, Real.sqrt_nonneg y]
-      have h4 : 1 ≤ Real.sqrt y := by
-        rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by linarith)
+    have hEhi := (abs_le.1 (q8 y hy)).2
+    have hE7lo := (abs_le.1 (q8 (y / 7) (by positivity))).1
+    have hpsi7 : q7 (y / 7) ≤ Chebyshev.psi (y / 7) := q18 (y / 7) (by positivity)
+    have hmain := q19 y hy
+    have hlog7 : log (y / 7 + 1) ≤ log (y + 1) :=
+      log_le_log (by positivity) (by linarith)
+    have hlog_sqrt : log (y + 1) + 1 ≤ 3 * sqrt y := by
+      have h1 : log (y + 1) = 2 * log (sqrt (y + 1)) := by
+        rw [log_sqrt (by linarith)]; ring
+      have h2 : log (sqrt (y + 1)) ≤ sqrt (y + 1) - 1 :=
+        log_le_sub_one_of_pos (sqrt_pos.2 (by linarith))
+      have h3 : sqrt (y + 1) ≤ sqrt y + 1 := by
+        rw [← sqrt_sq (by positivity : 0 ≤ sqrt y + 1)]
+        apply sqrt_le_sqrt
+        nlinarith [sq_sqrt hy, sqrt_nonneg y]
+      have h4 : 1 ≤ sqrt y := by
+        rw [← sqrt_one]; exact sqrt_le_sqrt (by linarith)
       linarith
     have hfl6 : ⌊y / 6⌋₊ < n := by
       have : ⌊y / (6 : ℝ)⌋₊ < ⌊y⌋₊ := by
@@ -537,90 +537,90 @@ private lemma psi_le_cheb (x : ℝ) (hx : 0 ≤ x) :
       omega
     have h6 := ih ⌊y / 6⌋₊ hfl6 (y / 6) (by positivity) le_rfl
     have h10 := ih ⌊y / 10⌋₊ hfl10 (y / 10) (by positivity) le_rfl
-    have hsq6 : Real.sqrt (y / 6) ≤ (5 / 12 : ℝ) * Real.sqrt y := by
-      rw [Real.sqrt_div hy]
-      have h1 : (12 / 5 : ℝ) ≤ Real.sqrt 6 := by
-        rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
-      have h2 : 1 / Real.sqrt 6 ≤ 5 / 12 := by
-        rw [div_le_div_iff₀ (Real.sqrt_pos.2 (by norm_num)) (by norm_num)]
+    have hsq6 : sqrt (y / 6) ≤ (5 / 12 : ℝ) * sqrt y := by
+      rw [sqrt_div hy]
+      have h1 : (12 / 5 : ℝ) ≤ sqrt 6 := by
+        rw [le_sqrt (by norm_num) (by norm_num)]; norm_num
+      have h2 : 1 / sqrt 6 ≤ 5 / 12 := by
+        rw [div_le_div_iff₀ (sqrt_pos.2 (by norm_num)) (by norm_num)]
         linarith
-      calc Real.sqrt y / Real.sqrt 6 = (1 / Real.sqrt 6) * Real.sqrt y := by ring
-        _ ≤ (5 / 12) * Real.sqrt y := mul_le_mul_of_nonneg_right h2 (Real.sqrt_nonneg y)
-    have hsq10 : Real.sqrt (y / 10) ≤ (10 / 31 : ℝ) * Real.sqrt y := by
-      rw [Real.sqrt_div hy]
-      have h1 : (31 / 10 : ℝ) ≤ Real.sqrt 10 := by
-        rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
-      have h2 : 1 / Real.sqrt 10 ≤ 10 / 31 := by
-        rw [div_le_div_iff₀ (Real.sqrt_pos.2 (by norm_num)) (by norm_num)]
+      calc sqrt y / sqrt 6 = (1 / sqrt 6) * sqrt y := by ring
+        _ ≤ (5 / 12) * sqrt y := mul_le_mul_of_nonneg_right h2 (sqrt_nonneg y)
+    have hsq10 : sqrt (y / 10) ≤ (10 / 31 : ℝ) * sqrt y := by
+      rw [sqrt_div hy]
+      have h1 : (31 / 10 : ℝ) ≤ sqrt 10 := by
+        rw [le_sqrt (by norm_num) (by norm_num)]; norm_num
+      have h2 : 1 / sqrt 10 ≤ 10 / 31 := by
+        rw [div_le_div_iff₀ (sqrt_pos.2 (by norm_num)) (by norm_num)]
         linarith
-      calc Real.sqrt y / Real.sqrt 10 = (1 / Real.sqrt 10) * Real.sqrt y := by ring
-        _ ≤ (10 / 31) * Real.sqrt y := mul_le_mul_of_nonneg_right h2 (Real.sqrt_nonneg y)
-    have hsqrt_nn : 0 ≤ Real.sqrt y := Real.sqrt_nonneg y
+      calc sqrt y / sqrt 10 = (1 / sqrt 10) * sqrt y := by ring
+        _ ≤ (10 / 31) * sqrt y := mul_le_mul_of_nonneg_right h2 (sqrt_nonneg y)
+    have hsqrt_nn : 0 ≤ sqrt y := sqrt_nonneg y
     linarith
 
-private lemma chebA_bound : (90 / 77 : ℝ) * chebA < Real.log (59 / 20 : ℝ) := by
-  have hlog30 : Real.log 30 = Real.log 2 + Real.log 3 + Real.log 5 := by
+private lemma q21 : (90 / 77 : ℝ) * q6 < log (59 / 20 : ℝ) := by
+  have hlog30 : log 30 = log 2 + log 3 + log 5 := by
     rw [show (30 : ℝ) = 2 * 3 * 5 by norm_num,
-        Real.log_mul (by norm_num) (by norm_num),
-        Real.log_mul (by norm_num) (by norm_num)]
-  have hA : chebA = (1 / 30 : ℝ) * Real.log ((2 : ℝ) ^ 14 * (3 : ℝ) ^ 9 * (5 : ℝ) ^ 5) := by
-    unfold chebA
+        log_mul (by norm_num) (by norm_num),
+        log_mul (by norm_num) (by norm_num)]
+  have hA : q6 = (1 / 30 : ℝ) * log ((2 : ℝ) ^ 14 * (3 : ℝ) ^ 9 * (5 : ℝ) ^ 5) := by
+    unfold q6
     rw [hlog30,
-        Real.log_mul (by positivity) (by positivity),
-        Real.log_mul (by positivity) (by positivity),
-        Real.log_pow, Real.log_pow, Real.log_pow]
+        log_mul (by positivity) (by positivity),
+        log_mul (by positivity) (by positivity),
+        log_pow, log_pow, log_pow]
     ring
   rw [hA]
-  have hpow : (90 / 77 : ℝ) * ((1 / 30 : ℝ) * Real.log ((2 : ℝ) ^ 14 * 3 ^ 9 * 5 ^ 5)) =
-      (1 / 77 : ℝ) * Real.log (((2 : ℝ) ^ 14 * 3 ^ 9 * 5 ^ 5) ^ 3) := by
-    rw [Real.log_pow]; ring
-  have hrhs : Real.log (59 / 20 : ℝ) = (1 / 77 : ℝ) * Real.log ((59 / 20 : ℝ) ^ 77) := by
-    rw [Real.log_pow]; ring
+  have hpow : (90 / 77 : ℝ) * ((1 / 30 : ℝ) * log ((2 : ℝ) ^ 14 * 3 ^ 9 * 5 ^ 5)) =
+      (1 / 77 : ℝ) * log (((2 : ℝ) ^ 14 * 3 ^ 9 * 5 ^ 5) ^ 3) := by
+    rw [log_pow]; ring
+  have hrhs : log (59 / 20 : ℝ) = (1 / 77 : ℝ) * log ((59 / 20 : ℝ) ^ 77) := by
+    rw [log_pow]; ring
   rw [hpow, hrhs]
   gcongr
   norm_num
 
-private lemma lcmUpto_le :
+private lemma q22 :
     ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, (Nat.lcmUpto n : ℝ) ≤ C * (59 / 20 : ℝ) ^ n := by
-  set ε : ℝ := Real.log (59 / 20 : ℝ) - (90 / 77 : ℝ) * chebA
-  have hε : 0 < ε := sub_pos.2 chebA_bound
-  refine ⟨Real.exp (3600 / ε), Real.exp_pos _, fun n => ?_⟩
-  have hpsi : Real.log (Nat.lcmUpto n : ℝ) ≤ Real.log (Real.exp (3600 / ε) * (59 / 20 : ℝ) ^ n) := by
+  set ε : ℝ := log (59 / 20 : ℝ) - (90 / 77 : ℝ) * q6
+  have hε : 0 < ε := sub_pos.2 q21
+  refine ⟨exp (3600 / ε), exp_pos _, fun n => ?_⟩
+  have hpsi : log (Nat.lcmUpto n : ℝ) ≤ log (exp (3600 / ε) * (59 / 20 : ℝ) ^ n) := by
     rw [← Chebyshev.psi_eq_log_lcmUpto]
-    rw [Real.log_mul (Real.exp_pos _).ne' (by positivity), Real.log_exp, Real.log_pow]
-    have h1 := psi_le_cheb (n : ℝ) (Nat.cast_nonneg n)
-    have hsq : 120 * Real.sqrt n ≤ ε * n + 3600 / ε := by
-      have hsq_nn : 0 ≤ (Real.sqrt ε * Real.sqrt n - 60 / Real.sqrt ε) ^ 2 := sq_nonneg _
-      have hε_sq : Real.sqrt ε ^ 2 = ε := Real.sq_sqrt hε.le
-      have hn_sq : Real.sqrt n ^ 2 = n := Real.sq_sqrt (Nat.cast_nonneg n)
-      have hε_pos : 0 < Real.sqrt ε := Real.sqrt_pos.2 hε
-      have hexp : (Real.sqrt ε * Real.sqrt n - 60 / Real.sqrt ε) ^ 2 =
-          ε * n - 120 * Real.sqrt n + 3600 / ε := by
+    rw [log_mul (exp_pos _).ne' (by positivity), log_exp, log_pow]
+    have h1 := q20 (n : ℝ) (Nat.cast_nonneg n)
+    have hsq : 120 * sqrt n ≤ ε * n + 3600 / ε := by
+      have hsq_nn : 0 ≤ (sqrt ε * sqrt n - 60 / sqrt ε) ^ 2 := sq_nonneg _
+      have hε_sq : sqrt ε ^ 2 = ε := sq_sqrt hε.le
+      have hn_sq : sqrt n ^ 2 = n := sq_sqrt (Nat.cast_nonneg n)
+      have hε_pos : 0 < sqrt ε := sqrt_pos.2 hε
+      have hexp : (sqrt ε * sqrt n - 60 / sqrt ε) ^ 2 =
+          ε * n - 120 * sqrt n + 3600 / ε := by
         rw [sub_sq, mul_pow, div_pow, hε_sq, hn_sq]
-        have hcross : 2 * (Real.sqrt ε * Real.sqrt n) * (60 / Real.sqrt ε) =
-            120 * Real.sqrt n := by
+        have hcross : 2 * (sqrt ε * sqrt n) * (60 / sqrt ε) =
+            120 * sqrt n := by
           field_simp [hε_pos.ne']
           ring
         linarith
       linarith
-    have hε_def : (90 / 77 : ℝ) * chebA + ε = Real.log (59 / 20 : ℝ) := by
+    have hε_def : (90 / 77 : ℝ) * q6 + ε = log (59 / 20 : ℝ) := by
       dsimp [ε]; ring
     nlinarith
   have hpos1 : (0 : ℝ) < Nat.lcmUpto n := Nat.cast_pos.2 (Nat.lcmUpto_pos n)
-  exact (Real.log_le_log_iff hpos1 (by positivity)).1 hpsi
+  exact (log_le_log_iff hpos1 (by positivity)).1 hpsi
 
 /- ### Section 2: Beukers's Legendre Polynomials and Integration by Parts -/
 
-private def beukersPoly (n : ℕ) (x : ℝ) : ℝ :=
+private def q23 (n : ℕ) (x : ℝ) : ℝ :=
   ∑ r ∈ range (n + 1), ((-1 : ℝ) ^ r * (n.choose r : ℝ) * ((n + r).choose r : ℝ)) * x ^ r
 
-private def beukersDeriv (n k : ℕ) (x : ℝ) : ℝ :=
+private def q24 (n k : ℕ) (x : ℝ) : ℝ :=
   ∑ r ∈ range (n + 1),
     ((-1 : ℝ) ^ r * (n.choose r : ℝ) * ((n + r).descFactorial k : ℝ)) * x ^ (n + r - k)
 
-private lemma beukersDeriv_zero (n : ℕ) (x : ℝ) :
-    beukersDeriv n 0 x = x ^ n * (1 - x) ^ n := by
-  unfold beukersDeriv
+private lemma q25 (n : ℕ) (x : ℝ) :
+    q24 n 0 x = x ^ n * (1 - x) ^ n := by
+  unfold q24
   have hbin : (1 - x) ^ n = ∑ r ∈ range (n + 1), (-1 : ℝ) ^ r * (n.choose r : ℝ) * x ^ r := by
     rw [sub_eq_add_neg, add_comm, add_pow]
     refine sum_congr rfl fun r _ => ?_
@@ -631,9 +631,9 @@ private lemma beukersDeriv_zero (n : ℕ) (x : ℝ) :
   simp only [Nat.descFactorial_zero, Nat.cast_one, mul_one, Nat.sub_zero, pow_add]
   ring
 
-private lemma beukersDeriv_self (n : ℕ) (x : ℝ) :
-    beukersDeriv n n x = (n ! : ℝ) * beukersPoly n x := by
-  unfold beukersDeriv beukersPoly
+private lemma q26 (n : ℕ) (x : ℝ) :
+    q24 n n x = (n ! : ℝ) * q23 n x := by
+  unfold q24 q23
   rw [mul_sum]
   refine sum_congr rfl fun r _ => ?_
   have hdesc : (n + r).descFactorial n = n ! * (n + r).choose r := by
@@ -643,9 +643,9 @@ private lemma beukersDeriv_self (n : ℕ) (x : ℝ) :
   push_cast
   ring
 
-private lemma hasDerivAt_beukersDeriv (n k : ℕ) (_hk : k < n) (x : ℝ) :
-    HasDerivAt (beukersDeriv n k) (beukersDeriv n (k + 1) x) x := by
-  unfold beukersDeriv
+private lemma q27 (n k : ℕ) (_hk : k < n) (x : ℝ) :
+    HasDerivAt (q24 n k) (q24 n (k + 1) x) x := by
+  unfold q24
   have hterm : ∀ r ∈ range (n + 1),
       HasDerivAt
         (fun t : ℝ => ((-1 : ℝ) ^ r * (n.choose r : ℝ) * ((n + r).descFactorial k : ℝ)) *
@@ -664,49 +664,49 @@ private lemma hasDerivAt_beukersDeriv (n k : ℕ) (_hk : k < n) (x : ℝ) :
     ring
   exact HasDerivAt.fun_sum hterm
 
-private lemma beukersDeriv_eval_zero (n k : ℕ) (hk : k < n) :
-    beukersDeriv n k 0 = 0 := by
-  unfold beukersDeriv
+private lemma q28 (n k : ℕ) (hk : k < n) :
+    q24 n k 0 = 0 := by
+  unfold q24
   refine sum_eq_zero fun r _ => ?_
   have hne : n + r - k ≠ 0 := by omega
   rw [zero_pow hne, mul_zero]
 
-private lemma beukersDeriv_symm (n k : ℕ) (hk : k ≤ n) (x : ℝ) :
-    beukersDeriv n k (1 - x) = (-1 : ℝ) ^ k * beukersDeriv n k x := by
+private lemma q29 (n k : ℕ) (hk : k ≤ n) (x : ℝ) :
+    q24 n k (1 - x) = (-1 : ℝ) ^ k * q24 n k x := by
   induction k generalizing x with
   | zero =>
-    simp only [pow_zero, one_mul, beukersDeriv_zero, sub_sub_cancel]
+    simp only [pow_zero, one_mul, q25, sub_sub_cancel]
     ring
   | succ k ih =>
     have hkn : k < n := by omega
-    have hfun : (fun t : ℝ => beukersDeriv n k (1 - t)) =
-        (fun t : ℝ => (-1 : ℝ) ^ k * beukersDeriv n k t) :=
+    have hfun : (fun t : ℝ => q24 n k (1 - t)) =
+        (fun t : ℝ => (-1 : ℝ) ^ k * q24 n k t) :=
       funext fun t => ih (by omega) t
-    have h1 : HasDerivAt (fun t : ℝ => beukersDeriv n k (1 - t))
-        (beukersDeriv n (k + 1) (1 - x) * (-1)) x := by
+    have h1 : HasDerivAt (fun t : ℝ => q24 n k (1 - t))
+        (q24 n (k + 1) (1 - x) * (-1)) x := by
       have hsub : HasDerivAt (fun t : ℝ => 1 - t) (-1) x := by
         simpa using (hasDerivAt_const x (1 : ℝ)).fun_sub (hasDerivAt_id' x)
-      exact (hasDerivAt_beukersDeriv n k hkn (1 - x)).comp x hsub
-    have h2 : HasDerivAt (fun t : ℝ => (-1 : ℝ) ^ k * beukersDeriv n k t)
-        ((-1 : ℝ) ^ k * beukersDeriv n (k + 1) x) x :=
-      (hasDerivAt_beukersDeriv n k hkn x).const_mul _
+      exact (q27 n k hkn (1 - x)).comp x hsub
+    have h2 : HasDerivAt (fun t : ℝ => (-1 : ℝ) ^ k * q24 n k t)
+        ((-1 : ℝ) ^ k * q24 n (k + 1) x) x :=
+      (q27 n k hkn x).const_mul _
     rw [hfun] at h1
     have heq := h1.unique h2
     rw [pow_succ]
     linarith
 
-private lemma beukersDeriv_eval_one (n k : ℕ) (hk : k < n) :
-    beukersDeriv n k 1 = 0 := by
-  have h := beukersDeriv_symm n k hk.le 0
-  simp only [sub_zero, beukersDeriv_eval_zero n k hk, mul_zero] at h
+private lemma q30 (n k : ℕ) (hk : k < n) :
+    q24 n k 1 = 0 := by
+  have h := q29 n k hk.le 0
+  simp only [sub_zero, q28 n k hk, mul_zero] at h
   exact h
 
-private lemma continuous_beukersDeriv (n k : ℕ) : Continuous (beukersDeriv n k) := by
-  unfold beukersDeriv
+private lemma q31 (n k : ℕ) : Continuous (q24 n k) := by
+  unfold q24
   fun_prop
 
-private lemma beukers_ibp (n : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
-    (-1 : ℝ) ^ n * ∫ x in (0 : ℝ)..1, beukersPoly n x / (1 - x * y) =
+private lemma q32 (n : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
+    (-1 : ℝ) ^ n * ∫ x in (0 : ℝ)..1, q23 n x / (1 - x * y) =
       ∫ x in (0 : ℝ)..1, x ^ n * (1 - x) ^ n * y ^ n / (1 - x * y) ^ (n + 1) := by
   have hden : ∀ x ∈ Set.uIcc (0 : ℝ) 1, 1 - x * y ≠ 0 := by
     intro x hx
@@ -714,9 +714,9 @@ private lemma beukers_ibp (n : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
     have hxy : x * y ≤ y := by nlinarith [hx.1, hx.2]
     linarith
   have hstep : ∀ k ≤ n,
-      ∫ x in (0 : ℝ)..1, beukersDeriv n n x / (1 - x * y) =
+      ∫ x in (0 : ℝ)..1, q24 n n x / (1 - x * y) =
         (-1 : ℝ) ^ k * ∫ x in (0 : ℝ)..1,
-          beukersDeriv n (n - k) x * ((k ! : ℝ) * y ^ k / (1 - x * y) ^ (k + 1)) := by
+          q24 n (n - k) x * ((k ! : ℝ) * y ^ k / (1 - x * y) ^ (k + 1)) := by
     intro k hk
     induction k with
     | zero =>
@@ -727,12 +727,12 @@ private lemma beukers_ibp (n : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
       set m := n - (k + 1)
       have hmn : m < n := by omega
       have hnk : n - k = m + 1 := by omega
-      let u : ℝ → ℝ := beukersDeriv n m
-      let u' : ℝ → ℝ := beukersDeriv n (m + 1)
+      let u : ℝ → ℝ := q24 n m
+      let u' : ℝ → ℝ := q24 n (m + 1)
       let v : ℝ → ℝ := fun x => (k ! : ℝ) * y ^ k / (1 - x * y) ^ (k + 1)
       let v' : ℝ → ℝ := fun x => ((k + 1)! : ℝ) * y ^ (k + 1) / (1 - x * y) ^ (k + 2)
       have hu : ∀ x ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt u (u' x) x :=
-        fun x _ => hasDerivAt_beukersDeriv n m hmn x
+        fun x _ => q27 n m hmn x
       have hv : ∀ x ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt v (v' x) x := by
         intro x hx
         have hne : 1 - x * y ≠ 0 := hden x hx
@@ -762,7 +762,7 @@ private lemma beukers_ibp (n : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
         field_simp [hne, pow_ne_zero k hne, pow_ne_zero (k + 2) hne]
         ring
       have hu'int : IntervalIntegrable u' volume 0 1 :=
-        (continuous_beukersDeriv n (m + 1)).intervalIntegrable 0 1
+        (q31 n (m + 1)).intervalIntegrable 0 1
       have hv'int : IntervalIntegrable v' volume 0 1 := by
         refine ContinuousOn.intervalIntegrable fun x hx => ?_
         have hne : 1 - x * y ≠ 0 := hden x hx
@@ -773,8 +773,8 @@ private lemma beukers_ibp (n : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
             (pow_ne_zero _ hne)
         exact hcont.continuousWithinAt
       have hibp := integral_mul_deriv_eq_deriv_mul hu hv hu'int hv'int
-      have hu0 : u 0 = 0 := beukersDeriv_eval_zero n m hmn
-      have hu1 : u 1 = 0 := beukersDeriv_eval_one n m hmn
+      have hu0 : u 0 = 0 := q28 n m hmn
+      have hu1 : u 1 = 0 := q30 n m hmn
       rw [hu0, hu1, zero_mul, zero_mul, sub_self] at hibp
       have hswap : ∫ x in (0 : ℝ)..1, u' x * v x = -(∫ x in (0 : ℝ)..1, u x * v' x) := by
         linarith
@@ -784,10 +784,10 @@ private lemma beukers_ibp (n : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
       rw [hswap, pow_succ]
       ring
   have hfinal := hstep n le_rfl
-  simp only [Nat.sub_self, beukersDeriv_zero, beukersDeriv_self] at hfinal
+  simp only [Nat.sub_self, q25, q26] at hfinal
   have hfac : (n ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero n)
-  have hlhs : ∫ x in (0 : ℝ)..1, (n ! : ℝ) * beukersPoly n x / (1 - x * y) =
-      (n ! : ℝ) * ∫ x in (0 : ℝ)..1, beukersPoly n x / (1 - x * y) := by
+  have hlhs : ∫ x in (0 : ℝ)..1, (n ! : ℝ) * q23 n x / (1 - x * y) =
+      (n ! : ℝ) * ∫ x in (0 : ℝ)..1, q23 n x / (1 - x * y) := by
     rw [← intervalIntegral.integral_const_mul]
     congr 1; ext x; ring
   have hrhs : ∫ x in (0 : ℝ)..1,
@@ -797,7 +797,7 @@ private lemma beukers_ibp (n : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
     rw [← intervalIntegral.integral_const_mul]
     congr 1; ext x; ring
   rw [hlhs, hrhs] at hfinal
-  have hcancel : ∫ x in (0 : ℝ)..1, beukersPoly n x / (1 - x * y) =
+  have hcancel : ∫ x in (0 : ℝ)..1, q23 n x / (1 - x * y) =
       (-1 : ℝ) ^ n * ∫ x in (0 : ℝ)..1,
         x ^ n * (1 - x) ^ n * y ^ n / (1 - x * y) ^ (n + 1) := by
     apply mul_left_cancel₀ hfac
@@ -805,20 +805,20 @@ private lemma beukers_ibp (n : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
   have hneg2 : (-1 : ℝ) ^ (2 * n) = 1 := by rw [pow_mul]; norm_num
   rw [hcancel, ← mul_assoc, ← pow_add, ← two_mul, hneg2, one_mul]
 
-private lemma beukers_kernel_le {x y : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
+private lemma q33 {x y : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
     (hy0 : 0 ≤ y) (hy1 : y < 1) :
     x * (1 - x) * y * (1 - y) / (1 - x * y) ≤ 451 / 5000 := by
   have hden : 0 < 1 - x * y := by nlinarith
   rw [div_le_iff₀ hden]
-  set t := Real.sqrt (x * y)
-  have ht0 : 0 ≤ t := Real.sqrt_nonneg _
-  have ht_sq : t ^ 2 = x * y := Real.sq_sqrt (mul_nonneg hx0 hy0)
+  set t := sqrt (x * y)
+  have ht0 : 0 ≤ t := sqrt_nonneg _
+  have ht_sq : t ^ 2 = x * y := sq_sqrt (mul_nonneg hx0 hy0)
   have ht1 : t ≤ 1 := by
-    rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by nlinarith)
+    rw [← sqrt_one]; exact sqrt_le_sqrt (by nlinarith)
   have hamgm : 2 * t ≤ x + y := by
-    have hsq : 0 ≤ (Real.sqrt x - Real.sqrt y) ^ 2 := sq_nonneg _
-    rw [sub_sq, Real.sq_sqrt hx0, Real.sq_sqrt hy0] at hsq
-    have hmul : Real.sqrt x * Real.sqrt y = t := (Real.sqrt_mul hx0 y).symm
+    have hsq : 0 ≤ (sqrt x - sqrt y) ^ 2 := sq_nonneg _
+    rw [sub_sq, sq_sqrt hx0, sq_sqrt hy0] at hsq
+    have hmul : sqrt x * sqrt y = t := (sqrt_mul hx0 y).symm
     linarith
   have hstep1 : x * (1 - x) * y * (1 - y) ≤ t ^ 2 * (1 - t) ^ 2 := by
     have h1 : x * (1 - x) * y * (1 - y) = t ^ 2 * (1 - (x + y) + t ^ 2) := by
@@ -838,7 +838,7 @@ private lemma beukers_kernel_le {x y : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
     nlinarith
   linarith [ht_sq]
 
-private lemma intervalIntegrable_monomial_div (r : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
+private lemma q34 (r : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
     IntervalIntegrable (fun x : ℝ => x ^ r / (1 - x * y)) volume 0 1 := by
   refine ContinuousOn.intervalIntegrable fun x hx => ?_
   rw [Set.uIcc_of_le zero_le_one] at hx
@@ -848,7 +848,7 @@ private lemma intervalIntegrable_monomial_div (r : ℕ) {y : ℝ} (hy0 : 0 ≤ y
       (continuousAt_const.sub (continuousAt_id.mul continuousAt_const)) hne
   exact hc.continuousWithinAt
 
-private lemma continuousOn_integral_monomial (r : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
+private lemma q35 (r : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
     ContinuousOn (fun y : ℝ => ∫ x in (0 : ℝ)..1, x ^ r / (1 - x * y)) (Set.Icc 0 t) := by
   intro y hy
   rw [Metric.continuousWithinAt_iff]
@@ -858,10 +858,10 @@ private lemma continuousOn_integral_monomial (r : ℕ) {t : ℝ} (ht0 : 0 ≤ t)
   set δ := (1 - t) ^ 2 * ε / 2
   have hδ : 0 < δ := by positivity
   refine ⟨δ, hδ, fun y' hy' hdist => ?_⟩
-  rw [Real.dist_eq] at hdist ⊢
+  rw [dist_eq] at hdist ⊢
   rw [← intervalIntegral.integral_sub
-    (intervalIntegrable_monomial_div r hy'.1 (hy'.2.trans_lt ht1))
-    (intervalIntegrable_monomial_div r hy.1 (hy.2.trans_lt ht1))]
+    (q34 r hy'.1 (hy'.2.trans_lt ht1))
+    (q34 r hy.1 (hy.2.trans_lt ht1))]
   have hbd : ∀ x ∈ Set.uIoc (0 : ℝ) 1,
       ‖x ^ r / (1 - x * y') - x ^ r / (1 - x * y)‖ ≤ |y' - y| / (1 - t) ^ 2 := by
     intro x hx
@@ -873,7 +873,7 @@ private lemma continuousOn_integral_monomial (r : ℕ) {t : ℝ} (ht0 : 0 ≤ t)
     have hdiff : x ^ r / (1 - x * y') - x ^ r / (1 - x * y) =
         x ^ (r + 1) * (y' - y) / ((1 - x * y') * (1 - x * y)) := by
       field_simp [hp1.ne', hp2.ne']; rw [pow_succ]; ring
-    rw [hdiff, Real.norm_eq_abs, abs_div, abs_mul,
+    rw [hdiff, norm_eq_abs, abs_div, abs_mul,
         abs_of_nonneg (pow_nonneg hx.1.le _),
         abs_of_pos (mul_pos hp1 hp2)]
     have hxpow : x ^ (r + 1) ≤ 1 := pow_le_one₀ hx.1.le hx.2
@@ -890,7 +890,7 @@ private lemma continuousOn_integral_monomial (r : ℕ) {t : ℝ} (ht0 : 0 ≤ t)
     _ = ε / 2 := by dsimp only [δ]; field_simp [h1t2.ne']
     _ < ε := by linarith
 
-private lemma continuousOn_beukers_inner (n : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
+private lemma q36 (n : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
     ContinuousOn
       (fun y : ℝ =>
         (∫ x in (0 : ℝ)..1, x ^ n * (1 - x) ^ n * y ^ n / (1 - x * y) ^ (n + 1)) * (1 - y) ^ n)
@@ -906,16 +906,16 @@ private lemma continuousOn_beukers_inner (n : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht
       (Set.Icc 0 t) := by
     intro y hy
     dsimp only
-    rw [← beukers_ibp n hy.1 (hy.2.trans_lt ht1)]
+    rw [← q32 n hy.1 (hy.2.trans_lt ht1)]
     congr 2
-    unfold beukersPoly
+    unfold q23
     simp_rw [sum_div]
     rw [intervalIntegral.integral_finsetSum]
     · refine sum_congr rfl fun r _ => ?_
       rw [← intervalIntegral.integral_const_mul]
       congr 1; ext x; ring
     · intro r _
-      have hint := intervalIntegrable_monomial_div r hy.1 (hy.2.trans_lt ht1)
+      have hint := q34 r hy.1 (hy.2.trans_lt ht1)
       have heq : (fun x : ℝ => ((-1 : ℝ) ^ r * (n.choose r : ℝ) * ((n + r).choose r : ℝ)) *
           x ^ r / (1 - x * y)) =
           (fun x : ℝ => ((-1 : ℝ) ^ r * (n.choose r : ℝ) * ((n + r).choose r : ℝ)) *
@@ -925,9 +925,9 @@ private lemma continuousOn_beukers_inner (n : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht
   refine ContinuousOn.congr ?_ hcongr
   refine (continuousOn_const.mul ?_).mul (by fun_prop)
   refine continuousOn_finsetSum _ fun r _ =>
-    continuousOn_const.mul (continuousOn_integral_monomial r ht0 ht1)
+    continuousOn_const.mul (q35 r ht0 ht1)
 
-private lemma integral_monomial_geom (r : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
+private lemma q37 (r : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
     HasSum (fun m : ℕ => y ^ m / ((m + r + 1 : ℕ) : ℝ))
       (∫ x in (0 : ℝ)..1, x ^ r / (1 - x * y)) := by
   have hF : ∀ m : ℕ, ∫ x in (0 : ℝ)..1, x ^ (m + r) * y ^ m = y ^ m / ((m + r + 1 : ℕ) : ℝ) := by
@@ -942,7 +942,7 @@ private lemma integral_monomial_geom (r : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : 
   · intro m
     filter_upwards with x hx
     rw [Set.uIoc_of_le zero_le_one] at hx
-    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (pow_nonneg hx.1.le _) (pow_nonneg hy0 _))]
+    rw [norm_eq_abs, abs_of_nonneg (mul_nonneg (pow_nonneg hx.1.le _) (pow_nonneg hy0 _))]
     calc x ^ (m + r) * y ^ m ≤ 1 * y ^ m := by
           gcongr
           exact pow_le_one₀ hx.1.le hx.2
@@ -961,7 +961,7 @@ private lemma integral_monomial_geom (r : ℕ) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : 
     rw [hfun, div_eq_mul_inv]
     exact hmul
 
-private lemma double_integral_monomial_geom (r s : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
+private lemma q38 (r s : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
     HasSum (fun m : ℕ => t ^ (m + s + 1) / (((m + r + 1 : ℕ) : ℝ) * ((m + s + 1 : ℕ) : ℝ)))
       (∫ y in (0 : ℝ)..t, (∫ x in (0 : ℝ)..1, x ^ r / (1 - x * y)) * y ^ s) := by
   have hF : ∀ m : ℕ,
@@ -986,7 +986,7 @@ private lemma double_integral_monomial_geom (r s : ℕ) {t : ℝ} (ht0 : 0 ≤ t
     rw [Set.uIoc_of_le ht0] at hy
     have hy0 : 0 ≤ y := hy.1.le
     have hden1 : (1 : ℝ) ≤ (m + r + 1 : ℕ) := by exact_mod_cast Nat.succ_pos (m + r)
-    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    rw [norm_eq_abs, abs_of_nonneg (by positivity)]
     calc (y ^ m / ((m + r + 1 : ℕ) : ℝ)) * y ^ s
         ≤ (y ^ m / 1) * 1 := by
           gcongr
@@ -998,10 +998,10 @@ private lemma double_integral_monomial_geom (r s : ℕ) {t : ℝ} (ht0 : 0 ≤ t
   · exact intervalIntegrable_const
   · filter_upwards with y hy
     rw [Set.uIoc_of_le ht0] at hy
-    have h1 := integral_monomial_geom r hy.1.le (hy.2.trans_lt ht1)
+    have h1 := q37 r hy.1.le (hy.2.trans_lt ht1)
     exact h1.mul_right (y ^ s)
 
-private lemma hasSum_one_div_sq_shift :
+private lemma q39 :
     HasSum (fun m : ℕ => (1 : ℝ) / ((m + 1 : ℕ) : ℝ) ^ 2) (π ^ 2 / 6) := by
   have h := hasSum_zeta_two
   rw [← hasSum_nat_add_iff' 1] at h
@@ -1009,10 +1009,10 @@ private lemma hasSum_one_div_sq_shift :
     div_zero, sub_zero] at h
   exact h
 
-private lemma hasSum_shifted_diag (r : ℕ) :
+private lemma q40 (r : ℕ) :
     HasSum (fun m : ℕ => (1 : ℝ) / (((m + r + 1 : ℕ) : ℝ) * ((m + r + 1 : ℕ) : ℝ)))
       (π ^ 2 / 6 - ∑ k ∈ Icc 1 r, (1 : ℝ) / (k : ℝ) ^ 2) := by
-  have h := hasSum_one_div_sq_shift
+  have h := q39
   rw [← hasSum_nat_add_iff' r] at h
   have hsum : ∑ i ∈ range r, (1 : ℝ) / ((i + 1 : ℕ) : ℝ) ^ 2 =
       ∑ k ∈ Icc 1 r, (1 : ℝ) / (k : ℝ) ^ 2 := by
@@ -1028,7 +1028,7 @@ private lemma hasSum_shifted_diag (r : ℕ) :
   rw [hfun]
   exact h
 
-private lemma hasSum_shifted_offdiag {a b : ℕ} (hab : a < b) :
+private lemma q41 {a b : ℕ} (hab : a < b) :
     HasSum (fun m : ℕ => (1 : ℝ) / (((m + a + 1 : ℕ) : ℝ) * ((m + b + 1 : ℕ) : ℝ)))
       ((1 : ℝ) / ((b - a : ℕ) : ℝ) * ∑ k ∈ Icc (a + 1) b, (1 : ℝ) / (k : ℝ)) := by
   set d := b - a
@@ -1094,35 +1094,35 @@ private lemma hasSum_shifted_offdiag {a b : ℕ} (hab : a < b) :
     ((1 : ℝ) / (d : ℝ))
   simpa [sub_zero] using hlim
 
-private noncomputable def beukersTerm (r s : ℕ) : ℝ :=
+private noncomputable def q42 (r s : ℕ) : ℝ :=
   if r = s then π ^ 2 / 6 - ∑ k ∈ Icc 1 r, (1 : ℝ) / (k : ℝ) ^ 2
   else (1 : ℝ) / ((max r s - min r s : ℕ) : ℝ) *
     ∑ k ∈ Icc (min r s + 1) (max r s), (1 : ℝ) / (k : ℝ)
 
-private lemma hasSum_beukersTerm (r s : ℕ) :
+private lemma q43 (r s : ℕ) :
     HasSum (fun m : ℕ => (1 : ℝ) / (((m + r + 1 : ℕ) : ℝ) * ((m + s + 1 : ℕ) : ℝ)))
-      (beukersTerm r s) := by
-  unfold beukersTerm
+      (q42 r s) := by
+  unfold q42
   rcases lt_trichotomy r s with hlt | rfl | hgt
   · rw [if_neg hlt.ne, max_eq_right hlt.le, min_eq_left hlt.le]
-    exact hasSum_shifted_offdiag hlt
+    exact q41 hlt
   · rw [if_pos rfl]
-    exact hasSum_shifted_diag r
+    exact q40 r
   · rw [if_neg hgt.ne', max_eq_left hgt.le, min_eq_right hgt.le]
-    simpa [mul_comm] using hasSum_shifted_offdiag hgt
+    simpa [mul_comm] using q41 hgt
 
-private lemma tendsto_double_integral_monomial (r s : ℕ) :
+private lemma q44 (r s : ℕ) :
     Tendsto
       (fun t : ℝ => ∫ y in (0 : ℝ)..t, (∫ x in (0 : ℝ)..1, x ^ r / (1 - x * y)) * y ^ s)
-      (𝓝[<] 1) (𝓝 (beukersTerm r s)) := by
+      (𝓝[<] 1) (𝓝 (q42 r s)) := by
   have hev : ∀ᶠ t : ℝ in 𝓝[<] 1,
       ∫ y in (0 : ℝ)..t, (∫ x in (0 : ℝ)..1, x ^ r / (1 - x * y)) * y ^ s =
         ∑' m : ℕ, t ^ (m + s + 1) / (((m + r + 1 : ℕ) : ℝ) * ((m + s + 1 : ℕ) : ℝ)) := by
     filter_upwards [Ioo_mem_nhdsLT (zero_lt_one : (0 : ℝ) < 1)] with t ht
-    exact (double_integral_monomial_geom r s ht.1.le ht.2).tsum_eq.symm
-  rw [tendsto_congr' hev, ← (hasSum_beukersTerm r s).tsum_eq]
+    exact (q38 r s ht.1.le ht.2).tsum_eq.symm
+  rw [tendsto_congr' hev, ← (q43 r s).tsum_eq]
   refine tendsto_tsum_of_dominated_convergence (bound := fun m : ℕ => (1 : ℝ) / ((m + 1 : ℕ) : ℝ) ^ 2)
-    hasSum_one_div_sq_shift.summable ?_ ?_
+    q39.summable ?_ ?_
   · intro m
     have hpow : Tendsto (fun t : ℝ => t ^ (m + s + 1)) (𝓝[<] (1 : ℝ)) (𝓝 (1 : ℝ)) := by
       have hid : Tendsto (fun t : ℝ => t) (𝓝[<] (1 : ℝ)) (𝓝 (1 : ℝ)) :=
@@ -1131,7 +1131,7 @@ private lemma tendsto_double_integral_monomial (r s : ℕ) :
     simpa using hpow.div_const (((m + r + 1 : ℕ) : ℝ) * ((m + s + 1 : ℕ) : ℝ))
   · filter_upwards [Ioo_mem_nhdsLT (zero_lt_one : (0 : ℝ) < 1)] with t ht m
     have ht0 : 0 ≤ t := ht.1.le
-    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    rw [norm_eq_abs, abs_of_nonneg (by positivity)]
     have hnum : t ^ (m + s + 1) ≤ 1 := pow_le_one₀ ht0 ht.2.le
     have hden1 : ((m + 1 : ℕ) : ℝ) ≤ (m + r + 1 : ℕ) := by exact_mod_cast (by omega : m + 1 ≤ m + r + 1)
     have hden2 : ((m + 1 : ℕ) : ℝ) ≤ (m + s + 1 : ℕ) := by exact_mod_cast (by omega : m + 1 ≤ m + s + 1)
@@ -1140,10 +1140,10 @@ private lemma tendsto_double_integral_monomial (r s : ℕ) :
 
 /- ### Section 3: Beukers Linear Form, Integrality, and Bounds -/
 
-private def beukersA (n : ℕ) : ℤ :=
+private def q45 (n : ℕ) : ℤ :=
   (-1 : ℤ) ^ n * ∑ r ∈ range (n + 1), (n.choose r : ℤ) ^ 2 * ((n + r).choose r : ℤ)
 
-private def beukersB (n : ℕ) : ℚ :=
+private def q46 (n : ℕ) : ℚ :=
   (-1 : ℚ) ^ n *
     ∑ r ∈ range (n + 1), ∑ s ∈ range (n + 1),
       ((-1 : ℚ) ^ r * (n.choose r : ℚ) * ((n + r).choose r : ℚ)) *
@@ -1152,10 +1152,10 @@ private def beukersB (n : ℕ) : ℚ :=
        else (1 : ℚ) / ((max r s - min r s : ℕ) : ℚ) *
          ∑ k ∈ Icc (min r s + 1) (max r s), (1 : ℚ) / (k : ℚ))
 
-private lemma beukersB_denom_int (n : ℕ) :
-    ∃ p : ℤ, (p : ℝ) = (Nat.lcmUpto n : ℝ) ^ 2 * (beukersB n : ℝ) := by
+private lemma q47 (n : ℕ) :
+    ∃ p : ℤ, (p : ℝ) = (Nat.lcmUpto n : ℝ) ^ 2 * (q46 n : ℝ) := by
   have hdvd_k (k : ℕ) (hk1 : 1 ≤ k) (hkn : k ≤ n) : k ∣ Nat.lcmUpto n :=
-    Finset.dvd_lcm (mem_Icc.2 ⟨hk1, hkn⟩)
+    dvd_lcm (mem_Icc.2 ⟨hk1, hkn⟩)
   have hterm_int : ∀ r ∈ range (n + 1), ∀ s ∈ range (n + 1),
       ∃ z : ℤ, (z : ℚ) = (Nat.lcmUpto n : ℚ) ^ 2 *
         (if r = s then -(∑ k ∈ Icc 1 r, (1 : ℚ) / (k : ℚ) ^ 2)
@@ -1204,10 +1204,10 @@ private lemma beukersB_denom_int (n : ℕ) :
       ((-1 : ℤ) ^ r * (n.choose r : ℤ) * ((n + r).choose r : ℤ)) *
       ((-1 : ℤ) ^ s * (n.choose s : ℤ)) *
       (if h : r ∈ range (n + 1) ∧ s ∈ range (n + 1) then f r h.1 s h.2 else 0) : ℤ) : ℚ)) =
-      (Nat.lcmUpto n : ℚ) ^ 2 * beukersB n by
+      (Nat.lcmUpto n : ℚ) ^ 2 * q46 n by
     have := congrArg (fun q : ℚ => (q : ℝ)) hq
     simpa using this
-  unfold beukersB
+  unfold q46
   rw [mul_left_comm]
   push_cast
   congr 1
@@ -1218,13 +1218,13 @@ private lemma beukersB_denom_int (n : ℕ) :
   rw [dif_pos ⟨hr, hs⟩, hf r hr s hs]
   ring
 
-private lemma beukers_linear_form_eq (n : ℕ) :
-    (beukersA n : ℝ) * (π ^ 2 / 6) + (beukersB n : ℝ) =
+private lemma q48 (n : ℕ) :
+    (q45 n : ℝ) * (π ^ 2 / 6) + (q46 n : ℝ) =
       (-1 : ℝ) ^ n *
         ∑ r ∈ range (n + 1), ∑ s ∈ range (n + 1),
           ((-1 : ℝ) ^ r * (n.choose r : ℝ) * ((n + r).choose r : ℝ)) *
-          ((-1 : ℝ) ^ s * (n.choose s : ℝ)) * beukersTerm r s := by
-  unfold beukersA beukersB beukersTerm
+          ((-1 : ℝ) ^ s * (n.choose s : ℝ)) * q42 r s := by
+  unfold q45 q46 q42
   push_cast
   have hsplit : ∀ r s : ℕ,
       (if r = s then π ^ 2 / 6 - ∑ k ∈ Icc 1 r, (1 : ℝ) / (k : ℝ) ^ 2
@@ -1254,9 +1254,9 @@ private lemma beukers_linear_form_eq (n : ℕ) :
     refine sum_congr rfl fun r _ => sum_congr rfl fun s _ => ?_
     split_ifs <;> push_cast <;> rfl
 
-private lemma beukers_integral_bounds (n : ℕ) :
-    0 < (beukersA n : ℝ) * (π ^ 2 / 6) + (beukersB n : ℝ) ∧
-    (beukersA n : ℝ) * (π ^ 2 / 6) + (beukersB n : ℝ) ≤ (451 / 5000 : ℝ) ^ n * (π ^ 2 / 6) := by
+private lemma q49 (n : ℕ) :
+    0 < (q45 n : ℝ) * (π ^ 2 / 6) + (q46 n : ℝ) ∧
+    (q45 n : ℝ) * (π ^ 2 / 6) + (q46 n : ℝ) ≤ (451 / 5000 : ℝ) ^ n * (π ^ 2 / 6) := by
   let I : ℝ → ℝ := fun t =>
     ∫ y in (0 : ℝ)..t,
       (∫ x in (0 : ℝ)..1, x ^ n * (1 - x) ^ n * y ^ n / (1 - x * y) ^ (n + 1)) * (1 - y) ^ n
@@ -1279,12 +1279,12 @@ private lemma beukers_integral_bounds (n : ℕ) :
       rw [Set.uIcc_of_le ht0] at hy
       have hy0 : 0 ≤ y := hy.1
       have hy1 : y < 1 := hy.2.trans_lt ht1
-      rw [← beukers_ibp n hy0 hy1]
-      have hpoly : ∫ x in (0 : ℝ)..1, beukersPoly n x / (1 - x * y) =
+      rw [← q32 n hy0 hy1]
+      have hpoly : ∫ x in (0 : ℝ)..1, q23 n x / (1 - x * y) =
           ∑ r ∈ range (n + 1),
             ((-1 : ℝ) ^ r * (n.choose r : ℝ) * ((n + r).choose r : ℝ)) *
             (∫ x in (0 : ℝ)..1, x ^ r / (1 - x * y)) := by
-        unfold beukersPoly
+        unfold q23
         simp_rw [sum_div]
         rw [intervalIntegral.integral_finsetSum]
         · refine sum_congr rfl fun r _ => ?_
@@ -1296,7 +1296,7 @@ private lemma beukers_integral_bounds (n : ℕ) :
               (fun x : ℝ => ((-1 : ℝ) ^ r * (n.choose r : ℝ) * ((n + r).choose r : ℝ)) *
                 (x ^ r / (1 - x * y))) := by ext x; ring
           rw [heq]
-          exact (intervalIntegrable_monomial_div r hy0 hy1).const_mul _
+          exact (q34 r hy0 hy1).const_mul _
       have hbin : (1 - y) ^ n =
           ∑ s ∈ range (n + 1), (-1 : ℝ) ^ s * (n.choose s : ℝ) * y ^ s := by
         rw [sub_eq_add_neg, add_comm, add_pow]
@@ -1316,7 +1316,7 @@ private lemma beukers_integral_bounds (n : ℕ) :
           ((-1 : ℝ) ^ r * (n.choose r : ℝ) * ((n + r).choose r : ℝ)) *
           ((-1 : ℝ) ^ s * (n.choose s : ℝ)) *
           ((∫ x in (0 : ℝ)..1, x ^ r / (1 - x * y)) * y ^ s)) (Set.Icc 0 t) := fun r s =>
-      continuousOn_const.mul ((continuousOn_integral_monomial r ht0 ht1).mul (by fun_prop))
+      continuousOn_const.mul ((q35 r ht0 ht1).mul (by fun_prop))
     have hint_term : ∀ r s : ℕ,
         IntervalIntegrable (fun y : ℝ =>
           ((-1 : ℝ) ^ r * (n.choose r : ℝ) * ((n + r).choose r : ℝ)) *
@@ -1331,8 +1331,8 @@ private lemma beukers_integral_bounds (n : ℕ) :
       · intro s _; exact hint_term r s
     · intro r _
       exact (continuousOn_finsetSum _ fun s _ => hcont_term r s).intervalIntegrable_of_Icc ht0
-  have hI_tendsto : Tendsto I (𝓝[<] 1) (𝓝 ((beukersA n : ℝ) * (π ^ 2 / 6) + (beukersB n : ℝ))) := by
-    rw [beukers_linear_form_eq]
+  have hI_tendsto : Tendsto I (𝓝[<] 1) (𝓝 ((q45 n : ℝ) * (π ^ 2 / 6) + (q46 n : ℝ))) := by
+    rw [q48]
     have hev : ∀ᶠ t : ℝ in 𝓝[<] 1,
         I t = (-1 : ℝ) ^ n *
           ∑ r ∈ range (n + 1), ∑ s ∈ range (n + 1),
@@ -1345,7 +1345,7 @@ private lemma beukers_integral_bounds (n : ℕ) :
     refine Tendsto.const_mul _ ?_
     refine tendsto_finsetSum _ fun r _ => ?_
     refine tendsto_finsetSum _ fun s _ => ?_
-    exact (tendsto_double_integral_monomial r s).const_mul _
+    exact (q44 r s).const_mul _
   have hI_le : ∀ t ∈ Set.Ioo (0 : ℝ) 1, I t ≤ (451 / 5000 : ℝ) ^ n * (π ^ 2 / 6) := by
     intro t ht
     dsimp only [I]
@@ -1368,11 +1368,11 @@ private lemma beukers_integral_bounds (n : ℕ) :
               (pow_ne_zero _ hne))
             continuousAt_const
         exact hc.continuousWithinAt
-      · have hint0 := intervalIntegrable_monomial_div 0 hy.1 (hy.2.trans_lt ht.2)
+      · have hint0 := q34 0 hy.1 (hy.2.trans_lt ht.2)
         simpa only [pow_zero] using hint0.const_mul ((451 / 5000 : ℝ) ^ n)
       · intro x hx
         have hden : 0 < 1 - x * y := by nlinarith [hx.1, hx.2, hy.1, hy.2, ht.2]
-        have hk := beukers_kernel_le hx.1 hx.2 hy.1 (hy.2.trans_lt ht.2)
+        have hk := q33 hx.1 hx.2 hy.1 (hy.2.trans_lt ht.2)
         have hx0 : 0 ≤ x := hx.1
         have hy0 : 0 ≤ y := hy.1
         have h1x : 0 ≤ 1 - x := by linarith [hx.2]
@@ -1388,19 +1388,19 @@ private lemma beukers_integral_bounds (n : ℕ) :
     have hint_lhs : IntervalIntegrable (fun y : ℝ =>
         (∫ x in (0 : ℝ)..1, x ^ n * (1 - x) ^ n * y ^ n / (1 - x * y) ^ (n + 1)) * (1 - y) ^ n)
         volume 0 t :=
-      (continuousOn_beukers_inner n ht.1.le ht.2).intervalIntegrable_of_Icc ht.1.le
+      (q36 n ht.1.le ht.2).intervalIntegrable_of_Icc ht.1.le
     have hint_rhs : IntervalIntegrable (fun y : ℝ =>
         (451 / 5000 : ℝ) ^ n * ∫ x in (0 : ℝ)..1, 1 / (1 - x * y)) volume 0 t := by
-      have hc := continuousOn_integral_monomial 0 ht.1.le ht.2
+      have hc := q35 0 ht.1.le ht.2
       simp only [pow_zero] at hc
       exact (continuousOn_const.mul hc).intervalIntegrable_of_Icc ht.1.le
     have hstep := intervalIntegral.integral_mono_on ht.1.le hint_lhs hint_rhs hinner_le
     rw [intervalIntegral.integral_const_mul] at hstep
     have hbase : ∫ y in (0 : ℝ)..t, ∫ x in (0 : ℝ)..1, (1 : ℝ) / (1 - x * y) ≤ π ^ 2 / 6 := by
-      have h00 := double_integral_monomial_geom 0 0 ht.1.le ht.2
+      have h00 := q38 0 0 ht.1.le ht.2
       simp only [pow_zero, mul_one, add_zero] at h00
-      rw [← h00.tsum_eq, ← hasSum_one_div_sq_shift.tsum_eq]
-      refine Summable.tsum_le_tsum (fun m => ?_) h00.summable hasSum_one_div_sq_shift.summable
+      rw [← h00.tsum_eq, ← q39.tsum_eq]
+      refine Summable.tsum_le_tsum (fun m => ?_) h00.summable q39.summable
       rw [sq]
       gcongr
       exact pow_le_one₀ ht.1.le ht.2.le
@@ -1411,7 +1411,7 @@ private lemma beukers_integral_bounds (n : ℕ) :
     refine ⟨I (1 / 2), ?_, ?_⟩
     · dsimp only [I]
       refine intervalIntegral.integral_pos (by norm_num : (0 : ℝ) < 1 / 2)
-        (continuousOn_beukers_inner n (by norm_num) (by norm_num)) ?_ ?_
+        (q36 n (by norm_num) (by norm_num)) ?_ ?_
       · intro y hy
         have hnn : 0 ≤ ∫ x in (0 : ℝ)..1, x ^ n * (1 - x) ^ n * y ^ n / (1 - x * y) ^ (n + 1) := by
           refine intervalIntegral.integral_nonneg zero_le_one fun x hx => ?_
@@ -1448,7 +1448,7 @@ private lemma beukers_integral_bounds (n : ℕ) :
         have hint : IntervalIntegrable (fun y : ℝ =>
             (∫ x in (0 : ℝ)..1, x ^ n * (1 - x) ^ n * y ^ n / (1 - x * y) ^ (n + 1)) * (1 - y) ^ n)
             volume 0 t :=
-          (continuousOn_beukers_inner n (by linarith [ht.1]) ht.2).intervalIntegrable_of_Icc
+          (q36 n (by linarith [ht.1]) ht.2).intervalIntegrable_of_Icc
             (by linarith [ht.1])
         exact (intervalIntegral.integral_add_adjacent_intervals
           (hint.mono_set (Set.uIcc_subset_uIcc_left
@@ -1470,7 +1470,7 @@ private lemma beukers_integral_bounds (n : ℕ) :
       linarith
   obtain ⟨c, hcpos, hc⟩ := hI_pos
   constructor
-  · have hge : c ≤ (beukersA n : ℝ) * (π ^ 2 / 6) + (beukersB n : ℝ) :=
+  · have hge : c ≤ (q45 n : ℝ) * (π ^ 2 / 6) + (q46 n : ℝ) :=
       ge_of_tendsto hI_tendsto (by
         filter_upwards [Ioo_mem_nhdsLT (show (1 / 2 : ℝ) < 1 by norm_num)] with t ht
         exact hc t ht)
@@ -1479,8 +1479,8 @@ private lemma beukers_integral_bounds (n : ℕ) :
       filter_upwards [Ioo_mem_nhdsLT (zero_lt_one : (0 : ℝ) < 1)] with t ht
       exact hI_le t ht)
 
-private lemma beukersA_abs_le :
-    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, |(beukersA n : ℝ)| ≤ C * (111 / 10 : ℝ) ^ n := by
+private lemma q50 :
+    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, |(q45 n : ℝ)| ≤ C * (111 / 10 : ℝ) ^ n := by
   have hterm : ∀ n r : ℕ, r ≤ n →
       ((n.choose r : ℝ) ^ 2 * ((n + r).choose r : ℝ)) ≤ (832 / 75 : ℝ) ^ n := by
     intro n r hr
@@ -1489,7 +1489,7 @@ private lemma beukersA_abs_le :
         rw [show (13 / 5 : ℝ) = 8 / 5 + 1 by norm_num, add_pow]
         refine sum_congr rfl fun k _ => by rw [one_pow, mul_one, mul_comm]
       rw [hpow]
-      exact Finset.single_le_sum (f := fun k => (n.choose k : ℝ) * (8 / 5 : ℝ) ^ k)
+      exact single_le_sum (f := fun k => (n.choose k : ℝ) * (8 / 5 : ℝ) ^ k)
         (fun k _ => by positivity) (mem_range.2 (by omega))
     have h2 : ((n + r).choose r : ℝ) * (25 / 39 : ℝ) ^ r ≤ (64 / 39 : ℝ) ^ (n + r) := by
       have hpow : (64 / 39 : ℝ) ^ (n + r) =
@@ -1497,7 +1497,7 @@ private lemma beukersA_abs_le :
         rw [show (64 / 39 : ℝ) = 25 / 39 + 1 by norm_num, add_pow]
         refine sum_congr rfl fun k _ => by rw [one_pow, mul_one, mul_comm]
       rw [hpow]
-      exact Finset.single_le_sum (f := fun k => ((n + r).choose k : ℝ) * (25 / 39 : ℝ) ^ k)
+      exact single_le_sum (f := fun k => ((n + r).choose k : ℝ) * (25 / 39 : ℝ) ^ k)
         (fun k _ => by positivity) (mem_range.2 (by omega))
     have h1sq : (n.choose r : ℝ) ^ 2 * ((8 / 5 : ℝ) ^ r) ^ 2 ≤ ((13 / 5 : ℝ) ^ n) ^ 2 := by
       rw [← mul_pow]
@@ -1521,7 +1521,7 @@ private lemma beukersA_abs_le :
     rw [hlhs, hrhs] at hmul
     exact le_of_mul_le_mul_right hmul hposr
   refine ⟨2000, by norm_num, fun n => ?_⟩
-  unfold beukersA
+  unfold q45
   push_cast
   rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
       abs_of_nonneg (sum_nonneg fun r _ => by positivity)]
@@ -1547,22 +1547,22 @@ private lemma beukersA_abs_le :
     _ = 2000 * (111 / 10 : ℝ) ^ n := by
         rw [div_pow, mul_assoc, div_mul_cancel₀ _ (by positivity)]
 
-private lemma beukersA_sign (n : ℕ) :
-    (Even n → 0 < beukersA n) ∧ (Odd n → beukersA n < 0) := by
+private lemma q51 (n : ℕ) :
+    (Even n → 0 < q45 n) ∧ (Odd n → q45 n < 0) := by
   have hsum_pos : (0 : ℤ) < ∑ r ∈ range (n + 1), (n.choose r : ℤ) ^ 2 * ((n + r).choose r : ℤ) := by
     have h0 : (1 : ℤ) ≤ ∑ r ∈ range (n + 1), (n.choose r : ℤ) ^ 2 * ((n + r).choose r : ℤ) := by
       calc (1 : ℤ) = (n.choose 0 : ℤ) ^ 2 * ((n + 0).choose 0 : ℤ) := by simp
-        _ ≤ _ := Finset.single_le_sum (f := fun r => (n.choose r : ℤ) ^ 2 * ((n + r).choose r : ℤ))
+        _ ≤ _ := single_le_sum (f := fun r => (n.choose r : ℤ) ^ 2 * ((n + r).choose r : ℤ))
             (fun r _ => by positivity) (mem_range.2 (Nat.succ_pos n))
     omega
-  unfold beukersA
+  unfold q45
   constructor
   · intro he; rw [he.neg_one_pow, one_mul]; exact hsum_pos
   · intro ho; rw [ho.neg_one_pow, neg_one_mul]; omega
 
 /- ### Section 4: Irrationality Measure Bound and Reduction -/
 
-private lemma not_liouvilleWith_of_alternating_approx
+private lemma q52
     {x : ℝ} (p q : ℕ → ℤ)
     {α β C₁ C₂ : ℝ} {k : ℕ}
     (hα : 1 < α) (hβ0 : 0 < β) (hβ1 : β < 1)
@@ -1698,9 +1698,9 @@ private lemma not_liouvilleWith_of_alternating_approx
       (tendsto_rpow_atTop (sub_pos.2 hμ)).comp tendsto_natCast_atTop_atTop
     filter_upwards [hpow.eventually (eventually_ge_atTop (C / c₀)), eventually_ge_atTop 1] with b hb hge1
     have hbpos : (0 : ℝ) < b := Nat.cast_pos.2 hge1
-    rw [div_le_div_iff₀ (Real.rpow_pos_of_pos hbpos _) (pow_pos hbpos _)]
+    rw [div_le_div_iff₀ (rpow_pos_of_pos hbpos _) (pow_pos hbpos _)]
     have hsplit : (b : ℝ) ^ μ = (b : ℝ) ^ (k + 1) * (b : ℝ) ^ (μ - (k + 1 : ℝ)) := by
-      rw [← Real.rpow_natCast (b : ℝ) (k + 1), ← Real.rpow_add hbpos]
+      rw [← rpow_natCast (b : ℝ) (k + 1), ← rpow_add hbpos]
       congr 1; push_cast; ring
     rw [hsplit]
     have h1 : C ≤ c₀ * (b : ℝ) ^ (μ - (k + 1 : ℝ)) := by
@@ -1711,12 +1711,12 @@ private lemma not_liouvilleWith_of_alternating_approx
   have hlo := hlower b a hb1 hne
   linarith
 
-private lemma not_liouvilleWith_zeta_two {μ : ℝ} (hμ : (21 : ℝ) < μ) :
+private lemma q53 {μ : ℝ} (hμ : (21 : ℝ) < μ) :
     ¬ LiouvilleWith μ (π ^ 2 / 6) := by
-  obtain ⟨Cd, hCd_pos, hCd⟩ := lcmUpto_le
-  obtain ⟨Ca, hCa_pos, hCa⟩ := beukersA_abs_le
-  choose p hp using beukersB_denom_int
-  let q : ℕ → ℤ := fun n => (Nat.lcmUpto n : ℤ) ^ 2 * beukersA n
+  obtain ⟨Cd, hCd_pos, hCd⟩ := q22
+  obtain ⟨Ca, hCa_pos, hCa⟩ := q50
+  choose p hp using q47
+  let q : ℕ → ℤ := fun n => (Nat.lcmUpto n : ℤ) ^ 2 * q45 n
   let α : ℝ := (59 / 20 : ℝ) ^ 2 * (111 / 10 : ℝ)
   let β : ℝ := (59 / 20 : ℝ) ^ 2 * (451 / 5000 : ℝ)
   have hα : 1 < α := by dsimp [α]; norm_num
@@ -1727,26 +1727,26 @@ private lemma not_liouvilleWith_zeta_two {μ : ℝ} (hμ : (21 : ℝ) < μ) :
   have hC₁ : 1 ≤ C₁ := le_max_right _ _
   set C₂ : ℝ := Cd ^ 2 * Ca
   have hC₂ : 0 < C₂ := by positivity
-  refine not_liouvilleWith_of_alternating_approx p q hα hβ0 hβ1 hαβ hC₁ hC₂ ?_ ?_ ?_ ?_ ?_ (by norm_num [hμ])
+  refine q52 p q hα hβ0 hβ1 hαβ hC₁ hC₂ ?_ ?_ ?_ ?_ ?_ (by norm_num [hμ])
   · intro n
     have hrew : (q n : ℝ) * (π ^ 2 / 6) + (p n : ℝ) =
-        (Nat.lcmUpto n : ℝ) ^ 2 * ((beukersA n : ℝ) * (π ^ 2 / 6) + (beukersB n : ℝ)) := by
+        (Nat.lcmUpto n : ℝ) ^ 2 * ((q45 n : ℝ) * (π ^ 2 / 6) + (q46 n : ℝ)) := by
       dsimp [q]; rw [hp n]; push_cast; ring
     rw [hrew]
-    exact mul_pos (pow_pos (Nat.cast_pos.2 (Nat.lcmUpto_pos n)) 2) (beukers_integral_bounds n).1
+    exact mul_pos (pow_pos (Nat.cast_pos.2 (Nat.lcmUpto_pos n)) 2) (q49 n).1
   · intro n
     have hrew : (q n : ℝ) * (π ^ 2 / 6) + (p n : ℝ) =
-        (Nat.lcmUpto n : ℝ) ^ 2 * ((beukersA n : ℝ) * (π ^ 2 / 6) + (beukersB n : ℝ)) := by
+        (Nat.lcmUpto n : ℝ) ^ 2 * ((q45 n : ℝ) * (π ^ 2 / 6) + (q46 n : ℝ)) := by
       dsimp [q]; rw [hp n]; push_cast; ring
     rw [hrew]
     have hd2 : (Nat.lcmUpto n : ℝ) ^ 2 ≤ Cd ^ 2 * ((59 / 20 : ℝ) ^ 2) ^ n := by
       have h1 := pow_le_pow_left₀ (Nat.cast_nonneg _) (hCd n) 2
       rw [mul_pow, ← pow_mul, mul_comm n 2, pow_mul] at h1
       exact h1
-    calc (Nat.lcmUpto n : ℝ) ^ 2 * ((beukersA n : ℝ) * (π ^ 2 / 6) + (beukersB n : ℝ))
+    calc (Nat.lcmUpto n : ℝ) ^ 2 * ((q45 n : ℝ) * (π ^ 2 / 6) + (q46 n : ℝ))
         ≤ (Cd ^ 2 * ((59 / 20 : ℝ) ^ 2) ^ n) * ((451 / 5000 : ℝ) ^ n * (π ^ 2 / 6)) :=
-          mul_le_mul hd2 (beukers_integral_bounds n).2
-            (beukers_integral_bounds n).1.le (by positivity)
+          mul_le_mul hd2 (q49 n).2
+            (q49 n).1.le (by positivity)
       _ = (Cd ^ 2 * (π ^ 2 / 6)) * β ^ n := by
           dsimp [β]; rw [mul_pow]; ring
       _ ≤ C₁ * β ^ n := mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
@@ -1758,19 +1758,19 @@ private lemma not_liouvilleWith_zeta_two {μ : ℝ} (hμ : (21 : ℝ) < μ) :
       have h1 := pow_le_pow_left₀ (Nat.cast_nonneg _) (hCd n) 2
       rw [mul_pow, ← pow_mul, mul_comm n 2, pow_mul] at h1
       exact h1
-    calc (Nat.lcmUpto n : ℝ) ^ 2 * |(beukersA n : ℝ)|
+    calc (Nat.lcmUpto n : ℝ) ^ 2 * |(q45 n : ℝ)|
         ≤ (Cd ^ 2 * ((59 / 20 : ℝ) ^ 2) ^ n) * (Ca * (111 / 10 : ℝ) ^ n) :=
           mul_le_mul hd2 (hCa n) (abs_nonneg _) (by positivity)
       _ = C₂ * α ^ n := by dsimp [C₂, α]; rw [mul_pow]; ring
   · intro n he
     dsimp [q]
-    exact mul_pos (pow_pos (by exact_mod_cast Nat.lcmUpto_pos n) 2) ((beukersA_sign n).1 he)
+    exact mul_pos (pow_pos (by exact_mod_cast Nat.lcmUpto_pos n) 2) ((q51 n).1 he)
   · intro n ho
     dsimp [q]
     exact mul_neg_of_pos_of_neg (pow_pos (by exact_mod_cast Nat.lcmUpto_pos n) 2)
-      ((beukersA_sign n).2 ho)
+      ((q51 n).2 ho)
 
-private lemma liouvilleWith_sq_div_six_of_pi {p : ℝ} (hp : 0 ≤ p) (h : LiouvilleWith p π) :
+private lemma q54 {p : ℝ} (hp : 0 ≤ p) (h : LiouvilleWith p π) :
     LiouvilleWith (p / 2) (π ^ 2 / 6) := by
   have hsq : LiouvilleWith (p / 2) (π ^ 2) := by
     obtain ⟨C, hC0, hfreq⟩ := h.exists_pos
@@ -1793,7 +1793,7 @@ private lemma liouvilleWith_sq_div_six_of_pi {p : ℝ} (hp : 0 ≤ p) (h : Liouv
           linarith⟩
     · have hnpos : (0 : ℝ) < n := Nat.cast_pos.2 hn1
       have hnpow1 : (1 : ℝ) ≤ (n : ℝ) ^ p :=
-        Real.one_le_rpow (by exact_mod_cast hn1) hp
+        one_le_rpow (by exact_mod_cast hn1) hp
       have hdiffC : |π - (m : ℝ) / n| < C := by
         calc |π - (m : ℝ) / n| < C / (n : ℝ) ^ p := hlt
           _ ≤ C / 1 := div_le_div_of_nonneg_left hC0.le zero_lt_one hnpow1
@@ -1811,7 +1811,7 @@ private lemma liouvilleWith_sq_div_six_of_pi {p : ℝ} (hp : 0 ≤ p) (h : Liouv
       rw [hdiff_sq, abs_mul]
       have hden_eq : (((n ^ 2 : ℕ) : ℝ)) ^ (p / 2) = (n : ℝ) ^ p := by
         push_cast
-        rw [← Real.rpow_natCast (n : ℝ) 2, ← Real.rpow_mul hnpos.le]
+        rw [← rpow_natCast (n : ℝ) 2, ← rpow_mul hnpos.le]
         congr 1; ring
       rw [hden_eq, mul_div_assoc]
       calc |π + (m : ℝ) / n| * |π - (m : ℝ) / n|
@@ -1822,7 +1822,7 @@ private lemma liouvilleWith_sq_div_six_of_pi {p : ℝ} (hp : 0 ≤ p) (h : Liouv
   have hmul := hsq.mul_rat (r := (1 / 6 : ℚ)) (by norm_num)
   simpa [div_eq_mul_inv] using hmul
 
-private lemma c7a_le_42_proof : Constant7a.C7a ≤ 42 := by
+private lemma q55 : Constant7a.C7a ≤ 42 := by
   unfold Constant7a.C7a Constant7a.irrationalityExponent
   rw [sSup_le_iff]
   rintro x ⟨p, hp, rfl⟩
@@ -1833,9 +1833,9 @@ private lemma c7a_le_42_proof : Constant7a.C7a ≤ 42 := by
       exact_mod_cast hgt
     exact_mod_cast this
   have h21 : (21 : ℝ) < (p : ℝ) / 2 := by linarith
-  exact not_liouvilleWith_zeta_two h21 (liouvilleWith_sq_div_six_of_pi p.coe_nonneg hp)
+  exact q53 h21 (q54 p.coe_nonneg hp)
 
 end PiIrrationality42
 
 theorem OMA.solution : type_of% @Constant7a.c7a_le_42 :=
-  PiIrrationality42.c7a_le_42_proof
+  PiIrrationality42.q55

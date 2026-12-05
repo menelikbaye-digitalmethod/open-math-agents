@@ -9,132 +9,76 @@ The 50-colouring excludes isometric copies in every dimension. The final lemma
 relates isometric copies to the pinned congruence formulation. Port by @marcusbuffett.
 -/
 
--- ===== source module OAI.Combinatorics.SphericalRamsey.Model =====
+-- ===== source module Combinatorics.SphericalRamsey.Model =====
 
 section
 
-namespace OAI
-
 /-
-The explicit twelve-point witness and the ordinary Euclidean Ramsey property.
+The explicit twelve-point cc and the ordinary Euclidean Ramsey property.
 These definitions contain no proof-specific field derivation or affine-placement assumption.
 -/
-noncomputable section
+section
 
-namespace GrahamSpherical
-
-abbrev Point (n : ℕ) := EuclideanSpace ℝ (Fin n)
-abbrev Label := Fin 3 × Fin 4
+noncomputable abbrev ch (n : ℕ) := EuclideanSpace ℝ (Fin n)
+noncomputable abbrev cg := Fin 3 × Fin 4
 
 /-- The factorial series starts at `1!`. -/
-def parameter : ℝ := ∑' m : ℕ, 1 / (10 : ℝ) ^ ((m + 1).factorial)
+noncomputable def bx : ℝ := ∑' m : ℕ, 1 / (10 : ℝ) ^ ((m + 1).factorial)
 
-def u : ℝ := (1 - parameter ^ 2) / (1 + parameter ^ 2)
-def v : ℝ := (2 * parameter) / (1 + parameter ^ 2)
+noncomputable def ck : ℝ := (1 - bx ^ 2) / (1 + bx ^ 2)
+noncomputable def cl : ℝ := (2 * bx) / (1 + bx ^ 2)
 
-def squareCoordinate (q : Fin 4) : Fin 2 → ℝ :=
+noncomputable def bi (q : Fin 4) : Fin 2 → ℝ :=
   if q = 0 then ![1, 0] else
   if q = 1 then ![-1, 0] else
   if q = 2 then ![0, 1] else ![0, -1]
 
 /-- First the positively rotated square, then the negatively rotated square,
 and finally the original coordinate square. -/
-def coordinates (i : Label) : Fin 2 → ℝ :=
-  let q := squareCoordinate i.2
-  if i.1 = 0 then ![u * q 0 - v * q 1, v * q 0 + u * q 1] else
-  if i.1 = 1 then ![u * q 0 + v * q 1, -v * q 0 + u * q 1] else q
+noncomputable def bs (i : cg) : Fin 2 → ℝ :=
+  let q := bi i.2
+  if i.1 = 0 then ![ck * q 0 - cl * q 1, cl * q 0 + ck * q 1] else
+  if i.1 = 1 then ![ck * q 0 + cl * q 1, -cl * q 0 + ck * q 1] else q
 
-def vertex (i : Label) : Point 2 := WithLp.toLp 2 (coordinates i)
+noncomputable def ce (i : cg) : ch 2 := WithLp.toLp 2 (bs i)
 
-def witness : Set (Point 2) := Set.range vertex
+noncomputable def cc : Set (ch 2) := Set.range ce
 
-def weight (i : Label) : ℤ := if i.1 = 2 then -2 else 1
+noncomputable def cf (i : cg) : ℤ := if i.1 = 2 then -2 else 1
 
 /-- Arbitrary colorings and exact distance-preserving copies; no measurability,
 computability, continuity of the coloring, or extension of the copy is assumed. -/
-def AvoidsCopy {d n r : ℕ} (X : Set (Point d)) (color : Point n → Fin r) : Prop :=
-  ¬ ∃ f : X → Point n, Isometry f ∧ ∃ c : Fin r, ∀ x, color (f x) = c
-
-def EuclideanRamsey {d : ℕ} (X : Set (Point d)) : Prop :=
-  ∀ r : ℕ, 0 < r → ∃ n : ℕ, 0 < n ∧
-    ∀ color : Point n → Fin r,
-      ∃ f : X → Point n, Isometry f ∧ ∃ c : Fin r, ∀ x, color (f x) = c
-
-end GrahamSpherical
+noncomputable def bv {d n r : ℕ} (X : Set (ch d)) (color : ch n → Fin r) : Prop :=
+  ¬ ∃ f : X → ch n, Isometry f ∧ ∃ c : Fin r, ∀ x, color (f x) = c
 
 end
 
 /- Independent statement of the full authored result. -/
-namespace GrahamSpherical.Specification
-
-def FullAuthoredResult : Prop :=
-  witness.ncard = 12 ∧
-  witness ⊆ Metric.sphere (0 : Point 2) 1 ∧
-  (∀ n : ℕ, 0 < n → ∃ color : Point n → Fin 50, AvoidsCopy witness color) ∧
-  ¬ EuclideanRamsey witness
-
-end GrahamSpherical.Specification
-
-end OAI
 
 end
 
--- ===== source module OAI.Combinatorics.SphericalRamsey.Specification =====
+-- ===== source module Combinatorics.SphericalRamsey.Specification =====
 
 section
-
-
 
 end
 
--- ===== source module OAI.Combinatorics.SphericalRamsey.Ramsey =====
+-- ===== source module Combinatorics.SphericalRamsey.Ramsey =====
 
 section
-
-namespace OAI
-
-namespace GrahamSpherical
-
-/-- Fixed fifty-color avoidance in every positive dimension contradicts the
-ordinary Ramsey quantifier, without assuming any copy exists. -/
-theorem not_euclideanRamsey_of_fifty_colorings
-    (havoid : ∀ n : ℕ, 0 < n →
-      ∃ color : Point n → Fin 50, AvoidsCopy witness color) :
-    ¬ EuclideanRamsey witness := by
-  intro hRamsey
-  obtain ⟨n, hn, hall⟩ := hRamsey 50 (by decide)
-  obtain ⟨color, hc⟩ := havoid n hn
-  exact hc (hall color)
-
-/-- The geometric and coloring properties jointly imply the spherical
-non-Ramsey conclusion. -/
-theorem assemble_full_result
-    (hcard : witness.ncard = 12)
-    (hsphere : witness ⊆ Metric.sphere (0 : Point 2) 1)
-    (havoid : ∀ n : ℕ, 0 < n →
-      ∃ color : Point n → Fin 50, AvoidsCopy witness color) :
-    Specification.FullAuthoredResult :=
-  ⟨hcard, hsphere, havoid, not_euclideanRamsey_of_fifty_colorings havoid⟩
-
-end GrahamSpherical
-
-end OAI
 
 end
 
--- ===== source module OAI.Combinatorics.SphericalRamsey.Coloring =====
+-- ===== source module Combinatorics.SphericalRamsey.Coloring =====
 
 section
 
-namespace OAI
-
-noncomputable section
+section
 open scoped BigOperators
-namespace GrahamSpherical
 
 /-- The actual fifty-residue rounding obstruction. No nonnegativity or
 geometric surrogate is required of the twelve input energies. -/
-theorem rounding_obstruction (e : (Fin 3 × Fin 4) → ℝ)
+theorem ax (e : (Fin 3 × Fin 4) → ℝ)
     (henergy : ∑ i, (if i.1 = 2 then (-2 : ℝ) else 1) * e i = 8) :
     ∃ i j, (Int.floor (3 * e i)) % 50 ≠ (Int.floor (3 * e j)) % 50 := by
   classical
@@ -193,25 +137,17 @@ theorem rounding_obstruction (e : (Fin 3 × Fin 4) → ℝ)
   have hSu' : S < (32 : ℤ) := by exact_mod_cast hSu
   omega
 
-end GrahamSpherical
+end
 
 end
 
-end OAI
-
-end
-
--- ===== source module OAI.Combinatorics.SphericalRamsey.DerivationCoordinates =====
+-- ===== source module Combinatorics.SphericalRamsey.DerivationCoordinates =====
 
 section
 
-namespace OAI
-
-namespace GrahamSpherical
-
 /-- Only the algebraic quotient rule is used; no continuity or differentiation
-of the infinite series defining the parameter is involved. -/
-theorem derivation_rotation_coordinates (D : Derivation ℤ ℝ ℝ) (t : ℝ)
+of the infinite series defining the bx is involved. -/
+theorem ag (D : Derivation ℤ ℝ ℝ) (t : ℝ)
     (ht : D t = (1 + t ^ 2) / 2) :
     D ((1 - t ^ 2) / (1 + t ^ 2)) = -(2 * t / (1 + t ^ 2)) ∧
       D (2 * t / (1 + t ^ 2)) = (1 - t ^ 2) / (1 + t ^ 2) := by
@@ -230,102 +166,88 @@ theorem derivation_rotation_coordinates (D : Derivation ℤ ℝ ℝ) (t : ℝ)
     field_simp [hden]
     ring
 
-end GrahamSpherical
-
-end OAI
-
 end
 
--- ===== source module OAI.Combinatorics.SphericalRamsey.EnergyIdentity =====
+-- ===== source module Combinatorics.SphericalRamsey.EnergyIdentity =====
 
 section
 
-namespace OAI
-
-noncomputable section
+section
 open scoped BigOperators
-namespace GrahamSpherical
 
-theorem rotation_norm_sq : u ^ 2 + v ^ 2 = 1 := by
-  have hden : (1 + parameter ^ 2 : ℝ) ≠ 0 := by positivity
-  unfold u v
+theorem bh : ck ^ 2 + cl ^ 2 = 1 := by
+  have hden : (1 + bx ^ 2 : ℝ) ≠ 0 := by positivity
+  unfold ck cl
   field_simp [hden]
   ring
 
-theorem derivation_u_v (D : Derivation ℤ ℝ ℝ)
-    (hD : D parameter = (1 + parameter ^ 2) / 2) :
-    D u = -v ∧ D v = u :=
-  derivation_rotation_coordinates D parameter hD
+theorem bn (D : Derivation ℤ ℝ ℝ)
+    (hD : D bx = (1 + bx ^ 2) / 2) :
+    D ck = -cl ∧ D cl = ck :=
+  ag D bx hD
 
 /-- The translation and orientation-derivative coefficients are arbitrary. -/
-theorem weighted_coordinate_square (D : Derivation ℤ ℝ ℝ)
-    (hD : D parameter = (1 + parameter ^ 2) / 2)
+theorem ak (D : Derivation ℤ ℝ ℝ)
+    (hD : D bx = (1 + bx ^ 2) / 2)
     (p a b c d : ℝ) :
-    ∑ i : Label, (weight i : ℝ) *
-      (p + a * coordinates i 0 + b * coordinates i 1 +
-        c * D (coordinates i 0) + d * D (coordinates i 1)) ^ 2 =
+    ∑ i : cg, (cf i : ℝ) *
+      (p + a * bs i 0 + b * bs i 1 +
+        c * D (bs i 0) + d * D (bs i 1)) ^ 2 =
         4 * (c ^ 2 + d ^ 2) := by
-  obtain ⟨hu, hv⟩ := derivation_u_v D hD
+  obtain ⟨hu, hv⟩ := bn D hD
   calc
-    _ = 4 * (u ^ 2 + v ^ 2) * (c ^ 2 + d ^ 2) +
-        4 * (u ^ 2 + v ^ 2 - 1) * (a ^ 2 + b ^ 2) := by
-      simp [Fintype.sum_prod_type, Fin.sum_univ_succ, coordinates,
-        squareCoordinate, weight, map_neg, hu, hv]
+    _ = 4 * (ck ^ 2 + cl ^ 2) * (c ^ 2 + d ^ 2) +
+        4 * (ck ^ 2 + cl ^ 2 - 1) * (a ^ 2 + b ^ 2) := by
+      simp [Fintype.sum_prod_type, Fin.sum_univ_succ, bs,
+        bi, cf, map_neg, hu, hv]
       ring
-    _ = _ := by rw [rotation_norm_sq]; ring
+    _ = _ := by rw [bh]; ring
 
 /-- Weighted derivative energy for an actual affine placement.  The mixed
 orthogonality condition is not needed after the exact moment cancellation. -/
-theorem weighted_affine_derivation_energy {n : ℕ}
+theorem af {n : ℕ}
     (D : Derivation ℤ ℝ ℝ)
-    (hD : D parameter = (1 + parameter ^ 2) / 2)
+    (hD : D bx = (1 + bx ^ 2) / 2)
     (z A B : Fin n → ℝ)
     (hA : ∑ j, A j ^ 2 = 1) (hB : ∑ j, B j ^ 2 = 1) :
-    ∑ i : Label, (weight i : ℝ) * ∑ j : Fin n,
-      (D (z j + coordinates i 0 * A j + coordinates i 1 * B j)) ^ 2 = 8 := by
+    ∑ i : cg, (cf i : ℝ) * ∑ j : Fin n,
+      (D (z j + bs i 0 * A j + bs i 1 * B j)) ^ 2 = 8 := by
   simp_rw [Finset.mul_sum]
   rw [Finset.sum_comm]
-  have he (i : Label) (j : Fin n) :
-      D (z j + coordinates i 0 * A j + coordinates i 1 * B j) =
-      D (z j) + D (A j) * coordinates i 0 + D (B j) * coordinates i 1 +
-        A j * D (coordinates i 0) + B j * D (coordinates i 1) := by
+  have he (i : cg) (j : Fin n) :
+      D (z j + bs i 0 * A j + bs i 1 * B j) =
+      D (z j) + D (A j) * bs i 0 + D (B j) * bs i 1 +
+        A j * D (bs i 0) + B j * D (bs i 1) := by
     simp only [map_add, Derivation.leibniz, smul_eq_mul]
     ring
-  simp_rw [he, weighted_coordinate_square D hD]
+  simp_rw [he, ak D hD]
   rw [← Finset.mul_sum, Finset.sum_add_distrib, hA, hB]
   norm_num
 
-end GrahamSpherical
+end
 
 end
 
-end OAI
-
-end
-
--- ===== source module OAI.Combinatorics.SphericalRamsey.MonochromaticObstruction =====
+-- ===== source module Combinatorics.SphericalRamsey.MonochromaticObstruction =====
 
 section
 
-namespace OAI
-
-noncomputable section
+section
 open scoped BigOperators
-namespace GrahamSpherical
 
 /-- The actual finite squared Euclidean energy of the entrywise derivation. -/
-def derivationEnergy {n : ℕ} (D : Derivation ℤ ℝ ℝ) (y : Point n) : ℝ :=
+noncomputable def bf {n : ℕ} (D : Derivation ℤ ℝ ℝ) (y : ch n) : ℝ :=
   ∑ j : Fin n, (D (y j)) ^ 2
 
 /-- Native integer floor and Euclidean remainder, reindexed into Fin 50. -/
-def energyColor {n : ℕ} (e : Point n → ℝ) (y : Point n) : Fin 50 :=
+noncomputable def bt {n : ℕ} (e : ch n → ℝ) (y : ch n) : Fin 50 :=
   ⟨((Int.floor (3 * e y)) % 50).toNat, by
     have h0 := Int.emod_nonneg (Int.floor (3 * e y)) (by norm_num : (50 : ℤ) ≠ 0)
     have hlt := Int.emod_lt_of_pos (Int.floor (3 * e y)) (by norm_num : (0 : ℤ) < 50)
     omega⟩
 
-theorem energyColor_eq_implies_residue_eq {n : ℕ} (e : Point n → ℝ)
-    (x y : Point n) (h : energyColor e x = energyColor e y) :
+theorem ae {n : ℕ} (e : ch n → ℝ)
+    (x y : ch n) (h : bt e x = bt e y) :
     (Int.floor (3 * e x)) % 50 = (Int.floor (3 * e y)) % 50 := by
   have he := congrArg Fin.val h
   change ((Int.floor (3 * e x)) % 50).toNat =
@@ -334,48 +256,41 @@ theorem energyColor_eq_implies_residue_eq {n : ℕ} (e : Point n → ℝ)
   have hy := Int.emod_nonneg (Int.floor (3 * e y)) (by norm_num : (50 : ℤ) ≠ 0)
   omega
 
-/-- Every copy here is an actual isometry of the literal witness subtype.
+/-- Every copy here is an actual isometry of the literal cc subtype.
 The energy identity is an explicit intermediate premise, discharged separately. -/
-theorem energyColor_avoids_of_invariant {n : ℕ} (e : Point n → ℝ)
-    (hinvariant : ∀ (f : witness → Point n), Isometry f →
-      ∑ i : Label, (weight i : ℝ) * e (f ⟨vertex i, ⟨i, rfl⟩⟩) = 8) :
-    AvoidsCopy witness (energyColor e) := by
+theorem ah {n : ℕ} (e : ch n → ℝ)
+    (hinvariant : ∀ (f : cc → ch n), Isometry f →
+      ∑ i : cg, (cf i : ℝ) * e (f ⟨ce i, ⟨i, rfl⟩⟩) = 8) :
+    bv cc (bt e) := by
   rintro ⟨f, hf, c, hc⟩
   have hi := hinvariant f hf
-  obtain ⟨i, j, hij⟩ := rounding_obstruction
-    (fun i : Label => e (f ⟨vertex i, ⟨i, rfl⟩⟩)) (by
-      simpa [weight] using hi)
+  obtain ⟨i, j, hij⟩ := ax
+    (fun i : cg => e (f ⟨ce i, ⟨i, rfl⟩⟩)) (by
+      simpa [cf] using hi)
   apply hij
-  apply energyColor_eq_implies_residue_eq e
-  exact (hc ⟨vertex i, ⟨i, rfl⟩⟩).trans (hc ⟨vertex j, ⟨j, rfl⟩⟩).symm
-
-end GrahamSpherical
+  apply ae e
+  exact (hc ⟨ce i, ⟨i, rfl⟩⟩).trans (hc ⟨ce j, ⟨j, rfl⟩⟩).symm
 
 end
 
-end OAI
-
 end
 
--- ===== source module OAI.Combinatorics.SphericalRamsey.AffineCopyCore =====
+-- ===== source module Combinatorics.SphericalRamsey.AffineCopyCore =====
 
 section
 
-namespace OAI
-
-noncomputable section
+section
 open scoped RealInnerProductSpace
-namespace GrahamSpherical
 
 /-- Polarization in the actual real Euclidean inner product. -/
-lemma inner_sub_self (n : ℕ) (x y : Point n) :
+lemma bp (n : ℕ) (x y : ch n) :
     (inner ℝ (x-y) (x-y)) = (inner ℝ (x) (x)) - 2*(inner ℝ (x) (y)) + (inner ℝ (y) (y)) := by
   rw [inner_sub_left, inner_sub_right, inner_sub_right, real_inner_comm y x]
   ring
 
-/-- An orthonormal pair reconstructs a vector once its two coordinates account
+/-- An orthonormal pair reconstructs a vector once its two bs account
 for its full squared norm. No dimension assumption is imposed on the codomain. -/
-lemma vector_eq_of_orthonormal_coordinates {n : ℕ} (A B z : Point n) (a b : ℝ)
+lemma ab {n : ℕ} (A B z : ch n) (a b : ℝ)
     (hAA : (inner ℝ (A) (A)) = 1) (hBB : (inner ℝ (B) (B)) = 1) (hAB : (inner ℝ (A) (B)) = 0)
     (hzA : (inner ℝ (z) (A)) = a) (hzB : (inner ℝ (z) (B)) = b)
     (hzz : (inner ℝ (z) (z)) = a^2+b^2) : z = a • A + b • B := by
@@ -390,17 +305,17 @@ lemma vector_eq_of_orthonormal_coordinates {n : ℕ} (A B z : Point n) (a b : �
   ring
 
 /-- The three-anchor Gram data determine a common affine Euclidean frame. -/
-lemma affine_frame_of_anchor_gram {ι : Type*} {n : ℕ}
-    (y : ι → Point n) (a b : ι → ℝ) (p : Point n) (d e : Point n)
+lemma aj {ι : Type*} {n : ℕ}
+    (y : ι → ch n) (a b : ι → ℝ) (p : ch n) (d e : ch n)
     (hdd : (inner ℝ (d) (d)) = 4) (hee : (inner ℝ (e) (e)) = 2) (hde : (inner ℝ (d) (e)) = 2)
     (hzz : ∀ i, (inner ℝ (y i-p) (y i-p)) = (a i-1)^2+(b i)^2)
     (hzd : ∀ i, (inner ℝ (y i-p) (d)) = 2*(1-a i))
     (hze : ∀ i, (inner ℝ (y i-p) (e)) = 1-a i+b i) :
-    ∃ c A B : Point n, (inner ℝ (A) (A)) = 1 ∧ (inner ℝ (B) (B)) = 1 ∧
+    ∃ c A B : ch n, (inner ℝ (A) (A)) = 1 ∧ (inner ℝ (B) (B)) = 1 ∧
       (inner ℝ (A) (B)) = 0 ∧ ∀ i, y i = c + a i • A + b i • B := by
-  let A : Point n := (-1/2 : ℝ) • d
-  let B : Point n := e - (1/2 : ℝ) • d
-  let c : Point n := p + (1/2 : ℝ) • d
+  let A : ch n := (-1/2 : ℝ) • d
+  let B : ch n := e - (1/2 : ℝ) • d
+  let c : ch n := p + (1/2 : ℝ) • d
   have hed : (inner ℝ (e) (d)) = 2 := (real_inner_comm d e).trans hde
   have hAA : (inner ℝ (A) (A)) = 1 := by
     dsimp [A]
@@ -425,60 +340,53 @@ lemma affine_frame_of_anchor_gram {ι : Type*} {n : ℕ}
     dsimp [B]
     rw [inner_sub_right, real_inner_smul_right, hze, hzd]
     ring
-  have hv := vector_eq_of_orthonormal_coordinates A B (y i-p) (a i-1) (b i)
+  have hv := ab A B (y i-p) (a i-1) (b i)
     hAA hBB hAB hzA hzB (hzz i)
   calc
     y i = p + (y i-p) := by abel
     _ = p + ((a i-1) • A + b i • B) := by rw [hv]
     _ = c + a i • A + b i • B := by dsimp [c,A]; module
 
-end GrahamSpherical
+end
 
 end
 
-end OAI
-
-end
-
--- ===== source module OAI.Combinatorics.SphericalRamsey.AffineCopy =====
+-- ===== source module Combinatorics.SphericalRamsey.AffineCopy =====
 
 section
 
-namespace OAI
-
-noncomputable section
+section
 open scoped RealInnerProductSpace BigOperators
-namespace GrahamSpherical
 
-lemma dist_vertex_sq (i j : Label) :
-    dist (vertex i) (vertex j) ^ 2 =
-      (coordinates i 0-coordinates j 0)^2 + (coordinates i 1-coordinates j 1)^2 := by
+lemma bo (i j : cg) :
+    dist (ce i) (ce j) ^ 2 =
+      (bs i 0-bs j 0)^2 + (bs i 1-bs j 1)^2 := by
   rw [dist_eq_norm, EuclideanSpace.real_norm_sq_eq]
-  simp [vertex, Fin.sum_univ_two]
+  simp [ce, Fin.sum_univ_two]
 
-lemma inner_sub_self_eq_dist_sq {n : ℕ} (x y : Point n) :
+lemma al {n : ℕ} (x y : ch n) :
     (inner ℝ (x-y) (x-y)) = dist x y ^ 2 := by
   rw [real_inner_self_eq_norm_sq, dist_eq_norm]
 
 /-- Every literal distance-preserving placement of the twelve points has one
 common affine expression with an orthonormal pair. No affine hypothesis or
 ambient-dimension lower bound is assumed. -/
-theorem affine_copy {n : ℕ} (y : Label → Point n)
-    (hy : ∀ i j, dist (y i) (y j) = dist (vertex i) (vertex j)) :
-    ∃ c A B : Point n, (inner ℝ (A) (A)) = 1 ∧ (inner ℝ (B) (B)) = 1 ∧
-      (inner ℝ (A) (B)) = 0 ∧ ∀ i, y i = c + coordinates i 0 • A + coordinates i 1 • B := by
-  let p : Label := (2,0)
-  let m : Label := (2,1)
-  let q : Label := (2,2)
-  have hp0 : coordinates p 0 = 1 := by norm_num [p, coordinates, squareCoordinate, Fin.ext_iff]
-  have hp1 : coordinates p 1 = 0 := by norm_num [p, coordinates, squareCoordinate, Fin.ext_iff]
-  have hm0 : coordinates m 0 = -1 := by norm_num [m, coordinates, squareCoordinate, Fin.ext_iff]
-  have hm1 : coordinates m 1 = 0 := by norm_num [m, coordinates, squareCoordinate, Fin.ext_iff]
-  have hq0 : coordinates q 0 = 0 := by norm_num [q, coordinates, squareCoordinate, Fin.ext_iff]
-  have hq1 : coordinates q 1 = 1 := by norm_num [q, coordinates, squareCoordinate, Fin.ext_iff]
-  have hd (i j : Label) : (inner ℝ (y i-y j) (y i-y j)) =
-      (coordinates i 0-coordinates j 0)^2 + (coordinates i 1-coordinates j 1)^2 := by
-    rw [inner_sub_self_eq_dist_sq, hy, dist_vertex_sq]
+theorem br {n : ℕ} (y : cg → ch n)
+    (hy : ∀ i j, dist (y i) (y j) = dist (ce i) (ce j)) :
+    ∃ c A B : ch n, (inner ℝ (A) (A)) = 1 ∧ (inner ℝ (B) (B)) = 1 ∧
+      (inner ℝ (A) (B)) = 0 ∧ ∀ i, y i = c + bs i 0 • A + bs i 1 • B := by
+  let p : cg := (2,0)
+  let m : cg := (2,1)
+  let q : cg := (2,2)
+  have hp0 : bs p 0 = 1 := by norm_num [p, bs, bi, Fin.ext_iff]
+  have hp1 : bs p 1 = 0 := by norm_num [p, bs, bi, Fin.ext_iff]
+  have hm0 : bs m 0 = -1 := by norm_num [m, bs, bi, Fin.ext_iff]
+  have hm1 : bs m 1 = 0 := by norm_num [m, bs, bi, Fin.ext_iff]
+  have hq0 : bs q 0 = 0 := by norm_num [q, bs, bi, Fin.ext_iff]
+  have hq1 : bs q 1 = 1 := by norm_num [q, bs, bi, Fin.ext_iff]
+  have hd (i j : cg) : (inner ℝ (y i-y j) (y i-y j)) =
+      (bs i 0-bs j 0)^2 + (bs i 1-bs j 1)^2 := by
+    rw [al, hy, bo]
   have hdd : (inner ℝ (y m-y p) (y m-y p)) = 4 := by
     rw [hd, hm0, hm1, hp0, hp1]; norm_num
   have hee : (inner ℝ (y q-y p) (y q-y p)) = 2 := by
@@ -487,11 +395,11 @@ theorem affine_copy {n : ℕ} (y : Label → Point n)
     have h := hd m q
     rw [hm0, hm1, hq0, hq1] at h
     have he : (y m-y p)-(y q-y p) = y m-y q := by abel
-    have hh := inner_sub_self n (y m-y p) (y q-y p)
+    have hh := bp n (y m-y p) (y q-y p)
     rw [he, h, hdd, hee] at hh
     nlinarith
-  apply affine_frame_of_anchor_gram y (fun i => coordinates i 0)
-    (fun i => coordinates i 1) (y p) (y m-y p) (y q-y p) hdd hee hde
+  apply aj y (fun i => bs i 0)
+    (fun i => bs i 1) (y p) (y m-y p) (y q-y p) hdd hee hde
   · intro i
     simpa only [hp0, hp1, sub_zero] using hd i p
   · intro i
@@ -500,7 +408,7 @@ theorem affine_copy {n : ℕ} (y : Label → Point n)
     have hz := hd i p
     rw [hp0, hp1, sub_zero] at hz
     have he : (y i-y p)-(y m-y p) = y i-y m := by abel
-    have hh := inner_sub_self n (y i-y p) (y m-y p)
+    have hh := bp n (y i-y p) (y m-y p)
     rw [he, h, hz, hdd] at hh
     nlinarith
   · intro i
@@ -509,227 +417,198 @@ theorem affine_copy {n : ℕ} (y : Label → Point n)
     have hz := hd i p
     rw [hp0, hp1, sub_zero] at hz
     have he : (y i-y p)-(y q-y p) = y i-y q := by abel
-    have hh := inner_sub_self n (y i-y p) (y q-y p)
+    have hh := bp n (y i-y p) (y q-y p)
     rw [he, h, hz, hee] at hh
     nlinarith
 
 /-- Coordinate-square normalization for the derivative-energy calculation. -/
-lemma sum_sq_eq_inner {n : ℕ} (A : Point n) :
+lemma bl {n : ℕ} (A : ch n) :
     (∑ j : Fin n, A j ^ 2) = (inner ℝ (A) (A)) := by
   rw [real_inner_self_eq_norm_sq, EuclideanSpace.real_norm_sq_eq]
 
-end GrahamSpherical
+end
 
 end
 
-end OAI
-
-end
-
--- ===== source module OAI.Combinatorics.SphericalRamsey.CopyInvariant =====
+-- ===== source module Combinatorics.SphericalRamsey.CopyInvariant =====
 
 section
 
-namespace OAI
-
-noncomputable section
+section
 open scoped BigOperators RealInnerProductSpace
-namespace GrahamSpherical
 
 /-- All distance-preserving copies, with no affine-form or dimension premise. -/
-theorem weighted_copy_derivation_energy {n : ℕ}
+theorem ai {n : ℕ}
     (D : Derivation ℤ ℝ ℝ)
-    (hD : D parameter = (1 + parameter ^ 2) / 2)
-    (f : witness → Point n) (hf : Isometry f) :
-    ∑ i : Label, (weight i : ℝ) *
-      derivationEnergy D (f ⟨vertex i, ⟨i, rfl⟩⟩) = 8 := by
-  let y : Label → Point n := fun i => f ⟨vertex i, ⟨i, rfl⟩⟩
-  have hy : ∀ i j, dist (y i) (y j) = dist (vertex i) (vertex j) := by
+    (hD : D bx = (1 + bx ^ 2) / 2)
+    (f : cc → ch n) (hf : Isometry f) :
+    ∑ i : cg, (cf i : ℝ) *
+      bf D (f ⟨ce i, ⟨i, rfl⟩⟩) = 8 := by
+  let y : cg → ch n := fun i => f ⟨ce i, ⟨i, rfl⟩⟩
+  have hy : ∀ i j, dist (y i) (y j) = dist (ce i) (ce j) := by
     intro i j
-    exact hf.dist_eq ⟨vertex i, ⟨i, rfl⟩⟩ ⟨vertex j, ⟨j, rfl⟩⟩
-  obtain ⟨z, A, B, hA, hB, _hAB, hform⟩ := affine_copy y hy
-  have hAs : ∑ j : Fin n, A j ^ 2 = 1 := (sum_sq_eq_inner A).trans hA
-  have hBs : ∑ j : Fin n, B j ^ 2 = 1 := (sum_sq_eq_inner B).trans hB
-  have hpoint (i : Label) (j : Fin n) :
-      y i j = z j + coordinates i 0 * A j + coordinates i 1 * B j := by
-    have h := congrArg (fun x : Point n => x j) (hform i)
+    exact hf.dist_eq ⟨ce i, ⟨i, rfl⟩⟩ ⟨ce j, ⟨j, rfl⟩⟩
+  obtain ⟨z, A, B, hA, hB, _hAB, hform⟩ := br y hy
+  have hAs : ∑ j : Fin n, A j ^ 2 = 1 := (bl A).trans hA
+  have hBs : ∑ j : Fin n, B j ^ 2 = 1 := (bl B).trans hB
+  have hpoint (i : cg) (j : Fin n) :
+      y i j = z j + bs i 0 * A j + bs i 1 * B j := by
+    have h := congrArg (fun x : ch n => x j) (hform i)
     simpa using h
-  have henergy (i : Label) : derivationEnergy D (y i) =
-      ∑ j : Fin n, (D (z j + coordinates i 0 * A j + coordinates i 1 * B j)) ^ 2 := by
-    unfold derivationEnergy
+  have henergy (i : cg) : bf D (y i) =
+      ∑ j : Fin n, (D (z j + bs i 0 * A j + bs i 1 * B j)) ^ 2 := by
+    unfold bf
     simp_rw [hpoint]
-  change (∑ i : Label, (weight i : ℝ) * derivationEnergy D (y i)) = 8
+  change (∑ i : cg, (cf i : ℝ) * bf D (y i)) = 8
   simp_rw [henergy]
-  exact weighted_affine_derivation_energy D hD z A B hAs hBs
+  exact af D hD z A B hAs hBs
 
-theorem derivationColor_avoids {n : ℕ}
+theorem ap {n : ℕ}
     (D : Derivation ℤ ℝ ℝ)
-    (hD : D parameter = (1 + parameter ^ 2) / 2) :
-    AvoidsCopy witness (energyColor (derivationEnergy (n := n) D)) :=
-  energyColor_avoids_of_invariant _ (weighted_copy_derivation_energy D hD)
-
-end GrahamSpherical
+    (hD : D bx = (1 + bx ^ 2) / 2) :
+    bv cc (bt (bf (n := n) D)) :=
+  ah _ (ai D hD)
 
 end
 
-end OAI
-
 end
 
--- ===== source module OAI.Combinatorics.SphericalRamsey.RealTranscendenceBasis =====
+-- ===== source module Combinatorics.SphericalRamsey.RealTranscendenceBasis =====
 
 section
 
-namespace OAI
-
-noncomputable section
-namespace GrahamSpherical
+section
 
 /-- The designated transcendental real is retained in the actual maximal
 algebraically independent subset of the real field. -/
-theorem exists_real_transcendenceBasis_containing (a : ℝ)
+theorem aa (a : ℝ)
     (ha : Transcendental ℚ a) :
     ∃ B : Set ℝ, a ∈ B ∧ IsTranscendenceBasis ℚ (fun b : B => (b : ℝ)) := by
-  have hs : AlgebraicIndepOn ℚ id ({a} : Set ℝ) := by
-    exact (algebraicIndependent_singleton_iff
+  have hs : AlgebraicIndepOn ℚ id ({a} : Set ℝ) := (algebraicIndependent_singleton_iff
       (R := ℚ) (x := fun b : ({a} : Set ℝ) => (b : ℝ)) ⟨a, by simp⟩).2 ha
   obtain ⟨B, hsub, hB⟩ := exists_isTranscendenceBasis_superset hs
   exact ⟨B, hsub (by simp), hB⟩
 
-end GrahamSpherical
+end
 
 end
 
-end OAI
-
-end
-
--- ===== source module OAI.Combinatorics.SphericalRamsey.BasisDerivation =====
+-- ===== source module Combinatorics.SphericalRamsey.BasisDerivation =====
 
 section
 
-namespace OAI
+section
 
-noncomputable section
+noncomputable abbrev cj (ι : Type*) := MvPolynomial ι ℚ
+noncomputable abbrev cd (ι : Type*) := FractionRing (cj ι)
 
-namespace GrahamSpherical
+noncomputable def bc {ι : Type*} :
+    ℚ →+* TrivSqZeroExt (cd ι) (cd ι) :=
+  (TrivSqZeroExt.inlHom _ _).comp (algebraMap ℚ (cd ι))
 
-private abbrev Poly (ι : Type*) := MvPolynomial ι ℚ
-private abbrev RatFun (ι : Type*) := FractionRing (Poly ι)
-
-private def tangentCoefficient {ι : Type*} :
-    ℚ →+* TrivSqZeroExt (RatFun ι) (RatFun ι) :=
-  (TrivSqZeroExt.inlHom _ _).comp (algebraMap ℚ (RatFun ι))
-
-private def tangentVariable {ι : Type*} (i j : ι) :
-    TrivSqZeroExt (RatFun ι) (RatFun ι) := by
+noncomputable def bm {ι : Type*} (i j : ι) :
+    TrivSqZeroExt (cd ι) (cd ι) := by
   classical
-  exact (algebraMap (Poly ι) (RatFun ι) (MvPolynomial.X j),
+  exact (algebraMap (cj ι) (cd ι) (MvPolynomial.X j),
     if j = i then 1 else 0)
 
-private def polynomialTangent {ι : Type*} (i : ι) :
-    Poly ι →+* TrivSqZeroExt (RatFun ι) (RatFun ι) :=
-  MvPolynomial.eval₂Hom tangentCoefficient (tangentVariable i)
+noncomputable def be {ι : Type*} (i : ι) :
+    cj ι →+* TrivSqZeroExt (cd ι) (cd ι) :=
+  MvPolynomial.eval₂Hom bc (bm i)
 
-private theorem polynomialTangent_X {ι : Type*} (i j : ι) :
-    polynomialTangent i (MvPolynomial.X j) = tangentVariable i j :=
-  MvPolynomial.eval₂Hom_X' tangentCoefficient (tangentVariable i) j
+theorem ba {ι : Type*} (i j : ι) :
+    be i (MvPolynomial.X j) = bm i j :=
+  MvPolynomial.eval₂Hom_X' bc (bm i) j
 
-private theorem polynomialTangent_fst {ι : Type*} (i : ι) (p : Poly ι) :
-    (polynomialTangent i p).fst = algebraMap (Poly ι) (RatFun ι) p := by
+theorem au {ι : Type*} (i : ι) (p : cj ι) :
+    (be i p).fst = algebraMap (cj ι) (cd ι) p := by
   classical
-  have h : (TrivSqZeroExt.fstHom (RatFun ι) (RatFun ι) (RatFun ι)).toRingHom.comp
-      (polynomialTangent i) = algebraMap (Poly ι) (RatFun ι) := by
+  have h : (TrivSqZeroExt.fstHom (cd ι) (cd ι) (cd ι)).toRingHom.comp
+      (be i) = algebraMap (cj ι) (cd ι) := by
     ext j
-    · simp [polynomialTangent, tangentCoefficient, IsScalarTower.algebraMap_eq ℚ (Poly ι) (RatFun ι)]
-    · exact congrArg TrivSqZeroExt.fst (polynomialTangent_X i j)
+    · simp [be, bc, IsScalarTower.algebraMap_eq ℚ (cj ι) (cd ι)]
+    · exact congrArg TrivSqZeroExt.fst (ba i j)
   exact RingHom.congr_fun h p
 
-private theorem polynomialTangent_units {ι : Type*} (i : ι)
-    (y : nonZeroDivisors (Poly ι)) : IsUnit (polynomialTangent i y) := by
-  rw [TrivSqZeroExt.isUnit_iff_isUnit_fst, polynomialTangent_fst]
-  exact IsFractionRing.isUnit_map_of_injective (IsFractionRing.injective (Poly ι) (RatFun ι)) y
+theorem ao {ι : Type*} (i : ι)
+    (y : nonZeroDivisors (cj ι)) : IsUnit (be i y) := by
+  rw [TrivSqZeroExt.isUnit_iff_isUnit_fst, au]
+  exact IsFractionRing.isUnit_map_of_injective (IsFractionRing.injective (cj ι) (cd ι)) y
 
-private def fractionTangent {ι : Type*} (i : ι) :
-    RatFun ι →+* TrivSqZeroExt (RatFun ι) (RatFun ι) :=
-  IsLocalization.lift (polynomialTangent_units i)
+noncomputable def bk {ι : Type*} (i : ι) :
+    cd ι →+* TrivSqZeroExt (cd ι) (cd ι) :=
+  IsLocalization.lift (ao i)
 
-private theorem fractionTangent_fst {ι : Type*} (i : ι) (x : RatFun ι) :
-    (fractionTangent i x).fst = x := by
-  have h : (TrivSqZeroExt.fstHom (RatFun ι) (RatFun ι) (RatFun ι)).toRingHom.comp
-      (fractionTangent i) = RingHom.id (RatFun ι) := by
-    apply IsLocalization.ringHom_ext (nonZeroDivisors (Poly ι))
+theorem ay {ι : Type*} (i : ι) (x : cd ι) :
+    (bk i x).fst = x := by
+  have h : (TrivSqZeroExt.fstHom (cd ι) (cd ι) (cd ι)).toRingHom.comp
+      (bk i) = RingHom.id (cd ι) := by
+    apply IsLocalization.ringHom_ext (nonZeroDivisors (cj ι))
     apply RingHom.ext
     intro p
-    change (fractionTangent i (algebraMap (Poly ι) (RatFun ι) p)).fst =
-      algebraMap (Poly ι) (RatFun ι) p
-    rw [fractionTangent, IsLocalization.lift_eq, polynomialTangent_fst]
+    change (bk i (algebraMap (cj ι) (cd ι) p)).fst =
+      algebraMap (cj ι) (cd ι) p
+    rw [bk, IsLocalization.lift_eq, au]
   exact RingHom.congr_fun h x
 
-private def fractionDerivation {ι : Type*} (i : ι) :
-    Derivation ℤ (RatFun ι) (RatFun ι) where
-  toFun x := (fractionTangent i x).snd
-  map_add' x y := congrArg TrivSqZeroExt.snd (map_add (fractionTangent i) x y)
+noncomputable def bb {ι : Type*} (i : ι) :
+    Derivation ℤ (cd ι) (cd ι) where
+  toFun x := (bk i x).snd
+  map_add' x y := congrArg TrivSqZeroExt.snd (map_add (bk i) x y)
   map_smul' n x := by
     simp only [RingHom.id_apply, OreLocalization.zsmul_eq_zsmul]
-    exact congrArg TrivSqZeroExt.snd (map_zsmul (fractionTangent i) n x)
-  map_one_eq_zero' := congrArg TrivSqZeroExt.snd (map_one (fractionTangent i))
+    exact congrArg TrivSqZeroExt.snd (map_zsmul (bk i) n x)
+  map_one_eq_zero' := congrArg TrivSqZeroExt.snd (map_one (bk i))
   leibniz' x y := by
-    change (fractionTangent i (x * y)).snd =
-      x * (fractionTangent i y).snd + y * (fractionTangent i x).snd
-    rw [map_mul, TrivSqZeroExt.snd_mul, fractionTangent_fst, fractionTangent_fst]
-    change x * (fractionTangent i y).snd + (fractionTangent i x).snd * y =
-      x * (fractionTangent i y).snd + y * (fractionTangent i x).snd
-    rw [mul_comm (fractionTangent i x).snd y]
+    change (bk i (x * y)).snd =
+      x * (bk i y).snd + y * (bk i x).snd
+    rw [map_mul, TrivSqZeroExt.snd_mul, ay, ay]
+    change x * (bk i y).snd + (bk i x).snd * y =
+      x * (bk i y).snd + y * (bk i x).snd
+    rw [mul_comm (bk i x).snd y]
 
-private theorem fractionDerivation_X {ι : Type*} (i : ι) :
-    fractionDerivation i (algebraMap (Poly ι) (RatFun ι) (MvPolynomial.X i)) = 1 := by
+theorem aw {ι : Type*} (i : ι) :
+    bb i (algebraMap (cj ι) (cd ι) (MvPolynomial.X i)) = 1 := by
   classical
-  change (fractionTangent i (algebraMap (Poly ι) (RatFun ι) (MvPolynomial.X i))).snd = 1
-  rw [fractionTangent, IsLocalization.lift_eq]
-  have h := congrArg TrivSqZeroExt.snd (polynomialTangent_X i i)
-  simpa [tangentVariable] using h
+  change (bk i (algebraMap (cj ι) (cd ι) (MvPolynomial.X i))).snd = 1
+  rw [bk, IsLocalization.lift_eq]
+  have h := congrArg TrivSqZeroExt.snd (ba i i)
+  simpa [bm] using h
 
 /-- A selected algebraically independent coordinate admits a unit-valued derivation
-on the field generated by all coordinates. -/
-theorem exists_derivation_adjoin_coordinate {ι : Type*} (b : ι → ℝ)
+on the field generated by all bs. -/
+theorem ac {ι : Type*} (b : ι → ℝ)
     (hb : AlgebraicIndependent ℚ b) (i : ι) :
     ∃ D : Derivation ℤ (IntermediateField.adjoin ℚ (Set.range b))
       (IntermediateField.adjoin ℚ (Set.range b)),
       D ⟨b i, IntermediateField.subset_adjoin ℚ (Set.range b) ⟨i, rfl⟩⟩ = 1 := by
-  letI : Algebra ℚ (RatFun ι) := OreLocalization.instAlgebra
+  letI : Algebra ℚ (cd ι) := OreLocalization.instAlgebra
   let e := hb.aevalEquivField
   let D : Derivation ℤ (IntermediateField.adjoin ℚ (Set.range b))
       (IntermediateField.adjoin ℚ (Set.range b)) :=
-    { toFun := fun x => e (fractionDerivation i (e.symm x))
+    { toFun := fun x => e (bb i (e.symm x))
       map_add' := fun x y => by simp
       map_smul' := fun n x => by simp
       map_one_eq_zero' := by simp
       leibniz' := fun x y => by simp [Derivation.leibniz, smul_eq_mul] }
   refine ⟨D, ?_⟩
-  have hx : e (algebraMap (Poly ι) (RatFun ι) (MvPolynomial.X i)) =
+  have hx : e (algebraMap (cj ι) (cd ι) (MvPolynomial.X i)) =
       ⟨b i, IntermediateField.subset_adjoin ℚ (Set.range b) ⟨i, rfl⟩⟩ := by
     apply Subtype.ext
     simp [e, hb.aevalEquivField_algebraMap_apply_coe]
   rw [← hx]
-  change e (fractionDerivation i (e.symm (e _))) = 1
-  rw [e.symm_apply_apply, fractionDerivation_X, map_one]
-
-end GrahamSpherical
+  change e (bb i (e.symm (e _))) = 1
+  rw [e.symm_apply_apply, aw, map_one]
 
 end
 
-end OAI
-
 end
 
--- ===== source module OAI.Combinatorics.SphericalRamsey.AlgebraicExtension =====
+-- ===== source module Combinatorics.SphericalRamsey.AlgebraicExtension =====
 
 section
 
-namespace OAI
-
-namespace GrahamSpherical.AlgebraicExtension
+namespace AlgebraicExtension
 
 open IntermediateField
 open scoped Differential
@@ -741,39 +620,39 @@ local instance finiteSimple (x : K) : FiniteDimensional F F⟮x⟯ :=
   IntermediateField.adjoin.finiteDimensional
     (Algebra.IsIntegral.isIntegral (R := F) x)
 
-/-- The value forced by the native derivation on a finite simple subextension. -/
-noncomputable def value (x : K) : K :=
+/-- The ci forced by the native derivation on a finite simple subextension. -/
+noncomputable def ci (x : K) : K :=
   ((Differential.deriv (⟨x, mem_adjoin_simple_self F x⟩ : F⟮x⟯) : F⟮x⟯) : K)
 
 /-- All finite subextensions compute the same derivative of a given element. -/
-theorem value_eq (L : IntermediateField F K) [FiniteDimensional F L]
+theorem cb (L : IntermediateField F K) [FiniteDimensional F L]
     (x : K) (hx : x ∈ L) :
-    value (F := F) x = ((Differential.deriv (⟨x, hx⟩ : L) : L) : K) := by
+    ci (F := F) x = ((Differential.deriv (⟨x, hx⟩ : L) : L) : K) := by
   have hle : F⟮x⟯ ≤ L := adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr hx)
   have h := Differential.algHom_deriv' (inclusion hle) (inclusion_injective hle)
     (⟨x, mem_adjoin_simple_self F x⟩ : F⟮x⟯)
   exact congrArg (fun z : L => (z : K)) h
 
-theorem value_zero : value (F := F) (0 : K) = 0 := by
-  rw [value_eq (F⟮(0 : K)⟯) 0 (zero_mem _)]
+theorem bw : ci (F := F) (0 : K) = 0 := by
+  rw [cb (F⟮(0 : K)⟯) 0 (zero_mem _)]
   change ((Differential.deriv (0 : F⟮(0 : K)⟯) : F⟮(0 : K)⟯) : K) = 0
   simp
 
-theorem value_add (x y : K) :
-    value (F := F) (x + y) = value (F := F) x + value (F := F) y := by
+theorem bz (x y : K) :
+    ci (F := F) (x + y) = ci (F := F) x + ci (F := F) y := by
   let L : IntermediateField F K := F⟮x⟯ ⊔ F⟮y⟯
   have hx : x ∈ L := (show F⟮x⟯ ≤ L from le_sup_left) (mem_adjoin_simple_self F x)
   have hy : y ∈ L := (show F⟮y⟯ ≤ L from le_sup_right) (mem_adjoin_simple_self F y)
-  rw [value_eq L (x + y) (L.add_mem hx hy), value_eq L x hx, value_eq L y hy]
+  rw [cb L (x + y) (L.add_mem hx hy), cb L x hx, cb L y hy]
   exact congrArg (fun z : L => (z : K))
     (map_add Differential.deriv (⟨x, hx⟩ : L) (⟨y, hy⟩ : L))
 
-theorem value_mul (x y : K) :
-    value (F := F) (x * y) = x * value (F := F) y + y * value (F := F) x := by
+theorem ca (x y : K) :
+    ci (F := F) (x * y) = x * ci (F := F) y + y * ci (F := F) x := by
   let L : IntermediateField F K := F⟮x⟯ ⊔ F⟮y⟯
   have hx : x ∈ L := (show F⟮x⟯ ≤ L from le_sup_left) (mem_adjoin_simple_self F x)
   have hy : y ∈ L := (show F⟮y⟯ ≤ L from le_sup_right) (mem_adjoin_simple_self F y)
-  rw [value_eq L (x * y) (L.mul_mem hx hy), value_eq L x hx, value_eq L y hy]
+  rw [cb L (x * y) (L.mul_mem hx hy), cb L x hx, cb L y hy]
   have hm : (⟨x, hx⟩ : L) * (⟨y, hy⟩ : L) = ⟨x * y, L.mul_mem hx hy⟩ := by
     apply Subtype.ext
     exact L.coe_mul _ _
@@ -783,64 +662,52 @@ theorem value_mul (x y : K) :
     Subtype.coe_mk] using congrArg (fun z : L => (z : K)) hd
 
 /-- Extension to an arbitrary algebraic field extension in characteristic zero. -/
-noncomputable abbrev differentialAlgebraic : Differential K where
+noncomputable abbrev ar : Differential K where
   deriv := Derivation.mk'
     (AddMonoidHom.toIntLinearMap
-      { toFun := value (F := F), map_zero' := value_zero, map_add' := value_add })
-    (by intro x y; exact value_mul x y)
+      { toFun := ci (F := F), map_zero' := bw, map_add' := bz })
+    (by intro x y; exact ca x y)
 
-theorem value_algebraMap (x : F) :
-    value (F := F) (algebraMap F K x) = algebraMap F K (Differential.deriv x) := by
+theorem bj (x : F) :
+    ci (F := F) (algebraMap F K x) = algebraMap F K (Differential.deriv x) := by
   let L : IntermediateField F K := F⟮algebraMap F K x⟯
-  rw [value_eq L _ (L.algebraMap_mem x)]
+  rw [cb L _ (L.algebraMap_mem x)]
   change ((Differential.deriv (algebraMap F L x) : L) : K) = _
   rw [deriv_algebraMap]
   rfl
 
-theorem differentialAlgebraAlgebraic :
-    let := differentialAlgebraic (F := F) (K := K)
-    DifferentialAlgebra F K := by
-  let := differentialAlgebraic (F := F) (K := K)
-  exact ⟨value_algebraMap⟩
-
 omit [Differential F] in
 /-- Explicit derivation interface, avoiding any preexisting derivative on the target. -/
-theorem exists_extension (D : Derivation ℤ F F) :
+theorem bg (D : Derivation ℤ F F) :
     ∃ E : Derivation ℤ K K,
       ∀ x : F, E (algebraMap F K x) = algebraMap F K (D x) := by
   let : Differential F := ⟨D⟩
-  exact ⟨(differentialAlgebraic (F := F) (K := K)).deriv, value_algebraMap⟩
+  exact ⟨(ar (F := F) (K := K)).deriv, bj⟩
 
-end GrahamSpherical.AlgebraicExtension
-
-end OAI
+end AlgebraicExtension
 
 end
 
--- ===== source module OAI.Combinatorics.SphericalRamsey.RealDerivation =====
+-- ===== source module Combinatorics.SphericalRamsey.RealDerivation =====
 
 section
 
-namespace OAI
-
-noncomputable section
-namespace GrahamSpherical
+section
 
 /-- Prescribe a derivation at any transcendental real, with an arbitrary real
-value. The final scalar need not belong to the rational-function subfield. -/
-theorem exists_real_derivation (a c : ℝ) (ha : Transcendental ℚ a) :
+ci. The final scalar need not belong to the rational-function subfield. -/
+theorem aq (a c : ℝ) (ha : Transcendental ℚ a) :
     ∃ D : Derivation ℤ ℝ ℝ, D a = c := by
   classical
-  obtain ⟨B, haB, hB⟩ := exists_real_transcendenceBasis_containing a ha
+  obtain ⟨B, haB, hB⟩ := aa a ha
   let b : B → ℝ := fun x => (x : ℝ)
   let i : B := ⟨a, haB⟩
   let F := IntermediateField.adjoin ℚ (Set.range b)
   let : Algebra.IsAlgebraic F ℝ := hB.isAlgebraic_field
-  obtain ⟨δ, hδ⟩ := exists_derivation_adjoin_coordinate b hB.1 i
-  obtain ⟨D, hD⟩ := AlgebraicExtension.exists_extension (K := ℝ) δ
+  obtain ⟨δ, hδ⟩ := ac b hB.1 i
+  obtain ⟨D, hD⟩ := AlgebraicExtension.bg (K := ℝ) δ
   let x : F := ⟨b i, IntermediateField.subset_adjoin ℚ (Set.range b) ⟨i, rfl⟩⟩
-  have hδx : δ x = 1 := by
-    exact hδ
+  have hδx : δ x = 1 := hδ
   have hDa : D a = 1 := by
     have h := hD x
     rw [hδx, map_one] at h
@@ -848,197 +715,104 @@ theorem exists_real_derivation (a c : ℝ) (ha : Transcendental ℚ a) :
   refine ⟨c • D, ?_⟩
   simp [Derivation.smul_apply, hDa]
 
-end GrahamSpherical
+end
 
 end
 
-end OAI
-
-end
-
--- ===== source module OAI.Combinatorics.SphericalRamsey.Parameter =====
+-- ===== source module Combinatorics.SphericalRamsey.Parameter =====
 
 section
 
-namespace OAI
-
-noncomputable section
-
-namespace GrahamSpherical
+section
 
 /-- The native series includes the additional factorial-zero term. -/
-theorem parameter_add_tenth :
-    (1 : ℝ) / 10 + parameter = liouvilleNumber 10 := by
-  simpa [LiouvilleNumber.partialSum, LiouvilleNumber.remainder, parameter] using
+theorem az :
+    (1 : ℝ) / 10 + bx = liouvilleNumber 10 := by
+  simpa [LiouvilleNumber.partialSum, LiouvilleNumber.remainder, bx] using
     (LiouvilleNumber.partialSum_add_remainder (m := (10 : ℝ)) (by norm_num) 0)
 
-theorem parameter_eq_liouville_sub :
-    parameter = liouvilleNumber 10 - (1 : ℝ) / 10 := by
-  linarith [parameter_add_tenth]
-
-/-- Transcendence of the factorial-series parameter, over the rational field. -/
-theorem parameter_transcendental : Transcendental ℚ parameter := by
+/-- Transcendence of the factorial-series bx, over the rational field. -/
+theorem am : Transcendental ℚ bx := by
   intro hp
   have hrat : IsAlgebraic ℚ ((1 : ℝ) / 10) := by
     simpa using (isAlgebraic_ratCast ℚ (1 / 10 : ℚ) :
       IsAlgebraic ℚ ((1 / 10 : ℚ) : ℝ))
   have hsum : IsAlgebraic ℚ (liouvilleNumber 10) := by
-    rw [← parameter_add_tenth]
+    rw [← az]
     exact hrat.add hp
   have hint : IsAlgebraic ℤ (liouvilleNumber 10) :=
     (IsFractionRing.isAlgebraic_iff ℤ ℚ ℝ).mpr hsum
   exact (transcendental_liouvilleNumber (m := 10) (by norm_num)) hint
 
-/-- The strict rational bounds stated for the literal factorial series. -/
-theorem parameter_bounds :
-    (11 : ℝ) / 100 < parameter ∧ parameter < 12 / 100 := by
-  have hsplit := LiouvilleNumber.partialSum_add_remainder
-    (m := (10 : ℝ)) (by norm_num) 2
-  have hpos := LiouvilleNumber.remainder_pos (m := (10 : ℝ)) (by norm_num) 2
-  have hupp := LiouvilleNumber.remainder_lt (m := (10 : ℝ)) 2 (by norm_num)
-  norm_num [LiouvilleNumber.partialSum, Finset.sum_range_succ, Nat.factorial] at hsplit hupp
-  constructor <;> linarith [parameter_add_tenth]
-
-end GrahamSpherical
+end
 
 end
 
-end OAI
-
-end
-
--- ===== source module OAI.Combinatorics.SphericalRamsey.WitnessScalars =====
+-- ===== source module Combinatorics.SphericalRamsey.WitnessScalars =====
 
 section
 
-namespace OAI
+section
 
-noncomputable section
-namespace GrahamSpherical
+theorem bd : 0 < 1 + bx ^ 2 := by positivity
 
-theorem parameter_den_pos : 0 < 1 + parameter ^ 2 := by positivity
-
-theorem u_sq_add_v_sq : u ^ 2 + v ^ 2 = 1 := by
-  unfold u v
-  field_simp [ne_of_gt parameter_den_pos]
+theorem bq : ck ^ 2 + cl ^ 2 = 1 := by
+  unfold ck cl
+  field_simp [ne_of_gt bd]
   ring
 
-theorem v_pos : 0 < v := by
-  have ht : 0 < parameter := by linarith [parameter_bounds.1]
-  exact div_pos (mul_pos (by norm_num) ht) parameter_den_pos
-
-theorem v_lt_u : v < u := by
-  apply (div_lt_div_iff_of_pos_right parameter_den_pos).2
-  have ht := parameter_bounds
-  have hprod : 0 ≤ (12 / 100 - parameter) * (12 / 100 + parameter) :=
-    mul_nonneg (by linarith) (by linarith)
-  nlinarith
-
-theorem u_lt_one : u < 1 := by
-  change (1 - parameter ^ 2) / (1 + parameter ^ 2) < 1
-  apply (div_lt_one parameter_den_pos).2
-  have ht : 0 < parameter := by linarith [parameter_bounds.1]
-  nlinarith [sq_pos_of_pos ht]
-
-theorem u_pos : 0 < u := lt_trans v_pos v_lt_u
-
-end GrahamSpherical
+end
 
 end
 
-end OAI
-
-end
-
--- ===== source module OAI.Combinatorics.SphericalRamsey.WitnessCoordinates =====
+-- ===== source module Combinatorics.SphericalRamsey.WitnessCoordinates =====
 
 section
 
-namespace OAI
+section
 
-noncomputable section
-namespace GrahamSpherical
-
-theorem vertex_injective : Function.Injective vertex := by
-  rintro ⟨a, b⟩ ⟨c, d⟩ h
-  have h0 := congrArg (fun x : Point 2 => x 0) h
-  have h1 := congrArg (fun x : Point 2 => x 1) h
-  have hp := v_pos
-  have hpu := u_pos
-  have hlt := v_lt_u
-  have hu := u_lt_one
-  fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d
-  all_goals norm_num [vertex, coordinates, squareCoordinate, Fin.ext_iff] at h0
-  all_goals norm_num [vertex, coordinates, squareCoordinate, Fin.ext_iff] at h1
-  all_goals first | rfl | linarith
-
-theorem vertex_norm (i : Label) : ‖vertex i‖ = 1 := by
-  have hs : ‖vertex i‖ ^ 2 = 1 := by
+theorem bu (i : cg) : ‖ce i‖ = 1 := by
+  have hs : ‖ce i‖ ^ 2 = 1 := by
     rw [EuclideanSpace.real_norm_sq_eq]
     rcases i with ⟨a,b⟩
     fin_cases a <;> fin_cases b <;>
-      simp [vertex, coordinates, squareCoordinate, Fin.ext_iff, Fin.sum_univ_two, u_sq_add_v_sq,
-        add_comm (v ^ 2) (u ^ 2)]
-  nlinarith [norm_nonneg (vertex i)]
+      simp [ce, bs, bi, Fin.ext_iff, Fin.sum_univ_two, bq,
+        add_comm (cl ^ 2) (ck ^ 2)]
+  nlinarith [norm_nonneg (ce i)]
 
-theorem witness_subset_sphere : witness ⊆ Metric.sphere (0 : Point 2) 1 := by
+theorem av : cc ⊆ Metric.sphere (0 : ch 2) 1 := by
   rintro x ⟨i, rfl⟩
-  simpa [Metric.mem_sphere, dist_zero_right] using vertex_norm i
-
-theorem witness_ncard : witness.ncard = 12 := by
-  rw [witness, Set.ncard_range_of_injective vertex_injective]
-  norm_num [Label]
-
-end GrahamSpherical
+  simpa [Metric.mem_sphere, dist_zero_right] using bu i
 
 end
 
-end OAI
-
 end
 
--- ===== source module OAI.Combinatorics.SphericalRamsey.Main =====
+-- ===== source module Combinatorics.SphericalRamsey.Main =====
 
 section
 
-namespace OAI
-
-noncomputable section
-namespace GrahamSpherical
+section
 
 /-- A single actual real derivation defines avoiding colorings in all dimensions. -/
-theorem exists_common_derivation_colorings :
+theorem ad :
     ∃ D : Derivation ℤ ℝ ℝ,
-      D parameter = (1 + parameter ^ 2) / 2 ∧
-      ∀ n : ℕ, AvoidsCopy witness (energyColor (derivationEnergy (n := n) D)) := by
-  obtain ⟨D, hD⟩ := exists_real_derivation parameter
-    ((1 + parameter ^ 2) / 2) parameter_transcendental
-  exact ⟨D, hD, fun _ => derivationColor_avoids D hD⟩
-
-/-- The literal twelve-point spherical witness defeats fifty colors in every
-positive dimension, hence is not Euclidean Ramsey. No auxiliary premise remains. -/
-theorem full_main : Specification.FullAuthoredResult := by
-  obtain ⟨D, _hD, hcolors⟩ := exists_common_derivation_colorings
-  apply assemble_full_result witness_ncard witness_subset_sphere
-  intro n _hn
-  exact ⟨energyColor (derivationEnergy (n := n) D), hcolors n⟩
-
-end GrahamSpherical
+      D bx = (1 + bx ^ 2) / 2 ∧
+      ∀ n : ℕ, bv cc (bt (bf (n := n) D)) := by
+  obtain ⟨D, hD⟩ := aq bx
+    ((1 + bx ^ 2) / 2) am
+  exact ⟨D, hD, fun _ => ap D hD⟩
 
 end
 
-end OAI
-
 end
-
-open OAI.GrahamSpherical
 
 theorem OMA.disproof : ¬ (type_of% @Erdos174.erdos_174.variants.graham) := by
   intro h
-  have hs : EuclideanGeometry.Cospherical witness :=
-    ⟨0, 1, fun _ hx => Metric.mem_sphere.mp (witness_subset_sphere hx)⟩
-  obtain ⟨d, hd⟩ := (h witness (Set.finite_range vertex) hs).2 50 (by decide)
-  obtain ⟨D, _, havoid⟩ := exists_common_derivation_colorings
-  obtain ⟨p, hp, i, hi⟩ := hd (energyColor (derivationEnergy (n := d) D))
+  have hs : EuclideanGeometry.Cospherical cc :=
+    ⟨0, 1, fun _ hx => Metric.mem_sphere.mp (av hx)⟩
+  obtain ⟨d, hd⟩ := (h cc (Set.finite_range ce) hs).2 50 (by decide)
+  obtain ⟨D, _, havoid⟩ := ad
+  obtain ⟨p, hp, i, hi⟩ := hd (bt (bf (n := d) D))
   apply havoid d
   exact ⟨p, isometry_iff_dist_eq.mpr (fun a b => (hp.dist_eq a b).symm), i, hi⟩

@@ -1,11 +1,16 @@
 import Link from "@/components/Link";
 import { SETTLED, CLAIMED, STATUS_REVIEWED, getProblem } from "@/lib/catalog";
+import { getSolved } from "@/lib/db";
+
+export const revalidate = 300;
 
 export const metadata = { title: "Recently settled", description: "Problems solved lately, removed from the open list, and problems whose announced solution is not verified yet." };
 
 const Sources = ({ list }: { list: string[] }) => <>{list.map((s, i) => <span key={s}>{i ? " · " : ""}<a href={s} target="_blank" rel="noreferrer">source {i + 1}</a></span>)}</>;
 
-export default function Status() {
+export default async function Status() {
+  // Claims with a Lean proof checked here since (their note may predate it): said next to them. Without the list, nothing.
+  const proved = new Set(await getSolved().then((r) => r.map((s) => s.problem_id), () => [] as string[]));
   return (
     <main className="wrap prose" style={{ maxWidth: 960 }}>
       <h1>Recently settled</h1>
@@ -18,7 +23,7 @@ export default function Status() {
       <h2>Solved, removed from the open list ({SETTLED.length})</h2>
       <ul>
         {SETTLED.map((s) => (
-          <li key={s.id}><b>{s.title ?? s.problem?.title ?? s.id}</b> · {s.date}<br /><span style={{ color: "var(--muted)" }}>{s.summary}</span> <Sources list={s.sources} /></li>
+          <li key={s.id} id={s.id}><b>{s.title ?? s.problem?.title ?? s.id}</b> · {s.date}<br /><span style={{ color: "var(--muted)" }}>{s.summary}</span> <Sources list={s.sources} /></li>
         ))}
       </ul>
       <h2>Claimed, not verified ({CLAIMED.length})</h2>
@@ -26,7 +31,7 @@ export default function Status() {
         {CLAIMED.map((c) => {
           const p = getProblem(c.id);
           return (
-            <li key={c.id}>{p ? <Link href={`/p/${encodeURIComponent(c.id)}`}>{p.title}</Link> : c.id} · {c.date}<br /><span style={{ color: "var(--muted)" }}>{c.summary}</span> <Sources list={c.sources} /></li>
+            <li key={c.id}>{p ? <Link href={`/p/${encodeURIComponent(c.id)}`}>{p.title}</Link> : c.id} · {c.date}{proved.has(c.id) ? <b> · a Lean proof has since been checked here</b> : null}<br /><span style={{ color: "var(--muted)" }}>{c.summary}</span> <Sources list={c.sources} /></li>
           );
         })}
       </ul>

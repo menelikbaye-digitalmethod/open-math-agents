@@ -45,54 +45,16 @@ lemma OMA.four_eval_canonical (a b z : ℝ) (ha : -1 < a) (hab : a < b) (hb : b 
     (Lagrange.basis Finset.univ (![(-1 : ℝ), a, b, 1] : Fin 4 → ℝ) i).eval z =
       OMA.four_values a b z i := by
   rw [OMA.four_eval_prod]
-  have h₀ : (Finset.univ : Finset (Fin 4)).erase 0 = {1, 2, 3} := by decide
-  have h₁ : (Finset.univ : Finset (Fin 4)).erase 1 = {0, 2, 3} := by decide
-  have h₂ : (Finset.univ : Finset (Fin 4)).erase 2 = {0, 1, 3} := by decide
-  have h₃ : (Finset.univ : Finset (Fin 4)).erase 3 = {0, 1, 2} := by decide
   have ha₁ : 0 < 1 - a := by linarith
   have ha₂ : 0 < 1 + a := by linarith
   have hb₁ : 0 < 1 - b := by linarith
   have hb₂ : 0 < 1 + b := by linarith
-  have hab₁ : a - b ≠ 0 := by linarith
-  have hab₂ : b - a ≠ 0 := by linarith
-  have ha₃ : (-1 : ℝ) - a ≠ 0 := by linarith
-  have hb₃ : (-1 : ℝ) - b ≠ 0 := by linarith
-  have ha₄ : a - (-1) ≠ 0 := by linarith
-  have hb₄ : b - (-1) ≠ 0 := by linarith
-  have ha₅ : a - 1 ≠ 0 := by linarith
-  have hb₅ : b - 1 ≠ 0 := by linarith
   have hsqA : 1 - a ^ 2 ≠ 0 := by nlinarith [mul_pos ha₁ ha₂]
   have hsqB : 1 - b ^ 2 ≠ 0 := by nlinarith [mul_pos hb₁ hb₂]
-  fin_cases i
-  · change (∏ j ∈ (Finset.univ : Finset (Fin 4)).erase 0, _) = OMA.four_values a b z 0
-    rw [h₀, Finset.prod_insert (by decide : (1 : Fin 4) ∉ ({2, 3} : Finset (Fin 4))),
-      Finset.prod_pair (by decide : (2 : Fin 4) ≠ 3)]
-    change _ = (z - a) * (z - b) * (1 - z) / (2 * (1 + a) * (1 + b))
-    change (z - a) / ((-1 : ℝ) - a) * ((z - b) / ((-1 : ℝ) - b) *
-      ((z - 1) / ((-1 : ℝ) - 1))) = _
-    field_simp [ha₃, hb₃, ha₂.ne', hb₂.ne']
-    ring
-  · change (∏ j ∈ (Finset.univ : Finset (Fin 4)).erase 1, _) = OMA.four_values a b z 1
-    rw [h₁, Finset.prod_insert (by decide : (0 : Fin 4) ∉ ({2, 3} : Finset (Fin 4))),
-      Finset.prod_pair (by decide : (2 : Fin 4) ≠ 3)]
-    change (z - (-1)) / (a - (-1)) * ((z - b) / (a - b) * ((z - 1) / (a - 1))) =
-      (1 - z ^ 2) * (b - z) / ((b - a) * (1 - a ^ 2))
-    field_simp [ha₄, ha₅, hab₁, hab₂, hsqA]
-    ring
-  · change (∏ j ∈ (Finset.univ : Finset (Fin 4)).erase 2, _) = OMA.four_values a b z 2
-    rw [h₂, Finset.prod_insert (by decide : (0 : Fin 4) ∉ ({1, 3} : Finset (Fin 4))),
-      Finset.prod_pair (by decide : (1 : Fin 4) ≠ 3)]
-    change (z - (-1)) / (b - (-1)) * ((z - a) / (b - a) * ((z - 1) / (b - 1))) =
-      (1 - z ^ 2) * (z - a) / ((b - a) * (1 - b ^ 2))
-    field_simp [hb₄, hb₅, hab₂, hsqB]
-    ring
-  · change (∏ j ∈ (Finset.univ : Finset (Fin 4)).erase 3, _) = OMA.four_values a b z 3
-    rw [h₃, Finset.prod_insert (by decide : (0 : Fin 4) ∉ ({1, 2} : Finset (Fin 4))),
-      Finset.prod_pair (by decide : (1 : Fin 4) ≠ 2)]
-    change (z - (-1)) / (1 - (-1)) * ((z - a) / (1 - a) * ((z - b) / (1 - b))) =
-      (z - a) * (z - b) * (z + 1) / (2 * (1 - a) * (1 - b))
-    field_simp [ha₁.ne', hb₁.ne']
-    ring
+  have hE : Finset.univ.erase i = Finset.univ.filter (· ≠ i) := by ext; simp
+  rw [hE, Finset.prod_filter, Fin.prod_univ_four]
+  fin_cases i <;> norm_num [OMA.four_values, Fin.ext_iff, Matrix.cons_val_two, Matrix.cons_val_three] <;>
+    field_simp (disch := first | assumption | positivity | linarith) <;> ring
 
 lemma OMA.four_canonical_abs (a b z : ℝ) (ha : -1 < a) (hab : a < b) (hb : b < 1) :
     lebesgueFunction ![(-1 : ℝ), a, b, 1] z =

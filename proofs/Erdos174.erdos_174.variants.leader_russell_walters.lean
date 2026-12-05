@@ -150,28 +150,6 @@ theorem secant_nonzero
     · rcases hxz with h | h <;> apply h <;> simp_all
     · rcases hyz with h | h <;> apply h <;> simp_all
 
-/-- Restriction of a Ramsey configuration preserves its distances. -/
-theorem ramsey_restrict {s t d : ℕ} (a : Fin t → Space d)
-    (f : Fin s → Fin t) (ha : Ramsey a) : Ramsey (a ∘ f) := by
-  intro r hr
-  obtain ⟨D, hD, h⟩ := ha r hr
-  refine ⟨D, hD, ?_⟩
-  intro c
-  obtain ⟨b, hb, k, hk⟩ := h c
-  exact ⟨b ∘ f, fun i j => hb (f i) (f j), k, fun i => hk (f i)⟩
-
-/-- A circle of zero radius is a singleton; repeated labels are allowed. -/
-theorem zero_radius_ramsey {s : ℕ} (a : Fin s → Space 2)
-    (c : Space 2) (h : ∀ i, dist (a i) c = 0) : Ramsey a := by
-  intro r hr
-  refine ⟨1, by omega, ?_⟩
-  intro coloring
-  refine ⟨fun _ => 0, ?_, coloring 0, fun _ => rfl⟩
-  intro i j
-  have hi : a i = c := dist_eq_zero.mp (h i)
-  have hj : a j = c := dist_eq_zero.mp (h j)
-  simp [hi, hj]
-
 /-- The metric circle equation implies the scalar coordinate equation. -/
 theorem circle_coordinates {s : ℕ} (a : Fin s → Space 2)
     (c : Space 2) (r : ℝ) (hc : ∀ i, dist (a i) c = r) :
@@ -330,22 +308,6 @@ theorem normalized_isolators (a : Fin 5 → Space 2) (ha : Function.Injective a)
     simp [hMi]
   · simp [hji, hM i j hji]
 
-/-- A concrete right inverse to quadratic evaluation. -/
-theorem quadratic_evaluation_surjective (a : Fin 5 → Space 2)
-    (ha : Function.Injective a) (c : Space 2) (r : ℝ)
-    (hc : ∀ i, dist (a i) c = r) :
-    ∀ values : Fin 5 → Coeff a, ∃ coeff : QIndex → Coeff a,
-      ∀ j, ∑ q, coeff q * quadraticRow a j q = values j := by
-  classical
-  obtain ⟨L, hL⟩ := normalized_isolators a ha c r hc
-  intro values
-  refine ⟨fun q => ∑ i, values i * L i q, ?_⟩
-  intro j
-  simp_rw [Finset.sum_mul]
-  rw [Finset.sum_comm]
-  simp_rw [mul_assoc, ← Finset.mul_sum, hL]
-  simp
-
 /-- The quadratic evaluation rows are independent because their dual rows isolate them. -/
 theorem circle_five_rows_independent (a : Fin 5 → Space 2)
     (ha : Function.Injective a) (c : Space 2) (r : ℝ)
@@ -443,93 +405,6 @@ namespace OAI
 noncomputable section
 namespace EuclideanRamsey.CircleConsequence
 
-/-- Rational parametrization of a genuine radius-r circle. -/
-def stereographic (c : Space 2) (r t : ℝ) : Space 2 :=
-  c + r • WithLp.toLp 2 ![(1-t^2)/(1+t^2), (2*t)/(1+t^2)]
-
-theorem stereographic_recover (t : ℝ) :
-    ((2*t)/(1+t^2)) / (1 + (1-t^2)/(1+t^2)) = t := by
-  have hd : 1+t^2 ≠ 0 := by positivity
-  have he : 1 + (1-t^2)/(1+t^2) = 2/(1+t^2) := by field_simp; ring
-  rw [he, div_div]
-  field_simp
-
-theorem stereographic_injective (c : Space 2) (r : ℝ) (hr : 0 < r) :
-    Function.Injective (stereographic c r) := by
-  intro t u h
-  have h₀ := congrArg (fun p : Space 2 => p 0) h
-  have h₁ := congrArg (fun p : Space 2 => p 1) h
-  have hx : (1-t^2)/(1+t^2) = (1-u^2)/(1+u^2) := by
-    apply mul_left_cancel₀ (ne_of_gt hr)
-    apply add_left_cancel (a := c 0)
-    simpa only [stereographic, PiLp.add_apply, PiLp.smul_apply, PiLp.toLp_apply,
-      Matrix.cons_val_zero, smul_eq_mul] using h₀
-  have hy : (2*t)/(1+t^2) = (2*u)/(1+u^2) := by
-    apply mul_left_cancel₀ (ne_of_gt hr)
-    apply add_left_cancel (a := c 1)
-    simpa only [stereographic, PiLp.add_apply, PiLp.smul_apply, PiLp.toLp_apply,
-      Matrix.cons_val_one, Matrix.cons_val_zero, smul_eq_mul] using h₁
-  calc
-    t = ((2*t)/(1+t^2)) / (1 + (1-t^2)/(1+t^2)) := (stereographic_recover t).symm
-    _ = ((2*u)/(1+u^2)) / (1 + (1-u^2)/(1+u^2)) := by rw [hx, hy]
-    _ = u := stereographic_recover u
-
-theorem stereographic_on_circle (c : Space 2) (r t : ℝ) (hr : 0 < r) :
-    dist (stereographic c r t) c = r := by
-  have hd : 1+t^2 ≠ 0 := by positivity
-  have hs : ((1-t^2)/(1+t^2))^2 + ((2*t)/(1+t^2))^2 = 1 := by
-    field_simp
-    ring
-  have he : dist (stereographic c r t) c ^ 2 = r^2 := by
-    simp only [dist_eq_norm, stereographic, add_sub_cancel_left]
-    rw [norm_smul, mul_pow]
-    simp only [Real.norm_eq_abs, sq_abs, EuclideanSpace.norm_sq_eq,
-      Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Real.norm_eq_abs, sq_abs]
-    rw [hs, mul_one]
-  have hn : 0 ≤ dist (stereographic c r t) c := dist_nonneg
-  nlinarith
-
-theorem circle_infinite (c : Space 2) (r : ℝ) (hr : 0 < r) :
-    {p : Space 2 | dist p c = r}.Infinite := by
-  apply (Set.infinite_range_of_injective (stereographic_injective c r hr)).mono
-  rintro p ⟨t, rfl⟩
-  exact stereographic_on_circle c r t hr
-
-/-- Extension adds actual distinct points on the same metric circle. -/
-theorem extend_to_five {s : ℕ} (a : Fin s → Space 2)
-    (hs : s ≤ 5) (ha : Function.Injective a)
-    (c : Space 2) (r : ℝ) (hr : 0 < r)
-    (hc : ∀ i, dist (a i) c = r) :
-    ∃ b : Fin 5 → Space 2, Function.Injective b ∧
-      (∀ j, dist (b j) c = r) ∧ ∃ f : Fin s → Fin 5, ∀ i, b (f i) = a i := by
-  classical
-  let S : Finset (Space 2) := Finset.univ.image a
-  have hS : S.card = s := by simp [S, Finset.card_image_of_injective _ ha]
-  have hSc : ∀ p ∈ S, dist p c = r := by
-    intro p hp
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hp
-    exact hc i
-  obtain ⟨T, hTc, hT⟩ := (circle_infinite c r hr).exists_subset_card_eq 5
-  have hST : 5 ≤ (S ∪ T).card := by
-    rw [← hT]
-    exact Finset.card_le_card Finset.subset_union_right
-  obtain ⟨U, hSU, hUst, hU⟩ := Finset.exists_subsuperset_card_eq
-    (Finset.subset_union_left : S ⊆ S ∪ T) (by omega : S.card ≤ 5) hST
-  let e : U ≃ Fin 5 := Finset.equivFinOfCardEq hU
-  let b : Fin 5 → Space 2 := fun j => (e.symm j).val
-  refine ⟨b, ?_, ?_, ?_⟩
-  · intro i j hij
-    exact e.symm.injective (Subtype.ext hij)
-  · intro j
-    have hj : b j ∈ S ∪ T := hUst (e.symm j).property
-    rcases Finset.mem_union.mp hj with hj | hj
-    · exact hSc _ hj
-    · exact hTc hj
-  · let f : Fin s → Fin 5 := fun i => e ⟨a i, hSU (by simp [S])⟩
-    refine ⟨f, ?_⟩
-    intro i
-    simp [b, f]
 end EuclideanRamsey.CircleConsequence
 
 end
@@ -562,20 +437,6 @@ theorem singleton_ramsey {d : ℕ} (a : Fin 1 → Space d) : Ramsey a := by
     simp [this]
   · intro i
     rfl
-
-theorem ramsey_congruent_iff {s d D : ℕ} {a : Fin s → Space d}
-    {b : Fin s → Space D} (h : Congruent a b) : Ramsey a ↔ Ramsey b := by
-  constructor
-  · intro ha r hr
-    obtain ⟨n, hn, hn'⟩ := ha r hr
-    refine ⟨n, hn, fun c => ?_⟩
-    obtain ⟨x, hx, k, hk⟩ := hn' c
-    exact ⟨x, fun i j => (hx i j).trans (h i j).symm, k, hk⟩
-  · intro ha r hr
-    obtain ⟨n, hn, hn'⟩ := ha r hr
-    refine ⟨n, hn, fun c => ?_⟩
-    obtain ⟨x, hx, k, hk⟩ := hn' c
-    exact ⟨x, fun i j => (hx i j).trans (h i j), k, hk⟩
 
 theorem linearIsometry_of_equal_gram {ι : Type uIndex} {E : Type uDomain} {F : Type uCodomain} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -1686,11 +1547,6 @@ lemma hessianB_apply_continuous {f : E → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞
     (v w : E) : Continuous (fun x => hessianB f x v w) :=
   ((hessianB_continuous hf).clm_apply continuous_const).clm_apply continuous_const
 
-lemma hessianB_apply_compact {f : E → ℝ} (hf : HasCompactSupport f)
-    (v w : E) : HasCompactSupport (fun x => hessianB f x v w) := by
-  apply (hessianB_compact hf).comp_left (g := fun B => B v w)
-  simp
-
 end Hessian
 
 section Trace
@@ -1962,17 +1818,6 @@ lemma compact_prod_mul {E : Type uDomain} {F : Type uCodomain} [TopologicalSpace
   have hy : g y ≠ 0 := by intro h0; exact h (by simp [h0])
   exact ⟨subset_closure hx, subset_closure hy⟩
 
-lemma negative_product_sum_bound (f g a b t : ℝ) (hf : 0 ≤ f) (hg : 0 ≤ g)
-    (ht : 0 ≤ t) :
-    max (-(g*a+t*f*b)) 0 ≤ g*max (-a) 0+t*f*|b| := by
-  apply max_le
-  · have ha := le_max_left (-a) 0
-    have hb := neg_le_abs b
-    nlinarith [mul_le_mul_of_nonneg_left ha hg,
-      mul_le_mul_of_nonneg_left hb (mul_nonneg ht hf)]
-  · exact add_nonneg (mul_nonneg hg (le_max_right _ _))
-      (mul_nonneg (mul_nonneg ht hf) (abs_nonneg _))
-
 end EuclideanRamsey
 
 open MeasureTheory
@@ -2159,23 +2004,6 @@ open MeasureTheory
 open Matrix
 open scoped MatrixOrder Matrix.Norms.L2Operator
 namespace EuclideanRamsey
-lemma exists_positive_shift {k : ℕ} (C : Matrix (Fin k) (Fin k) ℝ) (hC : C.IsSymm) :
-    ∃ L : ℝ, 0 < L ∧ (L • (1 : Matrix (Fin k) (Fin k) ℝ) + C).PosDef := by
-  by_cases hk : k = 0
-  · subst k
-    exact ⟨1, zero_lt_one, by convert (Matrix.PosDef.one : (1 : Matrix (Fin 0) (Fin 0) ℝ).PosDef) using 1; exact Subsingleton.elim _ _⟩
-  let : NeZero k := ⟨hk⟩
-  have hh : C.IsHermitian := Matrix.isHermitian_iff_isSymm.mpr hC
-  have h : -(algebraMap ℝ (Matrix (Fin k) (Fin k) ℝ) ‖C‖) ≤ C :=
-    by
-      rw [neg_le]
-      exact le_algebraMap_of_spectrum_le (fun r hr => (Real.le_norm_self r).trans
-        (by simpa using spectrum.norm_le_norm_of_mem hr)) hh.neg.isSelfAdjoint
-  have h' : (‖C‖ • (1 : Matrix (Fin k) (Fin k) ℝ) + C).PosSemidef := by
-    simpa [Matrix.le_iff, Algebra.algebraMap_eq_smul_one, add_comm] using h
-  refine ⟨1+‖C‖, by positivity, ?_⟩
-  convert Matrix.PosDef.one.add_posSemidef h' using 1 ; simp [add_smul, add_assoc]
-
 lemma covariance_splitting {k d : ℕ} (C : Matrix (Fin k) (Fin k) ℝ)
     (U : Matrix (Fin d) (Fin k) ℝ) (hC : C.IsSymm)
     (hU : U * C * U.transpose = 1) :
@@ -2204,88 +2032,6 @@ lemma covariance_splitting {k d : ℕ} (C : Matrix (Fin k) (Fin k) ℝ)
       h1, h2, h3]
     abel
 
-lemma positive_joint_pushforward {k d : ℕ} (R : Matrix (Fin k) (Fin d) ℝ)
-    (U : Matrix (Fin d) (Fin k) ℝ) (Z : Matrix (Fin k) (Fin k) ℝ)
-    (hRU : R * U + Z = 1) (A : Matrix (Fin d) (Fin d) ℝ)
-    (B : Matrix (Fin k) (Fin k) ℝ) (hA : A.PosDef) (hB : B.PosDef) :
-    (R * A * R.transpose + Z * B * Z.transpose).PosDef := by
-  have hs : (R * A * R.transpose + Z * B * Z.transpose).IsHermitian := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
-      (isHermitian_mul_mul_conjTranspose R hA.isHermitian).add
-        (isHermitian_mul_mul_conjTranspose Z hB.isHermitian)
-  apply Matrix.PosDef.of_dotProduct_mulVec_pos hs
-  intro x hx
-  have hj : R.transpose *ᵥ x ≠ 0 ∨ Z.transpose *ᵥ x ≠ 0 := by
-    by_contra hh
-    push Not at hh
-    have he := congrArg (fun M : Matrix (Fin k) (Fin k) ℝ => M.transpose *ᵥ x) hRU
-    simp only [Matrix.transpose_add, Matrix.transpose_mul, Matrix.transpose_one,
-      Matrix.add_mulVec, ← Matrix.mulVec_mulVec, Matrix.one_mulVec, hh.1, hh.2,
-      Matrix.mulVec_zero, add_zero] at he
-    exact hx he.symm
-  have ha : 0 ≤ (R.transpose *ᵥ x) ⬝ᵥ (A *ᵥ (R.transpose *ᵥ x)) := by
-    simpa using hA.posSemidef.dotProduct_mulVec_nonneg (R.transpose *ᵥ x)
-  have hb : 0 ≤ (Z.transpose *ᵥ x) ⬝ᵥ (B *ᵥ (Z.transpose *ᵥ x)) := by
-    simpa using hB.posSemidef.dotProduct_mulVec_nonneg (Z.transpose *ᵥ x)
-  have hpos : 0 < (R.transpose *ᵥ x) ⬝ᵥ (A *ᵥ (R.transpose *ᵥ x)) +
-      (Z.transpose *ᵥ x) ⬝ᵥ (B *ᵥ (Z.transpose *ᵥ x)) := by
-    rcases hj with hj | hj
-    · exact add_pos_of_pos_of_nonneg (by simpa using hA.dotProduct_mulVec_pos hj) hb
-    · exact add_pos_of_nonneg_of_pos ha (by simpa using hB.dotProduct_mulVec_pos hj)
-  have heq {n : ℕ} (M : Matrix (Fin k) (Fin n) ℝ) (D : Matrix (Fin n) (Fin n) ℝ) :
-      x ⬝ᵥ ((M * D * M.transpose) *ᵥ x) =
-        (M.transpose *ᵥ x) ⬝ᵥ (D *ᵥ (M.transpose *ᵥ x)) := by
-    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-      Matrix.dotProduct_mulVec x M]
-    have ht : x ᵥ* M = M.transpose *ᵥ x := by
-      simpa using Matrix.vecMul_transpose M.transpose x
-    rw [ht]
-  simpa only [star_trivial, Matrix.add_mulVec, dotProduct_add, heq] using hpos
-
-theorem exists_small_covariance {k d : ℕ} (C : Matrix (Fin k) (Fin k) ℝ)
-    (U : Matrix (Fin d) (Fin k) ℝ) (hC : C.IsSymm)
-    (hU : U * C * U.transpose = 1) {η : ℝ} (hη : 0 < η) :
-    ∃ S : Matrix (Fin k) (Fin k) ℝ, S.PosDef ∧ (S + C).PosDef ∧
-      (U * S * U.transpose).trace < η := by
-  let R := C * U.transpose
-  let Z := 1 - R * U
-  obtain ⟨hR, hZ, hsplit⟩ := covariance_splitting C U hC hU
-  change U * R = 1 at hR
-  change U * Z = 0 at hZ
-  change C = R * R.transpose + Z * C * Z.transpose at hsplit
-  have hj : R * U + Z = 1 := by dsimp [Z]; abel
-  obtain ⟨L, hL, hLC⟩ := exists_positive_shift C hC
-  let ε : ℝ := η / (2 * (d + 1))
-  have hε : 0 < ε := by dsimp [ε]; positivity
-  let S := R * (ε • (1 : Matrix (Fin d) (Fin d) ℝ)) * R.transpose +
-    Z * (L • (1 : Matrix (Fin k) (Fin k) ℝ)) * Z.transpose
-  refine ⟨S, positive_joint_pushforward R U Z hj _ _
-    (Matrix.PosDef.one.smul hε) (Matrix.PosDef.one.smul hL), ?_, ?_⟩
-  · have heq : S + C = R * ((ε + 1) • (1 : Matrix (Fin d) (Fin d) ℝ)) * R.transpose +
-        Z * (L • (1 : Matrix (Fin k) (Fin k) ℝ) + C) * Z.transpose := by
-      conv_lhs => rw [hsplit]
-      simp only [S, add_smul, one_smul, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one]
-      abel
-    rw [heq]
-    exact positive_joint_pushforward R U Z hj _ _
-      (Matrix.PosDef.one.smul (by linarith)) hLC
-  · have heq {n : ℕ} (M : Matrix (Fin k) (Fin n) ℝ)
-        (A : Matrix (Fin n) (Fin n) ℝ) :
-        U * (M * A * M.transpose) * U.transpose =
-          (U * M) * A * (U * M).transpose := by
-      simp only [Matrix.transpose_mul, Matrix.mul_assoc]
-    have hcov : U * S * U.transpose = ε • (1 : Matrix (Fin d) (Fin d) ℝ) := by
-      dsimp only [S]
-      rw [Matrix.mul_add, Matrix.add_mul, heq, heq, hR, hZ]
-      simp
-    rw [hcov, Matrix.trace_smul, Matrix.trace_one]
-    simp only [Fintype.card_fin, smul_eq_mul]
-    dsimp [ε]
-    have hd : (0 : ℝ) ≤ d := Nat.cast_nonneg _
-    rw [div_mul_eq_mul_div]
-    apply (div_lt_iff₀ (by positivity : (0 : ℝ) < 2 * (d+1))).mpr
-    nlinarith
-
 end EuclideanRamsey
 
 open scoped BigOperators
@@ -2299,9 +2045,6 @@ def stencilDifferential {k : ℕ} (C : Matrix (Fin k) (Fin k) ℝ)
 
 def gradientWeight {k d : ℕ} (U : Matrix (Fin d) (Fin k) ℝ) (x : Fin k → ℝ) : ℝ :=
   ∑ a, (∑ j, U a j * x j)^2
-
-lemma gradientWeight_nonneg {k d : ℕ} (U : Matrix (Fin d) (Fin k) ℝ) (x : Fin k → ℝ) :
-    0 ≤ gradientWeight U x := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
 
 def CompactSmoothing : Prop :=
   ∀ (k d : ℕ), 1 ≤ d → ∀ (C : Matrix (Fin k) (Fin k) ℝ)
@@ -2483,9 +2226,6 @@ lemma coefficientFunctional_apply (g : Lattice k → ℚ) (x : LatticeRing k) :
 lemma mass_linear : (mass : LatticeRing k → ℚ) = coefficientFunctional (fun _ => 1) := by
   funext x
   simp [coefficientFunctional_apply, mass]
-
-lemma firstMoment_linear (a : Fin k) :
-    (fun x : LatticeRing k => firstMoment x a) = coefficientFunctional (fun γ => γ a) := rfl
 
 lemma secondMoment_linear (a b : Fin k) :
     (fun x : LatticeRing k => secondMoment x a b) =
@@ -2972,18 +2712,6 @@ end EuclideanRamsey
 
 open scoped BigOperators Pointwise
 namespace EuclideanRamsey
-
-lemma convolution_support {G : Type uGroup} [AddCommGroup G] (S : Finset G) (q : G → ℝ)
-    {d : G → ℝ} (hd : Function.HasFiniteSupport d) :
-    Function.HasFiniteSupport (fun δ => ∑ γ ∈ S,q γ*d (δ-γ)) := by
-  classical
-  apply (S.finite_toSet.add hd).subset
-  intro δ hδ
-  obtain ⟨γ,hγ,hn⟩ := Finset.exists_ne_zero_of_sum_ne_zero hδ
-  have hd' : δ-γ ∈ Function.support d := by
-    intro hz
-    exact hn (by rw [hz,mul_zero])
-  exact ⟨γ,hγ,δ-γ,hd',(add_comm _ _).trans (sub_add_cancel _ _)⟩
 
 lemma rational_convolution_coeff {G : Type uGroup} [AddCommGroup G] [DecidableEq G]
     (ν d : AddMonoidAlgebra ℚ G) (δ : G) :
@@ -3606,13 +3334,6 @@ noncomputable def characterLogHom : G →+ R where
       (nilpotent_of_mem_nil_ideal hI (characterLog_mem ..)), characterLog_exp, characterLog_exp]
     exact χ.map_mul _ _
 
-lemma characterLog_map_zero {S : Type uSemigroup} [CommRing S] [Algebra ℚ S]
-    (f : R →ₐ[ℚ] S) (γ : G) (h : f (χ (Multiplicative.ofAdd γ)) = 1) :
-    f (characterLogHom hI χ hχ γ) = 0 := by
-  have hn := nilpotent_of_mem_nil_ideal hI (characterLog_mem hI χ hχ γ)
-  apply (nil_exp_eq_one_iff (hn.map f)).mp
-  rw [← hn.map_exp f, characterLog_exp, h]
-
 end LogCharacter
 
 section LatticeLog
@@ -3634,14 +3355,6 @@ lemma rationalExtension_lattice (f : (Fin k → ℤ) →+ R) (γ : Fin k → ℤ
   ext j
   rw [← Pi.single_smul]
   simp
-
-lemma rationalExtension_mem {I : Ideal R} (f : (Fin k → ℤ) →+ R)
-    (hf : ∀ γ, f γ ∈ I) (v : Fin k → ℚ) : rationalExtension f v ∈ I := by
-  change (∑ j, v j • f (Pi.single j 1)) ∈ I
-  apply I.sum_mem
-  intro j hj
-  rw [Algebra.smul_def]
-  exact I.mul_mem_left _ (hf _)
 
 end LatticeLog
 
@@ -3949,17 +3662,6 @@ lemma arrayEvaluation_affineArray {s d : ℕ} (a : Fin s → Space d) (i : Fin s
       rowEvaluation,TensorProduct.sum_tmul,TensorProduct.tmul_sum]
     rw [Finset.sum_comm]
     simp only [mul_comm]
-  | add x y hx hy => simp [hx,hy]
-
-lemma spatialMultiply_affineArray {d : ℕ} (T : AffineVector d ⊗[ℚ] AffineVector d) (α β : Fin d) :
-    spatialMultiply (affineArray T) α β =
-      Algebra.TensorProduct.lmul' ℚ
-        (TensorProduct.map (LinearMap.proj (some α)) (LinearMap.proj (some β)) T) := by
-  induction T using kiteTensorInduction with
-  | tmul w z =>
-    change Algebra.TensorProduct.lmul' ℚ (affineArray (w ⊗ₜ[ℚ] z) (some α) (some β)) = _
-    rw [affineArray_tmul]
-    rfl
   | add x y hx hy => simp [hx,hy]
 
 lemma affineArray_comm {d : ℕ} (T : AffineVector d ⊗[ℚ] AffineVector d) (α β : Option (Fin d)) :
@@ -4824,25 +4526,6 @@ lemma embed_outside (d : ℕ) (x : EuclideanSpace ℝ (Fin d)) (n : ℕ) (hn : d
   rintro ⟨i,rfl⟩
   exact (not_le_of_gt i.isLt) hn
 
-lemma extend_pair {s d : ℕ} (a : Fin s → EuclideanSpace ℝ (Fin d)) (i j : Fin s)
-    (z z' : FiniteEuclidean) (h : ‖z'-z‖=‖a j-a i‖) :
-    ∃ b : Fin s → FiniteEuclidean,b i=z ∧ b j=z' ∧
-      ∀ k l,‖b k-b l‖=‖a k-a l‖ := by
-  let e := embed d
-  let v := e (a j-a i)
-  let w := z'-z
-  let R := (ℝ ∙ (v-w))ᗮ.reflection
-  refine ⟨fun k => z+R (e (a k-a i)),by simp,?_,?_⟩
-  · have he : R v=w := Submodule.reflection_sub (by rw [show ‖v‖=‖a j-a i‖ from e.norm_map _]; exact h.symm)
-    simpa [v,w] using congrArg (fun t => z+t) he
-  · intro k l
-    simp only [add_sub_add_left_eq_sub,← map_sub,sub_sub_sub_cancel_right,
-      LinearIsometryEquiv.norm_map,LinearIsometry.norm_map]
-
-lemma inner_reindex (f : ℕ → ℕ) (hf : Function.Injective f) (x y : FiniteEuclidean) :
-    ⟪reindex f hf x,reindex f hf y⟫=⟪x,y⟫ :=
-  (reindex f hf).inner_map_map x y
-
 lemma inner_block_ne (i j : ℕ) (hij : i≠j) (x y : FiniteEuclidean) :
     ⟪block i x,block j y⟫=0 := by
   change product (block i x) (block j y)=0
@@ -5101,18 +4784,10 @@ lemma bounded_exists {z : ι → G} (h : RightFraction P.monoid z) :
   obtain ⟨u,⟨m,hm⟩,v,⟨n,hn⟩,he⟩ := h
   exact ⟨m+n,u,v,m,n,hm,hn,he,le_rfl⟩
 omit [DecidableEq ι] in
-lemma bounded_fraction {z : ι → G} {c : ℕ} (h : P.BoundedFraction z c) :
-    RightFraction P.monoid z := by
-  obtain ⟨u,v,m,n,hm,hn,he,_⟩ := h
-  exact ⟨u,⟨m,hm⟩,v,⟨n,hn⟩,he⟩
 omit [DecidableEq ι] in
 lemma bounded_one : P.BoundedFraction 1 0 :=
   ⟨1,1,0,0,P.diag 1,P.diag 1,by simp,le_rfl⟩
 omit [DecidableEq ι] in
-lemma bounded_mono {z : ι → G} {c d : ℕ} (h : P.BoundedFraction z c) (hc : c≤d) :
-    P.BoundedFraction z d := by
-  obtain ⟨u,v,m,n,hm,hn,he,hc'⟩ := h
-  exact ⟨u,v,m,n,hm,hn,he,hc'.trans hc⟩
 omit [DecidableEq ι] in
 lemma bounded_inv {z : ι → G} {c : ℕ} (h : P.BoundedFraction z c) :
     P.BoundedFraction z⁻¹ c := by
@@ -6375,7 +6050,6 @@ structure NormalCost (L : Subgroup G) where
 namespace NormalCost
 variable {L : Subgroup G} [L.Normal] (c : NormalCost L)
 omit [L.Normal] in
-lemma list_mem (l : List G) (h : ∀ g∈l,g∈L) : l.prod∈L := L.list_prod_mem h
 omit [L.Normal] in
 lemma list_bound (l : List G) (h : ∀ g∈l,g∈L) :
     c.cost l.prod ≤ (l.map c.cost).sum := by
@@ -7109,77 +6783,10 @@ end EuclideanRamsey
 
 namespace EuclideanRamsey
 
-theorem full_affine_representative {s D : ℕ} (a : Fin s → Space D)
-    (hs : 2 ≤ s) (ha : Function.Injective a) :
-    ∃ d : ℕ,1 ≤ d ∧ ∃ b : Fin s → Space d,Function.Injective b ∧
-      Congruent a b ∧ affineSpan ℝ (Set.range b)=⊤ := by
-  classical
-  let i₀ : Fin s := ⟨0,by omega⟩
-  let i₁ : Fin s := ⟨1,by omega⟩
-  let V : Submodule ℝ (Space D) := Submodule.span ℝ (Set.range (fun i => a i-a i₀))
-  have hx (i : Fin s) : a i-a i₀∈V := Submodule.subset_span (Set.mem_range_self i)
-  let x (i : Fin s) : V := ⟨a i-a i₀,hx i⟩
-  have hxspan : Submodule.span ℝ (Set.range x)=⊤ :=
-    (Submodule.span_range_subtype_eq_top_iff V hx).mpr rfl
-  have hpos : 0<Module.finrank ℝ V := by
-    apply Module.finrank_pos_iff_exists_ne_zero.mpr
-    refine ⟨x i₁,?_⟩
-    intro he
-    have hv := congrArg (fun z : V => (z : Space D)) he
-    change a i₁-a i₀=0 at hv
-    have hi := ha (sub_eq_zero.mp hv)
-    have hi' := congrArg Fin.val hi
-    norm_num [i₀,i₁] at hi'
-  let E := (stdOrthonormalBasis ℝ V).repr
-  let b : Fin s → Space (Module.finrank ℝ V) := fun i => E (x i)
-  have hbspan : Submodule.span ℝ (Set.range b)=⊤ := by
-    change Submodule.span ℝ (Set.range (E.toLinearEquiv.toLinearMap ∘ x))=⊤
-    rw [Set.range_comp,Submodule.span_image,hxspan,Submodule.map_top]
-    exact LinearMap.range_eq_top.mpr E.surjective
-  have hb0 : b i₀=0 := by
-    change E (x i₀)=0
-    have hx0 : x i₀=0 := by apply Subtype.ext; exact sub_self _
-    rw [hx0,map_zero]
-  refine ⟨Module.finrank ℝ V,hpos, b,?_,?_,?_⟩
-  · intro i j he
-    have hx' := E.injective he
-    have hv := congrArg (fun z : V => (z : Space D)) hx'
-    change a i-a i₀=a j-a i₀ at hv
-    exact ha (sub_left_injective hv)
-  · intro i j
-    change dist (E (x i)) (E (x j))=dist (a i) (a j)
-    rw [dist_eq_norm,dist_eq_norm,← map_sub,LinearIsometryEquiv.norm_map]
-    change ‖(a i-a i₀)-(a j-a i₀)‖=‖a i-a j‖
-    rw [sub_sub_sub_cancel_right]
-  · apply (AffineSubspace.direction_eq_top_iff_of_nonempty
-      ⟨b i₀,subset_affineSpan ℝ (Set.range b) (Set.mem_range_self i₀)⟩).mp
-    rw [direction_affineSpan,vectorSpan_range_eq_span_range_vsub_right ℝ b i₀]
-    simpa only [vsub_eq_sub,hb0,sub_zero] using hbspan
 end EuclideanRamsey
 
 namespace EuclideanRamsey
 
-theorem classification_nonempty {s D : ℕ} (a : Fin s → Space D)
-    (hs : 0 < s) (ha : Function.Injective a) :
-    Ramsey a ↔ s = 1 ∨ ∃ d : ℕ, 1 ≤ d ∧ ∃ b : Fin s → Space d,
-      Function.Injective b ∧ Congruent a b ∧ affineSpan ℝ (Set.range b) = ⊤ ∧
-      FieldCriterion b := by
-  constructor
-  · intro hr
-    by_cases hs1 : s = 1
-    · exact Or.inl hs1
-    · have hs2 : 2 ≤ s := by omega
-      obtain ⟨d, hd, b, hb, hc, hspan⟩ := full_affine_representative a hs2 ha
-      exact Or.inr ⟨d, hd, b, hb, hc, hspan,
-        (classification b hs2 hd hb hspan).mp ((ramsey_congruent_iff hc).mp hr)⟩
-  · rintro (hs1 | ⟨d, hd, b, hb, hc, hspan, hcrit⟩)
-    · subst s
-      exact singleton_ramsey a
-    · by_cases hs1 : s = 1
-      · subst s
-        exact singleton_ramsey a
-      · exact (ramsey_congruent_iff hc).mpr
-          ((classification b (by omega) hd hb hspan).mpr hcrit)
 end EuclideanRamsey
 
 end
@@ -7396,17 +7003,6 @@ theorem quadraticIndependent_fieldCriterion {s d : ℕ} (a : Fin s → Space d)
   · intro j k
     exact (congrFun hm (some j, some k)).trans (hspatial j k)
 
-theorem spherical_quadraticIndependent_ramsey_of_dimension {s d : ℕ}
-    (a : Fin s → Space d) (hs : 2 ≤ s) (hd : 1 ≤ d)
-    (ha : Function.Injective a)
-    (hsphere : ∃ c : Space d, ∃ r : ℝ, ∀ i, dist (a i) c = r)
-    (hrows : LinearIndependent (Coeff a)
-      (fun i : Fin s => fun q : Option (Fin d) × Option (Fin d) =>
-        augmented a i q.1 * augmented a i q.2)) : Ramsey a := by
-  obtain ⟨h, hzero, hspatial⟩ := sphere_field_quadratic a hsphere
-  exact fieldCriterion_ramsey a hs hd ha
-    (quadraticIndependent_fieldCriterion a hrows h hzero hspatial)
-
 theorem spherical_quadraticIndependent_ramsey {s d : ℕ} (a : Fin s → Space d)
     (hs : 0 < s) (ha : Function.Injective a)
     (hspan : affineSpan ℝ (Set.range a) = ⊤)
@@ -7429,29 +7025,6 @@ theorem spherical_quadraticIndependent_ramsey {s d : ℕ} (a : Fin s → Space d
   obtain ⟨h, hzero, hspatial⟩ := sphere_field_quadratic a hsphere
   apply (classification a hs2 hd ha hspan).mpr
   exact quadraticIndependent_fieldCriterion a hrows h hzero hspatial
-
-theorem quadratic_empty_ramsey {d : ℕ} (a : Fin 0 → Space d) : Ramsey a := by
-  intro r hr
-  refine ⟨1, by omega, ?_⟩
-  intro c
-  refine ⟨fun i => Fin.elim0 i, ?_, ⟨0, by omega⟩, ?_⟩
-  · intro i
-    exact Fin.elim0 i
-  · intro i
-    exact Fin.elim0 i
-
-theorem spherical_quadraticIndependent_ramsey_all {s d : ℕ}
-    (a : Fin s → Space d) (ha : Function.Injective a)
-    (hspan : affineSpan ℝ (Set.range a) = ⊤)
-    (hsphere : ∃ c : Space d, ∃ r : ℝ, ∀ i, dist (a i) c = r)
-    (hrows : LinearIndependent (Coeff a)
-      (fun i : Fin s => fun q : Option (Fin d) × Option (Fin d) =>
-        augmented a i q.1 * augmented a i q.2)) : Ramsey a := by
-  by_cases hs : 0 < s
-  · exact spherical_quadraticIndependent_ramsey a hs ha hspan hsphere hrows
-  · have hs0 : s = 0 := by omega
-    subst s
-    exact quadratic_empty_ramsey a
 
 end EuclideanRamsey
 
@@ -7477,23 +7050,6 @@ theorem five_circle_points_ramsey (a : Fin 5 → Space 2)
   exact spherical_quadraticIndependent_ramsey a (by decide) ha
     (circle_five_affineSpan a ha c r hc) ⟨c, r, hc⟩
     (circle_five_rows_independent a ha c r hc)
-
-/-- Every nonempty set of at most five distinct circle points is Ramsey,
-including singletons and zero-radius circles. -/
-theorem at_most_five_circle_points_ramsey {s : ℕ} (a : Fin s → Space 2)
-    (hs : 0 < s) (hs5 : s ≤ 5) (ha : Function.Injective a)
-    (hsphere : ∃ c : Space 2, ∃ r : ℝ, ∀ i, dist (a i) c = r) : Ramsey a := by
-  obtain ⟨c, r, hc⟩ := hsphere
-  have hr : 0 ≤ r := by
-    rw [← hc ⟨0, hs⟩]
-    exact dist_nonneg
-  by_cases hr0 : r = 0
-  · exact zero_radius_ramsey a c (by simpa [hr0] using hc)
-  · have hrpos : 0 < r := lt_of_le_of_ne hr (Ne.symm hr0)
-    obtain ⟨b, hb, hbc, f, hf⟩ := extend_to_five a hs5 ha c r hrpos hc
-    have hramsey := ramsey_restrict b f (five_circle_points_ramsey b hb c r hbc)
-    have he : b ∘ f = a := funext hf
-    rwa [he] at hramsey
 
 end EuclideanRamsey.CircleConsequence
 

@@ -22,16 +22,16 @@ open scoped BigOperators
 
 namespace Erdos18Iteration
 
-def SmallRepresentation (n L : ℕ) : Prop :=
+def q2 (n L : ℕ) : Prop :=
   ∀ m ≤ n, ∃ D : Finset ℕ, D ⊆ n.divisors ∧ D.card ≤ L ∧ D.sum id = m
 
-theorem SmallRepresentation.practical {n L : ℕ} (h : SmallRepresentation n L) :
+theorem q2.practical {n L : ℕ} (h : q2 n L) :
     n.IsPractical := by
   intro m hm
   obtain ⟨D, hD, _, hsum⟩ := h m hm
   exact ⟨D, hD, hsum.symm⟩
 
-theorem SmallRepresentation.practicalH_le {n L : ℕ} (h : SmallRepresentation n L) :
+theorem q2.practicalH_le {n L : ℕ} (h : q2 n L) :
     Erdos18.practicalH n ≤ L := by
   apply Finset.sup_le
   intro m hm
@@ -40,10 +40,10 @@ theorem SmallRepresentation.practicalH_le {n L : ℕ} (h : SmallRepresentation n
     F ⊆ n.divisors ∧ F.card = k ∧ m ∈ subsetSums F} from
     ⟨D, hD, rfl, D, subset_rfl, hsum.symm⟩)).trans hsize
 
-theorem lift {n A L B : ℕ} (hn : 0 < n) (hA : 2 ≤ A) (h : SmallRepresentation n L)
+theorem q63 {n A L B : ℕ} (hn : 0 < n) (hA : 2 ≤ A) (h : q2 n L)
     (hres : ∀ m : ℕ, ∃ D : Finset ℕ, D ⊆ n.divisors ∧ D.card ≤ B ∧ D.sum id ≤ n ∧
       (∀ d ∈ D, ¬ A ∣ d) ∧ m ≡ D.sum id [MOD A]) :
-    SmallRepresentation (A * n) (L + B) := by
+    q2 (A * n) (L + B) := by
   have hn' : A * n ≠ 0 := by positivity
   intro m hm
   by_cases hmn : m ≤ n
@@ -81,27 +81,27 @@ theorem lift {n A L B : ℕ} (hn : 0 < n) (hA : 2 ≤ A) (h : SmallRepresentatio
     change D.sum id + A * F.sum id = m
     rw [hFsum, ← hmEq]
 
-def ResidueCover (V A : ℕ) : Prop :=
+def q13 (V A : ℕ) : Prop :=
   ∀ m : ℕ, ∃ z : Fin 4 → ℕ, (∀ i, z i ∣ V) ∧
     m ≡ (∑ i, 2 ^ i.val * z i) [MOD A]
 
 
-theorem prod_pos_of_prime {S : Finset ℕ} (h : ∀ p ∈ S, p.Prime) :
+theorem q5 {S : Finset ℕ} (h : ∀ p ∈ S, p.Prime) :
     0 < S.prod id :=
   Finset.prod_pos (fun p hp ↦ (h p hp).pos)
 
-theorem not_two_dvd_prod {S : Finset ℕ} (h : ∀ p ∈ S, Odd p) :
+theorem q16 {S : Finset ℕ} (h : ∀ p ∈ S, Odd p) :
     ¬ 2 ∣ S.prod id := by
   intro he
   obtain ⟨p, hp, hd⟩ := (Nat.prime_two.prime.dvd_finsetProd_iff id).mp he
   exact (h p hp).not_two_dvd_nat hd
 
-theorem lift_four {A V E L : ℕ} (hA : 2 ≤ A) (hVpos : 0 < V)
+theorem q70 {A V E L : ℕ} (hA : 2 ≤ A) (hVpos : 0 < V)
     (hVodd : ¬ 2 ∣ V) (h2A : ¬ 2 ∣ A) (hAV : A.Coprime V) (hE : 4 ≤ E)
-    (h : SmallRepresentation (2 ^ E * V) L) (hcover : ResidueCover V A) :
-    SmallRepresentation (2 ^ E * (V * A)) (L + 4) := by
+    (h : q2 (2 ^ E * V) L) (hcover : q13 V A) :
+    q2 (2 ^ E * (V * A)) (L + 4) := by
   rw [show 2 ^ E * (V * A) = A * (2 ^ E * V) by ring]
-  apply lift (by positivity) hA h
+  apply q63 (by positivity) hA h
   intro m
   obtain ⟨z, hz, hmod⟩ := hcover m
   let F (i : Fin 4) : ℕ := 2 ^ i.val * z i
@@ -143,7 +143,7 @@ theorem lift_four {A V E L : ℕ} (hA : 2 ≤ A) (hVpos : 0 < V)
   · rw [hsum]
     exact hmod
 
-theorem power_two_representation (E : ℕ) : SmallRepresentation (2 ^ E) (E + 1) := by
+theorem q15 (E : ℕ) : q2 (2 ^ E) (E + 1) := by
   induction E with
   | zero =>
     norm_num
@@ -153,7 +153,7 @@ theorem power_two_representation (E : ℕ) : SmallRepresentation (2 ^ E) (E + 1)
     · exact ⟨{1}, by simp, by simp, by simp⟩
   | succ E ih =>
     rw [pow_succ, mul_comm (2 ^ E) 2]
-    apply lift (by positivity) (by decide) ih
+    apply q63 (by positivity) (by decide) ih
     intro m
     by_cases he : m % 2 = 0
     · exact ⟨∅, by simp, by simp, by simp, by simp, by simpa [Nat.ModEq] using he⟩
@@ -163,30 +163,30 @@ theorem power_two_representation (E : ℕ) : SmallRepresentation (2 ^ E) (E + 1)
       · simp [Nat.ModEq]
         omega
 
-theorem seed_representation {S : Finset ℕ} {E : ℕ}
+theorem q41 {S : Finset ℕ} {E : ℕ}
     (hp : ∀ p ∈ S, p.Prime ∧ p ≠ 2 ∧ p ≤ 2 ^ E) :
-    ∃ L, SmallRepresentation (2 ^ E * S.prod id) L := by
+    ∃ L, q2 (2 ^ E * S.prod id) L := by
   classical
   induction S using Finset.induction_on with
-  | empty => exact ⟨E + 1, by simpa using power_two_representation E⟩
+  | empty => exact ⟨E + 1, by simpa using q15 E⟩
   | @insert p S hpS ih =>
     obtain ⟨L, h⟩ := ih (fun q hq ↦ hp q (Finset.mem_insert_of_mem hq))
     have hpp := hp p (Finset.mem_insert_self p S)
     have hn : 0 < 2 ^ E * S.prod id :=
-      mul_pos (by positivity) (prod_pos_of_prime (fun q hq ↦ (hp q (Finset.mem_insert_of_mem hq)).1))
+      mul_pos (by positivity) (q5 (fun q hq ↦ (hp q (Finset.mem_insert_of_mem hq)).1))
     refine ⟨L + (E + 1), ?_⟩
     rw [Finset.prod_insert hpS, id_eq, ← mul_assoc, mul_comm (2 ^ E) p, mul_assoc]
-    apply lift hn hpp.1.two_le h
+    apply q63 hn hpp.1.two_le h
     intro m
     obtain ⟨D, hD, hcard, hsum⟩ :=
-      power_two_representation E (m % p) ((Nat.mod_lt m hpp.1.pos).le.trans hpp.2.2)
+      q15 E (m % p) ((Nat.mod_lt m hpp.1.pos).le.trans hpp.2.2)
     refine ⟨D, ?_, hcard, ?_, ?_, ?_⟩
     · exact fun d hd ↦ Nat.mem_divisors.mpr
         ⟨dvd_mul_of_dvd_left (Nat.dvd_of_mem_divisors (hD hd)) _, hn.ne'⟩
     · rw [hsum]
       apply (Nat.mod_lt _ hpp.1.pos).le.trans
       apply hpp.2.2.trans
-      have hprod := prod_pos_of_prime (fun q hq ↦ (hp q (Finset.mem_insert_of_mem hq)).1)
+      have hprod := q5 (fun q hq ↦ (hp q (Finset.mem_insert_of_mem hq)).1)
       exact Nat.le_mul_of_pos_right _ hprod
     · intro d hd hpd
       have h2 := hpp.1.dvd_of_dvd_pow (hpd.trans (Nat.dvd_of_mem_divisors (hD hd)))
@@ -195,24 +195,24 @@ theorem seed_representation {S : Finset ℕ} {E : ℕ}
       exact (Nat.mod_modEq m p).symm
 
 
-noncomputable def increment (k : ℕ) : ℕ := ⌊(k : ℝ) / (1000 * log (k : ℝ))⌋₊
+noncomputable def q4 (k : ℕ) : ℕ := ⌊(k : ℝ) / (1000 * log (k : ℝ))⌋₊
 
-def GoodPrimes (S : Finset ℕ) : Prop :=
+def q11 (S : Finset ℕ) : Prop :=
   ∀ p ∈ S, p.Prime ∧ Odd p ∧ p ≤ 4 * S.card ^ 12
 
-def Selection : Prop :=
-  ∃ K : ℕ, ∀ S : Finset ℕ, K ≤ S.card → GoodPrimes S → ∃ T : Finset ℕ,
-    Disjoint S T ∧ T.card = increment S.card ∧
+def q28 : Prop :=
+  ∃ K : ℕ, ∀ S : Finset ℕ, K ≤ S.card → q11 S → ∃ T : Finset ℕ,
+    Disjoint S T ∧ T.card = q4 S.card ∧
       (∀ p ∈ T, p.Prime ∧ Odd p ∧ S.card ^ 12 < p ∧ p ≤ 4 * S.card ^ 12) ∧
-      ResidueCover (S.prod id) (T.prod id)
+      q13 (S.prod id) (T.prod id)
 
-theorem step_of_selection {S T : Finset ℕ} {E L : ℕ} (hE : 4 ≤ E) (hS : GoodPrimes S)
-    (hSR : SmallRepresentation (2 ^ E * S.prod id) L)
+theorem q46 {S T : Finset ℕ} {E L : ℕ} (hE : 4 ≤ E) (hS : q11 S)
+    (hSR : q2 (2 ^ E * S.prod id) L)
     (hd : Disjoint S T) (hTne : T.Nonempty)
     (hT : ∀ p ∈ T, p.Prime ∧ Odd p ∧ p ≤ 4 * S.card ^ 12)
-    (hc : ResidueCover (S.prod id) (T.prod id)) :
-    GoodPrimes (S ∪ T) ∧ SmallRepresentation (2 ^ E * (S ∪ T).prod id) (L + 4) := by
-  have hApos : 0 < T.prod id := prod_pos_of_prime fun p hp ↦ (hT p hp).1
+    (hc : q13 (S.prod id) (T.prod id)) :
+    q11 (S ∪ T) ∧ q2 (2 ^ E * (S ∪ T).prod id) (L + 4) := by
+  have hApos : 0 < T.prod id := q5 fun p hp ↦ (hT p hp).1
   obtain ⟨p, hp⟩ := hTne
   have hA : 2 ≤ T.prod id :=
     (hT p hp).1.two_le.trans (Nat.le_of_dvd hApos (Finset.dvd_prod_of_mem id hp))
@@ -237,12 +237,12 @@ theorem step_of_selection {S T : Finset ℕ} {E L : ℕ} (hE : 4 ≤ E) (hS : Go
     · obtain ⟨hp, ho, hb⟩ := hT _ hq
       exact ⟨hp, ho, hb.trans hpow⟩
   · rw [Finset.prod_union hd]
-    apply lift_four hA (prod_pos_of_prime (fun q hq ↦ (hS q hq).1))
-      (not_two_dvd_prod (fun q hq ↦ (hS q hq).2.1))
-      (not_two_dvd_prod (fun q hq ↦ (hT q hq).2.1)) hAV hE hSR hc
+    apply q70 hA (q5 (fun q hq ↦ (hS q hq).1))
+      (q16 (fun q hq ↦ (hS q hq).2.1))
+      (q16 (fun q hq ↦ (hT q hq).2.1)) hAV hE hSR hc
 
-theorem prime_seed (k : ℕ) (hk : 10 ≤ k) :
-    ∃ S : Finset ℕ, S.card = k ∧ GoodPrimes S := by
+theorem q65 (k : ℕ) (hk : 10 ≤ k) :
+    ∃ S : Finset ℕ, S.card = k ∧ q11 S := by
   let x := k ^ 3
   have hkR : (10 : ℝ) ≤ k := by exact_mod_cast hk
   have hx2 : 2 ≤ x := (by decide : 2 ≤ (10 : ℕ) ^ 3).trans (Nat.pow_le_pow_left hk 3)
@@ -295,9 +295,9 @@ theorem prime_seed (k : ℕ) (hk : 10 ≤ k) :
     (Nat.le_mul_of_pos_left _ (by decide)))
 
 
-theorem eventually_increment :
-    ∀ᶠ k : ℕ in atTop, 0 < increment k ∧ increment k ≤ k ∧
-      (1 : ℝ) ≤ 2000 * (log ((k + increment k : ℕ) : ℝ) ^ 2 - log (k : ℝ) ^ 2) := by
+theorem q18 :
+    ∀ᶠ k : ℕ in atTop, 0 < q4 k ∧ q4 k ≤ k ∧
+      (1 : ℝ) ≤ 2000 * (log ((k + q4 k : ℕ) : ℝ) ^ 2 - log (k : ℝ) ^ 2) := by
   have hlog : Tendsto (fun k : ℕ ↦ log (k : ℝ)) atTop atTop :=
     tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   have hsmallR : ∀ᶠ x : ℝ in atTop, ‖log x‖ ≤ (1 / 2000 : ℝ) * ‖x‖ :=
@@ -312,7 +312,7 @@ theorem eventually_increment :
   have h1000 : 0 < 1000 * log (k : ℝ) := by positivity
   rw [Real.norm_of_nonneg hL.le, Real.norm_of_nonneg hkp.le] at hkSmall
   let x : ℝ := (k : ℝ) / (1000 * log (k : ℝ))
-  let t : ℕ := increment k
+  let t : ℕ := q4 k
   have hx2 : (2 : ℝ) ≤ x := by
     dsimp [x]
     exact (le_div_iff₀ h1000).2 (by linarith)
@@ -358,28 +358,28 @@ theorem eventually_increment :
   change (1 : ℝ) ≤ 2000 * (log (((k + t : ℕ) : ℝ)) ^ 2 - log (k : ℝ) ^ 2)
   nlinarith [sq_nonneg (log (((k + t : ℕ) : ℝ)) - log (k : ℝ))]
 
-theorem prod_prime_lower {S : Finset ℕ} (hS : GoodPrimes S) :
+theorem q50 {S : Finset ℕ} (hS : q11 S) :
     2 ^ S.card ≤ S.prod id := by
   rw [← Finset.prod_const 2]
   exact Finset.prod_le_prod' (fun p hp ↦ (hS p hp).1.two_le)
 
-theorem iterate (hsel : Selection) :
+theorem q73 (hsel : q28) :
     ∃ (E L₀ K : ℕ), ∀ j : ℕ, ∃ S : Finset ℕ,
-      GoodPrimes S ∧ K + j ≤ S.card ∧
-        SmallRepresentation (2 ^ E * S.prod id) (L₀ + 4 * j) ∧
+      q11 S ∧ K + j ≤ S.card ∧
+        q2 (2 ^ E * S.prod id) (L₀ + 4 * j) ∧
           (j : ℝ) ≤ 2000 * log (S.card : ℝ) ^ 2 := by
   obtain ⟨Ksel, hsel⟩ := hsel
-  obtain ⟨Kinc, hinc⟩ := eventually_atTop.mp eventually_increment
+  obtain ⟨Kinc, hinc⟩ := eventually_atTop.mp q18
   let K := max 10 (max Ksel Kinc)
   let E := 4 + 4 * K ^ 12
   have hE : 4 ≤ E := by dsimp [E]; omega
-  obtain ⟨S₀, hS₀c, hS₀⟩ := prime_seed K (le_max_left 10 _)
+  obtain ⟨S₀, hS₀c, hS₀⟩ := q65 K (le_max_left 10 _)
   have hS0' (p : ℕ) (hp : p ∈ S₀) : p.Prime ∧ p ≠ 2 ∧ p ≤ 2 ^ E := by
     obtain ⟨hpp, hodd, hb⟩ := hS₀ p hp
     refine ⟨hpp, fun he ↦ hodd.not_two_dvd_nat (he ▸ dvd_rfl), ?_⟩
     rw [hS₀c] at hb
     exact hb.trans ((Nat.le_add_left _ _).trans (E.lt_two_pow_self.le))
-  obtain ⟨L₀, hSR⟩ := seed_representation (E := E) hS0'
+  obtain ⟨L₀, hSR⟩ := q41 (E := E) hS0'
   refine ⟨E, L₀, K, fun j ↦ ?_⟩
   induction j with
   | zero =>
@@ -394,9 +394,9 @@ theorem iterate (hsel : Selection) :
     obtain ⟨htpos, _, hic⟩ := hinc S.card
       (((le_max_right Ksel Kinc).trans (le_max_right 10 _)).trans hK)
     have hTne : T.Nonempty := Finset.card_pos.mp (ht ▸ htpos)
-    obtain ⟨hUnion, hRep⟩ := step_of_selection hE hS hSrep hd hTne
+    obtain ⟨hUnion, hRep⟩ := q46 hE hS hSrep hd hTne
       (fun p hp ↦ ⟨(hT p hp).1, (hT p hp).2.1, (hT p hp).2.2.2⟩) hcov
-    have hcard' : (S ∪ T).card = S.card + increment S.card := by
+    have hcard' : (S ∪ T).card = S.card + q4 S.card := by
       rw [Finset.card_union_of_disjoint hd, ht]
     refine ⟨S ∪ T, hUnion, ?_, ?_, ?_⟩
     · rw [hcard']; omega
@@ -405,7 +405,7 @@ theorem iterate (hsel : Selection) :
       push_cast at hic ⊢
       linarith
 
-theorem lower_loglog {n k : ℕ} (hk : 4 ≤ k) (hn : 2 ^ k ≤ n) :
+theorem q62 {n k : ℕ} (hk : 4 ≤ k) (hn : 2 ^ k ≤ n) :
     log (k : ℝ) / 2 ≤ log (log (n : ℝ)) := by
   have hlog2 : (1 / 2 : ℝ) ≤ log 2 := by
     have h := one_sub_inv_le_log_of_pos (show (0 : ℝ) < 2 by norm_num)
@@ -427,8 +427,8 @@ theorem lower_loglog {n k : ℕ} (hk : 4 ≤ k) (hn : 2 ^ k ≤ n) :
     linarith
   exact hsum.trans (log_le_log (by positivity) hkHalf)
 
-theorem conclusion (hsel : Selection) : type_of% @Erdos18.erdos_18a := by
-  obtain ⟨E, L₀, K, hh⟩ := iterate hsel
+theorem q66 (hsel : q28) : type_of% @Erdos18.erdos_18a := by
+  obtain ⟨E, L₀, K, hh⟩ := q73 hsel
   refine ⟨4, by norm_num, frequently_atTop.mpr (fun a ↦ ?_)⟩
   have hab :
       ∀ᶠ k : ℕ in atTop, 1 ≤ log (k : ℝ) ∧
@@ -452,14 +452,14 @@ theorem conclusion (hsel : Selection) : type_of% @Erdos18.erdos_18a := by
   let j := max a (max 4 k₁)
   obtain ⟨S, hS, hcard, hrep, hcost⟩ := hh j
   let n := 2 ^ E * S.prod id
-  have hpow : 2 ^ S.card ≤ n := (prod_prime_lower hS).trans
+  have hpow : 2 ^ S.card ≤ n := (q50 hS).trans
     (Nat.le_mul_of_pos_left _ (by positivity))
   have hcj : j ≤ S.card := (Nat.le_add_left _ _).trans hcard
   have hka : a ≤ n := (le_max_left _ _).trans <| hcj.trans <|
     (S.card.lt_two_pow_self.le).trans hpow
   have hk4 : 4 ≤ S.card := (le_max_left _ _).trans ((le_max_right _ _).trans hcj)
   have hk1 : k₁ ≤ S.card := (le_max_right _ _).trans ((le_max_right _ _).trans hcj)
-  have hlog := lower_loglog hk4 hpow
+  have hlog := q62 hk4 hpow
   have habs := hk₁ _ hk1
   refine ⟨n, hka, hrep.practical, ?_⟩
   rw [Real.rpow_ofNat]
@@ -480,34 +480,34 @@ namespace Erdos18Numeric
 
 open Filter Real
 
-noncomputable def weight (k : ℕ) : ℝ := (k : ℝ)^9
+noncomputable def q21 (k : ℕ) : ℝ := (k : ℝ)^9
 
-noncomputable def rate (k : ℕ) : ℝ := 1 / (k : ℝ)^10
+noncomputable def q37 (k : ℕ) : ℝ := 1 / (k : ℝ)^10
 
-theorem eventually_numeric :
+theorem q44 :
     ∀ᶠ k : ℕ in atTop,
-      2 ≤ k ∧ 0 < Erdos18Iteration.increment k ∧
-      (Erdos18Iteration.increment k : ℝ) * (weight k * rate k) ≤ 1/100 ∧
-      (Erdos18Iteration.increment k : ℝ)^2 / ((2*k^11 : ℕ) : ℝ) ≤ 1/10 ∧
-      (∀ s : ℕ, s ≤ Erdos18Iteration.increment k → ((2 : ℝ)^(k/2 : ℕ))⁻¹ ≤ rate k ^ s) ∧
-      (4 * (k : ℝ)^12)^2 ≤ weight k ^ 3 := by
+      2 ≤ k ∧ 0 < Erdos18Iteration.q4 k ∧
+      (Erdos18Iteration.q4 k : ℝ) * (q21 k * q37 k) ≤ 1/100 ∧
+      (Erdos18Iteration.q4 k : ℝ)^2 / ((2*k^11 : ℕ) : ℝ) ≤ 1/10 ∧
+      (∀ s : ℕ, s ≤ Erdos18Iteration.q4 k → ((2 : ℝ)^(k/2 : ℕ))⁻¹ ≤ q37 k ^ s) ∧
+      (4 * (k : ℝ)^12)^2 ≤ q21 k ^ 3 := by
   have hlog : Tendsto (fun k : ℕ ↦ log (k : ℝ)) atTop atTop :=
     tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [Erdos18Iteration.eventually_increment,
+  filter_upwards [Erdos18Iteration.q18,
     eventually_ge_atTop (10 : ℕ), hlog.eventually (eventually_ge_atTop (1 : ℝ))] with k hstep hk hlogk
   have hkR : (10 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
   have hkP : (0 : ℝ) < k := by linarith
   change 1 ≤ log (k : ℝ) at hlogk
   have hlogP : 0 < log (k : ℝ) := by linarith
-  let t := Erdos18Iteration.increment k
+  let t := Erdos18Iteration.q4 k
   have htReal : (t : ℝ) ≤ (k : ℝ) / (1000 * log (k : ℝ)) :=
     Nat.floor_le (by positivity)
   have htk : (t : ℝ) ≤ (k : ℝ) := by exact_mod_cast hstep.2.1
   have hmul : (t : ℝ) * (1000 * log (k : ℝ)) ≤ (k : ℝ) :=
     (le_div_iff₀ (by positivity)).mp htReal
   refine ⟨by omega, hstep.1, ?_, ?_, ?_, ?_⟩
-  · change (t : ℝ) * (weight k * rate k) ≤ 1/100
-    unfold weight rate
+  · change (t : ℝ) * (q21 k * q37 k) ≤ 1/100
+    unfold q21 q37
     have hpow : (k : ℝ)^9 * (1 / (k : ℝ)^10) = 1 / (k : ℝ) := by
       field_simp
     rw [hpow, mul_one_div]
@@ -545,10 +545,10 @@ theorem eventually_numeric :
     have hpow : (k : ℝ) ^ (s*10) ≤ (2 : ℝ) ^ (k/2 : ℕ) := by
       apply (log_le_log_iff (by positivity) (by positivity)).mp
       simpa only [log_pow] using hle
-    unfold rate
+    unfold q37
     rw [div_pow, one_pow, ← pow_mul, Nat.mul_comm 10, one_div]
     exact (inv_le_inv₀ (by positivity) (by positivity)).mpr hpow
-  · unfold weight
+  · unfold q21
     have hk16 : (16 : ℝ) ≤ (k : ℝ)^3 := by
       have hi := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 10) hkR 3
       norm_num at hi
@@ -567,21 +567,21 @@ open scoped BigOperators
 
 namespace Erdos18PrimeBounds
 
-def eligiblePrimes (k : ℕ) (S : Finset ℕ) : Finset ℕ :=
+def q10 (k : ℕ) (S : Finset ℕ) : Finset ℕ :=
   ((Nat.primesLE (4 * k ^ 12)) \ Nat.primesLE (k ^ 12)) \ S
 
-theorem mem_eligiblePrimes {k p : ℕ} {S : Finset ℕ} :
-    p ∈ eligiblePrimes k S ↔ p.Prime ∧ k ^ 12 < p ∧ p ≤ 4 * k ^ 12 ∧ p ∉ S := by
-  simp only [eligiblePrimes, Finset.mem_sdiff, Nat.mem_primesLE]
+theorem q43 {k p : ℕ} {S : Finset ℕ} :
+    p ∈ q10 k S ↔ p.Prime ∧ k ^ 12 < p ∧ p ≤ 4 * k ^ 12 ∧ p ∉ S := by
+  simp only [q10, Finset.mem_sdiff, Nat.mem_primesLE]
   constructor
   · rintro ⟨⟨⟨hu, hp⟩, hlow⟩, hs⟩
     exact ⟨hp, lt_of_not_ge (fun h ↦ hlow ⟨h, hp⟩), hu, hs⟩
   · rintro ⟨hp, hlo, hu, hs⟩
     exact ⟨⟨⟨hu, hp⟩, fun h ↦ (not_le_of_gt hlo) h.1⟩, hs⟩
 
-theorem eventually_eligible_card :
+theorem q31 :
     ∀ᶠ k : ℕ in atTop, ∀ S : Finset ℕ, S.card ≤ k →
-      2 * k ^ 11 ≤ (eligiblePrimes k S).card := by
+      2 * k ^ 11 ≤ (q10 k S).card := by
   have hsmallR : ∀ᶠ x : ℝ in atTop, ‖log x‖ ≤ (1 / 1000 : ℝ) * ‖x‖ :=
     Real.isLittleO_log_id_atTop.bound (by norm_num : (0 : ℝ) < 1 / 1000)
   have hsmallN : ∀ᶠ k : ℕ in atTop, ‖log (k : ℝ)‖ ≤ (1 / 1000 : ℝ) * ‖(k : ℝ)‖ :=
@@ -665,7 +665,7 @@ theorem eventually_eligible_card :
   change 2 * k ^ 11 ≤ (B \ S).card
   omega
 
-theorem large_prime_diff_bound {k : ℕ} {P : Finset ℕ} (hk : 2 ≤ k)
+theorem q33 {k : ℕ} {P : Finset ℕ} (hk : 2 ≤ k)
     (hP : ∀ p ∈ P, p.Prime ∧ k ^ 12 < p) {a b : ℕ} (hab : a ≠ b)
     (ha : a ≤ (4 * k ^ 12)^k) (hb : b ≤ (4 * k ^ 12)^k) :
     (P.filter fun p ↦ p ∣ Nat.dist a b).card ≤ 2 * k := by
@@ -695,7 +695,7 @@ theorem large_prime_diff_bound {k : ℕ} {P : Finset ℕ} (hk : 2 ≤ k)
   by_contra! hlarge
   exact (not_lt_of_ge (Nat.pow_le_pow_right (by omega : 0 < k ^ 12) hlarge.le)) hh
 
-theorem collision_bound {k : ℕ} {P : Finset ℕ} (hk : 2 ≤ k)
+theorem q58 {k : ℕ} {P : Finset ℕ} (hk : 2 ≤ k)
     (hP : ∀ p ∈ P, p.Prime ∧ k ^ 12 < p) (hsize : 2 * k ^ 11 ≤ P.card)
     {a b : ℕ} (hab : a ≠ b) (ha : a ≤ (4 * k ^ 12)^k) (hb : b ≤ (4 * k ^ 12)^k) :
     (((Finset.univ : Finset P).filter fun p : P ↦ (p : ℕ) ∣ Nat.dist a b).card : ℝ) /
@@ -707,7 +707,7 @@ theorem collision_bound {k : ℕ} {P : Finset ℕ} (hk : 2 ≤ k)
         (Function.Embedding.subtype _) = T := by ext p; simp [T, and_comm]
     rw [← hm, Finset.card_map]
   rw [hcard, Fintype.card_coe]
-  have hlarge : T.card ≤ 2 * k := large_prime_diff_bound hk hP hab ha hb
+  have hlarge : T.card ≤ 2 * k := q33 hk hP hab ha hb
   have hlargeR : (T.card : ℝ) ≤ 2 * (k : ℝ) := by exact_mod_cast hlarge
   have hszR : 2 * (k : ℝ)^11 ≤ P.card := by exact_mod_cast hsize
   have hkpos : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
@@ -731,17 +731,17 @@ open scoped ComplexConjugate
 noncomputable def collision (d : ℕ) (X : Finset ℕ) : ℝ :=
   (∑ a ∈ X, ∑ b ∈ X, if d ∣ Nat.dist a b then (1 : ℝ) else 0) / (X.card : ℝ)^2
 
-lemma mod_eq_iff_dist {d a b : ℕ} : a % d = b % d ↔ d ∣ Nat.dist a b := by
+lemma q22 {d a b : ℕ} : a % d = b % d ↔ d ∣ Nat.dist a b := by
   rcases le_total a b with h | h
   · rw [Nat.dist_eq_sub_of_le h]
     exact Nat.modEq_iff_dvd' h
   · rw [Nat.dist_eq_sub_of_le_right h, eq_comm]
     exact Nat.modEq_iff_dvd' h
 
-noncomputable def coeff (d : ℕ) [NeZero d] (X : Finset ℕ) (t : ZMod d) : ℂ :=
+noncomputable def q3 (d : ℕ) [NeZero d] (X : Finset ℕ) (t : ZMod d) : ℂ :=
   (∑ x ∈ X, ZMod.stdAddChar (t * (x : ZMod d))) / X.card
 
-lemma wave_sum {d : ℕ} [NeZero d] (x : ZMod d) :
+lemma q49 {d : ℕ} [NeZero d] (x : ZMod d) :
     ∑ t : ZMod d, ZMod.stdAddChar (t*x) = if x = 0 then (d : ℂ) else 0 := by
   by_cases hx : x = 0
   · simp [hx, ZMod.card]
@@ -749,20 +749,20 @@ lemma wave_sum {d : ℕ} [NeZero d] (x : ZMod d) :
     simp only [mul_comm _ x, ← AddChar.mulShift_apply]
     exact AddChar.sum_eq_zero_of_ne_one (ZMod.isPrimitive_stdAddChar d hx)
 
-lemma wave_neg {d : ℕ} [NeZero d] (x : ZMod d) :
+lemma q71 {d : ℕ} [NeZero d] (x : ZMod d) :
     conj (ZMod.stdAddChar x) = ZMod.stdAddChar (-x) := by
   rw [ZMod.stdAddChar_apply, ZMod.stdAddChar_apply, ← Circle.coe_inv_eq_conj,
     AddChar.map_neg_eq_inv]
 
-lemma coeff_energy {d : ℕ} [NeZero d] (X : Finset ℕ) :
-    ∑ t : ZMod d, ‖coeff d X t‖ ^ 2 = d * collision d X := by
+lemma q32 {d : ℕ} [NeZero d] (X : Finset ℕ) :
+    ∑ t : ZMod d, ‖q3 d X t‖ ^ 2 = d * collision d X := by
   classical
   have hterm (t : ZMod d) :
-      ((‖coeff d X t‖ ^ 2 : ℝ) : ℂ) =
+      ((‖q3 d X t‖ ^ 2 : ℝ) : ℂ) =
         (∑ p ∈ X ×ˢ X, ZMod.stdAddChar (t * ((p.1 : ZMod d) - (p.2 : ZMod d)))) /
           (X.card : ℂ)^2 := by
     rw [Complex.ofReal_pow, ← Complex.mul_conj']
-    simp only [coeff, map_div₀, map_natCast, map_sum, wave_neg, div_mul_div_comm, ← pow_two]
+    simp only [q3, map_div₀, map_natCast, map_sum, q71, div_mul_div_comm, ← pow_two]
     congr 1
     rw [Finset.sum_product, Finset.sum_mul]
     apply Finset.sum_congr rfl
@@ -775,7 +775,7 @@ lemma coeff_energy {d : ℕ} [NeZero d] (X : Finset ℕ) :
   simp only [Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_natCast]
   simp_rw [hterm, ← Finset.sum_div]
   rw [Finset.sum_comm]
-  simp_rw [wave_sum, sub_eq_zero, ZMod.natCast_eq_natCast_iff', mod_eq_iff_dist]
+  simp_rw [q49, sub_eq_zero, ZMod.natCast_eq_natCast_iff', q22]
   rw [Finset.sum_product]
   unfold collision
   push_cast
@@ -789,48 +789,48 @@ lemma coeff_energy {d : ℕ} [NeZero d] (X : Finset ℕ) :
   intro b hb
   split_ifs <;> simp
 
-private def residueCount (d : ℕ) (X : Finset ℕ) (r : ZMod d) : ℕ :=
+private def q8 (d : ℕ) (X : Finset ℕ) (r : ZMod d) : ℕ :=
   (X.filter (fun x : ℕ ↦ (x : ZMod d) = r)).card
 
-lemma sum_by_residue {M : Type*} [AddCommMonoid M] {d : ℕ} [NeZero d]
+lemma q25 {M : Type*} [AddCommMonoid M] {d : ℕ} [NeZero d]
     (X : Finset ℕ) (f : ZMod d → M) :
-    ∑ x ∈ X, f (x : ZMod d) = ∑ r, residueCount d X r • f r := by
+    ∑ x ∈ X, f (x : ZMod d) = ∑ r, q8 d X r • f r := by
   rw [← Finset.sum_fiberwise X (fun x ↦ (x : ZMod d))]
   apply Finset.sum_congr rfl
   intro r _
-  rw [residueCount, ← Finset.sum_const]
+  rw [q8, ← Finset.sum_const]
   apply Finset.sum_congr rfl
   intro x hx
   rw [(Finset.mem_filter.mp hx).2]
 
-lemma collision_count {d : ℕ} [NeZero d] (X : Finset ℕ) :
-    collision d X = (∑ r : ZMod d, (residueCount d X r : ℝ)^2) / (X.card : ℝ)^2 := by
+lemma q57 {d : ℕ} [NeZero d] (X : Finset ℕ) :
+    collision d X = (∑ r : ZMod d, (q8 d X r : ℝ)^2) / (X.card : ℝ)^2 := by
   classical
   unfold collision
   congr 1
   have hterm (a : ℕ) :
       (∑ b ∈ X, if d ∣ Nat.dist a b then (1 : ℝ) else 0) =
-        (residueCount d X (a : ZMod d) : ℝ) := by
+        (q8 d X (a : ZMod d) : ℝ) := by
     calc
       _ = ∑ b ∈ X, if (b : ZMod d) = (a : ZMod d) then (1 : ℝ) else 0 := by
         apply Finset.sum_congr rfl
         intro b hb
-        simp only [← mod_eq_iff_dist, ← ZMod.natCast_eq_natCast_iff', eq_comm]
+        simp only [← q22, ← ZMod.natCast_eq_natCast_iff', eq_comm]
       _ = _ := by rw [Finset.sum_boole]; rfl
   simp_rw [hterm]
-  rw [sum_by_residue X (fun r ↦ (residueCount d X r : ℝ))]
+  rw [q25 X (fun r ↦ (q8 d X r : ℝ))]
   apply Finset.sum_congr rfl
   intro r _
   simp [nsmul_eq_mul, pow_two]
 
-lemma coeff_zero {d : ℕ} [NeZero d] {X : Finset ℕ} (hX : X.Nonempty) : coeff d X 0 = 1 := by
-  simp [coeff, hX.card_ne_zero]
+lemma q67 {d : ℕ} [NeZero d] {X : Finset ℕ} (hX : X.Nonempty) : q3 d X 0 = 1 := by
+  simp [q3, hX.card_ne_zero]
 
-lemma coeff_product {d V₁ V₂ : ℕ} [NeZero d] (h : V₁.Coprime V₂) (t : ZMod d) :
-    coeff d (V₁ * V₂).divisors t =
-      (∑ x ∈ V₁.divisors, coeff d V₂.divisors (t * (x : ZMod d))) / V₁.divisors.card := by
+lemma q61 {d V₁ V₂ : ℕ} [NeZero d] (h : V₁.Coprime V₂) (t : ZMod d) :
+    q3 d (V₁ * V₂).divisors t =
+      (∑ x ∈ V₁.divisors, q3 d V₂.divisors (t * (x : ZMod d))) / V₁.divisors.card := by
   classical
-  unfold coeff
+  unfold q3
   rw [Nat.divisors_mul]
   change
     (∑ z ∈ (V₁.divisors ×ˢ V₂.divisors).image (fun p ↦ p.1 * p.2),
@@ -841,35 +841,35 @@ lemma coeff_product {d V₁ V₂ : ℕ} [NeZero d] (h : V₁.Coprime V₂) (t : 
   simp_rw [Nat.cast_mul, mul_assoc t, ← Finset.sum_div]
   ring
 
-lemma bilinear_bound {d V₁ V₂ : ℕ} [NeZero d] (h : V₁.Coprime V₂)
+lemma q26 {d V₁ V₂ : ℕ} [NeZero d] (h : V₁.Coprime V₂)
     (t : (ZMod d)ˣ) :
-    ‖coeff d (V₁ * V₂).divisors t‖ ^ 2 ≤
+    ‖q3 d (V₁ * V₂).divisors t‖ ^ 2 ≤
       d * collision d V₁.divisors * collision d V₂.divisors := by
   classical
-  let f (r : ZMod d) := ‖coeff d V₂.divisors ((t : ZMod d) * r)‖
-  rw [coeff_product h, norm_div, Complex.norm_natCast, div_pow]
+  let f (r : ZMod d) := ‖q3 d V₂.divisors ((t : ZMod d) * r)‖
+  rw [q61 h, norm_div, Complex.norm_natCast, div_pow]
   have htri := norm_sum_le V₁.divisors
-    (fun x ↦ coeff d V₂.divisors ((t : ZMod d) * (x : ZMod d)))
-  have hnormle : ‖∑ x ∈ V₁.divisors, coeff d V₂.divisors ((t : ZMod d) * (x : ZMod d))‖ ^ 2 ≤
+    (fun x ↦ q3 d V₂.divisors ((t : ZMod d) * (x : ZMod d)))
+  have hnormle : ‖∑ x ∈ V₁.divisors, q3 d V₂.divisors ((t : ZMod d) * (x : ZMod d))‖ ^ 2 ≤
       (∑ x ∈ V₁.divisors, f (x : ZMod d)) ^ 2 :=
     pow_le_pow_left₀ (norm_nonneg _) htri 2
-  rw [sum_by_residue] at hnormle
+  rw [q25] at hnormle
   simp only [nsmul_eq_mul] at hnormle
   have hc := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-    (fun r : ZMod d ↦ (residueCount d V₁.divisors r : ℝ)) f
+    (fun r : ZMod d ↦ (q8 d V₁.divisors r : ℝ)) f
   refine (div_le_div_of_nonneg_right (hnormle.trans hc) (sq_nonneg _)).trans_eq ?_
   have henergy : ∑ r : ZMod d, f r ^ 2 = d * collision d V₂.divisors := by
-    rw [← coeff_energy]
+    rw [← q32]
     exact Fintype.sum_bijective _ t.mulLeft_bijective _ _ (fun _ ↦ rfl)
-  rw [henergy, collision_count V₁.divisors]
+  rw [henergy, q57 V₁.divisors]
   ring
 
-noncomputable def errorWeight (d : ℕ) [NeZero d] (X : Finset ℕ) (t : ZMod d) : ℝ :=
-  ‖coeff d X t‖ * ‖coeff d X (2 * t)‖ * (‖coeff d X (4 * t)‖ * ‖coeff d X (8 * t)‖)
+noncomputable def q1 (d : ℕ) [NeZero d] (X : Finset ℕ) (t : ZMod d) : ℝ :=
+  ‖q3 d X t‖ * ‖q3 d X (2 * t)‖ * (‖q3 d X (4 * t)‖ * ‖q3 d X (8 * t)‖)
 
-lemma errorWeight_nonneg {d : ℕ} [NeZero d] (X : Finset ℕ) (t : ZMod d) :
-    0 ≤ errorWeight d X t := by
-  unfold errorWeight
+lemma q45 {d : ℕ} [NeZero d] (X : Finset ℕ) (t : ZMod d) :
+    0 ≤ q1 d X t := by
+  unfold q1
   positivity
 
 lemma collision_nonneg (d : ℕ) (X : Finset ℕ) : 0 ≤ collision d X := by
@@ -877,8 +877,8 @@ lemma collision_nonneg (d : ℕ) (X : Finset ℕ) : 0 ≤ collision d X := by
   exact div_nonneg (Finset.sum_nonneg fun a ha ↦
     Finset.sum_nonneg fun b hb ↦ by split_ifs <;> norm_num) (sq_nonneg _)
 
-lemma errorWeight_sum {d V₁ V₂ : ℕ} [NeZero d] (h : V₁.Coprime V₂) (hd : Odd d) :
-    (∑ t ∈ (Finset.univ : Finset (ZMod d)).filter IsUnit, errorWeight d (V₁ * V₂).divisors t)
+lemma q56 {d V₁ V₂ : ℕ} [NeZero d] (h : V₁.Coprime V₂) (hd : Odd d) :
+    (∑ t ∈ (Finset.univ : Finset (ZMod d)).filter IsUnit, q1 d (V₁ * V₂).divisors t)
       ≤ (d : ℝ)^2 * collision d V₁.divisors * collision d V₂.divisors *
         collision d (V₁ * V₂).divisors := by
   classical
@@ -888,25 +888,25 @@ lemma errorWeight_sum {d V₁ V₂ : ℕ} [NeZero d] (h : V₁.Coprime V₂) (hd
     (collision_nonneg ..)) (collision_nonneg ..)
   have h2 : IsUnit (2 : ZMod d) := by
     exact (ZMod.isUnit_iff_coprime 2 d).mpr (Nat.coprime_two_left.mpr hd)
-  have hle (t : ZMod d) (ht : IsUnit t) : errorWeight d X t ≤
-      K * ((‖coeff d X (4 * t)‖ ^ 2 + ‖coeff d X (8 * t)‖ ^ 2) / 2) := by
+  have hle (t : ZMod d) (ht : IsUnit t) : q1 d X t ≤
+      K * ((‖q3 d X (4 * t)‖ ^ 2 + ‖q3 d X (8 * t)‖ ^ 2) / 2) := by
     obtain ⟨u, rfl⟩ := ht
     obtain ⟨v, hv⟩ := h2.mul u.isUnit
-    have H₁ : ‖coeff d X (u : ZMod d)‖ ^ 2 ≤ K := bilinear_bound h u
-    have H₂ : ‖coeff d X (2 * u)‖ ^ 2 ≤ K := by
+    have H₁ : ‖q3 d X (u : ZMod d)‖ ^ 2 ≤ K := q26 h u
+    have H₂ : ‖q3 d X (2 * u)‖ ^ 2 ≤ K := by
       rw [← hv]
-      exact bilinear_bound h v
-    have H₃ : ‖coeff d X (u : ZMod d)‖ * ‖coeff d X (2 * u)‖ ≤ K := by
-      nlinarith only [H₁, H₂, sq_nonneg (‖coeff d X (u : ZMod d)‖ - ‖coeff d X (2 * u)‖)]
-    have H₄ : ‖coeff d X (4 * u)‖ * ‖coeff d X (8 * u)‖ ≤
-        (‖coeff d X (4 * u)‖ ^ 2 + ‖coeff d X (8 * u)‖ ^ 2) / 2 := by
-      nlinarith only [sq_nonneg (‖coeff d X (4 * u)‖ - ‖coeff d X (8 * u)‖)]
-    unfold errorWeight
+      exact q26 h v
+    have H₃ : ‖q3 d X (u : ZMod d)‖ * ‖q3 d X (2 * u)‖ ≤ K := by
+      nlinarith only [H₁, H₂, sq_nonneg (‖q3 d X (u : ZMod d)‖ - ‖q3 d X (2 * u)‖)]
+    have H₄ : ‖q3 d X (4 * u)‖ * ‖q3 d X (8 * u)‖ ≤
+        (‖q3 d X (4 * u)‖ ^ 2 + ‖q3 d X (8 * u)‖ ^ 2) / 2 := by
+      nlinarith only [sq_nonneg (‖q3 d X (4 * u)‖ - ‖q3 d X (8 * u)‖)]
+    unfold q1
     exact mul_le_mul H₃ H₄ (by positivity) hK
-  have hscale (r : ZMod d) (hr : IsUnit r) : ∑ t : ZMod d, ‖coeff d X (r * t)‖ ^ 2 =
+  have hscale (r : ZMod d) (hr : IsUnit r) : ∑ t : ZMod d, ‖q3 d X (r * t)‖ ^ 2 =
       d * collision d X := by
     obtain ⟨u, rfl⟩ := hr
-    rw [← coeff_energy]
+    rw [← q32]
     exact Fintype.sum_bijective _ u.mulLeft_bijective _ _ (fun _ ↦ rfl)
   have h4 : IsUnit (4 : ZMod d) := by
     convert h2.pow 2 using 1
@@ -916,9 +916,9 @@ lemma errorWeight_sum {d V₁ V₂ : ℕ} [NeZero d] (h : V₁.Coprime V₂) (hd
     norm_num
   calc
     _ ≤ ∑ t ∈ (Finset.univ : Finset (ZMod d)).filter IsUnit,
-          K * ((‖coeff d X (4 * t)‖ ^ 2 + ‖coeff d X (8 * t)‖ ^ 2) / 2) :=
+          K * ((‖q3 d X (4 * t)‖ ^ 2 + ‖q3 d X (8 * t)‖ ^ 2) / 2) :=
       Finset.sum_le_sum fun t ht ↦ hle t (Finset.mem_filter.mp ht).2
-    _ ≤ ∑ t : ZMod d, K * ((‖coeff d X (4 * t)‖ ^ 2 + ‖coeff d X (8 * t)‖ ^ 2) / 2) :=
+    _ ≤ ∑ t : ZMod d, K * ((‖q3 d X (4 * t)‖ ^ 2 + ‖q3 d X (8 * t)‖ ^ 2) / 2) :=
       Finset.sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦
         mul_nonneg hK (by positivity)
     _ = _ := by
@@ -927,7 +927,7 @@ lemma errorWeight_sum {d V₁ V₂ : ℕ} [NeZero d] (h : V₁.Coprime V₂) (hd
       dsimp [K, X]
       ring
 
-lemma sum_zmod_range {M : Type*} [AddCommMonoid M] {d : ℕ} [NeZero d] (f : ZMod d → M) :
+lemma q23 {M : Type*} [AddCommMonoid M] {d : ℕ} [NeZero d] (f : ZMod d → M) :
     (∑ t : ZMod d, f t) = ∑ t ∈ Finset.range d, f (t : ZMod d) := by
   rw [← Fin.sum_univ_eq_sum_range]
   refine (Fintype.sum_equiv (ZMod.finEquiv d).toEquiv _ _ (fun t ↦ ?_)).symm
@@ -938,20 +938,20 @@ lemma sum_zmod_range {M : Type*} [AddCommMonoid M] {d : ℕ} [NeZero d] (f : ZMo
     change (t.val : ZMod (d + 1)) = t
     exact ZMod.natCast_zmod_val (n := d + 1) t
 
-lemma wave_natCast {d : ℕ} [NeZero d] (t : ℕ) :
+lemma q30 {d : ℕ} [NeZero d] (t : ℕ) :
     ZMod.stdAddChar (t : ZMod d) = cexp (2 * Real.pi * I * t / d) := by
   exact_mod_cast (ZMod.stdAddChar_coe (N := d) (t : ℤ))
 
-lemma scaled_coeff {A d g u t : ℕ} [NeZero A] [NeZero d]
+lemma q14 {A d g u t : ℕ} [NeZero A] [NeZero d]
     (hA : A = d * g) (ht : t = u * g) (hg : 0 < g)
     (X : Finset ℕ) (r : ℕ) :
-    coeff A X ((r : ZMod A) * t) = coeff d X ((r : ZMod d) * u) := by
-  unfold coeff
+    q3 A X ((r : ZMod A) * t) = q3 d X ((r : ZMod d) * u) := by
+  unfold q3
   congr 1
   apply Finset.sum_congr rfl
   intro x _
   rw [← Nat.cast_mul, ← Nat.cast_mul, ← Nat.cast_mul, ← Nat.cast_mul]
-  rw [wave_natCast, wave_natCast]
+  rw [q30, q30]
   congr 1
   have hgc : (g : ℂ) ≠ 0 := by exact_mod_cast hg.ne'
   have hdc : (d : ℂ) ≠ 0 := by exact_mod_cast (NeZero.ne d)
@@ -959,21 +959,21 @@ lemma scaled_coeff {A d g u t : ℕ} [NeZero A] [NeZero d]
   push_cast
   field_simp
 
-lemma reduced_errorWeight {A d g u t : ℕ} [NeZero A] [NeZero d]
+lemma q42 {A d g u t : ℕ} [NeZero A] [NeZero d]
     (hA : A = d * g) (ht : t = u * g) (hg : 0 < g)
     (X : Finset ℕ) :
-    errorWeight A X (t : ZMod A) = errorWeight d X (u : ZMod d) := by
-  unfold errorWeight
-  have he1 := scaled_coeff hA ht hg X 1
-  have he2 := scaled_coeff hA ht hg X 2
-  have he4 := scaled_coeff hA ht hg X 4
-  have he8 := scaled_coeff hA ht hg X 8
+    q1 A X (t : ZMod A) = q1 d X (u : ZMod d) := by
+  unfold q1
+  have he1 := q14 hA ht hg X 1
+  have he2 := q14 hA ht hg X 2
+  have he4 := q14 hA ht hg X 4
+  have he8 := q14 hA ht hg X 8
   simp only [Nat.cast_ofNat] at he2 he4 he8
   simp only [Nat.cast_one, one_mul] at he1
   rw [he1, he2, he4, he8]
 
-lemma errorWeight_bound {A V₁ V₂ : ℕ} [NeZero A] (h : V₁.Coprime V₂) (hA : Odd A) :
-    (∑ t ∈ (Finset.univ : Finset (ZMod A)).erase 0, errorWeight A (V₁ * V₂).divisors t) ≤
+lemma q47 {A V₁ V₂ : ℕ} [NeZero A] (h : V₁.Coprime V₂) (hA : Odd A) :
+    (∑ t ∈ (Finset.univ : Finset (ZMod A)).erase 0, q1 A (V₁ * V₂).divisors t) ≤
       ∑ d ∈ A.divisors.filter (fun d ↦ 1 < d),
         (d : ℝ)^2 * collision d V₁.divisors * collision d V₂.divisors *
           collision d (V₁ * V₂).divisors := by
@@ -1009,18 +1009,18 @@ lemma errorWeight_bound {A V₁ V₂ : ℕ} [NeZero A] (h : V₁.Coprime V₂) (
     simpa only [Nat.coprime_comm] using (Nat.gcd_div_gcd_div_gcd_of_pos_left
       (n := A) (m := t) hApos : (A / A.gcd t).Coprime (t / A.gcd t))
   have hsumRange :
-      (∑ t ∈ (Finset.univ : Finset (ZMod A)).erase 0, errorWeight A X t) =
-        ∑ t ∈ N, errorWeight A X (t : ZMod A) := by
-    apply add_right_cancel (b := errorWeight A X 0)
+      (∑ t ∈ (Finset.univ : Finset (ZMod A)).erase 0, q1 A X t) =
+        ∑ t ∈ N, q1 A X (t : ZMod A) := by
+    apply add_right_cancel (b := q1 A X 0)
     rw [Finset.sum_erase_add _ _ (Finset.mem_univ _)]
     have hzero : 0 ∈ Finset.range A := Finset.mem_range.mpr hApos
     have hr := Finset.sum_erase_add (Finset.range A)
-      (fun t : ℕ ↦ errorWeight A X (t : ZMod A)) hzero
+      (fun t : ℕ ↦ q1 A X (t : ZMod A)) hzero
     simp only [Nat.cast_zero] at hr
-    rw [show (∑ t ∈ N, errorWeight A X (t : ZMod A)) + errorWeight A X 0 =
-      ∑ t ∈ Finset.range A, errorWeight A X (t : ZMod A) from hr]
-    exact sum_zmod_range _
-  change (∑ t ∈ (Finset.univ : Finset (ZMod A)).erase 0, errorWeight A X t) ≤ ∑ d ∈ D, _
+    rw [show (∑ t ∈ N, q1 A X (t : ZMod A)) + q1 A X 0 =
+      ∑ t ∈ Finset.range A, q1 A X (t : ZMod A) from hr]
+    exact q23 _
+  change (∑ t ∈ (Finset.univ : Finset (ZMod A)).erase 0, q1 A X t) ≤ ∑ d ∈ D, _
   rw [hsumRange, ← Finset.sum_fiberwise_of_maps_to hDenMaps]
   apply Finset.sum_le_sum
   intro d hd
@@ -1046,26 +1046,26 @@ lemma errorWeight_bound {A V₁ V₂ : ℕ} [NeZero A] (h : V₁.Coprime V₂) (
       simpa only [hx', hy'] using (hDmul x).trans (hDmul y).symm
     rw [← hNmul x, ← hNmul y, heq, hgxy]
   calc
-    ∑ t ∈ R, errorWeight A X (t : ZMod A) =
-        ∑ t ∈ R, errorWeight d X (num t : ZMod d) := by
+    ∑ t ∈ R, q1 A X (t : ZMod A) =
+        ∑ t ∈ R, q1 d X (num t : ZMod d) := by
       apply Finset.sum_congr rfl
       intro t ht
       have htd := (Finset.mem_filter.mp ht).2
-      apply reduced_errorWeight (g := g t)
+      apply q42 (g := g t)
       · simpa only [htd] using (hDmul t).symm
       · exact (hNmul t).symm
       · exact hg t
-    _ = ∑ u ∈ R.image num, errorWeight d X (u : ZMod d) :=
-      (Finset.sum_image (f := fun t : ℕ ↦ errorWeight d X (t : ZMod d)) hinj).symm
-    _ ≤ ∑ u ∈ U, errorWeight d X (u : ZMod d) :=
-      Finset.sum_le_sum_of_subset_of_nonneg hmaps fun u _ _ ↦ errorWeight_nonneg X _
-    _ = ∑ u ∈ (Finset.univ : Finset (ZMod d)).filter IsUnit, errorWeight d X u := by
+    _ = ∑ u ∈ R.image num, q1 d X (u : ZMod d) :=
+      (Finset.sum_image (f := fun t : ℕ ↦ q1 d X (t : ZMod d)) hinj).symm
+    _ ≤ ∑ u ∈ U, q1 d X (u : ZMod d) :=
+      Finset.sum_le_sum_of_subset_of_nonneg hmaps fun u _ _ ↦ q45 X _
+    _ = ∑ u ∈ (Finset.univ : Finset (ZMod d)).filter IsUnit, q1 d X u := by
       unfold U
-      rw [Finset.sum_filter, Finset.sum_filter, sum_zmod_range]
+      rw [Finset.sum_filter, Finset.sum_filter, q23]
       simp only [ZMod.isUnit_iff_coprime]
-    _ ≤ _ := errorWeight_sum h hdodd
+    _ ≤ _ := q56 h hdodd
 
-lemma coverage {A V₁ V₂ : ℕ} (hA : 1 < A) (hOdd : Odd A) (hV₁ : 0 < V₁) (hV₂ : 0 < V₂)
+lemma q72 {A V₁ V₂ : ℕ} (hA : 1 < A) (hOdd : Odd A) (hV₁ : 0 < V₁) (hV₂ : 0 < V₂)
     (hcop : V₁.Coprime V₂)
     (hbound : (∑ d ∈ A.divisors.filter (fun d ↦ 1 < d),
         (d : ℝ)^2 * collision d V₁.divisors * collision d V₂.divisors *
@@ -1080,7 +1080,7 @@ lemma coverage {A V₁ V₂ : ℕ} (hA : 1 < A) (hOdd : Odd A) (hV₁ : 0 < V₁
   by_contra! hnone
   let term (t : ZMod A) :=
     ZMod.stdAddChar (-(t * (c : ZMod A))) *
-      (coeff A X t * coeff A X (2*t) * (coeff A X (4*t) * coeff A X (8*t)))
+      (q3 A X t * q3 A X (2*t) * (q3 A X (4*t) * q3 A X (8*t)))
   let value (a b u v : ℕ) : ZMod A := (v : ZMod A) + 2*(u : ZMod A) +
     4*(b : ZMod A) + 8*(a : ZMod A) - (c : ZMod A)
   have hvalue (a : ℕ) (ha : a ∈ X) (b : ℕ) (hb : b ∈ X)
@@ -1093,7 +1093,7 @@ lemma coverage {A V₁ V₂ : ℕ} (hA : 1 < A) (hOdd : Odd A) (hV₁ : 0 < V₁
   have hexpand (t : ZMod A) :
       term t = (∑ a ∈ X, ∑ b ∈ X, ∑ u ∈ X, ∑ v ∈ X,
         ZMod.stdAddChar (t * value a b u v)) / (X.card : ℂ)^4 := by
-    unfold term coeff
+    unfold term q3
     calc
       _ = (ZMod.stdAddChar (-(t * (c : ZMod A))) *
           ((∑ a ∈ X, ZMod.stdAddChar (t * (a : ZMod A))) *
@@ -1117,7 +1117,7 @@ lemma coverage {A V₁ V₂ : ℕ} (hA : 1 < A) (hOdd : Odd A) (hV₁ : 0 < V₁
         ring
   have htotal : ∑ t : ZMod A, term t = 0 := by
     simp_rw [hexpand, ← Finset.sum_div]
-    simp_rw [Finset.sum_comm (s := (Finset.univ : Finset (ZMod A))), wave_sum]
+    simp_rw [Finset.sum_comm (s := (Finset.univ : Finset (ZMod A))), q49]
     have hsum : ∑ a ∈ X, ∑ b ∈ X, ∑ u ∈ X, ∑ v ∈ X,
         (if value a b u v = 0 then (A : ℂ) else 0) = 0 := by
       apply Finset.sum_eq_zero
@@ -1130,20 +1130,20 @@ lemma coverage {A V₁ V₂ : ℕ} (hA : 1 < A) (hOdd : Odd A) (hV₁ : 0 < V₁
       intro v hv
       exact if_neg (hvalue a ha b hb u hu v hv)
     simp [hsum]
-  have hAtZero : term 0 = 1 := by simp [term, coeff_zero hX]
+  have hAtZero : term 0 = 1 := by simp [term, q67 hX]
   have hrest : ∑ t ∈ (Finset.univ : Finset (ZMod A)).erase 0, term t = -1 := by
     have hs := Finset.sum_erase_add (Finset.univ : Finset (ZMod A)) term (Finset.mem_univ 0)
     rw [hAtZero, htotal] at hs
     exact eq_neg_of_add_eq_zero_left hs
   have hcover : (1 : ℝ) ≤
-      ∑ t ∈ (Finset.univ : Finset (ZMod A)).erase 0, errorWeight A X t := by
+      ∑ t ∈ (Finset.univ : Finset (ZMod A)).erase 0, q1 A X t := by
     calc
       (1 : ℝ) = ‖∑ t ∈ (Finset.univ : Finset (ZMod A)).erase 0, term t‖ := by simp [hrest]
       _ ≤ ∑ t ∈ (Finset.univ : Finset (ZMod A)).erase 0, ‖term t‖ := norm_sum_le ..
-      _ = _ := by simp only [term, norm_mul, AddChar.norm_apply, one_mul, errorWeight]
-  exact (not_lt_of_ge (hcover.trans (errorWeight_bound hcop hOdd))) hbound
+      _ = _ := by simp only [term, norm_mul, AddChar.norm_apply, one_mul, q1]
+  exact (not_lt_of_ge (hcover.trans (q47 hcop hOdd))) hbound
 
-lemma coverage_tuple {A V₁ V₂ : ℕ} (hA : 1 < A) (hOdd : Odd A)
+lemma q60 {A V₁ V₂ : ℕ} (hA : 1 < A) (hOdd : Odd A)
     (hV₁ : 0 < V₁) (hV₂ : 0 < V₂) (hcop : V₁.Coprime V₂)
     (hbound : (∑ d ∈ A.divisors.filter (fun d ↦ 1 < d),
         (d : ℝ)^2 * collision d V₁.divisors * collision d V₂.divisors *
@@ -1151,7 +1151,7 @@ lemma coverage_tuple {A V₁ V₂ : ℕ} (hA : 1 < A) (hOdd : Odd A)
     ∀ m : ℕ, ∃ z : Fin 4 → ℕ, (∀ i, z i ∣ V₁ * V₂) ∧
       m ≡ (∑ i, 2 ^ i.val * z i) [MOD A] := by
   intro m
-  obtain ⟨a, ha, b, hb, c, hc, d, hd, hmod⟩ := coverage hA hOdd hV₁ hV₂ hcop hbound m
+  obtain ⟨a, ha, b, hb, c, hc, d, hd, hmod⟩ := q72 hA hOdd hV₁ hV₂ hcop hbound m
   refine ⟨![a, b, c, d], ?_, ?_⟩
   · intro i
     fin_cases i
@@ -1168,40 +1168,40 @@ namespace OMA18Selection
 
 open Finset
 
-noncomputable def mean {X : Type*} [Fintype X] (f : X → ℝ) : ℝ :=
+noncomputable def q6 {X : Type*} [Fintype X] (f : X → ℝ) : ℝ :=
   (∑ x : X, f x) / Fintype.card X
 
-lemma mean_mono {X : Type*} [Fintype X] {f g : X → ℝ} (h : ∀ x, f x ≤ g x) :
-    mean f ≤ mean g := by
-  unfold mean
+lemma q27 {X : Type*} [Fintype X] {f g : X → ℝ} (h : ∀ x, f x ≤ g x) :
+    q6 f ≤ q6 g := by
+  unfold q6
   exact div_le_div_of_nonneg_right (sum_le_sum fun x _ ↦ h x) (by positivity)
 
-lemma mean_add {X : Type*} [Fintype X] (f g : X → ℝ) :
-    mean (fun x ↦ f x + g x) = mean f + mean g := by
-  simp only [mean, sum_add_distrib, add_div]
+lemma q52 {X : Type*} [Fintype X] (f g : X → ℝ) :
+    q6 (fun x ↦ f x + g x) = q6 f + q6 g := by
+  simp only [q6, sum_add_distrib, add_div]
 
-lemma mean_mul_left {X : Type*} [Fintype X] (a : ℝ) (f : X → ℝ) :
-    mean (fun x ↦ a * f x) = a * mean f := by
-  simp only [mean, ← Finset.mul_sum, mul_div_assoc]
+lemma q29 {X : Type*} [Fintype X] (a : ℝ) (f : X → ℝ) :
+    q6 (fun x ↦ a * f x) = a * q6 f := by
+  simp only [q6, ← Finset.mul_sum, mul_div_assoc]
 
-lemma mean_sum {X I : Type*} [Fintype X] (S : Finset I) (f : I → X → ℝ) :
-    mean (fun x ↦ ∑ i ∈ S, f i x) = ∑ i ∈ S, mean (f i) := by
-  unfold mean
+lemma q19 {X I : Type*} [Fintype X] (S : Finset I) (f : I → X → ℝ) :
+    q6 (fun x ↦ ∑ i ∈ S, f i x) = ∑ i ∈ S, q6 (f i) := by
+  unfold q6
   rw [Finset.sum_comm, Finset.sum_div]
 
-lemma mean_const {X : Type*} [Fintype X] [Nonempty X] (a : ℝ) :
-    mean (fun _ : X ↦ a) = a := by
+lemma q38 {X : Type*} [Fintype X] [Nonempty X] (a : ℝ) :
+    q6 (fun _ : X ↦ a) = a := by
   have h : (Fintype.card X : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  simp [mean, nsmul_eq_mul, h]
+  simp [q6, nsmul_eq_mul, h]
 
-lemma exists_lt_of_mean_lt {X : Type*} [Fintype X] [Nonempty X] {f : X → ℝ} {c : ℝ}
-    (h : mean f < c) : ∃ x, f x < c := by
+lemma q39 {X : Type*} [Fintype X] [Nonempty X] {f : X → ℝ} {c : ℝ}
+    (h : q6 f < c) : ∃ x, f x < c := by
   by_contra! hn
-  have h' := mean_mono hn
-  rw [mean_const] at h'
+  have h' := q27 hn
+  rw [q38] at h'
   exact h.not_ge h'
 
-lemma coordinate_filter {X : Type*} [Fintype X] [DecidableEq X] {t : ℕ}
+lemma q48 {X : Type*} [Fintype X] [DecidableEq X] {t : ℕ}
     (J : Finset (Fin t)) (D : Finset X) :
     ((univ : Finset (Fin t → X)).filter fun f ↦ ∀ i ∈ J, f i ∈ D) =
       Fintype.piFinset (fun i : Fin t ↦ if i ∈ J then D else univ) := by
@@ -1215,13 +1215,13 @@ lemma coordinate_filter {X : Type*} [Fintype X] [DecidableEq X] {t : ℕ}
   · intro h i hi
     simpa [hi] using h i
 
-lemma mean_coordinates {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X] {t : ℕ}
+lemma q20 {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X] {t : ℕ}
     (J : Finset (Fin t)) (D : Finset X) :
-    mean (fun f : Fin t → X ↦ if ∀ i ∈ J, f i ∈ D then (1 : ℝ) else 0) =
+    q6 (fun f : Fin t → X ↦ if ∀ i ∈ J, f i ∈ D then (1 : ℝ) else 0) =
       ((D.card : ℝ) / Fintype.card X) ^ J.card := by
   classical
-  unfold mean
-  rw [Finset.sum_boole, coordinate_filter, Fintype.card_piFinset, Fintype.card_pi_const]
+  unfold q6
+  rw [Finset.sum_boole, q48, Fintype.card_piFinset, Fintype.card_pi_const]
   push_cast
   rw [← show (∏ _i : Fin t, (Fintype.card X : ℝ)) = (Fintype.card X : ℝ)^t by simp,
     ← Finset.prod_div_distrib]
@@ -1237,9 +1237,9 @@ lemma mean_coordinates {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X] {t :
   rw [← Finset.prod_filter]
   simp [div_pow]
 
-lemma same_coordinate_mean {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X]
+lemma q36 {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X]
     {t : ℕ} {i j : Fin t} (hne : i ≠ j) :
-    mean (fun f : Fin t → X ↦ if f i = f j then (1 : ℝ) else 0) =
+    q6 (fun f : Fin t → X ↦ if f i = f j then (1 : ℝ) else 0) =
       (Fintype.card X : ℝ)⁻¹ := by
   classical
   have hFun (f : Fin t → X) :
@@ -1252,22 +1252,22 @@ lemma same_coordinate_mean {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X]
       simp [Ne.symm hx]
     · simp
   simp_rw [hFun]
-  rw [mean_sum]
-  simp only [mean_coordinates, card_singleton, Nat.cast_one]
+  rw [q19]
+  simp only [q20, card_singleton, Nat.cast_one]
   have hcard : ({i, j} : Finset (Fin t)).card = 2 := by simp [hne]
   rw [hcard, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   have hX : (Fintype.card X : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
   field_simp
 
-lemma duplicate_mean_bound {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X]
+lemma q40 {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X]
     (t : ℕ) :
-    mean (fun f : Fin t → X ↦ if Function.Injective f then (0 : ℝ) else 1) ≤
+    q6 (fun f : Fin t → X ↦ if Function.Injective f then (0 : ℝ) else 1) ≤
       (t : ℝ)^2 / Fintype.card X := by
   classical
   let pairs : Finset (Fin t × Fin t) := univ.filter (fun p ↦ p.1 ≠ p.2)
   calc
-    _ ≤ mean (fun f : Fin t → X ↦ ∑ p ∈ pairs, if f p.1 = f p.2 then (1 : ℝ) else 0) := by
-      apply mean_mono
+    _ ≤ q6 (fun f : Fin t → X ↦ ∑ p ∈ pairs, if f p.1 = f p.2 then (1 : ℝ) else 0) := by
+      apply q27
       intro f
       by_cases hf : Function.Injective f
       · rw [if_pos hf]
@@ -1281,11 +1281,11 @@ lemma duplicate_mean_bound {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X]
           (f := fun p ↦ if f p.1 = f p.2 then (1 : ℝ) else 0) (fun p _ ↦ by positivity) hp
         simpa only [if_pos heq] using h
     _ = (pairs.card : ℝ) / Fintype.card X := by
-      rw [mean_sum]
+      rw [q19]
       have h (p : Fin t × Fin t) (hp : p ∈ pairs) :
-          mean (fun f : Fin t → X ↦ if f p.1 = f p.2 then (1 : ℝ) else 0) =
+          q6 (fun f : Fin t → X ↦ if f p.1 = f p.2 then (1 : ℝ) else 0) =
             (Fintype.card X : ℝ)⁻¹ :=
-        same_coordinate_mean (by simpa [pairs] using hp)
+        q36 (by simpa [pairs] using hp)
       rw [sum_congr rfl h, sum_const, nsmul_eq_mul, div_eq_mul_inv]
     _ ≤ _ := by
       apply div_le_div_of_nonneg_right _ (by positivity)
@@ -1300,7 +1300,7 @@ lemma collision_nonneg (d : ℕ) (S : Finset ℕ) : 0 ≤ collision d S := by
   unfold collision
   positivity
 
-lemma diagonal_sum (S : Finset ℕ) :
+lemma q64 (S : Finset ℕ) :
     (∑ a ∈ S, ∑ b ∈ S, if a = b then (1 : ℝ) else 0) = S.card := by
   calc
     (∑ a ∈ S, ∑ b ∈ S, if a = b then (1 : ℝ) else 0) = ∑ _a ∈ S, (1 : ℝ) := by
@@ -1309,28 +1309,28 @@ lemma diagonal_sum (S : Finset ℕ) :
       simp [ha]
     _ = S.card := by simp
 
-lemma collision_mean_bound (P S : Finset ℕ) (hP : P.Nonempty) (hS : S.Nonempty)
+lemma q12 (P S : Finset ℕ) (hP : P.Nonempty) (hS : S.Nonempty)
     {t : ℕ} (J : Finset (Fin t)) {ρ : ℝ} (hρ : 0 ≤ ρ)
     (hbound : ∀ a ∈ S, ∀ b ∈ S, a ≠ b →
       (((univ : Finset P).filter fun p : P ↦ (p : ℕ) ∣ Nat.dist a b).card : ℝ) /
         Fintype.card P ≤ ρ) :
-    mean (fun f : Fin t → P ↦ collision (∏ i ∈ J, (f i : ℕ)) S) ≤
+    q6 (fun f : Fin t → P ↦ collision (∏ i ∈ J, (f i : ℕ)) S) ≤
       (S.card : ℝ)⁻¹ + ρ ^ J.card := by
   classical
   let : Nonempty P := hP.to_subtype
   have hcard : 0 < (S.card : ℝ) := by exact_mod_cast hS.card_pos
   have hterm (a b : ℕ) (ha : a ∈ S) (hb : b ∈ S) :
-      mean (fun f : Fin t → P ↦ if (∏ i ∈ J, (f i : ℕ)) ∣ Nat.dist a b
+      q6 (fun f : Fin t → P ↦ if (∏ i ∈ J, (f i : ℕ)) ∣ Nat.dist a b
         then (1 : ℝ) else 0) ≤ (if a = b then 1 else 0) + ρ ^ J.card := by
     by_cases heq : a = b
     · subst b
-      simp only [Nat.dist_self, dvd_zero, if_true, mean_const]
+      simp only [Nat.dist_self, dvd_zero, if_true, q38]
       exact le_add_of_nonneg_right (pow_nonneg hρ _)
     · rw [if_neg heq, zero_add]
       let D : Finset P := univ.filter fun p ↦ (p : ℕ) ∣ Nat.dist a b
       calc
-        _ ≤ mean (fun f : Fin t → P ↦ if ∀ i ∈ J, f i ∈ D then (1 : ℝ) else 0) := by
-          apply mean_mono
+        _ ≤ q6 (fun f : Fin t → P ↦ if ∀ i ∈ J, f i ∈ D then (1 : ℝ) else 0) := by
+          apply q27
           intro f
           split
           · rename_i hd
@@ -1339,9 +1339,9 @@ lemma collision_mean_bound (P S : Finset ℕ) (hP : P.Nonempty) (hS : S.Nonempty
               exact dvd_trans (dvd_prod_of_mem (fun j : Fin t ↦ (f j : ℕ)) hiJ) hd
             rw [if_pos hi]
           · positivity
-        _ = ((D.card : ℝ) / Fintype.card P)^J.card := mean_coordinates _ _
+        _ = ((D.card : ℝ) / Fintype.card P)^J.card := q20 _ _
         _ ≤ ρ ^ J.card := pow_le_pow_left₀ (by positivity) (hbound a ha b hb heq) _
-  simp_rw [collision, div_eq_mul_inv, mul_comm _ (((S.card : ℝ)^2)⁻¹), mean_mul_left, mean_sum]
+  simp_rw [collision, div_eq_mul_inv, mul_comm _ (((S.card : ℝ)^2)⁻¹), q29, q19]
   calc
     _ ≤ (((S.card : ℝ)^2)⁻¹) *
         ∑ a ∈ S, ∑ b ∈ S, ((if a = b then 1 else 0) + ρ ^ J.card) := by
@@ -1349,7 +1349,7 @@ lemma collision_mean_bound (P S : Finset ℕ) (hP : P.Nonempty) (hS : S.Nonempty
         hterm a b ha hb) (by positivity)
     _ = _ := by
       simp_rw [sum_add_distrib]
-      rw [diagonal_sum]
+      rw [q64]
       simp only [sum_const, nsmul_eq_mul]
       field_simp
 
@@ -1359,7 +1359,7 @@ namespace OMA18Selection
 
 open Finset
 
-lemma geometric_small (r : ℝ) (hr : 0 ≤ r) (hr' : r < 1) (t : ℕ) :
+lemma q55 (r : ℝ) (hr : 0 ≤ r) (hr' : r < 1) (t : ℕ) :
     ∑ i ∈ range t, r ^ (i+1) ≤ r / (1-r) := by
   induction t with
   | zero => simp; positivity
@@ -1374,7 +1374,7 @@ lemma geometric_small (r : ℝ) (hr : 0 ≤ r) (hr' : r < 1) (t : ℕ) :
     apply (le_div_iff₀ (by linarith : 0 < 1 - r)).mpr
     nlinarith
 
-lemma sum_nonempty_powerset_pow_le {ι : Type*} [DecidableEq ι]
+lemma q24 {ι : Type*} [DecidableEq ι]
     (I : Finset ι) (r : ℝ) (hr : 0 ≤ r) (hr' : (I.card : ℝ)*r < 1) :
     ∑ J ∈ I.powerset.erase ∅, r^J.card ≤ (I.card : ℝ)*r / (1-(I.card : ℝ)*r) := by
   have hEmpty : (∅ : Finset ι) ∈ I.powerset := empty_mem_powerset _
@@ -1393,9 +1393,9 @@ lemma sum_nonempty_powerset_pow_le {ι : Type*} [DecidableEq ι]
       have hc : (I.card.choose (i+1) : ℝ) ≤ (I.card : ℝ)^(i+1) := by
         exact_mod_cast Nat.choose_le_pow _ _
       exact mul_le_mul_of_nonneg_right hc (pow_nonneg hr _)
-    _ ≤ _ := geometric_small _ (by positivity) hr' _
+    _ ≤ _ := q55 _ (by positivity) hr' _
 
-lemma pick_small_error (P S₁ S₂ S₃ : Finset ℕ) (hP : P.Nonempty)
+lemma q51 (P S₁ S₂ S₃ : Finset ℕ) (hP : P.Nonempty)
     (hS₁ : S₁.Nonempty) (hS₂ : S₂.Nonempty) (hS₃ : S₃.Nonempty)
     (t : ℕ) (w ρ : ℝ) (hw : 0 ≤ w) (hρ : 0 ≤ ρ)
     (hOff : ∀ S ∈ ({S₁,S₂,S₃} : Finset (Finset ℕ)), ∀ a ∈ S, ∀ b ∈ S, a ≠ b →
@@ -1425,9 +1425,9 @@ lemma pick_small_error (P S₁ S₂ S₃ : Finset ℕ) (hP : P.Nonempty)
     positivity [collision_nonneg (∏ i ∈ J, (f i : ℕ)) S₁,
       collision_nonneg (∏ i ∈ J, (f i : ℕ)) S₂,
       collision_nonneg (∏ i ∈ J, (f i : ℕ)) S₃]
-  have hpMean : mean pen ≤ 6 * (t*(w*ρ) / (1-t*(w*ρ))) := by
+  have hpMean : q6 pen ≤ 6 * (t*(w*ρ) / (1-t*(w*ρ))) := by
     unfold pen
-    rw [mean_sum]
+    rw [q19]
     calc
       _ ≤ ∑ J ∈ U.powerset.erase ∅, 6 * (w*ρ)^J.card := by
         apply sum_le_sum
@@ -1436,29 +1436,29 @@ lemma pick_small_error (P S₁ S₂ S₃ : Finset ℕ) (hP : P.Nonempty)
         have hJle : J.card ≤ t := by
           simpa [U] using card_le_card (mem_powerset.mp (mem_erase.mp hJ).2)
         have hd := hDiag J.card hJne.card_pos hJle
-        simp only [mean_mul_left, mean_add]
-        have h₁ := collision_mean_bound P S₁ hP hS₁ J hρ (hOff S₁ (by simp))
-        have h₂ := collision_mean_bound P S₂ hP hS₂ J hρ (hOff S₂ (by simp))
-        have h₃ := collision_mean_bound P S₃ hP hS₃ J hρ (hOff S₃ (by simp))
+        simp only [q29, q52]
+        have h₁ := q12 P S₁ hP hS₁ J hρ (hOff S₁ (by simp))
+        have h₂ := q12 P S₂ hP hS₂ J hρ (hOff S₂ (by simp))
+        have h₃ := q12 P S₃ hP hS₃ J hρ (hOff S₃ (by simp))
         rw [mul_pow, mul_comm 6, mul_assoc]
         rw [mul_comm (ρ ^ J.card) 6]
         exact mul_le_mul_of_nonneg_left (by linarith [hd.1, hd.2.1, hd.2.2]) (by positivity)
       _ ≤ _ := by
         rw [← Finset.mul_sum]
         apply mul_le_mul_of_nonneg_left _ (by norm_num)
-        have hb := sum_nonempty_powerset_pow_le U (w*ρ) (mul_nonneg hw hρ)
+        have hb := q24 U (w*ρ) (mul_nonneg hw hρ)
           (by simpa [U] using (show (t : ℝ)*(w*ρ) < 1 by linarith))
         simpa [U] using hb
   let loss (f : Fin t → P) : ℝ := (if Function.Injective f then 0 else 1) + pen f
-  have hLoss : mean loss < 1 := by
+  have hLoss : q6 loss < 1 := by
     unfold loss
-    rw [mean_add]
-    have hb := duplicate_mean_bound (X := P) t
+    rw [q52]
+    have hb := q40 (X := P) t
     have hfrac : ((t : ℝ)*(w*ρ)) / (1-t*(w*ρ)) ≤ 1/99 := by
       apply (div_le_iff₀ (by linarith : 0 < 1-t*(w*ρ))).mpr
       linarith
     linarith
-  obtain ⟨f, hf⟩ := exists_lt_of_mean_lt hLoss
+  obtain ⟨f, hf⟩ := q39 hLoss
   refine ⟨f, ?_⟩
   by_cases hinj : Function.Injective f
   · refine ⟨hinj, ?_⟩
@@ -1473,7 +1473,7 @@ namespace OMA18Selection
 
 open Finset
 
-lemma prime_product_squarefree (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
+lemma q9 (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
     Squarefree (∏ p ∈ S, p) := by
   apply Finset.squarefree_prod_of_pairwise_isCoprime
   · intro p hp q hq hne
@@ -1481,9 +1481,9 @@ lemma prime_product_squarefree (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
   · intro p hp
     exact (hS p hp).squarefree
 
-lemma prime_product_divisors (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
+lemma q17 (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
     (∏ p ∈ S, p).divisors = S.powerset.image (fun T : Finset ℕ ↦ ∏ p ∈ T, p) := by
-  have hprod : (∏ p ∈ S, p) ≠ 0 := (prime_product_squarefree S hS).ne_zero
+  have hprod : (∏ p ∈ S, p) ≠ 0 := (q9 S hS).ne_zero
   ext d
   constructor
   · intro hd
@@ -1491,14 +1491,14 @@ lemma prime_product_divisors (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
     have hsub := Nat.primeFactors_mono hd' hprod
     rw [Nat.primeFactors_prod hS] at hsub
     exact mem_image.mpr ⟨d.primeFactors, mem_powerset.mpr hsub,
-      Nat.prod_primeFactors_of_squarefree ((prime_product_squarefree S hS).squarefree_of_dvd hd')⟩
+      Nat.prod_primeFactors_of_squarefree ((q9 S hS).squarefree_of_dvd hd')⟩
   · rintro hd
     obtain ⟨T, hT, rfl⟩ := mem_image.mp hd
     exact Nat.mem_divisors.mpr ⟨Finset.prod_dvd_prod_of_subset T S id (mem_powerset.mp hT), hprod⟩
 
-lemma prime_product_divisors_card (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
+lemma q7 (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
     (∏ p ∈ S, p).divisors.card = 2 ^ S.card := by
-  rw [prime_product_divisors S hS, Finset.card_image_of_injOn, Finset.card_powerset]
+  rw [q17 S hS, Finset.card_image_of_injOn, Finset.card_powerset]
   intro T hT U hU he
   have hTsub := mem_powerset.mp hT
   have hUsub := mem_powerset.mp hU
@@ -1507,15 +1507,15 @@ lemma prime_product_divisors_card (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
     Nat.primeFactors_prod (fun p hp ↦ hS p (hUsub hp))] at he'
   exact he'
 
-lemma prime_product_coprime {S T : Finset ℕ} (hST : Disjoint S T)
+lemma q35 {S T : Finset ℕ} (hST : Disjoint S T)
     (hS : ∀ p ∈ S, p.Prime) (hT : ∀ p ∈ T, p.Prime) :
     (∏ p ∈ S, p).Coprime (∏ p ∈ T, p) := by
   exact Nat.coprime_of_squarefree_mul (by
     rw [← Finset.prod_union hST]
-    exact prime_product_squarefree (S ∪ T) fun p hp ↦
+    exact q9 (S ∪ T) fun p hp ↦
       (mem_union.mp hp).elim (hS p) (hT p))
 
-lemma sum_cube_bound {X : Type*} [DecidableEq X] (S : Finset X) (f : X → ℝ)
+lemma q59 {X : Type*} [DecidableEq X] (S : Finset X) (f : X → ℝ)
     (hn : ∀ x ∈ S, 0 ≤ f x) : ∑ x ∈ S, (f x)^3 ≤ (∑ x ∈ S, f x)^3 := by
   classical
   induction S using Finset.induction_on with
@@ -1533,7 +1533,7 @@ lemma sum_cube_bound {X : Type*} [DecidableEq X] (S : Finset X) (f : X → ℝ)
         _ = _ := by ring
     exact (add_le_add le_rfl (ih hS)).trans hc
 
-lemma three_collision_error {X : Type*} [DecidableEq X] (J : Finset X)
+lemma q34 {X : Type*} [DecidableEq X] (J : Finset X)
     (d : X → ℕ) (w : X → ℝ) (S₁ S₂ S₃ : Finset ℕ)
     (hn : ∀ j ∈ J, 0 ≤ w j)
     (hd : ∀ j ∈ J, (d j : ℝ)^2 ≤ (w j)^3)
@@ -1572,7 +1572,7 @@ lemma three_collision_error {X : Type*} [DecidableEq X] (J : Finset X)
             mul_le_mul_of_nonneg_left
               (mul_le_mul (mul_le_mul hs₁ hs₂ hc₂ hb) hs₃ hc₃ (mul_nonneg hb hb)) hp
           convert hl using 1 <;> (first | rfl | ring)
-    _ ≤ (∑ j ∈ J, f j)^3 := sum_cube_bound J f hf
+    _ ≤ (∑ j ∈ J, f j)^3 := q59 J f hf
     _ < 1 := by
       simpa only [one_pow] using
         (pow_lt_pow_left₀ (show (∑ j ∈ J, f j) < 1 from hs) (sum_nonneg hf) (by decide : 3 ≠ 0))
@@ -1583,7 +1583,7 @@ namespace OMA18Selection
 
 open Finset
 
-lemma list_subproducts {ι : Type*} [Fintype ι] [DecidableEq ι] (f : ι ↪ ℕ)
+lemma q53 {ι : Type*} [Fintype ι] [DecidableEq ι] (f : ι ↪ ℕ)
     (hf : ∀ i, (f i).Prime) :
     ((univ.map f).prod id).divisors.erase 1 =
       ((univ : Finset ι).powerset.erase ∅).image (fun J : Finset ι ↦ ∏ i ∈ J, f i) := by
@@ -1594,7 +1594,7 @@ lemma list_subproducts {ι : Type*} [Fintype ι] [DecidableEq ι] (f : ι ↪ �
     obtain ⟨i, _, rfl⟩ := mem_map.mp hp
     exact hf i
   change (∏ p ∈ T, p).divisors.erase 1 = _
-  rw [prime_product_divisors T hT]
+  rw [q17 T hT]
   have hInj : Set.InjOn (fun U : Finset ℕ ↦ ∏ p ∈ U, p) T.powerset := by
     intro U hU W hW h
     have h' := congrArg Nat.primeFactors h
@@ -1642,11 +1642,11 @@ lemma list_subproducts {ι : Type*} [Fintype ι] [DecidableEq ι] (f : ι ↪ �
     intro he
     exact (hf i).not_dvd_one (he ▸ dvd_prod_of_mem f hi)
 
-lemma sum_subproducts {ι : Type*} [Fintype ι] [DecidableEq ι]
+lemma q54 {ι : Type*} [Fintype ι] [DecidableEq ι]
     (f : ι ↪ ℕ) (hf : ∀ i, (f i).Prime) (g : ℕ → ℝ) :
     ∑ d ∈ ((univ.map f).prod id).divisors.erase 1, g d =
       ∑ J ∈ (univ : Finset ι).powerset.erase ∅, g (∏ i ∈ J, f i) := by
-  rw [list_subproducts f hf]
+  rw [q53 f hf]
   apply sum_image
   intro J _ K _ he
   have hp := congrArg Nat.primeFactors he
@@ -1670,23 +1670,23 @@ namespace OMA18Finish
 open Finset Filter
 open OMA18Selection Erdos18PrimeBounds
 
-lemma select_at (S : Finset ℕ) (hS : Erdos18Iteration.GoodPrimes S)
+lemma q69 (S : Finset ℕ) (hS : Erdos18Iteration.q11 S)
     (hk : 2 ≤ S.card)
-    (hPrimes : 2 * S.card^11 ≤ (eligiblePrimes S.card S).card)
-    (ht : 0 < Erdos18Iteration.increment S.card)
-    (hScale : (Erdos18Iteration.increment S.card : ℝ) *
+    (hPrimes : 2 * S.card^11 ≤ (q10 S.card S).card)
+    (ht : 0 < Erdos18Iteration.q4 S.card)
+    (hScale : (Erdos18Iteration.q4 S.card : ℝ) *
       ((S.card : ℝ)^9 * (1/(S.card : ℝ)^10)) ≤ 1/100)
-    (hDup : (Erdos18Iteration.increment S.card : ℝ)^2 / ((2*S.card^11 : ℕ) : ℝ) ≤ 1/10)
-    (hDiag : ∀ s : ℕ, 1 ≤ s → s ≤ Erdos18Iteration.increment S.card →
+    (hDup : (Erdos18Iteration.q4 S.card : ℝ)^2 / ((2*S.card^11 : ℕ) : ℝ) ≤ 1/10)
+    (hDiag : ∀ s : ℕ, 1 ≤ s → s ≤ Erdos18Iteration.q4 S.card →
       ((2 : ℝ)^(S.card/2))⁻¹ ≤ (1/(S.card : ℝ)^10)^s)
     (hSize : (4*(S.card : ℝ)^12)^2 ≤ ((S.card : ℝ)^9)^3) :
-    ∃ T : Finset ℕ, Disjoint S T ∧ T.card = Erdos18Iteration.increment S.card ∧
+    ∃ T : Finset ℕ, Disjoint S T ∧ T.card = Erdos18Iteration.q4 S.card ∧
       (∀ p ∈ T, p.Prime ∧ Odd p ∧ S.card ^ 12 < p ∧ p ≤ 4 * S.card ^ 12) ∧
-      Erdos18Iteration.ResidueCover (S.prod id) (T.prod id) := by
+      Erdos18Iteration.q13 (S.prod id) (T.prod id) := by
   classical
   let k := S.card
-  let t := Erdos18Iteration.increment k
-  let P := eligiblePrimes k S
+  let t := Erdos18Iteration.q4 k
+  let P := q10 k S
   let w : ℝ := (k : ℝ)^9
   let ρ : ℝ := 1/(k : ℝ)^10
   have hPcard : 2*k^11 ≤ P.card := hPrimes
@@ -1695,7 +1695,7 @@ lemma select_at (S : Finset ℕ) (hS : Erdos18Iteration.GoodPrimes S)
     exact lt_of_lt_of_le (by positivity : 0 < 2*k^11) hPcard
   have hP : P.Nonempty := card_pos.mp hPk
   have hPmem (p : ℕ) (hp : p ∈ P) :
-      p.Prime ∧ k^12 < p ∧ p ≤ 4*k^12 ∧ p ∉ S := mem_eligiblePrimes.mp hp
+      p.Prime ∧ k^12 < p ∧ p ≤ 4*k^12 ∧ p ∉ S := q43.mp hp
   obtain ⟨S₁, hSub, hS₁⟩ := exists_subset_card_eq (s := S) (n := k/2) (by dsimp [k]; omega)
   let S₂ := S \ S₁
   have hSub₂ : S₂ ⊆ S := sdiff_subset
@@ -1715,10 +1715,10 @@ lemma select_at (S : Finset ℕ) (hS : Erdos18Iteration.GoodPrimes S)
   have hPrime : ∀ p ∈ S, p.Prime := fun p hp ↦ (hS p hp).1
   have hPrime₁ : ∀ p ∈ S₁, p.Prime := fun p hp ↦ hPrime p (hSub hp)
   have hPrime₂ : ∀ p ∈ S₂, p.Prime := fun p hp ↦ hPrime p (hSub₂ hp)
-  have hVpos : 0 < V := Erdos18Iteration.prod_pos_of_prime hPrime
-  have hV₁pos : 0 < V₁ := Erdos18Iteration.prod_pos_of_prime hPrime₁
-  have hV₂pos : 0 < V₂ := Erdos18Iteration.prod_pos_of_prime hPrime₂
-  have hVcop : V₁.Coprime V₂ := prime_product_coprime hDis hPrime₁ hPrime₂
+  have hVpos : 0 < V := Erdos18Iteration.q5 hPrime
+  have hV₁pos : 0 < V₁ := Erdos18Iteration.q5 hPrime₁
+  have hV₂pos : 0 < V₂ := Erdos18Iteration.q5 hPrime₂
+  have hVcop : V₁.Coprime V₂ := q35 hDis hPrime₁ hPrime₂
   have hV₁dvd : V₁ ∣ V := hVmul ▸ dvd_mul_right V₁ V₂
   have hV₂dvd : V₂ ∣ V := hVmul ▸ dvd_mul_left V₂ V₁
   have hVupper : V ≤ (4*k^12)^k := by
@@ -1735,14 +1735,14 @@ lemma select_at (S : Finset ℕ) (hS : Erdos18Iteration.GoodPrimes S)
     · exact Nat.dvd_of_mem_divisors ha
   have hCard₁ : V₁.divisors.card = 2^(k/2) := by
     change (∏ p ∈ S₁, p).divisors.card = _
-    rw [prime_product_divisors_card S₁ hPrime₁, hS₁]
+    rw [q7 S₁ hPrime₁, hS₁]
   have hCard₂ : 2^(k/2) ≤ V₂.divisors.card := by
     change _ ≤ (∏ p ∈ S₂, p).divisors.card
-    rw [prime_product_divisors_card S₂ hPrime₂]
+    rw [q7 S₂ hPrime₂]
     exact Nat.pow_le_pow_right (by decide) hS₂
   have hCard₃ : 2^(k/2) ≤ V.divisors.card := by
     change _ ≤ (∏ p ∈ S, p).divisors.card
-    rw [prime_product_divisors_card S hPrime]
+    rw [q7 S hPrime]
     exact Nat.pow_le_pow_right (by decide) (Nat.div_le_self _ _)
   have hInverses (s : ℕ) (hs : 1 ≤ s) (hst : s ≤ t) :
       (V₁.divisors.card : ℝ)⁻¹ ≤ ρ^s ∧
@@ -1757,7 +1757,7 @@ lemma select_at (S : Finset ℕ) (hS : Erdos18Iteration.GoodPrimes S)
       (a : ℕ) (ha : a ∈ D) (b : ℕ) (hb : b ∈ D) (hne : a ≠ b) :
       (((univ : Finset P).filter fun p : P ↦ (p : ℕ) ∣ Nat.dist a b).card : ℝ) /
         Fintype.card P ≤ ρ :=
-    collision_bound hk (fun p hp ↦ ⟨(hPmem p hp).1, (hPmem p hp).2.1⟩) hPcard hne
+    q58 hk (fun p hp ↦ ⟨(hPmem p hp).1, (hPmem p hp).2.1⟩) hPcard hne
       ((Nat.le_of_dvd hVpos (hDiv D hD a ha)).trans hVupper)
       ((Nat.le_of_dvd hVpos (hDiv D hD b hb)).trans hVupper)
   have hDups : (t : ℝ)^2 / Fintype.card P ≤ 1/10 := by
@@ -1767,7 +1767,7 @@ lemma select_at (S : Finset ℕ) (hS : Erdos18Iteration.GoodPrimes S)
     have hle : ((2*k^11 : ℕ) : ℝ) ≤ Fintype.card P := by
       exact_mod_cast (show 2*k^11 ≤ Fintype.card P by simpa using hPcard)
     exact (div_le_div_of_nonneg_left (by positivity) hPos hle).trans hDup
-  obtain ⟨f, hf, hError⟩ := pick_small_error P V₁.divisors V₂.divisors V.divisors hP
+  obtain ⟨f, hf, hError⟩ := q51 P V₁.divisors V₂.divisors V.divisors hP
     ⟨1, Nat.one_mem_divisors.mpr hV₁pos.ne'⟩
     ⟨1, Nat.one_mem_divisors.mpr hV₂pos.ne'⟩
     ⟨1, Nat.one_mem_divisors.mpr hVpos.ne'⟩ t w ρ
@@ -1785,7 +1785,7 @@ lemma select_at (S : Finset ℕ) (hS : Erdos18Iteration.GoodPrimes S)
     have hkpow : 2 ≤ k^12 :=
       hk.trans (Nat.le_self_pow (by decide) k)
     exact (hTprime p hp).odd_of_ne_two (by have := (hPmem p (hTsubset hp)).2.1; omega)
-  have hApos : 0 < A := Erdos18Iteration.prod_pos_of_prime hTprime
+  have hApos : 0 < A := Erdos18Iteration.q5 hTprime
   have hA : 1 < A := by
     have hTpos : 0 < T.card := by rw [hTcard]; exact ht
     obtain ⟨p, hp⟩ := card_pos.mp hTpos
@@ -1793,7 +1793,7 @@ lemma select_at (S : Finset ℕ) (hS : Erdos18Iteration.GoodPrimes S)
       (Nat.le_of_dvd hApos (dvd_prod_of_mem id hp))
   have hAodd : Odd A := by
     rcases Nat.even_or_odd A with he | ho
-    · exact (Erdos18Iteration.not_two_dvd_prod hTodd (even_iff_two_dvd.mp he)).elim
+    · exact (Erdos18Iteration.q16 hTodd (even_iff_two_dvd.mp he)).elim
     · exact ho
   have hTdis : Disjoint S T := by
     rw [Finset.disjoint_left]
@@ -1829,7 +1829,7 @@ lemma select_at (S : Finset ℕ) (hS : Erdos18Iteration.GoodPrimes S)
       _ ≤ (w^3)^J.card := pow_le_pow_left₀ (by positivity) hSize _
       _ = _ := pow_right_comm w 3 J.card
   have hError' :=
-    three_collision_error ((univ : Finset (Fin t)).powerset.erase ∅)
+    q34 ((univ : Finset (Fin t)).powerset.erase ∅)
       divOf wt V₁.divisors V₂.divisors V.divisors
       (fun J _ ↦ pow_nonneg (by dsimp [w]; positivity) _) (fun J _ ↦ hCube J) hError
   have hFourier : (∑ d ∈ A.divisors.filter (fun d ↦ 1 < d),
@@ -1839,24 +1839,24 @@ lemma select_at (S : Finset ℕ) (hS : Erdos18Iteration.GoodPrimes S)
     rw [hDivFilter, hVmul]
     change (∑ d ∈ ((univ.map e).prod id).divisors.erase 1,
       (d : ℝ)^2 * collision d V₁.divisors * collision d V₂.divisors * collision d V.divisors) < 1
-    rw [sum_subproducts e (fun i ↦ (hPmem (f i) (f i).property).1)]
+    rw [q54 e (fun i ↦ (hPmem (f i) (f i).property).1)]
     exact hError'
-  have hCover : Erdos18Iteration.ResidueCover (V₁*V₂) A :=
-    Erdos18Independent.coverage_tuple hA hAodd hV₁pos hV₂pos hVcop hFourier
+  have hCover : Erdos18Iteration.q13 (V₁*V₂) A :=
+    Erdos18Independent.q60 hA hAodd hV₁pos hV₂pos hVcop hFourier
   rwa [hVmul] at hCover
 
-theorem selection : Erdos18Iteration.Selection := by
+theorem q68 : Erdos18Iteration.q28 := by
   obtain ⟨K, hK⟩ := Filter.eventually_atTop.mp
-    (Erdos18Numeric.eventually_numeric.and eventually_eligible_card)
+    (Erdos18Numeric.q44.and q31)
   refine ⟨K, fun S hKS hGood ↦ ?_⟩
   obtain ⟨⟨hk, hInc, hSmall, hDup, hDiag, hSize⟩, hP⟩ := hK S.card hKS
-  exact select_at S hGood hk (hP S le_rfl) hInc hSmall hDup (fun s _ hs ↦ hDiag s hs) hSize
+  exact q69 S hGood hk (hP S le_rfl) hInc hSmall hDup (fun s _ hs ↦ hDiag s hs) hSize
 
 end OMA18Finish
 
 /-- Vose's bound follows by comparing a fixed log-log power with the square root of a log. -/
 theorem OMA.solution : type_of% @Erdos18.erdos_18_vose := by
-  obtain ⟨a, _, hfrequent⟩ := Erdos18Iteration.conclusion OMA18Finish.selection
+  obtain ⟨a, _, hfrequent⟩ := Erdos18Iteration.q66 OMA18Finish.q68
   have ht : Tendsto (fun m : ℕ ↦ Real.log (m : ℝ)) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   have h := (isLittleO_log_rpow_rpow_atTop a (by norm_num : 0 < (1/2 : ℝ))).comp_tendsto ht

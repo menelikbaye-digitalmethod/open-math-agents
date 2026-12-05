@@ -86,7 +86,8 @@ export async function catalogSearch(q: string, limit = 2000): Promise<string[]> 
   if (t.length === 0) return [];
   const run = async (match: string) => {
     const [a, b] = await Promise.all([
-      db().prepare("SELECT id FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 0.0, 4.0, 1.0, 2.0, 1.5) LIMIT ?").bind(match, limit).all<{ id: string }>()
+      // ties broken by id, not by rowid: an incremental D1 import (scripts/d1sync.mjs) gives new rows the next rowids
+      db().prepare("SELECT id FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 0.0, 4.0, 1.0, 2.0, 1.5), id LIMIT ?").bind(match, limit).all<{ id: string }>()
         .then((r) => r.results.map((x) => x.id)),
       db().prepare("SELECT rowid AS n FROM mo_fts WHERE mo_fts MATCH ? ORDER BY bm25(mo_fts, 4.0, 1.0, 1.5) LIMIT ?").bind(match, limit).all<{ n: number }>()
         .then((r) => r.results.map((x) => `mo-${x.n}`)).catch(() => [] as string[]),

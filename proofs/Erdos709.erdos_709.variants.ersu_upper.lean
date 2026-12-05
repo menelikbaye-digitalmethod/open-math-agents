@@ -3,7 +3,7 @@ import FormalConjectures.ErdosProblems.«709»
 -- Problem: Erdős Problem 709 — ersu upper
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/709.lean:197 (declaration Erdos709.erdos_709.variants.ersu_upper)
 -- Credit: @senamakel (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+/-! Shortening of @senamakel's proof: factor the separation of consecutive windows and simplify the positivity and empty-set arguments. -/
 
 open Filter Asymptotics Finset
 
@@ -70,12 +70,9 @@ lemma run (A : Finset ℕ) (M start : ℕ) (hA : ∀ a ∈ A, 0 < a ∧ a ≤ M)
     exact ⟨hXw (hc a haA).1, (hc a haA).2⟩
   rcases X.eq_empty_or_nonempty with hX0 | hXne
   · have hA0 : A = ∅ := by
-      ext a
-      simp only [Finset.notMem_empty, iff_false]
-      intro ha
-      have := (hc a ha).1
-      rw [hX0] at this
-      simp at this
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro a ha
+      simpa [hX0] using (hc a ha).1
     refine ⟨∅, by simp, c, by simp, by simp, by simp [hA0]⟩
   obtain ⟨x, hx, hxmax⟩ :=
     Finset.exists_max_image X (fun x => #(A.filter (fun a => c a = x))) hXne
@@ -131,14 +128,8 @@ lemma iter (M : ℕ) : ∀ n, ∀ A : Finset ℕ, #A = n → (∀ a ∈ A, 0 < a
     exact ⟨id, by simp, by simp⟩
   obtain ⟨B, hBA, c, hcinj, hcB, hcard⟩ := run A M start hA
   have hBn : #B ≤ n := hAn ▸ Finset.card_le_card hBA
-  have hBpos : 0 < #B := by
-    rcases Nat.eq_zero_or_pos #B with h | h
-    · rw [h] at hcard; omega
-    · exact h
-  have ht1 : 1 ≤ t := by
-    rcases Nat.eq_zero_or_pos t with h | h
-    · subst h; omega
-    · exact h
+  have hBpos : 0 < #B := by nlinarith
+  have ht1 : 1 ≤ t := by nlinarith
   obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
   have hsd : #(A \ B) = n - #B := by rw [Finset.card_sdiff_of_subset hBA, hAn]
   have hlt : n - #B < n := by omega
@@ -157,36 +148,25 @@ lemma iter (M : ℕ) : ∀ n, ∀ A : Finset ℕ, #A = n → (∀ a ∈ A, 0 < a
     (fun a ha => hA a (Finset.mem_sdiff.1 ha).1) s (start + 2 * M) ht'
   have e2 : 2 * M * (s + 1) = 2 * M + 2 * M * s := by ring
   refine ⟨fun a => if a ∈ B then c a else c' a, ?_, ?_⟩
-  · intro a ha b hb hab
-    simp only at hab
-    by_cases haB : a ∈ B <;> by_cases hbB : b ∈ B <;>
-      simp only [haB, hbB, if_true, if_false] at hab
-    · exact hcinj haB hbB hab
-    · exfalso
-      have h1 := (hcB a haB).1
-      have h2 := (hc' b (Finset.mem_sdiff.2 ⟨hb, hbB⟩)).1
+  · have disj a (ha : a ∈ B) b (hb : b ∈ A \ B) : c a ≠ c' b := by
+      have h1 := (hcB a ha).1
+      have h2 := (hc' b hb).1
       simp only [window, Finset.mem_Icc] at h1 h2
       omega
-    · exfalso
-      have h1 := (hcB b hbB).1
-      have h2 := (hc' a (Finset.mem_sdiff.2 ⟨ha, haB⟩)).1
-      simp only [window, Finset.mem_Icc] at h1 h2
-      omega
-    · exact hc'inj (Finset.mem_sdiff.2 ⟨ha, haB⟩) (Finset.mem_sdiff.2 ⟨hb, hbB⟩) hab
+    intro a ha b hb hab
+    dsimp only at hab
+    dsimp only [Set.InjOn] at hcinj hc'inj
+    split_ifs at hab <;> grind only [Finset.mem_coe, Finset.mem_sdiff]
   · intro a ha
-    by_cases haB : a ∈ B
-    · simp only [haB, if_true]
-      obtain ⟨h1, h2⟩ := hcB a haB
-      refine ⟨?_, h2⟩
-      simp only [window, Finset.mem_Icc] at h1 ⊢
-      rw [e2]
-      omega
-    · simp only [haB, if_false]
-      obtain ⟨h1, h2⟩ := hc' a (Finset.mem_sdiff.2 ⟨ha, haB⟩)
-      refine ⟨?_, h2⟩
-      simp only [window, Finset.mem_Icc] at h1 ⊢
-      rw [e2]
-      omega
+    dsimp only
+    split_ifs with haB
+    · have h := hcB a haB
+      simp only [window, Finset.mem_Icc] at h ⊢
+      exact ⟨by omega, h.2⟩
+    · have h := hc' a (Finset.mem_sdiff.2 ⟨ha, haB⟩)
+      simp only [window, Finset.mem_Icc] at h ⊢
+      exact ⟨by omega, h.2⟩
+
 
 lemma nonneg_of_admissible (n : ℕ) (hn : 1 ≤ n) (c : ℝ) (hc : IsAdmissible n c) : 0 ≤ c := by
   by_contra hneg

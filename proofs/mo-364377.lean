@@ -13,12 +13,9 @@ diagonal entry, one absolute value would have to be strictly smaller than the
 next in a cycle of three, while the other two comparisons are non-strict.
 -/
 
-namespace MO364377Pattern
 noncomputable def U (i j : Fin 7) : ℝ :=
   if i=j then -(1/2) else if j-i=1 ∨ j-i=2 ∨ j-i=4 then 1/2 else 0
-end MO364377Pattern
 
-namespace MO364377Pattern
 theorem diagonal (i : Fin 7) : U i i = -(1/2) := by simp [U]
 
 theorem bound (i j : Fin 7) : |U i j| ≤ 1/2 := by
@@ -27,16 +24,16 @@ theorem bound (i j : Fin 7) : |U i j| ≤ 1/2 := by
   · norm_num
   · split <;> norm_num
 
-private def W (i j : Fin 7) : ℚ :=
+noncomputable def W (i j : Fin 7) : ℚ :=
   if i=j then -(1/2) else if j-i=1 ∨ j-i=2 ∨ j-i=4 then 1/2 else 0
 
-private theorem cast_W (i j : Fin 7) : (W i j : ℝ) = U i j := by
+theorem cast_W (i j : Fin 7) : (W i j : ℝ) = U i j := by
   unfold W U
   split
   · norm_num
   · split <;> norm_num
 
-private theorem gram_rat (i j : Fin 7) :
+theorem gram_rat (i j : Fin 7) :
     ∑ k : Fin 7, W k i * W k j = (if i = j then 1 else 0) := by
   revert i j
   decide +kernel
@@ -48,9 +45,6 @@ theorem orthogonal : (Matrix.of U).transpose * Matrix.of U = 1 := by
   have h := congrArg (fun a : ℚ => (a : ℝ)) (gram_rat i j)
   push_cast at h
   split_ifs at h ⊢ <;> exact_mod_cast h
-end MO364377Pattern
-
-namespace MO364377Nearest
 
 open OMA.S_mo_364377
 
@@ -80,18 +74,16 @@ theorem neg_one_nearest {n : ℕ} (A : Mat n) (hb : ∀ i j, |A i j| ≤ 1/2)
     obtain ⟨hl, hu⟩ := abs_le.mp (hb i j)
     rcases hs i with he | he <;> rw [he] <;> nlinarith
   · simp [h]
-end MO364377Nearest
 
-namespace MO364377Pairs
-open OMA.S_mo_364377 MO364377Pattern
+open OMA.S_mo_364377
 
-private abbrev hit (i j : Fin 7) : Prop := i = j ∨ j-i = 1 ∨ j-i = 2 ∨ j-i = 4
+noncomputable abbrev hit (i j : Fin 7) : Prop := i = j ∨ j-i = 1 ∨ j-i = 2 ∨ j-i = 4
 
-private theorem supported {i j : Fin 7} (h : ¬ hit i j) : U i j = 0 := by
+theorem supported {i j : Fin 7} (h : ¬ hit i j) : U i j = 0 := by
   simp only [hit, not_or] at h
   simp [U, h.1, h.2.1, h.2.2.1, h.2.2.2]
 
-private theorem reduce {B : Mat 7} (ho : orthogonal B) (hs : ∀ i j, U i j = 0 → B i j = 0)
+theorem reduce {B : Mat 7} (ho : orthogonal B) (hs : ∀ i j, U i j = 0 → B i j = 0)
     (p q j : Fin 7) (hpj : p ≠ j) (hpq : p ≠ q)
     (h : ∀ i, hit i p → hit i j → i = p ∨ i = q) :
     |B p p| * |B p j| = |B q p| * |B q j| := by
@@ -132,11 +124,9 @@ theorem incoming (j : Fin 7) :
       j-(j-1) = 1 ∧ j-(j-2) = 2 ∧ j-(j-4) = 4 := by revert j; decide
   obtain ⟨h1,h2,h4,d1,d2,d4⟩ := h j
   simp [U,h1,h2,h4,d1,d2,d4]
-end MO364377Pairs
 
-namespace MO364377Cycle
-open OMA.S_mo_364377 MO364377Pattern
-private theorem cycle_bound {x y z a b c p q t : ℝ}
+open OMA.S_mo_364377
+theorem cycle_bound {x y z a b c p q t : ℝ}
     (hx : 0 < x) (hy : 0 ≤ y) (hz : 0 ≤ z)
     (ha : 1/2 < a) (hb : 1/2 ≤ b) (hc : 1/2 ≤ c)
     (hp : p ≤ 1/2) (hq : q ≤ 1/2) (ht : t ≤ 1/2)
@@ -149,7 +139,7 @@ private theorem cycle_bound {x y z a b c p q t : ℝ}
     (mul_le_mul_of_nonneg_right hc hz).trans (h3 ▸ mul_le_mul_of_nonneg_right ht hx.le)
   exact (hyz.trans hzx).not_gt hxy
 
-private theorem square_entry_le (A B : Mat 7) (i j : Fin 7) :
+theorem square_entry_le (A B : Mat 7) (i j : Fin 7) :
     (A i j - B i j)^2 ≤ frobSq A B :=
   (Finset.single_le_sum (fun k _ => sq_nonneg (A i k-B i k)) (Finset.mem_univ j)).trans
     (Finset.single_le_sum (fun k _ => Finset.sum_nonneg (fun l _ => sq_nonneg (A k l-B k l))) (Finset.mem_univ i))
@@ -171,10 +161,10 @@ theorem rules_out_move
     split_ifs at heq
     · rcases hs 0 with h | h <;> rw [h] at heq <;> norm_num at heq
     · norm_num at heq
-  have hmin := MO364377Nearest.neg_one_nearest U hb (by intro i; rw [hd]; norm_num)
+  have hmin := neg_one_nearest U hb (by intro i; rw [hd]; norm_num)
   intro h
   obtain ⟨B,hB,hclose,hincr,⟨i,k,hik,hstrict⟩,hdecr⟩ :=
-    h 7 U (-1) hA hns (MO364377Nearest.neg_one_signed 7) hmin (1/4) (by norm_num)
+    h 7 U (-1) hA hns (neg_one_signed 7) hmin (1/4) (by norm_num)
   have heq : k=i := by
     by_contra hne
     exact hik (by simp [Ne.symm hne])
@@ -204,9 +194,8 @@ theorem rules_out_move
   have hne : ∀ v : Fin 7, v-2 ≠ v-1 ∧ v-4 ≠ v-2 ∧ v-1 ≠ v-4 := by decide
   apply cycle_bound hpos (abs_nonneg _) (abs_nonneg _) (ha ▸ hstrict) (hdiag _) (hdiag _)
     (hoff _ _ (hne j).1) (hoff _ _ (hne j).2.1) (hoff _ _ (hne j).2.2) h1 h2 h3
-end MO364377Cycle
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_364377.main) :=
-  MO364377Cycle.rules_out_move MO364377Pattern.orthogonal
-    MO364377Pattern.diagonal MO364377Pattern.bound (fun j => (MO364377Pairs.incoming j).1)
-    (fun _ hB hs j => MO364377Pairs.pairs hB hs j)
+  rules_out_move orthogonal
+    diagonal bound (fun j => (incoming j).1)
+    (fun _ hB hs j => pairs hB hs j)

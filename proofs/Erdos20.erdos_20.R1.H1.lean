@@ -1,7 +1,4 @@
 import OMAReductions.R_Erdos20_erdos_20_R1
-import Mathlib.Data.Fintype.Perm
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-! # Rainbow extraction for Erdős Problem 20
 This proves reduction step H1 by counting pairs of colorings and rainbow members.
@@ -15,16 +12,15 @@ https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lea
 open Finset
 open scoped BigOperators
 
-namespace OMA.Erdos20Rainbow
 
 /-- A coloring on the union can be extended arbitrarily outside it. -/
-private noncomputable def extend {α : Type} [DecidableEq α] (U : Finset α)
+noncomputable def extend {α : Type} [DecidableEq α] (U : Finset α)
     {n : ℕ} (hn : 0 < n) (c : U → Fin n) (x : α) : Fin n :=
   if hx : x ∈ U then c ⟨x, hx⟩ else ⟨0, hn⟩
 
 /-- A coloring that is bijective on A is specified by that bijection
 and an arbitrary coloring on the complement of A in U. -/
-private noncomputable def splitColor {α : Type} [DecidableEq α] {n : ℕ}
+noncomputable def splitColor {α : Type} [DecidableEq α] {n : ℕ}
     (hn : 0 < n) {A U : Finset α} (hAU : A ⊆ U) :
     {c : U → Fin n // Function.Bijective (fun x : A => extend U hn c x)} ≃
       (A ≃ Fin n) × ((U \ A : Finset α) → Fin n) where
@@ -53,7 +49,7 @@ private noncomputable def splitColor {α : Type} [DecidableEq α] {n : ℕ}
     · funext x
       simp [(mem_sdiff.mp x.property).2]
 
-private theorem countColors {α : Type} [DecidableEq α] {n : ℕ}
+theorem countColors {α : Type} [DecidableEq α] {n : ℕ}
     (hn : 0 < n) {A U : Finset α} (hAU : A ⊆ U) (hA : A.card = n) :
     (univ.filter fun c : U → Fin n =>
       Function.Bijective (fun x : A => extend U hn c x)).card * n ^ n =
@@ -69,7 +65,7 @@ private theorem countColors {α : Type} [DecidableEq α] {n : ℕ}
     Fintype.card_coe] at hcount
   rw [hcount, mul_assoc, ← pow_add, ← hA, card_sdiff_add_card_eq_card hAU, hA]
 
-theorem rainbowSubfamily : OMA.R_Erdos20_erdos_20_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos20_erdos_20_R1.H1 := by
   classical
   intro α n hn F hF
   let U := F.biUnion id
@@ -101,7 +97,3 @@ theorem rainbowSubfamily : OMA.R_Erdos20_erdos_20_R1.H1 := by
   exact Nat.le_of_mul_le_mul_left
     (by simpa only [mul_left_comm, mul_assoc, mul_comm] using h) (Nat.pow_pos hn)
 
-end OMA.Erdos20Rainbow
-
-theorem OMA.solution : OMA.R_Erdos20_erdos_20_R1.H1 := by
-  exact OMA.Erdos20Rainbow.rainbowSubfamily

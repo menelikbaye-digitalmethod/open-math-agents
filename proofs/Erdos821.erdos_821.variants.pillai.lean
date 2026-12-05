@@ -60,23 +60,13 @@ lemma totient_prod_primes (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
       exact ha hq
     rw [Nat.totient_mul hcop, Nat.totient_prime hap, ih hS']
 
-/-- If the prime factors of `E` are among those of `D`, then `φ (D * E) = E * φ D`. -/
-lemma totient_mul_of_primeFactors_subset {D E : ℕ} (hD : D ≠ 0) (hE : E ≠ 0)
-    (h : E.primeFactors ⊆ D.primeFactors) : Nat.totient (D * E) = E * Nat.totient D := by
-  have hpf : (D * E).primeFactors = D.primeFactors := by
-    rw [Nat.primeFactors_mul hD hE]
-    exact Finset.union_eq_left.mpr h
-  have k1 := Nat.totient_mul_prod_primeFactors (D * E)
-  have k2 := Nat.totient_mul_prod_primeFactors D
-  rw [hpf] at k1
-  have hpos : 0 < ∏ p ∈ D.primeFactors, p :=
-    Finset.prod_pos (fun p hp => (Nat.prime_of_mem_primeFactors hp).pos)
-  apply Nat.eq_of_mul_eq_mul_right hpos
-  calc (D * E).totient * ∏ p ∈ D.primeFactors, p
-      = D * E * ∏ p ∈ D.primeFactors, (p - 1) := k1
-    _ = E * (D * ∏ p ∈ D.primeFactors, (p - 1)) := by ring
-    _ = E * (D.totient * ∏ p ∈ D.primeFactors, p) := by rw [← k2]
-    _ = E * D.totient * ∏ p ∈ D.primeFactors, p := by ring
+/-- Multiplying by a divisor scales the totient by that divisor. -/
+lemma totient_mul_of_dvd {D E : ℕ} (hE : E ≠ 0) (h : E ∣ D) :
+    Nat.totient (D * E) = E * Nat.totient D := by
+  have he := Nat.totient_gcd_mul_totient_mul D E
+  rw [Nat.gcd_eq_right h] at he
+  exact Nat.eq_of_mul_eq_mul_left (Nat.totient_pos.mpr (Nat.pos_of_ne_zero hE))
+    (he.trans (by ring))
 
 /-- Construction of `k` large primes, none of which divides `q - 1` for another one `q`. -/
 lemma exists_primes (B : ℕ) : ∀ k : ℕ, ∃ P : Finset ℕ, P.card = k ∧
@@ -175,7 +165,7 @@ lemma exists_large (k B : ℕ) (hk : 1 ≤ k) : ∃ n, B < n ∧ 2 ^ k ≤ Erdos
       exact (Nat.Prime.coprime_iff_not_dvd (hSprime p hp)).mpr (hnotdvd S hS p (hS hp))
     show Nat.totient (D * E * ∏ p ∈ S, p) = n
     rw [Nat.totient_mul hcop, totient_prod_primes S hSprime,
-      totient_mul_of_primeFactors_subset hD0 hE0 (Nat.primeFactors_mono hED hD0)]
+      totient_mul_of_dvd hE0 hED]
     have hsplit : E * ∏ p ∈ S, (p - 1) = D := by
       rw [hE, hD]
       exact Finset.prod_sdiff hS

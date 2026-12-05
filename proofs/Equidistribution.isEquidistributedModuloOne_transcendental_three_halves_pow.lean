@@ -1,6 +1,6 @@
 import FormalConjectures.Books.UniformDistributionOfSequences.Equidistribution
-import Mathlib.RingTheory.Algebraic.Basic
-import Mathlib.Algebra.Polynomial.Roots
+-- Equidistribution.isEquidistributedModuloOne_transcendental_three_halves_pow: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # Non-equidistributed transcendental multiples of `(3/2)^n`
@@ -23,18 +23,16 @@ open scoped Topology
 
 namespace OMAEquidist
 
-private noncomputable abbrev B : ℝ := (3 / 2 : ℝ) ^ 8
+noncomputable abbrev B : ℝ := (3 / 2 : ℝ) ^ 8
 
-private lemma B_pos : (0 : ℝ) < B := by unfold B; positivity
-
-private lemma B_gt_twentyfive : (25 : ℝ) < B := by unfold B; norm_num
+lemma B_pos : (0 : ℝ) < B := by unfold B; positivity
 
 /-- Integer left-endpoint sequence defining the nested intervals for a binary sequence `w`. -/
-private noncomputable def seqA (w : ℕ → Bool) : ℕ → ℤ
+noncomputable def seqA (w : ℕ → Bool) : ℕ → ℤ
   | 0 => 0
   | j + 1 => ⌈B * (seqA w j : ℝ)⌉ + if w j then 1 else 0
 
-private lemma seqA_agree {w₁ w₂ : ℕ → Bool} {j : ℕ}
+lemma seqA_agree {w₁ w₂ : ℕ → Bool} {j : ℕ}
     (h : ∀ i < j, w₁ i = w₂ i) : seqA w₁ j = seqA w₂ j := by
   induction j with
   | zero => rfl
@@ -42,18 +40,18 @@ private lemma seqA_agree {w₁ w₂ : ℕ → Bool} {j : ℕ}
     simp only [seqA]
     rw [ih (fun i hi => h i (Nat.lt_succ_of_lt hi)), h j (Nat.lt_succ_self j)]
 
-private noncomputable def lo (w : ℕ → Bool) (j : ℕ) : ℝ :=
+noncomputable def lo (w : ℕ → Bool) (j : ℕ) : ℝ :=
   (seqA w j : ℝ) / B ^ j
 
-private noncomputable def hi (w : ℕ → Bool) (j : ℕ) : ℝ :=
+noncomputable def hi (w : ℕ → Bool) (j : ℕ) : ℝ :=
   ((seqA w j : ℝ) + 1 / 10) / B ^ j
 
-private lemma lo_le_hi (w : ℕ → Bool) (j : ℕ) : lo w j ≤ hi w j := by
+lemma lo_le_hi (w : ℕ → Bool) (j : ℕ) : lo w j ≤ hi w j := by
   unfold lo hi
   have hBp : (0 : ℝ) < B ^ j := pow_pos B_pos j
   exact div_le_div_of_nonneg_right (by linarith) hBp.le
 
-private lemma lo_le_lo_succ (w : ℕ → Bool) (j : ℕ) : lo w j ≤ lo w (j + 1) := by
+lemma lo_le_lo_succ (w : ℕ → Bool) (j : ℕ) : lo w j ≤ lo w (j + 1) := by
   unfold lo
   have hBp : (0 : ℝ) < B ^ j := pow_pos B_pos j
   have hBp1 : (0 : ℝ) < B ^ (j + 1) := pow_pos B_pos (j + 1)
@@ -66,7 +64,7 @@ private lemma lo_le_lo_succ (w : ℕ → Bool) (j : ℕ) : lo w j ≤ lo w (j + 
   rw [this]
   nlinarith
 
-private lemma hi_succ_le_hi (w : ℕ → Bool) (j : ℕ) : hi w (j + 1) ≤ hi w j := by
+lemma hi_succ_le_hi (w : ℕ → Bool) (j : ℕ) : hi w (j + 1) ≤ hi w j := by
   unfold hi
   have hBp : (0 : ℝ) < B ^ j := pow_pos B_pos j
   have hBp1 : (0 : ℝ) < B ^ (j + 1) := pow_pos B_pos (j + 1)
@@ -77,57 +75,48 @@ private lemma hi_succ_le_hi (w : ℕ → Bool) (j : ℕ) : hi w (j + 1) ≤ hi w
     simp only [seqA, Int.cast_add]
     rw [mul_add]
     split_ifs <;> push_cast
-    · calc (⌈B * (seqA w j : ℝ)⌉ : ℝ) + 1 + 1 / 10
-          ≤ (B * (seqA w j : ℝ) + 1) + 1 + 1 / 10 := by gcongr
-        _ ≤ B * (seqA w j : ℝ) + B * (1 / 10) := by linarith
-    · calc (⌈B * (seqA w j : ℝ)⌉ : ℝ) + 0 + 1 / 10
-          ≤ (B * (seqA w j : ℝ) + 1) + 0 + 1 / 10 := by gcongr
-        _ ≤ B * (seqA w j : ℝ) + B * (1 / 10) := by linarith
+    · grind
+    · grind
   have : ((seqA w j : ℝ) + 1 / 10) * (B ^ j * B) =
       (B * ((seqA w j : ℝ) + 1 / 10)) * B ^ j := by ring
   rw [this]
   exact mul_le_mul_of_nonneg_right hstep hBp.le
 
-private lemma lo_mono (w : ℕ → Bool) : Monotone (lo w) :=
+lemma lo_mono (w : ℕ → Bool) : Monotone (lo w) :=
   monotone_nat_of_le_succ (lo_le_lo_succ w)
 
-private lemma hi_anti (w : ℕ → Bool) : Antitone (hi w) :=
+lemma hi_anti (w : ℕ → Bool) : Antitone (hi w) :=
   antitone_nat_of_succ_le (hi_succ_le_hi w)
 
-private lemma lo_le_hi_any (w : ℕ → Bool) (j k : ℕ) : lo w j ≤ hi w k := by
+lemma lo_le_hi_any (w : ℕ → Bool) (j k : ℕ) : lo w j ≤ hi w k := by
   rcases le_total j k with hjk | hkj
   · exact (lo_mono w hjk).trans (lo_le_hi w k)
   · exact (lo_le_hi w j).trans (hi_anti w hkj)
 
 /-- The Cantor-set real number associated with `w : ℕ → Bool`. -/
-private noncomputable def cantorPt (w : ℕ → Bool) : ℝ :=
+noncomputable def cantorPt (w : ℕ → Bool) : ℝ :=
   ⨆ j : ℕ, lo w j
 
-private lemma cantorPt_mem_Icc (w : ℕ → Bool) (k : ℕ) :
+lemma cantorPt_mem_Icc (w : ℕ → Bool) (k : ℕ) :
     lo w k ≤ cantorPt w ∧ cantorPt w ≤ hi w k := by
   have hbdd : BddAbove (Set.range (lo w)) := ⟨hi w 0, by rintro _ ⟨j, rfl⟩; exact lo_le_hi_any w j 0⟩
   exact ⟨le_ciSup hbdd k, ciSup_le fun j => lo_le_hi_any w j k⟩
 
-private lemma cantorPt_injective : Function.Injective cantorPt := by
+lemma cantorPt_injective : Function.Injective cantorPt := by
   intro w₁ w₂ heq
   by_contra hne
-  have hex : ∃ j : ℕ, w₁ j ≠ w₂ j := by
-    by_contra hall
-    push Not at hall
-    exact hne (funext hall)
+  have hex : ∃ j : ℕ, w₁ j ≠ w₂ j := by grind
   classical
   let j := Nat.find hex
   have hj_ne : w₁ j ≠ w₂ j := Nat.find_spec hex
-  have hj_eq : ∀ i < j, w₁ i = w₂ i := fun i hi => by
-    by_contra h
-    exact Nat.find_min hex hi h
+  have hj_eq : ∀ i < j, w₁ i = w₂ i := fun i hi => by aesop
   have hprev : seqA w₁ j = seqA w₂ j := seqA_agree hj_eq
   have h1 := cantorPt_mem_Icc w₁ (j + 1)
   have h2 := cantorPt_mem_Icc w₂ (j + 1)
   rw [heq] at h1
   have hBp1 : (0 : ℝ) < B ^ (j + 1) := pow_pos B_pos (j + 1)
   cases hw1 : w₁ j <;> cases hw2 : w₂ j
-  · exact hj_ne (hw1.trans hw2.symm)
+  · grind
   · -- w₁ j = false, w₂ j = true: hi w₁ (j+1) < lo w₂ (j+1)
     have hlt : hi w₁ (j + 1) < lo w₂ (j + 1) := by
       unfold hi lo
@@ -144,9 +133,9 @@ private lemma cantorPt_injective : Function.Injective cantorPt := by
         Int.cast_one]
       linarith
     linarith [h2.2, h1.1]
-  · exact hj_ne (hw1.trans hw2.symm)
+  · grind
 
-private lemma cantorPt_fract_mem (w : ℕ → Bool) (j : ℕ) :
+lemma cantorPt_fract_mem (w : ℕ → Bool) (j : ℕ) :
     Int.fract (cantorPt w * (3 / 2 : ℝ) ^ (8 * j)) ∈ Set.Icc (0 : ℝ) (1 / 10) := by
   have hpow : (3 / 2 : ℝ) ^ (8 * j) = B ^ j := by
     unfold B
@@ -165,12 +154,11 @@ private lemma cantorPt_fract_mem (w : ℕ → Bool) (j : ℕ) :
   have hfloor : ⌊cantorPt w * B ^ j⌋ = seqA w j := by
     rw [Int.floor_eq_iff]
     refine ⟨hlo, lt_of_le_of_lt hhi ?_⟩
-    exact add_lt_add_right (by norm_num : (1 / 10 : ℝ) < 1) (seqA w j : ℝ) |> fun h => by
-      simpa [add_comm] using h
+    exact add_lt_add_right (by norm_num : (1 / 10 : ℝ) < 1) (seqA w j : ℝ) |> fun h => by omega
   rw [Int.fract, hfloor]
   exact ⟨by linarith, by linarith⟩
 
-private lemma cantorPt_not_equidistributed (w : ℕ → Bool) :
+lemma cantorPt_not_equidistributed (w : ℕ → Bool) :
     ¬ IsEquidistributedModuloOne (fun n => cantorPt w * (3 / 2 : ℝ) ^ n) := by
   intro heq
   have hlim := heq 0 (1 / 10) (by norm_num) (Set.Icc_subset_Icc (by norm_num) (by norm_num))
@@ -212,40 +200,9 @@ private lemma cantorPt_not_equidistributed (w : ℕ → Bool) :
     linarith
   linarith
 
-private lemma countable_poly_rat : Countable (Polynomial ℚ) := by
-  let enc : Polynomial ℚ → List ℚ := fun p =>
-    List.ofFn (fun i : Fin (p.natDegree + 1) => p.coeff i)
-  refine Function.Injective.countable (f := enc) fun p q hpq => ?_
-  have hlen : p.natDegree + 1 = q.natDegree + 1 := by
-    have := congr_arg List.length hpq
-    simpa [enc] using this
-  ext k
-  by_cases hk : k < p.natDegree + 1
-  · have hget := congr_arg (fun l : List ℚ => l[k]?) hpq
-    have hk' : k < q.natDegree + 1 := by omega
-    simp only [enc, List.getElem?_ofFn, hk, hk', ↓reduceDIte, Option.some.injEq] at hget
-    exact hget
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega),
-      Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
+lemma countable_isAlgebraic_rat : Set.Countable {x : ℝ | IsAlgebraic ℚ x} := by simp
 
-private lemma countable_isAlgebraic_rat : Set.Countable {x : ℝ | IsAlgebraic ℚ x} := by
-  have : Countable (Polynomial ℚ) := countable_poly_rat
-  have hsub : {x : ℝ | IsAlgebraic ℚ x} ⊆
-      ⋃ p ∈ {p : Polynomial ℚ | p ≠ 0}, {x : ℝ | Polynomial.aeval x p = 0} := by
-    intro x ⟨p, hp0, hpx⟩
-    exact Set.mem_biUnion hp0 hpx
-  refine (Set.Countable.biUnion (Set.to_countable _) fun p hp => ?_).mono hsub
-  have hp0 : p ≠ 0 := hp
-  have hp_map : p.map (algebraMap ℚ ℝ) ≠ 0 :=
-    (Polynomial.map_ne_zero_iff (algebraMap ℚ ℝ).injective).mpr hp0
-  have hfin : ((p.map (algebraMap ℚ ℝ)).roots.toFinset : Set ℝ).Finite := Finset.finite_toSet _
-  refine (hfin.subset ?_).countable
-  intro x hx
-  change Polynomial.aeval x p = 0 at hx
-  rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hp_map, Polynomial.IsRoot]
-  simpa [Polynomial.aeval_def, Polynomial.eval_map] using hx
-
-private lemma exists_transcendental_cantorPt :
+lemma exists_transcendental_cantorPt :
     ∃ w : ℕ → Bool, Transcendental ℚ (cantorPt w) := by
   by_contra hall
   push Not at hall

@@ -20,7 +20,6 @@ private lemma witness {V : Type*} (G : SimpleGraph V) (crit : Erdos742.IsDiamete
   let D := G.deleteEdges {s(x,y)}
   have less := SimpleGraph.ediam_anti (G.deleteEdges_le {s(x,y)})
   have base := (eq_ediam G).mp crit.1
-  change G.ediam ≤ D.ediam at less
   rw [base] at less
   have large : ¬ D.ediam ≤ 2 := by
     intro h
@@ -36,35 +35,28 @@ private lemma witness {V : Type*} (G : SimpleGraph V) (crit : Erdos742.IsDiamete
     have h := D.mem_commonNeighbors.mpr ⟨ha,hb⟩
     rw [empty] at h
     exact h
-  have ax := vx.symm
-  have ay := vy.symm
   have vn1 := vx.ne
   have vn2 := vy.ne
-  have d1 : D.Adj x v := (good x v).mpr ⟨ax,by grind⟩
-  have d2 : D.Adj y v := (good y v).mpr ⟨ay,by grind⟩
-  have uncut (p q : V) (h : G.Adj p q) (no : ¬D.Adj p q) :
-      (p=x ∧ q=y) ∨ (p=y ∧ q=x) := by
-    by_contra miss
-    exact no ((good _ _).mpr ⟨h,miss⟩)
+  have d1 : D.Adj x v := (good x v).mpr ⟨vx.symm,by grind⟩
+  have d2 : D.Adj y v := (good y v).mpr ⟨vy.symm,by grind⟩
   have ab : ¬G.Adj a b := by
     intro e
-    rcases uncut a b e non with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+    have cut : (a=x ∧ b=y) ∨ (a=y ∧ b=x) :=
+      not_not.mp fun kept => non ((good a b).mpr ⟨e,kept⟩)
+    rcases cut with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
     · exact bad v d1 d2
     · exact bad v d2 d1
   have common : (G.commonNeighbors a b).Nonempty := by
     by_contra! e
-    have gt := G.two_lt_edist_iff.mpr ⟨ne,ab,e⟩
-    have le : G.edist a b ≤ 2 := G.edist_le_ediam.trans_eq base
-    exact (not_lt_of_ge le) gt
+    exact (G.two_lt_edist_iff.mpr ⟨ne,ab,e⟩).not_ge
+      (G.edist_le_ediam.trans_eq base)
   obtain ⟨t,ht⟩ := common
   obtain ⟨at',bt'⟩ := G.mem_commonNeighbors.mp ht
   have broken (q : V) (qa : G.Adj a q) (qb : G.Adj b q) :
       ((a=x ∧ q=y) ∨ (a=y ∧ q=x)) ∨ ((b=x ∧ q=y) ∨ (b=y ∧ q=x)) := by
-    by_cases left : (a=x ∧ q=y) ∨ (a=y ∧ q=x)
-    · exact Or.inl left
-    · right
-      by_contra right
-      exact bad q ((good _ _).mpr ⟨qa,left⟩) ((good _ _).mpr ⟨qb,right⟩)
+    by_contra miss
+    obtain ⟨left, right⟩ := not_or.mp miss
+    exact bad q ((good _ _).mpr ⟨qa,left⟩) ((good _ _).mpr ⟨qb,right⟩)
   have xy' := xy.symm
   have na : ¬G.Adj b a := fun h => ab h.symm
   rcases broken t at' bt' with (⟨a1,t1⟩ | ⟨a1,t1⟩) | (⟨b1,t1⟩ | ⟨b1,t1⟩)
@@ -84,17 +76,6 @@ private noncomputable def decode {V : Type*} (G : SimpleGraph V) (p : V × V) : 
     else if h : ∃ y, G.Adj p.1 y ∧ G.Adj p.2 y then s(p.1,h.choose)
     else s(p.1,p.2)
 
-private lemma paid {V : Type*} (G : SimpleGraph V) {v x y z : V}
-    (vx : G.Adj v x) (vy : G.Adj v y) (xy : G.Adj x y) (p : Pays G x y z) :
-    z ≠ v ∧ ¬G.Adj v z ∧ decode G (x,z) = s(x,y) := by
-  classical
-  have dist : z ≠ v := fun e => p.1 (e ▸ vx.symm)
-  have outside : ¬G.Adj v z := fun vz => vy.ne (p.2.2 v vx.symm vz.symm)
-  have ex : ∃ t, G.Adj x t ∧ G.Adj z t := ⟨y,xy,p.2.1.symm⟩
-  have eq := p.2.2 ex.choose ex.choose_spec.1 ex.choose_spec.2
-  refine ⟨dist,outside,?_⟩
-  simp [decode,p.1,ex,eq]
-
 private lemma edge_cover {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (crit : Erdos742.IsDiameter2Critical G) (v : V) :
     G.edgeFinset.card ≤ G.degree v +
@@ -113,9 +94,13 @@ private lemma edge_cover {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGrap
     exact ⟨(x,y),Finset.mem_product.mpr ⟨memB h,hy⟩,by simp [decode,xy]⟩
   have internal {x y : V} (vx : G.Adj v x) (vy : G.Adj v y) (xy : G.Adj x y)
       (p : ∃ z, Pays G x y z) : s(x,y) ∈ other := by
-    obtain ⟨z,hz⟩ := p
-    obtain ⟨ne,h,e⟩ := paid G vx vy xy hz
-    exact Finset.mem_image.mpr ⟨(x,z),Finset.mem_product.mpr ⟨memB vx.ne.symm,memC ne h⟩,e⟩
+    obtain ⟨z,non,yz,unique⟩ := p
+    have ne : z ≠ v := fun e => non (e ▸ vx.symm)
+    have outside : ¬G.Adj v z := fun vz => vy.ne (unique v vx.symm vz.symm)
+    have ex : ∃ t, G.Adj x t ∧ G.Adj z t := ⟨y,xy,yz.symm⟩
+    have eq := unique ex.choose ex.choose_spec.1 ex.choose_spec.2
+    exact Finset.mem_image.mpr
+      ⟨(x,z),Finset.mem_product.mpr ⟨memB vx.ne.symm,memC ne outside⟩,by simp [decode,non,ex,eq]⟩
   have cover : G.edgeFinset ⊆ incident ∪ other := by
     intro e
     induction e using Sym2.inductionOn with
@@ -145,7 +130,8 @@ private lemma edge_cover {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGrap
   have cb : B.card = Fintype.card V - 1 := by simp [B]
   have ca : A.card = G.degree v := rfl
   have cc : C.card = Fintype.card V - 1 - G.degree v := by
-    rw [show C = B \ A from rfl, Finset.card_sdiff_of_subset sub,cb,ca]
+    change (B \ A).card = _
+    rw [Finset.card_sdiff_of_subset sub,cb,ca]
   calc
     _ ≤ (incident ∪ other).card := Finset.card_le_card cover
     _ ≤ incident.card + other.card := Finset.card_union_le ..
@@ -189,9 +175,7 @@ theorem OMA.solution : type_of% @Erdos742.variants.plesnik_bound := by
   obtain ⟨v,_,maximum⟩ := Finset.exists_max_image Finset.univ (fun w : V => G.degree w) Finset.univ_nonempty
   have hand : 2 * G.edgeFinset.card ≤ Fintype.card V * G.degree v := by
     rw [← G.sum_degrees_eq_twice_card_edges]
-    calc
-      _ ≤ ∑ _ : V, G.degree v := Finset.sum_le_sum maximum
-      _ = _ := by simp
+    simpa using Finset.sum_le_sum maximum
   have cap := edge_cover G crit v
   let c := Fintype.card V - 1 - G.degree v
   have vd : G.degree v < Fintype.card V := G.degree_lt_card_verts v

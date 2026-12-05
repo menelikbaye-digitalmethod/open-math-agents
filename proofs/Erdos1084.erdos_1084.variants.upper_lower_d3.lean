@@ -587,108 +587,24 @@ open Finset
 /- Three-dimensional Euclidean space. -/
 abbrev E3 := EuclideanSpace ℝ (Fin 3)
 
-/- A hard-core configuration in space: no two particles closer than `1`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-def HardCore (X : Finset E3) : Prop :=
-  ∀ z ∈ X, ∀ w ∈ X, z ≠ w → 1 ≤ dist z w
 
 open scoped Classical in
 /- The particles bonded to `z`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 noncomputable def neighbors (X : Finset E3) (z : E3) : Finset E3 :=
   X.filter (fun w => dist z w = 1)
 
-/- Twice the contact number. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-noncomputable def contactCount (X : Finset E3) : ℕ := ∑ z ∈ X, (neighbors X z).card
-
-/- **The hypothesis this file is conditional on**: the kissing number of `ℝ³` is at most 12.
-
-True (Schütte–van der Waerden 1953); proved in `KissingNumber/Musin.lean` as
-`kissingBound3`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def KissingBound3 : Prop :=
   ∀ S : Finset E3, (∀ u ∈ S, ‖u‖ = 1) →
     (∀ u ∈ S, ∀ v ∈ S, u ≠ v → 1 ≤ dist u v) → S.card ≤ 12
 
-/- Given the kissing bound, no particle has more than twelve bonds. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem card_neighbors_le_twelve (hk : KissingBound3) {X : Finset E3} (hX : HardCore X)
-    (z : E3) : (neighbors X z).card ≤ 12 := by
-  classical
-  have hinj : Set.InjOn (· - z) (neighbors X z) := fun a _ b _ h => by
-    simpa using sub_left_injective h
-  rw [← Finset.card_image_of_injOn hinj]
-  refine hk _ ?_ ?_
-  · intro u hu
-    simp only [Finset.mem_image, neighbors, Finset.mem_filter] at hu
-    obtain ⟨w, ⟨_, hw2⟩, rfl⟩ := hu
-    rw [← hw2, dist_eq_norm]
-    exact norm_sub_rev w z
-  · intro u hu v hv huv
-    simp only [Finset.mem_image, neighbors, Finset.mem_filter] at hu hv
-    obtain ⟨a, ⟨ha1, _⟩, rfl⟩ := hu
-    obtain ⟨b, ⟨hb1, _⟩, rfl⟩ := hv
-    have hab : a ≠ b := fun h => huv (by rw [h])
-    have hd : dist (a - z) (b - z) = dist a b := by
-      simp [dist_eq_norm, sub_sub_sub_cancel_right]
-    rw [hd]
-    exact hX a ha1 b hb1 hab
 
-/- **The bulk bound**: a packing of `N` balls has at most `6N` contacts (`contactCount`
-counts each twice). A handshake; all the content is in the kissing bound it assumes. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem contactCount_le (hk : KissingBound3) {X : Finset E3} (hX : HardCore X) :
-    contactCount X ≤ 12 * X.card := by
-  calc contactCount X ≤ ∑ _z ∈ X, 12 :=
-        Finset.sum_le_sum fun z _ => card_neighbors_le_twelve hk hX z
-    _ = 12 * X.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-
-/- ## Building the Delsarte machinery
-
-`KissingBound3` has to come from somewhere. The route is Delsarte's linear-programming bound,
-and computing it (`scripts/delsarte_lp.py`) shows exactly what is needed:
-
-| Legendre degree | bound on the kissing number |
-|---|---|
-| 2 | infeasible |
-| 3 | 24 |
-| 4 | 14 |
-| **5** | **13.2857 → ≤ 13** |
-| 9–12 | 13.16, saturating |
-
-`pd_nine` below is proved anyway: the LP cannot reach 12 at any degree, but Musin's cap
-extension needs degree 9 specifically, and degrees 6–8 are worthless (identical LP optimum to
-degree 5).
-
-Two things follow. Degree 5 suffices for `≤ 13` — the Newton–Gregory bound. And the LP
-**never** reaches 12 however high the degree goes, which is why Musin's cap extension exists.
-
-The engine is: for unit vectors on `S²`, `∑ᵤ∑ᵥ Pₖ(⟨u,v⟩) ≥ 0` for every `k`. Each such fact
-is an explicit sum of squares of the harmonic part of the `k`-th moment tensor. Below are the
-skeleton and rungs `k = 1,2,3`; `k = 4,5` are the remaining work.
--/
-
-/- Dot product in `ℝ³`, written out so no inner-product-space instances are involved. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def dot3 (u v : Fin 3 → ℝ) : ℝ := u 0 * v 0 + u 1 * v 1 + u 2 * v 2
 
 /- The moment matrix `M a b = ∑ᵤ uₐ u_b`. Its harmonic (traceless) part is what makes the
 degree-2 positivity a sum of squares. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 noncomputable def moment (S : Finset (Fin 3 → ℝ)) (a b : Fin 3) : ℝ := ∑ u ∈ S, u a * u b
 
 /- **Degree 1 positivity**: `∑ᵤ∑ᵥ ⟨u,v⟩ = ‖∑ᵤ u‖² ≥ 0`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem pd_one (S : Finset (Fin 3 → ℝ)) : 0 ≤ ∑ u ∈ S, ∑ v ∈ S, dot3 u v := by
   have h : ∑ u ∈ S, ∑ v ∈ S, dot3 u v
       = (∑ u ∈ S, u 0) ^ 2 + (∑ u ∈ S, u 1) ^ 2 + (∑ u ∈ S, u 2) ^ 2 := by
@@ -698,8 +614,6 @@ theorem pd_one (S : Finset (Fin 3 → ℝ)) : 0 ≤ ∑ u ∈ S, ∑ v ∈ S, do
 
 /- The double sum of squared inner products is the squared Frobenius norm of the moment
 matrix. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem sq_sum_eq_moment (S : Finset (Fin 3 → ℝ)) :
     ∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 2 = ∑ a : Fin 3, ∑ b : Fin 3, (moment S a b) ^ 2 := by
   simp only [Fin.sum_univ_three, moment, sq, Finset.sum_mul_sum, ← Finset.sum_add_distrib]
@@ -708,8 +622,6 @@ theorem sq_sum_eq_moment (S : Finset (Fin 3 → ℝ)) :
   ring
 
 /- The trace of the moment matrix is the number of unit vectors. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem trace_moment {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment S 0 0 + moment S 1 1 + moment S 2 2 = S.card := by
   simp only [moment, ← Finset.sum_add_distrib]
@@ -721,8 +633,6 @@ theorem trace_moment {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u
 
 The content is `‖M‖²_F ≥ (tr M)²/3` for the moment matrix: dropping the off-diagonal squares
 and then applying the power-mean inequality to the diagonal. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem pd_two {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     ((S.card : ℝ)) ^ 2 ≤ 3 * ∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 2 := by
   rw [sq_sum_eq_moment]
@@ -746,19 +656,13 @@ for which `‖H‖² = ‖T‖² − (3/5)‖V‖²`. Note the coefficient is `1
 the crude Cauchy–Schwarz bound only gives `9‖T‖² ≥ 3‖V‖²`, which is too weak. -/
 
 /- The third moment tensor `T a b c = ∑ᵤ uₐ u_b u_c`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 noncomputable def moment3 (S : Finset (Fin 3 → ℝ)) (a b c : Fin 3) : ℝ :=
   ∑ u ∈ S, u a * u b * u c
 
 /- The vector sum `V a = ∑ᵤ uₐ`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 noncomputable def vsum (S : Finset (Fin 3 → ℝ)) (a : Fin 3) : ℝ := ∑ u ∈ S, u a
 
 /- The cube analogue of `sq_sum_eq_moment`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem cube_sum_eq_moment3 (S : Finset (Fin 3 → ℝ)) :
     ∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 3
       = ∑ a : Fin 3, ∑ b : Fin 3, ∑ c : Fin 3, (moment3 S a b c) ^ 2 := by
@@ -769,8 +673,6 @@ theorem cube_sum_eq_moment3 (S : Finset (Fin 3 → ℝ)) :
 
 /- Contracting two indices of the third moment recovers the vector sum — this is where the
 unit-length hypothesis enters. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract_moment3 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1)
     (a : Fin 3) : moment3 S a 0 0 + moment3 S a 1 1 + moment3 S a 2 2 = vsum S a := by
   simp only [moment3, vsum, ← Finset.sum_add_distrib]
@@ -780,16 +682,12 @@ theorem contract_moment3 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3
   linear_combination (u a) * h
 
 /- The pair sum of inner products is `‖V‖²`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem sum_eq_vsum (S : Finset (Fin 3 → ℝ)) :
     ∑ u ∈ S, ∑ v ∈ S, dot3 u v = (vsum S 0) ^ 2 + (vsum S 1) ^ 2 + (vsum S 2) ^ 2 := by
   simp only [dot3, vsum, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul]
   ring
 
 /- Any permutation of the indices leaves the third moment unchanged. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem moment3_perm {S : Finset (Fin 3 → ℝ)} {a b c a' b' c' : Fin 3}
     (h : ∀ u : Fin 3 → ℝ, u a * u b * u c = u a' * u b' * u c') :
     moment3 S a b c = moment3 S a' b' c' :=
@@ -802,8 +700,6 @@ tensor `H = T − (1/5)(δ⊗V symmetrised)`, verified symbolically in `scripts/
 Because it is linear in those squares, `linarith` suffices — `nlinarith` times out, since it
 forms pairwise products it does not need. The seventeen non-canonical index orders have to be
 identified with their sorted representatives first. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem pd_three {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     3 * ∑ u ∈ S, ∑ v ∈ S, dot3 u v ≤ 5 * ∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 3 := by
   rw [cube_sum_eq_moment3, sum_eq_vsum]
@@ -850,8 +746,6 @@ reintroduce non-canonical orders and silently break the normalisation.
 SOS certificates come from `scripts/harmonic_sos.py`, which diagonalises each quadratic form
 exactly over `ℚ`. -/
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem pow2_sum_eq (S : Finset (Fin 3 → ℝ)) :
     ∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 2 = 1 * (moment S 0 0) ^ 2 + 2 * (moment S 0 1) ^ 2 + 2 * (moment S 0 2) ^ 2 + 1 * (moment S 1 1) ^ 2 + 2 * (moment S 1 2) ^ 2 + 1 * (moment S 2 2) ^ 2 := by
   simp only [moment, sq, Finset.sum_mul_sum]
@@ -860,8 +754,6 @@ theorem pow2_sum_eq (S : Finset (Fin 3 → ℝ)) :
   simp only [dot3]
   ring
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem pow3_sum_eq (S : Finset (Fin 3 → ℝ)) :
     ∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 3 = 1 * (moment3 S 0 0 0) ^ 2 + 3 * (moment3 S 0 0 1) ^ 2 + 3 * (moment3 S 0 0 2) ^ 2 + 3 * (moment3 S 0 1 1) ^ 2 + 6 * (moment3 S 0 1 2) ^ 2 + 3 * (moment3 S 0 2 2) ^ 2 + 1 * (moment3 S 1 1 1) ^ 2 + 3 * (moment3 S 1 1 2) ^ 2 + 3 * (moment3 S 1 2 2) ^ 2 + 1 * (moment3 S 2 2 2) ^ 2 := by
   simp only [moment3, sq, Finset.sum_mul_sum]
@@ -870,8 +762,6 @@ theorem pow3_sum_eq (S : Finset (Fin 3 → ℝ)) :
   simp only [dot3]
   ring
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract3_0 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment3 S 0 0 0 + moment3 S 0 1 1 + moment3 S 0 2 2 = vsum S 0 := by
   simp only [moment3, vsum, ← Finset.sum_add_distrib]
@@ -880,8 +770,6 @@ theorem contract3_0 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 0) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract3_1 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment3 S 0 0 1 + moment3 S 1 1 1 + moment3 S 1 2 2 = vsum S 1 := by
   simp only [moment3, vsum, ← Finset.sum_add_distrib]
@@ -890,8 +778,6 @@ theorem contract3_1 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 1) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract3_2 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment3 S 0 0 2 + moment3 S 1 1 2 + moment3 S 2 2 2 = vsum S 2 := by
   simp only [moment3, vsum, ← Finset.sum_add_distrib]
@@ -901,12 +787,8 @@ theorem contract3_2 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   linear_combination (u 2) * h
 
 /- The 4-th moment tensor. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 noncomputable def moment4 (S : Finset (Fin 3 → ℝ)) (a : Fin 3) (b : Fin 3) (c : Fin 3) (d : Fin 3) : ℝ := ∑ u ∈ S, u a * u b * u c * u d
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem pow4_sum_eq (S : Finset (Fin 3 → ℝ)) :
     ∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 4 = 1 * (moment4 S 0 0 0 0) ^ 2 + 4 * (moment4 S 0 0 0 1) ^ 2 + 4 * (moment4 S 0 0 0 2) ^ 2 + 6 * (moment4 S 0 0 1 1) ^ 2 + 12 * (moment4 S 0 0 1 2) ^ 2 + 6 * (moment4 S 0 0 2 2) ^ 2 + 4 * (moment4 S 0 1 1 1) ^ 2 + 12 * (moment4 S 0 1 1 2) ^ 2 + 12 * (moment4 S 0 1 2 2) ^ 2 + 4 * (moment4 S 0 2 2 2) ^ 2 + 1 * (moment4 S 1 1 1 1) ^ 2 + 4 * (moment4 S 1 1 1 2) ^ 2 + 6 * (moment4 S 1 1 2 2) ^ 2 + 4 * (moment4 S 1 2 2 2) ^ 2 + 1 * (moment4 S 2 2 2 2) ^ 2 := by
   simp only [moment4, sq, Finset.sum_mul_sum]
@@ -915,8 +797,6 @@ theorem pow4_sum_eq (S : Finset (Fin 3 → ℝ)) :
   simp only [dot3]
   ring
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract4_0 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment4 S 0 0 0 0 + moment4 S 0 0 1 1 + moment4 S 0 0 2 2 = moment S 0 0 := by
   simp only [moment4, moment, ← Finset.sum_add_distrib]
@@ -925,8 +805,6 @@ theorem contract4_0 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 0 * u 0) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract4_1 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment4 S 0 0 0 1 + moment4 S 0 1 1 1 + moment4 S 0 1 2 2 = moment S 0 1 := by
   simp only [moment4, moment, ← Finset.sum_add_distrib]
@@ -935,8 +813,6 @@ theorem contract4_1 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 0 * u 1) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract4_2 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment4 S 0 0 0 2 + moment4 S 0 1 1 2 + moment4 S 0 2 2 2 = moment S 0 2 := by
   simp only [moment4, moment, ← Finset.sum_add_distrib]
@@ -945,8 +821,6 @@ theorem contract4_2 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 0 * u 2) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract4_3 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment4 S 0 0 1 1 + moment4 S 1 1 1 1 + moment4 S 1 1 2 2 = moment S 1 1 := by
   simp only [moment4, moment, ← Finset.sum_add_distrib]
@@ -955,8 +829,6 @@ theorem contract4_3 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 1 * u 1) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract4_4 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment4 S 0 0 1 2 + moment4 S 1 1 1 2 + moment4 S 1 2 2 2 = moment S 1 2 := by
   simp only [moment4, moment, ← Finset.sum_add_distrib]
@@ -965,8 +837,6 @@ theorem contract4_4 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 1 * u 2) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract4_5 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment4 S 0 0 2 2 + moment4 S 1 1 2 2 + moment4 S 2 2 2 2 = moment S 2 2 := by
   simp only [moment4, moment, ← Finset.sum_add_distrib]
@@ -976,8 +846,6 @@ theorem contract4_5 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   linear_combination (u 2 * u 2) * h
 
 /- **Degree 4 positivity**: `∑∑P_4(⟨u,v⟩) ≥ 0`. SOS certificate: 9 squares. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem pd_four {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     30 * ∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 2
       ≤ 35 * (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 4) + 3 * ((S.card : ℝ)) ^ 2 := by
@@ -1000,12 +868,8 @@ theorem pd_four {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1)
     sq_nonneg ((moment4 S 1 1 1 2) - (moment4 S 1 2 2 2))]
 
 /- The 5-th moment tensor. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 noncomputable def moment5 (S : Finset (Fin 3 → ℝ)) (a : Fin 3) (b : Fin 3) (c : Fin 3) (d : Fin 3) (e : Fin 3) : ℝ := ∑ u ∈ S, u a * u b * u c * u d * u e
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem pow5_sum_eq (S : Finset (Fin 3 → ℝ)) :
     ∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 5 = 1 * (moment5 S 0 0 0 0 0) ^ 2 + 5 * (moment5 S 0 0 0 0 1) ^ 2 + 5 * (moment5 S 0 0 0 0 2) ^ 2 + 10 * (moment5 S 0 0 0 1 1) ^ 2 + 20 * (moment5 S 0 0 0 1 2) ^ 2 + 10 * (moment5 S 0 0 0 2 2) ^ 2 + 10 * (moment5 S 0 0 1 1 1) ^ 2 + 30 * (moment5 S 0 0 1 1 2) ^ 2 + 30 * (moment5 S 0 0 1 2 2) ^ 2 + 10 * (moment5 S 0 0 2 2 2) ^ 2 + 5 * (moment5 S 0 1 1 1 1) ^ 2 + 20 * (moment5 S 0 1 1 1 2) ^ 2 + 30 * (moment5 S 0 1 1 2 2) ^ 2 + 20 * (moment5 S 0 1 2 2 2) ^ 2 + 5 * (moment5 S 0 2 2 2 2) ^ 2 + 1 * (moment5 S 1 1 1 1 1) ^ 2 + 5 * (moment5 S 1 1 1 1 2) ^ 2 + 10 * (moment5 S 1 1 1 2 2) ^ 2 + 10 * (moment5 S 1 1 2 2 2) ^ 2 + 5 * (moment5 S 1 2 2 2 2) ^ 2 + 1 * (moment5 S 2 2 2 2 2) ^ 2 := by
   simp only [moment5, sq, Finset.sum_mul_sum]
@@ -1014,8 +878,6 @@ theorem pow5_sum_eq (S : Finset (Fin 3 → ℝ)) :
   simp only [dot3]
   ring
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract5_0 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment5 S 0 0 0 0 0 + moment5 S 0 0 0 1 1 + moment5 S 0 0 0 2 2 = moment3 S 0 0 0 := by
   simp only [moment5, moment3, ← Finset.sum_add_distrib]
@@ -1024,8 +886,6 @@ theorem contract5_0 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 0 * u 0 * u 0) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract5_1 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment5 S 0 0 0 0 1 + moment5 S 0 0 1 1 1 + moment5 S 0 0 1 2 2 = moment3 S 0 0 1 := by
   simp only [moment5, moment3, ← Finset.sum_add_distrib]
@@ -1034,8 +894,6 @@ theorem contract5_1 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 0 * u 0 * u 1) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract5_2 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment5 S 0 0 0 0 2 + moment5 S 0 0 1 1 2 + moment5 S 0 0 2 2 2 = moment3 S 0 0 2 := by
   simp only [moment5, moment3, ← Finset.sum_add_distrib]
@@ -1044,8 +902,6 @@ theorem contract5_2 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 0 * u 0 * u 2) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract5_3 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment5 S 0 0 0 1 1 + moment5 S 0 1 1 1 1 + moment5 S 0 1 1 2 2 = moment3 S 0 1 1 := by
   simp only [moment5, moment3, ← Finset.sum_add_distrib]
@@ -1054,8 +910,6 @@ theorem contract5_3 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 0 * u 1 * u 1) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract5_4 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment5 S 0 0 0 1 2 + moment5 S 0 1 1 1 2 + moment5 S 0 1 2 2 2 = moment3 S 0 1 2 := by
   simp only [moment5, moment3, ← Finset.sum_add_distrib]
@@ -1064,8 +918,6 @@ theorem contract5_4 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 0 * u 1 * u 2) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract5_5 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment5 S 0 0 0 2 2 + moment5 S 0 1 1 2 2 + moment5 S 0 2 2 2 2 = moment3 S 0 2 2 := by
   simp only [moment5, moment3, ← Finset.sum_add_distrib]
@@ -1074,8 +926,6 @@ theorem contract5_5 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 0 * u 2 * u 2) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract5_6 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment5 S 0 0 1 1 1 + moment5 S 1 1 1 1 1 + moment5 S 1 1 1 2 2 = moment3 S 1 1 1 := by
   simp only [moment5, moment3, ← Finset.sum_add_distrib]
@@ -1084,8 +934,6 @@ theorem contract5_6 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 1 * u 1 * u 1) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract5_7 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment5 S 0 0 1 1 2 + moment5 S 1 1 1 1 2 + moment5 S 1 1 2 2 2 = moment3 S 1 1 2 := by
   simp only [moment5, moment3, ← Finset.sum_add_distrib]
@@ -1094,8 +942,6 @@ theorem contract5_7 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 1 * u 1 * u 2) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract5_8 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment5 S 0 0 1 2 2 + moment5 S 1 1 1 2 2 + moment5 S 1 2 2 2 2 = moment3 S 1 2 2 := by
   simp only [moment5, moment3, ← Finset.sum_add_distrib]
@@ -1104,8 +950,6 @@ theorem contract5_8 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   simp only [dot3] at h
   linear_combination (u 1 * u 2 * u 2) * h
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem contract5_9 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     moment5 S 0 0 2 2 2 + moment5 S 1 1 2 2 2 + moment5 S 2 2 2 2 2 = moment3 S 2 2 2 := by
   simp only [moment5, moment3, ← Finset.sum_add_distrib]
@@ -1115,8 +959,6 @@ theorem contract5_9 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u 
   linear_combination (u 2 * u 2 * u 2) * h
 
 /- **Degree 5 positivity**: `∑∑P_5(⟨u,v⟩) ≥ 0`. SOS certificate: 11 squares. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem pd_five {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     70 * ∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 3
       ≤ 63 * (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 5) + 15 * ∑ u ∈ S, ∑ v ∈ S, dot3 u v := by
@@ -1161,104 +1003,64 @@ orthogonal basis of the degree-9 harmonics,
 The basis is computed in `scripts/emit_pd9.py`. -/
 
 /- Harmonic basis polynomial 0 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_0 (u : Fin 3 → ℝ) : ℝ := 9 * u 1 ^ 8*u 2 - 84 * u 1 ^ 6*u 2 ^ 3 + 126 * u 1 ^ 4*u 2 ^ 5 - 36 * u 1 ^ 2*u 2 ^ 7 + 1 * u 2 ^ 9
 
 /- Harmonic basis polynomial 1 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_1 (u : Fin 3 → ℝ) : ℝ := 1 * u 1 ^ 9 - 36 * u 1 ^ 7*u 2 ^ 2 + 126 * u 1 ^ 5*u 2 ^ 4 - 84 * u 1 ^ 3*u 2 ^ 6 + 9 * u 1*u 2 ^ 8
 
 /- Harmonic basis polynomial 2 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_2 (u : Fin 3 → ℝ) : ℝ := 1 * u 0*u 1 ^ 7*u 2 - 7 * u 0*u 1 ^ 5*u 2 ^ 3 + 7 * u 0*u 1 ^ 3*u 2 ^ 5 - 1 * u 0*u 1*u 2 ^ 7
 
 /- Harmonic basis polynomial 3 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_3 (u : Fin 3 → ℝ) : ℝ := 1 * u 0*u 1 ^ 8 - 28 * u 0*u 1 ^ 6*u 2 ^ 2 + 70 * u 0*u 1 ^ 4*u 2 ^ 4 - 28 * u 0*u 1 ^ 2*u 2 ^ 6 + 1 * u 0*u 2 ^ 8
 
 /- Harmonic basis polynomial 4 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_4 (u : Fin 3 → ℝ) : ℝ := 112 * u 0 ^ 2*u 1 ^ 6*u 2 - 560 * u 0 ^ 2*u 1 ^ 4*u 2 ^ 3 + 336 * u 0 ^ 2*u 1 ^ 2*u 2 ^ 5 - 16 * u 0 ^ 2*u 2 ^ 7 - 7 * u 1 ^ 8*u 2 + 28 * u 1 ^ 6*u 2 ^ 3 + 14 * u 1 ^ 4*u 2 ^ 5 - 20 * u 1 ^ 2*u 2 ^ 7 + 1 * u 2 ^ 9
 
 /- Harmonic basis polynomial 5 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_5 (u : Fin 3 → ℝ) : ℝ := 16 * u 0 ^ 2*u 1 ^ 7 - 336 * u 0 ^ 2*u 1 ^ 5*u 2 ^ 2 + 560 * u 0 ^ 2*u 1 ^ 3*u 2 ^ 4 - 112 * u 0 ^ 2*u 1*u 2 ^ 6 - 1 * u 1 ^ 9 + 20 * u 1 ^ 7*u 2 ^ 2 - 14 * u 1 ^ 5*u 2 ^ 4 - 28 * u 1 ^ 3*u 2 ^ 6 + 7 * u 1*u 2 ^ 8
 
 /- Harmonic basis polynomial 6 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_6 (u : Fin 3 → ℝ) : ℝ := 42 * u 0 ^ 3*u 1 ^ 5*u 2 - 140 * u 0 ^ 3*u 1 ^ 3*u 2 ^ 3 + 42 * u 0 ^ 3*u 1*u 2 ^ 5 - 9 * u 0*u 1 ^ 7*u 2 + 21 * u 0*u 1 ^ 5*u 2 ^ 3 + 21 * u 0*u 1 ^ 3*u 2 ^ 5 - 9 * u 0*u 1*u 2 ^ 7
 
 /- Harmonic basis polynomial 7 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_7 (u : Fin 3 → ℝ) : ℝ := 14 * u 0 ^ 3*u 1 ^ 6 - 210 * u 0 ^ 3*u 1 ^ 4*u 2 ^ 2 + 210 * u 0 ^ 3*u 1 ^ 2*u 2 ^ 4 - 14 * u 0 ^ 3*u 2 ^ 6 - 3 * u 0*u 1 ^ 8 + 42 * u 0*u 1 ^ 6*u 2 ^ 2 - 42 * u 0*u 1 ^ 2*u 2 ^ 6 + 3 * u 0*u 2 ^ 8
 
 /- Harmonic basis polynomial 8 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_8 (u : Fin 3 → ℝ) : ℝ := 280 * u 0 ^ 4*u 1 ^ 4*u 2 - 560 * u 0 ^ 4*u 1 ^ 2*u 2 ^ 3 + 56 * u 0 ^ 4*u 2 ^ 5 - 140 * u 0 ^ 2*u 1 ^ 6*u 2 + 140 * u 0 ^ 2*u 1 ^ 4*u 2 ^ 3 + 252 * u 0 ^ 2*u 1 ^ 2*u 2 ^ 5 - 28 * u 0 ^ 2*u 2 ^ 7 + 5 * u 1 ^ 8*u 2 - 14 * u 1 ^ 4*u 2 ^ 5 - 8 * u 1 ^ 2*u 2 ^ 7 + 1 * u 2 ^ 9
 
 /- Harmonic basis polynomial 9 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_9 (u : Fin 3 → ℝ) : ℝ := 56 * u 0 ^ 4*u 1 ^ 5 - 560 * u 0 ^ 4*u 1 ^ 3*u 2 ^ 2 + 280 * u 0 ^ 4*u 1*u 2 ^ 4 - 28 * u 0 ^ 2*u 1 ^ 7 + 252 * u 0 ^ 2*u 1 ^ 5*u 2 ^ 2 + 140 * u 0 ^ 2*u 1 ^ 3*u 2 ^ 4 - 140 * u 0 ^ 2*u 1*u 2 ^ 6 + 1 * u 1 ^ 9 - 8 * u 1 ^ 7*u 2 ^ 2 - 14 * u 1 ^ 5*u 2 ^ 4 + 5 * u 1*u 2 ^ 8
 
 /- Harmonic basis polynomial 10 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_10 (u : Fin 3 → ℝ) : ℝ := 8 * u 0 ^ 5*u 1 ^ 3*u 2 - 8 * u 0 ^ 5*u 1*u 2 ^ 3 - 8 * u 0 ^ 3*u 1 ^ 5*u 2 + 8 * u 0 ^ 3*u 1*u 2 ^ 5 + 1 * u 0*u 1 ^ 7*u 2 + 1 * u 0*u 1 ^ 5*u 2 ^ 3 - 1 * u 0*u 1 ^ 3*u 2 ^ 5 - 1 * u 0*u 1*u 2 ^ 7
 
 /- Harmonic basis polynomial 11 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_11 (u : Fin 3 → ℝ) : ℝ := 8 * u 0 ^ 5*u 1 ^ 4 - 48 * u 0 ^ 5*u 1 ^ 2*u 2 ^ 2 + 8 * u 0 ^ 5*u 2 ^ 4 - 8 * u 0 ^ 3*u 1 ^ 6 + 40 * u 0 ^ 3*u 1 ^ 4*u 2 ^ 2 + 40 * u 0 ^ 3*u 1 ^ 2*u 2 ^ 4 - 8 * u 0 ^ 3*u 2 ^ 6 + 1 * u 0*u 1 ^ 8 - 4 * u 0*u 1 ^ 6*u 2 ^ 2 - 10 * u 0*u 1 ^ 4*u 2 ^ 4 - 4 * u 0*u 1 ^ 2*u 2 ^ 6 + 1 * u 0*u 2 ^ 8
 
 /- Harmonic basis polynomial 12 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_12 (u : Fin 3 → ℝ) : ℝ := 192 * u 0 ^ 6*u 1 ^ 2*u 2 - 64 * u 0 ^ 6*u 2 ^ 3 - 360 * u 0 ^ 4*u 1 ^ 4*u 2 - 240 * u 0 ^ 4*u 1 ^ 2*u 2 ^ 3 + 120 * u 0 ^ 4*u 2 ^ 5 + 108 * u 0 ^ 2*u 1 ^ 6*u 2 + 180 * u 0 ^ 2*u 1 ^ 4*u 2 ^ 3 + 36 * u 0 ^ 2*u 1 ^ 2*u 2 ^ 5 - 36 * u 0 ^ 2*u 2 ^ 7 - 3 * u 1 ^ 8*u 2 - 8 * u 1 ^ 6*u 2 ^ 3 - 6 * u 1 ^ 4*u 2 ^ 5 + 1 * u 2 ^ 9
 
 /- Harmonic basis polynomial 13 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_13 (u : Fin 3 → ℝ) : ℝ := 64 * u 0 ^ 6*u 1 ^ 3 - 192 * u 0 ^ 6*u 1*u 2 ^ 2 - 120 * u 0 ^ 4*u 1 ^ 5 + 240 * u 0 ^ 4*u 1 ^ 3*u 2 ^ 2 + 360 * u 0 ^ 4*u 1*u 2 ^ 4 + 36 * u 0 ^ 2*u 1 ^ 7 - 36 * u 0 ^ 2*u 1 ^ 5*u 2 ^ 2 - 180 * u 0 ^ 2*u 1 ^ 3*u 2 ^ 4 - 108 * u 0 ^ 2*u 1*u 2 ^ 6 - 1 * u 1 ^ 9 + 6 * u 1 ^ 5*u 2 ^ 4 + 8 * u 1 ^ 3*u 2 ^ 6 + 3 * u 1*u 2 ^ 8
 
 /- Harmonic basis polynomial 14 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_14 (u : Fin 3 → ℝ) : ℝ := 32 * u 0 ^ 7*u 1*u 2 - 112 * u 0 ^ 5*u 1 ^ 3*u 2 - 112 * u 0 ^ 5*u 1*u 2 ^ 3 + 70 * u 0 ^ 3*u 1 ^ 5*u 2 + 140 * u 0 ^ 3*u 1 ^ 3*u 2 ^ 3 + 70 * u 0 ^ 3*u 1*u 2 ^ 5 - 7 * u 0*u 1 ^ 7*u 2 - 21 * u 0*u 1 ^ 5*u 2 ^ 3 - 21 * u 0*u 1 ^ 3*u 2 ^ 5 - 7 * u 0*u 1*u 2 ^ 7
 
 /- Harmonic basis polynomial 15 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_15 (u : Fin 3 → ℝ) : ℝ := 32 * u 0 ^ 7*u 1 ^ 2 - 32 * u 0 ^ 7*u 2 ^ 2 - 112 * u 0 ^ 5*u 1 ^ 4 + 112 * u 0 ^ 5*u 2 ^ 4 + 70 * u 0 ^ 3*u 1 ^ 6 + 70 * u 0 ^ 3*u 1 ^ 4*u 2 ^ 2 - 70 * u 0 ^ 3*u 1 ^ 2*u 2 ^ 4 - 70 * u 0 ^ 3*u 2 ^ 6 - 7 * u 0*u 1 ^ 8 - 14 * u 0*u 1 ^ 6*u 2 ^ 2 + 14 * u 0*u 1 ^ 2*u 2 ^ 6 + 7 * u 0*u 2 ^ 8
 
 /- Harmonic basis polynomial 16 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_16 (u : Fin 3 → ℝ) : ℝ := 128 * u 0 ^ 8*u 2 - 896 * u 0 ^ 6*u 1 ^ 2*u 2 - 896 * u 0 ^ 6*u 2 ^ 3 + 1120 * u 0 ^ 4*u 1 ^ 4*u 2 + 2240 * u 0 ^ 4*u 1 ^ 2*u 2 ^ 3 + 1120 * u 0 ^ 4*u 2 ^ 5 - 280 * u 0 ^ 2*u 1 ^ 6*u 2 - 840 * u 0 ^ 2*u 1 ^ 4*u 2 ^ 3 - 840 * u 0 ^ 2*u 1 ^ 2*u 2 ^ 5 - 280 * u 0 ^ 2*u 2 ^ 7 + 7 * u 1 ^ 8*u 2 + 28 * u 1 ^ 6*u 2 ^ 3 + 42 * u 1 ^ 4*u 2 ^ 5 + 28 * u 1 ^ 2*u 2 ^ 7 + 7 * u 2 ^ 9
 
 /- Harmonic basis polynomial 17 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_17 (u : Fin 3 → ℝ) : ℝ := 128 * u 0 ^ 8*u 1 - 896 * u 0 ^ 6*u 1 ^ 3 - 896 * u 0 ^ 6*u 1*u 2 ^ 2 + 1120 * u 0 ^ 4*u 1 ^ 5 + 2240 * u 0 ^ 4*u 1 ^ 3*u 2 ^ 2 + 1120 * u 0 ^ 4*u 1*u 2 ^ 4 - 280 * u 0 ^ 2*u 1 ^ 7 - 840 * u 0 ^ 2*u 1 ^ 5*u 2 ^ 2 - 840 * u 0 ^ 2*u 1 ^ 3*u 2 ^ 4 - 280 * u 0 ^ 2*u 1*u 2 ^ 6 + 7 * u 1 ^ 9 + 28 * u 1 ^ 7*u 2 ^ 2 + 42 * u 1 ^ 5*u 2 ^ 4 + 28 * u 1 ^ 3*u 2 ^ 6 + 7 * u 1*u 2 ^ 8
 
 /- Harmonic basis polynomial 18 of degree 9. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 def q9_18 (u : Fin 3 → ℝ) : ℝ := 128 * u 0 ^ 9 - 2304 * u 0 ^ 7*u 1 ^ 2 - 2304 * u 0 ^ 7*u 2 ^ 2 + 6048 * u 0 ^ 5*u 1 ^ 4 + 12096 * u 0 ^ 5*u 1 ^ 2*u 2 ^ 2 + 6048 * u 0 ^ 5*u 2 ^ 4 - 3360 * u 0 ^ 3*u 1 ^ 6 - 10080 * u 0 ^ 3*u 1 ^ 4*u 2 ^ 2 - 10080 * u 0 ^ 3*u 1 ^ 2*u 2 ^ 4 - 3360 * u 0 ^ 3*u 2 ^ 6 + 315 * u 0*u 1 ^ 8 + 1260 * u 0*u 1 ^ 6*u 2 ^ 2 + 1890 * u 0*u 1 ^ 4*u 2 ^ 4 + 1260 * u 0*u 1 ^ 2*u 2 ^ 6 + 315 * u 0*u 2 ^ 8
 
 /- **The addition theorem at degree 9**, in homogeneous form so that it is a plain
 polynomial identity — no unit-vector side conditions. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem kernel9 (u v : Fin 3 → ℝ) :
     19 * ((12155 * (dot3 u v) ^ 9 - 25740 * (dot3 u v) ^ 7 * (dot3 u u) * (dot3 v v)
         + 18018 * (dot3 u v) ^ 5 * ((dot3 u u) * (dot3 v v)) ^ 2
@@ -1269,8 +1071,6 @@ theorem kernel9 (u v : Fin 3 → ℝ) :
   ring
 
 /- Pulling a weighted square out of a double sum. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem sq_expand (S : Finset (Fin 3 → ℝ)) (w : ℝ) (q : (Fin 3 → ℝ) → ℝ) :
     ∑ u ∈ S, ∑ v ∈ S, (w * q u * q v) = w * (∑ u ∈ S, q u) ^ 2 := by
   rw [sq, Finset.sum_mul_sum, Finset.mul_sum]
@@ -1280,8 +1080,6 @@ theorem sq_expand (S : Finset (Fin 3 → ℝ)) (w : ℝ) (q : (Fin 3 → ℝ) �
 
 /- **Degree 9 positivity**: `∑∑P₉(⟨u,v⟩) ≥ 0`. SOS certificate: 19 squares, one for
 each dimension of the space of degree-9 harmonics. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem pd_nine {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     25740 * (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 7)
         + 4620 * (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 3)
@@ -1357,119 +1155,11 @@ theorem pd_nine {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1)
   linarith [hfin, hnn]
 
 
-/- **The Delsarte bound.** If `f` is non-positive on the off-diagonal inner products and its
-aggregated positivity gives `c₀N² ≤ ∑∑f`, then `N ≤ f(1)/c₀`.
 
-The `hpos` hypothesis is what the degree-by-degree positivity facts above supply, once `f` is
-written with non-negative Legendre coefficients. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem lp_bound {S : Finset (Fin 3 → ℝ)} {f : ℝ → ℝ} {c0 : ℝ} (hc0 : 0 < c0)
-    (hne : S.Nonempty) (hunit : ∀ u ∈ S, dot3 u u = 1)
-    (hoff : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → f (dot3 u v) ≤ 0)
-    (hpos : c0 * (S.card : ℝ) ^ 2 ≤ ∑ u ∈ S, ∑ v ∈ S, f (dot3 u v)) :
-    (S.card : ℝ) ≤ f 1 / c0 := by
-  classical
-  have hrow : ∀ u ∈ S, ∑ v ∈ S, f (dot3 u v) ≤ f 1 := by
-    intro u hu
-    rw [← Finset.add_sum_erase S _ hu, hunit u hu]
-    have : ∑ v ∈ S.erase u, f (dot3 u v) ≤ 0 :=
-      Finset.sum_nonpos fun v hv =>
-        hoff u hu v (Finset.mem_of_mem_erase hv) (Ne.symm (Finset.ne_of_mem_erase hv))
-    linarith
-  have hle : ∑ u ∈ S, ∑ v ∈ S, f (dot3 u v) ≤ (S.card : ℝ) * f 1 := by
-    calc ∑ u ∈ S, ∑ v ∈ S, f (dot3 u v) ≤ ∑ _u ∈ S, f 1 := Finset.sum_le_sum hrow
-      _ = (S.card : ℝ) * f 1 := by rw [Finset.sum_const, nsmul_eq_mul]
-  have hN : (0:ℝ) < S.card := by exact_mod_cast Finset.card_pos.mpr hne
-  rw [le_div_iff₀ hc0]
-  nlinarith [hpos, hle]
-
-
-/- ## The bound: at most thirteen
-
-Assembling the certificate. `f(t) = (t + 15/17)²(t + 7/22)²(t − 1/2)` has all six Legendre
-coefficients positive (`c₀ = 121538/524535`), so degrees 1–5 positivity gives
-`c₀N² ≤ ∑∑f`; and its factored form makes `f ≤ 0` on `t ≤ 1/2` immediate. Then
-`N ≤ f(1)/c₀ = 807360/60769 = 13.2857… < 14`.
-
-The rational certificate was found by exact search near the numerical LP optimum
-(`scripts/delsarte_lp.py`); the true optimum `93/7` is not attained at nice rationals but is
-not needed — anything below 14 suffices. -/
-
-/- **At most thirteen unit vectors on `S²` can be pairwise at angle `≥ 60°`.**
-
-This is the Newton–Gregory bound. It is *not* the kissing number, which is 12: no
-linear-programming certificate can reach 12, since the LP optimum saturates near 13.16
-(see `scripts/delsarte_lp.py`). Closing the last unit needs Musin's cap extension. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem card_le_thirteen {S : Finset (Fin 3 → ℝ)} (hne : S.Nonempty)
-    (hunit : ∀ u ∈ S, dot3 u u = 1)
-    (hcode : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → dot3 u v ≤ 1 / 2) :
-    S.card ≤ 13 := by
-  have hcard : ∑ u ∈ S, ∑ v ∈ S, (1 : ℝ) = ((S.card : ℝ)) ^ 2 := by
-    simp [Finset.sum_const, nsmul_eq_mul]; ring
-  -- expand ∑∑f in the monomial basis
-  have hexp : ∑ u ∈ S, ∑ v ∈ S,
-        ((dot3 u v + 15/17) ^ 2 * (dot3 u v + 7/22) ^ 2 * (dot3 u v - 1/2))
-      = (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 5)
-        + (711/374) * (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 4)
-        + (112215/139876) * (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 3)
-        + (-91561/279752) * (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 2)
-        + (-9030/34969) * (∑ u ∈ S, ∑ v ∈ S, dot3 u v)
-        + (-11025/279752) * ((S.card : ℝ)) ^ 2 := by
-    rw [← hcard]
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
-    ring
-  have key := lp_bound (f := fun t => (t + 15/17) ^ 2 * (t + 7/22) ^ 2 * (t - 1/2))
-    (c0 := 121538/524535) (by norm_num) hne hunit
-    (fun u hu v hv huv => by
-      have h := hcode u hu v hv huv
-      nlinarith [mul_nonneg (sq_nonneg (dot3 u v + 15/17)) (sq_nonneg (dot3 u v + 7/22))])
-    (by
-      rw [hexp]
-      linarith [pd_one S, pd_two hunit, pd_three hunit, pd_four hunit, pd_five hunit])
-  norm_num at key
-  have h14 : (S.card : ℝ) < 14 := lt_of_le_of_lt key (by norm_num)
-  have : S.card < 14 := by exact_mod_cast h14
-  omega
-
-
-/- ## Musin's polynomial
-
-`pd_nine` exists in order to run Musin's `13 → 12` argument, whose engine is the degree-9
-polynomial
-
-`f = P₀ + (8/5)P₁ + (87/25)P₂ + (33/20)P₃ + (49/25)P₄ + (1/10)P₅ + (8/25)P₉`
-
-with every Legendre coefficient nonnegative and `c₀ = 1`. Two properties are needed of it, and
-both are proved here: it is nonpositive on `[-59/100, 1/2]`, and — because of the nonnegative
-coefficients — it aggregates to `S(X) ≥ N²`.
-
-What is *not* here is Musin's Lemma 3, `S(X) < 13N`, which is where the remaining work is. -/
-
-/- Musin's degree-9 polynomial, cleared of denominators. `f(1) = 1011/100`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 noncomputable def musinF (t : ℝ) : ℝ :=
   (12155 * t ^ 9 - 25740 * t ^ 7 + 18333 * t ^ 5 + 3430 * t ^ 4 - 3320 * t ^ 3
     - 852 * t ^ 2 + 40 * t - 2) / 400
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem musinF_one : musinF 1 = 1011 / 100 := by rw [musinF]; norm_num
-
-/- **Musin's polynomial is nonpositive on `[-59/100, 1/2]`.**
-
-The certificate is Markov–Lukács: `-f = (t + 59/100)·s₁ + (1/2 - t)·s₂` with `s₁, s₂` sums of
-squares, found by semidefinite programming and rounded to exact rationals (the rounding
-fix-up decouples into 2×2 blocks, so the identity below holds in `ℚ` on the nose).
-
-`f(1/2) = -37/204800`, so the bound is tight at the right endpoint; the interior margins are
-about ten times larger. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem musin_f_nonpos {t : ℝ} (h1 : -59/100 ≤ t) (h2 : t ≤ 1/2) : musinF t ≤ 0 := by
   rw [musinF, div_nonpos_iff]
   refine Or.inr ⟨?_, by norm_num⟩
@@ -1484,8 +1174,6 @@ theorem musin_f_nonpos {t : ℝ} (h1 : -59/100 ≤ t) (h2 : t ≤ 1/2) : musinF 
 Immediate from the Legendre positivity rungs, since every coefficient of `f` is nonnegative
 and the constant one is `1`. This is the half of Musin's argument that the linear-programming
 machinery supplies; the other half, `S(X) < 13N`, is the open part. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem musin_lemma2 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1) :
     ((S.card : ℝ)) ^ 2 ≤ ∑ u ∈ S, ∑ v ∈ S, musinF (dot3 u v) := by
   have hcard : ∑ u ∈ S, ∑ v ∈ S, (1 : ℝ) = ((S.card : ℝ)) ^ 2 := by
@@ -1506,65 +1194,18 @@ theorem musin_lemma2 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u
   linarith [pd_one S, pd_two hunit, pd_three hunit, pd_four hunit, pd_five hunit,
     pd_nine hunit, hexp]
 
-/- **`f(s) ≤ f(-1) = 277/100` on `[-1, -59/100]`.**
-
-The far half of the picture: a point deep in the cap contributes at most what the antipode
-itself contributes. Markov–Lukács again, but `f(-1) = 277/100` *exactly*, so the polynomial
-`1108 - 400f` has a genuine root at the left endpoint and the Gram matrix there is forced to
-be singular. Dividing that root out first leaves a degree-8 problem that is strictly positive
-and very well conditioned. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem musinF_le_antipode {s : ℝ} (h1 : -1 ≤ s) (h2 : s ≤ -59/100) :
-    musinF s ≤ 277/100 := by
-  have h3 : (0:ℝ) ≤ s + 1 := by linarith
-  have h4 : (0:ℝ) ≤ -59/100 - s := by linarith
-  have hs0 : (0:ℝ) ≤ (35603114833/4000000) * ((1) + (1509340609013/1780155741650) * s ^ 1 + (-10241552784/35603114833) * s ^ 2 + (10085189216/35603114833) * s ^ 3 + (15755402900/35603114833) * s ^ 4) ^ 2 + (3179788589364019615154631/356031148330000000000) * ((1) * s ^ 1 + (604008504460331379657700/1059929529788006538384877) * s ^ 2 + (-1179707744912929194870400/3179788589364019615154631) * s ^ 3 + (16363887445731573105000/1059929529788006538384877) * s ^ 4) ^ 2 + (900540702154730556505519399459272333/105992952978800653838487700000000) * ((1) * s ^ 2 + (807694259683317744885137378001063359/1801081404309461113011038798918544666) * s ^ 3 + (-444293271660575187268775948381816800/900540702154730556505519399459272333) * s ^ 4) ^ 2 + (4084651109103329394814576343442985793382100524643/360216280861892222602207759783708933200000000) * ((1) * s ^ 3 + (3855005076418804734659875742891127631865088730468/4084651109103329394814576343442985793382100524643) * s ^ 4) ^ 2 + (296950049373516718456396446358977384488424406011291626196151/306348833182749704611093225758223934503657539348225000000) * ((1) * s ^ 4) ^ 2 := by positivity
-  have hs1 : (0:ℝ) ≤ (528188387/40000) * ((1) + (-4027188384/13204709675) * s ^ 1 + (72781289/2640941935) * s ^ 2 + (-517044726/2640941935) * s ^ 3) ^ 2 + (74469497772628270947/6602354837500000) * ((1) * s ^ 1 + (-918715570409667015/49646331848418847298) * s ^ 2 + (19777273403232150565/74469497772628270947) * s ^ 3) ^ 2 + (1172697552184277282706000807643/49646331848418847298000000) * ((1) * s ^ 2 + (-871746286494808151842503424670/1172697552184277282706000807643) * s ^ 3) ^ 2 + (22310367357327284425966292475722388918889/1759046328276415924059001211464500000) * ((1) * s ^ 3) ^ 2 := by positivity
-  have key : (0:ℝ) ≤ (s + 1) * (((35603114833/4000000) * ((1) + (1509340609013/1780155741650) * s ^ 1 + (-10241552784/35603114833) * s ^ 2 + (10085189216/35603114833) * s ^ 3 + (15755402900/35603114833) * s ^ 4) ^ 2 + (3179788589364019615154631/356031148330000000000) * ((1) * s ^ 1 + (604008504460331379657700/1059929529788006538384877) * s ^ 2 + (-1179707744912929194870400/3179788589364019615154631) * s ^ 3 + (16363887445731573105000/1059929529788006538384877) * s ^ 4) ^ 2 + (900540702154730556505519399459272333/105992952978800653838487700000000) * ((1) * s ^ 2 + (807694259683317744885137378001063359/1801081404309461113011038798918544666) * s ^ 3 + (-444293271660575187268775948381816800/900540702154730556505519399459272333) * s ^ 4) ^ 2 + (4084651109103329394814576343442985793382100524643/360216280861892222602207759783708933200000000) * ((1) * s ^ 3 + (3855005076418804734659875742891127631865088730468/4084651109103329394814576343442985793382100524643) * s ^ 4) ^ 2 + (296950049373516718456396446358977384488424406011291626196151/306348833182749704611093225758223934503657539348225000000) * ((1) * s ^ 4) ^ 2) + (s + 1) * (-59/100 - s) * ((528188387/40000) * ((1) + (-4027188384/13204709675) * s ^ 1 + (72781289/2640941935) * s ^ 2 + (-517044726/2640941935) * s ^ 3) ^ 2 + (74469497772628270947/6602354837500000) * ((1) * s ^ 1 + (-918715570409667015/49646331848418847298) * s ^ 2 + (19777273403232150565/74469497772628270947) * s ^ 3) ^ 2 + (1172697552184277282706000807643/49646331848418847298000000) * ((1) * s ^ 2 + (-871746286494808151842503424670/1172697552184277282706000807643) * s ^ 3) ^ 2 + (22310367357327284425966292475722388918889/1759046328276415924059001211464500000) * ((1) * s ^ 3) ^ 2)) :=
-    mul_nonneg h3 (add_nonneg hs0 (mul_nonneg (mul_nonneg h3 h4) hs1))
-  rw [musinF, div_le_iff₀ (by norm_num : (0:ℝ) < 400)]
-  nlinarith [key]
-
-/- **`h₀ < 13` and `h₁ < 13`**, the first two cases of Musin's Lemma 3.
-
-`h₀ = f(1) = 1011/100`. `h₁ = f(1) + f(-1) = 1288/100 = 12.88`: a single point in the cap
-contributes at most `f(-1)`. Both are comfortably under `13`; the remaining cases `h₂, h₃, h₄`
-need the geometry of several points in the cap and are not proved here. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem musin_h_zero : musinF 1 < 13 := by rw [musinF]; norm_num
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem musin_h_one {s : ℝ} (h1 : -1 ≤ s) (h2 : s ≤ -59/100) :
-    musinF 1 + musinF s < 13 := by
-  have h := musinF_le_antipode h1 h2
-  have h0 : musinF 1 = 1011/100 := by rw [musinF]; norm_num
-  rw [h0]
-  linarith
 
-/- ## Harvesting thirteen
-
-`card_le_thirteen` is unconditional, so the physics it implies should be too. It is stated
-for `Fin 3 → ℝ` with `dot3`; the configurations live in `EuclideanSpace ℝ (Fin 3)` with its
-norm. The two are the same type, and these lemmas are the dictionary. -/
-
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem dot3_eq_inner (u v : E3) : dot3 u v = inner ℝ u v := by
   rw [PiLp.inner_apply]
   simp [dot3, Fin.sum_univ_three, RCLike.inner_apply]
   ring
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem dot3_self_of_norm {u : E3} (h : ‖u‖ = 1) : dot3 u u = 1 := by
   rw [dot3_eq_inner, real_inner_self_eq_norm_sq, h]
   norm_num
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
 theorem dot3_le_half {u v : E3} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (h : 1 ≤ dist u v) :
     dot3 u v ≤ 1 / 2 := by
   have hsq : (1 : ℝ) ≤ dist u v ^ 2 := by nlinarith [dist_nonneg (x := u) (y := v)]
@@ -1572,96 +1213,9 @@ theorem dot3_le_half {u v : E3} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (h : 1 ≤
   rw [dot3_eq_inner]
   linarith
 
-/- **The Newton–Gregory bound, in the configuration's own language.**
 
-`EuclideanSpace ℝ (Fin 3)` is `WithLp 2 (Fin 3 → ℝ)`, which is a *structure*, not a type
-synonym — so the plain-function statement has to be transported across `WithLp.ofLp`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem kissing_le_thirteen (S : Finset E3) (hunit : ∀ u ∈ S, ‖u‖ = 1)
-    (hsep : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → 1 ≤ dist u v) : S.card ≤ 13 := by
-  classical
-  have hinj : Set.InjOn (fun u : E3 => WithLp.ofLp u) ↑S :=
-    fun a _ b _ h => WithLp.ofLp_injective _ h
-  rw [← Finset.card_image_of_injOn hinj]
-  set T : Finset (Fin 3 → ℝ) := S.image (fun u : E3 => WithLp.ofLp u) with hT
-  have hmem : ∀ x ∈ T, ∃ w ∈ S, WithLp.ofLp w = x := by
-    intro x hx
-    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hx
-    exact ⟨w, hw, rfl⟩
-  rcases T.eq_empty_or_nonempty with h | hne
-  · simp [h]
-  refine card_le_thirteen hne (fun x hx => ?_) (fun x hx y hy hxy => ?_)
-  · obtain ⟨w, hw, rfl⟩ := hmem x hx
-    exact dot3_self_of_norm (hunit w hw)
-  · obtain ⟨w, hw, rfl⟩ := hmem x hx
-    obtain ⟨w', hw', rfl⟩ := hmem y hy
-    exact dot3_le_half (hunit w hw) (hunit w' hw')
-      (hsep w hw w' hw' fun h => hxy (by rw [h]))
 
-/- **Unconditional**: no particle has more than thirteen bonds. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem card_neighbors_le_thirteen {X : Finset E3} (hX : HardCore X) (z : E3) :
-    (neighbors X z).card ≤ 13 := by
-  classical
-  have hinj : Set.InjOn (· - z) (neighbors X z) := fun a _ b _ h => by
-    simpa using sub_left_injective h
-  rw [← Finset.card_image_of_injOn hinj]
-  refine kissing_le_thirteen _ ?_ ?_
-  · intro u hu
-    simp only [Finset.mem_image, neighbors, Finset.mem_filter] at hu
-    obtain ⟨w, ⟨_, hw2⟩, rfl⟩ := hu
-    rw [← hw2, dist_eq_norm]
-    exact norm_sub_rev w z
-  · intro u hu v hv huv
-    simp only [Finset.mem_image, neighbors, Finset.mem_filter] at hu hv
-    obtain ⟨a, ⟨ha1, _⟩, rfl⟩ := hu
-    obtain ⟨b, ⟨hb1, _⟩, rfl⟩ := hv
-    have hab : a ≠ b := fun h => huv (by rw [h])
-    have hd : dist (a - z) (b - z) = dist a b := by
-      simp [dist_eq_norm, sub_sub_sub_cancel_right]
-    rw [hd]
-    exact hX a ha1 b hb1 hab
 
-/- **Unconditional bulk bound**, `2E ≤ 13N`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem contactCount_le_thirteen {X : Finset E3} (hX : HardCore X) :
-    contactCount X ≤ 13 * X.card := by
-  calc contactCount X ≤ ∑ _z ∈ X, 13 :=
-        Finset.sum_le_sum fun z _ => card_neighbors_le_thirteen hX z
-    _ = 13 * X.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-
-/- The energy of a hard-core configuration in space: `-1` per bond. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-noncomputable def energy (X : Finset E3) : ℝ := -(contactCount X : ℝ) / 2
-
-/- **`E ≥ −6.5N`, unconditionally.**
-
-The kissing bound `12` would give `−6N`, and that is the true constant; `13` is what a
-linear-programming certificate can prove, and `13.158` is what the method can *ever* prove
-(`scripts/delsarte_lp.py`). The gap of one half per particle is the whole thirteen-spheres
-problem. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem energy_ge_thirteen {X : Finset E3} (hX : HardCore X) :
-    -(13 / 2 : ℝ) * X.card ≤ energy X := by
-  have h := contactCount_le_thirteen hX
-  have hr : (contactCount X : ℝ) ≤ 13 * (X.card : ℝ) := by exact_mod_cast h
-  rw [energy]
-  linarith
-
-/- The conditional bound, for comparison: the kissing number `12` gives `−6N`. -/
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 1000000 in
-theorem energy_ge_twelve (hk : KissingBound3) {X : Finset E3} (hX : HardCore X) :
-    -6 * (X.card : ℝ) ≤ energy X := by
-  have h := contactCount_le hk hX
-  have hr : (contactCount X : ℝ) ≤ 12 * (X.card : ℝ) := by exact_mod_cast h
-  rw [energy]
-  linarith
 
 end Kissing3D
 
@@ -1798,7 +1352,6 @@ private noncomputable def majorant (c : ℝ) : ℝ := (131550023/1000000) + (-47
 
 namespace Dim1
 
-set_option maxHeartbeats 3000000 in
 private def b0 : Block := [
   (200000000, [term 0 (12592), term 512 (-4537), term 1024 (-7980)]),
   (800000000, [term 512 (4727), term 1024 (-4659)]),
@@ -1811,61 +1364,45 @@ private def b0 : Block := [
   (188291374127770, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p0 : Poly := [term 0 (31901324134724594), term 512 (-22852130558388570), term 1024 (-18017591622759660), term 1536 (-20755616950731540), term 2048 (30849994260873370)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id0 : zeroCoeffs (add (squares b0) (scale (-1) p0)) = true := by rfl
 
 private theorem pos0 (x : Point) : 0 ≤ value x p0 := block_nonneg x b0 p0 id0
 
-set_option maxHeartbeats 3000000 in
 private def b1 : Block := [
   (200000000, [term 0 (8167)]),
   (13343022200000000, [term 0 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p1 : Poly := [term 0 (26683000000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id1 : zeroCoeffs (add (squares b1) (scale (-1) p1)) = true := by rfl
 
 private theorem pos1 (x : Point) : 0 ≤ value x p1 := block_nonneg x b1 p1 id1
 
-set_option maxHeartbeats 3000000 in
 private def b2 : Block := [
   (800000000, [term 0 (4201)]),
   (14121479200000000, [term 0 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p2 : Poly := [term 0 (28240200000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id2 : zeroCoeffs (add (squares b2) (scale (-1) p2)) = true := by rfl
 
 private theorem pos2 (x : Point) : 0 ≤ value x p2 := block_nonneg x b2 p2 id2
 
-set_option maxHeartbeats 3000000 in
 private def b3 : Block := [
   (200000000, [term 0 (11363)]),
   (25826046200000000, [term 0 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p3 : Poly := [term 0 (51649600000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id3 : zeroCoeffs (add (squares b3) (scale (-1) p3)) = true := by rfl
 
 private theorem pos3 (x : Point) : 0 ≤ value x p3 := block_nonneg x b3 p3 id3
 
-set_option maxHeartbeats 3000000 in
 private def b4 : Block := [
   (800000000, [term 0 (9132), term 512 (-4435), term 1024 (-4671)]),
   (200000000, [term 512 (29463), term 1024 (-29415)]),
@@ -1878,16 +1415,12 @@ private def b4 : Block := [
   (181244336281806, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p4 : Poly := [term 0 (66902600000000000), term 512 (-64801200000000000), term 1024 (121291400000000000), term 1536 (-313514000000000000), term 2048 (191247340736281806)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id4 : zeroCoeffs (add (squares b4) (scale (-1) p4)) = true := by rfl
 
 private theorem pos4 (x : Point) : 0 ≤ value x p4 := block_nonneg x b4 p4 id4
 
-set_option maxHeartbeats 3000000 in
 private def b5 : Block := [
   (200000000, [term 0 (10817), term 512 (-4127), term 1024 (-4970)]),
   (800000000, [term 512 (3666), term 1024 (-1519)]),
@@ -1900,11 +1433,8 @@ private def b5 : Block := [
   (2353084600000000, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p5 : Poly := [term 0 (25755200000000000), term 512 (-17856400000000000), term 1024 (-4989800000000000), term 1536 (-706400000000000), term 2048 (13214200000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id5 : zeroCoeffs (add (squares b5) (scale (-1) p5)) = true := by rfl
 
 private theorem pos5 (x : Point) : 0 ≤ value x p5 := block_nonneg x b5 p5 id5
@@ -1917,16 +1447,12 @@ private def v0 : Poly := [term 512 (1)]
 
 private def u0 : Poly := [term 0 (1), term 512 (-1)]
 
-set_option maxHeartbeats 3000000 in
 private def target : Poly := [term 0 (2882826206736229700000000), term 512 (21943472080571500000000), term 1024 (-2639206562326583000000000), term 1536 (4347374857834023000000000), term 2048 (-13468138380691731500000000), term 2560 (8967806406367490300000000)]
 
 private def products : List (Poly × Poly) := [(p0, con), (p1, cap), (p2, (prod cap v0)), (p3, (prod cap u0)), (p4, (scale 50000000 v0)), (p5, (scale 50000000 u0))]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem combined : zeroCoeffs (add (factors products) (scale (-1) target)) = true := by rfl
 
-set_option maxHeartbeats 3000000 in
 theorem certificate (x₁ : ℝ) (h0 : 0 ≤ x₁) (u0h : x₁ ≤ 1)
     (hc : (0 : ℝ) ≤ (-2825761*x₁^4/50000000 - 4066339*x₁^3/25000000 + 10958439*x₁^2/50000000)) :
     0 ≤ 2889/1000 - majorant ((41*x₁+59)/100) := by
@@ -1952,7 +1478,6 @@ end Dim1
 
 namespace Dim2
 
-set_option maxHeartbeats 3000000 in
 private def b0 : Block := [
   (200000000, [term 0 (13450), term 64 (-1977), term 128 (-12431), term 512 (-1977), term 576 (4050), term 1024 (-12431)]),
   (200000000, [term 64 (8672), term 128 (-8955), term 512 (767), term 576 (-3405), term 1024 (-792)]),
@@ -1983,61 +1508,45 @@ private def b0 : Block := [
   (74820194149310, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p0 : Poly := [term 0 (36256648269449188), term 64 (-10637730558388570), term 128 (-50979932396743660), term 192 (-21231343080375540), term 256 (47274299513313370), term 512 (-10637730558388570), term 576 (26017265179576000), term 640 (-7930653444816000), term 704 (-7917670112480000), term 1024 (-50979932396743660), term 1088 (-7930653444816000), term 1152 (72548934254296000), term 1536 (-21231343080375540), term 1600 (-7917670112480000), term 2048 (47274299513313370)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id0 : zeroCoeffs (add (squares b0) (scale (-1) p0)) = true := by rfl
 
 private theorem pos0 (x : Point) : 0 ≤ value x p0 := block_nonneg x b0 p0 id0
 
-set_option maxHeartbeats 3000000 in
 private def b1 : Block := [
   (800000000, [term 0 (311)]),
   (77623200000000, [term 0 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p1 : Poly := [term 0 (155000000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id1 : zeroCoeffs (add (squares b1) (scale (-1) p1)) = true := by rfl
 
 private theorem pos1 (x : Point) : 0 ≤ value x p1 := block_nonneg x b1 p1 id1
 
-set_option maxHeartbeats 3000000 in
 private def b2 : Block := [
   (20000000000, [term 0 (2491)]),
   (124099580000000000, [term 0 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p2 : Poly := [term 0 (248201200000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id2 : zeroCoeffs (add (squares b2) (scale (-1) p2)) = true := by rfl
 
 private theorem pos2 (x : Point) : 0 ≤ value x p2 := block_nonneg x b2 p2 id2
 
-set_option maxHeartbeats 3000000 in
 private def b3 : Block := [
   (200000000, [term 0 (623)]),
   (77574200000000, [term 0 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p3 : Poly := [term 0 (155200000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id3 : zeroCoeffs (add (squares b3) (scale (-1) p3)) = true := by rfl
 
 private theorem pos3 (x : Point) : 0 ≤ value x p3 := block_nonneg x b3 p3 id3
 
-set_option maxHeartbeats 3000000 in
 private def b6 : Block := [
   (200000000, [term 0 (13783), term 64 (-6322), term 128 (-6531), term 512 (-2151), term 576 (4016), term 1024 (-12610)]),
   (200000000, [term 64 (11934), term 128 (-8569), term 512 (-13051), term 576 (-3368), term 1024 (13574)]),
@@ -2068,16 +1577,12 @@ private def b6 : Block := [
   (72782377649806, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p6 : Poly := [term 0 (38074000000000000), term 64 (-34855600000000000), term 128 (547200000000000), term 192 (-24388800000000000), term 256 (32360974260120000), term 512 (-11859200000000000), term 576 (-34719600000000000), term 640 (-24315200000000000), term 704 (864748520240000), term 1024 (93128000000000000), term 1088 (67292400000000000), term 1152 (50507348520240000), term 1536 (-324834000000000000), term 1600 (6640174260120000), term 2048 (206402302387469806)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id6 : zeroCoeffs (add (squares b6) (scale (-1) p6)) = true := by rfl
 
 private theorem pos6 (x : Point) : 0 ≤ value x p6 := block_nonneg x b6 p6 id6
 
-set_option maxHeartbeats 3000000 in
 private def b7 : Block := [
   (200000000, [term 0 (7267), term 64 (-2236), term 128 (-5462), term 512 (-3392), term 576 (3443), term 1024 (-4259)]),
   (200000000, [term 64 (9013), term 128 (-9304), term 512 (633), term 576 (-3480), term 1024 (-645)]),
@@ -2108,16 +1613,12 @@ private def b7 : Block := [
   (74498400000000, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p7 : Poly := [term 0 (10638200000000000), term 64 (-6498400000000000), term 128 (1448400000000000), term 192 (-28659600000000000), term 256 (23607000000000000), term 512 (-9860800000000000), term 576 (15324800000000000), term 640 (-10510400000000000), term 704 (5433200000000000), term 1024 (-1356200000000000), term 1088 (-10236400000000000), term 1152 (17902200000000000), term 1536 (-11934000000000000), term 1600 (1376000000000000), term 2048 (13027800000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id7 : zeroCoeffs (add (squares b7) (scale (-1) p7)) = true := by rfl
 
 private theorem pos7 (x : Point) : 0 ≤ value x p7 := block_nonneg x b7 p7 id7
 
-set_option maxHeartbeats 3000000 in
 private def b8 : Block := [
   (200000000, [term 0 (13783), term 64 (-2151), term 128 (-12610), term 512 (-6322), term 576 (4016), term 1024 (-6531)]),
   (200000000, [term 64 (28430), term 128 (-29519), term 512 (-5478), term 576 (-2281), term 1024 (-325)]),
@@ -2148,16 +1649,12 @@ private def b8 : Block := [
   (67860200000000, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p8 : Poly := [term 0 (38074000000000000), term 64 (-11859200000000000), term 128 (93128000000000000), term 192 (-324834000000000000), term 256 (206402302387469806), term 512 (-34855600000000000), term 576 (-34719600000000000), term 640 (67292400000000000), term 704 (6640400000000000), term 1024 (547200000000000), term 1088 (-24315200000000000), term 1152 (50507400000000000), term 1536 (-24388800000000000), term 1600 (864800000000000), term 2048 (32361200000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id8 : zeroCoeffs (add (squares b8) (scale (-1) p8)) = true := by rfl
 
 private theorem pos8 (x : Point) : 0 ≤ value x p8 := block_nonneg x b8 p8 id8
 
-set_option maxHeartbeats 3000000 in
 private def b9 : Block := [
   (200000000, [term 0 (7267), term 64 (-3392), term 128 (-4259), term 512 (-2236), term 576 (3443), term 1024 (-5462)]),
   (200000000, [term 64 (6574), term 128 (-6736), term 512 (868), term 576 (-2680), term 1024 (-873)]),
@@ -2188,11 +1685,8 @@ private def b9 : Block := [
   (75754600000000, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p9 : Poly := [term 0 (10638200000000000), term 64 (-9860800000000000), term 128 (-1356200000000000), term 192 (-11934000000000000), term 256 (13027800000000000), term 512 (-6498400000000000), term 576 (15324800000000000), term 640 (-10236400000000000), term 704 (1376000000000000), term 1024 (1448400000000000), term 1088 (-10510400000000000), term 1152 (17902200000000000), term 1536 (-28659600000000000), term 1600 (5433200000000000), term 2048 (23607000000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id9 : zeroCoeffs (add (squares b9) (scale (-1) p9)) = true := by rfl
 
 private theorem pos9 (x : Point) : 0 ≤ value x p9 := block_nonneg x b9 p9 id9
@@ -2209,7 +1703,6 @@ private def v1 : Poly := [term 64 (1)]
 
 private def u1 : Poly := [term 0 (1), term 64 (-1)]
 
-set_option maxHeartbeats 3000000 in
 private def target : Poly := [term 0 (2876652413472459400000000), term 64 (21943472080571500000000), term 128 (-2639206562326583000000000), term 192 (4347374857834023000000000), term 256 (-13468138380691731500000000), term 320 (8967806406367490300000000), term 512 (21943472080571500000000), term 1024 (-2639206562326583000000000), term 1536 (4347374857834023000000000), term 2048 (-13468138380691731500000000), term 2560 (8967806406367490300000000)]
 
 private def products : List (Poly × Poly) := [(p0, con), (p1, cap), (p2, (prod cap v0)), (p3, (prod cap u0)), (p2, (prod cap v1)), (p3, (prod cap u1)), (p6, (scale 50000000 v0)), (p7, (scale 50000000 u0)), (p8, (scale 50000000 v1)), (p9, (scale 50000000 u1))]
@@ -2218,7 +1711,6 @@ set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 100000 in
 private theorem combined : zeroCoeffs (add (factors products) (scale (-1) target)) = true := by rfl
 
-set_option maxHeartbeats 3000000 in
 theorem certificate (x₁ x₂ : ℝ) (h0 : 0 ≤ x₁) (u0h : x₁ ≤ 1) (h1 : 0 ≤ x₂) (u1h : x₂ ≤ 1)
     (hc : (0 : ℝ) ≤ (-2825761*x₁^4/50000000 - 4066339*x₁^3/25000000 - 2825761*x₁^2*x₂^2/25000000 - 4066339*x₁^2*x₂/25000000 + 10958439*x₁^2/50000000 - 4066339*x₁*x₂^2/25000000 + 2553439*x₁*x₂/25000000 - 2825761*x₂^4/50000000 - 4066339*x₂^3/25000000 + 10958439*x₂^2/50000000)) :
     0 ≤ 2889/1000 - majorant ((41*x₁+59)/100) - majorant ((41*x₂+59)/100) := by
@@ -2246,7 +1738,6 @@ end Dim2
 
 namespace Dim3
 
-set_option maxHeartbeats 3000000 in
 private def b0 : Block := [
   (200000000, [term 0 (16928), term 8 (-6143), term 16 (-11896), term 64 (-6143), term 72 (7634), term 128 (-11896), term 512 (-6143), term 520 (7634), term 576 (7634), term 1024 (-11896)]),
   (200000000, [term 8 (9442), term 16 (-9747), term 64 (4052), term 72 (-4925), term 128 (-4195), term 512 (4052), term 520 (-4925), term 576 (-2967), term 1024 (-4195)]),
@@ -2315,7 +1806,6 @@ private def b0 : Block := [
   (87201557570970, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p0 : Poly := [term 0 (57409572404173782), term 8 (-41597330558388570), term 16 (-55067345625843660), term 24 (-7580958410151540), term 32 (47731044027365370), term 64 (-41597330558388570), term 72 (82088427721376000), term 80 (-23969829350544000), term 88 (-17070376586176000), term 128 (-55067345625843660), term 136 (-23969829350544000), term 144 (91917223282400000), term 192 (-7580958410151540), term 200 (-17070376586176000), term 256 (47731044027365370), term 512 (-41597330558388570), term 520 (82088427721376000), term 528 (-23969829350544000), term 536 (-17070376586176000), term 576 (82088427721376000), term 584 (-89895521351136000), term 592 (9471623413824000), term 640 (-23969829350544000), term 648 (9471623413824000), term 704 (-17070376586176000), term 1024 (-55067345625843660), term 1032 (-23969829350544000), term 1040 (91917223282400000), term 1088 (-23969829350544000), term 1096 (9471623413824000), term 1152 (91917223282400000), term 1536 (-7580958410151540), term 1544 (-17070376586176000), term 1600 (-17070376586176000), term 2048 (47731044027365370)]
 
 set_option maxHeartbeats 3000000 in
@@ -2324,37 +1814,28 @@ private theorem id0 : zeroCoeffs (add (squares b0) (scale (-1) p0)) = true := by
 
 private theorem pos0 (x : Point) : 0 ≤ value x p0 := block_nonneg x b0 p0 id0
 
-set_option maxHeartbeats 3000000 in
 private def b1 : Block := [
   (12800000000, [term 0 (89)]),
   (101211200000000, [term 0 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p1 : Poly := [term 0 (202600000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id1 : zeroCoeffs (add (squares b1) (scale (-1) p1)) = true := by rfl
 
 private theorem pos1 (x : Point) : 0 ≤ value x p1 := block_nonneg x b1 p1 id1
 
-set_option maxHeartbeats 3000000 in
 private def b2 : Block := [
   (800000000, [term 0 (12627)]),
   (127544896800000000, [term 0 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p2 : Poly := [term 0 (255097800000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id2 : zeroCoeffs (add (squares b2) (scale (-1) p2)) = true := by rfl
 
 private theorem pos2 (x : Point) : 0 ≤ value x p2 := block_nonneg x b2 p2 id2
 
-set_option maxHeartbeats 3000000 in
 private def b8 : Block := [
   (200000000, [term 0 (14480), term 8 (-7093), term 16 (-6996), term 64 (-7093), term 72 (-5122), term 128 (-6996), term 512 (364), term 520 (3880), term 576 (3880), term 1024 (-16015)]),
   (200000000, [term 8 (11638), term 16 (-6986), term 64 (2894), term 72 (-8211), term 128 (-19), term 512 (-16319), term 520 (-3326), term 576 (1950), term 1024 (17001)]),
@@ -2423,7 +1904,6 @@ private def b8 : Block := [
   (86201927349806, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p8 : Poly := [term 0 (42036200000000000), term 8 (-41085600000000000), term 16 (-3267400000000000), term 24 (-12673600000000000), term 32 (26329458304944000), term 64 (-41085600000000000), term 72 (3930800000000000), term 80 (-3928000000000000), term 88 (27771200000000000), term 128 (-3267400000000000), term 136 (-3928000000000000), term 144 (54989316609888000), term 192 (-12673600000000000), term 200 (27771200000000000), term 256 (26329458304944000), term 512 (2105600000000000), term 520 (-54530400000000000), term 528 (-4453200000000000), term 536 (-6130283390112000), term 576 (-54530400000000000), term 584 (81303600000000000), term 592 (-13088683390112000), term 640 (-4453200000000000), term 648 (-13088683390112000), term 704 (-6130283390112000), term 1024 (38795200000000000), term 1032 (112663200000000000), term 1040 (34941316609888000), term 1088 (112663200000000000), term 1096 (-55542400000000000), term 1152 (34941316609888000), term 1536 (-275588400000000000), term 1544 (-11923941695056000), term 1600 (-11923941695056000), term 2048 (193761586432293806)]
 
 set_option maxHeartbeats 3000000 in
@@ -2432,7 +1912,6 @@ private theorem id8 : zeroCoeffs (add (squares b8) (scale (-1) p8)) = true := by
 
 private theorem pos8 (x : Point) : 0 ≤ value x p8 := block_nonneg x b8 p8 id8
 
-set_option maxHeartbeats 3000000 in
 private def b9 : Block := [
   (200000000, [term 0 (14480), term 8 (-7093), term 16 (-6996), term 64 (364), term 72 (3880), term 128 (-16015), term 512 (-7093), term 520 (-5122), term 576 (3880), term 1024 (-6996)]),
   (200000000, [term 8 (11638), term 16 (-6986), term 64 (-16319), term 72 (-3326), term 128 (17001), term 512 (2894), term 520 (-8211), term 576 (1950), term 1024 (-19)]),
@@ -2501,7 +1980,6 @@ private def b9 : Block := [
   (93113000000000, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p9 : Poly := [term 0 (42036200000000000), term 8 (-41085600000000000), term 16 (-3267400000000000), term 24 (-12673600000000000), term 32 (26329458304944000), term 64 (2105600000000000), term 72 (-54530400000000000), term 80 (-4453200000000000), term 88 (-6130283390112000), term 128 (38795200000000000), term 136 (112663200000000000), term 144 (34941316609888000), term 192 (-275588400000000000), term 200 (-11923941695056000), term 256 (193761586432293806), term 512 (-41085600000000000), term 520 (3930800000000000), term 528 (-3928000000000000), term 536 (27771200000000000), term 576 (-54530400000000000), term 584 (81303600000000000), term 592 (-13089200000000000), term 640 (112663200000000000), term 648 (-55542400000000000), term 704 (-11924000000000000), term 1024 (-3267400000000000), term 1032 (-3928000000000000), term 1040 (54988800000000000), term 1088 (-4453200000000000), term 1096 (-13089200000000000), term 1152 (34941200000000000), term 1536 (-12673600000000000), term 1544 (27771200000000000), term 1600 (-6130400000000000), term 2048 (26329400000000000)]
 
 set_option maxHeartbeats 3000000 in
@@ -2510,7 +1988,6 @@ private theorem id9 : zeroCoeffs (add (squares b9) (scale (-1) p9)) = true := by
 
 private theorem pos9 (x : Point) : 0 ≤ value x p9 := block_nonneg x b9 p9 id9
 
-set_option maxHeartbeats 3000000 in
 private def b10 : Block := [
   (200000000, [term 0 (14480), term 8 (364), term 16 (-16015), term 64 (-7093), term 72 (3880), term 128 (-6996), term 512 (-7093), term 520 (3880), term 576 (-5122), term 1024 (-6996)]),
   (200000000, [term 8 (25635), term 16 (-26650), term 64 (-7409), term 72 (-1217), term 128 (2248), term 512 (-7409), term 520 (-1217), term 576 (8378), term 1024 (2248)]),
@@ -2579,7 +2056,6 @@ private def b10 : Block := [
   (91490600000000, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p10 : Poly := [term 0 (42036200000000000), term 8 (2105600000000000), term 16 (38795200000000000), term 24 (-275588400000000000), term 32 (193761586432293806), term 64 (-41085600000000000), term 72 (-54530400000000000), term 80 (112663200000000000), term 88 (-11924000000000000), term 128 (-3267400000000000), term 136 (-4453200000000000), term 144 (34941200000000000), term 192 (-12673600000000000), term 200 (-6130400000000000), term 256 (26329400000000000), term 512 (-41085600000000000), term 520 (-54530400000000000), term 528 (112663200000000000), term 536 (-11924000000000000), term 576 (3930800000000000), term 584 (81303600000000000), term 592 (-55542400000000000), term 640 (-3928000000000000), term 648 (-13089200000000000), term 704 (27771200000000000), term 1024 (-3267400000000000), term 1032 (-4453200000000000), term 1040 (34941200000000000), term 1088 (-3928000000000000), term 1096 (-13089200000000000), term 1152 (54988800000000000), term 1536 (-12673600000000000), term 1544 (-6130400000000000), term 1600 (27771200000000000), term 2048 (26329400000000000)]
 
 set_option maxHeartbeats 3000000 in
@@ -2604,7 +2080,6 @@ private def v2 : Poly := [term 8 (1)]
 
 private def u2 : Poly := [term 0 (1), term 8 (-1)]
 
-set_option maxHeartbeats 3000000 in
 private def target : Poly := [term 0 (2870478620208689100000000), term 8 (21943472080571500000000), term 16 (-2639206562326583000000000), term 24 (4347374857834023000000000), term 32 (-13468138380691731500000000), term 40 (8967806406367490300000000), term 64 (21943472080571500000000), term 128 (-2639206562326583000000000), term 192 (4347374857834023000000000), term 256 (-13468138380691731500000000), term 320 (8967806406367490300000000), term 512 (21943472080571500000000), term 1024 (-2639206562326583000000000), term 1536 (4347374857834023000000000), term 2048 (-13468138380691731500000000), term 2560 (8967806406367490300000000)]
 
 private def products : List (Poly × Poly) := [(p0, con), (p1, cap), (p2, (prod cap v0)), (p1, (prod cap u0)), (p2, (prod cap v1)), (p1, (prod cap u1)), (p2, (prod cap v2)), (p1, (prod cap u2)), (p8, (scale 50000000 v0)), (p9, (scale 50000000 v1)), (p10, (scale 50000000 v2))]
@@ -2613,7 +2088,6 @@ set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 100000 in
 private theorem combined : zeroCoeffs (add (factors products) (scale (-1) target)) = true := by rfl
 
-set_option maxHeartbeats 3000000 in
 theorem certificate (x₁ x₂ x₃ : ℝ) (h0 : 0 ≤ x₁) (u0h : x₁ ≤ 1) (h1 : 0 ≤ x₂) (u1h : x₂ ≤ 1) (h2 : 0 ≤ x₃) (u2h : x₃ ≤ 1)
     (hc : (0 : ℝ) ≤ (-2825761*x₁^4/50000000 - 4066339*x₁^3/25000000 - 2825761*x₁^2*x₂^2/25000000 - 4066339*x₁^2*x₂/25000000 - 2825761*x₁^2*x₃^2/25000000 - 4066339*x₁^2*x₃/25000000 + 10958439*x₁^2/50000000 - 4066339*x₁*x₂^2/25000000 + 2553439*x₁*x₂/25000000 - 4066339*x₁*x₃^2/25000000 + 2553439*x₁*x₃/25000000 - 2825761*x₂^4/50000000 - 4066339*x₂^3/25000000 - 2825761*x₂^2*x₃^2/25000000 - 4066339*x₂^2*x₃/25000000 + 10958439*x₂^2/50000000 - 4066339*x₂*x₃^2/25000000 + 2553439*x₂*x₃/25000000 - 2825761*x₃^4/50000000 - 4066339*x₃^3/25000000 + 10958439*x₃^2/50000000)) :
     0 ≤ 2889/1000 - majorant ((41*x₁+59)/100) - majorant ((41*x₂+59)/100) - majorant ((41*x₃+59)/100) := by
@@ -2643,7 +2117,6 @@ end Dim3
 
 namespace Dim4
 
-set_option maxHeartbeats 3000000 in
 private def b0 : Block := [
   (200000000, [term 0 (16911), term 1 (-24545), term 2 (7368), term 8 (-24545), term 9 (20164), term 16 (7368), term 64 (-24545), term 65 (20164), term 72 (20164), term 128 (7368), term 512 (-24545), term 513 (20164), term 520 (20164), term 576 (20164), term 1024 (7368)]),
   (200000000, [term 1 (5336), term 2 (-5337), term 8 (-36), term 9 (-1926), term 16 (169), term 64 (-36), term 65 (-1926), term 72 (12), term 128 (169), term 512 (-36), term 513 (-1926), term 520 (12), term 576 (12), term 1024 (169)]),
@@ -2782,7 +2255,6 @@ private def b0 : Block := [
   (75567608553310, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p0 : Poly := [term 0 (57286096538898376), term 1 (-166033930558388570), term 2 (176113674357808340), term 3 (-83727232952223540), term 4 (16923224535753370), term 8 (-166033930558388570), term 9 (377308382608680000), term 10 (-274060733853352000), term 11 (63475395994496000), term 16 (176113674357808340), term 17 (-274060733853352000), term 18 (104272784299176000), term 24 (-83727232952223540), term 25 (63475395994496000), term 32 (16923224535753370), term 64 (-166033930558388570), term 65 (377308382608680000), term 66 (-274060733853352000), term 67 (63475395994496000), term 72 (377308382608680000), term 73 (-593846211233344000), term 74 (223331795994496000), term 80 (-274060733853352000), term 81 (223331795994496000), term 88 (63475395994496000), term 128 (176113674357808340), term 129 (-274060733853352000), term 130 (104272784299176000), term 136 (-274060733853352000), term 137 (223331795994496000), term 144 (104272784299176000), term 192 (-83727232952223540), term 193 (63475395994496000), term 200 (63475395994496000), term 256 (16923224535753370), term 512 (-166033930558388570), term 513 (377308382608680000), term 514 (-274060733853352000), term 515 (63475395994496000), term 520 (377308382608680000), term 521 (-593846611233344000), term 522 (223331795994496000), term 528 (-274060733853352000), term 529 (223331795994496000), term 536 (63475395994496000), term 576 (377308382608680000), term 577 (-593846211233344000), term 578 (223331795994496000), term 584 (-593846211233344000), term 585 (487944000000000000), term 592 (223331795994496000), term 640 (-274060733853352000), term 641 (223331795994496000), term 648 (223331795994496000), term 704 (63475395994496000), term 1024 (176113674357808340), term 1025 (-274060733853352000), term 1026 (104272784299176000), term 1032 (-274060733853352000), term 1033 (223331795994496000), term 1040 (104272784299176000), term 1088 (-274060733853352000), term 1089 (223331795994496000), term 1096 (223331795994496000), term 1152 (104272784299176000), term 1536 (-83727232952223540), term 1537 (63475395994496000), term 1544 (63475395994496000), term 1600 (63475395994496000), term 2048 (16923224535753370)]
 
 set_option maxHeartbeats 3000000 in
@@ -2791,37 +2263,28 @@ private theorem id0 : zeroCoeffs (add (squares b0) (scale (-1) p0)) = true := by
 
 private theorem pos0 (x : Point) : 0 ≤ value x p0 := block_nonneg x b0 p0 id0
 
-set_option maxHeartbeats 3000000 in
 private def b1 : Block := [
   (20000000000, [term 0 (67)]),
   (89620000000000, [term 0 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p1 : Poly := [term 0 (179400000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id1 : zeroCoeffs (add (squares b1) (scale (-1) p1)) = true := by rfl
 
 private theorem pos1 (x : Point) : 0 ≤ value x p1 := block_nonneg x b1 p1 id1
 
-set_option maxHeartbeats 3000000 in
 private def b2 : Block := [
   (5000000000, [term 0 (5049)]),
   (127458195000000000, [term 0 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p2 : Poly := [term 0 (254920200000000000)]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 100000 in
 private theorem id2 : zeroCoeffs (add (squares b2) (scale (-1) p2)) = true := by rfl
 
 private theorem pos2 (x : Point) : 0 ≤ value x p2 := block_nonneg x b2 p2 id2
 
-set_option maxHeartbeats 3000000 in
 private def b10 : Block := [
   (200000000, [term 0 (28843), term 1 (-16356), term 2 (-9887), term 8 (-16356), term 9 (4226), term 16 (-9887), term 64 (-16356), term 65 (4226), term 72 (4226), term 128 (-9887), term 512 (-19857), term 513 (14317), term 520 (14317), term 576 (14317), term 1024 (-10576)]),
   (200000000, [term 1 (10986), term 2 (-7412), term 8 (3680), term 9 (-5213), term 16 (-1382), term 64 (3680), term 65 (-5213), term 72 (-2962), term 128 (-1382), term 512 (-15109), term 513 (-2438), term 520 (1758), term 576 (1758), term 1024 (15756)]),
@@ -2960,7 +2423,6 @@ private def b10 : Block := [
   (65203594885806, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p10 : Poly := [term 0 (166472800000000000), term 1 (-188700000000000000), term 2 (-36341600000000000), term 3 (32114000000000000), term 4 (36090332354976000), term 8 (-188700000000000000), term 9 (171930400000000000), term 10 (8059200000000000), term 11 (-7863600000000000), term 16 (-36341600000000000), term 17 (8059200000000000), term 18 (82199864709952000), term 24 (32114000000000000), term 25 (-7863600000000000), term 32 (36090332354976000), term 64 (-188700000000000000), term 65 (171930400000000000), term 66 (8059200000000000), term 67 (-7863600000000000), term 72 (171930400000000000), term 73 (-121986000000000000), term 74 (-9587200000000000), term 80 (8059200000000000), term 81 (-9587200000000000), term 88 (-7863600000000000), term 128 (-36341600000000000), term 129 (8059200000000000), term 130 (82199864709952000), term 136 (8059200000000000), term 137 (-9587200000000000), term 144 (82199864709952000), term 192 (32114000000000000), term 193 (-7863600000000000), term 200 (-7863600000000000), term 256 (36090332354976000), term 512 (-229094400000000000), term 513 (228698400000000000), term 514 (-10651200000000000), term 515 (-49002935290048000), term 520 (228698400000000000), term 521 (-156581200000000000), term 522 (-26703335290048000), term 528 (-10651200000000000), term 529 (-26703335290048000), term 536 (-49002935290048000), term 576 (228698400000000000), term 577 (-156581200000000000), term 578 (-26703335290048000), term 584 (-156581200000000000), term 585 (28761600000000000), term 592 (-26703335290048000), term 640 (-10651200000000000), term 641 (-26703335290048000), term 648 (-26703335290048000), term 704 (-49002935290048000), term 1024 (114989400000000000), term 1025 (-12720400000000000), term 1026 (77796264709952000), term 1032 (-12720400000000000), term 1033 (15726400000000000), term 1040 (77796264709952000), term 1088 (-12720400000000000), term 1089 (15726400000000000), term 1096 (15726400000000000), term 1152 (77796264709952000), term 1536 (-244800800000000000), term 1537 (-21693467645024000), term 1544 (-21693467645024000), term 1600 (-21693467645024000), term 2048 (193752860482325806)]
 
 set_option maxHeartbeats 3000000 in
@@ -2969,7 +2431,6 @@ private theorem id10 : zeroCoeffs (add (squares b10) (scale (-1) p10)) = true :=
 
 private theorem pos10 (x : Point) : 0 ≤ value x p10 := block_nonneg x b10 p10 id10
 
-set_option maxHeartbeats 3000000 in
 private def b11 : Block := [
   (200000000, [term 0 (28843), term 1 (-16356), term 2 (-9887), term 8 (-16356), term 9 (4226), term 16 (-9887), term 64 (-19857), term 65 (14317), term 72 (14317), term 128 (-10576), term 512 (-16356), term 513 (4226), term 520 (4226), term 576 (14317), term 1024 (-9887)]),
   (200000000, [term 1 (10986), term 2 (-7412), term 8 (3680), term 9 (-5213), term 16 (-1382), term 64 (-15109), term 65 (-2438), term 72 (1758), term 128 (15756), term 512 (3680), term 513 (-5213), term 520 (-2962), term 576 (1758), term 1024 (-1382)]),
@@ -3108,7 +2569,6 @@ private def b11 : Block := [
   (74515200000000, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p11 : Poly := [term 0 (166472800000000000), term 1 (-188700000000000000), term 2 (-36341600000000000), term 3 (32114000000000000), term 4 (36090332354976000), term 8 (-188700000000000000), term 9 (171930000000000000), term 10 (8059200000000000), term 11 (-7863600000000000), term 16 (-36341600000000000), term 17 (8059200000000000), term 18 (82199864709952000), term 24 (32114000000000000), term 25 (-7863600000000000), term 32 (36090332354976000), term 64 (-229094400000000000), term 65 (228698400000000000), term 66 (-10651200000000000), term 67 (-49002935290048000), term 72 (228698400000000000), term 73 (-156581200000000000), term 74 (-26703335290048000), term 80 (-10651200000000000), term 81 (-26703335290048000), term 88 (-49002935290048000), term 128 (114989400000000000), term 129 (-12720400000000000), term 130 (77796264709952000), term 136 (-12720400000000000), term 137 (15726400000000000), term 144 (77796264709952000), term 192 (-244800800000000000), term 193 (-21693467645024000), term 200 (-21693467645024000), term 256 (193752860482325806), term 512 (-188700000000000000), term 513 (171930000000000000), term 514 (8059200000000000), term 515 (-7863200000000000), term 520 (171930000000000000), term 521 (-121986000000000000), term 522 (-9587200000000000), term 528 (8059200000000000), term 529 (-9587200000000000), term 536 (-7863200000000000), term 576 (228698400000000000), term 577 (-156581200000000000), term 578 (-26703200000000000), term 584 (-156581200000000000), term 585 (28761600000000000), term 592 (-26703200000000000), term 640 (-12720400000000000), term 641 (15726800000000000), term 648 (15726800000000000), term 704 (-21693600000000000), term 1024 (-36341600000000000), term 1025 (8059200000000000), term 1026 (82200000000000000), term 1032 (8059200000000000), term 1033 (-9587200000000000), term 1040 (82200000000000000), term 1088 (-10651200000000000), term 1089 (-26703200000000000), term 1096 (-26703200000000000), term 1152 (77796400000000000), term 1536 (32114000000000000), term 1537 (-7863200000000000), term 1544 (-7863200000000000), term 1600 (-49002800000000000), term 2048 (36090200000000000)]
 
 set_option maxHeartbeats 3000000 in
@@ -3117,7 +2577,6 @@ private theorem id11 : zeroCoeffs (add (squares b11) (scale (-1) p11)) = true :=
 
 private theorem pos11 (x : Point) : 0 ≤ value x p11 := block_nonneg x b11 p11 id11
 
-set_option maxHeartbeats 3000000 in
 private def b12 : Block := [
   (200000000, [term 0 (28843), term 1 (-16356), term 2 (-9887), term 8 (-19857), term 9 (14317), term 16 (-10576), term 64 (-16356), term 65 (4226), term 72 (14317), term 128 (-9887), term 512 (-16356), term 513 (4226), term 520 (14317), term 576 (4226), term 1024 (-9887)]),
   (200000000, [term 1 (10986), term 2 (-7412), term 8 (-15109), term 9 (-2438), term 16 (15756), term 64 (3680), term 65 (-5213), term 72 (1758), term 128 (-1382), term 512 (3680), term 513 (-5213), term 520 (1758), term 576 (-2962), term 1024 (-1382)]),
@@ -3256,7 +2715,6 @@ private def b12 : Block := [
   (79956600000000, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p12 : Poly := [term 0 (166472800000000000), term 1 (-188700000000000000), term 2 (-36341600000000000), term 3 (32114000000000000), term 4 (36090332354976000), term 8 (-229094400000000000), term 9 (228698400000000000), term 10 (-10651200000000000), term 11 (-49002935290048000), term 16 (114989400000000000), term 17 (-12720400000000000), term 18 (77796264709952000), term 24 (-244800800000000000), term 25 (-21693467645024000), term 32 (193752860482325806), term 64 (-188700000000000000), term 65 (171930400000000000), term 66 (8059200000000000), term 67 (-7863200000000000), term 72 (228698400000000000), term 73 (-156581200000000000), term 74 (-26703200000000000), term 80 (-12720400000000000), term 81 (15726800000000000), term 88 (-21693600000000000), term 128 (-36341600000000000), term 129 (8059200000000000), term 130 (82200000000000000), term 136 (-10651200000000000), term 137 (-26703200000000000), term 144 (77796400000000000), term 192 (32114000000000000), term 193 (-7863200000000000), term 200 (-49002800000000000), term 256 (36090200000000000), term 512 (-188700000000000000), term 513 (171930400000000000), term 514 (8059200000000000), term 515 (-7863200000000000), term 520 (228698400000000000), term 521 (-156581200000000000), term 522 (-26703200000000000), term 528 (-12720400000000000), term 529 (15726800000000000), term 536 (-21693600000000000), term 576 (171930000000000000), term 577 (-121986000000000000), term 578 (-9587200000000000), term 584 (-156581200000000000), term 585 (28761600000000000), term 592 (15726800000000000), term 640 (8059200000000000), term 641 (-9587200000000000), term 648 (-26703200000000000), term 704 (-7863200000000000), term 1024 (-36341600000000000), term 1025 (8059200000000000), term 1026 (82200000000000000), term 1032 (-10651200000000000), term 1033 (-26703200000000000), term 1040 (77796400000000000), term 1088 (8059200000000000), term 1089 (-9587200000000000), term 1096 (-26703200000000000), term 1152 (82200000000000000), term 1536 (32114000000000000), term 1537 (-7863200000000000), term 1544 (-49002800000000000), term 1600 (-7863200000000000), term 2048 (36090200000000000)]
 
 set_option maxHeartbeats 3000000 in
@@ -3265,7 +2723,6 @@ private theorem id12 : zeroCoeffs (add (squares b12) (scale (-1) p12)) = true :=
 
 private theorem pos12 (x : Point) : 0 ≤ value x p12 := block_nonneg x b12 p12 id12
 
-set_option maxHeartbeats 3000000 in
 private def b13 : Block := [
   (200000000, [term 0 (28843), term 1 (-19857), term 2 (-10576), term 8 (-16356), term 9 (14317), term 16 (-9887), term 64 (-16356), term 65 (14317), term 72 (4226), term 128 (-9887), term 512 (-16356), term 513 (14317), term 520 (4226), term 576 (4226), term 1024 (-9887)]),
   (200000000, [term 1 (28112), term 2 (-29241), term 8 (-5904), term 9 (-3329), term 16 (1351), term 64 (-5904), term 65 (-3329), term 72 (4346), term 128 (1351), term 512 (-5904), term 513 (-3329), term 520 (4346), term 576 (4346), term 1024 (1351)]),
@@ -3404,7 +2861,6 @@ private def b13 : Block := [
   (74114200000000, [term 1024 (1)])
 ]
 
-set_option maxHeartbeats 3000000 in
 private def p13 : Poly := [term 0 (166472800000000000), term 1 (-229094400000000000), term 2 (114989400000000000), term 3 (-244800800000000000), term 4 (193752860482325806), term 8 (-188700000000000000), term 9 (228698400000000000), term 10 (-12720400000000000), term 11 (-21693600000000000), term 16 (-36341600000000000), term 17 (-10651200000000000), term 18 (77796400000000000), term 24 (32114000000000000), term 25 (-49002800000000000), term 32 (36090200000000000), term 64 (-188700000000000000), term 65 (228698400000000000), term 66 (-12720400000000000), term 67 (-21693600000000000), term 72 (171930000000000000), term 73 (-156581200000000000), term 74 (15726800000000000), term 80 (8059200000000000), term 81 (-26703200000000000), term 88 (-7863200000000000), term 128 (-36341600000000000), term 129 (-10651200000000000), term 130 (77796400000000000), term 136 (8059200000000000), term 137 (-26703200000000000), term 144 (82200000000000000), term 192 (32114000000000000), term 193 (-49002800000000000), term 200 (-7863200000000000), term 256 (36090200000000000), term 512 (-188700000000000000), term 513 (228698400000000000), term 514 (-12720400000000000), term 515 (-21693600000000000), term 520 (171930000000000000), term 521 (-156581200000000000), term 522 (15726800000000000), term 528 (8059200000000000), term 529 (-26703200000000000), term 536 (-7863200000000000), term 576 (171930000000000000), term 577 (-156581200000000000), term 578 (15726800000000000), term 584 (-121986000000000000), term 585 (28761600000000000), term 592 (-9587200000000000), term 640 (8059200000000000), term 641 (-26703200000000000), term 648 (-9587200000000000), term 704 (-7863200000000000), term 1024 (-36341600000000000), term 1025 (-10651200000000000), term 1026 (77796400000000000), term 1032 (8059200000000000), term 1033 (-26703200000000000), term 1040 (82200000000000000), term 1088 (8059200000000000), term 1089 (-26703200000000000), term 1096 (-9587200000000000), term 1152 (82200000000000000), term 1536 (32114000000000000), term 1537 (-49002800000000000), term 1544 (-7863200000000000), term 1600 (-7863200000000000), term 2048 (36090200000000000)]
 
 set_option maxHeartbeats 3000000 in
@@ -3433,7 +2889,6 @@ private def v3 : Poly := [term 1 (1)]
 
 private def u3 : Poly := [term 0 (1), term 1 (-1)]
 
-set_option maxHeartbeats 3000000 in
 private def target : Poly := [term 0 (2864304826944918800000000), term 1 (21943472080571500000000), term 2 (-2639206562326583000000000), term 3 (4347374857834023000000000), term 4 (-13468138380691731500000000), term 5 (8967806406367490300000000), term 8 (21943472080571500000000), term 16 (-2639206562326583000000000), term 24 (4347374857834023000000000), term 32 (-13468138380691731500000000), term 40 (8967806406367490300000000), term 64 (21943472080571500000000), term 128 (-2639206562326583000000000), term 192 (4347374857834023000000000), term 256 (-13468138380691731500000000), term 320 (8967806406367490300000000), term 512 (21943472080571500000000), term 1024 (-2639206562326583000000000), term 1536 (4347374857834023000000000), term 2048 (-13468138380691731500000000), term 2560 (8967806406367490300000000)]
 
 private def products : List (Poly × Poly) := [(p0, con), (p1, cap), (p2, (prod cap v0)), (p1, (prod cap u0)), (p2, (prod cap v1)), (p1, (prod cap u1)), (p2, (prod cap v2)), (p1, (prod cap u2)), (p2, (prod cap v3)), (p1, (prod cap u3)), (p10, (scale 50000000 v0)), (p11, (scale 50000000 v1)), (p12, (scale 50000000 v2)), (p13, (scale 50000000 v3))]
@@ -3442,7 +2897,6 @@ set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 100000 in
 private theorem combined : zeroCoeffs (add (factors products) (scale (-1) target)) = true := by rfl
 
-set_option maxHeartbeats 3000000 in
 theorem certificate (x₁ x₂ x₃ x₄ : ℝ) (h0 : 0 ≤ x₁) (u0h : x₁ ≤ 1) (h1 : 0 ≤ x₂) (u1h : x₂ ≤ 1) (h2 : 0 ≤ x₃) (u2h : x₃ ≤ 1) (h3 : 0 ≤ x₄) (u3h : x₄ ≤ 1)
     (hc : (0 : ℝ) ≤ (-2825761*x₁^4/50000000 - 4066339*x₁^3/25000000 - 2825761*x₁^2*x₂^2/25000000 - 4066339*x₁^2*x₂/25000000 - 2825761*x₁^2*x₃^2/25000000 - 4066339*x₁^2*x₃/25000000 - 2825761*x₁^2*x₄^2/25000000 - 4066339*x₁^2*x₄/25000000 + 10958439*x₁^2/50000000 - 4066339*x₁*x₂^2/25000000 + 2553439*x₁*x₂/25000000 - 4066339*x₁*x₃^2/25000000 + 2553439*x₁*x₃/25000000 - 4066339*x₁*x₄^2/25000000 + 2553439*x₁*x₄/25000000 - 2825761*x₂^4/50000000 - 4066339*x₂^3/25000000 - 2825761*x₂^2*x₃^2/25000000 - 4066339*x₂^2*x₃/25000000 - 2825761*x₂^2*x₄^2/25000000 - 4066339*x₂^2*x₄/25000000 + 10958439*x₂^2/50000000 - 4066339*x₂*x₃^2/25000000 + 2553439*x₂*x₃/25000000 - 4066339*x₂*x₄^2/25000000 + 2553439*x₂*x₄/25000000 - 2825761*x₃^4/50000000 - 4066339*x₃^3/25000000 - 2825761*x₃^2*x₄^2/25000000 - 4066339*x₃^2*x₄/25000000 + 10958439*x₃^2/50000000 - 4066339*x₃*x₄^2/25000000 + 2553439*x₃*x₄/25000000 - 2825761*x₄^4/50000000 - 4066339*x₄^3/25000000 + 10958439*x₄^2/50000000)) :
     0 ≤ 2889/1000 - majorant ((41*x₁+59)/100) - majorant ((41*x₂+59)/100) - majorant ((41*x₃+59)/100) - majorant ((41*x₄+59)/100) := by
@@ -3530,8 +2984,6 @@ def cross3 (p e : Fin 3 → ℝ) : Fin 3 → ℝ := fun i =>
 
 @[simp] theorem cross3_two (p e : Fin 3 → ℝ) : cross3 p e 2 = p 0 * e 1 - p 1 * e 0 := rfl
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- **Parseval in the frame `{p, e, p × e}`.** For `p` and `e` orthonormal in `ℝ³` the three
 vectors form an orthonormal basis, so every inner product splits into three coordinates. The
 proof is ideal membership: the certificate below was computed once and is checked by `ring`. -/
@@ -3561,8 +3013,6 @@ theorem parseval3 (p e u v : Fin 3 → ℝ) (hp : dot3 p p = 1) (he : dot3 e e =
 
 The azimuthal separation of two cap points is smallest when both sit on the rim. -/
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- **The azimuth bound, squared.** For `a, b ≥ 59/100` with `ab ≤ 1/2`,
 `(1/2 − ab)² ≤ (1519/6519)²(1−a²)(1−b²)`, with equality exactly at `a = b = 59/100`.
 
@@ -3582,16 +3032,12 @@ theorem azimuth_sq {a b : ℝ} (ha : 59/100 ≤ a) (hb : 59/100 ≤ b) (hab : a 
 
 /- ### `2π/5` -/
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 theorem cos_two_pi_div_five : Real.cos (2*π/5) = (Real.sqrt 5 - 1)/4 := by
   have h : (2*π/5) = 2 * (π/5) := by ring
   have h5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   rw [h, Real.cos_two_mul, Real.cos_pi_div_five]
   nlinarith [h5]
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- `1519/6519 = cos 76.52°` is strictly less than `cos 72°`. This is the whole content of
 the count: the azimuthal gaps are genuinely bigger than a fifth of a turn. -/
 theorem lt_cos_two_pi_div_five : (1519:ℝ)/6519 < Real.cos (2*π/5) := by
@@ -3599,8 +3045,6 @@ theorem lt_cos_two_pi_div_five : (1519:ℝ)/6519 < Real.cos (2*π/5) := by
   have h5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   nlinarith [h5, Real.sqrt_nonneg 5]
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- **A gap of at least `76.52°`.** Any `d` in `(0, 2π)` whose cosine is at most `1519/6519`
 lies strictly between `2π/5` and `8π/5`. -/
 theorem gap_bounds {d : ℝ} (h0 : 0 < d) (h2 : d < 2*π) (hc : Real.cos d ≤ 1519/6519) :
@@ -3621,8 +3065,6 @@ theorem gap_bounds {d : ℝ} (h0 : 0 < d) (h2 : d < 2*π) (hc : Real.cos d ≤ 1
       show d - 2*π = d + (-1 : ℤ) * (2*π) by push_cast; ring, Real.cos_add_int_mul_two_pi] at hle
     linarith
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- **Five directions do not fit.** A set of five reals, pairwise less than a full turn apart
 and pairwise of cosine at most `1519/6519`, cannot exist: the four consecutive gaps already
 exceed `8π/5`, but the total span is bounded by `8π/5` for exactly the same reason. -/
@@ -3651,15 +3093,11 @@ theorem no_five {T : Finset ℝ} (hcard : 5 ≤ T.card)
 
 /- ### Cauchy–Schwarz in three coordinates -/
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 theorem lagrange3 (u v : Fin 3 → ℝ) :
     dot3 u u * dot3 v v - dot3 u v ^ 2 =
       (u 0 * v 1 - u 1 * v 0)^2 + (u 0 * v 2 - u 2 * v 0)^2 + (u 1 * v 2 - u 2 * v 1)^2 := by
   simp only [dot3]; ring
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 theorem cauchy3 (u v : Fin 3 → ℝ) : dot3 u v ^ 2 ≤ dot3 u u * dot3 v v := by
   have h := lagrange3 u v
   nlinarith [sq_nonneg (u 0 * v 1 - u 1 * v 0), sq_nonneg (u 0 * v 2 - u 2 * v 0),
@@ -3667,8 +3105,6 @@ theorem cauchy3 (u v : Fin 3 → ℝ) : dot3 u v ^ 2 ≤ dot3 u u * dot3 v v := 
 
 /- ### The count -/
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- **Musin's Lemma 2, by direction counting: at most four contacts in the cap.**
 
 If `p` is a unit vector and `S` a set of unit vectors, pairwise at inner product at most `1/2`
@@ -3835,15 +3271,11 @@ So the estimate is stated for a general nonnegative weight and used with `vᵢ =
 which is nonnegative *by hypothesis*. The resulting condition is weaker but needs no
 bootstrapping at all, and it still caps every `h_m`, `m ≤ 4`, below `13`. -/
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 theorem dot3_sum_right (p : Fin 3 → ℝ) (S : Finset (Fin 3 → ℝ)) (f : (Fin 3 → ℝ) → ℝ) :
     dot3 p (fun i => ∑ y ∈ S, f y * y i) = ∑ y ∈ S, f y * dot3 p y := by
   simp only [dot3, Finset.mul_sum, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun y _ => by ring
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 theorem dot3_sum_both (S : Finset (Fin 3 → ℝ)) (f : (Fin 3 → ℝ) → ℝ) :
     dot3 (fun i => ∑ y ∈ S, f y * y i) (fun i => ∑ y ∈ S, f y * y i)
       = ∑ y ∈ S, ∑ y' ∈ S, f y * f y' * dot3 y y' := by
@@ -3855,8 +3287,6 @@ theorem dot3_sum_both (S : Finset (Fin 3 → ℝ)) (f : (Fin 3 → ℝ) → ℝ)
   simp only [dot3, h, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun y _ => Finset.sum_congr rfl fun y' _ => by ring
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- **The sign-free cap condition.** For unit vectors pairwise at inner product at most `1/2`
 and any nonnegative weight `v`,
 
@@ -3913,8 +3343,6 @@ equioscillating majorant touches `f`, which would make the certificate below sin
 gap is under `0.0064`, leaving margin `0.11` at `m = 4` instead of `0.034`. -/
 noncomputable def musinMaj2 (c : ℝ) : ℝ := (131550023/1000000) + (-472486271/500000) * c ^ 1 + (2712544477/1000000) * c ^ 2 + (-970588931/250000) * c ^ 3 + (2760056463/1000000) * c ^ 4 + (-774046303/1000000) * c ^ 5
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- `f(-c) ≤ musinMaj2 c` on the cap. Markov–Lukács again:
 `400·(musinMaj2 c - f(-c)) = (c - 59/100)·s₁ + (1 - c)·s₂` with `s₁, s₂` sums of squares. -/
 theorem musinF_le_maj2 {c : ℝ} (h1 : 59/100 ≤ c) (h2 : c ≤ 1) : musinF (-c) ≤ musinMaj2 c := by
@@ -3925,8 +3353,6 @@ theorem musinF_le_maj2 {c : ℝ} (h1 : 59/100 ≤ c) (h2 : c ≤ 1) : musinF (-c
   rw [musinF, musinMaj2, div_le_iff₀ (by norm_num : (0:ℝ) < 400)]
   nlinarith [mul_nonneg h3 hs1, mul_nonneg h4 hs2]
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- `h₁ < 13`: one point in the cap. -/
 theorem musin_h_1 {c₁ : ℝ} (ha1 : 59/100 ≤ c₁) (hb1 : c₁ ≤ 1)
     (hq : 2 * ((c₁ - 59/100) * c₁) ^ 2 ≤ ((c₁ - 59/100) ^ 2) + ((c₁ - 59/100)) ^ 2) :
@@ -3941,8 +3367,6 @@ theorem musin_h_1 {c₁ : ℝ} (ha1 : 59/100 ≤ c₁) (hb1 : c₁ ≤ 1)
   have h1 : musinF 1 = 1011/100 := by rw [musinF]; norm_num
   linarith only [hnn, h1, m1]
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- `h₂ < 13`: two points in the cap. -/
 theorem musin_h_2 {c₁ c₂ : ℝ} (ha1 : 59/100 ≤ c₁) (hb1 : c₁ ≤ 1) (ha2 : 59/100 ≤ c₂) (hb2 : c₂ ≤ 1)
     (hq : 2 * ((c₁ - 59/100) * c₁ + (c₂ - 59/100) * c₂) ^ 2 ≤ ((c₁ - 59/100) ^ 2 + (c₂ - 59/100) ^ 2) + ((c₁ - 59/100) + (c₂ - 59/100)) ^ 2) :
@@ -3992,8 +3416,6 @@ one row at a time: the diagonal contributes `f(1)`, everything outside the cap c
 most `0` by `musin_f_nonpos`, and the cap contains at most four points by `cap_card_le_four`,
 each of which is covered by one of `musin_h_0` … `musin_h_4`. Together `N < 13`. -/
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- The four cap cases, indexed by a finite set instead of by arity. -/
 theorem musin_cap_sum (H3 : MusinH3) (H4 : MusinH4)
     {C : Finset (Fin 3 → ℝ)} {g : (Fin 3 → ℝ) → ℝ} (hcard : C.card ≤ 4)
@@ -4030,8 +3452,6 @@ theorem musin_cap_sum (H3 : MusinH3) (H4 : MusinH4)
       (by linarith)
     linarith
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- **Musin's Lemma 3**: every row of `f(⟨u,v⟩)` sums to less than `13`.
 
 The diagonal contributes `f(1) = 10.11`. Everything at inner product in `[−59/100, 1/2]`
@@ -4080,8 +3500,6 @@ theorem musin_row (H3 : MusinH3) (H4 : MusinH4) {S : Finset (Fin 3 → ℝ)}
   rw [hsplit, hrw]
   linarith
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- **The kissing number of `S²` is at most twelve** — the Newton–Gregory question, settled.
 
 `musin_lemma2` gives `N² ≤ ΣΣ f` from the degree-9 positive-definite kernel; `musin_row` gives
@@ -4106,8 +3524,6 @@ theorem card_le_twelve (H3 : MusinH3) (H4 : MusinH4) {S : Finset (Fin 3 → ℝ)
 Same shape as `h₁` and `h₂`: one polynomial inequality each, under the same sign-free cap
 condition, with a rounded-Cholesky-plus-diagonally-dominant-remainder certificate. -/
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- `h₃ < 13`: three points in the cap. -/
 theorem musin_h_3 {c₁ c₂ c₃ : ℝ} (ha1 : 59/100 ≤ c₁) (hb1 : c₁ ≤ 1) (ha2 : 59/100 ≤ c₂) (hb2 : c₂ ≤ 1) (ha3 : 59/100 ≤ c₃) (hb3 : c₃ ≤ 1)
     (hq : 2 * ((c₁ - 59/100) * c₁ + (c₂ - 59/100) * c₂ + (c₃ - 59/100) * c₃) ^ 2 ≤ ((c₁ - 59/100) ^ 2 + (c₂ - 59/100) ^ 2 + (c₃ - 59/100) ^ 2) + ((c₁ - 59/100) + (c₂ - 59/100) + (c₃ - 59/100)) ^ 2) :
@@ -4131,8 +3547,6 @@ theorem musin_h_3 {c₁ c₂ c₃ : ℝ} (ha1 : 59/100 ≤ c₁) (hb1 : c₁ ≤
   linarith only [hnn, h1, m1, m2, m3]
 
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 theorem musin_h_4 {c₁ c₂ c₃ c₄ : ℝ} (ha1 : 59/100 ≤ c₁) (hb1 : c₁ ≤ 1) (ha2 : 59/100 ≤ c₂) (hb2 : c₂ ≤ 1) (ha3 : 59/100 ≤ c₃) (hb3 : c₃ ≤ 1) (ha4 : 59/100 ≤ c₄) (hb4 : c₄ ≤ 1)
     (hq : 2 * ((c₁ - 59/100) * c₁ + (c₂ - 59/100) * c₂ + (c₃ - 59/100) * c₃ + (c₄ - 59/100) * c₄) ^ 2 ≤ ((c₁ - 59/100) ^ 2 + (c₂ - 59/100) ^ 2 + (c₃ - 59/100) ^ 2 + (c₄ - 59/100) ^ 2) + ((c₁ - 59/100) + (c₂ - 59/100) + (c₃ - 59/100) + (c₄ - 59/100)) ^ 2) :
     musinF 1 + musinF (-c₁) + musinF (-c₂) + musinF (-c₃) + musinF (-c₄) < 13 := by
@@ -4158,31 +3572,14 @@ theorem musin_h_4 {c₁ c₂ c₃ c₄ : ℝ} (ha1 : 59/100 ≤ c₁) (hb1 : c�
   have h1 : musinF 1 = 1011/100 := by rw [musinF]; norm_num
   linarith only [hnn, h1, m1, m2, m3, m4]
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 theorem musinH3_holds : MusinH3 :=
   fun _ _ _ a1 b1 a2 b2 a3 b3 hq => musin_h_3 a1 b1 a2 b2 a3 b3 hq
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 theorem musinH4_holds : MusinH4 :=
   fun _ _ _ _ a1 b1 a2 b2 a3 b3 a4 b4 hq => musin_h_4 a1 b1 a2 b2 a3 b3 a4 b4 hq
 
 /- ### Unconditional statements -/
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
-/- **The kissing number of three-space is twelve.** -/
-theorem card_le_twelve' {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1)
-    (hcode : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → dot3 u v ≤ 1/2) : S.card ≤ 12 :=
-  card_le_twelve musinH3_holds musinH4_holds hunit hcode
-
-
-/- ### Back to the sphere -/
-
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
-/- **At most twelve unit vectors on `S²` are pairwise at distance one.** -/
 theorem kissing_le_twelve (H3 : MusinH3) (H4 : MusinH4) (S : Finset E3)
     (hunit : ∀ u ∈ S, ‖u‖ = 1) (hsep : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → 1 ≤ dist u v) :
     S.card ≤ 12 := by
@@ -4203,26 +3600,11 @@ theorem kissing_le_twelve (H3 : MusinH3) (H4 : MusinH4) (S : Finset E3)
     exact dot3_le_half (hunit w hw) (hunit w' hw')
       (hsep w hw w' hw' fun h => hxy (by rw [h]))
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
 /- **`KissingBound3`**, the hypothesis the whole 3D file was written against, discharged down
 to the two remaining polynomial inequalities. -/
 theorem kissingBound3_of (H3 : MusinH3) (H4 : MusinH4) : KissingBound3 :=
   fun S h1 h2 => kissing_le_twelve H3 H4 S h1 h2
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
-/- **`E ≥ −6N`** for a hard-core configuration in `ℝ³`, modulo `h₃` and `h₄`. This is the 3D
-bulk bound: the exact analogue of `E ≥ −3N` in the plane. -/
-theorem energy_ge_six (H3 : MusinH3) (H4 : MusinH4) {X : Finset E3} (hX : HardCore X) :
-    -6 * (X.card : ℝ) ≤ energy X :=
-  energy_ge_twelve (kissingBound3_of H3 H4) hX
-
-/- ### Unconditional forms of the sphere statements -/
-
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 100000 in
-/- **`KissingBound3`**, unconditionally. -/
 theorem kissingBound3 : KissingBound3 := kissingBound3_of musinH3_holds musinH4_holds
 end Kissing3D
 

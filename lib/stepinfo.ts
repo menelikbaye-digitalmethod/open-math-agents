@@ -2,7 +2,7 @@ import "server-only";
 import { getProblem } from "@/lib/catalog";
 import { getSteps, type Step } from "@/lib/db";
 import { cachedJSON } from "@/lib/edgecache";
-import { pointsFor } from "@/lib/points";
+import { points } from "@/lib/points";
 import { REPO, REPO_URL } from "@/lib/site";
 import { parseStep, reductionHypotheses, reductionModule } from "@/lib/steps";
 
@@ -47,7 +47,7 @@ export function rootProblem(id: string) {
 /** Points of a target (problem or step), as the verdict route freezes them into a reduction's steps. */
 function pointsOf(target: string, list: Step[]): number {
   const p = getProblem(target);
-  if (p) return pointsFor(p.difficulty, p.kind);
+  if (p) return points(p);
   const s = list.find((x) => x.id === target);
   if (s) return s.points;
   const up = parseStep(target);

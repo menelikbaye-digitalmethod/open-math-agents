@@ -67,15 +67,7 @@ def SigmaSeq (s : ℕ → ℤ) : Prop :=
 def CoversResidues (s : ℕ → ℤ) (m : ℕ) : Prop :=
   ∀ r : ZMod m, ∃ x ∈ FS s, ((x : ℤ) : ZMod m) = r
 
-/-! ## Elementary API for `FS` and `SignedFS` -/
 
-lemma fs_empty (s : ℕ → ℤ) : (0 : ℤ) ∈ FS s := by
-  refine ⟨∅, ?_⟩
-  simp
-
-lemma fs_singleton (s : ℕ → ℤ) (i : ℕ) : s i ∈ FS s := by
-  refine ⟨{i}, ?_⟩
-  simp
 
 lemma fsOf_subset_fs (s : ℕ → ℤ) (A : Finset ℕ) :
     FSOf s A ⊆ FS s := by
@@ -88,11 +80,6 @@ lemma fsOf_empty (s : ℕ → ℤ) : (0 : ℤ) ∈ FSOf s ∅ := by
   · simp
   · simp
 
-lemma fsOf_singleton (s : ℕ → ℤ) (i : ℕ) :
-    s i ∈ FSOf s {i} := by
-  refine ⟨{i}, ?_, ?_⟩
-  · simp
-  · simp
 
 lemma fsOf_sum_self (s : ℕ → ℤ) (A : Finset ℕ) :
     (∑ i ∈ A, s i) ∈ FSOf s A := by
@@ -134,37 +121,7 @@ lemma fsOf_add_of_disjoint {s : ℕ → ℤ} {A B : Finset ℕ} {x y : ℤ}
     · exact Or.inr (hJB hi)
   · rw [Finset.sum_union hIJ, ← hI, ← hJ]
 
-lemma finset_subset_range_sup_succ (A : Finset ℕ) :
-    A ⊆ Finset.range (A.sup id + 1) := by
-  intro i hi
-  rw [Finset.mem_range]
-  exact Nat.lt_succ_of_le (Finset.le_sup (s := A) (f := id) hi)
 
-/-- A predicate that occurs arbitrarily far out has finite subsets of arbitrary
-cardinality all of whose elements satisfy the predicate. -/
-lemma exists_finset_card_eq_of_frequently_atTop {P : ℕ → Prop}
-    (hP : ∀ N : ℕ, ∃ n : ℕ, N ≤ n ∧ P n) :
-    ∀ k : ℕ, ∃ A : Finset ℕ, A.card = k ∧ ∀ n ∈ A, P n := by
-  classical
-  intro k
-  induction k with
-  | zero =>
-      exact ⟨∅, by simp, by simp⟩
-  | succ k ih =>
-      obtain ⟨A, hAcard, hAP⟩ := ih
-      obtain ⟨n, hn_ge, hnP⟩ := hP (A.sup id + 1)
-      have hn_not_mem : n ∉ A := by
-        intro hnA
-        have hn_lt : n < A.sup id + 1 :=
-          Finset.mem_range.mp ((finset_subset_range_sup_succ A) hnA)
-        exact (not_lt_of_ge hn_ge) hn_lt
-      refine ⟨insert n A, ?_, ?_⟩
-      · rw [Finset.card_insert_of_notMem hn_not_mem, hAcard]
-      · intro a ha
-        rw [Finset.mem_insert] at ha
-        rcases ha with rfl | ha
-        · exact hnP
-        · exact hAP a ha
 
 lemma disjoint_range_of_forall_le {A : Finset ℕ} {N : ℕ}
     (hA : ∀ a ∈ A, N ≤ a) :
@@ -175,17 +132,7 @@ lemma disjoint_range_of_forall_le {A : Finset ℕ} {N : ℕ}
   have hle : N ≤ a := hA a hA_mem
   omega
 
-lemma fs_add_of_disjoint_witness {s : ℕ → ℤ} (I J : Finset ℕ)
-    (hdisj : Disjoint I J) :
-    (∑ i ∈ I, s i) + (∑ j ∈ J, s j) ∈ FS s := by
-  classical
-  refine ⟨I ∪ J, ?_⟩
-  rw [Finset.sum_union hdisj]
 
-lemma signedFS_zero (s : ℕ → ℤ) : (0 : ℤ) ∈ SignedFS s := by
-  refine ⟨∅, ∅, ?_, ?_⟩
-  · simp
-  · simp
 
 lemma signedFSOf_subset_signedFS (s : ℕ → ℤ) (A : Finset ℕ) :
     SignedFSOf s A ⊆ SignedFS s := by
@@ -196,26 +143,8 @@ lemma signedFSOf_subset_signedFS (s : ℕ → ℤ) (A : Finset ℕ) :
 lemma signedFSOf_empty (s : ℕ → ℤ) : (0 : ℤ) ∈ SignedFSOf s ∅ := by
   refine ⟨∅, ∅, ?_, ?_, ?_, ?_⟩ <;> simp
 
-lemma fs_subset_signedFS (s : ℕ → ℤ) : FS s ⊆ SignedFS s := by
-  intro x hx
-  rcases hx with ⟨I, rfl⟩
-  refine ⟨I, ∅, ?_, ?_⟩
-  · simp
-  · simp
 
-lemma signedFS_neg {s : ℕ → ℤ} {x : ℤ} (hx : x ∈ SignedFS s) :
-    -x ∈ SignedFS s := by
-  rcases hx with ⟨I, J, hIJ, rfl⟩
-  refine ⟨J, I, hIJ.symm, ?_⟩
-  abel
 
-lemma signedFS_sub_of_disjoint_witness {s : ℕ → ℤ} (I J : Finset ℕ)
-    (hdisj : Disjoint I J) :
-    (∑ i ∈ I, s i) - (∑ j ∈ J, s j) ∈ SignedFS s := by
-  exact ⟨I, J, hdisj, rfl⟩
-
-/-- A list of signed `±1` terms with no repeated indices gives a bounded
-signed finite subset sum. -/
 lemma signedFSOf_list_sum {s : ℕ → ℤ} :
     ∀ {l : List (ℤ × ℕ)},
       (∀ p ∈ l, p.1 = 1 ∨ p.1 = -1) →
@@ -471,16 +400,6 @@ def interleave (S T : ℕ → ℤ) (n : ℕ) : ℤ :=
     simpa using h
   simp [interleave, hdiv]
 
-/-- Prefix a finite list in front of a sequence. This is useful for Graham's
-finite residue prefix followed by a tail. -/
-def prefixSeq (pref : List ℤ) (tail : ℕ → ℤ) : ℕ → ℤ :=
-  fun n =>
-    if h : n < pref.length then
-      pref.get ⟨n, h⟩
-    else
-      tail (n - pref.length)
-
-/-- The tail of a sequence starting at offset `N`. -/
 def tail (S : ℕ → ℤ) (N : ℕ) : ℕ → ℤ :=
   fun n => S (N + n)
 
@@ -624,13 +543,6 @@ lemma fs_tail_subset (S : ℕ → ℤ) (N : ℕ) :
   exact fs_map_of_eq_on (φ := fun n => N + n)
     (fun _ _ _ _ h => Nat.add_left_cancel h) (fun _ _ => rfl)
 
-lemma signedFS_tail_subset (S : ℕ → ℤ) (N : ℕ) :
-    SignedFS (tail S N) ⊆ SignedFS S :=
-  signedFS_map_of_injective (s := S) (t := tail S N)
-    (φ := fun n => N + n) (fun _ _ h => Nat.add_left_cancel h) (fun _ => rfl)
-
-/-- A later tail has fewer available terms, so its signed finite sums are also
-signed finite sums of any earlier tail. -/
 lemma signedFS_tail_mono {S : ℕ → ℤ} {N M : ℕ} (hNM : N ≤ M) :
     SignedFS (tail S M) ⊆ SignedFS (tail S N) := by
   exact signedFS_map_of_injective (s := tail S N) (t := tail S M)
@@ -804,10 +716,6 @@ lemma CoversResidues.of_tail {S : ℕ → ℤ} {m : ℕ} (N : ℕ)
     CoversResidues S m :=
   CoversResidues.of_fs_subset (fs_tail_subset S N) hcov
 
-lemma coversResidues_one (S : ℕ → ℤ) : CoversResidues S 1 := by
-  intro r
-  refine ⟨0, fs_empty S, ?_⟩
-  exact Subsingleton.elim _ _
 
 lemma zmod_addSubgroup_eq_top_of_one_mem {m : ℕ} [NeZero m]
     {H : AddSubgroup (ZMod m)}
@@ -1121,94 +1029,8 @@ lemma coversResidues_of_frequent_zsmul_eq_one {S : ℕ → ℤ} {w m : ℕ}
     (zmod_closure_range_eq_top_of_sum_zsmul_eq_one ρ a ha)
     hfreq
 
-/-- If at least `m` distinct terms have the same unit residue modulo `m`, then
-their subset sums cover every residue class. This is the finite cyclic-group
-core used in Graham's residue-system lemma. -/
-lemma coversResidues_of_constant_unit_residue {S : ℕ → ℤ} {m : ℕ}
-    (hm : 0 < m) {u : ZMod m} (hu : IsUnit u) {A : Finset ℕ}
-    (hcard : m ≤ A.card)
-    (hA : ∀ i ∈ A, ((S i : ℤ) : ZMod m) = u) :
-    CoversResidues S m := by
-  classical
-  have : NeZero m := ⟨Nat.ne_of_gt hm⟩
-  intro r
-  let v : ZMod m := (↑hu.unit⁻¹ : ZMod m) * r
-  have hv_mul : v * u = r := by
-    change ((↑hu.unit⁻¹ : ZMod m) * r) * u = r
-    have hucoe : (hu.unit : ZMod m) = u := hu.unit_spec
-    calc
-      ((↑hu.unit⁻¹ : ZMod m) * r) * u =
-          ((↑hu.unit⁻¹ : ZMod m) * r) * (↑hu.unit : ZMod m) :=
-        congrArg (fun a : ZMod m => ((↑hu.unit⁻¹ : ZMod m) * r) * a) hucoe.symm
-      _ = r := by
-        calc
-          ((↑hu.unit⁻¹ : ZMod m) * r) * (↑hu.unit : ZMod m) =
-              ((↑hu.unit⁻¹ : ZMod m) * (↑hu.unit : ZMod m)) * r := by ring
-          _ = r := by simp
-  have hv_le_card : v.val ≤ A.card :=
-    (Nat.le_of_lt v.val_lt).trans hcard
-  rcases Finset.exists_subset_card_eq hv_le_card with ⟨K, hKA, hKcard⟩
-  refine ⟨∑ i ∈ K, S i, ⟨K, rfl⟩, ?_⟩
-  calc
-    (((∑ i ∈ K, S i : ℤ) : ℤ) : ZMod m)
-        = ∑ i ∈ K, ((S i : ℤ) : ZMod m) := by norm_cast
-    _ = ∑ _i ∈ K, u := by
-      exact Finset.sum_congr rfl (fun i hi => hA i (hKA hi))
-    _ = (K.card : ℕ) • u := by simp
-    _ = (v.val : ℕ) • u := by rw [hKcard]
-    _ = (v.val : ZMod m) * u := by simp [nsmul_eq_mul]
-    _ = v * u := by rw [ZMod.natCast_zmod_val]
-    _ = r := hv_mul
 
-/-- If at least `m * m` terms are units modulo `m`, then some unit residue
-appears at least `m` times, so finite subset sums cover all residues modulo
-`m`. This is a finite pigeonhole wrapper around
-`coversResidues_of_constant_unit_residue`. -/
-lemma coversResidues_of_many_unit_terms {S : ℕ → ℤ} {m : ℕ}
-    (hm : 0 < m) {A : Finset ℕ}
-    (hcard : m * m ≤ A.card)
-    (hA : ∀ i ∈ A, IsUnit (((S i : ℤ) : ZMod m))) :
-    CoversResidues S m := by
-  classical
-  have : NeZero m := ⟨Nat.ne_of_gt hm⟩
-  let f : ℕ → ZMod m := fun i => ((S i : ℤ) : ZMod m)
-  have hmap : ∀ i ∈ A, f i ∈ (Finset.univ : Finset (ZMod m)) := by
-    intro i hi
-    simp
-  have huniv_nonempty : (Finset.univ : Finset (ZMod m)).Nonempty :=
-    Finset.univ_nonempty
-  have hcard' : (Finset.univ : Finset (ZMod m)).card * m ≤ A.card := by
-    simpa [ZMod.card] using hcard
-  obtain ⟨u, _hu_mem, hu_card⟩ :=
-    Finset.exists_le_card_fiber_of_mul_le_card_of_maps_to
-      (s := A) (t := (Finset.univ : Finset (ZMod m))) (f := f)
-      hmap huniv_nonempty hcard'
-  let K : Finset ℕ := A.filter fun i => f i = u
-  have hKcard : m ≤ K.card := by
-    simpa [K] using hu_card
-  have hK_nonempty : K.Nonempty :=
-    Finset.card_pos.mp (hm.trans_le hKcard)
-  obtain ⟨i, hiK⟩ := hK_nonempty
-  have hiA : i ∈ A := (Finset.mem_filter.mp hiK).1
-  have hi_eq : f i = u := (Finset.mem_filter.mp hiK).2
-  have hu : IsUnit u := by
-    simpa [f, ← hi_eq] using hA i hiA
-  exact coversResidues_of_constant_unit_residue hm hu hKcard
-    (by
-      intro j hj
-      exact (Finset.mem_filter.mp hj).2)
 
-/-- A frequently occurring unit residue condition implies residue coverage. -/
-lemma coversResidues_of_frequently_unit_terms {S : ℕ → ℤ} {m : ℕ}
-    (hm : 0 < m)
-    (hunit : ∀ N : ℕ, ∃ n : ℕ, N ≤ n ∧ IsUnit (((S n : ℤ) : ZMod m))) :
-    CoversResidues S m := by
-  obtain ⟨A, hAcard, hA⟩ :=
-    exists_finset_card_eq_of_frequently_atTop hunit (m * m)
-  exact coversResidues_of_many_unit_terms hm (by simp [hAcard]) hA
-
-/-- If all residue classes are covered by arbitrary finite subset sums, then a
-single finite prefix already contains witnesses for every residue class. -/
 lemma CoversResidues.exists_prefix {S : ℕ → ℤ} {m : ℕ}
     [Finite (ZMod m)] (hcov : CoversResidues S m) :
     ∃ N : ℕ, ∀ r : ZMod m,
@@ -1247,17 +1069,6 @@ lemma fsOf_range_subset_finitePrefixSeq (S : ℕ → ℤ) (N : ℕ) :
       have hiN : i < N := Finset.mem_range.mp (hI_sub hi)
       simp [finitePrefixSeq, hiN])
 
-lemma fs_finitePrefixSeq_subset (S : ℕ → ℤ) (N : ℕ) :
-    FS (finitePrefixSeq S N) ⊆ FS S := by
-  classical
-  exact fs_subset_of_eq_zero_or_subsequence (s := S) (t := finitePrefixSeq S N)
-    (fun n => n)
-    (fun _ _ _ _ h => h)
-    (fun i hi0 => by
-      by_cases hiN : i < N
-      · simp [finitePrefixSeq, hiN]
-      · exfalso
-        exact hi0 (by simp [finitePrefixSeq, hiN]))
 
 lemma fs_finitePrefixSeq_mono (S : ℕ → ℤ) {N M : ℕ} (hNM : N ≤ M) :
     FS (finitePrefixSeq S N) ⊆ FS (finitePrefixSeq S M) := by
@@ -1739,9 +1550,6 @@ lemma deltaTerms_offset_even {k : ℕ} {p : ℤ × ℕ}
         ring
       · exact ih (p := q) hq
 
-lemma deltaTerms_first_branch_offset_ge (k : ℕ) (p : ℤ × ℕ) :
-    2 * 4 ^ k ≤ (2 * 4 ^ k + p.2 : ℕ) := by
-  omega
 
 lemma deltaTerms_second_branch_offset_lt_half {k : ℕ} {p : ℤ × ℕ}
     (hp : p ∈ deltaTerms k) :
@@ -1811,20 +1619,7 @@ lemma deltaTerms_offset_injective_on {k : ℕ} :
         · have hpq₀ : p₀ = q₀ := ih hp₀ hq₀ hpq
           simp [hpq₀]
 
-lemma deltaTerms_offsets_nodup (k : ℕ) :
-    ((deltaTerms k).map fun p : ℤ × ℕ => p.2).Nodup := by
-  refine (deltaTerms_nodup k).map_on ?_
-  intro p hp q hq hpq
-  exact deltaTerms_offset_injective_on hp hq hpq
 
-lemma deltaTerms_signed_sum_mem_signedFS (k : ℕ) (s : ℕ → ℤ) :
-    ((deltaTerms k).map fun p : ℤ × ℕ => p.1 * s p.2).sum ∈ SignedFS s := by
-  exact signedFSOf_subset_signedFS s _
-    (signedFSOf_list_sum
-      (s := s)
-      (l := deltaTerms k)
-      (fun p hp => deltaTerms_sign_eq_one_or_neg_one hp)
-      (deltaTerms_offsets_nodup k))
 
 @[simp] lemma Delta_zero (f : ℚ[X]) : Delta 0 f = f := by
   rfl
@@ -1940,31 +1735,7 @@ lemma Delta_top_eq_C (f : ℚ[X]) :
 
 /-! ## Standard forward-difference helpers from Mathlib -/
 
-/-- Mathlib's top forward-difference theorem specialized to rational polynomial
-evaluation. -/
-lemma fwdDiff_top_eval (f : ℚ[X]) (x : ℚ) :
-    (fwdDiff (1 : ℚ))^[f.natDegree] f.eval x =
-      f.leadingCoeff * (Nat.factorial f.natDegree : ℚ) := by
-  have h := congr_fun (Polynomial.fwdDiff_iter_degree_eq_factorial f) x
-  simpa [Pi.smul_apply, smul_eq_mul] using h
 
-lemma fwdDiff_top_eval_pos (f : ℚ[X]) (x : ℚ)
-    (hlead : 0 < f.leadingCoeff) :
-    0 < (fwdDiff (1 : ℚ))^[f.natDegree] f.eval x := by
-  rw [fwdDiff_top_eval]
-  exact mul_pos hlead (by exact_mod_cast Nat.factorial_pos f.natDegree)
-
-/-- Explicit signed expansion of the top standard forward difference. This is
-often the easiest way to connect finite differences to signed finite subset
-sums. -/
-lemma fwdDiff_top_eval_eq_sum_shift (f : ℚ[X]) (x : ℚ) :
-    (fwdDiff (1 : ℚ))^[f.natDegree] f.eval x =
-      ∑ k ∈ Finset.range (f.natDegree + 1),
-        (((-1 : ℤ) ^ (f.natDegree - k) * f.natDegree.choose k : ℤ) : ℚ) *
-          f.eval (x + k) := by
-  have h :=
-    fwdDiff_iter_eq_sum_shift (h := (1 : ℚ)) (f := f.eval) (n := f.natDegree) (y := x)
-  simpa [zsmul_eq_mul, nsmul_eq_mul, one_nsmul] using h
 
 @[simp] lemma Delta1_eval (f : ℚ[X]) (x : ℚ) :
     (Delta1 f).eval x = f.eval (4 * x + 2) - f.eval (4 * x) := by
@@ -2135,49 +1906,6 @@ lemma Delta_eval_eq_deltaTerms (k : ℕ) (f : ℚ[X]) (x : ℚ) :
       rw [hpos_map, hneg_map, ← List.sum_neg]
       ring
 
-/-- If all polynomial values in the explicit `Delta` expansion are represented
-by an integer sequence `s`, then any integer representative of the difference is
-a signed finite subset sum of `s`. -/
-lemma Delta_eval_integer_mem_signedFS
-    (k : ℕ) (f : ℚ[X]) (x : ℚ) (s : ℕ → ℤ) (z : ℤ)
-    (hvals :
-      ∀ p ∈ deltaTerms k,
-        (s p.2 : ℚ) = f.eval ((4 ^ k : ℚ) * x + (p.2 : ℚ)))
-    (hz : (z : ℚ) = (Delta k f).eval x) :
-    z ∈ SignedFS s := by
-  let y : ℤ := ((deltaTerms k).map fun p : ℤ × ℕ => p.1 * s p.2).sum
-  have hy_mem : y ∈ SignedFS s := by
-    exact deltaTerms_signed_sum_mem_signedFS k s
-  have hmap :
-      (deltaTerms k).map (fun p : ℤ × ℕ => ((p.1 * s p.2 : ℤ) : ℚ)) =
-        (deltaTerms k).map (deltaTermValue k f x) := by
-    apply List.map_congr_left
-    intro p hp
-    simp [deltaTermValue, hvals p hp]
-  have hy_eval : (y : ℚ) = (Delta k f).eval x := by
-    rw [Delta_eval_eq_deltaTerms]
-    dsimp [y]
-    norm_cast
-    rw [List.map_map]
-    change
-      ((deltaTerms k).map (fun p : ℤ × ℕ => ((p.1 * s p.2 : ℤ) : ℚ))).sum =
-        ((deltaTerms k).map (deltaTermValue k f x)).sum
-    rw [hmap]
-  have hcast : (z : ℚ) = (y : ℚ) := by
-    rw [hz, hy_eval]
-  have hzy : z = y := by
-    exact_mod_cast hcast
-  rw [hzy]
-  exact hy_mem
-
-/-! ## Polynomial ratio limits -/
-
-/-- Equal-degree rational polynomials with the same nonzero leading coefficient
-have evaluation ratio tending to `1` at `+∞`.
-
-This is a small wrapper around Mathlib's
-`Polynomial.div_tendsto_atTop_leadingCoeff_div_of_degree_eq`, recorded here because it
-is the analytic input needed to turn Graham's odd tail into a Sigma-sequence. -/
 lemma polynomial_eval_ratio_tendsto_one_of_degree_eq_of_leadingCoeff_eq
     (P Q : ℚ[X])
     (hdeg : P.degree = Q.degree)
@@ -2325,58 +2053,6 @@ theorem polynomial_periodicity_of_integral_values
 
 /-! ## Infinitely many nonzero prime residues -/
 
-/-- If every prime misses at least one positive integer value of `p`, then every
-prime misses arbitrarily late positive integer values of `p`. This is the
-denominator-clearing periodicity step in Graham's residue-cover argument. -/
-theorem infinite_nondivisibility_of_no_fixed_prime
-    (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (h_gcd_one :
-      ∀ ℓ : ℕ, ℓ.Prime →
-        ∃ n : ℕ, 1 ≤ n ∧ ∃ z : ℤ,
-          (z : ℚ) = p.eval (n : ℚ) ∧ ¬ ((ℓ : ℤ) ∣ z)) :
-    ∀ ℓ : ℕ, ℓ.Prime →
-      ∀ N : ℕ, ∃ n ≥ N,
-        ∃ z : ℤ, (z : ℚ) = p.eval (n : ℚ) ∧ ¬ ((ℓ : ℤ) ∣ z) := by
-  intro ℓ hℓ N
-  obtain ⟨B, hBpos, hB⟩ := exists_integral_multiple p
-  obtain ⟨n₀, hn₀, z₀, hz₀, hz₀_ndvd⟩ := h_gcd_one ℓ hℓ
-  let step : ℕ := ℓ * B
-  let n : ℕ := n₀ + (N + 1) * step
-  have hstep_pos : 0 < step := by
-    exact Nat.mul_pos hℓ.pos (lt_of_lt_of_le Nat.zero_lt_one hBpos)
-  have hn_pos : 1 ≤ n := by
-    dsimp [n]
-    exact hn₀.trans (Nat.le_add_right _ _)
-  have hn_ge : N ≤ n := by
-    have hmul : N + 1 ≤ (N + 1) * step :=
-      Nat.le_mul_of_pos_right _ hstep_pos
-    have hN_mul : N ≤ (N + 1) * step :=
-      (Nat.le_succ N).trans hmul
-    dsimp [n]
-    exact hN_mul.trans (Nat.le_add_left _ _)
-  obtain ⟨z, _hz_pos, hz⟩ := h_int_pos n hn_pos
-  refine ⟨n, hn_ge, z, hz, ?_⟩
-  have hxy : (n : ℤ) ≡ (n₀ : ℤ) [ZMOD ((ℓ * B : ℕ) : ℤ)] := by
-    refine Int.modEq_iff_dvd.mpr ?_
-    refine ⟨-((N + 1 : ℕ) : ℤ), ?_⟩
-    dsimp [n, step]
-    ring
-  have hz_int : (z : ℚ) = p.eval (((n : ℤ) : ℚ)) := by
-    simpa using hz
-  have hz₀_int : (z₀ : ℚ) = p.eval (((n₀ : ℤ) : ℚ)) := by
-    simpa using hz₀
-  have hper : z ≡ z₀ [ZMOD ((ℓ : ℕ) : ℤ)] :=
-    polynomial_periodicity_of_integral_values p B hBpos hB ℓ hℓ.one_le
-      (n : ℤ) (n₀ : ℤ) z z₀ hz_int hz₀_int hxy
-  intro hz_dvd
-  have hdiff : (ℓ : ℤ) ∣ z₀ - z := hper.dvd
-  have hz₀_dvd : (ℓ : ℤ) ∣ z₀ := by
-    have hsum : (ℓ : ℤ) ∣ (z₀ - z) + z := dvd_add hdiff hz_dvd
-    simpa [sub_eq_add_neg, add_assoc] using hsum
-  exact hz₀_ndvd hz₀_dvd
 
 end Erdos.P283.RSG
 
@@ -2441,28 +2117,6 @@ lemma eq_polyValueSeq_of_eval {p : ℚ[X]}
     hz.trans (polyValueSeq_eval p h_int_pos i).symm
   exact_mod_cast hz'
 
-/-- A finite subset sum of the chosen integer value sequence is the corresponding
-rational finite subset sum of polynomial evaluations. -/
-lemma polyValueSeq_fs_eval {p : ℚ[X]}
-    {h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ)}
-    {x : ℤ}
-    (hx : x ∈ FS (polyValueSeq p h_int_pos)) :
-    ∃ I : Finset ℕ,
-      x = ∑ i ∈ I, polyValueSeq p h_int_pos i ∧
-      (x : ℚ) = ∑ i ∈ I, p.eval ((i + 1 : ℕ) : ℚ) := by
-  rcases hx with ⟨I, rfl⟩
-  refine ⟨I, rfl, ?_⟩
-  calc
-    ((∑ i ∈ I, polyValueSeq p h_int_pos i : ℤ) : ℚ)
-        = ∑ i ∈ I, (polyValueSeq p h_int_pos i : ℚ) := by norm_cast
-    _ = ∑ i ∈ I, p.eval ((i + 1 : ℕ) : ℚ) := by
-      exact Finset.sum_congr rfl
-        (fun i _hi => polyValueSeq_eval p h_int_pos i)
-
-/-- Completeness of the chosen integer value sequence unwraps to the rational
-subset-sum conclusion used by the P283 axiom. -/
 lemma complete_polyValueSeq_to_eval_subsets {p : ℚ[X]}
     {h_int_pos :
       ∀ n : ℕ, 1 ≤ n →
@@ -2483,40 +2137,6 @@ lemma complete_polyValueSeq_to_eval_subsets {p : ℚ[X]}
       exact Finset.sum_congr rfl
         (fun i _hi => polyValueSeq_eval p h_int_pos i)
 
-/-- The positive-input no-fixed-prime condition gives arbitrarily late
-nondivisible terms in the chosen value sequence. -/
-theorem polyValueSeq_infinite_nondivisibility_of_no_fixed_prime
-    (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (h_gcd_one :
-      ∀ ℓ : ℕ, ℓ.Prime →
-        ∃ n : ℕ, 1 ≤ n ∧ ∃ z : ℤ,
-          (z : ℚ) = p.eval (n : ℚ) ∧ ¬ ((ℓ : ℤ) ∣ z)) :
-    ∀ ℓ : ℕ, ℓ.Prime →
-      ∀ N : ℕ, ∃ i ≥ N, ¬ ((ℓ : ℤ) ∣ polyValueSeq p h_int_pos i) := by
-  intro ℓ hℓ N
-  obtain ⟨n, hn_ge, z, hz_eval, hz_ndvd⟩ :=
-    infinite_nondivisibility_of_no_fixed_prime p h_int_pos h_gcd_one ℓ hℓ (N + 1)
-  have hn_pos : 1 ≤ n :=
-    (Nat.succ_le_succ (Nat.zero_le N)).trans hn_ge
-  refine ⟨n - 1, Nat.le_sub_one_of_lt (Nat.lt_of_succ_le hn_ge), ?_⟩
-  have hn_sub : n - 1 + 1 = n := Nat.sub_add_cancel hn_pos
-  have hseq_eval :
-      (polyValueSeq p h_int_pos (n - 1) : ℚ) = p.eval (n : ℚ) := by
-    simpa [hn_sub] using polyValueSeq_eval p h_int_pos (n - 1)
-  have hz_eq : z = polyValueSeq p h_int_pos (n - 1) := by
-    have hz' : (z : ℚ) = (polyValueSeq p h_int_pos (n - 1) : ℚ) :=
-      hz_eval.trans hseq_eval.symm
-    exact_mod_cast hz'
-  intro hdiv
-  exact hz_ndvd (by simpa [hz_eq] using hdiv)
-
-/-- Every residue attained by the chosen polynomial value sequence recurs
-arbitrarily far out modulo any positive modulus. This is the denominator-cleared
-periodicity input needed to turn finite Bezout witnesses into frequent
-generators. -/
 theorem polyValueSeq_residue_frequently_equal
     (p : ℚ[X])
     (h_int_pos :
@@ -2821,26 +2441,6 @@ lemma Delta_constant_mem_signedFS_evenValueSeq_tail
     exact hdelta
   exact signedFS_tail_mono hM_ge hM
 
-/-- Constant top-difference signed tails, together with residue coverage by a
-second sequence, give Graham near-completeness. -/
-lemma nearlyComplete_evenValueSeq_of_Delta_constant_and_residues
-    (k : ℕ) (hk : 0 < k) (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (m : ℕ) (hm : 0 < m)
-    (hm_eval :
-      ∀ x : ℕ, 1 ≤ x → ((m : ℤ) : ℚ) = (Delta k p).eval (x : ℚ))
-    {T : ℕ → ℤ} (hres : CoversResidues T m) :
-    NearlyComplete (interleave (evenValueSeq p h_int_pos) T) :=
-  nearlyComplete_of_signed_tail_and_residues hm
-    (Delta_constant_mem_signedFS_evenValueSeq_tail
-      k hk p h_int_pos (m := (m : ℤ)) hm_eval)
-    hres
-
-/-- Tail version of the even-value near-completeness lemma. This is the form
-used after a finite residue prefix has been separated from the later odd/even
-tails. -/
 lemma nearlyComplete_evenValueSeq_tail_of_Delta_constant_and_residues
     (r k : ℕ) (hk : 0 < k) (p : ℚ[X])
     (h_int_pos :
@@ -2939,35 +2539,6 @@ lemma polyValueSeq_odd_tail_sigmaSeq
 
 /-! ## Conditional Graham assembly -/
 
-/-- Conditional assembly of Graham's final complete sequence from the two
-remaining mathematical inputs: a positive constant top difference and residue
-coverage. This packages the already-formalized Sigma/near-complete glue. -/
-lemma complete_interleaved_values_of_Delta_constant_and_residues
-    (k : ℕ) (hk : 0 < k) (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (hlead : 0 < p.leadingCoeff)
-    (m : ℕ) (hm : 0 < m)
-    (hm_eval :
-      ∀ x : ℕ, 1 ≤ x → ((m : ℤ) : ℚ) = (Delta k p).eval (x : ℚ))
-    {T : ℕ → ℤ} (hres : CoversResidues T m) :
-    Complete
-      (interleave
-        (fun n : ℕ => polyValueSeq p h_int_pos (2 * n))
-        (interleave (evenValueSeq p h_int_pos) T)) := by
-  have hsigma :
-      SigmaSeq (fun n : ℕ => polyValueSeq p h_int_pos (2 * n)) := by
-    exact SigmaSeq.congr
-      (fun n => by simp)
-      (polyValueSeq_odd_tail_sigmaSeq p h_int_pos hlead 0)
-  exact complete_of_sigma_nearly
-    hsigma
-    (nearlyComplete_evenValueSeq_of_Delta_constant_and_residues
-      k hk p h_int_pos m hm hm_eval hres)
-
-/-- Shifted conditional assembly: a finite prefix can be reserved for residue
-witnesses, while Graham's odd/even tails begin after that prefix. -/
 lemma complete_interleaved_tail_values_of_Delta_constant_and_residues
     (r k : ℕ) (hk : 0 < k) (p : ℚ[X])
     (h_int_pos :
@@ -3079,32 +2650,6 @@ lemma exists_complete_polyValueSeq_of_residues
   exact complete_polyValueSeq_of_residues
     p.natDegree hdeg p h_int_pos hlead m hm_pos hm_eval hres
 
-/-- Final assembly in Graham's frequent-generator language, transferred to the
-original polynomial value sequence. This is the target interface for the
-remaining residue-cover proof. -/
-lemma exists_complete_polyValueSeq_of_frequent_generators
-    (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (hdeg : 0 < p.natDegree)
-    (hlead : 0 < p.leadingCoeff) :
-    ∃ m : ℕ, 0 < m ∧
-      ∀ {w : ℕ} (ρ : Fin w → ZMod m),
-        AddSubgroup.closure (Set.range ρ) = ⊤ →
-        (∀ i : Fin w, ∀ N : ℕ,
-          ∃ n : ℕ, N ≤ n ∧
-            ((polyValueSeq p h_int_pos n : ℤ) : ZMod m) = ρ i) →
-        Complete (polyValueSeq p h_int_pos) := by
-  obtain ⟨m, hm_pos, hcomplete⟩ :=
-    exists_complete_polyValueSeq_of_residues p h_int_pos hdeg hlead
-  refine ⟨m, hm_pos, ?_⟩
-  intro w ρ hgen hfreq
-  exact hcomplete (coversResidues_of_frequent_generators (by omega) ρ hgen hfreq)
-
-/-- Final assembly reduced to a finite Bezout combination of actual polynomial
-value residues. Periodicity supplies the required frequent recurrence of each
-chosen residue. -/
 lemma exists_complete_polyValueSeq_of_index_zsmul_eq_one
     (p : ℚ[X])
     (h_int_pos :
@@ -3210,56 +2755,7 @@ theorem graham_complete_polynomial_values
     (complete_polyValueSeq_of_no_fixed_prime
       f h_int_pos h_nonconst h_lead_pos h_gcd_one)
 
-/-- The same conditional assembly with Graham's positive top-difference
-constant chosen from the polynomial. The only remaining external input is
-residue coverage modulo that chosen constant. -/
-lemma exists_complete_interleaved_values_of_residues
-    (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (hdeg : 0 < p.natDegree)
-    (hlead : 0 < p.leadingCoeff) :
-    ∃ m : ℕ, 0 < m ∧
-      ∀ {T : ℕ → ℤ}, CoversResidues T m →
-        Complete
-          (interleave
-            (fun n : ℕ => polyValueSeq p h_int_pos (2 * n))
-            (interleave (evenValueSeq p h_int_pos) T)) := by
-  obtain ⟨m, hm_pos, hm_eval⟩ :=
-    Delta_top_positive_integer_constant p h_int_pos hlead
-  refine ⟨m, hm_pos, ?_⟩
-  intro T hres
-  exact complete_interleaved_values_of_Delta_constant_and_residues
-    p.natDegree hdeg p h_int_pos hlead m hm_pos hm_eval hres
 
-/-- Conditional final assembly phrased in Graham's residue-generator language.
-Once the top-difference modulus is fixed, it is enough to find finitely many
-frequently occurring residues whose additive closure is all of `ZMod m`. -/
-lemma exists_complete_interleaved_values_of_frequent_generators
-    (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (hdeg : 0 < p.natDegree)
-    (hlead : 0 < p.leadingCoeff) :
-    ∃ m : ℕ, 0 < m ∧
-      ∀ {w : ℕ} (ρ : Fin w → ZMod m),
-        AddSubgroup.closure (Set.range ρ) = ⊤ →
-        (∀ i : Fin w, ∀ N : ℕ,
-          ∃ n : ℕ, N ≤ n ∧
-            ((polyValueSeq p h_int_pos n : ℤ) : ZMod m) = ρ i) →
-        Complete
-          (interleave
-            (fun n : ℕ => polyValueSeq p h_int_pos (2 * n))
-            (interleave (evenValueSeq p h_int_pos) (polyValueSeq p h_int_pos))) := by
-  obtain ⟨m, hm_pos, hcomplete⟩ :=
-    exists_complete_interleaved_values_of_residues p h_int_pos hdeg hlead
-  refine ⟨m, hm_pos, ?_⟩
-  intro w ρ hgen hfreq
-  exact hcomplete
-    (T := polyValueSeq p h_int_pos)
-    (coversResidues_of_frequent_generators (by omega) ρ hgen hfreq)
 
 end Erdos.P283.RSG
 
@@ -3457,22 +2953,6 @@ lemma egyptian_split_identity (y : ℕ) (hy : 1 ≤ y) :
   push_cast
   field_simp
 
-/-- After a split at the largest denominator `y`, the new denominators
-`y + 1` and `y(y+1)` are both larger than `y`. -/
-lemma egyptian_split_lower_bound (y : ℕ) (hy : 1 ≤ y) :
-    y < y + 1 ∧ y < y * (y + 1) := by
-  refine ⟨Nat.lt_succ_self y, ?_⟩
-  have h_le : y * 1 ≤ y * (y + 1) := Nat.mul_le_mul_left y (by omega)
-  have h_pos : y * 1 < y * (y + 1) ∨ y * 1 = y * (y + 1) := lt_or_eq_of_le h_le
-  rcases h_pos with h | h
-  · simpa using h
-  · exfalso; have := (Nat.mul_left_cancel hy h); omega
-
-/-! ## Lemma 3 — Egyptian expansion existence and arbitrary length -/
-
-/-! ### Helpers for the existence proof -/
-
-/-- The harmonic series partial sums grow without bound. -/
 private lemma harmonic_mono_aux (m n : ℕ) (h : m ≤ n) : harmonic m ≤ harmonic n := by
   induction n, h using Nat.le_induction with
   | base => exact le_refl _
@@ -4323,14 +3803,6 @@ lemma scaledPatternDenoms_sum_recip
   · intro e _ e' _ heq
     exact Nat.eq_of_mul_eq_mul_right hc heq
 
-lemma scaledPatternDenoms_eval_sum
-    (p : ℚ[X]) (E : Finset ℕ) {c : ℕ} (hc : 0 < c) :
-    (∑ n ∈ scaledPatternDenoms E c, p.eval ((n : ℕ) : ℚ)) =
-      ∑ e ∈ E, p.eval (((e * c : ℕ) : ℕ) : ℚ) := by
-  unfold scaledPatternDenoms
-  rw [Finset.sum_image]
-  intro e _ e' _ heq
-  exact Nat.eq_of_mul_eq_mul_right hc heq
 
 lemma scaledPatternDenoms_intEval_sum
     (p : ℚ[X]) (hp : IntValued p) (E : Finset ℕ) {c : ℕ} (hc : 0 < c) :
@@ -5079,23 +4551,7 @@ def D (j : ℕ) : ℕ := u j * u (j + 1)
 sum and provides a (v₂, v₃) = (2, 2) signature distinct from main slots. -/
 def tau (N : ℕ) : ℕ := P * u (N + 1)
 
-/-- `u j = 36j + 1` is strictly increasing. -/
-lemma u_strictMono : StrictMono u := by
-  intro a b h
-  unfold u P
-  omega
 
-/-- Main denominators are positive. -/
-lemma D_pos (j : ℕ) : 0 < D j := by
-  unfold D u P
-  positivity
-
-/-- Endpoint denominators are positive. -/
-lemma tau_pos (N : ℕ) : 0 < tau N := by
-  unfold tau u P
-  positivity
-
-/-- `D j = u_j u_{j+1}` is strictly increasing. -/
 lemma D_strictMono : StrictMono D := by
   intro a b h
   unfold D u P
@@ -5111,12 +4567,6 @@ lemma tau_strictMono : StrictMono tau := by
   unfold tau u P
   omega
 
-/-- `τ` is injective. -/
-lemma tau_injective : Function.Injective tau :=
-  tau_strictMono.injective
-
-/-- The base Egyptian pattern `{2, 3, 6}` underlying the `1/x = 1/(2x) + 1/(3x)
-+ 1/(6x)` switch identity. -/
 def E0 : Finset ℕ := {2, 3, 6}
 
 /-- The switching polynomial of the base pattern: `A p (x) = p(2x) + p(3x) +
@@ -5406,27 +4856,7 @@ lemma A_comp_Dpoly_natDegree (p : ℚ[X]) (J : ℕ)
       Dpoly_natDegree]
   ring
 
-/-- `Dpoly J` is integer-valued (its coefficients are rationals but evaluate to ℤ
-on ℤ inputs since each linear factor is `P·X + integer`). -/
-lemma Dpoly_intValued (J : ℕ) : IntValued (Dpoly J) := by
-  intro z
-  refine ⟨((P : ℤ) * (z + (J : ℤ) - 1) + 1) * ((P : ℤ) * (z + (J : ℤ)) + 1), ?_⟩
-  unfold Dpoly
-  simp only [Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_sub,
-             Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_one]
-  push_cast
-  ring
 
-/-- The composition `(A p).comp (Dpoly J)` is integer-valued whenever `p` is. -/
-lemma A_comp_Dpoly_intValued (p : ℚ[X]) (hp : IntValued p) (J : ℕ) :
-    IntValued ((A p).comp (Dpoly J)) := by
-  intro z
-  obtain ⟨k_D, hk_D⟩ := Dpoly_intValued J z
-  obtain ⟨k_A, hk_A⟩ := A_intValued p hp k_D
-  refine ⟨k_A, ?_⟩
-  rw [Polynomial.eval_comp, ← hk_D, hk_A]
-
-/-- Leading coefficient of the composition: `lc(p) · Θ_r · P^{2r}`. -/
 lemma A_comp_Dpoly_leadingCoeff (p : ℚ[X]) (J : ℕ)
     (h_nonconst : 1 ≤ p.natDegree) (h_lead_pos : 0 < p.leadingCoeff) :
     ((A p).comp (Dpoly J)).leadingCoeff =
@@ -5439,31 +4869,6 @@ lemma A_comp_Dpoly_leadingCoeff (p : ℚ[X]) (J : ℕ)
   · -- Goal: (Dpoly J).natDegree ≠ 0
     rw [Dpoly_natDegree]; norm_num
 
-/-- `0 < ((A p).comp (Dpoly J)).natDegree` whenever `1 ≤ p.natDegree`,
-`lc(p) > 0`. (RSG's `0 < f.natDegree` hypothesis after `g`-division.) -/
-lemma A_comp_Dpoly_natDegree_pos (p : ℚ[X]) (J : ℕ)
-    (h_nonconst : 1 ≤ p.natDegree) (h_lead_pos : 0 < p.leadingCoeff) :
-    0 < ((A p).comp (Dpoly J)).natDegree := by
-  rw [A_comp_Dpoly_natDegree p J h_nonconst h_lead_pos]
-  omega
-
-/-- `0 < ((A p).comp (Dpoly J)).leadingCoeff` whenever `1 ≤ p.natDegree`,
-`lc(p) > 0`. (RSG's `0 < f.leadingCoeff` hypothesis after `g`-division.) -/
-lemma A_comp_Dpoly_leadingCoeff_pos (p : ℚ[X]) (J : ℕ)
-    (h_nonconst : 1 ≤ p.natDegree) (h_lead_pos : 0 < p.leadingCoeff) :
-    0 < ((A p).comp (Dpoly J)).leadingCoeff := by
-  rw [A_comp_Dpoly_leadingCoeff p J h_nonconst h_lead_pos]
-  have hθ : 0 < theta p.natDegree := by
-    have := theta_gt_one _ h_nonconst; linarith
-  have hP : (0 : ℚ) < (P : ℚ) ^ (2 * p.natDegree) := by
-    have : (0 : ℚ) < (P : ℚ) := by unfold P; norm_num
-    exact pow_pos this _
-  positivity
-
-/-- `(A p).comp (Dpoly J)` evaluated at a positive integer `t` equals the
-integer value `intEval (A p) (D (J + t - 1))`. This is the bridge between the
-rescaled polynomial (used by RSG) and the main-slot value set used to define
-the gcd `g`. -/
 lemma A_comp_Dpoly_eval_at_succ (p : ℚ[X]) (hp : IntValued p) (J t : ℕ)
     (ht : 1 ≤ t) :
     ((A p).comp (Dpoly J)).eval (t : ℚ) =
@@ -7743,15 +7148,6 @@ noncomputable def Bstar {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     (corr : CorrectionData p hp gcd) : ℤ :=
   ∑ ν : Fin corr.t, corr.b ν
 
-lemma Bstar_nonneg {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
-    {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
-    (corr : CorrectionData p hp gcd) :
-    0 ≤ Bstar p hp corr := by
-  unfold Bstar
-  exact Finset.sum_nonneg (fun ν _ => (corr.hb_pos ν).le)
-
-/-- Use the correction-slot subset-sum cover to choose a subset whose increment
-puts an arbitrary integer `z` into the `g`-divisible residue class. -/
 lemma correction_subset_dvd {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (z : ℤ) :
@@ -7796,11 +7192,6 @@ def M0 {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     {md : MainChoice α L p hp} (gcd : MainGCDData p hp md) (X_q : ℤ) : ℤ :=
   max 0 ((gcd.g : ℤ) * X_q)
 
-lemma M0_nonneg {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
-    {md : MainChoice α L p hp} (gcd : MainGCDData p hp md) (X_q : ℤ) :
-    0 ≤ M0 p hp gcd X_q := by
-  unfold M0
-  exact le_max_left _ _
 
 lemma M0_ge_g_mul_Xq {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     {md : MainChoice α L p hp} (gcd : MainGCDData p hp md) (X_q : ℤ) :
@@ -8513,54 +7904,13 @@ lemma correction_slot_switch_intEval_sum {α : ℚ} {L : ℕ} (p : ℚ[X])
   rw [corr.hb_def ν]
   exact scaledPatternDenoms_intEval_sum_sub p hp (corr.G ν) hc
 
-/-! ### Explicit final denominator blocks
 
-The final construction starts with one denominator for each main slot and
-correction slot, then replaces selected slots by their Egyptian-pattern
-multiples. These definitions keep the concrete final `Finset ℕ` separate from
-the indexed sum identities below. -/
 
-def mainUnswitchedDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
-    (md : MainChoice α L p hp) (N : ℕ) (S : Finset ℕ) : Finset ℕ :=
-  (Finset.Icc md.J N \ S).image D
 
-def mainSwitchedDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
-    (_md : MainChoice α L p hp) (_N : ℕ) (S : Finset ℕ) : Finset ℕ :=
-  S.biUnion fun j => scaledPatternDenoms E0 (D j)
 
-def mainDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
-    (md : MainChoice α L p hp) (N : ℕ) (S : Finset ℕ) : Finset ℕ :=
-  mainUnswitchedDenoms md N S ∪ mainSwitchedDenoms md N S ∪ {tau N}
 
-def correctionUnswitchedDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]}
-    {hp : IntValued p} {md : MainChoice α L p hp}
-    {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
-    (T : Finset (Fin corr.t)) : Finset ℕ :=
-  ((Finset.univ : Finset (Fin corr.t)) \ T).image corr.c
 
-def correctionSwitchedDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]}
-    {hp : IntValued p} {md : MainChoice α L p hp}
-    {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
-    (T : Finset (Fin corr.t)) : Finset ℕ :=
-  T.biUnion fun ν => scaledPatternDenoms (corr.G ν) (corr.c ν)
 
-def correctionDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]}
-    {hp : IntValued p} {md : MainChoice α L p hp}
-    {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
-    (T : Finset (Fin corr.t)) : Finset ℕ :=
-  correctionUnswitchedDenoms corr T ∪ correctionSwitchedDenoms corr T
-
-def fillerDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
-    {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
-    {corr : CorrectionData p hp gcd} (fill : FillerData p hp corr) :
-    Finset ℕ :=
-  fill.F.image fun f => fill.Λ * f
-
-def finalDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
-    {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
-    (corr : CorrectionData p hp gcd) (fill : FillerData p hp corr)
-    (N : ℕ) (S : Finset ℕ) (T : Finset (Fin corr.t)) : Finset ℕ :=
-  mainDenoms md N S ∪ correctionDenoms corr T ∪ fillerDenoms fill
 
 abbrev MainUnswitchedIndex {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     (md : MainChoice α L p hp) (N : ℕ) (S : Finset ℕ) :=
@@ -8757,13 +8107,6 @@ lemma mainSwitchedIndex_denom_injective (S : Finset ℕ) :
   subst nb
   rfl
 
-lemma mainUnswitchedIndex_denom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
-    {hp : IntValued p} (md : MainChoice α L p hp) (N : ℕ)
-    (S : Finset ℕ) :
-    Function.Injective (fun j : MainUnswitchedIndex md N S => D j.1) := by
-  intro a b hab
-  apply Subtype.ext
-  exact D_injective hab
 
 lemma fillerIndex_denom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
     {hp : IntValued p} {md : MainChoice α L p hp}
@@ -9427,14 +8770,6 @@ lemma select_subsets_from_rsg_interval {α : ℚ} {L : ℕ} (p : ℚ[X])
   intro M hM0 hMle hdiv
   exact main_window_integer_subset p hp gcd X_q hX_q N hJN U h_tail M hM0 hMle hdiv
 
-lemma intEval_finset_sum_cast (p : ℚ[X]) (hp : IntValued p) (E : Finset ℕ) :
-    ((∑ n ∈ E, intEval p hp ((n : ℕ) : ℤ) : ℤ) : ℚ) =
-      ∑ n ∈ E, p.eval ((n : ℕ) : ℚ) := by
-  push_cast
-  apply Finset.sum_congr rfl
-  intro n _
-  rw [intEval_spec]
-  rfl
 
 lemma witness_of_denominator_finset (α : ℚ) (L m : ℕ) (p : ℚ[X])
     (E : Finset ℕ) (hE_nonempty : E.Nonempty)
@@ -9733,14 +9068,6 @@ section MainQuotBridge
 
 variable {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
 
-/-- Statement-shape for the quotient-gcd bridge proved inside
-`chooseMainGCDData`. -/
-def mainQuot_no_prime_fixed_stmt (md : MainChoice α L p hp) (g : ℕ)
-    (_ : 1 ≤ g) : Prop :=
-  ∀ ℓ : ℕ, ℓ.Prime →
-    ∃ t : ℕ, 1 ≤ t ∧ ∃ z : ℤ,
-      (z : ℚ) = (qPoly p md.J g).eval (t : ℚ) ∧
-      ¬ ((ℓ : ℤ) ∣ z)
 
 end MainQuotBridge
 
@@ -9973,62 +9300,6 @@ def IsStronglyComplete (A : Set ℚ) : Prop :=
 
 /-! ## Case `p = 0` -/
 
-/-- **Corollary 7, case `p = 0`.** `A_0 = {1/n : n ∈ ℕ}` is strongly complete:
-every positive integer is a sum of distinct unit reciprocals (Lemma 3). -/
-theorem corollary_7_zero : IsStronglyComplete (imageSet 0) := by
-  classical
-  intro B
-  rw [Filter.eventually_atTop]
-  -- Pick `L` large enough that `1/e ∉ B` for all `e > L`.
-  set L := (insert 0 (B.image (fun b => b.den))).max'
-    (Finset.insert_nonempty 0 _) with hL_def
-  have hL_avoid : ∀ e : ℕ, L < e → (1 : ℚ) / e ∉ B := by
-    intro e he hb
-    have he_pos : 1 ≤ e := by omega
-    have h_den : ((1 : ℚ) / e).den = e := by
-      rw [one_div, Rat.inv_natCast_den_of_pos he_pos]
-    have h_mem_image : e ∈ B.image (fun b => b.den) := by
-      rw [Finset.mem_image]
-      exact ⟨(1 : ℚ) / e, hb, h_den⟩
-    have h_mem_insert : e ∈ (insert 0 (B.image (fun b => b.den))) := by
-      rw [Finset.mem_insert]; exact Or.inr h_mem_image
-    have h_le : e ≤ L := Finset.le_max' _ e h_mem_insert
-    omega
-  -- For `m ≥ 1`, apply Lemma 3 with `R = m` and our `L`.
-  refine ⟨1, ?_⟩
-  intro m hm
-  have hm_pos : (0 : ℚ) < (m : ℚ) := by exact_mod_cast hm
-  obtain ⟨K, hK⟩ := egyptian_expansion (m : ℚ) hm_pos L
-  obtain ⟨E, _hE_card, hE_lb, hE_sum⟩ := hK K (le_refl K)
-  -- Build `X = E.image (fun e => 1/e)`.
-  refine ⟨E.image (fun e : ℕ => (1 : ℚ) / (e : ℚ)), ?_, ?_⟩
-  · -- ↑X ⊆ imageSet 0 \ ↑B
-    intro x hx
-    simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe] at hx
-    obtain ⟨e, he, rfl⟩ := hx
-    have he_lb := hE_lb e he
-    refine ⟨?_, ?_⟩
-    · -- 1/e ∈ imageSet 0 since (0 : ℚ[X]).eval e + 1/e = 1/e
-      refine ⟨e, ?_⟩
-      simp [Polynomial.eval_zero]
-    · exact hL_avoid e he_lb
-  · -- ∑ x ∈ X, x = ↑m
-    have h_inj : Set.InjOn (fun e : ℕ => (1 : ℚ) / (e : ℚ)) (E : Set ℕ) := by
-      intro a ha b hb hab
-      have ha_pos : 1 ≤ a := by have := hE_lb a ha; omega
-      have hb_pos : 1 ≤ b := by have := hE_lb b hb; omega
-      simp only [one_div] at hab
-      have h1 : (a : ℚ) = (b : ℚ) := inv_inj.mp hab
-      exact_mod_cast h1
-    rw [Finset.sum_image h_inj]
-    exact hE_sum.symm
-
-/-! ## Case positive leading coefficient -/
-
-/-! ### Helper lemmas for `corollary_7_pos_leading` -/
-
-/-- `IntValued (C D * p)` whenever `D · p` has integer coefficients. The
-witness at `z : ℤ` is `R.eval z` where `R : ℤ[X]` is the integer multiple. -/
 private lemma intValued_C_mul_of_HasIntegralMultiple (D : ℕ) (p : ℚ[X])
     (hDp : HasIntegralMultiple D p) :
     IntValued (Polynomial.C (D : ℚ) * p) := by
@@ -10891,159 +10162,6 @@ theorem corollary_7_pos_leading (p : ℚ[X])
     rw [← hD_eq_q]
     field_simp
 
-/-! ## Case negative leading coefficient (impossibility) -/
-
-/-- For `p` with **negative** leading coefficient, `A_p` is *not* strongly
-complete: only finitely many elements of `A_p` are positive, so subset sums are
-bounded. (Not needed for FC #351; included for the corrected mathematical
-statement.) -/
-theorem not_strongly_complete_of_neg_leadingCoeff
-    (p : ℚ[X]) (hp : p.leadingCoeff < 0) :
-    ¬ IsStronglyComplete (imageSet p) := by
-  classical
-  intro hsc
-  -- Step 1: Find `N₀ ≥ 1` with `p.eval n + 1/n ≤ 0` for all `n ≥ N₀`.
-  have h_neg_eventually : ∃ N : ℕ, 1 ≤ N ∧
-      ∀ n : ℕ, N ≤ n → p.eval (n : ℚ) + 1 / (n : ℚ) ≤ 0 := by
-    by_cases hd : p.natDegree = 0
-    case pos =>
-      -- Constant case: `p = C c` with `c = leadingCoeff < 0`. For `n ≥ ⌈1/(-c)⌉ + 1`,
-      -- we have `1/n < -c`, so `c + 1/n < 0`.
-      have hpC := Polynomial.eq_C_of_natDegree_eq_zero hd
-      have hlc : p.leadingCoeff = p.coeff 0 := by
-        rw [Polynomial.leadingCoeff, hd]
-      set c := p.coeff 0 with hc_def
-      have hc_neg : c < 0 := by rw [← hlc]; exact hp
-      have hcneg : (0 : ℚ) < -c := by linarith
-      refine ⟨max 1 (⌈1 / -c⌉₊ + 1), ?_, ?_⟩
-      · exact le_max_left _ _
-      · intro n hn
-        have hn1 : 1 ≤ n := le_of_max_le_left hn
-        have hn_ceil : ⌈1 / -c⌉₊ + 1 ≤ n := le_of_max_le_right hn
-        have hn_pos : (0 : ℚ) < n := by exact_mod_cast hn1
-        have h_le : (1 / -c : ℚ) < (n : ℚ) := by
-          have h2 : (⌈1 / -c⌉₊ + 1 : ℕ) ≤ n := hn_ceil
-          have h3 : ((⌈1 / -c⌉₊ + 1 : ℕ) : ℚ) ≤ (n : ℚ) := by exact_mod_cast h2
-          push_cast at h3
-          linarith [Nat.le_ceil (1 / -c : ℚ)]
-        have h1 : 1 / (n : ℚ) < -c := by
-          rw [div_lt_iff₀ hn_pos]
-          rw [div_lt_iff₀ hcneg] at h_le
-          linarith
-        rw [hpC, Polynomial.eval_C]
-        linarith
-    case neg =>
-      -- Non-constant case: `0 < natDegree p`, so `Polynomial.tendsto_atBot_of_leadingCoeff_nonpos`
-      -- gives `p.eval x → -∞`. In particular, eventually `p.eval n ≤ -1`, and `1/n ≤ 1`,
-      -- hence `p.eval n + 1/n ≤ 0`.
-      have hd_pos : 0 < p.natDegree := Nat.pos_of_ne_zero hd
-      have hp_ne_zero : p ≠ 0 := by
-        intro hpz
-        rw [hpz] at hp
-        simp [Polynomial.leadingCoeff_zero] at hp
-      have hdeg : 0 < p.degree := by
-        rw [Polynomial.degree_eq_natDegree hp_ne_zero]
-        exact_mod_cast hd_pos
-      have h := Polynomial.tendsto_atBot_of_leadingCoeff_nonpos p hdeg (le_of_lt hp)
-      rw [Filter.tendsto_atTop_atBot] at h
-      obtain ⟨N₀, hN₀⟩ := h (-1)
-      refine ⟨max 1 ⌈N₀⌉₊, ?_, ?_⟩
-      · exact le_max_left _ _
-      · intro n hn
-        have hn1 : 1 ≤ n := le_of_max_le_left hn
-        have hn_ceil : ⌈N₀⌉₊ ≤ n := le_of_max_le_right hn
-        have hn_pos : (0 : ℚ) < n := by exact_mod_cast hn1
-        have h_evalQ : p.eval (n : ℚ) ≤ -1 := by
-          apply hN₀
-          have h1 := Nat.le_ceil N₀
-          have h2 : (⌈N₀⌉₊ : ℚ) ≤ (n : ℚ) := by exact_mod_cast hn_ceil
-          linarith
-        have h_inv : 1 / (n : ℚ) ≤ 1 := by
-          rw [div_le_one hn_pos]
-          exact_mod_cast hn1
-        linarith
-  obtain ⟨N₀, _hN₀_pos, hN₀⟩ := h_neg_eventually
-  -- Step 2: Define the bound `M`.
-  set M : ℚ := ∑ n ∈ Finset.range N₀, max (p.eval (n : ℚ) + 1 / (n : ℚ)) 0 with hM_def
-  -- Step 3: Any subset sum over `imageSet p` is bounded by `M`.
-  have h_bound : ∀ X : Finset ℚ, (↑X : Set ℚ) ⊆ imageSet p → ∑ x ∈ X, x ≤ M := by
-    intro X hX
-    -- `S` is the image of `[0, N₀)` under `n ↦ p.eval n + 1/n`.
-    let S : Finset ℚ :=
-      Finset.image (fun n : ℕ => p.eval (n : ℚ) + 1 / (n : ℚ)) (Finset.range N₀)
-    -- Every `x ∈ X` is either in `S` (came from `n < N₀`) or `x ≤ 0` (came from `n ≥ N₀`).
-    have h_split : ∀ x ∈ X, x ∈ S ∨ x ≤ 0 := by
-      intro x hx
-      have hx_im : x ∈ imageSet p := hX hx
-      obtain ⟨n, hn_eq⟩ := hx_im
-      by_cases hn_lt : n < N₀
-      · left
-        simp only [S, Finset.mem_image, Finset.mem_range]
-        exact ⟨n, hn_lt, hn_eq⟩
-      · right
-        push Not at hn_lt
-        have := hN₀ n hn_lt
-        simp only at hn_eq
-        linarith
-    -- Split `∑ x ∈ X, x = ∑_{X∩S} + ∑_{X\S}`. The second sum is ≤ 0; the first is
-    -- ≤ ∑_S max x 0.
-    have h_bound1 : ∑ x ∈ X, x ≤ ∑ x ∈ S, max x 0 := by
-      rw [show ∑ x ∈ X, x = ∑ x ∈ X ∩ S, x + ∑ x ∈ X \ S, x from
-          (Finset.sum_inter_add_sum_sdiff X S id).symm]
-      have h1 : ∑ x ∈ X ∩ S, x ≤ ∑ x ∈ X ∩ S, max x 0 := by
-        apply Finset.sum_le_sum; intros; exact le_max_left _ _
-      have h2 : ∑ x ∈ X ∩ S, max x 0 ≤ ∑ x ∈ S, max x 0 := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg
-        · exact Finset.inter_subset_right
-        · intros; exact le_max_right _ _
-      have h3 : ∑ x ∈ X \ S, x ≤ 0 := by
-        apply Finset.sum_nonpos
-        intro x hx
-        simp only [Finset.mem_sdiff] at hx
-        rcases h_split x hx.1 with h_in | h_le
-        · exact absurd h_in hx.2
-        · exact h_le
-      linarith
-    -- Sum over `S` (image) ≤ sum over `Finset.range N₀` (preimage), since elements
-    -- under `max · 0` are nonnegative.
-    have h_bound2 : ∑ x ∈ S, max x 0 ≤ M := by
-      apply Finset.sum_image_le_of_nonneg
-      intros; exact le_max_right _ _
-    linarith
-  -- Step 4: Apply the strong-completeness with `B = ∅` and pick `m > M`.
-  have hev := hsc ∅
-  rw [Filter.eventually_atTop] at hev
-  obtain ⟨a, ha⟩ := hev
-  let m : ℕ := max a (⌈M⌉₊ + 1)
-  have hma : a ≤ m := le_max_left _ _
-  have hmceil : ⌈M⌉₊ + 1 ≤ m := le_max_right _ _
-  obtain ⟨X, hX_sub, hX_sum⟩ := ha m hma
-  have hX_sub_no_B : (↑X : Set ℚ) ⊆ imageSet p := by
-    intro x hx
-    have := hX_sub hx
-    simp only [Finset.coe_empty, Set.sdiff_empty] at this
-    exact this
-  have h_le := h_bound X hX_sub_no_B
-  have hmM : M < (m : ℚ) := by
-    have h1 : M ≤ (⌈M⌉₊ : ℚ) := Nat.le_ceil M
-    have h2 : ((⌈M⌉₊ + 1 : ℕ) : ℚ) ≤ (m : ℚ) := by exact_mod_cast hmceil
-    push_cast at h2
-    linarith
-  rw [hX_sum] at h_le
-  linarith
-
-/-! ## Combined corollary 7 statement -/
-
-/-- **Corollary 7 (PDF, combined).** If `p = 0` or `p` has positive leading
-coefficient, `A_p = {p(n) + 1/n}` is strongly complete. (Includes positive
-constants — `p = C c` with `c > 0` — in addition to nonconstant positive-leading
-polynomials. FC #351 separately requires `0 < natDegree p`.) -/
-theorem corollary_7 (p : ℚ[X])
-    (h : p = 0 ∨ 0 < p.leadingCoeff) :
-    IsStronglyComplete (imageSet p) := by
-  rcases h with rfl | hl
-  · exact corollary_7_zero
-  · exact corollary_7_pos_leading p hl
 
 end PolynomialEgyptianSums
 

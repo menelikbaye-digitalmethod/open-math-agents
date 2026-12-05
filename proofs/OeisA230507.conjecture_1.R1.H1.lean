@@ -1,0 +1,14 @@
+import OMAReductions.R_OeisA230507_conjecture_1_R1
+
+theorem OMA.k {n : ℕ} (x y : ℕ) (h : 1 ≤ x ∧ x ≤ n / 3 ∧ x ≤ y ∧ y ≤ (n - x) / 2 ∧
+    (2 * x + 1).Prime ∧ (2 * x ^ 3 + 1).Prime ∧ (2 * y + 1).Prime ∧ (2 * y ^ 3 + 1).Prime ∧
+    (2 * (n - x - y) + 1).Prime ∧ (2 * (n - x - y) ^ 3 + 1).Prime := by norm_num) :
+    OeisA230507.a n > 0 :=
+  Finset.sum_pos' (fun _ _ => Nat.zero_le _) ⟨x, Finset.mem_Icc.2 ⟨h.1, h.2.1⟩,
+    Finset.sum_pos' (fun _ _ => Nat.zero_le _) ⟨y, Finset.mem_Icc.2 ⟨h.2.2.1, h.2.2.2.1⟩, by
+      simp only [if_pos h.2.2.2.2]; norm_num⟩⟩
+
+theorem OMA.solution : OMA.R_OeisA230507_conjecture_1_R1.H1 := by
+  intro n _ _
+  interval_cases n
+  exacts [OMA.k 1 1, OMA.k 1 1, OMA.k 1 2, OMA.k 2 2, OMA.k 1 1, OMA.k 1 1, OMA.k 1 2, OMA.k 2 2, OMA.k 1 1, OMA.k 1 2, OMA.k 1 1, OMA.k 1 2, OMA.k 1 5, OMA.k 1 6, OMA.k 1 5, OMA.k 1 6, OMA.k 1 9, OMA.k 2 9, OMA.k 1 9, OMA.k 1 1, OMA.k 1 1, OMA.k 1 2, OMA.k 2 2, OMA.k 1 5, OMA.k 1 5, OMA.k 1 1, OMA.k 1 2, OMA.k 1 9, OMA.k 1 1, OMA.k 1 1, OMA.k 1 2, OMA.k 2 2, OMA.k 1 5, OMA.k 1 5, OMA.k 1 1, OMA.k 1 2, OMA.k 1 9, OMA.k 1 9, OMA.k 1 5, OMA.k 1 6, OMA.k 1 21, OMA.k 2 21, OMA.k 1 9, OMA.k 1 1, OMA.k 1 2, OMA.k 1 21, OMA.k 2 21, OMA.k 1 5, OMA.k 1 6, OMA.k 1 21, OMA.k 1 26, OMA.k 1 9, OMA.k 2 9, OMA.k 1 11, OMA.k 1 21, OMA.k 2 21, OMA.k 1 29, OMA.k 1 29, OMA.k 1 30, OMA.k 1 26, OMA.k 2 26, OMA.k 5 29, OMA.k 1 20, OMA.k 1 21, OMA.k 2 21, OMA.k 9 29, OMA.k 5 20, OMA.k 5 21, OMA.k 1 26, OMA.k 2 26, OMA.k 9 20, OMA.k 1 29, OMA.k 1 30, OMA.k 2 30, OMA.k 21 21, OMA.k 5 29, OMA.k 5 30, OMA.k 1 35, OMA.k 2 35, OMA.k 9 29, OMA.k 9 30, OMA.k 5 35, OMA.k 6 35, OMA.k 21 21, OMA.k 26 26, OMA.k 1 1, OMA.k 1 2, OMA.k 2 2, OMA.k 21 26, OMA.k 1 5, OMA.k 1 6, OMA.k 2 6, OMA.k 21 30, OMA.k 1 9, OMA.k 1 1, OMA.k 1 1, OMA.k 1 2, OMA.k 2 2, OMA.k 1 1, OMA.k 1 2, OMA.k 1 6, OMA.k 2 6, OMA.k 1 5, OMA.k 1 6, OMA.k 1 11, OMA.k 1 11, OMA.k 1 9, OMA.k 2 9, OMA.k 1 11, OMA.k 2 11, OMA.k 1 1, OMA.k 1 2, OMA.k 2 2, OMA.k 1 20, OMA.k 1 5, OMA.k 1 6, OMA.k 2 6, OMA.k 1 20, OMA.k 1 9, OMA.k 1 1, OMA.k 1 2, OMA.k 2 2, OMA.k 1 29, OMA.k 1 5, OMA.k 1 6, OMA.k 2 6, OMA.k 1 29, OMA.k 1 9, OMA.k 1 35, OMA.k 1 11, OMA.k 1 21, OMA.k 2 21, OMA.k 1 35, OMA.k 1 1, OMA.k 1 2, OMA.k 1 26, OMA.k 2 26, OMA.k 1 5, OMA.k 1 6, OMA.k 1 1, OMA.k 1 2, OMA.k 1 9, OMA.k 2 9, OMA.k 1 5, OMA.k 1 6, OMA.k 2 6, OMA.k 6 9, OMA.k 1 9, OMA.k 1 30, OMA.k 1 11, OMA.k 2 11, OMA.k 5 9, OMA.k 1 20, OMA.k 1 21, OMA.k 2 21, OMA.k 9 9, OMA.k 5 20, OMA.k 5 21, OMA.k 1 20, OMA.k 1 21, OMA.k 2 21, OMA.k 1 29, OMA.k 1 30, OMA.k 2 30, OMA.k 1 1, OMA.k 1 2, OMA.k 2 2, OMA.k 1 29, OMA.k 1 5, OMA.k 1 6, OMA.k 1 86, OMA.k 2 86, OMA.k 1 9, OMA.k 1 35, OMA.k 1 11, OMA.k 2 11, OMA.k 1 44, OMA.k 2 44, OMA.k 5 11, OMA.k 1 86, OMA.k 1 86, OMA.k 2 86, OMA.k 1 44, OMA.k 1 20, OMA.k 1 21, OMA.k 1 1, OMA.k 1 2, OMA.k 2 2, OMA.k 1 95, OMA.k 1 5, OMA.k 1 1, OMA.k 1 2, OMA.k 1 29, OMA.k 1 9, OMA.k 1 5, OMA.k 1 6, OMA.k 1 99, OMA.k 2 99]

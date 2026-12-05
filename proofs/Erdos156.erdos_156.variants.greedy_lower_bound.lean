@@ -134,9 +134,8 @@ lemma OMA.sidonWitnessCount {A : Finset ℕ} {N : ℕ}
   have hcover : Finset.Icc 1 N ⊆ (A ∪ pairs) ∪ triples := by
     intro x hx
     by_contra hx'
-    have hxA : x ∉ A := fun h => hx' (Finset.mem_union_left _ (Finset.mem_union_left _ h))
-    have hxPair : x ∉ pairs := fun h => hx' (Finset.mem_union_left _ (Finset.mem_union_right _ h))
-    have hxTriple : x ∉ triples := fun h => hx' (Finset.mem_union_right _ h)
+    simp only [Finset.mem_union, not_or] at hx'
+    obtain ⟨⟨hxA, hxPair⟩, hxTriple⟩ := hx'
     apply h.maximal (show x ∈ Set.Icc 1 N from Finset.mem_Icc.mp hx) hxA
     refine (Set.IsSidon.insert h.isSidon).2 (Or.inr ?_)
     intro a ha b hb
@@ -149,14 +148,13 @@ lemma OMA.sidonWitnessCount {A : Finset ℕ} {N : ℕ}
       exact Finset.mem_image.mpr
         ⟨(a, b, c), Finset.mem_product.mpr ⟨ha, Finset.mem_product.mpr ⟨hb, hc⟩⟩, by dsimp; omega⟩
   have hpair : pairs.card ≤ A.card * A.card := by
-    simpa only [Finset.card_product] using Finset.card_image_le (s := A ×ˢ A)
-      (f := fun z => (z.1 + z.2) / 2)
+    rw [← card_product]
+    exact card_image_le
   have htriple : triples.card ≤ A.card * (A.card * A.card) := by
-    simpa only [Finset.card_product] using Finset.card_image_le (s := A ×ˢ (A ×ˢ A))
-      (f := fun z => z.2.1 + z.2.2 - z.1)
-  have hN : (Finset.Icc 1 N).card = N := by simp [Nat.card_Icc]
+    rw [← card_product, ← card_product]
+    exact card_image_le
   calc
-    N = (Finset.Icc 1 N).card := hN.symm
+    N = (Finset.Icc 1 N).card := by simp [Nat.card_Icc]
     _ ≤ ((A ∪ pairs) ∪ triples).card := Finset.card_le_card hcover
     _ ≤ (A ∪ pairs).card + triples.card := Finset.card_union_le _ _
     _ ≤ A.card + pairs.card + triples.card := Nat.add_le_add_right (Finset.card_union_le _ _) _
@@ -181,8 +179,7 @@ theorem OMA.solution : type_of% @Erdos156.erdos_156.variants.greedy_lower_bound 
     have h₁ := mul_nonneg (sub_nonneg.mpr hm') (show (0 : ℝ) ≤ m by positivity)
     have h₂ := mul_nonneg (sub_nonneg.mpr hm') (show (0 : ℝ) ≤ (m : ℝ) ^ 2 by positivity)
     nlinarith only [hbound, h₁, h₂]
-  have hnroot : 0 ≤ (N : ℝ) ^ (1 / 3 : ℝ) := Real.rpow_nonneg (by positivity) _
-  simp only [Real.norm_eq_abs, abs_of_nonneg hnroot, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) _)]
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
   calc
     (N : ℝ) ^ (1 / 3 : ℝ) ≤ ((2 * (m : ℝ)) ^ 3) ^ (1 / 3 : ℝ) :=
       Real.rpow_le_rpow (by positivity) hp (by norm_num)

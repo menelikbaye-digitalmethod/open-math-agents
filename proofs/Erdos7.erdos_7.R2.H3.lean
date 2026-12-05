@@ -75,7 +75,6 @@ theorem cover_lemma (M p h : ℕ) (u : Fin h → ℤ) (hp : p.Prime) (hp3 : 3 �
         ∀ q : ℕ, q.Prime → q ≠ p → q.Coprime M → ¬ q ∣ d) ∧
       ∀ z : ℤ, (∃ i : Fin h, (M : ℤ) ∣ z - u i) → ∃ d ∈ S, (d : ℤ) ∣ z - a d := by
   classical
-  have hM0 : M ≠ 0 := by rintro rfl; exact (Nat.not_odd_zero hodd)
   have hpodd : Odd p := hp.odd_of_ne_two (by omega)
   -- columns: distinct divisors of `M` greater than `1`
   obtain ⟨T, hTD, hTc⟩ := Finset.exists_subset_card_eq (show (p - 2) * h + 1 ≤
@@ -88,36 +87,19 @@ theorem cover_lemma (M p h : ℕ) (u : Fin h → ℤ) (hp : p.Prime) (hp3 : 3 �
   have col_gt : ∀ x, 1 < col x := by
     intro x
     have h1 := (Finset.mem_erase.mp (col_mem x)).1
-    have h0 : col x ≠ 0 := fun h0 => hM0 (Nat.eq_zero_of_zero_dvd (h0 ▸ col_dvd x))
+    have h0 := Nat.pos_of_dvd_of_pos (col_dvd x) hodd.pos
     omega
   have col_cop : ∀ x, p.Coprime (col x) := fun x => Nat.Coprime.coprime_dvd_right (col_dvd x) hcop
   let pcol : Fin h → Fin (p - 2) → Fin ((p - 2) * h + 1) := fun i k =>
-    ⟨i.val * (p - 2) + k.val, by
-      have := i.isLt; have := k.isLt
-      nlinarith⟩
-  let spare : Fin ((p - 2) * h + 1) := ⟨(p - 2) * h, by omega⟩
+    (finProdFinEquiv (k, i)).castSucc
+  let spare : Fin ((p - 2) * h + 1) := Fin.last _
   have pcol_inj : ∀ i k i' k', pcol i k = pcol i' k' → i = i' ∧ k = k' := by
-    intro i k i' k' hk
-    have hv : i.val * (p - 2) + k.val = i'.val * (p - 2) + k'.val := congrArg Fin.val hk
-    have hk1 := k.isLt
-    have hk2 := k'.isLt
-    have hi : i.val = i'.val := by
-      by_contra hne
-      rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-      · have : (i.val + 1) * (p - 2) ≤ i'.val * (p - 2) := Nat.mul_le_mul_right _ hlt
-        nlinarith
-      · have : (i'.val + 1) * (p - 2) ≤ i.val * (p - 2) := Nat.mul_le_mul_right _ hlt
-        nlinarith
-    refine ⟨Fin.ext hi, Fin.ext ?_⟩
-    rw [hi] at hv
-    omega
+    intro i k i' k' heq
+    have he := finProdFinEquiv.injective (Fin.castSucc_inj.mp heq)
+    exact ⟨congrArg Prod.snd he, congrArg Prod.fst he⟩
   have pcol_ne : ∀ i k, pcol i k ≠ spare := by
     intro i k hk
-    have hv : i.val * (p - 2) + k.val = (p - 2) * h := congrArg Fin.val hk
-    have hk1 := k.isLt
-    have hi := i.isLt
-    have : (i.val + 1) * (p - 2) ≤ h * (p - 2) := Nat.mul_le_mul_right _ hi
-    nlinarith
+    exact (Fin.castSucc_lt_last (finProdFinEquiv (k, i))).ne hk
   -- residues
   choose cr hcr using crt
   let mod : Fin h ⊕ (Fin h × Fin h × Fin (p - 2)) ⊕ Fin h → ℕ :=

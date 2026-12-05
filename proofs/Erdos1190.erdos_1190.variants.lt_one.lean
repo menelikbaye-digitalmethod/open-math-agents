@@ -1,148 +1,47 @@
 import FormalConjectures.ErdosProblems.«1190»
 
--- Problem: Erdős Problem 1190 — lt one
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/1190.lean:72 (declaration Erdos1190.erdos_1190.variants.lt_one)
--- Credit: @LordMike (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+/-!
+Mirsky--Newman. Suppose the sum of reciprocals is at least 1; let `N` be the largest modulus and
+work modulo `N !`. The index pairs `(n, j)`, `j < N ! / n`, map injectively to `ZMod (N !)` by
+`a n + j n` (disjointness), and there are at least `N !` of them, so this is a bijection. Sum the
+additive character `1 ↦ ζ`, `ζ` a primitive `N`-th root of unity, over both sides: the whole group
+gives `0`, each `n < N` gives a vanishing geometric sum, and `n = N` gives a nonzero term.
 
-namespace OMA
-
-open Finset
-
-/-- Every fibre of the reduction map `ZMod L → ZMod n` has `L / n` elements. -/
-lemma card_fiber (L n : ℕ) [NeZero L] (h : n ∣ L) (c : ZMod n) :
-    (univ.filter (fun x : ZMod L => (ZMod.cast x : ZMod n) = c)).card * n = L := by
-  classical
-  haveI : NeZero n := ⟨fun h0 => NeZero.ne L (by subst h0; simpa using h)⟩
-  have key : ∀ b : ZMod n,
-      (univ.filter (fun x : ZMod L => (ZMod.cast x : ZMod n) = b)).card
-        = (univ.filter (fun x : ZMod L => (ZMod.cast x : ZMod n) = 0)).card := by
-    intro b
-    obtain ⟨x0, hx0⟩ := ZMod.castHom_surjective h b
-    symm
-    refine Finset.card_equiv (Equiv.addRight x0) ?_
-    intro x
-    simp only [mem_filter, mem_univ, true_and, Equiv.coe_addRight]
-    rw [← ZMod.castHom_apply (h := h), ← ZMod.castHom_apply (h := h), map_add, hx0]
-    constructor
-    · intro hx; rw [hx, zero_add]
-    · intro hx; exact add_eq_right.mp hx
-  have h1 := Finset.card_eq_sum_card_fiberwise
-    (f := fun x : ZMod L => (ZMod.cast x : ZMod n)) (s := univ) (t := univ) (by simp)
-  rw [Finset.sum_congr rfl (fun b _ => key b)] at h1
-  rw [key c]
-  simpa [ZMod.card, mul_comm] using h1.symm
-
-/-- A character sum over a shift-invariant set vanishes. -/
-lemma shift_sum (L N : ℕ) [NeZero L] [NeZero N] (h : N ∣ L) (A : Finset (ZMod L)) (d : ZMod L)
-    (hd : (ZMod.cast d : ZMod N) ≠ 0) (hA : ∀ x, x ∈ A ↔ x + d ∈ A) :
-    ∑ x ∈ A, (ZMod.stdAddChar (ZMod.cast x : ZMod N) : ℂ) = 0 := by
-  have e : ∑ x ∈ A, (ZMod.stdAddChar (ZMod.cast x : ZMod N) : ℂ)
-      = ∑ x ∈ A, (ZMod.stdAddChar (ZMod.cast (x + d) : ZMod N) : ℂ) :=
-    (Finset.sum_equiv (Equiv.addRight d) (by intro x; simpa using hA x) (by intro x _; simp)).symm
-  have e2 : ∀ x : ZMod L, (ZMod.stdAddChar (ZMod.cast (x + d) : ZMod N) : ℂ)
-      = ZMod.stdAddChar (ZMod.cast x : ZMod N) * ZMod.stdAddChar (ZMod.cast d : ZMod N) := by
-    intro x
-    rw [← ZMod.castHom_apply (h := h), map_add, AddChar.map_add_eq_mul, ZMod.castHom_apply,
-      ZMod.castHom_apply]
-  rw [Finset.sum_congr rfl (fun x _ => e2 x), ← Finset.sum_mul] at e
-  have hne : (ZMod.stdAddChar (ZMod.cast d : ZMod N) : ℂ) ≠ 1 := by
-    intro h1
-    rw [← (ZMod.stdAddChar (N := N)).map_zero_eq_one] at h1
-    exact hd (ZMod.injective_stdAddChar h1)
-  have : (∑ x ∈ A, (ZMod.stdAddChar (ZMod.cast x : ZMod N) : ℂ))
-      * (1 - ZMod.stdAddChar (ZMod.cast d : ZMod N)) = 0 := by
-    rw [mul_sub, mul_one, ← e, sub_self]
-  rcases mul_eq_zero.mp this with h0 | h0
-  · exact h0
-  · exact absurd (sub_eq_zero.mp h0).symm hne
-
-end OMA
+Reused from the incumbent proof (credited there to @LordMike): the overall strategy (common modulus
+`L` divisible by all moduli, disjointness of the classes in `ZMod L`, the sum of reciprocals turned
+into a cardinality comparison with `L`, equality forcing a partition of `ZMod L`), summing an
+additive character of order the largest modulus, the vanishing of the total sum and of all classes
+of smaller modulus, and the nonvanishing of the constant sum over the largest one.
+New here: the explicit bijection from the index pairs (replacing fibre counting and unions),
+`L = N !`, `zmodChar` of a primitive root, and geometric sums instead of shift invariance.
+-/
+open Nat Finset AddChar
 
 theorem OMA.solution : type_of% @Erdos1190.erdos_1190.variants.lt_one := by
-  classical
-  intro m hm S a hS hdisj
-  rcases S.eq_empty_or_nonempty with rfl | hne
-  · simp
-  set L : ℕ := ∏ n ∈ S, n with hL
-  have hpos : ∀ n ∈ S, 2 ≤ n := fun n hn => by have := hS n hn; omega
-  have hL0 : L ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun n hn => by have := hpos n hn; omega)
-  haveI : NeZero L := ⟨hL0⟩
-  have hdvd : ∀ n ∈ S, n ∣ L := fun n hn => Finset.dvd_prod_of_mem _ hn
-  let C : ℕ → Finset (ZMod L) := fun n =>
-    Finset.univ.filter (fun x : ZMod L => (ZMod.cast x : ZMod n) = (a n : ZMod n))
-  have hcard : ∀ n ∈ S, (C n).card * n = L := fun n hn => OMA.card_fiber L n (hdvd n hn) _
-  have hpd : (S : Set ℕ).PairwiseDisjoint C := by
-    intro n hn n' hn' hnn
-    rw [Function.onFun, Finset.disjoint_left]
-    intro x hx hx'
-    simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hx hx'
-    refine hdisj n hn n' hn' hnn ⟨(ZMod.cast x : ℤ), ?_, ?_⟩
-    · rw [← ZMod.intCast_eq_intCast_iff, ZMod.intCast_cast]; exact hx
-    · rw [← ZMod.intCast_eq_intCast_iff, ZMod.intCast_cast]; exact hx'
-  have hLR : (0 : ℝ) < (L : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hL0
-  have hsum : (∑ n ∈ S, (n : ℝ)⁻¹) = ((S.biUnion C).card : ℝ) / L := by
-    rw [Finset.card_biUnion hpd, Nat.cast_sum, Finset.sum_div]
-    refine Finset.sum_congr rfl (fun n hn => ?_)
-    have hn0 : (n : ℝ) ≠ 0 := by have := hpos n hn; positivity
-    have := hcard n hn
-    have h2 : ((C n).card : ℝ) * n = L := by exact_mod_cast this
-    rw [eq_div_iff hLR.ne', ← h2]; field_simp
-  rw [hsum, div_lt_one hLR]
-  suffices hU : S.biUnion C ≠ Finset.univ by
-    have : (S.biUnion C).card < (Finset.univ : Finset (ZMod L)).card :=
-      Finset.card_lt_card (Finset.ssubset_univ_iff.mpr hU)
-    rw [Finset.card_univ, ZMod.card] at this
-    exact_mod_cast this
-  intro hU
-  set N : ℕ := S.max' hne with hN
-  have hNS : N ∈ S := Finset.max'_mem S hne
-  have hN2 : 2 ≤ N := hpos N hNS
-  haveI : NeZero N := ⟨by omega⟩
-  have hNL : N ∣ L := hdvd N hNS
-  -- the sum of the character over everything vanishes
-  have htot : ∑ x : ZMod L, (ZMod.stdAddChar (ZMod.cast x : ZMod N) : ℂ) = 0 := by
-    refine OMA.shift_sum L N hNL Finset.univ 1 ?_ (by simp)
-    rw [← ZMod.castHom_apply (h := hNL), map_one]
-    intro h1
-    have := (ZMod.natCast_eq_zero_iff 1 N).mp (by simpa using h1)
-    have := Nat.le_of_dvd one_pos this
-    omega
-  -- the sum over each class with modulus different from `N` vanishes
-  have hother : ∀ n ∈ S, n ≠ N →
-      ∑ x ∈ C n, (ZMod.stdAddChar (ZMod.cast x : ZMod N) : ℂ) = 0 := by
-    intro n hn hnN
-    have hnle : n ≤ N := Finset.le_max' S n hn
-    have hn2 := hpos n hn
-    refine OMA.shift_sum L N hNL (C n) (n : ZMod L) ?_ ?_
-    · rw [← ZMod.castHom_apply (h := hNL), map_natCast]
-      intro h1
-      have := Nat.le_of_dvd (by omega) ((ZMod.natCast_eq_zero_iff n N).mp h1)
-      omega
-    · intro x
-      simp only [C, Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [← ZMod.castHom_apply (h := hdvd n hn), ← ZMod.castHom_apply (h := hdvd n hn), map_add,
-        map_natCast, ZMod.natCast_self, add_zero]
-  -- the sum over the class with modulus `N`
-  have hmain : ∑ x ∈ C N, (ZMod.stdAddChar (ZMod.cast x : ZMod N) : ℂ)
-      = ((C N).card : ℂ) * ZMod.stdAddChar ((a N : ZMod N)) := by
-    rw [Finset.sum_congr rfl (g := fun _ => (ZMod.stdAddChar ((a N : ZMod N)) : ℂ))]
-    · rw [Finset.sum_const, nsmul_eq_mul]
-    · intro x hx
-      simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hx
-      rw [hx]
-  have hsplit : ∑ x : ZMod L, (ZMod.stdAddChar (ZMod.cast x : ZMod N) : ℂ)
-      = ∑ n ∈ S, ∑ x ∈ C n, (ZMod.stdAddChar (ZMod.cast x : ZMod N) : ℂ) := by
-    rw [← hU, Finset.sum_biUnion hpd]
-  rw [Finset.sum_eq_single_of_mem N hNS (fun n hn hnN => hother n hn hnN), hmain] at hsplit
-  rw [htot] at hsplit
-  rcases mul_eq_zero.mp hsplit.symm with h0 | h0
-  · have hc : (C N).card = 0 := by exact_mod_cast h0
-    have := hcard N hNS
-    rw [hc, zero_mul] at this
-    exact hL0 this.symm
-  · have h1 : (ZMod.stdAddChar ((a N : ZMod N)) : ℂ) * ZMod.stdAddChar (-(a N : ZMod N)) = 1 := by
-      rw [← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one]
-    rw [h0, zero_mul] at h1
-    exact zero_ne_one h1
-
+  intro m e S a H d
+  by_contra! h
+  obtain ⟨N, o, x⟩ := S.exists_max_image id (nonempty_of_sum_ne_zero (one_pos.trans_le h).ne')
+  have D n (u : n ∈ S) : n ∣ N ! := dvd_factorial (by grind) (x n u)
+  have : NeZero (N !) := ⟨N.factorial_ne_zero⟩
+  have p := Complex.isPrimitiveRoot_exp N (by grind)
+  have q := (p.pow_eq_one_iff_dvd _).2 (D N o)
+  have i : Function.Injective fun p : Σ n : S, Fin (N ! / n) ↦ (a p.1 + p.2.1 • p.1 : ZMod (N !)) := by
+    rintro ⟨⟨n, u⟩, j⟩ ⟨⟨t, v⟩, k⟩ g
+    obtain rfl : n = t := by_contra fun w ↦ d n u t v w ⟨a n + j * n, by simp, by
+      simpa [-ZMod.castHom_apply, ← ZMod.intCast_eq_intCast_iff] using congrArg (ZMod.castHom (D t v) (ZMod t)) g⟩
+    have l (j : Fin (N ! / n)) := (Nat.lt_div_iff_mul_lt' (D n u) _).1 j.2
+    simpa [Fin.ext_iff, ne_zero_of_lt (H n u)] using CharP.natCast_injOn_Iio (ZMod (N !)) _ (l j) (l k) (by simpa [mul_comm] using g)
+  have c := (i.bijective_of_nat_card_le (by
+    simp
+    rw [S.sum_attach (N ! / ·), ← cast_le (α := ℝ), cast_sum,
+      sum_congr rfl fun n u ↦ cast_div_charZero (D n u)]
+    simpa [div_eq_mul_inv, ← mul_sum, factorial_pos])).sum_comp (zmodChar _ q)
+  rw [sum_eq_zero_of_ne_one fun g ↦ p.ne_one (e.trans_lt (H N o)) (by simpa [g] using (zmodChar_apply' q 1).symm)] at c
+  simp only [map_add_eq_mul, map_nsmul_eq_pow, zmodChar_apply', Fintype.sum_sigma, ← mul_sum] at c
+  rw [Fintype.sum_eq_single ⟨N, o⟩, p.pow_eq_one] at c
+  · simp [(val_isUnit _ _).ne_zero, N.self_le_factorial.not_gt] at c
+    grind
+  · rintro ⟨n, u⟩ w
+    rw [Fin.sum_univ_eq_sum_range, geom_sum_eq (p.pow_ne_one_of_pos_of_lt (by grind) (by grind)),
+      ← pow_mul, Nat.mul_div_cancel' (D n u), q]
+    simp

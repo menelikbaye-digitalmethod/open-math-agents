@@ -27,6 +27,10 @@ of `Mf` pushes at most `B` symbols (`B` bounds the pushes in any of its finitely
 
 open Turing Computability ComplexityTheory StateTransition
 
+abbrev Stk (M : FinTM2) : Type := ∀ k, List (M.Γ k)
+
+abbrev zstk (M : FinTM2) : Stk M := fun _ => []
+
 
 namespace OMA.Helpers
 
@@ -66,7 +70,7 @@ abbrev Lab : Type := (Mf.Λ ⊕ Mh.Λ) ⊕ Ph
 abbrev Var : Type := Mf.σ × Mh.σ × Option Bool
 
 /-- Stacks of the composite machine. -/
-def emb (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k)) :
+def emb (a b c : List Bool) (Sf : Stk Mf) (Sh : Stk Mh) :
     ∀ k, List (G Mf Mh k)
   | Sum.inl Aux.main => a
   | Sum.inl Aux.tmp => b
@@ -74,86 +78,82 @@ def emb (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.�
   | Sum.inr (Sum.inl k) => Sf k
   | Sum.inr (Sum.inr k) => Sh k
 
-@[simp] theorem emb_main (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k))
-    (Sh : ∀ k, List (Mh.Γ k)) : emb Mf Mh a b c Sf Sh (Sum.inl Aux.main) = a := rfl
+@[simp] theorem emb_main (a b c : List Bool) (Sf : Stk Mf)
+    (Sh : Stk Mh) : emb Mf Mh a b c Sf Sh (Sum.inl Aux.main) = a := rfl
 
-@[simp] theorem emb_tmp (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k))
-    (Sh : ∀ k, List (Mh.Γ k)) : emb Mf Mh a b c Sf Sh (Sum.inl Aux.tmp) = b := rfl
+@[simp] theorem emb_tmp (a b c : List Bool) (Sf : Stk Mf)
+    (Sh : Stk Mh) : emb Mf Mh a b c Sf Sh (Sum.inl Aux.tmp) = b := rfl
 
-@[simp] theorem emb_tmp2 (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k))
-    (Sh : ∀ k, List (Mh.Γ k)) : emb Mf Mh a b c Sf Sh (Sum.inl Aux.tmp2) = c := rfl
+@[simp] theorem emb_tmp2 (a b c : List Bool) (Sf : Stk Mf)
+    (Sh : Stk Mh) : emb Mf Mh a b c Sf Sh (Sum.inl Aux.tmp2) = c := rfl
 
-@[simp] theorem emb_f (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k))
-    (Sh : ∀ k, List (Mh.Γ k)) (k : Mf.K) : emb Mf Mh a b c Sf Sh (Sum.inr (Sum.inl k)) = Sf k :=
+@[simp] theorem emb_f (a b c : List Bool) (Sf : Stk Mf)
+    (Sh : Stk Mh) (k : Mf.K) : emb Mf Mh a b c Sf Sh (Sum.inr (Sum.inl k)) = Sf k :=
   rfl
 
-@[simp] theorem emb_h (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k))
-    (Sh : ∀ k, List (Mh.Γ k)) (k : Mh.K) : emb Mf Mh a b c Sf Sh (Sum.inr (Sum.inr k)) = Sh k :=
+@[simp] theorem emb_h (a b c : List Bool) (Sf : Stk Mf)
+    (Sh : Stk Mh) (k : Mh.K) : emb Mf Mh a b c Sf Sh (Sum.inr (Sum.inr k)) = Sh k :=
   rfl
 
 section
 variable [DecidableEq (KK Mf Mh)]
+variable (a b c : List Bool) (Sf : Stk Mf) (Sh : Stk Mh)
 
-theorem upd_main (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k))
-    (l : List (G Mf Mh (Sum.inl Aux.main))) :
+theorem upd_main (l : List (G Mf Mh (Sum.inl Aux.main))) :
     Function.update (emb Mf Mh a b c Sf Sh) (Sum.inl Aux.main) l = emb Mf Mh l b c Sf Sh := by
   funext k
   match k with
   | Sum.inl Aux.main => simp
-  | Sum.inl Aux.tmp => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inl Aux.tmp2 => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inr (Sum.inl k) => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inr (Sum.inr k) => rw [Function.update_of_ne (by simp)]; rfl
+  | Sum.inl Aux.tmp => simp
+  | Sum.inl Aux.tmp2 => simp
+  | Sum.inr (Sum.inl k) => simp
+  | Sum.inr (Sum.inr k) => simp
 
-theorem upd_tmp (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k))
-    (l : List (G Mf Mh (Sum.inl Aux.tmp))) :
+theorem upd_tmp (l : List (G Mf Mh (Sum.inl Aux.tmp))) :
     Function.update (emb Mf Mh a b c Sf Sh) (Sum.inl Aux.tmp) l = emb Mf Mh a l c Sf Sh := by
   funext k
   match k with
-  | Sum.inl Aux.main => rw [Function.update_of_ne (by simp)]; rfl
+  | Sum.inl Aux.main => simp
   | Sum.inl Aux.tmp => simp
-  | Sum.inl Aux.tmp2 => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inr (Sum.inl k) => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inr (Sum.inr k) => rw [Function.update_of_ne (by simp)]; rfl
+  | Sum.inl Aux.tmp2 => simp
+  | Sum.inr (Sum.inl k) => simp
+  | Sum.inr (Sum.inr k) => simp
 
-theorem upd_tmp2 (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k))
-    (l : List (G Mf Mh (Sum.inl Aux.tmp2))) :
+theorem upd_tmp2 (l : List (G Mf Mh (Sum.inl Aux.tmp2))) :
     Function.update (emb Mf Mh a b c Sf Sh) (Sum.inl Aux.tmp2) l = emb Mf Mh a b l Sf Sh := by
   funext k
   match k with
-  | Sum.inl Aux.main => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inl Aux.tmp => rw [Function.update_of_ne (by simp)]; rfl
+  | Sum.inl Aux.main => simp
+  | Sum.inl Aux.tmp => simp
   | Sum.inl Aux.tmp2 => simp
-  | Sum.inr (Sum.inl k) => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inr (Sum.inr k) => rw [Function.update_of_ne (by simp)]; rfl
+  | Sum.inr (Sum.inl k) => simp
+  | Sum.inr (Sum.inr k) => simp
 
-theorem upd_f [DecidableEq Mf.K] (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k))
-    (Sh : ∀ k, List (Mh.Γ k)) (k : Mf.K) (l : List (Mf.Γ k)) :
+theorem upd_f [DecidableEq Mf.K] (k : Mf.K) (l : List (Mf.Γ k)) :
     Function.update (emb Mf Mh a b c Sf Sh) (Sum.inr (Sum.inl k)) l =
       emb Mf Mh a b c (Function.update Sf k l) Sh := by
   funext j
   match j with
-  | Sum.inl Aux.main => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inl Aux.tmp => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inl Aux.tmp2 => rw [Function.update_of_ne (by simp)]; rfl
+  | Sum.inl Aux.main => simp
+  | Sum.inl Aux.tmp => simp
+  | Sum.inl Aux.tmp2 => simp
   | Sum.inr (Sum.inl j) =>
     by_cases h : j = k
     · subst h; simp
     · rw [Function.update_of_ne (by simpa using h)]
       show Sf j = Function.update Sf k l j
       rw [Function.update_of_ne h]
-  | Sum.inr (Sum.inr j) => rw [Function.update_of_ne (by simp)]; rfl
+  | Sum.inr (Sum.inr j) => simp
 
-theorem upd_h [DecidableEq Mh.K] (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k))
-    (Sh : ∀ k, List (Mh.Γ k)) (k : Mh.K) (l : List (Mh.Γ k)) :
+theorem upd_h [DecidableEq Mh.K] (k : Mh.K) (l : List (Mh.Γ k)) :
     Function.update (emb Mf Mh a b c Sf Sh) (Sum.inr (Sum.inr k)) l =
       emb Mf Mh a b c Sf (Function.update Sh k l) := by
   funext j
   match j with
-  | Sum.inl Aux.main => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inl Aux.tmp => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inl Aux.tmp2 => rw [Function.update_of_ne (by simp)]; rfl
-  | Sum.inr (Sum.inl j) => rw [Function.update_of_ne (by simp)]; rfl
+  | Sum.inl Aux.main => simp
+  | Sum.inl Aux.tmp => simp
+  | Sum.inl Aux.tmp2 => simp
+  | Sum.inr (Sum.inl j) => simp
   | Sum.inr (Sum.inr j) =>
     by_cases h : j = k
     · subst h; simp
@@ -186,19 +186,19 @@ def liftH : TM2.Stmt Mh.Γ Mh.Λ Mh.σ → TM2.Stmt (G Mf Mh) (Lab Mf Mh) (Var M
   | .halt => .halt
 
 /-- A configuration of the first machine, seen inside the composite machine. -/
-def liftCfgF (sh : Mh.σ) (o : Option Bool) (a b c : List Bool) (Sh : ∀ k, List (Mh.Γ k))
+def liftCfgF (sh : Mh.σ) (o : Option Bool) (a b c : List Bool) (Sh : Stk Mh)
     (cf : TM2.Cfg Mf.Γ Mf.Λ Mf.σ) : TM2.Cfg (G Mf Mh) (Lab Mf Mh) (Var Mf Mh) :=
   ⟨some (cf.l.elim (Sum.inr Ph.unload) fun l => Sum.inl (Sum.inl l)), (cf.var, sh, o),
     emb Mf Mh a b c cf.stk Sh⟩
 
 /-- A configuration of the second machine, seen inside the composite machine. -/
-def liftCfgH (sf : Mf.σ) (o : Option Bool) (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k))
+def liftCfgH (sf : Mf.σ) (o : Option Bool) (a b c : List Bool) (Sf : Stk Mf)
     (ch : TM2.Cfg Mh.Γ Mh.Λ Mh.σ) : TM2.Cfg (G Mf Mh) (Lab Mf Mh) (Var Mf Mh) :=
   ⟨ch.l.map fun l => Sum.inl (Sum.inr l), (sf, ch.var, o), emb Mf Mh a b c Sf ch.stk⟩
 
 theorem stepAux_liftF [DecidableEq (KK Mf Mh)] [DecidableEq Mf.K] (sh : Mh.σ) (o : Option Bool)
-    (a b c : List Bool) (Sh : ∀ k, List (Mh.Γ k)) (q : TM2.Stmt Mf.Γ Mf.Λ Mf.σ) :
-    ∀ (v : Mf.σ) (S : ∀ k, List (Mf.Γ k)),
+    (a b c : List Bool) (Sh : Stk Mh) (q : TM2.Stmt Mf.Γ Mf.Λ Mf.σ) :
+    ∀ (v : Mf.σ) (S : Stk Mf),
     TM2.stepAux (liftF Mf Mh q) (v, sh, o) (emb Mf Mh a b c S Sh) =
       liftCfgF Mf Mh sh o a b c Sh (TM2.stepAux q v S) := by
   induction q with
@@ -234,8 +234,8 @@ theorem stepAux_liftF [DecidableEq (KK Mf Mh)] [DecidableEq Mf.K] (sh : Mh.σ) (
     rfl
 
 theorem stepAux_liftH [DecidableEq (KK Mf Mh)] [DecidableEq Mh.K] (sf : Mf.σ) (o : Option Bool)
-    (a b c : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (q : TM2.Stmt Mh.Γ Mh.Λ Mh.σ) :
-    ∀ (v : Mh.σ) (S : ∀ k, List (Mh.Γ k)),
+    (a b c : List Bool) (Sf : Stk Mf) (q : TM2.Stmt Mh.Γ Mh.Λ Mh.σ) :
+    ∀ (v : Mh.σ) (S : Stk Mh),
     TM2.stepAux (liftH Mf Mh q) (sf, v, o) (emb Mf Mh a b c Sf S) =
       liftCfgH Mf Mh sf o a b c Sf (TM2.stepAux q v S) := by
   induction q with
@@ -334,21 +334,21 @@ def N : FinTM2 :=
 variable [DecidableEq (KK Mf Mh)]
 
 theorem copy_cons (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool) (x : Bool) (l t t2 : List Bool)
-    (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k)) :
+    (Sf : Stk Mf) (Sh : Stk Mh) :
     TM2.step (prog Mf Mh ef of eh)
       ⟨some (Sum.inr Ph.copy), (sf, sh, o), emb Mf Mh (x :: l) t t2 Sf Sh⟩ =
       some ⟨some (Sum.inr Ph.copy), (sf, sh, some x), emb Mf Mh l (x :: t) (x :: t2) Sf Sh⟩ := by
   simp [prog, upd_main, upd_tmp, upd_tmp2]
 
 theorem copy_nil (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool) (t t2 : List Bool)
-    (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k)) :
+    (Sf : Stk Mf) (Sh : Stk Mh) :
     TM2.step (prog Mf Mh ef of eh)
       ⟨some (Sum.inr Ph.copy), (sf, sh, o), emb Mf Mh [] t t2 Sf Sh⟩ =
       some ⟨some (Sum.inr Ph.feed), (sf, sh, none), emb Mf Mh [] t t2 Sf Sh⟩ := by
   simp [prog, upd_main]
 
 theorem feed_cons [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool) (y : Bool)
-    (m t t2 : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k)) :
+    (m t t2 : List Bool) (Sf : Stk Mf) (Sh : Stk Mh) :
     TM2.step (prog Mf Mh ef of eh)
       ⟨some (Sum.inr Ph.feed), (sf, sh, o), emb Mf Mh m (y :: t) t2 Sf Sh⟩ =
       some ⟨some (Sum.inr Ph.feed), (sf, sh, some y),
@@ -356,15 +356,15 @@ theorem feed_cons [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool)
   simp [prog, upd_tmp, upd_f]
 
 theorem feed_nil (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool) (m t2 : List Bool)
-    (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k)) :
+    (Sf : Stk Mf) (Sh : Stk Mh) :
     TM2.step (prog Mf Mh ef of eh)
       ⟨some (Sum.inr Ph.feed), (sf, sh, o), emb Mf Mh m [] t2 Sf Sh⟩ =
       some ⟨some (Sum.inl (Sum.inl Mf.main)), (sf, sh, none), emb Mf Mh m [] t2 Sf Sh⟩ := by
   simp [prog, upd_tmp]
 
 theorem unload_cons [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool)
-    (y : Mf.Γ Mf.k₁) (L : List (Mf.Γ Mf.k₁)) (m t t2 : List Bool) (Sf : ∀ k, List (Mf.Γ k))
-    (Sh : ∀ k, List (Mh.Γ k)) (hS : Sf Mf.k₁ = y :: L) :
+    (y : Mf.Γ Mf.k₁) (L : List (Mf.Γ Mf.k₁)) (m t t2 : List Bool) (Sf : Stk Mf)
+    (Sh : Stk Mh) (hS : Sf Mf.k₁ = y :: L) :
     TM2.step (prog Mf Mh ef of eh)
       ⟨some (Sum.inr Ph.unload), (sf, sh, o), emb Mf Mh m t t2 Sf Sh⟩ =
       some ⟨some (Sum.inr Ph.unload), (sf, sh, some (of y)),
@@ -372,8 +372,8 @@ theorem unload_cons [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Boo
   simp [prog, hS, upd_tmp, upd_f]
 
 theorem unload_nil [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool)
-    (m t t2 : List Bool) (Sf : ∀ k, List (Mf.Γ k))
-    (Sh : ∀ k, List (Mh.Γ k)) (hS : Sf Mf.k₁ = []) :
+    (m t t2 : List Bool) (Sf : Stk Mf)
+    (Sh : Stk Mh) (hS : Sf Mf.k₁ = []) :
     TM2.step (prog Mf Mh ef of eh)
       ⟨some (Sum.inr Ph.unload), (sf, sh, o), emb Mf Mh m t t2 Sf Sh⟩ =
       some ⟨some (Sum.inr Ph.load), (sf, sh, none),
@@ -381,7 +381,7 @@ theorem unload_nil [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool
   simp [prog, hS, upd_f]
 
 theorem load_cons [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool) (y : Bool)
-    (m t t2 : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k)) :
+    (m t t2 : List Bool) (Sf : Stk Mf) (Sh : Stk Mh) :
     TM2.step (prog Mf Mh ef of eh)
       ⟨some (Sum.inr Ph.load), (sf, sh, o), emb Mf Mh m (y :: t) t2 Sf Sh⟩ =
       some ⟨some (Sum.inr Ph.load), (sf, sh, some y),
@@ -389,7 +389,7 @@ theorem load_cons [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool)
   simp [prog, upd_tmp, upd_h]
 
 theorem load_nil [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool)
-    (m t2 : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k)) :
+    (m t2 : List Bool) (Sf : Stk Mf) (Sh : Stk Mh) :
     TM2.step (prog Mf Mh ef of eh)
       ⟨some (Sum.inr Ph.load), (sf, sh, o), emb Mf Mh m [] t2 Sf Sh⟩ =
       some ⟨some (Sum.inr Ph.delim), (sf, sh, none),
@@ -397,7 +397,7 @@ theorem load_nil [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool)
   simp [prog, upd_tmp, upd_h]
 
 theorem delim_cons [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool) (y : Bool)
-    (m t t2 : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k)) :
+    (m t t2 : List Bool) (Sf : Stk Mf) (Sh : Stk Mh) :
     TM2.step (prog Mf Mh ef of eh)
       ⟨some (Sum.inr Ph.delim), (sf, sh, o), emb Mf Mh m t (y :: t2) Sf Sh⟩ =
       some ⟨some (Sum.inr Ph.delim), (sf, sh, some y),
@@ -406,7 +406,7 @@ theorem delim_cons [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool
   simp [prog, upd_tmp2, upd_h]
 
 theorem delim_nil (sf : Mf.σ) (sh : Mh.σ) (o : Option Bool)
-    (m t : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k)) :
+    (m t : List Bool) (Sf : Stk Mf) (Sh : Stk Mh) :
     TM2.step (prog Mf Mh ef of eh)
       ⟨some (Sum.inr Ph.delim), (sf, sh, o), emb Mf Mh m t [] Sf Sh⟩ =
       some ⟨some (Sum.inl (Sum.inr Mh.main)), (sf, sh, none), emb Mf Mh m t [] Sf Sh⟩ := by
@@ -439,7 +439,7 @@ variable (Mf Mh : FinTM2) (ef : Mf.Γ Mf.k₀ ≃ Bool) (of : Mf.Γ Mf.k₁ ≃ 
   (eh : Mh.Γ Mh.k₀ ≃ Bool)
 variable [DecidableEq (KK Mf Mh)]
 
-theorem copy_run (sf : Mf.σ) (sh : Mh.σ) (Sf : ∀ k, List (Mf.Γ k)) (Sh : ∀ k, List (Mh.Γ k)) :
+theorem copy_run (sf : Mf.σ) (sh : Mh.σ) (Sf : Stk Mf) (Sh : Stk Mh) :
     ∀ (l t t2 : List Bool) (o : Option Bool),
     (flip bind (TM2.step (prog Mf Mh ef of eh)))^[l.length + 1]
       (some ⟨some (Sum.inr Ph.copy), (sf, sh, o), emb Mf Mh l t t2 Sf Sh⟩) =
@@ -453,8 +453,8 @@ theorem copy_run (sf : Mf.σ) (sh : Mh.σ) (Sf : ∀ k, List (Mf.Γ k)) (Sh : �
       copy_run sf sh Sf Sh l (x :: t) (x :: t2) (some x)]
     simp
 
-theorem feed_run [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (Sh : ∀ k, List (Mh.Γ k)) :
-    ∀ (t m t2 : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (o : Option Bool),
+theorem feed_run [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (Sh : Stk Mh) :
+    ∀ (t m t2 : List Bool) (Sf : Stk Mf) (o : Option Bool),
     (flip bind (TM2.step (prog Mf Mh ef of eh)))^[t.length + 1]
       (some ⟨some (Sum.inr Ph.feed), (sf, sh, o), emb Mf Mh m t t2 Sf Sh⟩) =
     some ⟨some (Sum.inl (Sum.inl Mf.main)), (sf, sh, none),
@@ -467,8 +467,8 @@ theorem feed_run [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (Sh : ∀ k, List 
       feed_run sf sh Sh t m t2 _ (some y)]
     simp [Function.update_idem]
 
-theorem unload_run [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (Sh : ∀ k, List (Mh.Γ k)) :
-    ∀ (L : List (Mf.Γ Mf.k₁)) (m t t2 : List Bool) (Sf : ∀ k, List (Mf.Γ k)) (o : Option Bool),
+theorem unload_run [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (Sh : Stk Mh) :
+    ∀ (L : List (Mf.Γ Mf.k₁)) (m t t2 : List Bool) (Sf : Stk Mf) (o : Option Bool),
     Sf Mf.k₁ = L →
     (flip bind (TM2.step (prog Mf Mh ef of eh)))^[L.length + 1]
       (some ⟨some (Sum.inr Ph.unload), (sf, sh, o), emb Mf Mh m t t2 Sf Sh⟩) =
@@ -482,8 +482,8 @@ theorem unload_run [DecidableEq Mf.K] (sf : Mf.σ) (sh : Mh.σ) (Sh : ∀ k, Lis
       unload_run sf sh Sh L m (of y :: t) t2 _ (some (of y)) (by simp)]
     simp [Function.update_idem]
 
-theorem load_run [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (Sf : ∀ k, List (Mf.Γ k)) :
-    ∀ (t m t2 : List Bool) (Sh : ∀ k, List (Mh.Γ k)) (o : Option Bool),
+theorem load_run [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (Sf : Stk Mf) :
+    ∀ (t m t2 : List Bool) (Sh : Stk Mh) (o : Option Bool),
     (flip bind (TM2.step (prog Mf Mh ef of eh)))^[t.length + 1]
       (some ⟨some (Sum.inr Ph.load), (sf, sh, o), emb Mf Mh m t t2 Sf Sh⟩) =
     some ⟨some (Sum.inr Ph.delim), (sf, sh, none),
@@ -497,8 +497,8 @@ theorem load_run [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (Sf : ∀ k, List 
       load_run sf sh Sf t m t2 _ (some y)]
     simp [Function.update_idem]
 
-theorem delim_run [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (Sf : ∀ k, List (Mf.Γ k)) :
-    ∀ (t2 m t : List Bool) (Sh : ∀ k, List (Mh.Γ k)) (o : Option Bool),
+theorem delim_run [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (Sf : Stk Mf) :
+    ∀ (t2 m t : List Bool) (Sh : Stk Mh) (o : Option Bool),
     (flip bind (TM2.step (prog Mf Mh ef of eh)))^[t2.length + 1]
       (some ⟨some (Sum.inr Ph.delim), (sf, sh, o), emb Mf Mh m t t2 Sf Sh⟩) =
     some ⟨some (Sum.inl (Sum.inr Mh.main)), (sf, sh, none),
@@ -514,7 +514,7 @@ theorem delim_run [DecidableEq Mh.K] (sf : Mf.σ) (sh : Mh.σ) (Sf : ∀ k, List
     simp [Function.update_idem]
 
 theorem lift_stepF [DecidableEq Mf.K] (sh : Mh.σ) (o : Option Bool) (a b c : List Bool)
-    (Sh : ∀ k, List (Mh.Γ k)) {cf df : TM2.Cfg Mf.Γ Mf.Λ Mf.σ} (h : TM2.step Mf.m cf = some df) :
+    (Sh : Stk Mh) {cf df : TM2.Cfg Mf.Γ Mf.Λ Mf.σ} (h : TM2.step Mf.m cf = some df) :
     TM2.step (prog Mf Mh ef of eh) (liftCfgF Mf Mh sh o a b c Sh cf) =
       some (liftCfgF Mf Mh sh o a b c Sh df) := by
   rcases cf with ⟨_ | l, v, S⟩
@@ -525,7 +525,7 @@ theorem lift_stepF [DecidableEq Mf.K] (sh : Mh.σ) (o : Option Bool) (a b c : Li
     rw [stepAux_liftF]
 
 theorem lift_runF [DecidableEq Mf.K] (sh : Mh.σ) (o : Option Bool) (a b c : List Bool)
-    (Sh : ∀ k, List (Mh.Γ k)) :
+    (Sh : Stk Mh) :
     ∀ (n : ℕ) (cf df : TM2.Cfg Mf.Γ Mf.Λ Mf.σ),
     (flip bind (TM2.step Mf.m))^[n] (some cf) = some df →
     (flip bind (TM2.step (prog Mf Mh ef of eh)))^[n] (some (liftCfgF Mf Mh sh o a b c Sh cf)) =
@@ -546,7 +546,7 @@ theorem lift_runF [DecidableEq Mf.K] (sh : Mh.σ) (o : Option Bool) (a b c : Lis
       exact lift_runF sh o a b c Sh n cf' df h
 
 theorem lift_stepH [DecidableEq Mh.K] (sf : Mf.σ) (o : Option Bool) (a b c : List Bool)
-    (Sf : ∀ k, List (Mf.Γ k)) {ch dh : TM2.Cfg Mh.Γ Mh.Λ Mh.σ} (h : TM2.step Mh.m ch = some dh) :
+    (Sf : Stk Mf) {ch dh : TM2.Cfg Mh.Γ Mh.Λ Mh.σ} (h : TM2.step Mh.m ch = some dh) :
     TM2.step (prog Mf Mh ef of eh) (liftCfgH Mf Mh sf o a b c Sf ch) =
       some (liftCfgH Mf Mh sf o a b c Sf dh) := by
   rcases ch with ⟨_ | l, v, S⟩
@@ -557,7 +557,7 @@ theorem lift_stepH [DecidableEq Mh.K] (sf : Mf.σ) (o : Option Bool) (a b c : Li
     rw [stepAux_liftH]
 
 theorem lift_runH [DecidableEq Mh.K] (sf : Mf.σ) (o : Option Bool) (a b c : List Bool)
-    (Sf : ∀ k, List (Mf.Γ k)) :
+    (Sf : Stk Mf) :
     ∀ (n : ℕ) (ch dh : TM2.Cfg Mh.Γ Mh.Λ Mh.σ),
     (flip bind (TM2.step Mh.m))^[n] (some ch) = some dh →
     (flip bind (TM2.step (prog Mf Mh ef of eh)))^[n] (some (liftCfgH Mf Mh sf o a b c Sf ch)) =
@@ -635,7 +635,7 @@ variable (Mf Mh : FinTM2) (ef : Mf.Γ Mf.k₀ ≃ Bool) (of : Mf.Γ Mf.k₁ ≃ 
 theorem init_N (I : List Bool) :
     initList (N Mf Mh ef of eh) I =
       TM2.Cfg.mk (some (Sum.inr Ph.copy)) (Mf.initialState, Mh.initialState, none)
-        (emb Mf Mh I [] [] (fun k => ([] : List (Mf.Γ k))) (fun k => ([] : List (Mh.Γ k)))) := by
+        (emb Mf Mh I [] [] (zstk Mf) (zstk Mh)) := by
   unfold initList
   congr 1
   funext k
@@ -649,9 +649,9 @@ theorem init_N (I : List Bool) :
 theorem halt_N (R : List (Mh.Γ Mh.k₁)) :
     haltList (N Mf Mh ef of eh) R =
       TM2.Cfg.mk none (Mf.initialState, Mh.initialState, none)
-        (emb Mf Mh [] [] [] (fun k => ([] : List (Mf.Γ k))) (haltList Mh R).stk) := by
+        (emb Mf Mh [] [] [] (zstk Mf) (haltList Mh R).stk) := by
   have hstk : (haltList (N Mf Mh ef of eh) R).stk =
-      emb Mf Mh [] [] [] (fun k => ([] : List (Mf.Γ k))) (haltList Mh R).stk := by
+      emb Mf Mh [] [] [] (zstk Mf) (haltList Mh R).stk := by
     funext k
     match k with
     | Sum.inl Aux.main => exact halt_ne (N Mf Mh ef of eh) R _ (by intro h; cases h)
@@ -680,35 +680,35 @@ theorem N_run [DecidableEq Mf.K] [DecidableEq Mh.K] (I O : List Bool) (R : List 
     (flip bind (TM2.step (prog Mf Mh ef of eh)))^[th + ((I.length + 1) + ((O.length + 1) +
         ((O.length + 1) + (tf + ((I.length + 1) + (I.length + 1))))))]
       (some ⟨some (Sum.inr Ph.copy), (Mf.initialState, Mh.initialState, none),
-        emb Mf Mh I [] [] (fun k => ([] : List (Mf.Γ k))) (fun k => ([] : List (Mh.Γ k)))⟩) =
+        emb Mf Mh I [] [] (zstk Mf) (zstk Mh)⟩) =
     some ⟨none, (Mf.initialState, Mh.initialState, none),
-      emb Mf Mh [] [] [] (fun k => ([] : List (Mf.Γ k))) (haltList Mh R).stk⟩ := by
+      emb Mf Mh [] [] [] (zstk Mf) (haltList Mh R).stk⟩ := by
   have h1 := copy_run Mf Mh ef of eh Mf.initialState Mh.initialState
-    (fun k => ([] : List (Mf.Γ k))) (fun k => ([] : List (Mh.Γ k))) I [] [] none
+    (zstk Mf) (zstk Mh) I [] [] none
   simp only [List.append_nil] at h1
   have h2 := feed_run Mf Mh ef of eh Mf.initialState Mh.initialState
-    (fun k => ([] : List (Mh.Γ k))) I.reverse [] I.reverse (fun k => ([] : List (Mf.Γ k))) none
-  simp only [List.length_reverse, List.reverse_reverse, List.append_nil] at h2
+    (zstk Mh) I.reverse [] I.reverse (zstk Mf) none
+  simp only [List.length_reverse, List.reverse_reverse, zstk, List.append_nil] at h2
   rw [init_upd] at h2
   have h3 := lift_runF Mf Mh ef of eh Mh.initialState none [] [] I.reverse
-    (fun k => ([] : List (Mh.Γ k))) tf _ _ hf
+    (zstk Mh) tf _ _ hf
   have h4 := unload_run Mf Mh ef of eh Mf.initialState Mh.initialState
-    (fun k => ([] : List (Mh.Γ k))) (O.map of.symm) [] [] I.reverse
+    (zstk Mh) (O.map of.symm) [] [] I.reverse
     (haltList Mf (O.map of.symm)).stk none (halt_k1 Mf _)
   rw [halt_upd] at h4
   simp only [List.length_map, List.append_nil, List.map_reverse, List.map_map,
     Equiv.self_comp_symm, List.map_id] at h4
   have h5 := load_run Mf Mh ef of eh Mf.initialState Mh.initialState
-    (fun k => ([] : List (Mf.Γ k))) O.reverse [] I.reverse (fun k => ([] : List (Mh.Γ k))) none
+    (zstk Mf) O.reverse [] I.reverse (zstk Mh) none
   simp only [List.length_reverse, List.reverse_reverse, List.append_nil] at h5
   have h6 := delim_run Mf Mh ef of eh Mf.initialState Mh.initialState
-    (fun k => ([] : List (Mf.Γ k))) I.reverse [] []
-    (Function.update (fun k => ([] : List (Mh.Γ k))) Mh.k₀ (eh.symm false :: O.map eh.symm)) none
+    (zstk Mf) I.reverse [] []
+    (Function.update (zstk Mh) Mh.k₀ (eh.symm false :: O.map eh.symm)) none
   simp only [List.length_reverse, List.reverse_reverse, Function.update_idem,
     Function.update_self] at h6
   rw [delim_map, init_upd Mh ((BitstringEncoding.delimit I ++ O).map eh.symm)] at h6
   have h7 := lift_runH Mf Mh ef of eh Mf.initialState none [] [] []
-    (fun k => ([] : List (Mf.Γ k))) th _ _ hh
+    (zstk Mf) th _ _ hh
   exact iter_trans (iter_trans (iter_trans (iter_trans (iter_trans (iter_trans h1 h2) h3) h4)
     h5) h6) h7
 

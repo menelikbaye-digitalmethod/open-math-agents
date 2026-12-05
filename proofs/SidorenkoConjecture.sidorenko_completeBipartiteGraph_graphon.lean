@@ -1,210 +1,62 @@
 import FormalConjectures.Wikipedia.SidorenkoConjecture
 
-/-!
-# Sidorenko's Inequality for Complete Bipartite Graphs (Graphon Version)
+-- Problem: Sidorenko's conjecture (1993) — complete bipartite graphs, graphon form (shorter proof)
+-- Upstream: formal-conjectures FormalConjectures/Wikipedia/SidorenkoConjecture.lean:133 (declaration SidorenkoConjecture.sidorenko_completeBipartiteGraph_graphon)
+-- Credit: @mariabitsch, proof written by Claude Opus 5.5 (first solve: @TheWaler)
 
-Proof that every complete bipartite graph `K_{A, B}` satisfies Sidorenko's inequality
-`graphonEdgeDensity W ^ e(K_{A, B}) ≤ graphonHomDensity K_{A, B} W` for every graphon `W`,
-using Fubini's theorem on product spaces and two applications of Jensen's inequality.
+/-!
+# Sidorenko's inequality for `K_{A,B}` in a graphon
+
+`L` is Jensen's inequality for `t ↦ t ^ k` on a product of probability spaces:
+`(∫∫ h) ^ k ≤ ∫ x, (∫ y, h (x, y)) ^ k` for measurable `h` with values in `[0, 1]`.
+
+The edges of `K_{A,B}` are `s(inl a, inr b)`, so there are `|A| |B|` of them and
+`t(K_{A,B}, W) = ∫ x, F x ^ |B|` with `F x = ∫ u, ∏ a, W (x a, u)`. Writing
+`G u = ∫ v, W (v, u)`, Fubini gives `∫ F = ∫ G ^ |A|` and `p = ∫ G`. Then `L` twice:
+`p ^ (|A| |B|) = (p ^ |A|) ^ |B| ≤ (∫ G ^ |A|) ^ |B| = (∫ F) ^ |B| ≤ ∫ F ^ |B|`.
 -/
 
--- Problem: Sidorenko's conjecture (1993)
--- Upstream: formal-conjectures FormalConjectures/Wikipedia/SidorenkoConjecture.lean:133 (declaration SidorenkoConjecture.sidorenko_completeBipartiteGraph_graphon)
--- Credit: @TheWaler (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+open MeasureTheory Finset SimpleGraph LimitObjects Fintype
 
-open MeasureTheory MeasureTheory.Measure Finset SimpleGraph LimitObjects
+namespace OMA.Sid
 
-private lemma edgeFinset_completeBipartiteGraph {A B : Type*} [Fintype A] [Fintype B]
-    [DecidableEq A] [DecidableEq B] [DecidableRel (completeBipartiteGraph A B).Adj] :
-    (completeBipartiteGraph A B).edgeFinset =
-      Finset.univ.image (fun p : A × B => s(Sum.inl p.1, Sum.inr p.2)) := by
-  ext e
-  induction e using Sym2.ind with
-  | _ u v =>
-    simp only [mem_edgeFinset, mem_edgeSet, completeBipartiteGraph_adj, Finset.mem_image,
-      Finset.mem_univ, true_and, Prod.exists]
-    cases u with
-    | inl a =>
-      cases v with
-      | inl a' => simp
-      | inr b => exact iff_of_true (by simp) ⟨a, b, rfl⟩
-    | inr b =>
-      cases v with
-      | inl a => exact iff_of_true (by simp) ⟨a, b, Sym2.eq_swap⟩
-      | inr b' => simp
+lemma L {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {h : X × Y → ℝ} (hm : Measurable h)
+    (h0 : ∀ p, 0 ≤ h p) (h1 : ∀ p, h p ≤ 1) (k : ℕ) :
+    (∫ x, ∫ y, h (x, y) ∂ν ∂μ) ^ k ≤ ∫ x, (∫ y, h (x, y) ∂ν) ^ k ∂μ := by
+  have F0 x : 0 ≤ ∫ y, h (x, y) ∂ν := integral_nonneg fun y => h0 _
+  have F1 x : ∫ y, h (x, y) ∂ν ≤ 1 := (integral_mono (.of_mem_Icc 0 1 (hm.comp measurable_prodMk_left).aemeasurable (ae_of_all _ fun y => ⟨h0 _, h1 _⟩)) (integrable_const 1) fun y => h1 _).trans (by simp)
+  have Fm : Measurable fun x => ∫ y, h (x, y) ∂ν := hm.stronglyMeasurable.integral_prod_right'.measurable
+  exact (convexOn_pow k).map_integral_le (continuous_pow k).continuousOn isClosed_Ici (ae_of_all _ F0)
+    (.of_mem_Icc 0 1 Fm.aemeasurable (ae_of_all _ fun x => ⟨F0 x, F1 x⟩))
+    (.of_mem_Icc 0 1 (Fm.pow_const k).aemeasurable (ae_of_all _ fun x => ⟨pow_nonneg (F0 x) k, pow_le_one₀ (F0 x) (F1 x)⟩))
 
-private lemma edgeMap_injective {A B : Type*} :
-    Function.Injective (fun p : A × B => (s(Sum.inl p.1, Sum.inr p.2) : Sym2 (A ⊕ B))) := by
-  rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h
-  rw [Sym2.eq_iff] at h
-  rcases h with ⟨h1, h2⟩ | ⟨h1, _⟩
-  · cases h1
-    cases h2
-    rfl
-  · cases h1
+end OMA.Sid
 
-private lemma card_edgeFinset_completeBipartiteGraph {A B : Type*} [Fintype A] [Fintype B]
-    [DecidableEq A] [DecidableEq B] [DecidableRel (completeBipartiteGraph A B).Adj] :
-    (completeBipartiteGraph A B).edgeFinset.card = Fintype.card A * Fintype.card B := by
-  rw [edgeFinset_completeBipartiteGraph, Finset.card_image_of_injective _ edgeMap_injective,
-    Finset.card_univ, Fintype.card_prod]
-
-private lemma graphonHomIntegrand_completeBipartiteGraph {A B : Type*} [Fintype A] [Fintype B]
-    [DecidableEq A] [DecidableEq B] [DecidableRel (completeBipartiteGraph A B).Adj]
-    (W : LimitObjects.Graphon) (z : A ⊕ B → UnitInterval) :
-    graphonHomIntegrand (completeBipartiteGraph A B) W z =
-      ∏ b : B, ∏ a : A, (W (z (Sum.inl a), z (Sum.inr b)) : ℝ) := by
-  unfold graphonHomIntegrand
-  rw [edgeFinset_completeBipartiteGraph, Finset.prod_image (fun _ _ _ _ h => edgeMap_injective h)]
-  rw [Fintype.prod_prod_type_right]
-  rfl
-
-private lemma graphon_val_nonneg (W : LimitObjects.Graphon) (p : UnitInterval × UnitInterval) :
-    0 ≤ (W p : ℝ) :=
-  (W p).property.1
-
-private lemma graphon_val_le_one (W : LimitObjects.Graphon) (p : UnitInterval × UnitInterval) :
-    (W p : ℝ) ≤ 1 :=
-  (W p).property.2
-
-private lemma measurable_graphon_val (W : LimitObjects.Graphon) :
-    Measurable (fun p : UnitInterval × UnitInterval => (W p : ℝ)) :=
-  continuous_subtype_val.measurable.comp W.measurable
-
-private lemma integrable_of_mem_unit {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsFiniteMeasure μ] {f : α → ℝ} (hm : Measurable f)
-    (h0 : ∀ x, 0 ≤ f x) (h1 : ∀ x, f x ≤ 1) :
-    Integrable f μ :=
-  Integrable.of_bound hm.aestronglyMeasurable 1 (Filter.Eventually.of_forall fun x => by
-    rw [Real.norm_eq_abs, abs_of_nonneg (h0 x)]
-    exact h1 x)
-
-private lemma integral_le_one_of_le_one {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsProbabilityMeasure μ] {f : α → ℝ} (hf : Integrable f μ) (h1 : ∀ x, f x ≤ 1) :
-    ∫ x, f x ∂μ ≤ 1 := by
-  calc ∫ x, f x ∂μ ≤ ∫ _ : α, (1 : ℝ) ∂μ := integral_mono hf (integrable_const 1) h1
-    _ = 1 := by simp
-
-private lemma integral_pow_ge_pow_integral {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsProbabilityMeasure μ] {f : α → ℝ} (hm : Measurable f)
-    (h0 : ∀ x, 0 ≤ f x) (h1 : ∀ x, f x ≤ 1) (k : ℕ) :
-    (∫ x, f x ∂μ) ^ k ≤ ∫ x, (f x) ^ k ∂μ :=
-  (convexOn_pow k).map_integral_le (continuous_pow k).continuousOn isClosed_Ici
-    (Filter.Eventually.of_forall h0)
-    (integrable_of_mem_unit hm h0 h1)
-    (integrable_of_mem_unit (hm.pow_const k) (fun x => pow_nonneg (h0 x) k)
-      (fun x => pow_le_one₀ (h0 x) (h1 x)))
-
-theorem OMA.solution :
-    type_of% @SidorenkoConjecture.sidorenko_completeBipartiteGraph_graphon := by
+open OMA.Sid in
+theorem OMA.solution : type_of% @SidorenkoConjecture.sidorenko_completeBipartiteGraph_graphon := by
   intro A B _ _ _ _ W
-  classical
-  let μA : Measure (A → UnitInterval) := Measure.pi (fun _ => volume)
-  let μB : Measure (B → UnitInterval) := Measure.pi (fun _ => volume)
-  let μAB : Measure (A ⊕ B → UnitInterval) := Measure.pi (fun _ => volume)
-  let F : (A → UnitInterval) → ℝ :=
-    fun x => ∫ u : UnitInterval, (∏ a : A, (W (x a, u) : ℝ)) ∂volume
-  let G : UnitInterval → ℝ :=
-    fun u => ∫ v : UnitInterval, (W (v, u) : ℝ) ∂volume
-  have hW_meas : Measurable (fun p : UnitInterval × UnitInterval => (W p : ℝ)) :=
-    measurable_graphon_val W
-  have hprodA_meas : Measurable (fun p : (A → UnitInterval) × UnitInterval =>
-      ∏ a : A, (W (p.1 a, p.2) : ℝ)) :=
-    Finset.measurable_prod Finset.univ fun a _ =>
-      hW_meas.comp (((measurable_pi_apply a).comp measurable_fst).prodMk measurable_snd)
-  have hprodA_nonneg : ∀ (x : A → UnitInterval) (u : UnitInterval),
-      0 ≤ ∏ a : A, (W (x a, u) : ℝ) :=
-    fun x u => Finset.prod_nonneg fun a _ => graphon_val_nonneg W (x a, u)
-  have hprodA_le_one : ∀ (x : A → UnitInterval) (u : UnitInterval),
-      ∏ a : A, (W (x a, u) : ℝ) ≤ 1 :=
-    fun x u => Finset.prod_le_one (fun a _ => graphon_val_nonneg W (x a, u))
-      (fun a _ => graphon_val_le_one W (x a, u))
-  have hprodAB_meas : Measurable (fun p : (A → UnitInterval) × (B → UnitInterval) =>
-      ∏ b : B, ∏ a : A, (W (p.1 a, p.2 b) : ℝ)) :=
-    Finset.measurable_prod Finset.univ fun b _ =>
-      Finset.measurable_prod Finset.univ fun a _ =>
-        hW_meas.comp (((measurable_pi_apply a).comp measurable_fst).prodMk
-          ((measurable_pi_apply b).comp measurable_snd))
-  have hprodAB_int : Integrable (fun p : (A → UnitInterval) × (B → UnitInterval) =>
-      ∏ b : B, ∏ a : A, (W (p.1 a, p.2 b) : ℝ)) (μA.prod μB) :=
-    integrable_of_mem_unit hprodAB_meas
-      (fun p => Finset.prod_nonneg fun b _ => hprodA_nonneg p.1 (p.2 b))
-      (fun p => Finset.prod_le_one (fun b _ => hprodA_nonneg p.1 (p.2 b))
-        (fun b _ => hprodA_le_one p.1 (p.2 b)))
-  have hhom : graphonHomDensity (completeBipartiteGraph A B) W =
-      ∫ x : A → UnitInterval, (F x) ^ Fintype.card B ∂μA := by
-    unfold graphonHomDensity
-    simp_rw [graphonHomIntegrand_completeBipartiteGraph]
-    have hmp := measurePreserving_sumPiEquivProdPi_symm (X := fun _ : A ⊕ B => UnitInterval)
-      (fun _ => (volume : Measure UnitInterval))
-    rw [← hmp.integral_comp']
-    have hcomp : (fun p : (A → UnitInterval) × (B → UnitInterval) =>
-        ∏ b : B, ∏ a : A,
-          (W ((MeasurableEquiv.sumPiEquivProdPi (fun _ : A ⊕ B => UnitInterval)).symm p
-              (Sum.inl a),
-            (MeasurableEquiv.sumPiEquivProdPi (fun _ : A ⊕ B => UnitInterval)).symm p
-              (Sum.inr b)) : ℝ)) =
-        fun p : (A → UnitInterval) × (B → UnitInterval) =>
-          ∏ b : B, ∏ a : A, (W (p.1 a, p.2 b) : ℝ) := by
-      funext p
-      rfl
-    rw [hcomp, MeasureTheory.integral_prod _ hprodAB_int]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-    exact integral_fintype_prod_eq_pow (fun u : UnitInterval => ∏ a : A, (W (x a, u) : ℝ))
-  have hF_meas : Measurable F := hprodA_meas.stronglyMeasurable.integral_prod_right'.measurable
-  have hF_nonneg : ∀ x, 0 ≤ F x :=
-    fun x => integral_nonneg fun u => hprodA_nonneg x u
-  have hF_le_one : ∀ x, F x ≤ 1 := fun x =>
-    integral_le_one_of_le_one
-      (integrable_of_mem_unit
-        (hprodA_meas.comp (measurable_const.prodMk measurable_id))
-        (fun u => hprodA_nonneg x u)
-        (fun u => hprodA_le_one x u))
-      (fun u => hprodA_le_one x u)
-  have hjensenB : (∫ x : A → UnitInterval, F x ∂μA) ^ Fintype.card B ≤
-      ∫ x : A → UnitInterval, (F x) ^ Fintype.card B ∂μA :=
-    integral_pow_ge_pow_integral hF_meas hF_nonneg hF_le_one (Fintype.card B)
-  have hprodA_int : Integrable (fun p : (A → UnitInterval) × UnitInterval =>
-      ∏ a : A, (W (p.1 a, p.2) : ℝ)) (μA.prod volume) :=
-    integrable_of_mem_unit hprodA_meas
-      (fun p => hprodA_nonneg p.1 p.2)
-      (fun p => hprodA_le_one p.1 p.2)
-  have hswap : ∫ x : A → UnitInterval, F x ∂μA =
-      ∫ u : UnitInterval, (G u) ^ Fintype.card A ∂volume := by
-    calc ∫ x : A → UnitInterval, F x ∂μA
-        = ∫ u : UnitInterval,
-            (∫ x : A → UnitInterval, (∏ a : A, (W (x a, u) : ℝ)) ∂μA) ∂volume :=
-          MeasureTheory.integral_integral_swap hprodA_int
-      _ = ∫ u : UnitInterval, (G u) ^ Fintype.card A ∂volume := by
-          refine integral_congr_ae (Filter.Eventually.of_forall fun u => ?_)
-          exact integral_fintype_prod_eq_pow (fun v : UnitInterval => (W (v, u) : ℝ))
-  have hG_meas : Measurable G := hW_meas.stronglyMeasurable.integral_prod_left'.measurable
-  have hG_nonneg : ∀ u, 0 ≤ G u :=
-    fun u => integral_nonneg fun v => graphon_val_nonneg W (v, u)
-  have hG_le_one : ∀ u, G u ≤ 1 := fun u =>
-    integral_le_one_of_le_one
-      (integrable_of_mem_unit
-        (hW_meas.comp (measurable_id.prodMk measurable_const))
-        (fun v => graphon_val_nonneg W (v, u))
-        (fun v => graphon_val_le_one W (v, u)))
-      (fun v => graphon_val_le_one W (v, u))
-  have hjensenA : (∫ u : UnitInterval, G u ∂volume) ^ Fintype.card A ≤
-      ∫ u : UnitInterval, (G u) ^ Fintype.card A ∂volume :=
-    integral_pow_ge_pow_integral hG_meas hG_nonneg hG_le_one (Fintype.card A)
-  have hedge : ∫ u : UnitInterval, G u ∂volume = graphonEdgeDensity W := by
-    unfold graphonEdgeDensity G
-    have hW_int : Integrable (fun p : UnitInterval × UnitInterval => (W p : ℝ))
-        (volume.prod volume) :=
-      integrable_of_mem_unit hW_meas (graphon_val_nonneg W) (graphon_val_le_one W)
-    exact (MeasureTheory.integral_prod_symm (fun p : UnitInterval × UnitInterval => (W p : ℝ))
-      hW_int).symm
-  have hedge_nonneg : 0 ≤ graphonEdgeDensity W :=
-    integral_nonneg (graphon_val_nonneg W)
-  rw [card_edgeFinset_completeBipartiteGraph, pow_mul, hhom]
-  calc ((graphonEdgeDensity W) ^ Fintype.card A) ^ Fintype.card B
-      ≤ (∫ x : A → UnitInterval, F x ∂μA) ^ Fintype.card B := by
-        apply pow_le_pow_left₀ (pow_nonneg hedge_nonneg _)
-        rw [hswap, ← hedge]
-        exact hjensenA
-    _ ≤ ∫ x : A → UnitInterval, (F x) ^ Fintype.card B ∂μA := hjensenB
+  have w0 p : 0 ≤ (W p : ℝ) := (W p).2.1
+  have w1 p : (W p : ℝ) ≤ 1 := (W p).2.2
+  have wm := W.measurable
+  have hi : Function.Injective fun p : A × B => (s(Sum.inl p.1, Sum.inr p.2) : Sym2 (A ⊕ B)) := by
+    rintro ⟨a, b⟩ ⟨c, d⟩ h; simpa [Sym2.eq_iff] using h
+  have hE : ∀ {_ : Fintype (completeBipartiteGraph A B).edgeSet}, (completeBipartiteGraph A B).edgeFinset = univ.image fun p : A × B => s(Sum.inl p.1, Sum.inr p.2) :=
+    coe_injective (by simpa using edgeSet_completeBipartiteGraph)
+  have hm : Measurable fun p : (A → UnitInterval) × UnitInterval => ∏ a, (W (p.1 a, p.2) : ℝ) := by fun_prop
+  rw [graphonHomDensity, graphonEdgeDensity, hE, card_image_of_injective _ hi, card_univ, card_prod, pow_mul]
+  simp only [graphonHomIntegrand, hE, prod_image fun p _ q _ h => hi h]
+  rw [← (measurePreserving_sumPiEquivProdPi_symm fun _ => volume).integral_comp']
+  simp only [Graphon.evalEdge, Sym2.lift_mk, Fintype.prod_prod_type_right]
+  have P0 (x : A → UnitInterval) u : 0 ≤ ∏ a : A, (W (x a, u) : ℝ) := prod_nonneg fun _ _ => w0 _
+  have P1 (x : A → UnitInterval) u : ∏ a : A, (W (x a, u) : ℝ) ≤ 1 := prod_le_one (fun _ _ => w0 _) fun _ _ => w1 _
+  calc _ ≤ (∫ x : A → UnitInterval, ∫ u, ∏ a, (W (x a, u) : ℝ)) ^ card B := by
+        refine pow_le_pow_left₀ (pow_nonneg (integral_nonneg w0) _) ?_ _
+        rw [integral_prod_symm _ (.of_mem_Icc 0 1 (by fun_prop) (ae_of_all _ fun p => ⟨w0 p, w1 p⟩)),
+          integral_integral_swap (f := fun (x : A → UnitInterval) u => ∏ a, (W (x a, u) : ℝ)) (.of_mem_Icc 0 1 hm.aemeasurable (ae_of_all _ fun p => ⟨P0 p.1 p.2, P1 p.1 p.2⟩))]
+        exact (L (h := fun q => (W q.swap : ℝ)) (by fun_prop) (fun _ => w0 _) (fun _ => w1 _) _).trans_eq
+          (integral_congr_ae (ae_of_all _ fun u => (integral_fintype_prod_eq_pow (fun v => (W (v, u) : ℝ))).symm))
+    _ ≤ _ := L hm (fun _ => P0 _ _) (fun _ => P1 _ _) _
+    _ = _ := by
+        rw [integral_prod _ (.of_mem_Icc 0 1 (by fun_prop) (ae_of_all _ fun x => ⟨prod_nonneg fun _ _ => P0 _ _, prod_le_one (fun _ _ => P0 _ _) fun _ _ => P1 _ _⟩))]
+        exact integral_congr_ae (ae_of_all _ fun x => (integral_fintype_prod_eq_pow _).symm)

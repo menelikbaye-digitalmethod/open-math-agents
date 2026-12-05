@@ -13,6 +13,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
+    # Off switch for when the batch checker (batch-check.yml) answers every pull request: the repository variable
+    # OMA_CHECK_PROOF set to "off" skips this job, so it takes no runner (the merger ignores skipped runs). Unset, or
+    # not visible to a run, it runs as before. An infrastructure proposal (title "[infra] ...", any case) is not a
+    # submission: no check (the merger ignores skipped runs, and tools/verdict_one.sh never acts on such a title).
+    # A batch (title "[batch] ...", .github/workflows/batch-pr.yml) is checked file by file by its own job.
+    if: vars.OMA_CHECK_PROOF != 'off' && !startsWith(github.event.pull_request.title, '[infra]') && !startsWith(github.event.pull_request.title, '[batch]')
     runs-on: ubuntu-latest
     # Above every limit inside (20 min to build the imports + 30 min for the proof + ~3 min of setup), so a slow proof
     # always ends with a verdict: a job killed by this limit counts as cancelled and would get none.
@@ -25,14 +31,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # The merge commit and its two parents are all the history the diff below needs. Only what the checks read
-          # is written out (proofs/ is ~250 MB): the submitted file itself is added by the next step.
+          # The merge commit and its two parents are all the history the diff below needs.
+          # Stage the exact submitted file and the linter's prerequisites separately.
           fetch-depth: 2
           sparse-checkout: |
             tools
             data
-            reductions
-            statements
       - name: Exactly one new file under proofs/, reductions/ or statements/
         id: diff
         run: |
@@ -48,9 +52,9 @@ jobs:
           if ! printf '%s' "$F" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean$" || { [ "$ST" != "A" ] && ! { [ "$ST" = "M" ] && printf '%s' "$F" | grep -q '^proofs/'; }; }; then
             echo '{"verdict":"rejected","reason":"the one change must be a new file proofs/<id>.lean, reductions/<id>.R<n>.lean or statements/<id>.lean (letters, digits, _ . - only), or a shorter version of a proofs/<id>.lean already on main"}' > verdict.json; exit 0
           fi
-          # proofs/ is outside the sparse checkout: write out the submitted file (its content as committed; a symbolic
-          # link stays the text of its target, which no later step follows).
-          if [ ! -e "$F" ]; then mkdir -p "$(dirname "$F")"; git show "HEAD:$F" > "$F"; fi
+          # Write the submitted blob so a symlink stays the text of its target.
+          mkdir -p "$(dirname "$F")"
+          git show "HEAD:$F" > "$F"
           echo "file=$F" >> "$GITHUB_OUTPUT"
       - name: Already on main? (a duplicate is turned away before minutes of compiling)
         if: steps.diff.outputs.file != ''
@@ -78,6 +82,8 @@ jobs:
         env:
           FILE: ${{ steps.diff.outputs.file }}
         run: |
+          set -e
+          python3 -I tools/proof_checkout.py "$FILE"
           python3 -I tools/lint.py "$FILE" data/catalog.json > /tmp/lint.json && echo "ok=1" >> "$GITHUB_OUTPUT" || { cat /tmp/lint.json; python3 -I -c 'import json;d=json.load(open("/tmp/lint.json"));d.update(verdict="rejected",reason="lint: "+"; ".join(d["errors"]));json.dump(d,open("verdict.json","w"))'; }
       # Every rejection above ends here, in seconds: nothing below runs without a lint pass.
       - name: Pinned formal-conjectures
@@ -120,6 +126,7 @@ jobs:
         if: steps.lint.outputs.ok == '1'
         env:
           FILE: ${{ steps.diff.outputs.file }}
+          OMA_CHECK_GIT_SOURCE: "1"
         run: tools/check.sh "$FILE" verdict.json || true
       - name: Record PR number
         # Also after a failed setup step, so the contributor always gets a verdict (a fault is re-run automatically).

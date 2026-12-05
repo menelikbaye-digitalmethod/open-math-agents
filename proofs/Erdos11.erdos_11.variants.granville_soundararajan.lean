@@ -1,13 +1,4 @@
 import FormalConjectures.ErdosProblems.«11»
-import Mathlib.NumberTheory.Chebyshev
-import Mathlib.NumberTheory.EulerProduct.Basic
-import Mathlib.NumberTheory.Harmonic.Bounds
-import Mathlib.NumberTheory.LSeries.PrimesInAP
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
-import Mathlib.NumberTheory.PrimeCounting
-import Mathlib.NumberTheory.Primorial
-import Mathlib.NumberTheory.SmoothNumbers
-import Mathlib.Tactic
 
 /-!
 # Erdos Problem 11: Granville-Soundararajan Conditional Infinitude of Non-Wieferich Primes
@@ -19,19 +10,17 @@ Proposition 1 of Granville and Soundararajan (1998).
 open Finset Filter
 open scoped Topology
 
-private def periodTwo (p : ℕ) : ℕ :=
+def periodTwo (p : ℕ) : ℕ :=
   if p % 8 = 1 then (p - 1) / 2 else p - 1
 
-private lemma zmod8_eq_one_iff (n : ℕ) : (n : ZMod 8) = 1 ↔ n % 8 = 1 := by
+lemma zmod8_eq_one_iff (n : ℕ) : (n : ZMod 8) = 1 ↔ n % 8 = 1 := by
   change ((n : ℕ) : ZMod 8) = ((1 : ℕ) : ZMod 8) ↔ n % 8 = 1
   rw [ZMod.natCast_eq_natCast_iff]
   simp [Nat.ModEq]
 
-private lemma periodTwo_pos {p : ℕ} (hp : 8 < p) : 0 < periodTwo p := by
-  unfold periodTwo
-  split_ifs <;> omega
+lemma periodTwo_pos {p : ℕ} (hp : 8 < p) : 0 < periodTwo p := by grind [periodTwo]
 
-private lemma pow_periodTwo_modEq_one {p : ℕ} (hp : p.Prime) (hp8 : 8 < p)
+lemma pow_periodTwo_modEq_one {p : ℕ} (hp : p.Prime) (hp8 : 8 < p)
     (hwief : 2 ^ p ≡ 2 [MOD p ^ 2]) : 2 ^ periodTwo p ≡ 1 [MOD p ^ 2] := by
   have hp_odd : p % 2 = 1 := hp.eq_two_or_odd.resolve_left (by omega)
   have hcop2 : Nat.Coprime 2 (p ^ 2) := by
@@ -43,8 +32,7 @@ private lemma pow_periodTwo_modEq_one {p : ℕ} (hp : p.Prime) (hp8 : 8 < p)
       calc 2 * 2 ^ (p - 1) = 2 ^ 1 * 2 ^ (p - 1) := by ring
         _ = 2 ^ (1 + (p - 1)) := (pow_add 2 1 (p - 1)).symm
         _ = 2 ^ p := by congr 1; omega
-    rw [hpow, mul_one]
-    exact hwief
+    grind
   unfold periodTwo
   split_ifs with h8
   · have : Fact p.Prime := ⟨hp⟩
@@ -69,9 +57,7 @@ private lemma pow_periodTwo_modEq_one {p : ℕ} (hp : p.Prime) (hp8 : 8 < p)
     have hmodp : 2 ^ ((p - 1) / 2) ≡ 1 [MOD p] :=
       (ZMod.natCast_eq_natCast_iff _ _ p).mp hzmod
     set X := 2 ^ ((p - 1) / 2)
-    have hX_pos : 1 ≤ X := by
-      dsimp [X]
-      exact Nat.one_le_pow _ 2 (by omega)
+    have hX_pos : 1 ≤ X := by grind
     have hp_dvd_X1 : p ∣ X - 1 := by
       have hm0 : (X - 1) % p = 0 := by
         have hm1 : X % p = 1 % p := hmodp
@@ -79,28 +65,15 @@ private lemma pow_periodTwo_modEq_one {p : ℕ} (hp : p.Prime) (hp8 : 8 < p)
         have hdm := Nat.div_add_mod X p
         have hrem : p * (X / p) = X - 1 := by omega
         exact Nat.dvd_iff_mod_eq_zero.mp ⟨X / p, hrem.symm⟩
-      exact Nat.dvd_of_mod_eq_zero hm0
+      omega
     obtain ⟨q, hq⟩ := hp_dvd_X1
     have hX_eq : X = 1 + p * q := by omega
     have hX2_eq : 2 ^ (p - 1) = 1 + 2 * p * q + p ^ 2 * q ^ 2 := by
-      have h2div : 2 * ((p - 1) / 2) = p - 1 := by omega
       calc 2 ^ (p - 1) = 2 ^ (((p - 1) / 2) * 2) := by congr 1; omega
         _ = X ^ 2 := pow_mul 2 ((p - 1) / 2) 2
         _ = (1 + p * q) ^ 2 := by rw [hX_eq]
         _ = 1 + 2 * p * q + p ^ 2 * q ^ 2 := by ring
-    have hp2_dvd_2pq : p ^ 2 ∣ 2 * p * q := by
-      have hp2_pos : 1 < p ^ 2 := by
-        calc 1 < 9 * 9 := by omega
-          _ ≤ p * p := Nat.mul_le_mul (by omega) (by omega)
-          _ = p ^ 2 := by ring
-      have hrem1 : 2 ^ (p - 1) % p ^ 2 = 1 := by
-        have h := hwief1
-        rwa [Nat.ModEq, Nat.mod_eq_of_lt hp2_pos] at h
-      have hdm := Nat.div_add_mod (2 ^ (p - 1)) (p ^ 2)
-      have hp2_sub : p ^ 2 ∣ 2 ^ (p - 1) - 1 := ⟨2 ^ (p - 1) / p ^ 2, by omega⟩
-      have hsub_eq : 2 ^ (p - 1) - 1 = 2 * p * q + p ^ 2 * q ^ 2 := by omega
-      rw [hsub_eq] at hp2_sub
-      exact (Nat.dvd_add_left ⟨q ^ 2, rfl⟩).mp hp2_sub
+    have hp2_dvd_2pq : p ^ 2 ∣ 2 * p * q := by aesop
     have hp_dvd_2q : p ∣ 2 * q := by
       apply (Nat.mul_dvd_mul_iff_left hp.pos).mp
       calc p * p = p ^ 2 := by ring
@@ -109,14 +82,12 @@ private lemma pow_periodTwo_modEq_one {p : ℕ} (hp : p.Prime) (hp8 : 8 < p)
     have hcop_p2 : Nat.Coprime p 2 :=
       (hp.coprime_iff_not_dvd).mpr (fun hd => by have := Nat.le_of_dvd (by omega) hd; omega)
     obtain ⟨t, ht⟩ := hcop_p2.dvd_of_dvd_mul_left hp_dvd_2q
-    have hX_p2 : X = 1 + p ^ 2 * t := by
-      rw [hX_eq, ht]
-      ring
+    have hX_p2 : X = 1 + p ^ 2 * t := by grind
     change X % p ^ 2 = 1 % p ^ 2
     rw [hX_p2, Nat.add_mul_mod_self_left]
   · exact hwief1
 
-private lemma pow_two_modEq_of_mod_eq {p i a : ℕ} (hp : p.Prime) (hp8 : 8 < p)
+lemma pow_two_modEq_of_mod_eq {p i a : ℕ} (hp : p.Prime) (hp8 : 8 < p)
     (hwief : 2 ^ p ≡ 2 [MOD p ^ 2]) (hmod : i % periodTwo p = a % periodTwo p) :
     2 ^ i ≡ 2 ^ a [MOD p ^ 2] := by
   have hd1 := pow_periodTwo_modEq_one hp hp8 hwief
@@ -129,13 +100,11 @@ private lemma pow_two_modEq_of_mod_eq {p i a : ℕ} (hp : p.Prime) (hp8 : 8 < p)
     simpa using hpow.mul_right (2 ^ (x % periodTwo p))
   exact (haux i).trans (hmod ▸ (haux a).symm)
 
-private lemma not_summable_prime_mod8_inv :
+lemma not_summable_prime_mod8_inv :
     ¬ Summable (fun n : ℕ => if n.Prime ∧ n % 8 = 1 then (1 : ℝ) / n else 0) := by
   set f : ℕ → ℝ := fun n => if n.Prime ∧ n % 8 = 1 then (1 : ℝ) / n else 0
   intro hsum
-  have hf_nonneg : ∀ n, 0 ≤ f n := fun n => by
-    dsimp [f]
-    split_ifs <;> positivity
+  have hf_nonneg : ∀ n, 0 ≤ f n := fun n => by aesop
   have htend := hsum.hasSum.tendsto_sum_nat
   rw [Metric.tendsto_atTop] at htend
   obtain ⟨K, hK⟩ := htend (1 / 8) (by norm_num)
@@ -150,23 +119,14 @@ private lemma not_summable_prime_mod8_inv :
   have hf_tail_sum : Summable f_tail :=
     hsum.of_nonneg_of_le (fun n => by dsimp [f_tail]; split_ifs <;> positivity [hf_nonneg n])
       (fun n => by dsimp [f_tail]; split_ifs <;> simp [hf_nonneg n])
-  have hf_split : f = fun n => f_head n + f_tail n := by
-    ext n
-    dsimp [f_head, f_tail]
-    by_cases h : n < K
-    · rw [if_pos h, if_neg (by omega), add_zero]
-    · rw [if_neg h, if_pos (by omega), zero_add]
+  have hf_split : f = fun n => f_head n + f_tail n := by grind
   have htsum_head : (∑' n, f_head n) = ∑ n ∈ Finset.range K, f n := by
     rw [tsum_eq_sum (s := Finset.range K)]
     · refine Finset.sum_congr rfl fun n hn => ?_
       simp [f_head, Finset.mem_range.mp hn]
-    · intro n hn
-      have : ¬ n < K := by simpa using hn
-      simp [f_head, this]
+    · grind
   have htsum_tail_lt : (∑' n, f_tail n) < 1 / 8 := by
-    have hadd : (∑' n, f n) = (∑' n, f_head n) + ∑' n, f_tail n := by
-      conv_lhs => rw [hf_split]
-      exact hf_head_sum.tsum_add hf_tail_sum
+    have hadd : (∑' n, f n) = (∑' n, f_head n) + ∑' n, f_tail n := by simp_all [hf_head_sum.tsum_add]
     rw [htsum_head] at hadd
     have habs := abs_lt.mp hK
     linarith
@@ -191,11 +151,9 @@ private lemma not_summable_prime_mod8_inv :
   have hg_fin_nonneg : ∀ n, 0 ≤ g_fin n := fun n => by
     dsimp [g_fin]
     split_ifs
-    · exact ArithmeticFunction.vonMangoldt.residueClass_nonneg a8 n
+    · simp [ArithmeticFunction.vonMangoldt.residueClass_nonneg]
     · exact le_rfl
-  have hf_tail_nonneg : ∀ n, 0 ≤ f_tail n := fun n => by
-    dsimp [f_tail]
-    split_ifs <;> positivity [hf_nonneg n]
+  have hf_tail_nonneg : ∀ n, 0 ≤ f_tail n := fun n => by grind
   set M_const : ℝ := |C| + (∑' n, g_fin n) + (∑' n, g_non n) + 1
   have hM_pos : 0 < M_const := by
     have h1 : 0 ≤ ∑' n, g_fin n := tsum_nonneg hg_fin_nonneg
@@ -247,9 +205,7 @@ private lemma not_summable_prime_mod8_inv :
             have hrc_eq : ArithmeticFunction.vonMangoldt.residueClass a8 n = Real.log n := by
               unfold ArithmeticFunction.vonMangoldt.residueClass
               simp [Set.indicator, hmod8, ArithmeticFunction.vonMangoldt_apply_prime hnp]
-            have hft_eq : f_tail n = (1 : ℝ) / n := by
-              dsimp [f_tail, f]
-              rw [if_pos (by omega), if_pos ⟨hnp, hm8⟩]
+            have hft_eq : f_tail n = (1 : ℝ) / n := by grind
             have hlog_le : δ * Real.log n ≤ (n : ℝ) ^ δ := by
               have hl := Real.log_le_rpow_div (Nat.cast_nonneg n) hδ_pos
               exact (le_div_iff₀' hδ_pos).mp hl
@@ -267,7 +223,7 @@ private lemma not_summable_prime_mod8_inv :
           · have hrc_eq : ArithmeticFunction.vonMangoldt.residueClass a8 n = 0 := by
               unfold ArithmeticFunction.vonMangoldt.residueClass
               simp [Set.indicator, hmod8]
-            have h0 : h_ser n = 0 := by simp [h_ser, hrc_eq]
+            have h0 : h_ser n = 0 := by grind
             rw [h0]
             dsimp [h_maj]
             positivity
@@ -306,18 +262,17 @@ private lemma not_summable_prime_mod8_inv :
       have h4 : ((4 : ℕ) : ℝ)⁻¹ = (1 : ℝ) / 4 := by norm_num
       rw [hsub, h4, mul_sub, mul_div_cancel₀ _ hδ_pos.ne']
     linarith
-  have habsC : -|C| ≤ C := neg_abs_le C
   have hδ_bound : δ * (C + (∑' n, g_fin n) + (∑' n, g_non n)) ≤ δ * M_const := by
     apply mul_le_mul_of_nonneg_left _ hδ_pos.le
     dsimp [M_const]
     linarith [le_abs_self C]
   linarith
 
-private lemma exists_large_prime_mod8_sum (P : ℕ) (B_target : ℝ) :
+lemma exists_large_prime_mod8_sum (P : ℕ) (B_target : ℝ) :
     ∃ y : ℕ, max P (2 ^ 24) ≤ y ∧
       B_target ≤ ∑ p ∈ (Nat.primesLE y).filter (fun p => P < p ∧ p % 8 = 1), (1 : ℝ) / p := by
   set f : ℕ → ℝ := fun n => if n.Prime ∧ n % 8 = 1 then (1 : ℝ) / n else 0
-  have hf_nonneg : ∀ n, 0 ≤ f n := fun n => by dsimp [f]; split_ifs <;> positivity
+  have hf_nonneg : ∀ n, 0 ≤ f n := fun n => by positivity
   have htend := (not_summable_iff_tendsto_nat_atTop_of_nonneg hf_nonneg).mp
     not_summable_prime_mod8_inv
   rw [Filter.tendsto_atTop_atTop] at htend
@@ -332,10 +287,7 @@ private lemma exists_large_prime_mod8_sum (P : ℕ) (B_target : ℝ) :
   have hsplit : (∑ n ∈ Finset.range (y + 1), f n) =
       S_P + ∑ n ∈ (Finset.range (y + 1)).filter (P < ·), f n := by
     have hpart := (Finset.sum_filter_add_sum_filter_not (Finset.range (y + 1)) (P < ·) f).symm
-    have hnot : (Finset.range (y + 1)).filter (fun n => ¬ P < n) = Finset.range (P + 1) := by
-      ext n
-      simp only [Finset.mem_filter, Finset.mem_range]
-      omega
+    have hnot : (Finset.range (y + 1)).filter (fun n => ¬ P < n) = Finset.range (P + 1) := by grind
     rw [hpart, hnot, add_comm]
   have heq_sum : (∑ n ∈ (Finset.range (y + 1)).filter (P < ·), f n) =
       ∑ p ∈ (Nat.primesLE y).filter (fun p => P < p ∧ p % 8 = 1), (1 : ℝ) / p := by
@@ -348,7 +300,7 @@ private lemma exists_large_prime_mod8_sum (P : ℕ) (B_target : ℝ) :
     tauto
   linarith
 
-private lemma prod_primesLE_one_sub_inv_le (y : ℕ) (hy : 1 ≤ y) :
+lemma prod_primesLE_one_sub_inv_le (y : ℕ) (hy : 1 ≤ y) :
     ∏ p ∈ Nat.primesLE y, (1 - 1 / (p : ℝ)) ≤ 1 / Real.log (y + 1) := by
   let invHom : ℕ →* ℝ :=
     { toFun := fun n => (n : ℝ)⁻¹
@@ -363,11 +315,7 @@ private lemma prod_primesLE_one_sub_inv_le (y : ℕ) (hy : 1 ≤ y) :
   obtain ⟨hsum_norm, hhas⟩ :=
     EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_geometric
       (f := invHom) hnorm (y + 1)
-  have hsum : Summable (fun m : (y + 1).smoothNumbers => (m.1 : ℝ)⁻¹) := by
-    refine hsum_norm.of_nonneg_of_le (fun m => by positivity) (fun m => ?_)
-    change (m.1 : ℝ)⁻¹ ≤ ‖(m.1 : ℝ)⁻¹‖
-    rw [Real.norm_eq_abs]
-    exact le_abs_self _
+  have hsum : Summable (fun m : (y + 1).smoothNumbers => (m.1 : ℝ)⁻¹) := by aesop
   let emb : {m // m ∈ Finset.Icc 1 y} ↪ (y + 1).smoothNumbers :=
     { toFun := fun m => ⟨m.1, Nat.mem_smoothNumbers'.mpr (fun p _ hpm => by
         have hm := Finset.mem_Icc.mp m.2
@@ -386,16 +334,13 @@ private lemma prod_primesLE_one_sub_inv_le (y : ℕ) (hy : 1 ≤ y) :
     have hpb_eq : (y + 1).primesBelow = Nat.primesLE y := by
       ext p
       simp only [Nat.mem_primesBelow, Nat.mem_primesLE]
-      constructor
-      · rintro ⟨hlt, hp⟩; exact ⟨by omega, hp⟩
-      · rintro ⟨hle, hp⟩; exact ⟨by omega, hp⟩
+      simp
     have htsum_eq : (∑' m : (y + 1).smoothNumbers, (m.1 : ℝ)⁻¹) =
         ∏ p ∈ Nat.primesLE y, (1 - (p : ℝ)⁻¹)⁻¹ := by
       have h1 := hhas.tsum_eq
       rw [hpb_eq] at h1
       exact h1
-    rw [hmap, htsum_eq] at hle_tsum
-    exact hle_tsum
+    grind
   have hlog_le : Real.log ((y + 1 : ℕ) : ℝ) ≤ ∏ p ∈ Nat.primesLE y, (1 - (p : ℝ)⁻¹)⁻¹ :=
     (log_add_one_le_harmonic y).trans hharm_le
   push_cast at hlog_le
@@ -403,16 +348,16 @@ private lemma prod_primesLE_one_sub_inv_le (y : ℕ) (hy : 1 ≤ y) :
     refine Finset.prod_pos fun p hp => ?_
     have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primesLE hp).two_le
     have hinv : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by linarith)
-    linarith
+    grind
   have hlog_pos : 0 < Real.log ((y : ℝ) + 1) := by
     apply Real.log_pos
     have hy1 : (1 : ℝ) ≤ y := by exact_mod_cast hy
-    linarith
+    grind
   rw [Finset.prod_inv_distrib] at hlog_le
   have hinv_le := (le_inv_comm₀ hlog_pos hprod_pos).mp hlog_le
   simpa [one_div] using hinv_le
 
-private lemma prod_one_add_ge_one_add_sum (S : Finset ℕ) (g : ℕ → ℝ) (hg : ∀ x ∈ S, 0 ≤ g x) :
+lemma prod_one_add_ge_one_add_sum (S : Finset ℕ) (g : ℕ → ℝ) (hg : ∀ x ∈ S, 0 ≤ g x) :
     1 + ∑ x ∈ S, g x ≤ ∏ x ∈ S, (1 + g x) := by
   induction S using Finset.induction_on with
   | empty => simp
@@ -427,7 +372,7 @@ private lemma prod_one_add_ge_one_add_sum (S : Finset ℕ) (g : ℕ → ℝ) (hg
     have hexp : 1 + (g a + ∑ x ∈ s, g x) ≤ (1 + g a) * (1 + ∑ x ∈ s, g x) := by nlinarith
     exact hexp.trans hmul
 
-private lemma prod_periodTwo_le_of_large_sum {P y : ℕ} (hP : 8 ≤ P) (hPy : P ≤ y)
+lemma prod_periodTwo_le_of_large_sum {P y : ℕ} (hP : 8 ≤ P) (hPy : P ≤ y)
     (hy1 : 1 ≤ y)
     (hsum : 68 / (∏ p ∈ Nat.primesLE P, (1 - 1 / (p : ℝ))) ≤
       ∑ p ∈ (Nat.primesLE y).filter (fun p => P < p ∧ p % 8 = 1), (1 : ℝ) / p) :
@@ -440,17 +385,12 @@ private lemma prod_periodTwo_le_of_large_sum {P y : ℕ} (hP : 8 ≤ P) (hPy : P
     refine Finset.prod_pos fun p hp => ?_
     have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primesLE hp).two_le
     have hinv : 1 / (p : ℝ) < 1 := by rw [div_lt_one (by linarith)]; linarith
-    linarith
+    grind
   have hsplit_P : c_P * (∏ p ∈ F, (1 - 1 / (p : ℝ))) =
       ∏ p ∈ Nat.primesLE y, (1 - 1 / (p : ℝ)) := by
     have hpart := (Finset.prod_filter_mul_prod_filter_not (Nat.primesLE y) (P < ·)
       (fun p => 1 - 1 / (p : ℝ))).symm
-    have hnot : (Nat.primesLE y).filter (fun p => ¬ P < p) = Nat.primesLE P := by
-      ext p
-      simp only [Finset.mem_filter, Nat.mem_primesLE]
-      constructor
-      · rintro ⟨⟨_, hp⟩, h⟩; exact ⟨by omega, hp⟩
-      · rintro ⟨hle, hp⟩; exact ⟨⟨by omega, hp⟩, by omega⟩
+    have hnot : (Nat.primesLE y).filter (fun p => ¬ P < p) = Nat.primesLE P := by grind [Finset.mem_filter, Nat.mem_primesLE]
     rw [hpart, hnot, mul_comm]
   have hF_prod_le : (∏ p ∈ F, (1 - 1 / (p : ℝ))) ≤ (1 / c_P) / Real.log ((y : ℝ) + 1) := by
     have heul := prod_primesLE_one_sub_inv_le y hy1
@@ -460,29 +400,25 @@ private lemma prod_periodTwo_le_of_large_sum {P y : ℕ} (hP : 8 ≤ P) (hPy : P
       Real.log_pos (by norm_cast; omega)
     rw [le_div_iff₀ (mul_pos hlog_pos hcP_pos)]
     have h1 := (le_div_iff₀ hlog_pos).mp heul
-    linarith
+    grind
   have hterm : ∀ p ∈ F, 1 - 1 / (periodTwo p : ℝ) ≤
       (1 - 1 / (p : ℝ)) * (if p % 8 = 1 then 1 / (1 + 1 / (p : ℝ)) else 1) := by
     intro p hp
     have hp_mem := Finset.mem_filter.mp hp
     have hp_prime := Nat.prime_of_mem_primesLE hp_mem.1
     have hp_gt8 : 8 < p := by omega
-    have hpR : (9 : ℝ) ≤ p := by exact_mod_cast hp_gt8
+    have hpR : (9 : ℝ) ≤ p := by aesop
     unfold periodTwo
     split_ifs with h8
     · have hp_odd : p % 2 = 1 := hp_prime.eq_two_or_odd.resolve_left (by omega)
       have hd_cast : (((p - 1) / 2 : ℕ) : ℝ) = ((p : ℝ) - 1) / 2 := by
         have h2d : 2 * ((p - 1) / 2) + 1 = p := by omega
         have h2dR : (2 : ℝ) * (((p - 1) / 2 : ℕ) : ℝ) + 1 = p := by exact_mod_cast h2d
-        linarith
+        grind
       rw [hd_cast]
       have hpos1 : (0 : ℝ) < (p : ℝ) - 1 := by linarith
       have hpos2 : (0 : ℝ) < (p : ℝ) + 1 := by linarith
-      have hposp : (0 : ℝ) < p := by linarith
-      have hpos_ip : (0 : ℝ) < 1 + 1 / (p : ℝ) := by positivity
-      have lhs_eq : 1 - 1 / (((p : ℝ) - 1) / 2) = ((p : ℝ) - 3) / ((p : ℝ) - 1) := by
-        field_simp
-        ring
+      have lhs_eq : 1 - 1 / (((p : ℝ) - 1) / 2) = ((p : ℝ) - 3) / ((p : ℝ) - 1) := by grind
       have rhs_eq : (1 - 1 / (p : ℝ)) * (1 / (1 + 1 / (p : ℝ))) =
           ((p : ℝ) - 1) / ((p : ℝ) + 1) := by
         field_simp
@@ -497,40 +433,28 @@ private lemma prod_periodTwo_le_of_large_sum {P y : ℕ} (hP : 8 ≤ P) (hPy : P
     calc (∏ p ∈ F, (1 - 1 / (periodTwo p : ℝ)))
         ≤ ∏ p ∈ F, ((1 - 1 / (p : ℝ)) * (if p % 8 = 1 then 1 / (1 + 1 / (p : ℝ)) else 1)) := by
           refine Finset.prod_le_prod (fun p hp => ?_) hterm
-          have hp_gt8 : 8 < p := by have := (Finset.mem_filter.mp hp).2; omega
+          have hp_gt8 : 8 < p := by grind
           have hd_ge2 : (2 : ℝ) ≤ periodTwo p := by
             unfold periodTwo; split_ifs <;> exact_mod_cast (show 2 ≤ _ by omega)
           have hinv : 1 / (periodTwo p : ℝ) ≤ 1 := by
             rw [div_le_one (by linarith)]; linarith
-          linarith
+          grind
       _ = (∏ p ∈ F, (1 - 1 / (p : ℝ))) *
             ∏ p ∈ F, (if p % 8 = 1 then 1 / (1 + 1 / (p : ℝ)) else 1) := Finset.prod_mul_distrib
       _ = (∏ p ∈ F, (1 - 1 / (p : ℝ))) * ∏ p ∈ F₁, (1 / (1 + 1 / (p : ℝ))) := by
           congr 1
           rw [Finset.prod_ite, Finset.prod_const_one, mul_one]
           congr 1
-          ext p
-          simp only [F, F₁, Finset.mem_filter]
-          tauto
+          grind
   have hF₁_prod_le : (∏ p ∈ F₁, (1 / (1 + 1 / (p : ℝ)))) ≤ c_P / 68 := by
     have hge := prod_one_add_ge_one_add_sum F₁ (fun p => 1 / (p : ℝ)) (fun p _ => by positivity)
-    have hprod_pos : 0 < ∏ p ∈ F₁, (1 + 1 / (p : ℝ)) :=
-      Finset.prod_pos (fun p _ => by positivity)
     have hsum_pos : 0 < 68 / c_P := by positivity
     have h1 : 68 / c_P ≤ ∏ p ∈ F₁, (1 + 1 / (p : ℝ)) := by linarith
     have hinv : (∏ p ∈ F₁, (1 + 1 / (p : ℝ)))⁻¹ ≤ (68 / c_P)⁻¹ :=
       inv_anti₀ hsum_pos h1
-    have hlhs : (∏ p ∈ F₁, (1 / (1 + 1 / (p : ℝ)))) = (∏ p ∈ F₁, (1 + 1 / (p : ℝ)))⁻¹ := by
-      simp_rw [one_div, Finset.prod_inv_distrib]
+    have hlhs : (∏ p ∈ F₁, (1 / (1 + 1 / (p : ℝ)))) = (∏ p ∈ F₁, (1 + 1 / (p : ℝ)))⁻¹ := by simp
     rw [inv_div] at hinv
-    rw [hlhs]
-    exact hinv
-  have hF_nonneg : 0 ≤ ∏ p ∈ F, (1 - 1 / (p : ℝ)) := by
-    refine Finset.prod_nonneg fun p hp => ?_
-    have hp2 : (2 : ℝ) ≤ p := by
-      exact_mod_cast (Nat.prime_of_mem_primesLE (Finset.mem_filter.mp hp).1).two_le
-    have hinv : 1 / (p : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; linarith
-    linarith
+    grind
   have hlog_pos : 0 < Real.log ((y : ℝ) + 1) :=
     Real.log_pos (by norm_cast; omega)
   calc (∏ p ∈ F, (1 - 1 / (periodTwo p : ℝ)))
@@ -540,21 +464,18 @@ private lemma prod_periodTwo_le_of_large_sum {P y : ℕ} (hP : 8 ≤ P) (hPy : P
           (by positivity)
     _ = 1 / (68 * Real.log ((y : ℝ) + 1)) := by field_simp
 
-private lemma card_primes_y_to_4y_ge {y : ℕ} (hy : 2 ^ 24 ≤ y) :
+lemma card_primes_y_to_4y_ge {y : ℕ} (hy : 2 ^ 24 ≤ y) :
     (y : ℝ) / (4 * Real.log ((y : ℝ) + 1)) ≤
       (((Nat.primesLE (4 * y)).filter (y < ·)).card : ℝ) := by
   set Q := (Nat.primesLE (4 * y)).filter (y < ·)
-  have hy_pos : (0 : ℝ) < y := by
-    have : 0 < 2 ^ 24 := by norm_num
-    exact_mod_cast (lt_of_lt_of_le this hy)
+  have hy_pos : (0 : ℝ) < y := by positivity
   have hth_ge := Chebyshev.theta_ge (4 * y)
   have hth_le := Chebyshev.theta_le_log4_mul_x (x := (y : ℝ)) hy_pos.le
   have hlog4 : Real.log 4 = 2 * Real.log 2 := by
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
+    ring
   have hlog2_gt := Real.log_two_gt_d9
   set u : ℝ := ((4 * y : ℕ) : ℝ) ^ (1 / 4 : ℝ)
-  have hu_pos : 0 < u := Real.rpow_pos_of_pos (by positivity) _
   have hu_ge64 : 64 ≤ u := by
     have h4y : (64 : ℝ) ^ 4 ≤ ((4 * y : ℕ) : ℝ) := by
       have hnat : 64 ^ 4 ≤ 4 * y := by omega
@@ -566,36 +487,28 @@ private lemma card_primes_y_to_4y_ge {y : ℕ} (hy : 2 ^ 24 ≤ y) :
   have hu4 : u ^ 4 = 4 * (y : ℝ) := by
     dsimp [u]
     rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-    norm_num
+    simp
   have hu2 : u ^ 2 = Real.sqrt ((4 * y : ℕ) : ℝ) := by
     dsimp [u]
     rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-    norm_num
+    ring
   have hlog4y_le : Real.log ((4 * y : ℕ) : ℝ) ≤ 4 * u := by
     have hl := Real.log_le_rpow_div (Nat.cast_nonneg (4 * y)) (by norm_num : (0 : ℝ) < 1 / 4)
-    dsimp [u]
-    linarith
+    grind
   have hlog4y1_le : Real.log (((4 * y : ℕ) : ℝ) + 1) ≤ 1 + 4 * u := by
     have hle8 : ((4 * y : ℕ) : ℝ) + 1 ≤ 2 * ((4 * y : ℕ) : ℝ) := by
       have hy1R : (1 : ℝ) ≤ y := by exact_mod_cast (show 1 ≤ y by omega)
-      push_cast
-      linarith
+      grind
     have hl := Real.log_le_log (by positivity) hle8
     rw [Real.log_mul (by norm_num) (by positivity)] at hl
     have hl2 := Real.log_two_lt_d9
-    linarith
+    grind
   have hdiff_ge : (y : ℝ) / 2 ≤ Chebyshev.theta ((4 * y : ℕ) : ℝ) - Chebyshev.theta (y : ℝ) := by
     rw [← hu2] at hth_ge
     push_cast at hth_ge hlog4y_le hlog4y1_le hu4 ⊢
     rw [hlog4] at hth_le
     have hpoly : 1 + 4 * u + 2 * u ^ 2 * (4 * u) ≤ 9 * u ^ 3 := by nlinarith
-    have hu3_le : 9 * u ^ 3 ≤ (9 / 64) * u ^ 4 := by nlinarith
-    have herr : Real.log (4 * (y : ℝ) + 1) + 2 * u ^ 2 * Real.log (4 * (y : ℝ)) ≤
-        (9 / 16) * (y : ℝ) := by
-      have hnonneg : 0 ≤ u ^ 2 := sq_nonneg u
-      nlinarith
-    have hlog2_y : (11 / 8) * (y : ℝ) ≤ 2 * Real.log 2 * (y : ℝ) := by nlinarith [hlog2_gt, hy_pos]
-    nlinarith [hth_ge, hth_le, herr, hlog2_y]
+    nlinarith
   have htheta_diff : Chebyshev.theta ((4 * y : ℕ) : ℝ) - Chebyshev.theta (y : ℝ) ≤
       (Q.card : ℝ) * Real.log ((4 * y : ℕ) : ℝ) := by
     rw [Chebyshev.theta_eq_sum_primesLE_log (4 * y), Chebyshev.theta_eq_sum_primesLE_log y]
@@ -604,9 +517,7 @@ private lemma card_primes_y_to_4y_ge {y : ℕ} (hy : 2 ^ 24 ≤ y) :
     have hnot : (Nat.primesLE (4 * y)).filter (fun p => ¬ y < p) = Nat.primesLE y := by
       ext p
       simp only [Finset.mem_filter, Nat.mem_primesLE]
-      constructor
-      · rintro ⟨⟨_, hp⟩, h⟩; exact ⟨by omega, hp⟩
-      · rintro ⟨hle, hp⟩; exact ⟨⟨by omega, hp⟩, by omega⟩
+      grind
     rw [hpart, hnot, add_sub_cancel_right]
     calc (∑ p ∈ Q, Real.log (p : ℝ))
         ≤ ∑ _p ∈ Q, Real.log ((4 * y : ℕ) : ℝ) := by
@@ -618,20 +529,18 @@ private lemma card_primes_y_to_4y_ge {y : ℕ} (hy : 2 ^ 24 ≤ y) :
     have hsq : ((4 * y : ℕ) : ℝ) ≤ ((y : ℝ) + 1) ^ 2 := by
       have hnat : 4 * y ≤ (y + 1) ^ 2 := by
         have h4 : 4 * y ≤ y * y := Nat.mul_le_mul_right y (by omega)
-        have hexp : (y + 1) ^ 2 = y * y + 2 * y + 1 := by ring
-        omega
+        linarith
       exact_mod_cast hnat
     calc Real.log ((4 * y : ℕ) : ℝ) ≤ Real.log (((y : ℝ) + 1) ^ 2) :=
           Real.log_le_log (by positivity) hsq
-      _ = 2 * Real.log ((y : ℝ) + 1) := by rw [Real.log_pow]; norm_num
+      _ = 2 * Real.log ((y : ℝ) + 1) := by simp
   have hlog_pos : 0 < Real.log ((y : ℝ) + 1) := Real.log_pos (by linarith)
   have h1 : (y : ℝ) / 2 ≤ (Q.card : ℝ) * (2 * Real.log ((y : ℝ) + 1)) := by
-    have hcard0 : (0 : ℝ) ≤ Q.card := Nat.cast_nonneg _
     nlinarith
   rw [div_le_iff₀ (by positivity)]
   linarith
 
-private lemma greedy_sieve_step (T : Finset ℕ) {m : ℕ} (hm : 0 < m) :
+lemma greedy_sieve_step (T : Finset ℕ) {m : ℕ} (hm : 0 < m) :
     ∃ a : ℕ, ((T.filter (fun x => x % m ≠ a)).card : ℝ) ≤ (T.card : ℝ) * (1 - 1 / (m : ℝ)) ∧
       ∀ x ∈ T, x ∉ T.filter (fun x => x % m ≠ a) → x % m = a % m := by
   have hsum_nat : (∑ a ∈ Finset.range m, (T.filter (fun x => x % m = a)).card) = T.card :=
@@ -650,11 +559,10 @@ private lemma greedy_sieve_step (T : Finset ℕ) {m : ℕ} (hm : 0 < m) :
       exact_mod_cast hsum_nat
     have hrhs : (∑ _a ∈ Finset.range m, (T.card : ℝ) / m) = T.card := by
       rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-      have hmR : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
-      field_simp
+      have hmR : (m : ℝ) ≠ 0 := by positivity
+      grind
     linarith
   obtain ⟨a, ha_mem, ha_ge⟩ := hex
-  have ha_lt : a < m := Finset.mem_range.mp ha_mem
   refine ⟨a, ?_, ?_⟩
   · have hpart : (T.filter (fun x => x % m = a)).card +
         (T.filter (fun x => x % m ≠ a)).card = T.card := by
@@ -664,12 +572,9 @@ private lemma greedy_sieve_step (T : Finset ℕ) {m : ℕ} (hm : 0 < m) :
       exact_mod_cast hpart
     have hrhs : (T.card : ℝ) * (1 - 1 / (m : ℝ)) = (T.card : ℝ) - (T.card : ℝ) / m := by ring
     linarith
-  · intro x hx hx_not
-    rw [Nat.mod_eq_of_lt ha_lt]
-    by_contra hne
-    exact hx_not (Finset.mem_filter.mpr ⟨hx, hne⟩)
+  · aesop
 
-private lemma greedy_sieve_finset (r : ℕ) (F : Finset ℕ) (hF : ∀ p ∈ F, 8 < p) :
+lemma greedy_sieve_finset (r : ℕ) (F : Finset ℕ) (hF : ∀ p ∈ F, 8 < p) :
     ∃ (a : ℕ → ℕ) (S_rem : Finset ℕ),
       (S_rem.card : ℝ) ≤ (r : ℝ) * (∏ p ∈ F, (1 - 1 / (periodTwo p : ℝ))) ∧
       ∀ x ∈ Finset.range r, x ∉ S_rem → ∃ p ∈ F, x % periodTwo p = (a p) % periodTwo p := by
@@ -677,8 +582,7 @@ private lemma greedy_sieve_finset (r : ℕ) (F : Finset ℕ) (hF : ∀ p ∈ F, 
   | empty =>
     refine ⟨fun _ => 0, Finset.range r, ?_, ?_⟩
     · simp
-    · intro x hx hnot
-      exact absurd hx hnot
+    · simp
   | insert q s hqs ih =>
     have hq8 : 8 < q := hF q (Finset.mem_insert_self q s)
     obtain ⟨a_s, S_s, hcard_s, hcov_s⟩ :=
@@ -692,22 +596,11 @@ private lemma greedy_sieve_finset (r : ℕ) (F : Finset ℕ) (hF : ∀ p ∈ F, 
       have h1_nonneg : 0 ≤ 1 - 1 / (periodTwo q : ℝ) := by
         have hd_pos : (1 : ℝ) ≤ periodTwo q := by exact_mod_cast periodTwo_pos hq8
         have hinv : 1 / (periodTwo q : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; linarith
-        linarith
+        grind
       exact hcard_q.trans (mul_le_mul_of_nonneg_right hcard_s h1_nonneg)
-    · intro x hx hx_not
-      by_cases hx_Ss : x ∈ S_s
-      · refine ⟨q, Finset.mem_insert_self q s, ?_⟩
-        dsimp [a']
-        rw [if_pos rfl]
-        exact hcov_q x hx_Ss hx_not
-      · obtain ⟨p, hp_s, hp_mod⟩ := hcov_s x hx hx_Ss
-        refine ⟨p, Finset.mem_insert_of_mem hp_s, ?_⟩
-        have hp_ne_q : p ≠ q := fun heq => hqs (heq ▸ hp_s)
-        dsimp [a']
-        rw [if_neg hp_ne_q]
-        exact hp_mod
+    · grind
 
-private lemma exists_surj_on_finset (A B : Finset ℕ) (hcard : A.card ≤ B.card) :
+lemma exists_surj_on_finset (A B : Finset ℕ) (hcard : A.card ≤ B.card) :
     ∃ g : ℕ → ℕ, ∀ x ∈ A, ∃ q ∈ B, g q = x := by
   induction A using Finset.induction_on generalizing B with
   | empty => exact ⟨fun _ => 0, by simp⟩
@@ -715,20 +608,15 @@ private lemma exists_surj_on_finset (A B : Finset ℕ) (hcard : A.card ≤ B.car
     rw [Finset.card_insert_of_notMem hxs] at hcard
     have hne : B.Nonempty := Finset.card_pos.mp (by omega)
     obtain ⟨b₀, hb₀⟩ := hne
-    have hcard' : s.card ≤ (B.erase b₀).card := by
-      rw [Finset.card_erase_of_mem hb₀]
-      omega
+    have hcard' : s.card ≤ (B.erase b₀).card := by grind
     obtain ⟨g', hg'⟩ := ih (B.erase b₀) hcard'
     refine ⟨fun q => if q = b₀ then x else g' q, ?_⟩
     intro y hy
     rcases Finset.mem_insert.mp hy with rfl | hys
     · exact ⟨b₀, hb₀, by simp⟩
-    · obtain ⟨q, hqB', hgeq⟩ := hg' y hys
-      have hq_ne : q ≠ b₀ := (Finset.mem_erase.mp hqB').1
-      have hqB : q ∈ B := (Finset.mem_erase.mp hqB').2
-      exact ⟨q, hqB, by simp [hq_ne, hgeq]⟩
+    · grind
 
-private lemma crt_odd_prime_squares (U : Finset ℕ)
+lemma crt_odd_prime_squares (U : Finset ℕ)
     (hU : ∀ p ∈ U, p.Prime ∧ 2 < p) (c : ℕ → ℕ) :
     ∃ n₀ : ℕ, n₀ % 2 = 1 ∧ ∀ p ∈ U, n₀ ≡ c p [MOD p ^ 2] := by
   induction U using Finset.induction_on with
@@ -776,34 +664,28 @@ theorem prove_erdos11_gs : type_of% @Erdos11.erdos_11.variants.granville_soundar
   obtain ⟨y, hy_ge, hsum_mod8⟩ := exists_large_prime_mod8_sum P (68 / c_P)
   have hPy : P ≤ y := le_trans (le_max_left _ _) hy_ge
   have hy24 : 2 ^ 24 ≤ y := le_trans (le_max_right _ _) hy_ge
-  have hy1 : 1 ≤ y := by
-    have : 1 ≤ 2 ^ 24 := by norm_num
-    omega
+  have hy1 : 1 ≤ y := by omega
   let F := (Nat.primesLE y).filter (P < ·)
   let Q := (Nat.primesLE (4 * y)).filter (y < ·)
   let r := 16 * y + 2
-  have hF_gt8 : ∀ p ∈ F, 8 < p := fun p hp => by
-    have := (Finset.mem_filter.mp hp).2
-    omega
+  have hF_gt8 : ∀ p ∈ F, 8 < p := fun p hp => by grind
   obtain ⟨a_F, S_rem, hS_card, hS_cov⟩ := greedy_sieve_finset r F hF_gt8
   have hprod_F := prod_periodTwo_le_of_large_sum hP8 hPy hy1 hsum_mod8
   have hQ_card := card_primes_y_to_4y_ge hy24
   have hS_le_Q : S_rem.card ≤ Q.card := by
-    have hlog_pos : 0 < Real.log ((y : ℝ) + 1) :=
-      Real.log_pos (by norm_cast; omega)
     have hrR : (r : ℝ) ≤ 17 * (y : ℝ) := by
       dsimp [r]
       push_cast
       have : (2 : ℝ) ≤ y := by
         have : 2 ≤ 2 ^ 24 := by norm_num
         exact_mod_cast (le_trans this hy24)
-      linarith
+      grind
     have hprod_nonneg : 0 ≤ ∏ p ∈ F, (1 - 1 / (periodTwo p : ℝ)) := by
       refine Finset.prod_nonneg fun p hp => ?_
       have hp8 := hF_gt8 p hp
       have hd1 : (1 : ℝ) ≤ periodTwo p := by exact_mod_cast periodTwo_pos hp8
       have hinv : 1 / (periodTwo p : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; linarith
-      linarith
+      grind
     have hreal_le : (S_rem.card : ℝ) ≤ (Q.card : ℝ) := by
       calc (S_rem.card : ℝ)
           ≤ (r : ℝ) * ∏ p ∈ F, (1 - 1 / (periodTwo p : ℝ)) := hS_card
@@ -822,34 +704,19 @@ theorem prove_erdos11_gs : type_of% @Erdos11.erdos_11.variants.granville_soundar
       exact ⟨Nat.prime_of_mem_primesLE hm.1, hm.2⟩
     · have hm := Finset.mem_filter.mp hpQ
       exact ⟨Nat.prime_of_mem_primesLE hm.1, lt_of_le_of_lt hPy hm.2⟩
-  have hU_odd : ∀ p ∈ U, p.Prime ∧ 2 < p := fun p hp => by
-    obtain ⟨hp1, hp2⟩ := hU_primes p hp
-    exact ⟨hp1, by omega⟩
+  have hU_odd : ∀ p ∈ U, p.Prime ∧ 2 < p := fun p hp => by grind
   obtain ⟨n₀, hn₀_odd, hn₀_mod⟩ := crt_odd_prime_squares U hU_odd (fun p => 2 ^ (a_all p))
   let M := ∏ p ∈ U, p ^ 2
   have hM_pos : 0 < M := Finset.prod_pos fun p hp => pow_pos (hU_primes p hp).1.pos 2
   have h2M_pos : 0 < 2 * M := by omega
   let n := n₀ % (2 * M) + 2 * M
-  have hn_odd : Odd n := by
-    have hmod_2M : (n₀ % (2 * M)) % 2 = n₀ % 2 := Nat.mod_mod_of_dvd n₀ ⟨M, rfl⟩
-    have hn_mod2 : n % 2 = 1 := by
-      dsimp [n]
-      omega
-    exact Nat.odd_iff.mpr hn_mod2
-  have hn_gt1 : 1 < n := by
-    dsimp [n]
-    omega
+  have hn_odd : Odd n := by simp_all [n, Nat.odd_iff.mpr]
+  have hn_gt1 : 1 < n := by omega
   have hn_lt_4M : n < 4 * M := by
     have hlt := Nat.mod_lt n₀ h2M_pos
-    dsimp [n]
     omega
   have h4M_le_2r : 4 * M ≤ 2 ^ r := by
-    have hU_sub : U ⊆ (Finset.range (4 * y + 1)).filter Nat.Prime := by
-      intro p hp
-      rw [← Nat.primesLE_eq_filter_range]
-      rcases Finset.mem_union.mp hp with hpF | hpQ
-      · exact Nat.primesLE_mono (by omega) (Finset.mem_filter.mp hpF).1
-      · exact (Finset.mem_filter.mp hpQ).1
+    have hU_sub : U ⊆ (Finset.range (4 * y + 1)).filter Nat.Prime := by grind [Nat.primesLE_eq_filter_range, Nat.primesLE_mono]
     have hprod_le : (∏ p ∈ U, p) ≤ 4 ^ (4 * y) := by
       calc (∏ p ∈ U, p)
           ≤ ∏ p ∈ (Finset.range (4 * y + 1)).filter Nat.Prime, p :=
@@ -862,12 +729,10 @@ theorem prove_erdos11_gs : type_of% @Erdos11.erdos_11.variants.granville_soundar
       _ ≤ 4 * (4 ^ (4 * y)) ^ 2 := Nat.mul_le_mul_left 4 (Nat.pow_le_pow_left hprod_le 2)
       _ = 2 ^ (16 * y + 2) := by
           rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul, ← pow_mul, ← pow_add]
-          congr 1
           ring
       _ = 2 ^ r := rfl
   obtain ⟨k_sqf, l, hsqf, hn_eq⟩ := H n hn_odd hn_gt1
   have hl_lt_r : l < r := by
-    have h2l_lt : 2 ^ l < 2 ^ r := by omega
     by_contra hge
     have hle : 2 ^ r ≤ 2 ^ l := Nat.pow_le_pow_right (by omega) (by omega)
     omega
@@ -875,9 +740,7 @@ theorem prove_erdos11_gs : type_of% @Erdos11.erdos_11.variants.granville_soundar
     by_cases hl_S : l ∈ S_rem
     · obtain ⟨q, hqQ, hgeq⟩ := hg_Q l hl_S
       refine ⟨q, Finset.mem_union_right F hqQ, ?_⟩
-      have hqy : ¬ q ≤ y := by
-        have hm := (Finset.mem_filter.mp hqQ).2
-        omega
+      have hqy : ¬ q ≤ y := by grind
       dsimp [a_all]
       rw [if_neg hqy, hgeq]
     · obtain ⟨p, hpF, hp_mod⟩ := hS_cov l (Finset.mem_range.mpr hl_lt_r) hl_S

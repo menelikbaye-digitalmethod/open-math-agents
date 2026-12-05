@@ -1,0 +1,22 @@
+# Changing this file starts the batch loop (batch-pr.yml, push trigger); it queues behind a running loop.
+2026-12-02T11:12Z restart after refused self-dispatches
+2026-12-02T11:25Z second try: the push event of 48787d6 was lost
+2026-12-02T11:46Z hourly watch: no batch landed for 90 min
+watchdog 2026-12-02T16:07:53Z
+watchdog 2026-12-02T20:26:28Z
+restart 2026-12-03T14:52:57Z: start the loop on main with the listing fix
+watchdog restart 2026-12-03T15:42:14Z: no [batch]/[site] commit on main since 13:55; run 47132141396 (14:54) landed nothing
+restart 2026-12-03T17:50:20Z: queue the loop on main with the open-batch map cache (0a45d517)
+watchdog 2026-12-04T05:29Z
+watchdog restart 2026-12-04T09:49:44Z
+2026-12-04T11:40:46Z watchdog: no [batch] landing since 10:17 UTC
+watchdog restart 2026-12-04T14:07:48Z: no [batch] landing since 12:16Z (second push; first 13:27Z)
+watchdog restart 2026-12-04T17:02:01Z: no [batch] landing since 15:30Z (4,990 open [batch] PRs); the new run picks up 8040456fa6 (site-pass-map-budget)
+watchdog 2026-12-04T17:57:37Z
+2026-12-04T22:12:10Z watchdog restart (no [batch] commit since 20:53Z)
+2026-12-04T22:46:44Z watchdog restart again (22:12Z restart did not resume batches; last [batch] commit 20:53Z)
+watchdog restart 2026-12-05T02:16:32Z: no [batch] files commit in 60 min, 5796 open [batch] PRs
+watchdog restart again 2026-12-05T02:25:57Z: 02:16Z restart did not resume batches; last [batch] files commit 01:09Z
+watchdog restart again 2026-12-05T02:36:19Z: 02:16Z and 02:26Z restarts did not resume batches; last [batch] files commit 01:09Z
+watchdog restart 2026-12-05T05:28:00Z: no [batch] files commit since 04:23Z, 5985 open [batch] PRs
+watchdog restart 2026-12-05T06:59:07Z: no [batch] files commit since 2026-12-05T05:50:13.000Z, 6044 open [batch] PRs

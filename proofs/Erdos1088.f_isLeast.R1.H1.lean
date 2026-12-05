@@ -24,20 +24,14 @@ private theorem monoSub (k : ℕ) : ∃ m ≥ k, ∀ f : Fin m → ℝ,
     refine ⟨e,Or.inr (antitone_iff_forall_lt.mpr ?_)⟩
     intro i j hij
     have he := e.strictMono hij
-    have hh := hc {e i,e j} (by
-      intro v hv; rcases Finset.mem_insert.mp hv with rfl | hv
-      · exact S.orderEmbOfFin_mem hS i
-      · rw [Finset.mem_singleton.mp hv]; exact S.orderEmbOfFin_mem hS j) (by simp [he.ne])
+    have hh := hc {e i,e j} (by simp [e, insert_subset_iff, S.orderEmbOfFin_mem]) (by simp [he.ne])
     rw [pair he] at hh
     exact le_of_lt (lt_of_not_ge (of_decide_eq_false hh))
   · let e := S.orderEmbOfFin hS
     refine ⟨e,Or.inl (monotone_iff_forall_lt.mpr ?_)⟩
     intro i j hij
     have he := e.strictMono hij
-    have hh := hc {e i,e j} (by
-      intro v hv; rcases Finset.mem_insert.mp hv with rfl | hv
-      · exact S.orderEmbOfFin_mem hS i
-      · rw [Finset.mem_singleton.mp hv]; exact S.orderEmbOfFin_mem hS j) (by simp [he.ne])
+    have hh := hc {e i,e j} (by simp [e, insert_subset_iff, S.orderEmbOfFin_mem]) (by simp [he.ne])
     rw [pair he] at hh
     exact of_decide_eq_true hh
 
@@ -68,12 +62,7 @@ private theorem chain_dist {k d : ℕ} (p : Fin k ↪ (ℝ^d))
   have hs : dist (p i) (p j)^2 + dist (p j) (p l)^2 ≤ dist (p i) (p l)^2 := by
     simp only [EuclideanSpace.dist_sq_eq, Real.dist_eq, sq_abs, ← Finset.sum_add_distrib]
     apply Finset.sum_le_sum; intro t _
-    rcases h t with ht | ht
-    · have A := ht hij.le; have B := ht hjl.le
-      dsimp at A B
-      nlinarith [mul_nonneg (sub_nonneg.mpr A) (sub_nonneg.mpr B)]
-    · have A := ht hij.le; have B := ht hjl.le
-      dsimp at A B
+    rcases h t with ht | ht <;> have A := ht hij.le <;> have B := ht hjl.le <;>
       nlinarith [mul_nonneg (sub_nonneg.mpr A) (sub_nonneg.mpr B)]
   have hi := sq_pos_of_pos (dist_pos.mpr (p.injective.ne hij.ne))
   have hj := sq_pos_of_pos (dist_pos.mpr (p.injective.ne hjl.ne))
@@ -94,3 +83,4 @@ theorem chains : OMA.R_Erdos1088_f_isLeast_R1.H1 := by
 end OMA.E1088
 
 theorem OMA.solution : OMA.R_Erdos1088_f_isLeast_R1.H1 := OMA.E1088.chains
+

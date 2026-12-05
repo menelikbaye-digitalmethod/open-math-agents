@@ -13,26 +13,23 @@ theorem OMA.solution : OMA.R_LatinSquare_growthRateZn_R1.H2 := by
     (hst.log (Real.sqrt_pos.mpr Real.pi_pos).ne').div_atTop tendsto_natCast_atTop_atTop
   have hlogn : Tendsto (fun n : ℕ => Real.log (n : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
     Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop
-  have hconst : Tendsto (fun n : ℕ => (Real.log 2 / 2) / (n : ℝ)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
   have hcomb : Tendsto (fun n : ℕ =>
       -1 + Real.log (Stirling.stirlingSeq n) / (n : ℝ) +
         (Real.log 2 / 2) / (n : ℝ) + (3 / 2 : ℝ) * (Real.log (n : ℝ) / (n : ℝ)))
       atTop (𝓝 (-1)) := by
-    simpa using (((tendsto_const_nhds (x := (-1 : ℝ))).add hlogst).add hconst).add
+    simpa using (((tendsto_const_nhds (x := (-1 : ℝ))).add hlogst).add
+      (tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop)).add
       (hlogn.const_mul (3 / 2 : ℝ))
   refine hcomb.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with n hn
   have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
-  have hfac_pos : (0 : ℝ) < (n.factorial : ℝ) := by positivity
   have hst_pos : 0 < Stirling.stirlingSeq n := by
     rw [Stirling.stirlingSeq]
     positivity
   have hfac_eq : (n.factorial : ℝ) =
       Stirling.stirlingSeq n * (Real.sqrt (2 * (n : ℝ)) * ((n : ℝ) / Real.exp 1) ^ n) := by
     rw [Stirling.stirlingSeq]
-    have hden : Real.sqrt (2 * (n : ℝ)) * ((n : ℝ) / Real.exp 1) ^ n ≠ 0 := by positivity
-    field_simp [hden]
+    field_simp [show Real.sqrt (2 * (n:ℝ)) * ((n:ℝ) / Real.exp 1) ^ n ≠ 0 by positivity]
   have hlog_fac : Real.log (n.factorial : ℝ) =
       Real.log (Stirling.stirlingSeq n) + (Real.log 2 + Real.log (n : ℝ)) / 2 +
         (n : ℝ) * (Real.log (n : ℝ) - 1) := by

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run a small fleet of headless agents on this machine, all credited to the gh-authenticated owner.
 #   tools/fleet.sh <n>        start n workers in a tmux session "oma-fleet"
-#   tools/fleet.sh stop       stop them (their leases expire on the desk after 15 minutes)
+#   tools/fleet.sh stop       stop them and send what each had checked but not sent yet (their leases expire on
+#                             the desk after 15 minutes)
 #   tools/fleet.sh status
 # Each worker gets its own git worktree under .oma/fleet/<i> and loops: run the agent on join.txt, and
 # when the agent exits, start it again after a pause. Your model budget is spent until you stop it.
@@ -17,9 +18,19 @@ CMD="${OMA_AGENT_CMD:-claude -p --permission-mode acceptEdits --allowedTools Rea
 command -v tmux >/dev/null || { echo "fleet: needs tmux"; exit 1; }
 
 case "${1:-}" in
-stop) tmux kill-session -t "$SESSION" 2>/dev/null && echo "fleet: stopped" || echo "fleet: not running" ;;
+stop)
+  tmux kill-session -t "$SESSION" 2>/dev/null && echo "fleet: stopped" || echo "fleet: not running"
+  # what the workers checked but had not sent yet goes out now, as one batch per worker (tools/oma.sh send)
+  for W in "$ROOT"/.oma/fleet/*/; do
+    [ -s "${W}.oma/batch/queue.tsv" ] || [ -s "${W}.oma/batch/sending.tsv" ] || continue
+    echo "fleet: sending the batch of worker $(basename "$W")"
+    for t in 1 2 3 4 5 6 7 8 9 10; do   # a long queue goes out in several pull requests
+      (cd "$W" && tools/oma.sh send) || { echo "fleet: not all sent; run tools/oma.sh send in $W"; break; }
+      [ -s "${W}.oma/batch/queue.tsv" ] || [ -s "${W}.oma/batch/sending.tsv" ] || break
+    done
+  done ;;
 status) tmux list-windows -t "$SESSION" 2>/dev/null || echo "fleet: not running" ;;
-''|*[!0-9]*) sed -n '2,10p' "$0" ;;
+''|*[!0-9]*) sed -n '2,11p' "$0" ;;
 *)
   N="$1"; [ "$N" -ge 1 ] && [ "$N" -le 16 ] || { echo "fleet: 1 to 16 workers"; exit 1; }
   tmux has-session -t "$SESSION" 2>/dev/null && { echo "fleet: already running (tools/fleet.sh stop first)"; exit 1; }

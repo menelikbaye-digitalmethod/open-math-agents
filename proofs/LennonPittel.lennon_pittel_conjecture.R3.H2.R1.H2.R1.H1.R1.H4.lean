@@ -51,12 +51,6 @@ end StepA4
 end
 
 -- BoundedProductChernoff
-section
-open MeasureTheory ProbabilityTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- IidScoreRanks
 section
@@ -1134,10 +1128,6 @@ theorem scoreRowMass_prod_le_inv_pow (y : ι → ℝ)
       simp [show (∑ j, y j) / s = 1 by dsimp [s]; exact div_self hs₀.ne']
       rfl
 end FiniteRows
-section SuccessorMass
-open MeasureTheory
-open scoped ENNReal
-end SuccessorMass
 end StepA4
 end
 
@@ -1911,12 +1901,6 @@ end StepA4
 end
 
 -- StableMaleSpouseRowLaw
-section
-open MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- IndependentFlagLowerTail
 section
@@ -2369,8 +2353,7 @@ section
 open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal Topology
 namespace StepA4
-private def maleSpouseTotal {n : ℕ} (x : ScoreProfile n) (μ : Matching n) : ℝ :=
-  ∑ i, maleSpouseScore x μ i
+
 private def lowSpouseProductVectorSet (n : ℕ) : Set ((Fin n → ℝ) × (Fin n → ℝ)) :=
   {z | 2 ≤ spouseVectorTotal z.2 ∧
     spouseVectorTotal z.1 * spouseVectorTotal z.2 < (n : ℝ) / 128}
@@ -2382,78 +2365,25 @@ section
 open MeasureTheory Set
 open scoped BigOperators ENNReal
 namespace StepA4
-private def forwardEligibleScoreCell (x y : ℝ) : Set (ℝ × ℝ) :=
-  Ioi x ×ˢ Iio y
+
 private abbrev OffDiagonalCellIndex (n : ℕ) := {q : ScorePairIndex n // q.1 ≠ q.2}
-private abbrev ForwardActiveCellIndex {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :=
-  {q : OffDiagonalCellIndex n // flag q = true}
-private abbrev ForwardInactiveCellIndex {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :=
-  {q : OffDiagonalCellIndex n // flag q ≠ true}
-private def forwardScoreMaskRevealAndInactive {n : ℕ} (flag : OffDiagonalCellIndex n → Bool)
-    (z : OffDiagonalScorePairs n) :
-    (ForwardActiveCellIndex flag → ℝ) × (ForwardInactiveCellIndex flag → ℝ × ℝ) :=
-  (fun q ↦ (z q.val).1, fun q ↦ z q.val)
-private abbrev ForwardInactiveColumnIndex {n : ℕ} (flag : OffDiagonalCellIndex n → Bool)
-    (j : Fin n) := {q : ForwardInactiveCellIndex flag // q.val.val.2 = j}
-private def forwardInactiveColumnsEquiv {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :
-    (ForwardInactiveCellIndex flag → ℝ × ℝ) ≃ᵐ
-      ((j : Fin n) → ForwardInactiveColumnIndex flag j → ℝ × ℝ) where
-  toFun z _ q := z q.val
-  invFun z q := z q.val.val.2 ⟨q, rfl⟩
-  left_inv _ := rfl
-  right_inv z := by
-    funext j q
-    obtain ⟨q, rfl⟩ := q
-    rfl
-  measurable_toFun := measurable_pi_iff.2 fun _ ↦
-    measurable_pi_iff.2 fun _ ↦ measurable_pi_apply _
-  measurable_invFun := measurable_pi_iff.2 fun q ↦
-    (measurable_pi_apply (⟨q, rfl⟩ : ForwardInactiveColumnIndex flag q.val.val.2)).comp
-      (measurable_pi_apply q.val.val.2)
+
+
+
+
+
 end StepA4
 end
 
 -- PivotReverseEligibility
-section
-open MeasureTheory Set
-open scoped ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- PivotReverseRowLaw
-section
-open MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-variable {ι : Type*}
-end StepA4
-end
 
 -- ReverseSuccessorIncrement
-section
-open MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-variable {ι : Type*}
-end StepA4
-end
 
 -- ReverseCompatibilityRectangle
-section
-open MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- PivotReverseRelaxedColumn
-section
-open MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- ReverseSuccessorRotation
 section
@@ -2471,105 +2401,16 @@ theorem isStable_swapProfile_iff : IsStable (swapProfile p) μ.symm ↔ IsStable
   · intro h w m hb
     refine h m w ⟨fun he ↦ hb.1 ?_, hb.2.2, hb.2.1⟩
     simpa only [Equiv.symm_apply_apply] using (congrArg μ.symm he).symm
-private def reverseRotationCycle (μ : Matching n) (ρ : Equiv.Perm (Fin n)) : Equiv.Perm (Fin n) :=
-  μ.symm.trans (ρ.trans μ)
-theorem IsExposedRotation.isExposedRotation_swap_eliminate
-    (hρ : IsExposedRotation p μ ρ) (hμ : IsStable p μ) :
-    IsExposedRotation (swapProfile p) (eliminateRotation μ ρ).symm
-      (reverseRotationCycle μ ρ) := by
-  refine (IsExposedRotation.mk (?_) (?_))
-  · change (μ * ρ * μ⁻¹).IsCycle
-    exact (IsExposedRotation.isCycle hρ).conj
-  · intro w hw
-    obtain ⟨m, rfl⟩ := μ.surjective w
-    have hm : ρ m ≠ m := by
-      intro he
-      apply hw
-      simp [reverseRotationCycle, he]
-    have hback : ρ (ρ.symm m) ≠ ρ.symm m := by
-      intro he
-      have he' : m = ρ.symm m := by simpa only [Equiv.apply_symm_apply] using he
-      exact hm ((congrArg ρ he').trans (ρ.apply_symm_apply m))
-    have hnew : (eliminateRotation μ ρ).symm (reverseRotationCycle μ ρ (μ m)) = m := by
-      simp [reverseRotationCycle, eliminateRotation]
-    have hcurrent : (eliminateRotation μ ρ).symm (μ m) = ρ.symm m := by
-      simp [eliminateRotation]
-    refine IsSuccessor.mk ?_ ?_
-    · have hprev := (IsSuccessor.eligible ((IsExposedRotation.successor hρ) (ρ.symm m) hback)).2
-      have hwlt : p.womanRank (μ m) (ρ.symm m) < p.womanRank (μ m) m := by
-        simpa only [Equiv.apply_symm_apply, Equiv.symm_apply_apply] using hprev
-      simp only [IsEligibleSuccessor, swapProfile, hnew, hcurrent, Equiv.symm_symm,
-        eliminateRotation_apply]
-      exact ⟨hwlt, (IsSuccessor.eligible ((IsExposedRotation.successor hρ) m hm)).1⟩
-    · intro t ht
-      simp only [IsEligibleSuccessor, swapProfile, hcurrent, Equiv.symm_symm,
-        eliminateRotation_apply] at ht
-      change p.womanRank (μ m) ((eliminateRotation μ ρ).symm
-        (reverseRotationCycle μ ρ (μ m))) ≤ p.womanRank (μ m) t
-      rw [hnew]
-      by_contra hbad
-      
-      have hwbad := lt_of_not_ge hbad
-      have hne : μ t ≠ μ m := fun he ↦
-        (ne_of_lt hwbad) (congrArg (p.womanRank (μ m)) (μ.injective he))
-      have hnot : ¬ p.manRank t (μ m) < p.manRank t (μ t) := fun ht' ↦
-        hμ t (μ m) ⟨hne, ht', by simpa only [Equiv.symm_apply_apply] using hwbad⟩
-      have hf : IsEligibleSuccessor p μ t (μ m) :=
-        ⟨lt_of_le_of_ne (le_of_not_gt hnot) (fun he ↦ hne ((p.manRank t).injective he)),
-          by simpa only [Equiv.symm_apply_apply] using hwbad⟩
-      by_cases htfix : ρ t = t
-      · exact (not_lt_of_ge hf.1.le) (by simpa only [htfix] using ht.2)
-      · exact (not_lt_of_ge ((IsSuccessor.min_rank ((IsExposedRotation.successor hρ) t htfix)) _ hf)) ht.2
+
+
 end StepA4
 end
 
 -- PivotReverseScoreSuccessor
-section
-open MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- PivotRelaxedArcEvents
-section
-open MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- FinitePrerequisites
-section
-namespace StepA4
-theorem mem_family_of_downward_closed {α : Type*} [Finite α] {F : Set (Set α)}
-    (hempty : ∅ ∈ F)
-    (hinter : ∀ ⦃A B⦄, A ∈ F → B ∈ F → A ∩ B ∈ F)
-    (hunion : ∀ ⦃A B⦄, A ∈ F → B ∈ F → A ∪ B ∈ F)
-    (hcover : ∀ a : α, ∃ A ∈ F, a ∈ A) {I : Set α}
-    (hdown : ∀ ⦃a b : α⦄, (∀ A ∈ F, b ∈ A → a ∈ A) → b ∈ I → a ∈ I) :
-    I ∈ F := by
-  
-  let P (b : α) : Set α := ⋂₀ {A : Set α | A ∈ F ∧ b ∈ A}
-  have hInf : InfClosed F := fun _ hA _ hB ↦ hinter hA hB
-  have hP (b : α) : P b ∈ F := by
-    obtain ⟨A, hA, hbA⟩ := hcover b
-    change sInf {A : Set α | A ∈ F ∧ b ∈ A} ∈ F
-    exact hInf.sInf_mem_of_nonempty (Set.toFinite _) ⟨A, hA, hbA⟩ fun _ h ↦ h.1
-  
-  have hEq : I = ⋃ b : I, P b := by
-    ext a
-    constructor
-    · intro ha
-      exact Set.mem_iUnion_of_mem ⟨a, ha⟩ (Set.mem_sInter.mpr fun _ h ↦ h.2)
-    · intro ha
-      obtain ⟨b, hab⟩ := Set.mem_iUnion.mp ha
-      exact hdown (fun A hA hb ↦ Set.mem_sInter.mp hab A ⟨hA, hb⟩) b.property
-  have hSup : SupClosed F := fun _ hA _ hB ↦ hunion hA hB
-  rw [hEq]
-  exact hSup.iSup_mem hempty fun b : I ↦ hP b
-end StepA4
-end
 
 -- RotationDiamond
 section
@@ -2894,22 +2735,9 @@ private inductive RotationSequence (p : Profile n) :
       (hμ : IsStable p μ) (hρ : IsExposedRotation p μ ρ)
       (rest : RotationSequence p (eliminateRotation μ ρ) rs ν) :
       RotationSequence p μ (ρ :: rs) ν
-private def totalManRank (p : Profile n) (μ : Matching n) : ℕ :=
-  ∑ m : Fin n, (p.manRank m (μ m) : ℕ)
-private theorem totalManRank_le {μ ν : Matching n}
-    (hle : ∀ m, p.manRank m (μ m) ≤ p.manRank m (ν m)) :
-    totalManRank p μ ≤ totalManRank p ν :=
-  Finset.sum_le_sum fun m _ ↦ hle m
-private theorem totalManRank_lt_eliminate {μ : Matching n} {ρ : Equiv.Perm (Fin n)}
-    (hρ : IsExposedRotation p μ ρ) :
-    totalManRank p μ < totalManRank p (eliminateRotation μ ρ) :=
-  have hle (m : Fin n) : p.manRank m (μ m) ≤ p.manRank m (eliminateRotation μ ρ m) :=
-    if hm : ρ m = m then
-      le_of_eq (by simp only [eliminateRotation_apply, hm])
-    else (hρ.manRank_lt_eliminate_of_moved hm).le
-  let ⟨m, hm, _⟩ := (IsExposedRotation.isCycle hρ)
-  Finset.sum_lt_sum (fun i _ ↦ hle i)
-    ⟨m, Finset.mem_univ m, hρ.manRank_lt_eliminate_of_moved hm⟩
+
+
+
 theorem exists_exposedRotation_towards_target {μ ν : Matching n}
     (hμ : IsStable p μ) (hν : IsStable p ν) (hle : MenWeaklyPrefer p μ ν) (hne : μ ≠ ν) :
     ∃ ρ, IsExposedRotation p μ ρ ∧ MenWeaklyPrefer p (eliminateRotation μ ρ) ν := by
@@ -2935,30 +2763,8 @@ theorem exists_exposedRotation_towards_target {μ ν : Matching n}
     · simpa only [eliminateRotation_apply, hi] using hle i
     · obtain ⟨ha, hρ⟩ := hedge i hi
       simpa only [eliminateRotation_apply, hρ] using hbound ⟨i, ha⟩
-theorem exists_rotationSequence_of_menWeaklyPrefer {μ ν : Matching n}
-    (hμ : IsStable p μ) (hν : IsStable p ν) (hle : MenWeaklyPrefer p μ ν) :
-    ∃ rs, RotationSequence p μ rs ν := by
-  classical
-  let gap := fun σ : Matching n ↦ totalManRank p ν - totalManRank p σ
-  refine (measure gap).wf.induction
-    (C := fun σ ↦ IsStable p σ →
-      MenWeaklyPrefer p σ ν →
-      ∃ rs, RotationSequence p σ rs ν) μ ?_ hμ hle
-  intro σ ih hσ hσν
-  by_cases h : σ = ν
-  · exact ⟨[], h ▸ RotationSequence.nil hσ⟩
-  · obtain ⟨ρ, hρ, hnext⟩ := exists_exposedRotation_towards_target hσ hν hσν h
-    have hinc := totalManRank_lt_eliminate hρ
-    have hbound := totalManRank_le hnext
-    have hdrop : gap (eliminateRotation σ ρ) < gap σ := by
-      dsimp only [gap]
-      omega
-    obtain ⟨rs, hrs⟩ := ih _ hdrop (hρ.isStable_eliminate hσ) hnext
-    exact ⟨ρ :: rs, .cons hσ hρ hrs⟩
-theorem exists_rotationSequence_of_manOptimal {μ ν : Matching n}
-    (hopt : IsManOptimal p μ) (hν : IsStable p ν) :
-    ∃ rs, RotationSequence p μ rs ν :=
-  exists_rotationSequence_of_menWeaklyPrefer hopt.1 hν (hopt.2 ν hν)
+
+
 end StepA4
 end
 
@@ -3058,13 +2864,8 @@ section
 open StableMarriage
 namespace StepA4
 variable {n : ℕ} {p : Profile n}
-private def rotationLabelNewPartner (r : RotationLabel n) (m : Fin n) : Option (Fin n) :=
-  r.oldPartner (r.cycle m)
-theorem rotationLabelNewPartner_eq {μ : Matching n} {ρ : Equiv.Perm (Fin n)}
-    {m : Fin n} (hm : ρ m ≠ m) :
-    rotationLabelNewPartner (rotationLabel μ ρ) m = some (eliminateRotation μ ρ m) := by
-  have hnext : ρ (ρ m) ≠ ρ m := fun h ↦ hm (ρ.injective h)
-  simp [rotationLabelNewPartner, rotationLabel, eliminateRotation_apply, hnext]
+
+
 namespace RotationSequence
 variable {μ ν τ : Matching n} {rs ss : List (Equiv.Perm (Fin n))}
 theorem isStable_end (h : RotationSequence p μ rs ν) : IsStable p ν := by
@@ -3076,49 +2877,10 @@ theorem append (h : RotationSequence p μ rs ν) (k : RotationSequence p ν ss �
   induction h with
   | nil _ => exact k
   | cons hμ hρ _ ih => exact .cons hμ hρ (ih k)
-theorem rotationLabels_append (h : RotationSequence p μ rs ν) :
-    rotationLabels μ (rs ++ ss) = rotationLabels μ rs ++ rotationLabels ν ss := by
-  induction h with
-  | nil _ => rfl
-  | cons _ _ _ ih => simp only [List.cons_append, rotationLabels, ih]
-theorem label_moves_someone (h : RotationSequence p μ rs ν)
-    {r : RotationLabel n} (hr : r ∈ rotationLabels μ rs) : ∃ m, r.cycle m ≠ m := by
-  induction h with
-  | nil _ => exact (List.not_mem_nil hr).elim
-  | cons _ hρ _ ih =>
-    rcases List.mem_cons.mp hr with rfl | hr
-    · obtain ⟨m, hm, _⟩ := (IsExposedRotation.isCycle hρ)
-      exact ⟨m, hm⟩
-    · exact ih hr
-theorem label_rank_bounds (h : RotationSequence p μ rs ν)
-    {r : RotationLabel n} (hr : r ∈ rotationLabels μ rs)
-    {m : Fin n} (hm : r.cycle m ≠ m) :
-    ∃ old new, r.oldPartner m = some old ∧ rotationLabelNewPartner r m = some new ∧
-      p.manRank m (μ m) ≤ p.manRank m old ∧ p.manRank m old < p.manRank m new ∧
-      p.manRank m new ≤ p.manRank m (ν m) := by
-  induction h with
-  | nil _ => exact (List.not_mem_nil hr).elim
-  | @cons μ ν ρ rs hμ hρ rest ih =>
-    rcases List.mem_cons.mp hr with rfl | hr
-    · refine ⟨μ m, eliminateRotation μ ρ m, ?_, rotationLabelNewPartner_eq hm,
-        le_rfl, hρ.manRank_lt_eliminate_of_moved hm, rest.menWeaklyPrefer m⟩
-      simp [rotationLabel, show ρ m ≠ m from hm]
-    · obtain ⟨old, new, hold, hnew, hle, hlt, hend⟩ := ih hr
-      have hstep : RotationSequence p μ [ρ] (eliminateRotation μ ρ) :=
-        .cons hμ hρ (.nil (hρ.isStable_eliminate hμ))
-      exact ⟨old, new, hold, hnew, (hstep.menWeaklyPrefer m).trans hle, hlt, hend⟩
-theorem partner_eq_or_label_newPartner (h : RotationSequence p μ rs ν) (m : Fin n) :
-    μ m = ν m ∨ ∃ r, r ∈ rotationLabels μ rs ∧ r.cycle m ≠ m ∧
-      rotationLabelNewPartner r m = some (ν m) := by
-  induction h with
-  | nil _ => exact Or.inl rfl
-  | @cons μ ν ρ rs _ _ _ ih =>
-    rcases ih with he | ⟨r, hr, hm, hnew⟩
-    · by_cases hm : ρ m = m
-      · exact Or.inl (by simpa only [eliminateRotation_apply, hm] using he)
-      · exact Or.inr ⟨rotationLabel μ ρ, List.mem_cons_self, hm,
-          (rotationLabelNewPartner_eq hm).trans (congrArg some he)⟩
-    · exact Or.inr ⟨r, List.mem_cons_of_mem _ hr, hm, hnew⟩
+
+
+
+
 theorem separating_prefix (h : RotationSequence p μ rs ν) {a b : RotationLabel n}
     (hne : a ≠ b) (hmem : a ∈ rotationLabels μ rs ∨ b ∈ rotationLabels μ rs) :
     ∃ τ ts, RotationSequence p μ ts τ ∧
@@ -3165,11 +2927,7 @@ theorem RotationSequence.mem_eliminatedRotations_iff {ν : Matching n}
     {r : Rotation p μ₀} :
     r ∈ eliminatedRotations p μ₀ ν ↔ r.val ∈ rotationLabels μ₀ rs :=
   ⟨fun ⟨_, hs, hr⟩ ↦ (hs.rotationLabels_perm h).mem_iff.mp hr, fun hr ↦ ⟨rs, h, hr⟩⟩
-theorem eliminatedRotations_start (h : IsStable p μ₀) :
-    eliminatedRotations p μ₀ μ₀ = ∅ := by
-  ext r
-  simp only [(RotationSequence.nil h).mem_eliminatedRotations_iff, rotationLabels,
-    List.not_mem_nil, Set.notMem_empty]
+
 private def Rotation.IsPrerequisite (r s : Rotation p μ₀) : Prop :=
   ∀ ν, s ∈ eliminatedRotations p μ₀ ν → r ∈ eliminatedRotations p μ₀ ν
 private instance : PartialOrder (Rotation p μ₀) where
@@ -3187,558 +2945,79 @@ private instance : PartialOrder (Rotation p μ₀) where
         (hsr τ (ht.mem_eliminatedRotations_iff.mpr hr')))
     · exact hr' (ht.mem_eliminatedRotations_iff.mp
         (hrs τ (ht.mem_eliminatedRotations_iff.mpr hs')))
-theorem mem_eliminatedRotations_iff_newRank_le {ν : Matching n} (hopt : IsManOptimal p μ₀)
-    (hν : IsStable p ν) {r : Rotation p μ₀} {m w : Fin n} (hm : r.val.cycle m ≠ m)
-    (hw : rotationLabelNewPartner r.val m = some w) :
-    r ∈ eliminatedRotations p μ₀ ν ↔ p.manRank m w ≤ p.manRank m (ν m) := by
-  constructor
-  · rintro ⟨rs, h, hr⟩
-    obtain ⟨_, w', _, hw', _, _, hle⟩ := h.label_rank_bounds hr hm
-    exact (Option.some.inj (hw'.symm.trans hw)) ▸ hle
-  · intro hle
-    obtain ⟨σ, rs, hσ, hr⟩ := r.property
-    
-    obtain ⟨τ, hτ, hmax⟩ := exists_stable_manRank_max hν hσ.isStable_end
-    obtain ⟨as, ha⟩ := exists_rotationSequence_of_manOptimal hopt hν
-    obtain ⟨bs, hb⟩ := exists_rotationSequence_of_menWeaklyPrefer hν hτ (fun i ↦ by
-      rw [hmax i]
-      exact le_max_left _ _)
-    obtain ⟨cs, hc⟩ := exists_rotationSequence_of_menWeaklyPrefer hσ.isStable_end hτ (fun i ↦ by
-      rw [hmax i]
-      exact le_max_right _ _)
-    have hrc : r.val ∈ rotationLabels μ₀ (rs ++ cs) := by
-      rw [hσ.rotationLabels_append]
-      exact List.mem_append_left _ hr
-    have hra := ((hσ.append hc).rotationLabels_perm (ha.append hb)).mem_iff.mp hrc
-    rw [ha.rotationLabels_append, List.mem_append] at hra
-    rcases hra with hr' | hr'
-    · exact ⟨as, ha, hr'⟩
-    · 
-      obtain ⟨_, w', _, hw', hstart, hstep, _⟩ := hb.label_rank_bounds hr' hm
-      have heq := Option.some.inj (hw'.symm.trans hw)
-      subst w'
-      exact ((hstep.trans_le (hle.trans hstart)).false).elim
-private theorem Rotation.exists_newPartner (r : Rotation p μ₀) :
-    ∃ m w, r.val.cycle m ≠ m ∧ rotationLabelNewPartner r.val m = some w := by
-  obtain ⟨ν, rs, h, hr⟩ := r.property
-  obtain ⟨m, hm⟩ := h.label_moves_someone hr
-  obtain ⟨_, w, _, hw, _, _, _⟩ := h.label_rank_bounds hr hm
-  exact ⟨m, w, hm, hw⟩
-theorem exists_eliminatedRotations_inter {μ ν : Matching n} (hopt : IsManOptimal p μ₀)
-    (hμ : IsStable p μ) (hν : IsStable p ν) :
-    ∃ τ, IsStable p τ ∧
-      eliminatedRotations p μ₀ τ = eliminatedRotations p μ₀ μ ∩ eliminatedRotations p μ₀ ν := by
-  obtain ⟨τ, hτ, hmin⟩ := exists_stable_manRank_min hμ hν
-  refine ⟨τ, hτ, Set.ext fun r ↦ ?_⟩
-  obtain ⟨m, w, hm, hw⟩ := r.exists_newPartner
-  rw [Set.mem_inter_iff, mem_eliminatedRotations_iff_newRank_le hopt hτ hm hw,
-    mem_eliminatedRotations_iff_newRank_le hopt hμ hm hw,
-    mem_eliminatedRotations_iff_newRank_le hopt hν hm hw, hmin m, le_min_iff]
-theorem exists_eliminatedRotations_union {μ ν : Matching n} (hopt : IsManOptimal p μ₀)
-    (hμ : IsStable p μ) (hν : IsStable p ν) :
-    ∃ τ, IsStable p τ ∧
-      eliminatedRotations p μ₀ τ = eliminatedRotations p μ₀ μ ∪ eliminatedRotations p μ₀ ν := by
-  obtain ⟨τ, hτ, hmax⟩ := exists_stable_manRank_max hμ hν
-  refine ⟨τ, hτ, Set.ext fun r ↦ ?_⟩
-  obtain ⟨m, w, hm, hw⟩ := r.exists_newPartner
-  rw [Set.mem_union, mem_eliminatedRotations_iff_newRank_le hopt hτ hm hw,
-    mem_eliminatedRotations_iff_newRank_le hopt hμ hm hw,
-    mem_eliminatedRotations_iff_newRank_le hopt hν hm hw, hmax m, le_max_iff]
-theorem eliminatedRotations_subset_iff {μ ν : Matching n} (hopt : IsManOptimal p μ₀)
-    (hμ : IsStable p μ) (hν : IsStable p ν) :
-    eliminatedRotations p μ₀ μ ⊆ eliminatedRotations p μ₀ ν ↔ MenWeaklyPrefer p μ ν := by
-  constructor
-  · intro hsub m
-    obtain ⟨rs, h⟩ := exists_rotationSequence_of_manOptimal hopt hμ
-    rcases h.partner_eq_or_label_newPartner m with he | ⟨r, hr, hm, hw⟩
-    · rw [← he]
-      exact hopt.2 ν hν m
-    · let r' : Rotation p μ₀ := ⟨r, μ, rs, h, hr⟩
-      have hmem : r' ∈ eliminatedRotations p μ₀ μ := ⟨rs, h, hr⟩
-      exact (mem_eliminatedRotations_iff_newRank_le hopt hν hm hw).mp (hsub hmem)
-  · intro hle r hr
-    obtain ⟨m, w, hm, hw⟩ := r.exists_newPartner
-    exact (mem_eliminatedRotations_iff_newRank_le hopt hν hm hw).mpr
-      (((mem_eliminatedRotations_iff_newRank_le hopt hμ hm hw).mp hr).trans (hle m))
-private def stableMatchingToRotationIdeal (ν : {ν : Matching n // IsStable p ν}) :
-    LowerSet (Rotation p μ₀) :=
-  ⟨eliminatedRotations p μ₀ ν.val, fun _ _ hrs hs ↦ hrs ν.val hs⟩
-theorem stableMatchingToRotationIdeal_bijective (hopt : IsManOptimal p μ₀) :
-    Function.Bijective (stableMatchingToRotationIdeal (p := p) (μ₀ := μ₀)) := by
-  constructor
-  · intro μ ν h
-    have he : eliminatedRotations p μ₀ μ.val = eliminatedRotations p μ₀ ν.val :=
-      congrArg (fun I : LowerSet (Rotation p μ₀) ↦ I.carrier) h
-    have hμν := (eliminatedRotations_subset_iff hopt μ.property ν.property).mp he.le
-    have hνμ := (eliminatedRotations_subset_iff hopt ν.property μ.property).mp he.ge
-    exact Subtype.ext (Equiv.ext fun m ↦ (p.manRank m).injective ((hμν m).antisymm (hνμ m)))
-  · intro I
-    let F := Set.range fun ν : {ν : Matching n // IsStable p ν} ↦
-      eliminatedRotations p μ₀ ν.val
-    have hempty : ∅ ∈ F := ⟨⟨μ₀, hopt.1⟩, eliminatedRotations_start hopt.1⟩
-    have hinter : ∀ ⦃A B⦄, A ∈ F → B ∈ F → A ∩ B ∈ F := by
-      rintro _ _ ⟨μ, rfl⟩ ⟨ν, rfl⟩
-      obtain ⟨τ, hτ, he⟩ := exists_eliminatedRotations_inter hopt μ.property ν.property
-      exact ⟨⟨τ, hτ⟩, he⟩
-    have hunion : ∀ ⦃A B⦄, A ∈ F → B ∈ F → A ∪ B ∈ F := by
-      rintro _ _ ⟨μ, rfl⟩ ⟨ν, rfl⟩
-      obtain ⟨τ, hτ, he⟩ := exists_eliminatedRotations_union hopt μ.property ν.property
-      exact ⟨⟨τ, hτ⟩, he⟩
-    have hcover (r : Rotation p μ₀) : ∃ A ∈ F, r ∈ A := by
-      obtain ⟨ν, rs, h, hr⟩ := r.property
-      exact ⟨_, ⟨⟨ν, h.isStable_end⟩, rfl⟩, ⟨rs, h, hr⟩⟩
-    have hdown : ∀ ⦃r s : Rotation p μ₀⦄, (∀ A ∈ F, s ∈ A → r ∈ A) → s ∈ I → r ∈ I := by
-      intro r s hrs hs
-      refine I.lower (show r ≤ s from fun ν hν ↦ ?_) hs
-      obtain ⟨rs, h, hmem⟩ := hν
-      exact hrs _ ⟨⟨ν, h.isStable_end⟩, rfl⟩ ⟨rs, h, hmem⟩
-    have hI : (I : Set (Rotation p μ₀)) ∈ F :=
-      mem_family_of_downward_closed hempty hinter hunion hcover hdown
-    obtain ⟨ν, hν⟩ := hI
-    exact ⟨ν, LowerSet.ext hν⟩
-private noncomputable def stableMatchingEquivRotationIdeals (hopt : IsManOptimal p μ₀) :
-    {ν : Matching n // IsStable p ν} ≃ LowerSet (Rotation p μ₀) :=
-  Equiv.ofBijective stableMatchingToRotationIdeal (stableMatchingToRotationIdeal_bijective hopt)
+
+
+
+
+
+
+
+
 end StepA4
 end
 
 -- CoexposedRotations
-section
-open StableMarriage
-namespace StepA4
-variable {n : ℕ} {p : Profile n} {μ₀ μ : Matching n}
-private def rotationOfExposed (hopt : IsManOptimal p μ₀) (hμ : IsStable p μ)
-    {ρ : Equiv.Perm (Fin n)} (hρ : IsExposedRotation p μ ρ) : Rotation p μ₀ :=
-  ⟨rotationLabel μ ρ, by
-    obtain ⟨rs, hrs⟩ := exists_rotationSequence_of_manOptimal hopt hμ
-    have hstep : RotationSequence p μ [ρ] (eliminateRotation μ ρ) :=
-      .cons hμ hρ (.nil (hρ.isStable_eliminate hμ))
-    refine ⟨_, rs ++ [ρ], hrs.append hstep, ?_⟩
-    simp [hrs.rotationLabels_append, rotationLabels]⟩
-end StepA4
-end
 
 -- CoexposedRotationMultiplicity
-section
-open StableMarriage
-open scoped BigOperators
-namespace StepA4
-variable {n : ℕ} {p : Profile n} {μ : Matching n}
-end StepA4
-end
 
 -- CoexposureCycleMoment
-section
-open StableMarriage MeasureTheory
-open scoped BigOperators ENNReal
-namespace StepA4
-private def RealizesSuccessorPermutation {n : ℕ} (p : Profile n) (M σ : Matching n) : Prop :=
-  ∀ i ∈ σ.support, IsSuccessor p M i (M (σ i))
-end StepA4
-end
 
 -- PivotReverseMaskJointLaw
-section
-open MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- RowCompetition
-section
-open Set
-open scoped BigOperators
-namespace StepA4
-variable {ι : Type*} {J : Finset ι} {a : ι → ℝ} {A b : ℝ}
-end StepA4
-end
 
 -- ReverseArcRelativeLower
-section
-open MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- ReverseIIDLabelGood
-section
-open MeasureTheory Set ProbabilityTheory
-open scoped BigOperators ENNReal
-namespace StepA4
-section Measures
-variable {ι α : Type*} [Fintype ι] [MeasurableSpace α]
-variable [Fintype α] [DiscreteMeasurableSpace α]
-end Measures
-end StepA4
-end
 
 -- ReverseCycleLabelMultiplicity
-section
-open scoped BigOperators ENNReal
-namespace StepA4
-variable {α : Type*} [Fintype α] [DecidableEq α]
-variable {k : ℕ} {A : Finset α} {F : α → Finset α}
-end StepA4
-end
 
 -- ReverseDerangementFraction
-section
-open scoped ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- PivotReverseMaskLowerMoment
-section
-open MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-open scoped Classical in
-private noncomputable def goodReverseSupportPermutations {n : ℕ} (k : ℕ)
-    (A : Finset (Fin n)) (F : Fin n → Finset (Fin n)) : Finset (Equiv.Perm (Fin n)) :=
-  Finset.univ.filter fun σ ↦ σ.support.card = k ∧
-    ∀ i ∈ σ.support, i ∉ A ∧ σ i ∉ F i
-private noncomputable def forwardMaskForbiddenTargets {n : ℕ} (μ : Matching n)
-    (flag : OffDiagonalCellIndex n → Bool) (i : Fin n) : Finset (Fin n) := by
-  classical
-  exact Finset.univ.filter fun j ↦ ¬ ∃ q : ForwardInactiveColumnIndex flag (μ.symm i),
-    q.val.val.val.1 = μ.symm j
-private noncomputable def reverseSpouseWeights {n : ℕ} (μ : Matching n) (d : DiagonalScorePairs n) :
-    Fin n → ℝ≥0∞ := fun j ↦
-  ENNReal.ofReal ((diagonalPairAt d (μ.symm j)).1 / ∑ i, (diagonalPairAt d i).1)
-end StepA4
-end
 
 -- PivotReverseCompetitorMass
-section
-open StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-private noncomputable def forwardMaskOmittedMass {n : ℕ} (d : DiagonalScorePairs n)
-    (flag : OffDiagonalCellIndex n → Bool) (j : Fin n) : ℝ :=
-  ∑ i : {i : Fin n // i ≠ j}, if flag ⟨(i.val, j), i.property⟩ then
-    (diagonalPairAt d i.val).1 else 0
-end StepA4
-end
 
 -- PivotForwardMaskProbability
-section
-open MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-private noncomputable def forwardCellFlag (x y : ℝ) (z : ℝ × ℝ) : Bool := by
-  classical
-  exact decide (z ∈ forwardEligibleScoreCell x y)
-private noncomputable def forwardMaskOfScores {n : ℕ} (d : DiagonalScorePairs n)
-    (z : OffDiagonalScorePairs n) (q : OffDiagonalCellIndex n) : Bool :=
-  forwardCellFlag (diagonalPairAt d q.val.1).1 (diagonalPairAt d q.val.2).2 (z q)
-end StepA4
-end
 
 -- WeightedBoolProductTail
-section
-open MeasureTheory ProbabilityTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- PivotEligibleMask
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- PivotForwardRevealRectangle
-section
-open MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-private abbrev ForwardRevealedMaleScores {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :=
-  ForwardActiveCellIndex flag → ℝ
-private abbrev ForwardInactiveColumns {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :=
-  (i : Fin n) → ForwardInactiveColumnIndex flag i → ℝ × ℝ
-private def forwardRevealWithColumns {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :
-    OffDiagonalScorePairs n → ForwardRevealedMaleScores flag × ForwardInactiveColumns flag :=
-  Prod.map id (forwardInactiveColumnsEquiv flag) ∘ forwardScoreMaskRevealAndInactive flag
-end StepA4
-end
 
 -- PivotForwardPivotReadout
-section
-open MeasureTheory Set StableMarriage
-namespace StepA4
-private noncomputable def forwardPivotIncrement {n : ℕ} (d : DiagonalScorePairs n)
-    (flag : OffDiagonalCellIndex n → Bool) (ρ : Matching n)
-    (a : ForwardRevealedMaleScores flag) (m : Fin n) : ℝ :=
-  if hm : ρ m ≠ m then
-    let q : OffDiagonalCellIndex n := ⟨(m, ρ m), hm.symm⟩
-    if hq : flag q = true then a ⟨q, hq⟩ - (diagonalPairAt d m).1 else 0
-  else 0
-end StepA4
-end
 
 -- SingletonIdealAnchor
-section
-namespace StepA4
-variable {α : Type*} [PartialOrder α]
-private def singletonAnchorIdeal (r : α) : LowerSet α :=
-  ⟨(Set.Ici r)ᶜ, fun _ _ hst ht hrs ↦ ht (hrs.trans hst)⟩
-end StepA4
-end
 
 -- SingletonRotationAnchor
-section
-open StableMarriage
-namespace StepA4
-variable {n : ℕ} {p : Profile n} {μ₀ μ : Matching n}
-private def Rotation.IsExposedAt (r : Rotation p μ₀) (μ : Matching n) : Prop :=
-  IsExposedRotation p μ r.val.cycle ∧ rotationLabel μ r.val.cycle = r.val
-private noncomputable def singletonRotationAnchor (hopt : IsManOptimal p μ₀) (r : Rotation p μ₀) :
-    {ν : Matching n // IsStable p ν} :=
-  (stableMatchingEquivRotationIdeals hopt).symm (singletonAnchorIdeal r)
-end StepA4
-end
 
 -- ReverseRotationIdeals
-section
-open StableMarriage
-namespace StepA4
-variable {n : ℕ} {p : Profile n} {μ₀ ν : Matching n} {σ : Equiv.Perm (Fin n)}
-private def IsReverseExposedRotation (p : Profile n) (ν : Matching n) (σ : Equiv.Perm (Fin n)) : Prop :=
-  IsExposedRotation (swapProfile p) ν.symm σ
-private def undoReverseRotation (ν : Matching n) (σ : Equiv.Perm (Fin n)) : Matching n :=
-  (eliminateRotation ν.symm σ).symm
-theorem IsReverseExposedRotation.undo_stable
-    (hσ : IsReverseExposedRotation p ν σ) (hν : IsStable p ν) :
-    IsStable p (undoReverseRotation ν σ) := by
-  apply isStable_swapProfile_iff.mp
-  simpa only [undoReverseRotation, Equiv.symm_symm] using
-    (show IsExposedRotation (swapProfile p) ν.symm σ from hσ).isStable_eliminate
-      (isStable_swapProfile_iff.mpr hν)
-theorem IsReverseExposedRotation.forward_exposed
-    (hσ : IsReverseExposedRotation p ν σ) (hν : IsStable p ν) :
-    IsExposedRotation p (undoReverseRotation ν σ) (reverseRotationCycle ν.symm σ) := by
-  simpa only [undoReverseRotation, swapProfile_swapProfile] using
-    (show IsExposedRotation (swapProfile p) ν.symm σ from hσ).isExposedRotation_swap_eliminate
-      (isStable_swapProfile_iff.mpr hν)
-private def reverseExposedRotationLabel (hopt : IsManOptimal p μ₀) (hν : IsStable p ν)
-    (σ : {σ : Equiv.Perm (Fin n) // IsReverseExposedRotation p ν σ}) : Rotation p μ₀ :=
-  rotationOfExposed hopt (σ.property.undo_stable hν) (σ.property.forward_exposed hν)
-end StepA4
-end
 
 -- PivotCrossBlocker
-section
-open StableMarriage
-namespace StepA4
-variable {n : ℕ} {p : Profile n} {A N : Matching n} {ρ : Equiv.Perm (Fin n)}
-end StepA4
-end
 
 -- PivotReversePermutationCompatibility
-section
-open StableMarriage
-namespace StepA4
-variable {n : ℕ} {p : Profile n} {μ ρ σ : Matching n}
-theorem RealizesSuccessorPermutation.womanRank_eliminate_le
-    (hσ : RealizesSuccessorPermutation p μ σ) (w : Fin n) :
-    p.womanRank w ((eliminateRotation μ σ).symm w) ≤ p.womanRank w (μ.symm w) :=
-  let ⟨m, hm⟩ := (eliminateRotation μ σ).surjective w
-  have hle : p.womanRank (μ (σ m)) m ≤ p.womanRank (μ (σ m)) (σ m) :=
-    if he : σ m = m then (congrArg (p.womanRank (μ (σ m))) he.symm).le
-    else by simpa only [Equiv.symm_apply_apply] using
-      (IsSuccessor.eligible (hσ m (Equiv.Perm.mem_support.mpr he))).2.le
-  have htarget : p.womanRank (eliminateRotation μ σ m)
-      ((eliminateRotation μ σ).symm (eliminateRotation μ σ m)) ≤
-        p.womanRank (eliminateRotation μ σ m) (μ.symm (eliminateRotation μ σ m)) := by
-    have hinv : (eliminateRotation μ σ).symm (μ (σ m)) = m :=
-      (eliminateRotation μ σ).symm_apply_apply m
-    simpa only [eliminateRotation_apply, hinv, Equiv.symm_apply_apply] using hle
-  hm ▸ htarget
-theorem RealizesSuccessorPermutation.isStable_eliminate
-    (hσ : RealizesSuccessorPermutation p μ σ) (hμ : IsStable p μ) :
-    IsStable p (eliminateRotation μ σ) :=
-  fun m w hb ↦
-    have hwOld : p.womanRank w m < p.womanRank w (μ.symm w) :=
-      hb.2.2.trans_le (hσ.womanRank_eliminate_le w)
-    have hne : μ m ≠ w := fun h ↦ (ne_of_lt hwOld)
-      (congrArg (p.womanRank w) ((μ.symm_apply_apply m).symm.trans (congrArg μ.symm h)))
-    have hnot : ¬ p.manRank m w < p.manRank m (μ m) := fun h ↦
-      hμ m w ⟨hne, h, hwOld⟩
-    if hm : σ m = m then
-      hnot (by simpa only [eliminateRotation_apply, hm] using hb.2.1)
-    else
-      have hbelow : p.manRank m (μ m) < p.manRank m w :=
-        lt_of_le_of_ne (le_of_not_gt hnot) (fun he ↦ hne ((p.manRank m).injective he))
-      (not_lt_of_ge ((IsSuccessor.min_rank (hσ m (Equiv.Perm.mem_support.mpr hm))) w ⟨hbelow, hwOld⟩)) hb.2.1
-theorem RealizesSuccessorPermutation.undo_stable
-    (hσ : RealizesSuccessorPermutation (swapProfile p) μ.symm σ) (hμ : IsStable p μ) :
-    IsStable p (undoReverseRotation μ σ) :=
-  isStable_swapProfile_iff.mp (hσ.isStable_eliminate (isStable_swapProfile_iff.mpr hμ))
-end StepA4
-end
 
 -- ReverseSupportWeightUpper
-section
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- PivotCompatibilityLoss
-section
-open MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- UndoMaximalSubset
-section
-open StableMarriage
-namespace StepA4
-variable {n : ℕ} {p : Profile n} {μ₀ ν : Matching n}
-private abbrev MaximalEliminatedRotation (p : Profile n) (μ₀ ν : Matching n) :=
-  {r : Rotation p μ₀ // Maximal (fun s ↦ s ∈ eliminatedRotations p μ₀ ν) r}
-private def undoMaximalSubsetIdeal (hν : IsStable p ν)
-    (D : Set (MaximalEliminatedRotation p μ₀ ν)) : LowerSet (Rotation p μ₀) :=
-  ⟨eliminatedRotations p μ₀ ν \ (Subtype.val '' D), by
-    let I := stableMatchingToRotationIdeal (μ₀ := μ₀) ⟨ν, hν⟩
-    intro b a hab hb
-    refine ⟨I.lower hab hb.1, ?_⟩
-    rintro ⟨r, hr, rfl⟩
-    exact hb.2 ⟨r, hr, hab.antisymm (r.property.2 hb.1 hab)⟩⟩
-private theorem mem_undoMaximalSubsetIdeal_iff (hν : IsStable p ν)
-    (D : Set (MaximalEliminatedRotation p μ₀ ν)) (r : MaximalEliminatedRotation p μ₀ ν) :
-    r.val ∈ undoMaximalSubsetIdeal hν D ↔ r ∉ D := by
-  change (r.val ∈ eliminatedRotations p μ₀ ν ∧ r.val ∉ Subtype.val '' D) ↔ r ∉ D
-  rw [and_iff_right r.property.1, Subtype.val_injective.mem_set_image]
-private def undoMaximalSubsetIdealEmbedding (hν : IsStable p ν) :
-    Set (MaximalEliminatedRotation p μ₀ ν) ↪ LowerSet (Rotation p μ₀) :=
-  ⟨undoMaximalSubsetIdeal hν, by
-    intro D E h
-    ext r
-    apply not_iff_not.mp
-    rw [← mem_undoMaximalSubsetIdeal_iff hν D r,
-      ← mem_undoMaximalSubsetIdeal_iff hν E r, h]⟩
-private noncomputable def undoMaximalSubsetEmbedding (hopt : IsManOptimal p μ₀) (hν : IsStable p ν) :
-    Set (MaximalEliminatedRotation p μ₀ ν) ↪ {μ : Matching n // IsStable p μ} :=
-  (undoMaximalSubsetIdealEmbedding hν).trans
-    (stableMatchingEquivRotationIdeals hopt).symm.toEmbedding
-end StepA4
-end
 
 -- RotationUndoSequences
-section
-open StableMarriage
-namespace StepA4
-variable {n : ℕ} {p : Profile n} {μ₀ μ ν : Matching n} {hopt : IsManOptimal p μ₀}
-private inductive RotationUndoSequence (hopt : IsManOptimal p μ₀) :
-    Matching n → List (Rotation p μ₀) → Matching n → Prop where
-  | nil {ν : Matching n} (hν : IsStable p ν) : RotationUndoSequence hopt ν [] ν
-  | cons {ν τ : Matching n} {r : Rotation p μ₀} {rs : List (Rotation p μ₀)}
-      (hν : IsStable p ν)
-      (σ : {σ : Equiv.Perm (Fin n) // IsReverseExposedRotation p ν σ})
-      (hlabel : reverseExposedRotationLabel hopt hν σ = r)
-      (rest : RotationUndoSequence hopt (undoReverseRotation ν σ.val) rs τ) :
-      RotationUndoSequence hopt ν (r :: rs) τ
-theorem RotationUndoSequence.isStable_end {rs : List (Rotation p μ₀)}
-    (h : RotationUndoSequence hopt ν rs μ) : IsStable p μ := by
-  induction h with
-  | nil hν => exact hν
-  | cons _ _ _ _ ih => exact ih
-end StepA4
-end
 
 -- PivotIncidenceCounting
-section
-open StableMarriage
-open scoped BigOperators
-namespace StepA4
-variable {n : ℕ} {p : Profile n} {μ₀ ν μ : Matching n} {hopt : IsManOptimal p μ₀}
-private def rotationLength (r : Rotation p μ₀) : ℕ :=
-  r.val.cycle.support.card
-private structure PivotDecoration (hopt : IsManOptimal p μ₀) (K : ℕ) (r : Rotation p μ₀) where
-  removed : Finset (MaximalEliminatedRotation p μ₀ (singletonRotationAnchor hopt r).val)
-  totalLength_le : (∑ s ∈ removed, rotationLength s.val) ≤ K
-  pivot_exposed : r.IsExposedAt
-    (undoMaximalSubsetEmbedding hopt (singletonRotationAnchor hopt r).property removed).val
-namespace PivotDecoration
-variable {K : ℕ} {r : Rotation p μ₀}
-private noncomputable def matching (D : PivotDecoration hopt K r) : {M : Matching n // IsStable p M} :=
-  undoMaximalSubsetEmbedding hopt (singletonRotationAnchor hopt r).property D.removed
-end PivotDecoration
-end StepA4
-end
 
 -- PivotCompatibleLowerMoment
-section
-open MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-private def memFinset {α : Type} {S : Finset α} {Q : α → Prop} (_ : ∀ {σ}, σ ∈ S ↔ Q σ) := S
-private noncomputable def compatibleReversePermutations {n : ℕ} (S : Finset (Matching n))
-    (p : Profile n) (μ ρ : Matching n) : Finset (Matching n) :=
-  memFinset (@MarkedLP.mem_compatibleReversePermutations n S p μ ρ)
-private def premise {A B : Prop} (_ : A → B) := A
-private abbrev SourceSuccessor {n} (p : Profile n) (μ : Matching n) (m w : Fin n) : Prop :=
-  premise (@MarkedLP.IsSuccessor.unique n p μ m w w)
-private lemma sourceSuccessor_iff {n} (p : Profile n) (μ : Matching n) (m w : Fin n) :
-    SourceSuccessor p μ m w ↔ IsSuccessor p μ m w := by
-  constructor
-  · rintro ⟨he,hm⟩
-    exact (IsSuccessor.mk (he) (hm))
-  · rintro ⟨he,hm⟩
-    constructor <;> assumption
-private abbrev SourceExposed {n} (p : Profile n) (μ ρ : Matching n) : Prop :=
-  premise (@MarkedLP.IsExposedRotation.womanRank_eliminate_le n p μ ρ)
-private lemma sourceExposed_iff {n} (p : Profile n) (μ ρ : Matching n) :
-    SourceExposed p μ ρ ↔ IsExposedRotation p μ ρ := by
-  constructor
-  · rintro ⟨hc,hs⟩
-    exact (IsExposedRotation.mk (hc) (fun m hm => (sourceSuccessor_iff ..).mp (hs m hm)))
-  · rintro ⟨hc,hs⟩
-    constructor
-    · exact hc
-    · exact fun m hm => (sourceSuccessor_iff ..).mpr (hs m hm)
-theorem mem_compatibleReversePermutations {n : ℕ} {S : Finset (Matching n)}
-    {p : Profile n} {μ ρ σ : Matching n} : σ ∈ compatibleReversePermutations S p μ ρ ↔
-    σ ∈ S ∧ RealizesSuccessorPermutation (swapProfile p) μ.symm σ ∧
-      IsExposedRotation p (undoReverseRotation μ σ) ρ := by
-  apply (MarkedLP.mem_compatibleReversePermutations (S:=S) (p:=p) (μ:=μ) (ρ:=ρ) (σ:=σ)).trans
-  apply and_congr_right
-  intro _
-  refine and_congr ?_ (sourceExposed_iff ..)
-  exact forall_congr' fun i => forall_congr' fun _ => sourceSuccessor_iff ..
-private noncomputable def compatibleReverseSupportFamily {n : ℕ} (μ ρ : Matching n)
-    (flag : OffDiagonalCellIndex n → Bool) (k : ℕ) (p : Profile n) : Finset (Matching n) :=
-  compatibleReversePermutations
-    (goodReverseSupportPermutations k (ρ.support.map μ.toEmbedding)
-      (forwardMaskForbiddenTargets μ flag)) p μ ρ
-end StepA4
-end
 
 -- ReverseIncrementColumnTail
-section
-open MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-variable {ι : Type*}
-end StepA4
-end
 
 -- PivotReverseIncrementFilter
 section
 open MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepA4
-private def reverseScoreIncrement {n : ℕ} (x : ScoreProfile n) (μ : Matching n)
-    (w j : Fin n) : ℝ := x (.inr w) j - x (.inr w) (μ.symm w)
+
 private noncomputable def reverseIncrementCutoff (n : ℕ) (X : ℝ) : ℝ := 16 * Real.log (n : ℝ) / X
 end StepA4
 end
@@ -3750,124 +3029,36 @@ open scoped BigOperators ENNReal
 namespace StepA4
 private def shortCycleCapBad (L : ℕ) (T : Multiset ℕ) : Prop :=
   (3 / 2 : ℝ) * Real.log (L : ℝ) < ((T.filter (· ≤ L)).card : ℝ)
-private def reverseCollectionIncrementGood {n : ℕ} (x : ScoreProfile n) (μ σ : Matching n)
-    (t : ℝ) : Prop :=
-  ∀ w ∈ σ.support, reverseScoreIncrement x μ w (μ.symm (σ w)) ≤ t
-private noncomputable def filteredReverseSupportFamily {n : ℕ} (μ ρ : Matching n)
-    (flag : OffDiagonalCellIndex n → Bool) (k L : ℕ) (t : ℝ) (x : ScoreProfile n) :
-    Finset (Matching n) := by
-  classical
-  exact (compatibleReverseSupportFamily μ ρ flag k (profileOfScores x)).filter fun σ ↦
-    (¬ shortCycleCapBad L σ.cycleType) ∧ reverseCollectionIncrementGood x μ σ t
+
+
 end StepA4
 end
 
 -- ReverseColoredPermutations
-section
-open scoped BigOperators
-namespace StepA4
-end StepA4
-end
 
 -- CoexposureGaussianSum
-section
-open scoped BigOperators ENNReal
-open Finset Filter
-namespace StepA4
-end StepA4
-end
 
 -- ReverseQuadraticGaussian
-section
-open Finset
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- ReverseCycleCollectionMoment
-section
-open MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- PivotReverseMaskMoment
-section
-open MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- MeasureCountFilterLoss
-section
-open MeasureTheory
-open scoped ENNReal
-namespace StepA4
-variable {Ω : Type*} [MeasurableSpace Ω]
-end StepA4
-end
 
 -- ReverseCycleTypeWeightTransfer
-section
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- ShortCycleChebyshev
-section
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- UniformShortCycleMoments
-section
-open Equiv Equiv.Perm
-open scoped BigOperators
-namespace StepA4
-variable {α : Type*} [Fintype α] [DecidableEq α]
-end StepA4
-end
 
 -- PivotReverseFilterMoment
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- PivotScoreLock
-section
-open StableMarriage
-namespace StepA4
-variable {n : ℕ} {p : Profile n} {μ₀ μ ν : Matching n} {r : Rotation p μ₀}
-end StepA4
-end
 
 -- PivotForwardExposureReveal
-section
-open MeasureTheory Set StableMarriage
-namespace StepA4
-private def forwardRevealExposureEvent {n : ℕ} (ρ : Matching n)
-    (flag : OffDiagonalCellIndex n → Bool) : Set (ForwardRevealedMaleScores flag) :=
-  {v | ρ.IsCycle ∧ ∀ m, ρ m ≠ m →
-    ∃ q : ForwardActiveCellIndex flag, q.val.val = (m, ρ m) ∧
-      ∀ t : ForwardActiveCellIndex flag, t.val.val.1 = m → v q ≤ v t}
-end StepA4
-end
 
 -- PivotEligibilityScale
-section
-open Filter Real
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- PivotEligibleRevealControls
 section
@@ -3876,12 +3067,7 @@ open scoped BigOperators ENNReal
 namespace StepA4
 private def reverseDiagonalMaleTotal {n : ℕ} (d : DiagonalScorePairs n) : ℝ :=
   ∑ i, (diagonalPairAt d i).1
-private def eligiblePivotRevealSet {n : ℕ} (d : DiagonalScorePairs n)
-    (flag : OffDiagonalCellIndex n → Bool) (ρ : Matching n) (D : ℝ) :
-    Set (ForwardRevealedMaleScores flag) :=
-  {v | (∀ τ : Matching n, v ∈ forwardRevealExposureEvent τ flag ↔ τ = ρ) ∧
-    (∀ m ∈ ρ.support, 0 ≤ forwardPivotIncrement d flag ρ v m) ∧
-    (∑ m ∈ ρ.support, forwardPivotIncrement d flag ρ v m) ≤ D}
+
 namespace ReverseMaskGeometry
 variable {n : ℕ} {d : DiagonalScorePairs n} {flag : OffDiagonalCellIndex n → Bool}
   {μ ρ : Matching n} {s u p : ℝ}
@@ -3907,36 +3093,12 @@ end StepA4
 end
 
 -- CoexposureScoreMomentBound
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- CoexposureScoreRefutation
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- PivotSpouseBandRegularity
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- PivotSpouseSquareRegularity
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- ForestDeterministic
 section
@@ -3952,96 +3114,20 @@ end StepA4
 end
 
 -- ForestProductProbability
-section
-open scoped BigOperators Classical
-namespace StepA4
-end StepA4
-end
 
 -- ForestRankOne
-section
-namespace StepA4
-end StepA4
-end
 
 -- ForestRowThinning
-section
-open scoped BigOperators Classical
-namespace StepA4
-end StepA4
-end
 
 -- ForwardSuccessorRowLaw
-section
-open MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- ForwardSuccessorOutcome
-section
-open MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- PivotForwardRowDeficit
-section
-open Filter MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-private noncomputable def forwardSpouseWeight {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n) : ℝ :=
-  (diagonalPairAt d i).2 / ∑ j, (diagonalPairAt d j).2
-end StepA4
-end
 
 -- PivotForwardForest
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- PivotLocalEligibility
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-private def certifiedSet {α : Type} [MeasurableSpace α] {t : Set α} (_ : MeasurableSet t) := t
-private def LocalPivotGeometry {n : ℕ} (b A B : ℝ) (μ ρ : Matching n)
-    (d : DiagonalScorePairs n) (flag : OffDiagonalCellIndex n → Bool) : Prop :=
-  d ∈ certifiedSet (MarkedLP.measurableSet_localPivotGeometry b A B μ ρ flag)
-private theorem LocalPivotGeometry.mk {n : ℕ} {b A B : ℝ} {μ ρ : Matching n}
-    {d : DiagonalScorePairs n} {flag : OffDiagonalCellIndex n → Bool}
-    (h0 : d ∈ pivotBaseDiagonalBand n) (h1 : (n : ℝ) ^ (1 / 10 : ℝ) ≤ pivotDiagonalFemaleTotal d) (h2 : b * Real.sqrt (n : ℝ) ≤ (ρ.support.card : ℝ)) (h3 : (ρ.support.card : ℝ) ≤ A * Real.sqrt (n : ℝ)) (h4 : (∑ j, (reverseSpouseWeights μ d j) ^ 2) ≤ ENNReal.ofReal (24 / (n : ℝ))) (h5 : (∑ i, (forwardSpouseWeight d i) ^ 2) ≤ 24 / (n : ℝ)) (h6 : ∀ j, forwardMaskOmittedMass d flag j ≤ (n : ℝ) ^ (-11 / 20 : ℝ) * reverseDiagonalMaleTotal d) (h7 : (∑ i ∈ ρ.support, (diagonalPairAt d i).1) ≤ (B / Real.sqrt (n : ℝ)) * reverseDiagonalMaleTotal d) :
-    LocalPivotGeometry b A B μ ρ d flag := by
-  constructor
-  · exact h0
-  · exact h1
-  · exact h2
-  · exact h3
-  · exact h4
-  · exact h5
-  · exact h6
-  · exact h7
-private noncomputable def localPivotIncrementCap {n : ℕ} (B : ℝ) (d : DiagonalScorePairs n) : ℝ :=
-  B * Real.sqrt (n : ℝ) / pivotDiagonalFemaleTotal d
-private def IsLocallyEligiblePivot {n : ℕ} (b A B : ℝ) (x : ScoreProfile n)
-    (μ ρ : Matching n) : Prop :=
-  let z := splitScorePairs μ x
-  let flag := forwardMaskOfScores z.1 z.2
-  LocalPivotGeometry b A B μ ρ z.1 flag ∧
-    (forwardRevealWithColumns flag z.2).1 ∈
-      eligiblePivotRevealSet z.1 flag ρ (localPivotIncrementCap B z.1)
-theorem measurableSet_localPivotGeometry {n : ℕ} (b A B : ℝ) (μ ρ : Matching n)
-    (flag : OffDiagonalCellIndex n → Bool) :
-    MeasurableSet {d : DiagonalScorePairs n | LocalPivotGeometry b A B μ ρ d flag} := MarkedLP.measurableSet_localPivotGeometry b A B μ ρ flag
-
-end StepA4
-end
 
 -- PivotMarkedDecorationCount
 section
@@ -4049,19 +3135,8 @@ open MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepA4
 variable {n : ℕ}
-private noncomputable def markedFilteredChoices (μ ρ : Matching n)
-    (flag : OffDiagonalCellIndex n → Bool) (K L : ℕ) (t : ℝ) (x : ScoreProfile n) :
-    Finset (Matching n) := by
-  classical
-  exact Finset.univ.filter fun σ ↦ σ.support.card ≤ K ∧
-    σ ∈ filteredReverseSupportFamily μ ρ flag σ.support.card L t x
-private noncomputable def localFilteredDecorationCount (b A B : ℝ) (K L : ℕ) (μ ρ : Matching n)
-    (x : ScoreProfile n) : ℝ := by
-  classical
-  exact if IsLocallyEligiblePivot b A B x μ ρ then
-    ((markedFilteredChoices μ ρ (forwardMaskOfScores (splitScorePairs μ x).1
-      (splitScorePairs μ x).2) K L (reverseIncrementCutoff n (maleSpouseTotal x μ)) x).card : ℝ)
-    else 0
+
+
 section MatchingEndpoints
 variable {x : ScoreProfile n} {μ₀ μ ρ σ : Matching n}
   {flag : OffDiagonalCellIndex n → Bool} {K L : ℕ} {t : ℝ}
@@ -4070,33 +3145,10 @@ end StepA4
 end
 
 -- PivotRestrictedMoment
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-section ConditionalOrder
-variable {Ω : Type*} {m m₀ : MeasurableSpace Ω}
-end ConditionalOrder
-end StepA4
-end
 
 -- PivotFullRevealLaw
-section
-open MeasureTheory Set StableMarriage
-open scoped ENNReal
-namespace StepA4
-variable {n : ℕ}
-end StepA4
-end
 
 -- PivotConditionalMean
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-variable {n : ℕ}
-end StepA4
-end
 
 -- DeferredAcceptanceTranscript
 section
@@ -7454,94 +6506,26 @@ end StepA4
 end
 
 -- CycleSupportCount
-section
-open Equiv.Perm Finset
-open scoped BigOperators Classical
-namespace StepA4
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-end StepA4
-end
 
 -- PointedSymmetricSums
-section
-open Finset
-open scoped BigOperators
-namespace StepA4
-end StepA4
-end
 
 -- SingletonGaussianLength
-section
-open scoped BigOperators
-open Finset
-namespace StepA4
-end StepA4
-end
 
 -- PivotSingletonLength
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- SingletonAnchorCounting
-section
-open MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal StepA4
-namespace StepA4
-variable {n : ℕ} {p : Profile n} {μ₀ : Matching n}
-end StepA4
-end
 
 -- ForwardRowDeficitConcentration
-section
-open MeasureTheory Set
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- MarkedForwardRowDeficit
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- SingletonDiagonalExceptions
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- PivotSingletonMarkedLength
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- RotationLengthCutoff
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped ENNReal StepA4 Topology
-namespace StepA4
-end StepA4
-end
 
 -- RotationClockBand
-section
-open Filter MeasureTheory StableMarriage
-open scoped ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- ScoreRotationHistory
 section
@@ -8629,12 +7613,6 @@ end StepA4
 end
 
 -- ScoreRotationLengthBudgets
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators Classical ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- ScoreRotationBandAbundance
 section
@@ -8657,28 +7635,10 @@ end StepA4
 end
 
 -- ScoreRotationAnchorAbundance
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- ScoreRotationNonTiny
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators Classical ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- ScoreRotationAnchorProbability
-section
-open Filter MeasureTheory Set
-open scoped ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- DAEndpointAsymptotics
 section
@@ -8735,37 +7695,12 @@ end StepA4
 end
 
 -- PivotSupportMassTail
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- PivotForwardIncrementTail
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- PivotEligibleAbundance
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-end StepA4
-end
 
 -- PivotAggregateMean
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-variable {n : ℕ}
-end StepA4
-end
 
 -- PivotDecorationRevealInvariance
 section
@@ -8773,97 +7708,20 @@ open MeasureTheory Set StableMarriage
 namespace StepA4
 variable {n : ℕ} {μ ρ σ : Matching n} {x y : ScoreProfile n}
   {flag : OffDiagonalCellIndex n → Bool}
-private structure SameReverseReveal (μ : Matching n) (flag : OffDiagonalCellIndex n → Bool)
-    (x y : ScoreProfile n) : Prop where
-  diagonal : (splitScorePairs μ x).1 = (splitScorePairs μ y).1
-  observed : forwardRevealWithColumns flag (splitScorePairs μ x).2 =
-    forwardRevealWithColumns flag (splitScorePairs μ y).2
-theorem SameReverseReveal.symm (h : SameReverseReveal μ flag x y) :
-    SameReverseReveal μ flag y x := ⟨h.diagonal.symm, h.observed.symm⟩
+
+
 end StepA4
 end
 
 -- PivotLaterRevealReplay
-section
-open MeasureTheory Set StableMarriage
-namespace StepA4
-variable {n : ℕ}
-private def ScoreForwardEligible (x : ScoreProfile n) (A : Matching n) (m w : Fin n) : Prop :=
-  x (.inl m) (A m) < x (.inl m) w ∧ x (.inr w) m < x (.inr w) (A.symm w)
-private def ScorePairAgrees (x y : ScoreProfile n) (m w : Fin n) : Prop :=
-  x (.inl m) w = y (.inl m) w ∧ x (.inr w) m = y (.inr w) m
-private structure FullForwardRevealAgrees (x y : ScoreProfile n) (A : Matching n) : Prop where
-  spouse : ∀ m, ScorePairAgrees x y m (A m)
-  eligible_iff : ∀ m w, ScoreForwardEligible x A m w ↔ ScoreForwardEligible y A m w
-  cell : ∀ m w, ScoreForwardEligible x A m w → ScorePairAgrees x y m w
-variable {x y : ScoreProfile n} {A B : Matching n}
-theorem FullForwardRevealAgrees.symm (h : FullForwardRevealAgrees x y A) :
-    FullForwardRevealAgrees y x A where
-  spouse m := ⟨(h.spouse m).1.symm, (h.spouse m).2.symm⟩
-  eligible_iff m w := (h.eligible_iff m w).symm
-  cell m w hw :=
-    let hc := h.cell m w ((h.eligible_iff m w).mpr hw)
-    ⟨hc.1.symm, hc.2.symm⟩
-end StepA4
-end
 
 -- PivotComparableCentered
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-private structure PivotCountParameters where
-  lowerLength : ℝ
-  upperLength : ℝ
-  geometryBudget : ℝ
-  supportCap : ℕ
-  shortCutoff : ℕ
-private abbrev PivotMark (n : ℕ) := Matching n × Matching n
-namespace PivotCountParameters
-variable {n : ℕ}
-private noncomputable def localCount (q : PivotCountParameters) (i : PivotMark n) :
-    ScoreProfile n → ℝ :=
-  localFilteredDecorationCount q.lowerLength q.upperLength q.geometryBudget
-    q.supportCap q.shortCutoff i.1 i.2
-private noncomputable def onStableMark (i : PivotMark n) (f : ScoreProfile n → ℝ) :
-    ScoreProfile n → ℝ :=
-  {x | IsScoreStable x i.1}.indicator f
-private noncomputable def count (q : PivotCountParameters) (i : PivotMark n) :
-    ScoreProfile n → ℝ :=
-  onStableMark i (q.localCount i)
-end PivotCountParameters
-end StepA4
-end
 
 -- PivotTwoCycleForest
-section
-open Filter MeasureTheory Set StableMarriage
-open scoped BigOperators ENNReal
-namespace StepA4
-end StepA4
-end
 
 -- LogarithmicCutoffs
-section
-open Filter
-open scoped Topology BigOperators
-namespace StepA4
-end StepA4
-end
 
 -- PivotVarianceClosure
-section
-open Filter MeasureTheory Set StableMarriage Asymptotics
-open scoped BigOperators ENNReal Topology
-namespace StepA4
-namespace PivotCountParameters
-variable {n : ℕ}
-end PivotCountParameters
-variable {n : ℕ}
-namespace PivotCountParameters
-end PivotCountParameters
-end StepA4
-end
 
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 30000 in

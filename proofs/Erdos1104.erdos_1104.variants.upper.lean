@@ -1691,26 +1691,7 @@ private lemma molloy_fiber_bound {V : Type*} [Fintype V] [DecidableEq V]
       Finset.univ.filter (fun c => ∀ w : {w : V // ¬ G.Adj u w}, G.Adj v.1 w.1 → J w ≠ some c)
     have hno_edge_S : ∀ v₁ v₂ : S, ¬ G.Adj v₁.1 v₂.1 := by
       intro v₁ v₂ hadj
-      apply htf {u, v₁.1, v₂.1}
-      refine ⟨?_, ?_⟩
-      · intro x hx y hy hxy
-        simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-          Set.mem_singleton_iff] at hx hy
-        rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl
-        · exact (hxy rfl).elim
-        · exact v₁.2
-        · exact v₂.2
-        · exact v₁.2.symm
-        · exact (hxy rfl).elim
-        · exact hadj
-        · exact v₂.2.symm
-        · exact hadj.symm
-        · exact (hxy rfl).elim
-      · have huv1 : u ≠ v₁.1 := v₁.2.ne
-        have huv2 : u ≠ v₂.1 := v₂.2.ne
-        have hv12 : v₁.1 ≠ v₂.1 := hadj.ne
-        rw [Finset.card_insert_of_notMem (by simp [huv1, huv2]),
-          Finset.card_insert_of_notMem (by simp [hv12]), Finset.card_singleton]
+      exact htf _ (is3Clique_triple_iff.2 ⟨v₁.2, v₂.2, hadj⟩)
     let toS : PartialColoring G k → (S → Option (Fin k)) := fun f v => f.1 v.1
     have hbij_mem : ∀ f ∈ fiber, toS f ∈ validPart A := by
       intro f hf
@@ -1984,102 +1965,49 @@ section DaviesIllingworth
 private def diFun (x : ℝ) : ℝ := Real.sqrt (x / Real.log x)
 
 private lemma log_ge_two_of_ge_16 {x : ℝ} (hx : 16 ≤ x) : 2 ≤ Real.log x := by
-  have he : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
-  have he2 : Real.exp 2 < 16 := by
-    have h2 : Real.exp 2 = (Real.exp 1) ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num
-    rw [h2]
-    have hpow : (Real.exp 1) ^ 2 ≤ (2.72 : ℝ) ^ 2 :=
-      pow_le_pow_left₀ (Real.exp_pos 1).le he 2
-    linarith [show (2.72 : ℝ) ^ 2 < 16 by norm_num]
-  have hex : Real.exp 2 ≤ x := le_trans he2.le hx
-  calc (2 : ℝ) = Real.log (Real.exp 2) := (Real.log_exp 2).symm
-    _ ≤ Real.log x := Real.log_le_log (Real.exp_pos 2) hex
+  rw [Real.le_log_iff_exp_le (by linarith), show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
+  nlinarith [Real.exp_one_lt_d9, Real.exp_pos 1]
 
-private lemma diFun_hasDerivAt {x : ℝ} (hx : 16 ≤ x) :
-    HasDerivAt diFun (((Real.log x - 1) / (Real.log x) ^ 2) / (2 * Real.sqrt (x / Real.log x))) x := by
-  have hx0 : x ≠ 0 := by linarith
-  have hlog2 : 2 ≤ Real.log x := log_ge_two_of_ge_16 hx
-  have hlog0 : Real.log x ≠ 0 := by linarith
-  have hdiv_pos : 0 < x / Real.log x := div_pos (by linarith) (by linarith)
-  have hinner : HasDerivAt (fun t : ℝ => t / Real.log t)
-      ((1 * Real.log x - x * x⁻¹) / (Real.log x) ^ 2) x :=
-    (hasDerivAt_id x).div (Real.hasDerivAt_log hx0) hlog0
-  have hinner' : HasDerivAt (fun t : ℝ => t / Real.log t)
-      ((Real.log x - 1) / (Real.log x) ^ 2) x := by
-    convert hinner using 2
-    rw [one_mul, mul_inv_cancel₀ hx0]
-  unfold diFun
-  simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using
-    hinner'.sqrt hdiv_pos.ne'
+/-- Increment bound for `diFun`, from `log (y / x) ≤ y / x - 1` (replaces the mean value theorem). -/
+private lemma diFun_gap {x y : ℝ} (hx : 16 ≤ x) (hxy : x ≤ y) :
+    (y - x) * (1 - 1 / Real.log x) / (2 * Real.sqrt (y * Real.log y)) ≤ diFun y - diFun x := by
+  have hLx := log_ge_two_of_ge_16 hx
+  have hLy := log_ge_two_of_ge_16 (hx.trans hxy)
+  have hx0 : 0 < x := by linarith
+  have hy0 : 0 < y := by linarith
+  have h1 : x * (Real.log y - Real.log x) ≤ y - x := by
+    rw [← Real.log_div hy0.ne' hx0.ne']
+    have h : x * (y / x) = y := by field_simp
+    nlinarith [mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos (div_pos hy0 hx0)) hx0.le]
+  have hs : diFun y ^ 2 * Real.log y = y := by
+    rw [diFun, Real.sq_sqrt (div_nonneg hy0.le (by linarith))]; field_simp
+  have ht : diFun x ^ 2 * Real.log x = x := by
+    rw [diFun, Real.sq_sqrt (div_nonneg hx0.le (by linarith))]; field_simp
+  have hs0 : 0 < diFun y := Real.sqrt_pos.2 (div_pos hy0 (by linarith))
+  rw [show y * Real.log y = y / Real.log y * Real.log y ^ 2 by field_simp,
+    Real.sqrt_mul (div_nonneg hy0.le (by linarith)), Real.sqrt_sq (by linarith)]
+  change (y - x) * (1 - 1 / Real.log x) / (2 * (diFun y * Real.log y)) ≤ _
+  rw [div_le_iff₀ (mul_pos two_pos (mul_pos hs0 (by linarith))),
+    show (y - x) * (1 - 1 / Real.log x) = (y - x) * (Real.log x - 1) / Real.log x by field_simp,
+    div_le_iff₀ (by linarith)]
+  change _ ≤ (diFun y - diFun x) * (2 * (diFun y * Real.log y)) * Real.log x
+  nlinarith [mul_nonneg (mul_nonneg (sq_nonneg (diFun y - diFun x)) (by linarith : 0 ≤ Real.log y))
+    (by linarith : 0 ≤ Real.log x)]
 
-private lemma diFun_monotoneOn : MonotoneOn diFun (Set.Ici 16) := by
-  refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 16)
-    (f' := fun x => ((Real.log x - 1) / (Real.log x) ^ 2) / (2 * Real.sqrt (x / Real.log x)))
-    ?_ ?_ ?_
-  · intro x hx
-    exact (diFun_hasDerivAt hx).continuousAt.continuousWithinAt
-  · intro x hx
-    rw [interior_Ici] at hx
-    exact (diFun_hasDerivAt (le_of_lt hx)).hasDerivWithinAt
-  · intro x hx
-    rw [interior_Ici] at hx
-    have hx16 : 16 ≤ x := le_of_lt hx
-    have hlog2 : 2 ≤ Real.log x := log_ge_two_of_ge_16 hx16
-    have hnum : 0 ≤ Real.log x - 1 := by linarith
-    positivity
+private lemma diFun_mono {x y : ℝ} (hx : 16 ≤ x) (hxy : x ≤ y) : diFun x ≤ diFun y := by
+  have := log_ge_two_of_ge_16 hx
+  have : 0 ≤ (y - x) * (1 - 1 / Real.log x) / (2 * Real.sqrt (y * Real.log y)) :=
+    div_nonneg (mul_nonneg (by linarith) (by rw [sub_nonneg, div_le_one (by linarith)]; linarith))
+      (by positivity)
+  linarith [diFun_gap hx hxy]
 
-private lemma diFun_mvt_diff {n : ℕ} {a : ℝ} (ha16 : 16 ≤ a) (han : a < (n : ℝ)) :
-    ((n : ℝ) - a) * ((1 - 1 / Real.log a) / (2 * Real.sqrt ((n : ℝ) * Real.log (n : ℝ)))) ≤
-      diFun (n : ℝ) - diFun a := by
-  have hcont : ContinuousOn diFun (Set.Icc a (n : ℝ)) := fun x hx =>
-    (diFun_hasDerivAt (ha16.trans hx.1)).continuousAt.continuousWithinAt
-  have hderiv : ∀ x ∈ Set.Ioo a (n : ℝ),
-      HasDerivAt diFun (((Real.log x - 1) / (Real.log x) ^ 2) / (2 * Real.sqrt (x / Real.log x))) x :=
-    fun x hx => diFun_hasDerivAt (ha16.trans hx.1.le)
-  obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope diFun _ han hcont hderiv
-  have hc16 : 16 ≤ c := ha16.trans hc.1.le
-  have hlog_a : 2 ≤ Real.log a := log_ge_two_of_ge_16 ha16
-  have hlog_c : 2 ≤ Real.log c := log_ge_two_of_ge_16 hc16
-  have hlog_ac : Real.log a ≤ Real.log c := Real.log_le_log (by linarith) hc.1.le
-  have hlog_cn : Real.log c ≤ Real.log (n : ℝ) := Real.log_le_log (by linarith) hc.2.le
-  have hden_eq : Real.log c * Real.sqrt (c / Real.log c) = Real.sqrt (c * Real.log c) := by
-    have hlogpos : 0 < Real.log c := by linarith
-    conv_lhs => arg 1; rw [← Real.sqrt_sq hlogpos.le]
-    rw [← Real.sqrt_mul (sq_nonneg (Real.log c))]
-    refine congrArg Real.sqrt ?_
-    rw [sq, mul_assoc, mul_div_cancel₀ c hlogpos.ne', mul_comm]
-  have hderiv_eq : ((Real.log c - 1) / (Real.log c) ^ 2) / (2 * Real.sqrt (c / Real.log c)) =
-      (1 - 1 / Real.log c) / (2 * Real.sqrt (c * Real.log c)) := by
-    have hlog0 : Real.log c ≠ 0 := by linarith
-    calc ((Real.log c - 1) / (Real.log c) ^ 2) / (2 * Real.sqrt (c / Real.log c))
-        = ((Real.log c - 1) / Real.log c) / (2 * (Real.log c * Real.sqrt (c / Real.log c))) := by
-          field_simp [hlog0]
-      _ = (1 - 1 / Real.log c) / (2 * Real.sqrt (c * Real.log c)) := by
-          rw [hden_eq]
-          congr 1
-          field_simp [hlog0]
-  have hderiv_ge : (1 - 1 / Real.log a) / (2 * Real.sqrt ((n : ℝ) * Real.log (n : ℝ))) ≤
-      (1 - 1 / Real.log c) / (2 * Real.sqrt (c * Real.log c)) := by
-    have hnum : 1 - 1 / Real.log a ≤ 1 - 1 / Real.log c := by
-      have : 1 / Real.log c ≤ 1 / Real.log a := one_div_le_one_div_of_le (by linarith) hlog_ac
-      linarith
-    have hnum_nn : 0 ≤ 1 - 1 / Real.log c := by
-      have : 1 / Real.log c ≤ 1 := by rw [div_le_one (by linarith)]; linarith
-      linarith
-    have hden_le : Real.sqrt (c * Real.log c) ≤ Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) := by
-      apply Real.sqrt_le_sqrt
-      exact mul_le_mul hc.2.le hlog_cn (by linarith) (by linarith)
-    have hden_pos : 0 < 2 * Real.sqrt (c * Real.log c) := by
-      have : 0 < c * Real.log c := mul_pos (by linarith) (by linarith)
-      exact mul_pos (by norm_num) (Real.sqrt_pos.mpr this)
-    exact div_le_div₀ hnum_nn hnum hden_pos (by linarith)
-  have hsub_pos : 0 < (n : ℝ) - a := sub_pos.mpr han
-  have hslope' : (1 - 1 / Real.log a) / (2 * Real.sqrt ((n : ℝ) * Real.log (n : ℝ))) ≤
-      (diFun (n : ℝ) - diFun a) / ((n : ℝ) - a) := by
-    rw [← hslope, hderiv_eq]
-    exact hderiv_ge
-  exact (le_div_iff₀' hsub_pos).mp hslope'
+private lemma diFun_ev (c : ℝ) : ∀ᶠ n : ℕ in atTop, c ≤ diFun n := by
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually ((Real.isLittleO_log_id_atTop.bound
+    (show (0 : ℝ) < 1 / (c ^ 2 + 1) by positivity)).and (eventually_ge_atTop 16))] with n ⟨h, h16⟩
+  have h2 := log_ge_two_of_ge_16 h16
+  rw [id_eq, Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg (by linarith),
+    div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity)] at h
+  exact (le_abs_self c).trans (Real.abs_le_sqrt ((le_div_iff₀ (by linarith)).2 (by nlinarith)))
 
 private lemma di_params_exists (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1 / 2) (Δ₀ : ℕ) :
     ∃ N₀ : ℕ, 100 ≤ N₀ ∧ ∀ n ≥ N₀,
@@ -2088,147 +2016,44 @@ private lemma di_params_exists (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1 / 2) 
         (n : ℝ) / 2 ≤ (n : ℝ) - Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) ∧
         1 / Real.log ((n : ℝ) / 2) ≤ δ / 2 ∧
         (Nat.ceil ((1 + δ) * (d : ℝ) / Real.log (d : ℝ)) : ℝ) ≤ (2 + 4 * δ) * diFun (n : ℝ) := by
-  have hc_logn : ∀ᶠ x : ℝ in atTop, 100 ≤ x := eventually_ge_atTop 100
-  have hlog_ge : ∀ᶠ x : ℝ in atTop, 2 / δ ≤ Real.log (x / 2) :=
-    (Real.tendsto_log_atTop.comp (tendsto_id.atTop_div_const (by norm_num : (0 : ℝ) < 2))).eventually
-      (eventually_ge_atTop (2 / δ))
-  have hlog_big : ∀ᶠ x : ℝ in atTop,
-      (2 * (2 + δ) * Real.log 2) / δ ≤ Real.log x :=
-    Real.tendsto_log_atTop.eventually (eventually_ge_atTop _)
-  have ho_id : ∀ᶠ x : ℝ in atTop, ‖Real.log x‖ ≤ (1 / 4 : ℝ) * ‖x ^ (1 : ℝ)‖ :=
-    (isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1)).bound (by norm_num)
-  have ho_half : ∀ᶠ x : ℝ in atTop, ‖Real.log x‖ ≤ (δ ^ 2 / 4 : ℝ) * ‖x ^ (1 / 2 : ℝ)‖ :=
-    (isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)).bound (by positivity)
-  have hsqrt_big : ∀ᶠ x : ℝ in atTop, ((Δ₀ : ℝ) + 17) ^ 2 ≤ x :=
-    eventually_ge_atTop (((Δ₀ : ℝ) + 17) ^ 2)
-  have hevR : ∀ᶠ x : ℝ in atTop,
-      100 ≤ x ∧ 2 / δ ≤ Real.log (x / 2) ∧
-        (2 * (2 + δ) * Real.log 2) / δ ≤ Real.log x ∧
-        Real.log x ≤ (1 / 4) * x ∧
-        Real.log x ≤ (δ ^ 2 / 4) * Real.sqrt x ∧
-        ((Δ₀ : ℝ) + 17) ^ 2 ≤ x := by
-    filter_upwards [hc_logn, hlog_ge, hlog_big, ho_id, ho_half, hsqrt_big] with x h1 h2 h3 h4 h5 h6
-    have hxpos : 0 ≤ x := by linarith
-    have hlognn : 0 ≤ Real.log x := Real.log_nonneg (by linarith)
-    rw [Real.norm_of_nonneg hlognn, Real.rpow_one, Real.norm_of_nonneg hxpos] at h4
-    rw [Real.norm_of_nonneg hlognn, ← Real.sqrt_eq_rpow,
-      Real.norm_of_nonneg (Real.sqrt_nonneg x)] at h5
-    exact ⟨h1, h2, h3, h4, h5, h6⟩
-  have hevN : ∀ᶠ n : ℕ in atTop,
-      100 ≤ (n : ℝ) ∧ 2 / δ ≤ Real.log ((n : ℝ) / 2) ∧
-        (2 * (2 + δ) * Real.log 2) / δ ≤ Real.log (n : ℝ) ∧
-        Real.log (n : ℝ) ≤ (1 / 4) * (n : ℝ) ∧
-        Real.log (n : ℝ) ≤ (δ ^ 2 / 4) * Real.sqrt (n : ℝ) ∧
-        ((Δ₀ : ℝ) + 17) ^ 2 ≤ (n : ℝ) :=
-    tendsto_natCast_atTop_atTop.eventually hevR
-  rw [Filter.eventually_atTop] at hevN
-  obtain ⟨N₁, hN₁⟩ := hevN
-  refine ⟨max 100 N₁, le_max_left 100 N₁, fun n hn => ?_⟩
-  have hn100 : 100 ≤ n := le_trans (le_max_left 100 N₁) hn
-  have hnN₁ : N₁ ≤ n := le_trans (le_max_right 100 N₁) hn
-  obtain ⟨hn100R, hlog2_ge, hlog_n_big, hlog_lin, hlog_sqrt, hsqrt_n_big⟩ := hN₁ n hnN₁
-  have hnpos : (0 : ℝ) < (n : ℝ) := by linarith
-  have hlog_n_pos : 1 ≤ Real.log (n : ℝ) := by
-    have hle : Real.log ((n : ℝ) / 2) ≤ Real.log (n : ℝ) := Real.log_le_log (by linarith) (by linarith)
-    have h4 : (4 : ℝ) ≤ 2 / δ := by rw [le_div_iff₀ hδ0]; linarith
-    linarith
+  have hR := (eventually_ge_atTop 100).and (((Real.tendsto_log_atTop.comp
+    (tendsto_id.atTop_div_const two_pos)).eventually_ge_atTop (2 / δ)).and
+    ((Real.tendsto_log_atTop.eventually_ge_atTop (2 * (2 + δ) * Real.log 2 / δ)).and
+    ((Real.isLittleO_log_id_atTop.bound (show (0 : ℝ) < 1 / 4 by norm_num)).and
+    (eventually_ge_atTop (((Δ₀ : ℝ) + 17) ^ 2)))))
+  obtain ⟨N₁, hN₁⟩ := eventually_atTop.1 ((tendsto_natCast_atTop_atTop.eventually hR).and
+    (diFun_ev (2 / δ)))
+  refine ⟨max 100 N₁, le_max_left _ _, fun n hn => ?_⟩
+  obtain ⟨⟨h100, h2δ, hlogbig, hlin, hΔ⟩, hD⟩ := hN₁ n (le_of_max_le_right hn)
+  have h2δ : 2 / δ ≤ Real.log ((n : ℝ) / 2) := h2δ
+  have hL := log_ge_two_of_ge_16 (by linarith : (16 : ℝ) ≤ n)
+  rw [id_eq, Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg (by linarith)] at hlin
   dsimp only
-  set d := Nat.floor (Real.sqrt ((n : ℝ) * Real.log (n : ℝ)))
-  have hsqrt_le : Real.sqrt (n : ℝ) ≤ Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) := by
-    apply Real.sqrt_le_sqrt
-    exact le_mul_of_one_le_right hnpos.le hlog_n_pos
-  have hsqrt_ge : (Δ₀ : ℝ) + 17 ≤ Real.sqrt (n : ℝ) := by
-    have h1 : Real.sqrt (((Δ₀ : ℝ) + 17) ^ 2) ≤ Real.sqrt (n : ℝ) := Real.sqrt_le_sqrt hsqrt_n_big
-    rwa [Real.sqrt_sq (by positivity)] at h1
-  have hd_gt : Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) - 1 < (d : ℝ) := Nat.sub_one_lt_floor _
-  have hd_le : (d : ℝ) ≤ Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) :=
-    Nat.floor_le (Real.sqrt_nonneg _)
-  have hd_ge_half : Real.sqrt (n : ℝ) / 2 ≤ (d : ℝ) := by linarith
-  have hΔd : Δ₀ ≤ d := by exact_mod_cast (by linarith : (Δ₀ : ℝ) ≤ (d : ℝ))
-  have hd16 : 16 ≤ d := by exact_mod_cast (by linarith : (16 : ℝ) ≤ (d : ℝ))
-  have hhalf : (n : ℝ) / 2 ≤ (n : ℝ) - Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) := by
-    have hmul : (n : ℝ) * Real.log (n : ℝ) ≤ ((n : ℝ) / 2) ^ 2 := by nlinarith
-    have hsqrt : Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) ≤ (n : ℝ) / 2 := by
-      calc Real.sqrt ((n : ℝ) * Real.log (n : ℝ))
-          ≤ Real.sqrt (((n : ℝ) / 2) ^ 2) := Real.sqrt_le_sqrt hmul
-        _ = (n : ℝ) / 2 := Real.sqrt_sq (by linarith)
-    linarith
-  have hinv_log : 1 / Real.log ((n : ℝ) / 2) ≤ δ / 2 := by
-    have h4 : (4 : ℝ) ≤ 2 / δ := by rw [le_div_iff₀ hδ0]; linarith
-    have hlpos : 0 < Real.log ((n : ℝ) / 2) := by linarith
-    rw [div_le_div_iff₀ hlpos (by norm_num)]
-    have hmul := (div_le_iff₀ hδ0).mp hlog2_ge
-    nlinarith
-  have hceil_le : (Nat.ceil ((1 + δ) * (d : ℝ) / Real.log (d : ℝ)) : ℝ) ≤
-      (2 + 4 * δ) * diFun (n : ℝ) := by
-    have hd_pos : (0 : ℝ) < (d : ℝ) := by linarith [show (16 : ℝ) ≤ (d : ℝ) by exact_mod_cast hd16]
-    have hlogd_ge2 : 2 ≤ Real.log (d : ℝ) := log_ge_two_of_ge_16 (by exact_mod_cast hd16)
-    have hlogd_lower : (1 / (2 + δ)) * Real.log (n : ℝ) ≤ Real.log (d : ℝ) := by
-      have h1 : Real.log (Real.sqrt (n : ℝ) / 2) ≤ Real.log (d : ℝ) :=
-        Real.log_le_log (div_pos (Real.sqrt_pos.mpr hnpos) (by norm_num)) hd_ge_half
-      have h2 : Real.log (Real.sqrt (n : ℝ) / 2) = (1 / 2) * Real.log (n : ℝ) - Real.log 2 := by
-        rw [Real.log_div (Real.sqrt_pos.mpr hnpos).ne' (by norm_num), Real.sqrt_eq_rpow,
-          Real.log_rpow hnpos]
-      have h3 : Real.log 2 ≤ (δ / (2 * (2 + δ))) * Real.log (n : ℝ) := by
-        have hm := (div_le_iff₀ hδ0).mp hlog_n_big
-        rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith : (0 : ℝ) < 2 * (2 + δ))]
-        nlinarith
-      have h4 : (1 / (2 + δ)) * Real.log (n : ℝ) = (1 / 2) * Real.log (n : ℝ) -
-          (δ / (2 * (2 + δ))) * Real.log (n : ℝ) := by
-        field_simp
-        ring
-      linarith
-    have hterm_le : (1 + δ) * (d : ℝ) / Real.log (d : ℝ) ≤ (2 + 7 / 2 * δ) * diFun (n : ℝ) := by
-      have hmain_div : (1 + δ) * (d : ℝ) / Real.log (d : ℝ) ≤
-          (1 + δ) * Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) /
-            ((1 / (2 + δ)) * Real.log (n : ℝ)) := by
-        apply div_le_div₀ (by positivity)
-        · exact mul_le_mul_of_nonneg_left hd_le (by linarith)
-        · exact mul_pos (by positivity) (by linarith)
-        · exact hlogd_lower
-      have hsqrt_id : Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) / Real.log (n : ℝ) = diFun (n : ℝ) := by
-        have hl : 0 < Real.log (n : ℝ) := by linarith
-        rw [diFun, Real.sqrt_div hnpos.le, Real.sqrt_mul hnpos.le]
-        have hsq : Real.sqrt (Real.log (n : ℝ)) * Real.sqrt (Real.log (n : ℝ)) = Real.log (n : ℝ) :=
-          Real.mul_self_sqrt hl.le
-        conv_lhs => arg 2; rw [← hsq]
-        field_simp [Real.sqrt_ne_zero'.mpr hl]
-      have hsimp : (1 + δ) * Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) /
-            ((1 / (2 + δ)) * Real.log (n : ℝ)) =
-          ((1 + δ) * (2 + δ)) * diFun (n : ℝ) := by
-        rw [← hsqrt_id]
-        field_simp [(by linarith : (0 : ℝ) < 2 + δ).ne', (by linarith : (0 : ℝ) < Real.log (n : ℝ)).ne']
-      have hcoeff : (1 + δ) * (2 + δ) ≤ 2 + 7 / 2 * δ := by nlinarith
-      have hdi_nn : 0 ≤ diFun (n : ℝ) := Real.sqrt_nonneg _
-      exact hmain_div.trans (by rw [hsimp]; exact mul_le_mul_of_nonneg_right hcoeff hdi_nn)
-    have h1_le_di : 1 ≤ (δ / 2) * diFun (n : ℝ) := by
-      have hdi_sq : (2 / δ) ^ 2 ≤ (diFun (n : ℝ)) ^ 2 := by
-        have hl : 0 < Real.log (n : ℝ) := by linarith
-        rw [diFun, Real.sq_sqrt (div_nonneg hnpos.le hl.le), le_div_iff₀ hl]
-        have h1 : (2 / δ) ^ 2 * Real.log (n : ℝ) = (4 / δ ^ 2) * Real.log (n : ℝ) := by ring
-        rw [h1]
-        have h2 : (4 / δ ^ 2) * Real.log (n : ℝ) ≤ Real.sqrt (n : ℝ) := by
-          calc (4 / δ ^ 2) * Real.log (n : ℝ)
-              ≤ (4 / δ ^ 2) * ((δ ^ 2 / 4) * Real.sqrt (n : ℝ)) :=
-                mul_le_mul_of_nonneg_left hlog_sqrt (by positivity)
-            _ = Real.sqrt (n : ℝ) := by field_simp [hδ0.ne']
-        have h3 : Real.sqrt (n : ℝ) ≤ (n : ℝ) := by
-          calc Real.sqrt (n : ℝ) ≤ Real.sqrt ((n : ℝ) ^ 2) :=
-                Real.sqrt_le_sqrt (by nlinarith)
-            _ = (n : ℝ) := Real.sqrt_sq hnpos.le
-        exact h2.trans h3
-      have h2δ : 2 / δ ≤ diFun (n : ℝ) := by
-        have hsq := Real.sqrt_le_sqrt hdi_sq
-        rw [Real.sqrt_sq (by positivity)] at hsq
-        change 2 / δ ≤ Real.sqrt (Real.sqrt ((n : ℝ) / Real.log (n : ℝ)) ^ 2) at hsq
-        rwa [Real.sqrt_sq (Real.sqrt_nonneg _)] at hsq
-      have hmul := mul_le_mul_of_nonneg_left h2δ (by positivity : 0 ≤ δ / 2)
-      rwa [show (δ / 2) * (2 / δ) = 1 by field_simp [hδ0.ne']] at hmul
-    have hceil_lt : (Nat.ceil ((1 + δ) * (d : ℝ) / Real.log (d : ℝ)) : ℝ) <
-        (1 + δ) * (d : ℝ) / Real.log (d : ℝ) + 1 :=
-      Nat.ceil_lt_add_one (by positivity)
-    linarith
-  refine ⟨by omega, hΔd, hd16, hhalf, hinv_log, hceil_le⟩
+  set L := Real.log (n : ℝ)
+  set d := ⌊Real.sqrt (n * L)⌋₊
+  have hsn := (le_abs_self _).trans (Real.abs_le_sqrt hΔ)
+  have hsq : Real.sqrt n ≤ Real.sqrt (n * L) := Real.sqrt_le_sqrt (by nlinarith)
+  have hd1 := Nat.sub_one_lt_floor (Real.sqrt (n * L))
+  have hd2 : (d : ℝ) ≤ Real.sqrt (n * L) := Nat.floor_le (Real.sqrt_nonneg _)
+  have hsL : Real.sqrt (n * L) ≤ n / 2 := (Real.sqrt_le_left (by linarith)).2 (by nlinarith)
+  have hLd := log_ge_two_of_ge_16 (by linarith : (16 : ℝ) ≤ d)
+  have hlogd : L ≤ (2 + δ) * Real.log d := by
+    have h1 := Real.log_le_log (by positivity) (show Real.sqrt n / 2 ≤ d by linarith)
+    rw [Real.log_div (by positivity) two_ne_zero, Real.log_sqrt (by linarith)] at h1
+    nlinarith [(div_le_iff₀ hδ0).1 hlogbig, mul_le_mul_of_nonneg_left h1 (by linarith : (0 : ℝ) ≤ 2 + δ)]
+  have hDL : Real.sqrt (n * L) = diFun n * L := by
+    rw [show (n : ℝ) * L = n / L * L ^ 2 by field_simp, Real.sqrt_mul (by positivity),
+      Real.sqrt_sq (by linarith)]; rfl
+  have hD0 : 0 ≤ diFun n := Real.sqrt_nonneg _
+  have h3 : (1 + δ) * d / Real.log d ≤ (1 + δ) * (2 + δ) * diFun n := by
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith [mul_le_mul_of_nonneg_left hlogd hD0]
+  refine ⟨by exact_mod_cast (by linarith : (16 : ℝ) ≤ n), by exact_mod_cast (by linarith : (Δ₀ : ℝ) ≤ d),
+    by exact_mod_cast (by linarith : (16 : ℝ) ≤ d), by linarith, ?_, ?_⟩
+  · rw [div_le_div_iff₀ (by linarith [show 0 < 2 / δ by positivity]) two_pos]
+    linarith [(div_le_iff₀ hδ0).1 h2δ]
+  · nlinarith [Nat.ceil_lt_add_one (show 0 ≤ (1 + δ) * d / Real.log d by positivity),
+      (div_le_iff₀ hδ0).1 hD, mul_le_mul_of_nonneg_right hδ1 (mul_nonneg hδ0.le hD0)]
 
 private lemma di_remove_nbhd {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (htf : G.CliqueFree 3) (v : Fin n) :
@@ -2236,166 +2061,65 @@ private lemma di_remove_nbhd {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G
     ∃ (G' : SimpleGraph (Fin (n - m))), G'.CliqueFree 3 ∧
       ∀ k' : ℕ, G'.Colorable k' → G.Colorable (k' + 1) := by
   intro m
-  let R := Finset.univ.filter (fun w : Fin n => ¬ G.Adj v w)
-  have hmR : m + R.card = n := by
-    have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin n)))
-      (p := fun w => G.Adj v w)
-    simpa [m, R] using h
-  have hcard_R : R.card = n - m := by omega
-  have hcard_sub : Fintype.card {w : Fin n // ¬ G.Adj v w} = n - m := by
-    rw [Fintype.card_subtype]
-    exact hcard_R
-  let e : {w : Fin n // ¬ G.Adj v w} ≃ Fin (n - m) := Fintype.equivFinOfCardEq hcard_sub
-  let G' : SimpleGraph (Fin (n - m)) := SimpleGraph.comap (fun i => (e.symm i).1) G
-  refine ⟨G', ?_, ?_⟩
-  · intro s hs
-    apply htf (s.image (fun i => (e.symm i).1))
-    refine ⟨?_, ?_⟩
-    · intro x hx y hy hxy
-      rw [Finset.mem_coe, Finset.mem_image] at hx hy
-      obtain ⟨i, hi, rfl⟩ := hx
-      obtain ⟨j, hj, rfl⟩ := hy
-      have hij : i ≠ j := fun heq => hxy (by rw [heq])
-      exact hs.1 hi hj hij
-    · rw [Finset.card_image_of_injective _ (fun i j heq =>
-        e.symm.injective (Subtype.ext heq))]
-      exact hs.2
-  · intro k' ⟨c'⟩
-    let col : Fin n → Fin (k' + 1) := fun w =>
-      if h : G.Adj v w then Fin.last k'
-      else (c' (e ⟨w, h⟩)).castSucc
-    refine ⟨SimpleGraph.Coloring.mk col ?_⟩
-    intro x y hxy heq
-    dsimp only [col] at heq
-    by_cases hx : G.Adj v x <;> by_cases hy : G.Adj v y
-    · apply htf {v, x, y}
-      refine ⟨?_, ?_⟩
-      · intro a ha b hb hab
-        simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-          Set.mem_singleton_iff] at ha hb
-        rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl
-        · exact (hab rfl).elim
-        · exact hx
-        · exact hy
-        · exact hx.symm
-        · exact (hab rfl).elim
-        · exact hxy
-        · exact hy.symm
-        · exact hxy.symm
-        · exact (hab rfl).elim
-      · have hvx : v ≠ x := hx.ne
-        have hvy : v ≠ y := hy.ne
-        have hxy_ne : x ≠ y := hxy.ne
-        rw [Finset.card_insert_of_notMem (by simp [hvx, hvy]),
-          Finset.card_insert_of_notMem (by simp [hxy_ne]), Finset.card_singleton]
-    · simp only [hx, hy, ↓reduceDIte] at heq
-      exact (Fin.castSucc_lt_last _).ne heq.symm
-    · simp only [hx, hy, ↓reduceDIte] at heq
-      exact (Fin.castSucc_lt_last _).ne heq
-    · simp only [hx, hy, ↓reduceDIte] at heq
-      have hceq : c' (e ⟨x, hx⟩) = c' (e ⟨y, hy⟩) := Fin.castSucc_injective k' heq
-      have hadj' : G'.Adj (e ⟨x, hx⟩) (e ⟨y, hy⟩) := by
-        simpa [G'] using hxy
-      exact c'.valid hadj' hceq
+  have hcard : Fintype.card {w : Fin n // ¬ G.Adj v w} = n - m := by
+    have := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin n))) (G.Adj v)
+    rw [Finset.card_univ, Fintype.card_fin] at this
+    rw [Fintype.card_subtype]; omega
+  let e := (Fintype.equivFinOfCardEq hcard).symm
+  refine ⟨G.comap (fun i => (e i).1), htf.comap ⟨(Embedding.comap ⟨_, fun i j h =>
+    e.injective (Subtype.ext h)⟩ G).toCopy⟩, fun k' ⟨c'⟩ => ⟨Coloring.mk (fun w =>
+      if h : G.Adj v w then Fin.last k' else (c' (e.symm ⟨w, h⟩)).castSucc) ?_⟩⟩
+  intro x y hxy heq
+  by_cases hx : G.Adj v x <;> by_cases hy : G.Adj v y <;> simp only [hx, hy, ↓reduceDIte] at heq
+  · exact htf _ (is3Clique_triple_iff.2 ⟨hx, hy, hxy⟩)
+  · exact (Fin.castSucc_lt_last _).ne heq.symm
+  · exact (Fin.castSucc_lt_last _).ne heq
+  · exact c'.valid (by simpa using hxy) (Fin.castSucc_injective k' heq)
 
 private lemma di_induction (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1 / 2) :
-    ∃ N₀ : ℕ, 16 ≤ N₀ ∧ ∀ n : ℕ, ∀ G : SimpleGraph (Fin n), G.CliqueFree 3 →
-      ∃ k : ℕ, G.Colorable k ∧
-        (k : ℝ) ≤ (2 + 4 * δ) * (if n < 16 then 0 else diFun (n : ℝ)) + (N₀ : ℝ) := by
+    ∃ N₀ : ℕ, ∀ n : ℕ, ∀ G : SimpleGraph (Fin n), G.CliqueFree 3 →
+      ∃ k : ℕ, G.Colorable k ∧ (k : ℝ) ≤ (2 + 4 * δ) * diFun (max n 16) + N₀ := by
   obtain ⟨Δ₀, hΔ₀⟩ := molloy_triangle_free δ hδ0 (by linarith)
-  obtain ⟨N₀, hN₀100, hN₀_prop⟩ := di_params_exists δ hδ0 hδ1 Δ₀
-  refine ⟨N₀, by omega, ?_⟩
-  intro n
+  obtain ⟨N₀, hN₀100, hN₀⟩ := di_params_exists δ hδ0 hδ1 Δ₀
+  refine ⟨N₀, fun n => ?_⟩
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    intro G htf
-    let := Classical.decRel G.Adj
-    by_cases hn : n < N₀
-    · refine ⟨n, by simpa using G.colorable_of_fintype, ?_⟩
-      have hnonneg : 0 ≤ (2 + 4 * δ) * (if n < 16 then 0 else diFun (n : ℝ)) := by
-        split_ifs
-        · norm_num
-        · exact mul_nonneg (by linarith) (Real.sqrt_nonneg _)
-      have hnle : (n : ℝ) ≤ (N₀ : ℝ) := by exact_mod_cast hn.le
-      linarith
-    · have hnN₀ : N₀ ≤ n := Nat.le_of_not_lt hn
-      obtain ⟨hn16, hΔd, hd16, hhalf, hinv_log, hceil_le⟩ := hN₀_prop n hnN₀
-      have hn_not_lt : ¬ n < 16 := not_lt.mpr hn16
-      simp only [hn_not_lt, ↓reduceIte]
-      set d := Nat.floor (Real.sqrt ((n : ℝ) * Real.log (n : ℝ)))
-      by_cases hdeg : ∀ v : Fin n, (Finset.univ.filter (G.Adj v)).card ≤ d
-      · have hcol := hΔ₀ d hΔd G htf hdeg
-        refine ⟨Nat.ceil ((1 + δ) * (d : ℝ) / Real.log (d : ℝ)), hcol, ?_⟩
-        have hN₀nn : (0 : ℝ) ≤ (N₀ : ℝ) := Nat.cast_nonneg _
-        linarith
-      · push Not at hdeg
-        obtain ⟨v, hv⟩ := hdeg
-        set m := (Finset.univ.filter (G.Adj v)).card
-        have hm_pos : 0 < m := by omega
-        have hm_le : m ≤ n := by
-          simpa [m] using Finset.card_le_univ (Finset.univ.filter (G.Adj v))
-        have hn'_lt : n - m < n := Nat.sub_lt (by omega) hm_pos
-        obtain ⟨G', hG'tf, hG'lift⟩ := di_remove_nbhd G htf v
-        obtain ⟨k', hG'col, hk'le⟩ := ih (n - m) hn'_lt G' hG'tf
-        refine ⟨k' + 1, hG'lift k' hG'col, ?_⟩
-        have hdm : Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) < (m : ℝ) := by
-          have hdm_nat : d + 1 ≤ m := hv
-          have h1 : (d : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast hdm_nat
-          have h2 : Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) < (d : ℝ) + 1 := Nat.lt_floor_add_one _
-          linarith
-        let a := (n : ℝ) - Real.sqrt ((n : ℝ) * Real.log (n : ℝ))
-        have han_lt : ((n - m : ℕ) : ℝ) < a := by
-          rw [Nat.cast_sub hm_le]
-          linarith
-        have ha16 : 16 ≤ a := by
-          have h16n : (32 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 32 ≤ n)
-          linarith
-        have han : a < (n : ℝ) := by
-          have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-          have hlog_ge2 : 2 ≤ Real.log (n : ℝ) := log_ge_two_of_ge_16 (by exact_mod_cast hn16)
-          have hspos : 0 < Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) :=
-            Real.sqrt_pos.mpr (mul_pos hnpos (by linarith))
-          linarith
-        have hg_le : (if n - m < 16 then 0 else diFun ((n - m : ℕ) : ℝ)) ≤ diFun a := by
-          split_ifs with h16
-          · exact Real.sqrt_nonneg _
-          · have hn'16 : (16 : ℝ) ≤ ((n - m : ℕ) : ℝ) := by
-              exact_mod_cast (Nat.le_of_not_lt h16)
-            exact diFun_monotoneOn hn'16 ha16 han_lt.le
-        have hmvt := diFun_mvt_diff ha16 han
-        have hdiff_eq : (n : ℝ) - a = Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) := by
-          dsimp only [a]; ring
-        have hsqrt_pos : 0 < Real.sqrt ((n : ℝ) * Real.log (n : ℝ)) := by linarith
-        have hlog_half : Real.log ((n : ℝ) / 2) ≤ Real.log a :=
-          Real.log_le_log (by linarith) hhalf
-        have h32n : (32 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 32 ≤ n)
-        have hlog2_pos : 0 < Real.log ((n : ℝ) / 2) :=
-          lt_of_lt_of_le (by norm_num) (log_ge_two_of_ge_16 (by linarith))
-        have hinv_a : 1 / Real.log a ≤ δ / 2 := by
-          have h1 : 1 / Real.log a ≤ 1 / Real.log ((n : ℝ) / 2) :=
-            one_div_le_one_div_of_le hlog2_pos hlog_half
-          exact h1.trans hinv_log
-        have hmul_eq : ((n : ℝ) - a) *
-            ((1 - 1 / Real.log a) / (2 * Real.sqrt ((n : ℝ) * Real.log (n : ℝ)))) =
-            (1 - 1 / Real.log a) / 2 := by
-          rw [hdiff_eq]
-          field_simp [hsqrt_pos.ne']
-        rw [hmul_eq] at hmvt
-        have hdiff_ge : (1 - δ / 2) / 2 ≤ diFun (n : ℝ) - diFun a := by linarith
-        have hstep_gap : 1 ≤ (2 + 4 * δ) * (diFun (n : ℝ) - diFun a) := by
-          have hmul1 : (2 + 4 * δ) * ((1 - δ / 2) / 2) ≤
-              (2 + 4 * δ) * (diFun (n : ℝ) - diFun a) :=
-            mul_le_mul_of_nonneg_left hdiff_ge (by linarith)
-          have hquad : 1 ≤ (2 + 4 * δ) * ((1 - δ / 2) / 2) := by
-            have hsimp : (2 + 4 * δ) * ((1 - δ / 2) / 2) = 1 + δ * (3 / 2 - δ) := by ring
-            rw [hsimp]
-            nlinarith
-          exact hquad.trans hmul1
-        have hcast : ((k' + 1 : ℕ) : ℝ) = (k' : ℝ) + 1 := by push_cast; ring
-        have hk'_a : (k' : ℝ) ≤ (2 + 4 * δ) * diFun a + (N₀ : ℝ) := by
-          have hmul := mul_le_mul_of_nonneg_left hg_le (by linarith : 0 ≤ 2 + 4 * δ)
-          linarith
-        linarith
+  intro G htf
+  classical
+  have hD0 : ∀ x, 0 ≤ diFun x := fun _ => Real.sqrt_nonneg _
+  by_cases hn : n < N₀
+  · exact ⟨n, by simpa using G.colorable_of_fintype, by
+      nlinarith [hD0 (max n 16), (show (n : ℝ) ≤ N₀ by exact_mod_cast hn.le)]⟩
+  obtain ⟨hn16, hΔd, -, hhalf, hinv, hceil⟩ := hN₀ n (not_lt.1 hn)
+  have h100 : (100 : ℝ) ≤ n := by exact_mod_cast hN₀100.trans (not_lt.1 hn)
+  rw [max_eq_left (by linarith)]
+  by_cases hdeg : ∀ v : Fin n, (Finset.univ.filter (G.Adj v)).card ≤
+      ⌊Real.sqrt (n * Real.log n)⌋₊
+  · exact ⟨_, hΔ₀ _ hΔd G htf hdeg, by linarith [(N₀.cast_nonneg : (0 : ℝ) ≤ N₀)]⟩
+  push Not at hdeg
+  obtain ⟨v, hv⟩ := hdeg
+  obtain ⟨G', hG', hlift⟩ := di_remove_nbhd G htf v
+  obtain ⟨k', hk', hk'le⟩ := ih _ (Nat.sub_lt (by omega) (by omega)) G' hG'
+  refine ⟨k' + 1, hlift k' hk', ?_⟩
+  set m := (Finset.univ.filter (G.Adj v)).card
+  have hL := log_ge_two_of_ge_16 (by linarith : (16 : ℝ) ≤ n)
+  have hs0 : 0 < Real.sqrt (n * Real.log n) := Real.sqrt_pos.2 (by positivity)
+  have hmR : Real.sqrt (n * Real.log n) < m := by
+    linarith [Nat.lt_floor_add_one (Real.sqrt (n * Real.log n)),
+      (by exact_mod_cast hv : (⌊Real.sqrt (n * Real.log n)⌋₊ : ℝ) + 1 ≤ m)]
+  have ha16 : 16 ≤ (n : ℝ) - Real.sqrt (n * Real.log n) := by linarith
+  have hgap := diFun_gap ha16 (sub_le_self _ hs0.le)
+  rw [sub_sub_cancel, mul_comm 2, mul_div_mul_left _ _ hs0.ne'] at hgap
+  have hl2 := log_ge_two_of_ge_16 (by linarith : (16 : ℝ) ≤ n / 2)
+  have hinv_a := (one_div_le_one_div_of_le (by linarith) (Real.log_le_log (by linarith)
+    hhalf)).trans hinv
+  have hle : ((n - m : ℕ) : ℝ) ≤ n - Real.sqrt (n * Real.log n) := by
+    rw [Nat.cast_sub (by simpa using Finset.card_le_univ (Finset.univ.filter (G.Adj v)))]
+    linarith
+  have hm := diFun_mono (le_max_right ((n - m : ℕ) : ℝ) 16) (max_le hle ha16)
+  push_cast
+  nlinarith [mul_le_mul_of_nonneg_left hinv_a (by linarith : (0 : ℝ) ≤ 2 + 4 * δ),
+    mul_le_mul_of_nonneg_left hgap (by linarith : (0 : ℝ) ≤ 2 + 4 * δ)]
 
 end DaviesIllingworth
 
@@ -2405,89 +2129,22 @@ end Erdos1104Upper
 
 theorem OMA.solution : type_of% @Erdos1104.erdos_1104.variants.upper := by
   intro ε hε
-  let δ := min (ε / 5) (1 / 2)
-  have hδ0 : 0 < δ := lt_min (by linarith) (by norm_num)
-  have hδ1 : δ ≤ 1 / 2 := min_le_right _ _
-  have h4δ : 4 * δ ≤ (4 / 5) * ε := by
-    have : δ ≤ ε / 5 := min_le_left _ _
-    linarith
-  obtain ⟨N₀, hN₀16, hcol_bound⟩ := Erdos1104Upper.di_induction δ hδ0 hδ1
-  have ho_half : ∀ᶠ x : ℝ in Filter.atTop,
-      ‖Real.log x‖ ≤ ((ε / (5 * max (N₀ : ℝ) 1)) ^ 2 / 2 : ℝ) * ‖x ^ (1 / 2 : ℝ)‖ :=
-    (isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)).bound (by positivity)
-  have hevR : ∀ᶠ x : ℝ in Filter.atTop,
-      16 ≤ x ∧
-        Real.log x ≤ (ε / (5 * max (N₀ : ℝ) 1)) ^ 2 * Real.sqrt x := by
-    filter_upwards [Filter.eventually_ge_atTop 16, ho_half] with x hx16 hlog
-    have hlognn : 0 ≤ Real.log x := Real.log_nonneg (by linarith)
-    rw [Real.norm_of_nonneg hlognn, ← Real.sqrt_eq_rpow,
-      Real.norm_of_nonneg (Real.sqrt_nonneg x)] at hlog
-    have hnn : 0 ≤ (ε / (5 * max (N₀ : ℝ) 1)) ^ 2 * Real.sqrt x := by positivity
-    exact ⟨hx16, by linarith⟩
-  have hevN : ∀ᶠ n : ℕ in Filter.atTop,
-      16 ≤ (n : ℝ) ∧
-        Real.log (n : ℝ) ≤ (ε / (5 * max (N₀ : ℝ) 1)) ^ 2 * Real.sqrt (n : ℝ) :=
-    tendsto_natCast_atTop_atTop.eventually hevR
-  filter_upwards [hevN] with n ⟨hn16R, hlogn_le⟩
-  have hn16 : 16 ≤ n := by exact_mod_cast hn16R
-  have hn_not_lt : ¬ n < 16 := not_lt.mpr hn16
-  have hnpos : (0 : ℝ) < (n : ℝ) := by linarith
-  have hlog_ge2 : 2 ≤ Real.log (n : ℝ) := by
-    have he : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
-    have he2 : Real.exp 2 < 16 := by
-      have h2 : Real.exp 2 = (Real.exp 1) ^ 2 := by
-        rw [← Real.exp_nat_mul]; norm_num
-      rw [h2]
-      have hpow : (Real.exp 1) ^ 2 ≤ (2.72 : ℝ) ^ 2 :=
-        pow_le_pow_left₀ (Real.exp_pos 1).le he 2
-      linarith [show (2.72 : ℝ) ^ 2 < 16 by norm_num]
-    calc (2 : ℝ) = Real.log (Real.exp 2) := (Real.log_exp 2).symm
-      _ ≤ Real.log (n : ℝ) := Real.log_le_log (Real.exp_pos 2) (le_trans he2.le hn16R)
-  have hlogpos : 0 < Real.log (n : ℝ) := by linarith
-  have hdi_eq : Erdos1104Upper.diFun (n : ℝ) = Real.sqrt (n : ℝ) / Real.sqrt (Real.log (n : ℝ)) :=
-    Real.sqrt_div hnpos.le _
-  have hN₀_le : (N₀ : ℝ) ≤ (ε / 5) * Erdos1104Upper.diFun (n : ℝ) := by
-    let c := ε / (5 * max (N₀ : ℝ) 1)
-    have hc_pos : 0 < c := by positivity
-    have hsqrt_le_n : Real.sqrt (n : ℝ) ≤ (n : ℝ) := by
-      calc Real.sqrt (n : ℝ) ≤ Real.sqrt ((n : ℝ) ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
-        _ = (n : ℝ) := Real.sqrt_sq hnpos.le
-    have hsq : (1 / c) ^ 2 ≤ (Erdos1104Upper.diFun (n : ℝ)) ^ 2 := by
-      rw [Erdos1104Upper.diFun, Real.sq_sqrt (div_nonneg hnpos.le hlogpos.le), le_div_iff₀ hlogpos]
-      calc (1 / c) ^ 2 * Real.log (n : ℝ)
-          ≤ (1 / c) ^ 2 * (c ^ 2 * Real.sqrt (n : ℝ)) :=
-            mul_le_mul_of_nonneg_left hlogn_le (by positivity)
-        _ = Real.sqrt (n : ℝ) := by field_simp [hc_pos.ne']
-        _ ≤ (n : ℝ) := hsqrt_le_n
-    have h1c : 1 / c ≤ Erdos1104Upper.diFun (n : ℝ) := by
-      have h1 := Real.sqrt_le_sqrt hsq
-      rw [Real.sqrt_sq (by positivity)] at h1
-      change 1 / c ≤ Real.sqrt (Real.sqrt ((n : ℝ) / Real.log (n : ℝ)) ^ 2) at h1
-      rwa [Real.sqrt_sq (Real.sqrt_nonneg _)] at h1
-    have hmul := mul_le_mul_of_nonneg_left h1c (by positivity : 0 ≤ ε / 5)
-    have hmax : (ε / 5) * (1 / c) = max (N₀ : ℝ) 1 := by
-      dsimp only [c]
-      field_simp [hε.ne']
-    have hN₀_max : (N₀ : ℝ) ≤ max (N₀ : ℝ) 1 := le_max_left _ _
-    linarith
-  set K := Nat.floor ((2 + ε) * Real.sqrt (n : ℝ) / Real.sqrt (Real.log (n : ℝ)))
-  have hK_le : (K : ℝ) ≤ (2 + ε) * Real.sqrt (n : ℝ) / Real.sqrt (Real.log (n : ℝ)) :=
-    Nat.floor_le (by positivity)
-  have hsup_le : Erdos1104.triangleFreeMaxChromatic n ≤ K := by
-    refine csSup_le' ?_
-    rintro χ ⟨G, htf, hchr⟩
-    obtain ⟨k, hGcol, hk_le⟩ := hcol_bound n G htf
-    simp only [hn_not_lt, ↓reduceIte] at hk_le
-    have hdi_nn : 0 ≤ Erdos1104Upper.diFun (n : ℝ) := Real.sqrt_nonneg _
-    have hk_bound : (k : ℝ) ≤ (2 + ε) * Real.sqrt (n : ℝ) / Real.sqrt (Real.log (n : ℝ)) := by
-      rw [mul_div_assoc, ← hdi_eq]
-      nlinarith
-    have hk_le_K : k ≤ K := Nat.le_floor hk_bound
-    have hGcolK : G.Colorable K := hGcol.mono hk_le_K
-    have hchr_le : G.chromaticNumber ≤ (K : ℕ∞) :=
-      SimpleGraph.chromaticNumber_le_iff_colorable.mpr hGcolK
-    rw [hchr] at hchr_le
-    exact_mod_cast hchr_le
-  have hsup_leR : (Erdos1104.triangleFreeMaxChromatic n : ℝ) ≤ (K : ℝ) := by
-    exact_mod_cast hsup_le
-  exact hsup_leR.trans hK_le
+  obtain ⟨N₀, h⟩ := Erdos1104Upper.di_induction (min (ε / 5) (1 / 2)) (lt_min (by linarith)
+    (by norm_num)) (min_le_right _ _)
+  filter_upwards [Erdos1104Upper.diFun_ev (5 * N₀ / ε), Filter.eventually_ge_atTop 16] with n hd hn
+  have hn' : (16 : ℝ) ≤ n := by exact_mod_cast hn
+  have hL := Erdos1104Upper.log_ge_two_of_ge_16 hn'
+  have hX : 0 ≤ (2 + ε) * Real.sqrt (n : ℝ) / Real.sqrt (Real.log (n : ℝ)) := by positivity
+  refine le_trans (Nat.cast_le.2 (csSup_le' (a := ⌊(2 + ε) * Real.sqrt (n : ℝ) /
+    Real.sqrt (Real.log (n : ℝ))⌋₊) ?_)) (Nat.floor_le hX)
+  rintro χ ⟨G, htf, hchr⟩
+  obtain ⟨k, hG, hk⟩ := h n G htf
+  rw [max_eq_left hn'] at hk
+  have hk' : (k : ℝ) ≤ (2 + ε) * Real.sqrt n / Real.sqrt (Real.log n) := by
+    rw [mul_div_assoc, ← Real.sqrt_div (by linarith)]
+    change _ ≤ _ * Erdos1104Upper.diFun n
+    have h0 : 0 ≤ Erdos1104Upper.diFun n := Real.sqrt_nonneg _
+    nlinarith [(div_le_iff₀ hε).1 hd, mul_le_mul_of_nonneg_right (min_le_left (ε / 5) (1 / 2)) h0]
+  have := SimpleGraph.chromaticNumber_le_iff_colorable.2 (hG.mono (Nat.le_floor hk'))
+  rw [hchr] at this
+  exact_mod_cast this

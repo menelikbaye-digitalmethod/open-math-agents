@@ -41,12 +41,10 @@ private theorem same_root {X p e i j : ℕ} (hp : p.Prime) (hn : p ≠ 2) (he : 
     simp only [Int.cast_mul, Int.cast_ofNat, Int.cast_add, Int.cast_natCast] at eq
     rw [← hs, ← two_mul] at eq
     exact (mul_ne_zero hp2 (mul_ne_zero hp2 hnr)) eq
-  have hdi : (p:ℤ)^e ∣ (norm X i : ℤ) := by exact_mod_cast hi
-  have hdj : (p:ℤ)^e ∣ (norm X j : ℤ) := by exact_mod_cast hj
   have hd : (p:ℤ)^e ∣ ((j:ℤ)-i)*(2*((arg X i:ℤ)+(arg X j:ℤ))) := by
     rw [show ((j:ℤ)-i)*(2*((arg X i:ℤ)+(arg X j:ℤ))) =
       (norm X j:ℤ)-(norm X i:ℤ) by simp only [norm,arg]; push_cast; ring]
-    exact dvd_sub hdj hdi
+    exact dvd_sub (by exact_mod_cast hj) (by exact_mod_cast hi)
   have diff := (Nat.prime_iff_prime_int.mp hp).pow_dvd_of_dvd_mul_right e hc hd
   have hmod := (ZMod.intCast_eq_intCast_iff_dvd_sub (i:ℤ) (j:ℤ) (p^e)).mpr
     (by exact_mod_cast diff)
@@ -81,11 +79,8 @@ private theorem root_count (X L p e : ℕ) (hp : p.Prime) (hn : p ≠ 2) (he : 0
       have h2 := Nat.mod_add_div i' (p^e)
       rw [hcong,heq] at h1
       omega)
-    have hs : S.card ≤ 2 := card_le_two
-    have hc' : A.card ≤ (range (L/p^e+1)).card*S.card :=
-      hc.trans_eq (Finset.card_product _ _)
-    rw [card_range] at hc'
-    simpa [mul_comm] using hc'.trans (Nat.mul_le_mul_left _ hs)
+    simpa [mul_comm] using hc.trans ((Finset.card_product _ _).trans_le
+      (Nat.mul_le_mul_left _ (card_le_two : S.card ≤ 2)))
   · simp [Finset.not_nonempty_iff_eq_empty.mp hempty]
 
 private theorem val_product (X L M p : ℕ) (hp : p.Prime) (hn : p ≠ 2) (hLM : L ≤ M)
@@ -125,6 +120,11 @@ private theorem part_prod_le (S : Finset ℕ) (n : ℕ) (hn : n ≠ 0) :
     (fun p hp _ => Nat.one_le_pow _ _ (Nat.prime_of_mem_primeFactors hp).pos)).trans_eq
     (Nat.prod_primeFactors_pow_factorization hn).symm
 
+private theorem ne_two {X i p : ℕ} (hd : p ∣ norm X i) : p ≠ 2 := by
+  rintro rfl
+  have := Nat.mod_eq_zero_of_dvd hd
+  simp [norm,arg,Nat.add_mod,Nat.pow_mod] at this
+
 private theorem factor_exists {X L p : ℕ} (hp : p.Prime) (h : p ∣ ∏ i ∈ range L, norm X i) :
     ∃ i ∈ range L, p ∣ norm X i :=
   (hp.prime.dvd_finsetProd_iff _).mp h
@@ -140,18 +140,13 @@ private theorem number_bound (X L M : ℕ) (hLM : L ≤ M) (hM : M ≠ 0)
       p^W.factorization p ≤ (p^L.factorial.factorization p)^2*M^2 := by
     have hp := Nat.prime_of_mem_primeFactors hpp
     have hn : p ≠ 2 := by
-      rintro rfl
       obtain ⟨i,_,hd⟩ := factor_exists hp (Nat.dvd_of_mem_primeFactors hpp)
-      have hv : norm X i % 2 = 1 := by simp [norm,arg,Nat.add_mod,Nat.pow_mod]
-      have := Nat.mod_eq_zero_of_dvd hd
-      omega
+      exact ne_two hd
     have hval := val_product X L M p hp hn hLM hb
     calc
       _ ≤ p^(2*L.factorial.factorization p+2*Nat.log p M) :=
         Nat.pow_le_pow_right hp.pos hval
-      _ = (p^L.factorial.factorization p)^2*(p^Nat.log p M)^2 := by
-        rw [pow_add, ← pow_mul, ← pow_mul, mul_comm 2 (L.factorial.factorization p),
-          mul_comm 2 (Nat.log p M)]
+      _ = (p^L.factorial.factorization p)^2*(p^Nat.log p M)^2 := by ring
       _ ≤ _ := by gcongr; exact Nat.pow_log_le_self _ hM
   change W ≤ _
   calc
@@ -164,17 +159,14 @@ private theorem number_bound (X L M : ℕ) (hLM : L ≤ M) (hM : M ≠ 0)
 /-- At least k different split primes occur among the quadratic values
 at 8k consecutive even inputs near 2k⁴. -/
 theorem prime_supply (k : ℕ) (hk : 8 ≤ k) : ∃ S : Finset ℕ, S.card = k ∧
-    ∀ p ∈ S, p.Prime ∧ p % 4 = 1 ∧ p ≤ k^10 ∧ ∃ i ≤ k^5, p ∣ i^2+1 := by
+    ∀ p ∈ S, p.Prime ∧ p % 4 = 1 ∧ p ≤ k^10 := by
   classical
   let X := k^4
   let L := 8*k
   let M := k^10
   let W := ∏ i ∈ range L, norm X i
   have hkpos : 0 < k := by omega
-  have hW : W ≠ 0 := prod_ne_zero_iff.mpr (fun _ _ => Nat.succ_ne_zero _)
-  have hLk : L ≤ k^2 := by
-    calc L ≤ k*k := Nat.mul_le_mul_right k hk
-         _ = _ := by ring
+  have hLk : L ≤ k^2 := show 8*k ≤ k^2 by nlinarith
   have hLX : L ≤ X := hLk.trans (Nat.pow_le_pow_right hkpos (by decide : 2 ≤ 4))
   have hLM : L ≤ M := hLk.trans (Nat.pow_le_pow_right hkpos (by decide : 2 ≤ 10))
   have hu (i : ℕ) (hi : i ∈ range L) : arg X i < k^5 := by
@@ -184,20 +176,12 @@ theorem prime_supply (k : ℕ) (hk : 8 ≤ k) : ∃ S : Finset ℕ, S.card = k �
          _ = _ := by dsimp [X]; ring
   have hbounds (i : ℕ) (hi : i ∈ range L) : norm X i ≤ M := by
     have hsq := Nat.pow_lt_pow_left (hu i hi) (by decide : 2≠0)
-    change (arg X i)^2+1 ≤ k^10
-    calc _ ≤ (k^5)^2 := hsq
-         _ = _ := by ring
-  have hLpow : L.factorial ≤ k^(2*L) := by
-    calc L.factorial ≤ L^L := Nat.factorial_le_pow _
-         _ ≤ (k^2)^L := Nat.pow_le_pow_left hLk _
-         _ = _ := (pow_mul _ _ _).symm
-  have hlow : k^(8*L) ≤ W := by
-    calc k^(8*L) = ∏ i ∈ range L, k^8 := by simp [pow_mul]
-         _ ≤ W := by
-           apply Finset.prod_le_prod'
-           intro i _
-           change k^8 ≤ (2*(k^4+i))^2+1
-           nlinarith [Nat.zero_le (k^4*i), Nat.zero_le (i^2)]
+    rw [← pow_mul] at hsq; exact hsq
+  have hLpow : L.factorial ≤ k^(2*L) :=
+    (Nat.factorial_le_pow _).trans ((Nat.pow_le_pow_left hLk _).trans_eq (pow_mul _ _ _).symm)
+  have hlow : k^(8*L) ≤ W := (by simp [pow_mul] : k^(8*L) = ∏ i ∈ range L, k^8).trans_le
+    (Finset.prod_le_prod' fun i _ => show k^8 ≤ (2*(k^4+i))^2+1 by
+      nlinarith [Nat.zero_le (k^4*i), Nat.zero_le (i^2)])
   have hcount : k ≤ W.primeFactors.card := by
     by_contra! h
     have hbound := number_bound X L M hLM (pow_ne_zero _ hkpos.ne') hbounds
@@ -215,18 +199,14 @@ theorem prime_supply (k : ℕ) (hk : 8 ≤ k) : ∃ S : Finset ℕ, S.card = k �
   intro p hp
   have hpp := Nat.prime_of_mem_primeFactors (hS hp)
   obtain ⟨i,hi,hdiv⟩ := factor_exists hpp (Nat.dvd_of_mem_primeFactors (hS hp))
-  have hn : p ≠ 2 := by
-    rintro rfl
-    have h := Nat.mod_eq_zero_of_dvd hdiv
-    simp [norm,arg,Nat.add_mod,Nat.pow_mod] at h
+  have hn : p ≠ 2 := ne_two hdiv
   have h4 : p % 4 = 1 := by
     let _ : Fact p.Prime := ⟨hpp⟩
     have he := @ZMod.mod_four_ne_three_of_sq_eq_neg_one p _ _ (root_mod (e:=1) (by decide)
       (by simpa using hdiv))
     have hodd := hpp.mod_two_eq_one_iff_ne_two.mpr hn
     omega
-  exact ⟨hpp,h4,(Nat.le_of_dvd (Nat.zero_lt_succ _) hdiv).trans (hbounds i hi),
-    arg X i,(hu i hi).le,hdiv⟩
+  exact ⟨hpp,h4,(Nat.le_of_dvd (Nat.zero_lt_succ _) hdiv).trans (hbounds i hi)⟩
 
 end OMA.PrimeSupply1085
 
@@ -293,11 +273,9 @@ theorem many_vectors (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime ∧ p % 4 = 1) 
     have : Fact p.Prime := ⟨hp⟩
     obtain ⟨a,b,hab⟩ := Nat.Prime.sq_add_sq (p:=p) (by omega)
     have ha : a ≠ 0 := by
-      rintro rfl
-      exact hp.prime.not_isSquare ⟨b, by simpa [pow_two] using hab.symm⟩
+      rintro rfl; exact hp.prime.not_isSquare ⟨b, by simpa [pow_two] using hab.symm⟩
     have hb : b ≠ 0 := by
-      rintro rfl
-      exact hp.prime.not_isSquare ⟨a, by simpa [pow_two] using hab.symm⟩
+      rintro rfl; exact hp.prime.not_isSquare ⟨a, by simpa [pow_two] using hab.symm⟩
     have ha' : a < p := by
       nlinarith [Nat.one_le_iff_ne_zero.mpr hb, Nat.le_self_pow (by decide : 2 ≠ 0) a]
     have hb' : b < p := by
@@ -308,9 +286,9 @@ theorem many_vectors (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime ∧ p % 4 = 1) 
       exact hpS ((Nat.prime_dvd_prime_iff_eq hp (hS' q hq).1).mp hpq ▸ hq)
     have hnodiv : ¬ p ∣ 2*a*b*(∏ q ∈ S, q) := by
       simp only [Nat.Prime.dvd_mul hp, not_or]
-      exact ⟨⟨⟨fun h => by have := Nat.le_of_dvd (by decide : 0<2) h; omega,
-        fun h => (Nat.not_le.mpr ha') (Nat.le_of_dvd (Nat.pos_of_ne_zero ha) h)⟩,
-        fun h => (Nat.not_le.mpr hb') (Nat.le_of_dvd (Nat.pos_of_ne_zero hb) h)⟩,hN⟩
+      have := hp.two_le
+      exact ⟨⟨⟨Nat.not_dvd_of_pos_of_lt two_pos (by omega), Nat.not_dvd_of_pos_of_lt (by omega) ha'⟩,
+        Nat.not_dvd_of_pos_of_lt (by omega) hb'⟩, hN⟩
     have hnormab : (a:ℤ)^2+b^2=p := by exact_mod_cast hab
     have hp0 : (p:ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
     have hinj₁ := gm_injective (a:ℤ) b (hnormab ▸ hp0)
@@ -347,11 +325,8 @@ private theorem pt_inj {t : ℝ} (ht : t ≠ 0) : Function.Injective (pt t) := b
   intro a b he
   have h₁ := congrArg (fun z : ℝ² => z 0) he
   have h₂ := congrArg (fun z : ℝ² => z 1) he
-  apply Prod.ext
-  · have : (a.1 : ℝ)/t = (b.1 : ℝ)/t := by simpa [pt] using h₁
-    exact_mod_cast (div_left_inj' ht).mp this
-  · have : (a.2 : ℝ)/t = (b.2 : ℝ)/t := by simpa [pt] using h₂
-    exact_mod_cast (div_left_inj' ht).mp this
+  simp [pt, div_left_inj' ht] at h₁ h₂
+  exact Prod.ext h₁ h₂
 
 private theorem translated_dist {M : ℕ} (hM : 0 < M) (p d : ℤ × ℤ)
     (hn : d.1^2 + d.2^2 = (M : ℤ)) :
@@ -402,9 +377,7 @@ theorem grid (D : Finset (ℤ × ℤ)) (M m n : ℕ) (hM : 0 < M) (hm : M ≤ m^
     apply mem_biUnion.mpr
     refine ⟨e,mem_filter.mpr ⟨mk_mem_sym2_iff.mpr ⟨ha,hb⟩,?_⟩,?_⟩
     · rcases cases with ⟨h₁,h₂⟩ | ⟨h₁,h₂⟩ <;> simp_all [dist_comm]
-    · rcases cases with ⟨h₁,h₂⟩ | ⟨h₁,h₂⟩
-      · exact mem_insert_self _ _ |> (fun H => (show e.out = (a,b) from Prod.ext h₁ h₂) ▸ H)
-      · exact mem_insert_of_mem (mem_singleton.mpr (Prod.ext h₂.symm h₁.symm))
+    · rcases cases with ⟨h₁,h₂⟩ | ⟨h₁,h₂⟩ <;> simp [ordered, Prod.ext_iff, h₁, h₂]
   let enc (pd : (ℤ × ℤ) × (ℤ × ℤ)) := (pt t pd.1, pt t (pd.1 + pd.2))
   have enc_inj : Function.Injective enc := by
     rintro ⟨p,d⟩ ⟨q,e⟩ he
@@ -420,12 +393,8 @@ theorem grid (D : Finset (ℤ × ℤ)) (M m n : ℕ) (hM : 0 < M) (hm : M ≤ m^
     have hy' : 0 ≤ p.2 ∧ p.2 < (m : ℤ) := mem_Ico.mp hy
     have hn := norm d hd
     have mm : (M : ℤ) ≤ (m : ℤ)^2 := by exact_mod_cast hm
-    have extents (x y : ℤ) (hs : x^2+y^2 = M) : -(m : ℤ) ≤ x ∧ x ≤ m := by
-      constructor
-      · by_contra! bad
-        nlinarith [sq_nonneg y, mul_pos (by omega : 0 < -(m:ℤ)-x) (by omega : 0 < (m:ℤ)-x)]
-      · by_contra! bad
-        nlinarith [sq_nonneg y, mul_pos (by omega : 0 < x-(m:ℤ)) (by omega : 0 < x+(m:ℤ))]
+    have extents (x y : ℤ) (hs : x^2+y^2 = M) : -(m : ℤ) ≤ x ∧ x ≤ m :=
+      abs_le_of_sq_le_sq' (by nlinarith [sq_nonneg y]) (by omega)
     have dx := extents d.1 d.2 hn
     have dy := extents d.2 d.1 (by rwa [add_comm])
     apply lift
@@ -438,10 +407,8 @@ theorem grid (D : Finset (ℤ × ℤ)) (M m n : ℕ) (hM : 0 < M) (hm : M ≤ m^
     · exact translated_dist hM p d hn
   have lower := card_le_card_of_injOn enc send enc_inj.injOn
   simp only [card_product,bc] at lower
-  have upper : (U.biUnion ordered).card ≤ U.card*2 := calc
-    _ ≤ ∑ e ∈ U, (ordered e).card := card_biUnion_le
-    _ ≤ ∑ _e ∈ U, 2 := sum_le_sum (fun e _ => card_le_two)
-    _ = _ := by simp
+  have upper : (U.biUnion ordered).card ≤ U.card*2 :=
+    card_biUnion_le_card_mul _ _ 2 fun e _ => card_le_two
   change (U.biUnion ordered).card ≤ (unitDistNum Q)*2 at upper
   nlinarith only [lower,upper,le_extremal Q n hQ]
 
@@ -533,8 +500,7 @@ theorem lower_of_grid
          _ < (160 * ((k:ℝ)-7)) * (log 2/160) := by gcongr
          _ = _ := by ring
   have hsplit : (2:ℝ)^k = (2:ℝ)^(k-7)*128 := by
-    calc (2:ℝ)^k = (2:ℝ)^((k-7)+7) := by rw [Nat.sub_add_cancel (by omega : 7≤k)]
-         _ = _ := by rw [pow_add]; norm_num
+    rw [← pow_sub_mul_pow (2:ℝ) (by omega : 7 ≤ k)]; norm_num
   have hc : (m:ℝ)^2*(2:ℝ)^k ≤ 2*(Erdos1085.f 2 n : ℝ) := by exact_mod_cast count
   have hns : (n:ℝ) ≤ 36*(m:ℝ)^2 := by exact_mod_cast hnside
   change (n:ℝ) ^ (1 + log 2/160/H) < _
@@ -555,7 +521,7 @@ theorem OMA.solution : type_of% @Erdos1085.erdos_1085.variants.lower_d2 := by
   let M := ∏ p ∈ S, p
   have hM : 0 < M := Finset.prod_pos (fun p hp => (primes p hp).1.pos)
   have hsize : M ≤ k^(10*k) := calc
-    M ≤ ∏ _p ∈ S, k^10 := Finset.prod_le_prod' (fun p hp => (primes p hp).2.2.1)
+    M ≤ ∏ _p ∈ S, k^10 := Finset.prod_le_prod' (fun p hp => (primes p hp).2.2)
     _ = k^(10*k) := by simp [size,← pow_mul]
   rw [size] at hd
   exact (Nat.mul_le_mul_left _ hd).trans (OMA.UnitGrid1085.grid D M m n hM (hsize.trans fits) space hn)

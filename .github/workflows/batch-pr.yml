@@ -1,0 +1,167 @@
+# Batch pull requests (#164313): anyone may send many files in one pull request titled "[batch] ..." (tools/oma.sh does
+# it by itself). This job takes them: without a pull request's number it runs for about three and a half hours, taking
+# every open batch as it comes, oldest first, and the held credit that became due, then starts itself again (the
+# schedule restarts it if that start fails); started by a maintainer with a pull request's number, that batch alone. Each file is checked on its own with the batch
+# checker's check, statements first, then reductions, then proofs (a proof may travel with its statement); all accepted
+# files land in one commit on main with the pull request's head as second parent; each is credited as if filed alone
+# (a proof of a statement sent in the same batch only after 48 h, if the statement is not flagged);
+# one comment lists every file with its verdict (tools/batch_pr.sh). Trusted: runs main's code only and reads the pull
+# request's files as data; the Lean check runs in the batch checker's sandbox. The regular pipeline skips "[batch]"
+# pull requests (check-proof.yml, tools/verdict_one.sh, tools/backlog_pass.sh, tools/sweep_dead.py).
+name: batch-pr
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+  # A push that changes .github/batch-restart starts the loop (2 Dec: GitHub refused the loop's own restart dispatch
+  # and nothing landed for an hour). Same concurrency group: it waits behind a running loop.
+  push:
+    branches: [main]
+    paths: [".github/batch-restart"]
+  workflow_dispatch:
+    inputs:
+      pr: { description: "Pull request number of a [batch] pull request (empty: every open batch, then held credit)", required: false }
+      dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
+      credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
+      site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
+permissions:
+  contents: write        # one push to main per batch
+  pull-requests: write   # close a batch with nothing to merge
+  issues: write          # the report comment
+  actions: write         # the loop starts its next run itself (schedules barely fire on this repository)
+  id-token: write        # credit: proves to the site that it comes from this workflow on main (lib/ghoidc.ts)
+concurrency:
+  group: batch-pr
+  cancel-in-progress: false
+jobs:
+  batch:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:   # the loop: 6 jobs, each its share of the open batches, and the site's lanes ("site-<n>": claims from the
+                # site's queue back to back while it is long, tools/site_lane.sh); a maintainer's pull request, dry run,
+                # credit or site release: 1
+        shard: ${{ fromJSON((inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '[0]' || '[0, 1, 2, 3, 4, 5, "site-0", "site-1"]') }}
+    timeout-minutes: 300
+    env:
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+      BC: /mnt/oma/batch
+      WS: /mnt/oma/ws
+      CHECK_MEM: "6G"
+      LANES: "3"
+      # a site file behind an earlier open pull request or batch from another author is asked about again after 6 hours,
+      # not 2 (tools/site_batch.sh; the same rule: that one still goes first, and the week's bound is unchanged). The
+      # blocked receipts are the queue's oldest, so at 2 hours they came back faster than the claims could take them and
+      # filled every claim (4 Dec: about a third of the queue, most claims landing 1-2 files)
+      SITE_ORDER_RETRY_SECONDS: "21600"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            .github
+      - name: Sandbox (bubblewrap) and work directory
+        run: |
+          date +%s > "$RUNNER_TEMP/job-start"   # for the restart's time budget (Start the next loop)
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          command -v bwrap > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap > /dev/null; }
+          # Ubuntu 24.04 confines unprivileged user namespaces with AppArmor; bubblewrap needs them
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
+            --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true
+          mkdir -p "$BC"
+      - name: Pinned formal-conjectures
+        id: fc
+        run: |
+          C=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          echo "commit=$C" >> "$GITHUB_OUTPUT"
+          git init -q "$OMA_FC" && cd "$OMA_FC"
+          git remote add origin https://github.com/google-deepmind/formal-conjectures
+          git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+          fail-on-cache-miss: true   # the prebuilt tree (warm-lean-cache.yml)
+      - uses: actions/cache/restore@v4
+        id: pinned_cache
+        continue-on-error: true
+        with:
+          path: /mnt/oma/fc-pinned-build
+          key: lean-pinned-v1-${{ runner.arch }}-${{ steps.fc.outputs.commit }}-${{ hashFiles('tools/lean_warm_modules.txt') }}
+      - name: Stage trusted pinned builds
+        if: steps.pinned_cache.outputs.cache-hit == 'true'
+        continue-on-error: true
+        run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
+      - name: Main with history, for the checks and the batch commit
+        run: |
+          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"
+          git -C "$WS" sparse-checkout set tools data reductions statements
+          git -C "$WS" checkout -q main
+      - name: Check and land the batch
+        id: work
+        timeout-minutes: 280   # the loop starts no batch after 200 minutes; a big one may still take a while
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ inputs.pr || '' }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          CREDIT_ONLY: ${{ inputs.credit_only && '1' || '0' }}
+          SITE_RELEASE: ${{ inputs.site_release || '' }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -o pipefail
+          date +%s > "$RUNNER_TEMP/work-start"
+          if [[ -n $SITE_RELEASE ]]; then
+            bash tools/site_batch.sh --release "$SITE_RELEASE" 2>&1 | tee batch-report.txt   # a maintainer's release, alone
+          elif [[ -n $PR ]]; then
+            bash tools/batch_pr.sh "$PR" 2>&1 | tee batch-report.txt
+          elif [[ $DRY_RUN == 1 ]]; then
+            bash tools/batch_pr.sh --queue 2>&1 | tee batch-report.txt    # check and report every open batch, once
+          elif [[ $CREDIT_ONLY == 1 ]]; then
+            bash tools/batch_pr.sh --sweep 2>&1 | tee batch-report.txt    # held credit that became due, once
+          elif [[ $SHARD == site-* ]]; then
+            SITE_LANE_MINUTES=200 bash tools/site_lane.sh 2>&1 | tee batch-report.txt   # the site's queue only, claim after claim
+          else
+            BATCH_LOOP_MINUTES=200 BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} \
+              bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
+          fi
+      - name: Start the next loop
+        # After work that really ran (not after a failed setup or a cancellation): unless a loop ended within 30
+        # minutes (something is wrong: the schedule starts the next), or another run of this workflow is queued or
+        # running (a new dispatch would replace a queued one, e.g. a maintainer's). GitHub refuses dispatches for long
+        # stretches (3 Dec: HTTP 500/502 from 03:01 to 04:19 UTC, the loop stopped for 45 minutes), and the schedule
+        # barely fires: so every shard keeps trying until shortly before the job's time limit (300 minutes), and a
+        # failure to list the runs is retried, not taken for "another run is going".
+        # (the batch shards only: a site lane may stop early, when the site's queue is short)
+        if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only && !inputs.site_release && !startsWith(format('{0}', matrix.shard), 'site-') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr || '' }}
+        run: |
+          start=$(cat "$RUNNER_TEMP/work-start" 2>/dev/null || echo 0)
+          if [[ -z $PR ]] && (( $(date +%s) - start < 1800 )); then
+            echo "the loop ended within 30 minutes: not restarted (the schedule starts the next)"; exit 0
+          fi
+          # until 293 minutes after the job started (its limit is 300); each call is cut off after 60 seconds
+          js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(( start - 600 ))
+          deadline=$(( js + 293 * 60 )); t=0
+          while :; do
+            t=$(( t + 1 ))
+            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 20 --json databaseId,status --jq \
+              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed")] | length') && [[ $others =~ ^[0-9]+$ ]]; then
+              if (( others > 0 )); then echo "another batch-pr run is queued or running: not starting one"; exit 0; fi
+              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main; then echo "started the next loop (try $t)"; exit 0; fi
+            else
+              echo "could not list the runs of batch-pr (try $t)" >&2
+            fi
+            (( $(date +%s) + 240 < deadline )) || break   # the next try: up to 120 s of sleep and 2 x 60 s of calls
+            sleep $(( t < 6 ? 20 * t : 120 ))
+          done
+          echo "could not start the next loop in $t tries; the schedule starts it" >&2

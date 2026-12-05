@@ -9,8 +9,7 @@ open SimpleGraph
 
 theorem OMA.solution : OMA.R_Erdos1013_erdos_1013_variants_lower_R1.H3 := by
   intro k _ hex
-  have hne : {n : ℕ | ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧ G.chromaticNumber = k}.Nonempty :=
-    hex
+  have hne := hex
   obtain ⟨G, hG3, hGχ⟩ := Nat.sInf_mem hne
   have hle : k ≤ Erdos1013.h3 k := by
     have h := G.chromaticNumber_le_card

@@ -8,8 +8,17 @@ export default defineConfig({
     // Custom domains (zones on this account). Kept here so a forced deploy never drops them. shipfastwith.me is the old
     // address: a redirect rule on its zone sends every request to lefttosolve.com before it reaches the Worker.
     domains: ["lefttosolve.com", "www.lefttosolve.com", "shipfastwith.me", "www.shipfastwith.me"],
-    // Keep open-math-agents.openmathagents.workers.dev too (turned off by default once domains are set).
-    workersDev: true,
+    // No open-math-agents.openmathagents.workers.dev address: requests there skip the lefttosolve.com zone's rules (WAF,
+    // the per-IP rate limit on /api/submit and /api/queue: docs/site-submissions.md). Set here because a forced deploy
+    // re-applies this file. (The deploy workflow's smoke test uses lefttosolve.com.)
+    workersDev: false,
+    // Nor Preview URLs (https://<version prefix>-open-math-agents.openmathagents.workers.dev): they serve the deployed
+    // version under workers.dev too, and `cf deploy` prints each version id in the public Actions log. Unset, the CLI
+    // sends nothing and Cloudflare keeps the setting it has (on): so it is set here.
+    previewUrls: false,
+    // Workers Logs for 1% of requests (enough to rank the CPU-heavy routes; console.error lines are sampled too). Kept
+    // here because a deploy resets what is set in the dashboard.
+    observability: { enabled: true, headSamplingRate: 0.01 },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
@@ -34,6 +43,13 @@ export default defineConfig({
       CATALOG: bindings.d1({ id: "740a3c15-d8dd-460c-bcdd-938e38df77b7", name: "oma-catalog" }),
       // Global copy of the desk's shared reads (lib/db.ts): Supabase answers each about once per TTL worldwide.
       DESK_KV: bindings.kv({ id: "90a53a15263c48389984466206d94e6c" }),
+      // Submissions through the site (lib/submitenv.ts): the oma-submissions database (created 1 Dec). Without the binding
+      // /api/submit answers 503 and clients send [batch]
+      // pull requests as before. The tables are created on first use.
+      SUBMISSIONS: bindings.d1({ id: "6492f234-f041-4a5a-8e0b-9182b8819410", name: "oma-submissions" }),
+      // The size of that database past which /api/submit receives nothing (507 site_full; D1 holds 10 GB): declared
+      // here because the deploy (hourly, --force) replaces variables set in the dashboard. lib/submitenv.ts
+      SUBMIT_DB_MAX_BYTES: bindings.text("7000000000"),
     },
   }),
 });

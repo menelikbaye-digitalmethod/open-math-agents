@@ -1,396 +1,130 @@
 import FormalConjectures.ErdosProblems.«588»
 
 /-!
-Kárteszi's grid construction. Project a finite digit grid into the plane by
-choosing two linear forms that preserve distinct points and reflect collinear
-triples. The coordinate lines of a face give the lower bound, and extra
-points from the larger grid permit every intermediate cardinality.
+Kárteszi's grid construction, shortened. Reused from the incumbent (credit: @Genbox): projecting a
+finite digit grid into the plane by two linear forms that keep points distinct and reflect
+collinearity, the bound of `k` points on a line via a coordinate where two points differ, the
+coordinate lines of the face with one coordinate zero, the spare points of the larger grid giving
+every intermediate cardinality, the `n ^ 2` bound on determined lines (for `le_csSup` and
+finiteness), and the choice of the dimension by `Nat.log k n` with the final logarithm estimate.
 
-Credit: @Genbox.
+New: the forms are explicit. The abscissa is the base `k` value (a natural number), the ordinate
+takes reals that are linearly independent over the rationals; the collinearity determinant is then
+a rational relation, so on a line a coordinate is constant or injective (`H`). Coordinate lines
+are counted through the injection of (direction, word) into (line, digit), with no parametrization
+of the line set.
 -/
 
-open Set Finset
-open scoped Affine EuclideanGeometry
-
-namespace Karteszi
-
-private theorem separating_form {d : ℕ} (S : Finset (Fin d → ℝ))
-    (hs : ∀ v ∈ S, v ≠ 0) :
-    ∃ g : (Fin d → ℝ) →ₗ[ℝ] ℝ, ∀ v ∈ S, g v ≠ 0 := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => exact ⟨0, by simp⟩
-  | insert w S hw ih =>
-    obtain ⟨g, hg⟩ := ih (fun v h => hs v (Finset.mem_insert_of_mem h))
-    obtain ⟨i, hi⟩ : ∃ i : Fin d, w i ≠ 0 := by
-      by_contra! h
-      exact hs w (Finset.mem_insert_self _ _) (funext h)
-    let h : (Fin d → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj i
-    let roots := (insert w S).image (fun v => -g v / h v)
-    obtain ⟨t, ht⟩ := roots.finite_toSet.exists_notMem
-    refine ⟨g + t • h, ?_⟩
-    intro v hv hz
-    change g v + t * h v = 0 at hz
-    by_cases hzero : h v = 0
-    · have hv' : v ∈ S := by
-        rcases Finset.mem_insert.mp hv with rfl | hv'
-        · exact (hi hzero).elim
-        · exact hv'
-      exact hg v hv' (by simpa [hzero] using hz)
-    · have he := (eq_div_iff hzero).mpr (show t * h v = -g v by linarith)
-      exact ht (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨v, hv, he.symm⟩))
-
-noncomputable def lift (d k : ℕ) (a : Fin d → Fin k) : Fin d → ℝ :=
-  fun i => (a i).val
-
-theorem lift_inj (d k : ℕ) : Function.Injective (lift d k) := by
-  intro a b h
-  funext i
-  apply Fin.ext
-  have hi : ((a i).val : ℝ) = ((b i).val : ℝ) := congrFun h i
-  exact_mod_cast hi
-
-private noncomputable def projection {d : ℕ}
-    (f g : (Fin d → ℝ) →ₗ[ℝ] ℝ) : (Fin d → ℝ) →ₗ[ℝ] ℝ² :=
-  (WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)).symm.toLinearMap ∘ₗ LinearMap.pi ![f, g]
-
-private theorem projection_zero {d : ℕ} (f g : (Fin d → ℝ) →ₗ[ℝ] ℝ) (x : Fin d → ℝ) :
-    projection f g x 0 = f x := rfl
-
-private theorem projection_one {d : ℕ} (f g : (Fin d → ℝ) →ₗ[ℝ] ℝ) (x : Fin d → ℝ) :
-    projection f g x 1 = g x := rfl
-
-theorem exists_projection (d k : ℕ) :
-    ∃ F : (Fin d → ℝ) →ₗ[ℝ] ℝ², Function.Injective (F ∘ lift d k) ∧
-      ∀ a b c, a ≠ b → F (lift d k c) ∈ line[ℝ, F (lift d k a), F (lift d k b)] →
-        lift d k c ∈ line[ℝ, lift d k a, lift d k b] := by
-  classical
-  let A := Fin d → Fin k
-  let L := lift d k
-  let diff (ab : A × A) := L ab.2 - L ab.1
-  let S := (Finset.univ.image diff).filter (· ≠ 0)
-  obtain ⟨f, hf⟩ := separating_form S (fun v hv => (Finset.mem_filter.mp hv).2)
-  have hf' {a b : A} (hne : a ≠ b) : f (L b - L a) ≠ 0 := by
-    apply hf
-    refine Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨(a, b), Finset.mem_univ _, rfl⟩, ?_⟩
-    exact sub_ne_zero.mpr (fun h => hne ((lift_inj d k h).symm))
-  let wedge (abc : A × A × A) :=
-    f (L abc.2.1 - L abc.1) • (L abc.2.2 - L abc.1) -
-      f (L abc.2.2 - L abc.1) • (L abc.2.1 - L abc.1)
-  let T := (Finset.univ.image wedge).filter (· ≠ 0)
-  obtain ⟨g, hg⟩ := separating_form T (fun v hv => (Finset.mem_filter.mp hv).2)
-  let F := projection f g
-  refine ⟨F, ?_, ?_⟩
-  · intro a b he
-    by_contra hab
-    apply hf' hab
-    rw [map_sub, sub_eq_zero]
-    exact congrArg (fun p : ℝ² => p 0) he.symm
-  · intro a b c hab hc
-    obtain ⟨r, hr⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hc
-    have hV : F (L c - L a) = r • F (L b - L a) := by
-      rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add] at hr
-      rw [map_sub, map_sub, ← hr, add_sub_cancel_right]
-    have hF : f (L c - L a) = r * f (L b - L a) := by
-      simpa [F, projection_zero] using congrArg (fun p : ℝ² => p 0) hV
-    have hG : g (L c - L a) = r * g (L b - L a) := by
-      simpa [F, projection_one] using congrArg (fun p : ℝ² => p 1) hV
-    have hw : wedge (a, b, c) = 0 := by
-      by_contra hne
-      have hg' := hg (wedge (a, b, c))
-        (Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨(a, b, c), Finset.mem_univ _, rfl⟩, hne⟩)
-      apply hg'
-      dsimp [wedge]
-      rw [map_sub, map_smul, map_smul, hF, hG]
-      simp only [smul_eq_mul]
-      ring
-    have hz : f (L b - L a) • ((L c - L a) - r • (L b - L a)) = 0 := by
-      rw [smul_sub, smul_smul, mul_comm (f (L b - L a)), ← hF]
-      exact hw
-    have hv : L c - L a = r • (L b - L a) :=
-      sub_eq_zero.mp ((smul_eq_zero.mp hz).resolve_left (hf' hab))
-    refine mem_affineSpan_pair_iff_exists_lineMap_eq.mpr ⟨r, ?_⟩
-    rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, ← hv, sub_add_cancel]
-
-private theorem grid_line_bound {d k : ℕ} (F : (Fin d → ℝ) →ₗ[ℝ] ℝ²)
-    (hinj : Function.Injective (F ∘ lift d k))
-    (hreflect : ∀ a b c, a ≠ b → F (lift d k c) ∈ line[ℝ, F (lift d k a), F (lift d k b)] →
-      lift d k c ∈ line[ℝ, lift d k a, lift d k b])
-    {a b : Fin d → Fin k} (hab : a ≠ b) (S : Set ℝ²)
-    (hS : S ⊆ Set.range (F ∘ lift d k)) :
-    ((line[ℝ, F (lift d k a), F (lift d k b)] : Set ℝ²) ∩ S).ncard ≤ k := by
-  classical
-  let φ := F ∘ lift d k
-  let L := ((line[ℝ, φ a, φ b] : AffineSubspace ℝ ℝ²) : Set ℝ²) ∩ S
-  let U := φ ⁻¹' L
-  obtain ⟨i, hi⟩ : ∃ i : Fin d, a i ≠ b i := by
-    by_contra! h
-    exact hab (funext h)
-  have hL : φ '' U = L := by
-    apply Set.Subset.antisymm (Set.image_preimage_subset _ _)
-    intro x hx
-    obtain ⟨u, rfl⟩ := hS hx.2
-    exact ⟨u, hx, rfl⟩
-  have hU : Set.InjOn (fun x => x i) U := by
-    intro x hx y hy hxy
-    obtain ⟨r, hr⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp (hreflect a b x hab hx.1)
-    obtain ⟨s, hs⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp (hreflect a b y hab hy.1)
-    rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add] at hr hs
-    have hr' := congrFun hr i
-    have hs' := congrFun hs i
-    change r * (((b i).val : ℝ) - (a i).val) + (a i).val = (x i).val at hr'
-    change s * (((b i).val : ℝ) - (a i).val) + (a i).val = (y i).val at hs'
-    have hxy' : ((x i).val : ℝ) = (y i).val := congrArg (fun j : Fin k => (j.val : ℝ)) hxy
-    have hn : (((b i).val : ℝ) - (a i).val) ≠ 0 := by
-      intro hz
-      apply hi
-      apply Fin.ext
-      have hv : ((a i).val : ℝ) = (b i).val := (sub_eq_zero.mp hz).symm
-      exact_mod_cast hv
-    have hrs : r = s := mul_right_cancel₀ hn (by linarith only [hr', hs', hxy'])
-    apply lift_inj d k
-    rw [← hr, ← hs, hrs]
-  change L.ncard ≤ k
-  rw [← hL, Set.ncard_image_of_injective _ hinj]
-  calc
-    U.ncard ≤ (Set.univ : Set (Fin k)).ncard :=
-      Set.ncard_le_ncard_of_injOn (fun x => x i) (fun _ _ => Set.mem_univ _) hU
-    _ = k := by simp
-
-private theorem grid_noncollinear {d k : ℕ} (hk : 1 ≤ k) (F : (Fin d → ℝ) →ₗ[ℝ] ℝ²)
-    (hinj : Function.Injective (F ∘ lift d k))
-    (hreflect : ∀ a b c, a ≠ b → F (lift d k c) ∈ line[ℝ, F (lift d k a), F (lift d k b)] →
-      lift d k c ∈ line[ℝ, lift d k a, lift d k b])
-    {S : Set ℝ²} (hS : S ⊆ Set.range (F ∘ lift d k)) :
-    EuclideanGeometry.NonCollinearFor (k + 1) S := by
-  intro T hTS hT hcard hcol
-  let : Finite T := hT.to_subtype
-  have hn : T.Nontrivial := Set.one_lt_ncard_iff_nontrivial.mp (by omega)
-  obtain ⟨x, hx, y, hy, hxy⟩ := hn
-  obtain ⟨a, rfl⟩ := hS (hTS hx)
-  obtain ⟨b, rfl⟩ := hS (hTS hy)
-  have hab : a ≠ b := fun h => hxy (congrArg (F ∘ lift d k) h)
-  have hsub : T ⊆ (line[ℝ, F (lift d k a), F (lift d k b)] : Set ℝ²) ∩ T :=
-    fun z hz => ⟨hcol.mem_affineSpan_of_mem_of_ne hx hy hz hxy, hz⟩
-  have hc := Set.ncard_le_ncard hsub (hT.subset Set.inter_subset_right)
-  have hbound := grid_line_bound F hinj hreflect hab T (hTS.trans hS)
-  omega
-
-private abbrev Axis (b k : ℕ) := Fin (b + 1) × (Fin b → Fin k)
-
-private def axisPoint {b k : ℕ} [NeZero k] (I : Axis b k) (t : Fin k) :
-    Fin (b + 2) → Fin k :=
-  Fin.snoc (Fin.insertNth I.1 t I.2) 0
-
-private theorem axisPoint_coord {b k : ℕ} [NeZero k] (I : Axis b k) (t : Fin k) :
-    axisPoint I t I.1.castSucc = t := by
-  simp [axisPoint, Fin.insertNth_apply_same]
-
-private theorem axisPoint_other {b k : ℕ} [NeZero k] (I : Axis b k) (t : Fin k) (j : Fin b) :
-    axisPoint I t (I.1.succAbove j).castSucc = I.2 j := by
-  simp [axisPoint, Fin.insertNth_apply_succAbove]
-
-private theorem axisPoint_injective {b k : ℕ} [NeZero k] (I : Axis b k) :
-    Function.Injective (axisPoint I) := by
-  intro t s h
-  simpa only [axisPoint_coord] using congrFun h I.1.castSucc
-
-private def digitOne (k : ℕ) (hk : 1 < k) : Fin k := ⟨1, hk⟩
-
-private theorem digitOne_ne_zero {k : ℕ} [NeZero k] (hk : 1 < k) : digitOne k hk ≠ 0 := by
-  intro h
-  have h' := congrArg Fin.val h
-  norm_num [digitOne] at h'
-
-private theorem axisPoint_combo {b k : ℕ} [NeZero k] (hk : 1 < k)
-    (I : Axis b k) (t : Fin k) :
-    lift (b + 2) k (axisPoint I t) =
-      (t.val : ℝ) • (lift (b + 2) k (axisPoint I (digitOne k hk)) -
-        lift (b + 2) k (axisPoint I 0)) + lift (b + 2) k (axisPoint I 0) := by
-  funext j
-  refine Fin.lastCases ?_ (fun i => ?_) j
-  · simp [lift, axisPoint]
-  · by_cases hi : i = I.1
-    · subst i
-      simp [lift, axisPoint_coord, digitOne]
-    · obtain ⟨l, hl⟩ := Fin.exists_succAbove_eq hi
-      rw [← hl]
-      simp [lift, axisPoint_other]
-
-private theorem axisPoint_image_mem {b k : ℕ} [NeZero k] (hk : 1 < k)
-    (F : (Fin (b + 2) → ℝ) →ₗ[ℝ] ℝ²) (I : Axis b k) (t : Fin k) :
-    F (lift (b + 2) k (axisPoint I t)) ∈
-      line[ℝ, F (lift (b + 2) k (axisPoint I 0)), F (lift (b + 2) k (axisPoint I (digitOne k hk)))] := by
-  apply mem_affineSpan_pair_iff_exists_lineMap_eq.mpr
-  refine ⟨(t.val : ℝ), ?_⟩
-  rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add]
-  rw [axisPoint_combo hk I t]
-  rw [map_add, map_smul, map_sub]
-
-private theorem axis_coord_on_line {b k : ℕ} [NeZero k] (hk : 1 < k)
-    (I : Axis b k) {a : Fin (b + 2) → Fin k}
-    (ha : lift (b + 2) k a ∈ line[ℝ, lift (b + 2) k (axisPoint I 0),
-      lift (b + 2) k (axisPoint I (digitOne k hk))]) (j : Fin b) :
-    a (I.1.succAbove j).castSucc = I.2 j := by
-  obtain ⟨r, hr⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp ha
-  rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add] at hr
-  have h := congrFun hr (I.1.succAbove j).castSucc
-  have h' : ((I.2 j).val : ℝ) = (a (I.1.succAbove j).castSucc).val := by
-    simpa [lift, axisPoint_other] using h
-  apply Fin.ext
-  exact_mod_cast h'.symm
-
-private theorem axis_subsets {b k : ℕ} [NeZero k] (F : (Fin (b + 2) → ℝ) →ₗ[ℝ] ℝ²)
-    (I : Axis b k) (t : Fin k) :
-    F (lift (b + 2) k (axisPoint I t)) ∈
-      Set.range (fun a : Fin (b + 1) → Fin k => F (lift (b + 2) k (Fin.snoc a 0))) :=
-  ⟨Fin.insertNth I.1 t I.2, rfl⟩
-
-private noncomputable def axisLine {b k : ℕ} [NeZero k] (hk : 1 < k)
-    (F : (Fin (b + 2) → ℝ) →ₗ[ℝ] ℝ²) (I : Axis b k) : AffineSubspace ℝ ℝ² :=
-  line[ℝ, F (lift (b + 2) k (axisPoint I 0)), F (lift (b + 2) k (axisPoint I (digitOne k hk)))]
-
-private theorem axis_ne {b k : ℕ} [NeZero k] (hk : 1 < k) (I : Axis b k) :
-    axisPoint I 0 ≠ axisPoint I (digitOne k hk) :=
-  fun h => digitOne_ne_zero hk ((axisPoint_injective I h).symm)
-
-private theorem axisLine_injective {b k : ℕ} [NeZero k] (hk : 1 < k)
-    (F : (Fin (b + 2) → ℝ) →ₗ[ℝ] ℝ²)
-    (hreflect : ∀ x y z, x ≠ y →
-      F (lift (b + 2) k z) ∈ line[ℝ, F (lift (b + 2) k x), F (lift (b + 2) k y)] →
-      lift (b + 2) k z ∈ line[ℝ, lift (b + 2) k x, lift (b + 2) k y]) :
-    Function.Injective (axisLine hk F) := by
-  intro I J h
-  have hcoords (t : Fin k) (j : Fin b) : axisPoint I t (J.1.succAbove j).castSucc = J.2 j := by
-    apply axis_coord_on_line hk J _ j
-    apply hreflect _ _ _ (axis_ne hk J)
-    change F (lift (b + 2) k (axisPoint I t)) ∈ axisLine hk F J
-    rw [← h]
-    exact axisPoint_image_mem hk F I t
-  have hdir : I.1 = J.1 := by
-    by_contra hne
-    obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq hne
-    have h0 := hcoords 0 j
-    have h1 := hcoords (digitOne k hk) j
-    rw [hj, axisPoint_coord] at h0 h1
-    exact digitOne_ne_zero hk (h1.trans h0.symm)
-  apply Prod.ext hdir
-  funext j
-  have hval := hcoords 0 j
-  rw [← hdir, axisPoint_other] at hval
-  exact hval
-
-open EuclideanGeometry
-
-private theorem finite_lines (k : ℕ) {S : Set ℝ²} (hf : S.Finite) :
-    (linesWithPointsFor k S).Finite := by
-  apply ((hf.prod hf).image (fun pq : ℝ² × ℝ² => affineSpan ℝ {pq.1, pq.2})).subset
-  rintro L ⟨⟨p, hp, q, hq, -, rfl⟩, -⟩
-  exact ⟨(p, q), ⟨hp, hq⟩, rfl⟩
-
-private theorem max_lower {k n : ℕ} {S : Set ℝ²} (hf : S.Finite) (hc : S.ncard = n)
-    (hnc : NonCollinearFor (k + 1) S) :
-    (linesWithPointsFor k S).ncard ≤ Erdos588.numLinesWithPointsMax k n := by
-  apply le_csSup
-  · refine ⟨n ^ 2, ?_⟩
-    rintro _ ⟨T, hTc, hTf, -, rfl⟩
-    let p := fun pq : ℝ² × ℝ² => affineSpan ℝ {pq.1, pq.2}
-    have hsub : linesWithPointsFor k T ⊆ p '' (T ×ˢ T) := by
-      rintro L ⟨⟨x, hx, y, hy, -, rfl⟩, -⟩
-      exact ⟨(x, y), ⟨hx, hy⟩, rfl⟩
-    have hp := hTf.prod hTf
-    calc
-      _ ≤ (p '' (T ×ˢ T)).ncard := Set.ncard_le_ncard hsub (hp.image p)
-      _ ≤ (T ×ˢ T).ncard := Set.ncard_image_le hp
-      _ = n ^ 2 := by simp [Set.ncard_prod, hTc, pow_two]
-  · exact ⟨S, hc, hf, hnc, rfl⟩
-
-/-- The zero-coordinate face provides the lines, and the larger grid supplies spare points. -/
-theorem grid_lower (b k n : ℕ) (hk : 1 < k)
-    (hn₁ : k ^ (b + 1) ≤ n) (hn₂ : n ≤ k ^ (b + 2)) :
-    (b + 1) * k ^ b ≤ Erdos588.numLinesWithPointsMax k n := by
-  classical
-  let : NeZero k := ⟨by omega⟩
-  obtain ⟨F, hinj, hreflect⟩ := exists_projection (b + 2) k
-  let φ := F ∘ lift (b + 2) k
-  let face (a : Fin (b + 1) → Fin k) := φ (Fin.snoc a 0)
-  have hface : Function.Injective face := by
-    intro a c h
-    funext i
-    simpa only [Fin.snoc_castSucc] using congrFun (hinj h) i.castSucc
-  have hsub : Set.range face ⊆ Set.range φ := by
-    rintro _ ⟨a, rfl⟩
-    exact ⟨Fin.snoc a 0, rfl⟩
-  have hCard₁ : (Set.range face).ncard = k ^ (b + 1) := by
-    rw [Set.ncard_range_of_injective hface]
-    simp [Nat.card_eq_fintype_card]
-  have hCard₂ : (Set.range φ).ncard = k ^ (b + 2) := by
-    rw [Set.ncard_range_of_injective hinj]
-    simp [Nat.card_eq_fintype_card]
-  obtain ⟨S, h₁, h₂, hcard⟩ := Set.exists_subsuperset_card_eq hsub (hCard₁.symm ▸ hn₁) (hCard₂.symm ▸ hn₂)
-  have hs : S.Finite := (Set.finite_range φ).subset h₂
-  have hAxis (I : Axis b k) : axisLine hk F I ∈ linesWithPointsFor k S := by
-    have hm (t : Fin k) : F (lift (b + 2) k (axisPoint I t)) ∈ S :=
-      h₁ (axis_subsets F I t)
-    have hx : F (lift (b + 2) k (axisPoint I 0)) ≠
-        F (lift (b + 2) k (axisPoint I (digitOne k hk))) :=
-      fun h => axis_ne hk I (hinj h)
-    refine ⟨⟨_, hm 0, _, hm (digitOne k hk), hx, rfl⟩, ?_⟩
-    apply le_antisymm (grid_line_bound F hinj hreflect (axis_ne hk I) S h₂)
-    let P := fun t : Fin k => φ (axisPoint I t)
-    have hPinj : Function.Injective P := hinj.comp (axisPoint_injective I)
-    have hP : (Set.range P).ncard = k := by
-      rw [Set.ncard_range_of_injective hPinj]
-      simp
-    have hPS : Set.range P ⊆ (axisLine hk F I : Set ℝ²) ∩ S := by
-      rintro _ ⟨t, rfl⟩
-      exact ⟨axisPoint_image_mem hk F I t, hm t⟩
-    exact hP.symm.le.trans (Set.ncard_le_ncard hPS (hs.subset Set.inter_subset_right))
-  have haxes : (Set.range (axisLine hk F)).ncard = (b + 1) * k ^ b := by
-    rw [Set.ncard_range_of_injective (axisLine_injective hk F hreflect)]
-    simp [Axis, Nat.card_eq_fintype_card]
-  rw [← haxes]
-  exact (Set.ncard_le_ncard (Set.range_subset_iff.mpr hAxis) (finite_lines k hs)).trans
-    (max_lower hs hcard (grid_noncollinear (by omega) F hinj hreflect h₂))
-
-end Karteszi
-open Filter Karteszi
+open Set Finset EuclideanGeometry Function
+open scoped Affine
 
 theorem OMA.solution : type_of% @Erdos588.erdos_588.variants.karteszi := by
   intro k hk
-  have hk' : 1 < k := by omega
-  have hkR : (1 : ℝ) < k := by exact_mod_cast hk'
-  have hlog : 0 < Real.log (k : ℝ) := Real.log_pos hkR
-  let c : ℝ := 1 / (2 * (k : ℝ) ^ 2 * Real.log k)
-  have hc : 0 < c := by dsimp [c]; positivity
-  refine ⟨c, hc, ?_⟩
-  filter_upwards [eventually_ge_atTop k] with n hn
-  have hn0 : n ≠ 0 := by omega
-  have hd : 1 ≤ Nat.log k n := (Nat.le_log_iff_pow_le hk' hn0).mpr (by simpa)
-  obtain ⟨b, hb⟩ := Nat.exists_eq_succ_of_ne_zero (show Nat.log k n ≠ 0 by omega)
-  have h₁ : k ^ (b + 1) ≤ n := by
-    simpa only [hb] using Nat.pow_log_le_self k hn0
-  have h₂ : n < k ^ (b + 2) := by
-    simpa only [hb] using Nat.lt_pow_succ_log_self hk' n
-  have hNR : (n : ℝ) ≤ (k : ℝ) ^ (b + 2) := by exact_mod_cast h₂.le
-  have hN : (n : ℝ) ≤ (k : ℝ) ^ 2 * (k : ℝ) ^ b := by
-    rw [← pow_add, add_comm 2 b]
-    exact hNR
-  have hD : Real.log (n : ℝ) ≤ 2 * ((b : ℝ) + 1) * Real.log k := by
-    have np : 0 < (n : ℝ) := by exact_mod_cast (Nat.pos_of_ne_zero hn0)
-    have kp : 0 < (k : ℝ) ^ (b + 2) := by positivity
-    calc
-      _ ≤ Real.log ((k : ℝ) ^ (b + 2)) := (Real.log_le_log_iff np kp).mpr hNR
-      _ = ((b : ℝ) + 2) * Real.log k := by simp [Real.log_pow]
-      _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith [Nat.cast_nonneg (α := ℝ) b]) hlog.le
-  have hprod := mul_le_mul hN hD (Real.log_natCast_nonneg n)
-    (by positivity : 0 ≤ (k : ℝ) ^ 2 * (k : ℝ) ^ b)
+  have k0 : (4 : ℝ) ≤ k := mod_cast hk
+  refine ⟨(2 * k ^ 3 : ℝ)⁻¹, by positivity, Filter.eventually_atTop.2 ⟨k, fun n hn => ?_⟩⟩
+  let d := Nat.log k n
+  have h₁ : k ^ d ≤ n := Nat.pow_log_le_self k (by omega)
+  have h₂ : n < k ^ (d + 1) := Nat.lt_pow_succ_log_self (by omega) n
+  obtain ⟨e, li⟩ := (Module.le_rank_iff (R := ℚ) (M := ℝ) (n := d + 1)).1
+    (Real.rank_rat_real ▸ (Cardinal.nat_lt_continuum _).le)
+  let A := Fin (d + 1) → Fin k
+  let w (i : Fin (d + 1)) : ℝ² := !₂[(k : ℝ) ^ i.1, e i]
+  let P (a : A) := ∑ i, (a i : ℝ) • w i
+  let F (a : A) : ℕ := finFunctionFinEquiv a
+  have P0 a : P a 0 = F a := by simp [P, w, F]
+  have I : Injective F := Fin.val_injective.comp finFunctionFinEquiv.injective
+  have hP : Injective P := fun a b h => I (Nat.cast_injective ((P0 a).symm.trans (h ▸ P0 b)))
+  have V (U : Set A) := ncard_image_of_injective U hP
+  have H {x y z : A} {i} (n : x ≠ y) (h : P z ∈ line[ℝ, P x, P y]) (hi : x i = y i) : z i = x i := by
+    obtain ⟨r, h⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.1 h
+    have c := congr($h 0)
+    have c' := congr($h 1)
+    simp [AffineMap.lineMap_apply, P0] at c
+    simp [AffineMap.lineMap_apply, P, w] at c'
+    have := Fintype.linearIndependent_iff.1 li
+      (fun j => ((F z : ℚ) - F x) * (y j - x j) + (F y - F x) * (x j - z j)) (by
+        simp [Rat.smul_def, add_mul, sub_mul, mul_sub, mul_assoc, sum_add_distrib, sum_sub_distrib, ← mul_sum]
+        linear_combination (F y - F x : ℝ) * c' - (∑ j, (y j : ℝ) * e j - ∑ j, (x j : ℝ) * e j) * c) i
+    simp [hi, sub_eq_zero, I.ne n.symm, Fin.val_inj] at this
+    exact hi ▸ this.symm
+  have B (U : Set A) (h : Collinear ℝ (P '' U)) : U.ncard ≤ k := by
+    by_contra! l
+    obtain ⟨a, ha, b, hb, n⟩ := one_lt_ncard_iff_nontrivial.1 (by omega : 1 < U.ncard)
+    obtain ⟨i, hi⟩ := ne_iff.1 n
+    obtain ⟨x, hx, y, hy, n, e⟩ := exists_ne_map_eq_of_ncard_lt_of_maps_to
+      (s := U) (t := .univ) (f := fun x => x i) (by simpa) fun _ _ => trivial
+    have m {z} (hz : z ∈ U) := H n (h.mem_affineSpan_of_mem_of_ne
+      ⟨_, hx, rfl⟩ ⟨_, hy, rfl⟩ ⟨z, hz, rfl⟩ (hP.ne n)) e
+    exact hi ((m ha).trans (m hb).symm)
+  let z : Fin k := ⟨0, by omega⟩
+  let o : Fin k := ⟨1, by omega⟩
+  let c (a : Fin d → Fin k) : A := Fin.cons z a
+  let Y (q : Fin d × (Fin d → Fin k)) := update (c q.2) q.1.succ
+  have hY q : Injective (Y q) := update_injective _ _
+  have zo : z ≠ o := by simp [z, o]
+  let l q := line[ℝ, P (Y q z), P (Y q o)]
+  have M q t : P (Y q t) ∈ l q := by
+    have E t : P (Y q t) = (t : ℝ) • w q.1.succ + ∑ j ∈ Finset.univ \ {q.1.succ}, (c q.2 j : ℝ) • w j := by
+      simp [P, Y, apply_update (fun j (x : Fin k) => (x : ℝ) • w j), sum_update_of_mem]
+    refine mem_affineSpan_pair_iff_exists_lineMap_eq.2 ⟨t, ?_⟩
+    simp [E, z, o, AffineMap.lineMap_apply]
+  obtain ⟨S, g, -, hS⟩ := Set.exists_subsuperset_card_eq
+    (n := n) (Set.subset_univ (.range c))
+    (by rw [ncard_range_of_injective (Fin.cons_right_injective (α := fun _ => Fin k) z)]; simpa)
+    (by simpa [A] using h₂.le)
+  have m q t : Y q t ∈ S := g ⟨_, Fin.cons_update ..⟩
+  have N T : linesWithPointsFor k T ⊆ (fun p : ℝ² × ℝ² => line[ℝ, p.1, p.2]) '' T ×ˢ T := by
+    rintro _ ⟨⟨x, hx, y, hy, -, rfl⟩, -⟩
+    exact ⟨(x, y), ⟨hx, hy⟩, rfl⟩
+  have f : (P '' S).Finite := toFinite _
+  have X : (linesWithPointsFor k (P '' S)).ncard ≤ Erdos588.numLinesWithPointsMax k n := by
+    refine le_csSup ⟨n * n, ?_⟩ ⟨_, by rwa [V], f, ?_, rfl⟩
+    · rintro _ ⟨T, rfl, h, -, rfl⟩
+      exact (ncard_le_ncard (N T) ((h.prod h).image _)).trans
+        ((ncard_image_le (h.prod h)).trans_eq ncard_prod)
+    · intro T h _ c
+      obtain ⟨U, -, rfl⟩ := Set.subset_image_iff.1 h
+      rw [V] at c
+      exact fun h => by have := B U h; omega
+  have Q : d * k ^ d ≤ (linesWithPointsFor k (P '' S)).ncard * k := by
+    have := ncard_le_ncard_of_injOn (s := .univ)
+      (t := linesWithPointsFor k (P '' S) ×ˢ (.univ : Set (Fin k))) (fun q => (l q, q.2 q.1)) ?_ ?_
+      (((f.prod f).image _).subset (N _) |>.prod finite_univ)
+    · simpa [ncard_prod] using this
+    · refine fun q _ => ⟨⟨⟨_, ⟨_, m q z, rfl⟩, _, ⟨_, m q o, rfl⟩, (hP.comp (hY q)).ne zo, rfl⟩, ?_⟩, trivial⟩
+      change (↑(l q) ∩ P '' S).ncard = k
+      rw [← image_preimage_inter, V]
+      refine (B _ ?_).antisymm ?_
+      · refine Collinear.subset (s₂ := l q) (by rintro _ ⟨x, h, rfl⟩; exact h.1) ?_
+        change Module.rank ℝ (l q).direction ≤ 1
+        rw [direction_affineSpan]
+        exact collinear_pair ..
+      · simpa [ncard_range_of_injective (hY q)] using ncard_le_ncard
+          (range_subset_iff.2 fun t => ⟨M q t, m q t⟩ : range (Y q) ⊆ P ⁻¹' l q ∩ S)
+    · rintro ⟨i, a⟩ - ⟨j, b⟩ - h
+      have v : a i = b j := congr(($h).2)
+      replace h : l (i, a) = l (j, b) := congr(($h).1)
+      have G {s} (n : s ≠ j) t : Y (i, a) t s.succ = b s := by
+        simpa [Y, c, n] using H (i := s.succ) ((hY (j, b)).ne zo) (h.le (M (i, a) t)) (by simp [Y, n])
+      obtain rfl : i = j := by
+        by_contra n
+        exact zo (by simpa [Y] using (G n z).trans (G n o).symm)
+      ext s
+      · rfl
+      by_cases n : s = i
+      · simp [n, v]
+      · simpa [Y, c, n] using congr($(G n z).1)
+  replace Q : (d : ℝ) * k ^ d ≤ Erdos588.numLinesWithPointsMax k n * k :=
+    mod_cast Q.trans (Nat.mul_le_mul_right k X)
+  have d0 : d + (1 : ℝ) ≤ 2 * d := by have := Nat.log_pos (by omega) hn; norm_cast; omega
+  have nk : (n : ℝ) ≤ k ^ (d + 1) := mod_cast h₂.le
+  have : 0 < n := by omega
+  rw [mul_assoc, inv_mul_le_iff₀ (by positivity)]
   calc
-    c * (n : ℝ) * Real.log n = c * ((n : ℝ) * Real.log n) := mul_assoc _ _ _
-    _ ≤ c * (((k : ℝ) ^ 2 * (k : ℝ) ^ b) * (2 * ((b : ℝ) + 1) * Real.log k)) :=
-      mul_le_mul_of_nonneg_left hprod hc.le
-    _ = ((b : ℝ) + 1) * (k : ℝ) ^ b := by
-      dsimp [c]
-      field_simp [show (k : ℝ) ≠ 0 by positivity, hlog.ne']
-    _ ≤ (Erdos588.numLinesWithPointsMax k n : ℝ) := by
-      exact_mod_cast grid_lower b k n hk' h₁ h₂.le
+    _ ≤ (k : ℝ) ^ (d + 1) * Real.log (k ^ (d + 1)) := by gcongr
+    _ ≤ (k : ℝ) ^ (d + 1) * ((2 * d) * k) := by
+      rw [Real.log_pow]
+      gcongr
+      · exact_mod_cast d0
+      · exact Real.log_le_self (by positivity)
+    _ ≤ _ := by linear_combination 2 * (k : ℝ) ^ 2 * Q

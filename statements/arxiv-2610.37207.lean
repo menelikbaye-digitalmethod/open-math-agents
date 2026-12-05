@@ -1,0 +1,135 @@
+import Mathlib.Algebra.Lie.Free
+import Mathlib.Algebra.Lie.IdealOperations
+import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Data.Complex.Basic
+import Mathlib.Data.Matrix.Mul
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.Logic.Function.Iterate
+import Mathlib.SetTheory.Cardinal.Finite
+
+namespace OMA.S_arxiv_2610_37207
+
+noncomputable section
+
+open scoped BigOperators
+
+abbrev Dimensions (n : ℕ) := Fin n → ℕ
+abbrev Arrow {n : ℕ} (A : Fin n → Fin n → ℕ) :=
+  Σ i : Fin n, Σ j : Fin n, Fin (A i j)
+abbrev Coordinates {n : ℕ} (d : Dimensions n) := Σ i : Fin n, Fin (d i)
+abbrev RepMatrix {n : ℕ} (d : Dimensions n) (K : Type) :=
+  Matrix (Coordinates d) (Coordinates d) K
+
+/-- Each arrow uses one matrix block, from its source to its target. -/
+def IsRepresentation {n : ℕ} {K : Type} [Field K] {A : Fin n → Fin n → ℕ}
+    {d : Dimensions n} (M : Arrow A → RepMatrix d K) : Prop :=
+  ∀ (a : Arrow A) (i j : Coordinates d),
+    (i.1 ≠ a.2.1 ∨ j.1 ≠ a.1) → M a i j = 0
+
+def IsNilpotentRepresentation {n : ℕ} {K : Type} [Field K]
+    {A : Fin n → Fin n → ℕ} {d : Dimensions n} (M : Arrow A → RepMatrix d K) : Prop :=
+  ∀ l : ℕ, 0 < l → ∀ w : Fin l → Arrow A,
+    IsNilpotent (List.ofFn (fun j => M (w j))).prod
+
+def IsBlockDiagonal {n : ℕ} {K : Type} [Field K] {d : Dimensions n}
+    (P : RepMatrix d K) : Prop :=
+  ∀ i j : Coordinates d, i.1 ≠ j.1 → P i j = 0
+
+def IsAbsolutelyIndecomposable {n : ℕ} {K : Type} [Field K]
+    {A : Fin n → Fin n → ℕ} {d : Dimensions n} (M : Arrow A → RepMatrix d K) : Prop :=
+  (∃ i : Fin n, 0 < d i) ∧
+    let Mbar : Arrow A → RepMatrix d (AlgebraicClosure K) :=
+      fun a => (M a).map (algebraMap K (AlgebraicClosure K))
+    ∀ P : RepMatrix d (AlgebraicClosure K), IsBlockDiagonal P →
+      P * P = P → (∀ a, P * Mbar a = Mbar a * P) → P = 0 ∨ P = 1
+
+def NilpotentIndecomposableRep {n : ℕ} (A : Fin n → Fin n → ℕ) (d : Dimensions n)
+    (K : Type) [Field K] :=
+  {M : Arrow A → RepMatrix d K //
+    IsRepresentation M ∧ IsNilpotentRepresentation M ∧ IsAbsolutelyIndecomposable M}
+
+def AreIsomorphic {n : ℕ} {K : Type} [Field K] {A : Fin n → Fin n → ℕ}
+    {d : Dimensions n} (M N : NilpotentIndecomposableRep A d K) : Prop :=
+  ∃ g : (RepMatrix d K)ˣ, IsBlockDiagonal (g : RepMatrix d K) ∧
+    ∀ a, (g : RepMatrix d K) * M.val a = N.val a * (g : RepMatrix d K)
+
+def IsCountingPolynomial {n : ℕ} (A : Fin n → Fin n → ℕ) (d : Dimensions n)
+    (P : Polynomial ℚ) : Prop :=
+  ∀ (K : Type) [Field K] [Fintype K],
+    P.eval (Fintype.card K : ℚ) =
+      (Nat.card (Quot (fun M N : NilpotentIndecomposableRep A d K =>
+        AreIsomorphic M N)) : ℚ)
+
+def simpleVector {n : ℕ} (i : Fin n) : Dimensions n :=
+  fun j => if j = i then 1 else 0
+
+def eulerForm {n : ℕ} (A : Fin n → Fin n → ℕ) (d e : Dimensions n) : ℤ :=
+  (∑ i, (d i : ℤ) * (e i : ℤ)) -
+    (∑ i, ∑ j, (A i j : ℤ) * (d i : ℤ) * (e j : ℤ))
+
+def symmetrizedEulerForm {n : ℕ} (A : Fin n → Fin n → ℕ) (d e : Dimensions n) : ℤ :=
+  eulerForm A d e + eulerForm A e d
+
+def IsLooplessSimple {n : ℕ} (A : Fin n → Fin n → ℕ) (d : Dimensions n) : Prop :=
+  ∃ i : Fin n, A i i = 0 ∧ d = simpleVector i
+
+def HasStronglyConnectedSupport {n : ℕ} (A : Fin n → Fin n → ℕ)
+    (d : Dimensions n) : Prop :=
+  (∃ i : Fin n, 0 < d i) ∧
+    ∀ i j : Fin n, 0 < d i → 0 < d j →
+      ∃ l : ℕ, ∃ w : Fin (l + 1) → Fin n,
+        w 0 = i ∧ w (Fin.last l) = j ∧ (∀ s, 0 < d (w s)) ∧
+        (∀ s : Fin l, 0 < A (w s.castSucc) (w s.succ))
+
+def Generator {n : ℕ} (A : Fin n → Fin n → ℕ) :=
+  {d : Dimensions n // IsLooplessSimple A d ∨
+    (HasStronglyConnectedSupport A d ∧
+      ∀ i : Fin n, eulerForm A d (simpleVector i) ≤ 0 ∧ eulerForm A (simpleVector i) d ≤ 0)}
+
+abbrev FreeAlgebra {n : ℕ} (A : Fin n → Fin n → ℕ) :=
+  FreeLieAlgebra ℂ (Generator A)
+
+def generator {n : ℕ} {A : Fin n → Fin n → ℕ} (a : Generator A) : FreeAlgebra A :=
+  FreeLieAlgebra.of ℂ a
+
+/-- The commuting and Serre relators of Definition 3.1. -/
+def definingRelators {n : ℕ} (A : Fin n → Fin n → ℕ) : Set (FreeAlgebra A) :=
+  { z | (∃ e f : Generator A, symmetrizedEulerForm A e.val f.val = 0 ∧
+      z = ⁅generator e, generator f⁆) ∨
+    (∃ e f : Generator A, IsLooplessSimple A e.val ∧ e ≠ f ∧
+      z = ((fun x : FreeAlgebra A => ⁅generator e, x⁆)^[
+        (1 - symmetrizedEulerForm A e.val f.val).toNat]) (generator f))}
+
+inductive LieWord (G : Type)
+  | of : G → LieWord G
+  | bracket : LieWord G → LieWord G → LieWord G
+
+def wordDegree {n : ℕ} {A : Fin n → Fin n → ℕ} : LieWord (Generator A) → Dimensions n
+  | .of a => a.val
+  | .bracket w v => wordDegree w + wordDegree v
+
+def wordValue {n : ℕ} {A : Fin n → Fin n → ℕ} : LieWord (Generator A) → FreeAlgebra A
+  | .of a => generator a
+  | .bracket w v => ⁅wordValue w, wordValue v⁆
+
+/-- Take the image of the span of homogeneous words in the quotient
+by the Lie ideal generated by the defining relators. -/
+def rootDimension {n : ℕ} (A : Fin n → Fin n → ℕ) (d : Dimensions n) : ℕ :=
+  let I : LieIdeal ℂ (FreeAlgebra A) :=
+    LieSubmodule.lieSpan ℂ (FreeAlgebra A) (definingRelators A)
+  let W : Submodule ℂ (FreeAlgebra A) :=
+    Submodule.span ℂ {x | ∃ w : LieWord (Generator A), wordDegree w = d ∧ wordValue w = x}
+  Module.finrank ℂ (W.map I.toSubmodule.mkQ)
+
+/-- Conjecture 3.3, in degree d, for every finite quiver. -/
+theorem main :
+    ∀ (n : ℕ) (A : Fin n → Fin n → ℕ) (d : Dimensions n),
+      ∃ P : Polynomial ℚ, IsCountingPolynomial A d P ∧
+        P.eval 0 = (rootDimension A d : ℚ) := by
+  sorry
+
+end
+
+end OMA.S_arxiv_2610_37207

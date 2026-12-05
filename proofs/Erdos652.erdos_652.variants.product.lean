@@ -1,62 +1,32 @@
 import FormalConjectures.ErdosProblems.«652»
 
-/-! A distance pair from two distinct centers has at most two preimages. -/
-
+/-! Following @Genbox and @jacklarmer, each pair of distances has at most two
+preimages away from the centers. The centers supply a witness that the product
+of the two distance sets is nonempty. -/
+open Finset
 open scoped EuclideanGeometry
 
 theorem OMA.solution : type_of% @Erdos652.erdos_652.variants.product := by
-  classical
   let : DecidableEq ℝ² := Classical.decEq _
   let : DecidableEq ℝ := Classical.decEq _
-  refine ⟨1 / 4, by norm_num, ?_⟩
-  intro points p hp q hq hpq
-  let remaining := (points.erase p).erase q
-  let pDistances := (points.erase p).image (fun x => dist x p)
-  let qDistances := (points.erase q).image (fun x => dist x q)
-  let distancePair (x : ℝ²) : ℝ × ℝ := (dist x p, dist x q)
-  have hp' : p ∈ points.erase q := Finset.mem_erase.mpr ⟨hpq, hp⟩
-  have hq' : q ∈ points.erase p := Finset.mem_erase.mpr ⟨hpq.symm, hq⟩
-  have hremaining : remaining.card = points.card - 1 - 1 := by
-    dsimp [remaining]
-    rw [Finset.card_erase_of_mem hq', Finset.card_erase_of_mem hp]
-  have hmaps : ∀ x ∈ remaining, distancePair x ∈ pDistances ×ˢ qDistances := by
-    intro x hx
-    obtain ⟨hxq, hxp⟩ := Finset.mem_erase.mp hx
-    have hx' : x ∈ points.erase q :=
-      Finset.mem_erase.mpr ⟨hxq, (Finset.mem_erase.mp hxp).2⟩
-    exact Finset.mk_mem_product (Finset.mem_image_of_mem _ hxp) (Finset.mem_image_of_mem _ hx')
-  have hfiber : ∀ d ∈ pDistances ×ˢ qDistances,
-      (remaining.filter fun x => distancePair x = d).card ≤ 2 := by
-    intro d _
-    let fiber := remaining.filter fun x => distancePair x = d
-    change fiber.card ≤ 2
-    by_cases hsmall : fiber.card ≤ 1
-    · omega
-    · obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < fiber.card)
-      have ha' := (Finset.mem_filter.mp ha).2
-      have hb' := (Finset.mem_filter.mp hb).2
-      have hdim : Module.finrank ℝ ℝ² = 2 := finrank_euclideanSpace_fin
-      calc
-        fiber.card ≤ ({a, b} : Finset ℝ²).card := by
-          apply Finset.card_le_card
-          intro x hx
-          have hx' := (Finset.mem_filter.mp hx).2
-          obtain h | h := EuclideanGeometry.eq_of_dist_eq_of_dist_eq_of_finrank_eq_two
-            hdim hpq hab (congrArg Prod.fst ha') (congrArg Prod.fst hb') (congrArg Prod.fst hx')
-            (congrArg Prod.snd ha') (congrArg Prod.snd hb') (congrArg Prod.snd hx')
-          · simp [h]
-          · simp [h]
-        _ ≤ 2 := Finset.card_le_two
-  have hcount := Finset.card_le_mul_card_image_of_maps_to hmaps 2 hfiber
-  rw [Finset.card_product, hremaining] at hcount
-  have hn : 1 < points.card := Finset.one_lt_card.mpr ⟨p, hp, q, hq, hpq⟩
-  have hDp : 0 < pDistances.card :=
-    Finset.card_pos.mpr ⟨dist q p, Finset.mem_image_of_mem _ hq'⟩
-  have hDq : 0 < qDistances.card :=
-    Finset.card_pos.mpr ⟨dist p q, Finset.mem_image_of_mem _ hp'⟩
-  have hpos := Nat.mul_pos hDp hDq
-  have hbound : points.card ≤ 4 * (pDistances.card * qDistances.card) := by omega
-  have hboundR : (points.card : ℝ) ≤ 4 * ((pDistances.card : ℝ) * (qDistances.card : ℝ)) := by
-    exact_mod_cast hbound
-  change (1 / 4 : ℝ) * (points.card : ℝ) ≤ (pDistances.card : ℝ) * (qDistances.card : ℝ)
-  linarith
+  refine ⟨1 / 4, by norm_num, fun P p hp q hq hpq => ?_⟩
+  let D (a : ℝ²) := (P.erase a).image (dist · a)
+  have memD {a x} (hx : x ∈ P) (h : x ≠ a) : dist x a ∈ D a :=
+    mem_image_of_mem _ (mem_erase.2 ⟨h, hx⟩)
+  have pos : 0 < (D p ×ˢ D q).card :=
+    card_pos.2 ⟨_, mk_mem_product (memD hq hpq.symm) (memD hp hpq)⟩
+  have cnt := card_le_mul_card_image_of_maps_to (s := (P.erase p).erase q)
+    (t := D p ×ˢ D q) (f := fun x => (dist x p, dist x q))
+    (fun x hx => by simp only [mem_erase] at hx; exact mk_mem_product (memD hx.2.2 hx.2.1) (memD hx.2.2 hx.1))
+    2 fun d _ => by
+      by_contra h
+      obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := two_lt_card.1 (not_le.1 h)
+      simp only [mem_filter, Prod.ext_iff] at ha hb hc
+      exact (EuclideanGeometry.eq_of_dist_eq_of_dist_eq_of_finrank_eq_two
+        finrank_euclideanSpace_fin hpq hab ha.2.1 hb.2.1 hc.2.1 ha.2.2 hb.2.2 hc.2.2).elim hac.symm hbc.symm
+  rw [card_erase_of_mem (mem_erase.2 ⟨hpq.symm, hq⟩), card_erase_of_mem hp] at cnt
+  have bound : P.card ≤ 4 * (D p ×ˢ D q).card := by omega
+  rw [card_product] at bound
+  change _ ≤ 4 * (distinctDistancesFrom P p * distinctDistancesFrom P q) at bound
+  rw [one_div, inv_mul_eq_div, div_le_iff₀ (by norm_num), mul_comm _ (4 : ℝ)]
+  exact_mod_cast bound

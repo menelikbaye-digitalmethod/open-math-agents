@@ -160,39 +160,23 @@ lemma periodic_hasDensity {p : ℕ → Prop} [DecidablePred p] {d : ℕ}
       Set.ncard_coe_finset, ← Nat.count_eq_card_filter_range]
   have herr : ∀ᶠ n : ℕ in atTop, |(count n : ℝ) / (n : ℝ) - density| ≤ (d : ℝ) / n := by
     filter_upwards [eventually_ge_atTop 1] with n hn
-    let r := n % d
-    let q := n / d
-    have hsplit : q * d + r = n := by simpa [q, r, mul_comm] using Nat.div_add_mod n d
-    have hcount : q * count d + count r = count n := (hblocks q r).symm.trans (congrArg count hsplit)
-    have hsplit' : (q : ℝ) * (d : ℝ) + (r : ℝ) = (n : ℝ) := by exact_mod_cast hsplit
-    have hcount' : (q : ℝ) * (count d : ℝ) + (count r : ℝ) = (count n : ℝ) := by
-      exact_mod_cast hcount
-    have hd_mul : (d : ℝ) * density = (count d : ℝ) :=
-      mul_div_cancel₀ _ hd'.ne'
-    have hn' : (0 : ℝ) < n := by exact_mod_cast (Nat.one_le_iff_ne_zero.mp hn).bot_lt
-    have hr : (r : ℝ) ≤ (d : ℝ) := by exact_mod_cast (Nat.mod_lt n hd).le
-    have hcount_r : (count r : ℝ) ≤ (r : ℝ) := by exact_mod_cast Nat.count_le (p := p)
-    have herror : (count n : ℝ) / (n : ℝ) - density =
-        ((count r : ℝ) - (r : ℝ) * density) / (n : ℝ) := by
-      apply (eq_div_iff hn'.ne').mpr
-      calc
-        _ = (count n : ℝ) - (n : ℝ) * density := by field_simp
-        _ = _ := by rw [← hcount', ← hsplit', add_mul, mul_assoc, hd_mul]; ring
-    rw [herror, abs_div, abs_of_pos hn']
-    apply div_le_div_of_nonneg_right _ hn'.le
-    apply abs_le.mpr
-    constructor
-    · have h := mul_le_mul_of_nonneg_left hdensity_le (Nat.cast_nonneg r)
-      linarith [Nat.cast_nonneg (α := ℝ) (count r)]
-    · have h := mul_nonneg (Nat.cast_nonneg (α := ℝ) r) hdensity
-      linarith
-  have ht : Tendsto (fun n : ℕ ↦ (count n : ℝ) / (n : ℝ) - density) atTop (𝓝 0) := by
-    have hu := tendsto_const_div_atTop_nhds_zero_nat (d : ℝ)
-    have hl : Tendsto (fun n : ℕ ↦ -((d : ℝ) / n)) atTop (𝓝 0) := by
-      simpa only [neg_zero] using hu.neg
-    refine hl.squeeze' hu ?_ ?_
-    · exact herr.mono fun n hn ↦ (abs_le.mp hn).1
-    · exact herr.mono fun n hn ↦ (abs_le.mp hn).2
+    have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+    have hcount : ((n / d : ℕ) : ℝ) * count d + count (n % d) = count n := by
+      exact_mod_cast (hblocks _ _).symm.trans (congrArg count (Nat.div_add_mod' n d))
+    have hsplit : ((n / d : ℕ) : ℝ) * d + (n % d : ℕ) = n := by exact_mod_cast Nat.div_add_mod' n d
+    have hr : ((n % d : ℕ) : ℝ) ≤ d := by exact_mod_cast (Nat.mod_lt n hd).le
+    have hcr : (count (n % d) : ℝ) ≤ (n % d : ℕ) := by exact_mod_cast Nat.count_le (p := p)
+    have hd_mul : (d : ℝ) * density = count d := mul_div_cancel₀ _ hd'.ne'
+    rw [show (count n : ℝ) / n - density = (count (n % d) - (n % d : ℕ) * density) / n by
+        rw [eq_div_iff hn'.ne', sub_mul, div_mul_cancel₀ _ hn'.ne', ← hcount, ← hsplit]
+        linear_combination (-((n / d : ℕ) : ℝ)) * hd_mul,
+      abs_div, abs_of_pos hn']
+    gcongr
+    rw [abs_le]
+    constructor <;> nlinarith [mul_le_mul_of_nonneg_left hdensity_le (Nat.cast_nonneg (α := ℝ) (n % d)),
+      mul_nonneg (Nat.cast_nonneg (α := ℝ) (n % d)) hdensity, Nat.cast_nonneg (α := ℝ) (count (n % d))]
+  have ht : Tendsto (fun n : ℕ ↦ (count n : ℝ) / (n : ℝ) - density) atTop (𝓝 0) :=
+    squeeze_zero_norm' herr (tendsto_const_div_atTop_nhds_zero_nat _)
   simpa [Set.HasDensity, Set.partialDensity, hncard, density, count] using ht.add_const density
 
 noncomputable def residues (m : ℕ) (P : ZMod m → Prop) : ℕ :=
@@ -286,10 +270,7 @@ lemma not_summable_primes_class {q : ℕ} [NeZero q] (a : ZMod q) (ha : IsUnit a
     (if n.Prime ∧ (n : ZMod q) = a then (1 : ℝ) / n else 0) +
       (if n.Prime then 0 else c n) / n
   have hb : Summable bound := hsum.add (vonMangoldt.summable_residueClass_non_primes_div a)
-  have hnear : ∀ᶠ t : ℝ in 𝓝[>] (1 : ℝ), t ∈ Set.Ioc (1 : ℝ) 2 := by
-    have h₁ : ∀ᶠ t : ℝ in 𝓝[>] (1 : ℝ), 1 < t := self_mem_nhdsWithin
-    have h₂ : ∀ᶠ t : ℝ in 𝓝 (1 : ℝ), t < 2 := Iio_mem_nhds (by norm_num)
-    exact (h₁.and (h₂.filter_mono nhdsWithin_le_nhds)).mono fun _ h => ⟨h.1, h.2.le⟩
+  have hnear : ∀ᶠ t : ℝ in 𝓝[>] (1 : ℝ), t ∈ Set.Ioc (1 : ℝ) 2 := Ioc_mem_nhdsGT one_lt_two
   have ht : Tendsto (fun t : ℝ => ∑' n, g t n) (𝓝[>] (1 : ℝ)) (𝓝 0) := by
     have H : Tendsto (fun t : ℝ => ∑' n, g t n) (𝓝[>] (1 : ℝ))
         (𝓝 (∑' _ : ℕ, (0 : ℝ))) := by
@@ -320,9 +301,7 @@ lemma not_summable_primes_class {q : ℕ} [NeZero q] (a : ZMod q) (ha : IsUnit a
             simp only [g, hc, bound, hp, hclass, and_self, if_true, zero_div, add_zero]
             rw [← mul_div_assoc]
             have hden : (n : ℝ) ^ t = (n : ℝ) ^ (t - 1) * n := by
-              calc
-                _ = (n : ℝ) ^ ((t - 1) + 1) := by ring_nf
-                _ = _ := by rw [Real.rpow_add hn, Real.rpow_one]
+              rw [← Real.rpow_add_one hn.ne', sub_add_cancel]
             rw [hden, div_mul_eq_div_div]
             apply div_le_div_of_nonneg_right _ hn.le
             apply (div_le_one (Real.rpow_pos_of_pos hn _)).mpr
@@ -331,9 +310,8 @@ lemma not_summable_primes_class {q : ℕ} [NeZero q] (a : ZMod q) (ha : IsUnit a
               (Real.add_one_le_exp _)
           · simp [g, bound, c, vonMangoldt.residueClass, hp, hclass]
         · simp only [bound, hp, false_and, if_false, zero_add]
-          have hden : (n : ℝ) ≤ (n : ℝ) ^ t := calc
-            (n : ℝ) = (n : ℝ) ^ (1 : ℝ) := (Real.rpow_one _).symm
-            _ ≤ _ := Real.rpow_le_rpow_of_exponent_le hn1 ht.1.le
+          have hden : (n : ℝ) ≤ (n : ℝ) ^ t := by
+            simpa using Real.rpow_le_rpow_of_exponent_le hn1 ht.1.le
           exact (mul_le_of_le_one_left
             (div_nonneg (vonMangoldt.residueClass_nonneg a n) (Real.rpow_nonneg hn.le _))
             (by linarith [ht.2])).trans
@@ -351,12 +329,10 @@ lemma not_summable_primes_class {q : ℕ} [NeZero q] (a : ZMod q) (ha : IsUnit a
     simpa only [mul_comm C] using hc
   have hlim : Tendsto (fun t : ℝ => (q.totient : ℝ)⁻¹ - C * (t - 1))
       (𝓝[>] (1 : ℝ)) (𝓝 ((q.totient : ℝ)⁻¹)) := by
-    have hcont : ContinuousAt (fun t : ℝ => (q.totient : ℝ)⁻¹ - C * (t - 1)) 1 :=
-      continuousAt_const.sub (continuousAt_const.mul (continuousAt_id.sub continuousAt_const))
     have hh : Tendsto (fun t : ℝ => (q.totient : ℝ)⁻¹ - C * (t - 1))
         (𝓝[>] (1 : ℝ)) (𝓝 ((q.totient : ℝ)⁻¹ - C * (1 - 1))) :=
-      hcont.continuousWithinAt
-    simpa only [sub_self, mul_zero, sub_zero] using hh
+      (Continuous.continuousAt (by fun_prop)).continuousWithinAt
+    simpa using hh
   have hnonpos := le_of_tendsto_of_tendsto hlim ht hbound
   have hpos : (0 : ℝ) < q.totient := by exact_mod_cast Nat.totient_pos.mpr q.pos_of_neZero
   exact (inv_pos.mpr hpos).not_ge hnonpos
@@ -511,10 +487,7 @@ theorem h1_proof : R1.H1 := by
   let D : Set ℕ := {n | ∀ p ∈ S, (n : ZMod (p ^ 2)) ∉ AmicableDivisibility.hit p}
   have hsmall : ∀ᶠ N in atTop, D.partialDensity Set.univ N < ε / 2 :=
     hD.eventually_lt tendsto_const_nhds hρ
-  have hshift : Tendsto (fun n : ℕ => n + 1) atTop atTop := by
-    rw [tendsto_atTop_atTop]
-    exact fun b => ⟨b, fun n hn => by omega⟩
-  filter_upwards [hshift.eventually hsmall, eventually_ge_atTop 1] with N hN hN₀
+  filter_upwards [(tendsto_add_atTop_nat 1).eventually hsmall, eventually_ge_atTop 1] with N hN hN₀
   have hcover : ((Icc 1 N).filter (fun n => ¬ m ∣ σ 1 n)) ⊆ AmicableDivisibility.countSet D (N + 1) := by
     intro n hn
     obtain ⟨hinterval, hbad⟩ := mem_filter.mp hn
@@ -529,11 +502,7 @@ theorem h1_proof : R1.H1 := by
   have h := (div_lt_iff₀ (by positivity : (0 : ℝ) < ((N + 1 : ℕ) : ℝ))).mp hN
   have hn : ((N + 1 : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
     exact_mod_cast (show N + 1 ≤ 2 * N by omega)
-  calc
-    _ ≤ ((AmicableDivisibility.countSet D (N + 1)).card : ℝ) := hc
-    _ ≤ (ε / 2) * ((N + 1 : ℕ) : ℝ) := h.le
-    _ ≤ (ε / 2) * (2 * (N : ℝ)) := mul_le_mul_of_nonneg_left hn (by positivity)
-    _ = ε * N := by ring
+  nlinarith [mul_le_mul_of_nonneg_left hn hε.le]
 
 end H1Section
 
@@ -551,21 +520,9 @@ private theorem divisor_tail_eq {n B : ℕ} (hn : 0 < n) :
   simp only [not_le] at h
   linarith only [h]
 
-private theorem card_multiples_le (N d : ℕ) (hd : 0 < d) :
-    ((Icc 1 N).filter (d ∣ ·)).card ≤ N / d := by
-  have hmap : Set.MapsTo (· / d) (↑((Icc 1 N).filter (d ∣ ·)) : Set ℕ)
-      (↑(Icc 1 (N / d)) : Set ℕ) := by
-    intro n hn
-    obtain ⟨hm, hdiv⟩ := mem_filter.mp (mem_coe.mp hn)
-    obtain ⟨hn₁, hn₂⟩ := mem_Icc.mp hm
-    apply mem_coe.mpr (mem_Icc.mpr ⟨?_, Nat.div_le_div_right hn₂⟩)
-    exact (Nat.le_div_iff_mul_le hd).mpr (by simpa using Nat.le_of_dvd (by omega) hdiv)
-  have hinj : Set.InjOn (· / d) (↑((Icc 1 N).filter (d ∣ ·)) : Set ℕ) := by
-    intro n hn m hm h
-    change n / d = m / d at h
-    rw [← Nat.div_mul_cancel (mem_filter.mp (mem_coe.mp hn)).2,
-      ← Nat.div_mul_cancel (mem_filter.mp (mem_coe.mp hm)).2, h]
-  simpa using card_le_card_of_injOn (· / d) hmap hinj
+private theorem card_multiples_le (N d : ℕ) (_ : 0 < d) :
+    ((Icc 1 N).filter (d ∣ ·)).card ≤ N / d :=
+  (Nat.Ioc_filter_dvd_card_eq_div N d).le
 
 private theorem recip_square_interval {B N : ℕ} (hB : 0 < B) (hBN : B ≤ N) :
     ∑ d ∈ Icc (B + 1) N, (1 : ℝ) / (d : ℝ)^2 ≤ 1 / B - 1 / N := by
@@ -735,15 +692,7 @@ private theorem primeRatio_sep (S T U : Finset ℕ) (hS : ∀ p ∈ S, p.Prime �
 private noncomputable def ratio (n : ℕ) : ℝ := (σ 1 n : ℝ) / n
 
 private theorem ratio_divisors {n : ℕ} (hn : 0 < n) :
-    ratio n = ∑ d ∈ n.divisors, (1:ℝ)/d := by
-  have hn' : (n:ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-  rw [ratio, ArithmeticFunction.sigma_one_apply, Nat.cast_sum,
-    ← Nat.sum_div_divisors n (fun d => (d:ℝ)), Finset.sum_div]
-  apply sum_congr rfl
-  intro d hd
-  have hd' : (d:ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_of_mem_divisors hd).ne'
-  rw [Nat.cast_div (Nat.dvd_of_mem_divisors hd) hd']
-  field_simp
+    ratio n = ∑ d ∈ n.divisors, (1:ℝ)/d := R1.ratio_eq hn
 
 private theorem ratio_ge_one {n : ℕ} (hn : 0 < n) : 1 ≤ ratio n := by
   rw [ratio_divisors hn]
@@ -755,24 +704,13 @@ private theorem ratio_mul {m n : ℕ} (hc : m.Coprime n) :
   rw [ratio, ratio, ratio, ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hc,
     Nat.cast_mul, Nat.cast_mul, mul_div_mul_comm]
 
-private theorem gcd_mul_of_coprime {n a b : ℕ} (hc : a.Coprime b) :
-    n.gcd (a*b) = n.gcd a * n.gcd b := by
-  apply dvd_antisymm (Nat.gcd_mul_right_dvd_mul_gcd ..)
-  apply Nat.dvd_gcd
-  · exact (hc.gcd_both n n).mul_dvd_of_dvd_of_dvd (Nat.gcd_dvd_left ..) (Nat.gcd_dvd_left ..)
-  · exact Nat.mul_dvd_mul (Nat.gcd_dvd_right ..) (Nat.gcd_dvd_right ..)
-
-private theorem distinct_coprime {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hne : p ≠ q) :
-    p.Coprime q :=
-  hp.coprime_iff_not_dvd.mpr fun hd => hne ((Nat.dvd_prime hq).mp hd |>.resolve_left hp.ne_one)
-
 private theorem coprime_power_product (S : Finset ℕ) (hprime : ∀ q ∈ S, Nat.Prime q)
     {p : ℕ} (hp : p.Prime) (hn : p ∉ S) (k : ℕ → ℕ) (e : ℕ) :
     (p^e).Coprime (∏ q ∈ S,q^k q) := by
   apply Nat.Coprime.prod_right
   intro q hq
   have hne : p ≠ q := fun heq => hn (heq ▸ hq)
-  exact ((distinct_coprime hp (hprime q hq) hne).pow_left _).pow_right _
+  exact (((Nat.coprime_primes hp (hprime q hq)).2 hne).pow_left _).pow_right _
 
 private theorem ratio_gcd_square {n p : ℕ} (hp : p.Prime) (hn : ¬ p^2 ∣ n) :
     ratio (n.gcd (p^2)) = if p ∣ n then (p+1 : ℝ)/p else 1 := by
@@ -802,7 +740,7 @@ private theorem ratio_gcd_product (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prim
       | @insert p S hpS ih =>
         have hS : ∀ q ∈ S, q.Prime := fun q h => hprime q (mem_insert_of_mem h)
         have hc := coprime_power_product S hS (hprime p (mem_insert_self ..)) hpS (fun _ => 2) 2
-        rw [prod_insert hpS, prod_insert hpS, gcd_mul_of_coprime hc,
+        rw [prod_insert hpS, prod_insert hpS, hc.gcd_mul,
           ratio_mul (hc.gcd_both n n), ih hS]
     _ = _ := by
       apply prod_congr rfl
@@ -882,7 +820,7 @@ private theorem card_intervalGood (S : Finset ℕ) (hp : ∀ p ∈ S, p.Prime �
     have hmul (n : ℕ) (hn : ∀ p ∈ S, ¬ p^2 ∣ n) :
         ratio (n.gcd Q) = ratio (n.gcd R) * primeRatio S (S.filter (fun p => p ∣ n)) := by
       simp only [Q]
-      rw [gcd_mul_of_coprime hc, ratio_mul (hc.gcd_both n n),
+      rw [hc.gcd_mul, ratio_mul (hc.gcd_both n n),
         ratio_gcd_product S (fun p h => (hp p h).1) n hn]
     change t ≤ ratio (a.val.gcd Q) at halo
     change ratio (a.val.gcd Q) ≤ t+l at hahi
@@ -986,12 +924,8 @@ private theorem prime_sum_above (K : ℕ) (L : ℝ) :
     ∃ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ K < p) ∧ L < ∑ p ∈ S, (1:ℝ)/p := by
   classical
   let f : ℕ → ℝ := fun n => if n.Prime then (1:ℝ)/n else 0
-  have hf : ¬ Summable f := by
-    intro h
-    apply not_summable_one_div_on_primes
-    apply h.congr
-    intro n
-    by_cases hn : n.Prime <;> simp [f,hn]
+  have hf : ¬ Summable f := fun h => not_summable_one_div_on_primes
+    (h.congr fun n => by by_cases hn : n.Prime <;> simp [f,hn])
   have hf0 : 0 ≤ f := fun k => by unfold f; split <;> positivity
   let U := range (K+1)
   obtain ⟨T, hT⟩ : ∃ T : Finset ℕ, L + (∑ p ∈ U, f p) < ∑ p ∈ T, f p := by
@@ -1063,11 +997,7 @@ private theorem intervalGood_bound (S : Finset ℕ) (hp : ∀ p ∈ S, p.Prime �
         field_simp
       _ ≤ ∏ p ∈ S, Real.exp (-((1:ℝ)/p)) := by
         apply Finset.prod_le_prod
-        · intro p h
-          have h1 : (1 : ℝ) ≤ p := by exact_mod_cast (hp p h).1.one_lt.le
-          have h0 : (0 : ℝ) < p := by linarith
-          rw [sub_nonneg, div_le_iff₀ h0, one_mul]
-          exact h1
+        · exact fun p h => sub_nonneg.2 (div_le_one_of_le₀ (by exact_mod_cast (hp p h).1.one_lt.le) (by positivity))
         · intro p h
           simpa [sub_eq_add_neg,add_comm] using Real.add_one_le_exp (-((1:ℝ)/p))
       _ = _ := by rw [← Real.exp_sum, sum_neg_distrib]

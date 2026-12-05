@@ -82,19 +82,16 @@ theorem main_ineq (n : ℕ) (c : ℕ → Bool) :
       have := memS q hq.1
       simp only [Prod.mk.injEq] at hpq
       exact Prod.ext hpq.1 (by omega)
+  have hsym : ∀ (Q : ℕ × ℕ → Prop) [DecidablePred Q],
+      (S.filter Q).card = (S.filter (fun p => Q p.swap)).card := fun Q _ =>
+    card_equiv (Equiv.prodComm ℕ ℕ) fun p => by
+      simp only [hS, mem_filter, mem_union, mem_product, Equiv.prodComm_apply, Prod.fst_swap,
+        Prod.snd_swap, Prod.swap_swap]
+      tauto
   have hB2 : E2.card ≤ X := by
-    apply card_le_card_of_injOn (fun p => (p.2, (p.1 + p.2) / 2))
-    · intro p hp
-      rw [coe_filter, Set.mem_ofPred_eq] at hp
-      obtain ⟨h1, h2, h3, h4, h5⟩ := memS p hp.1
-      simp only [mem_coe, hXs, mem_filter, mem_product, mem_Icc]
-      refine ⟨⟨⟨h3, h4⟩, by omega, by omega⟩, hp.2, by omega, by omega⟩
-    · intro p hp q hq hpq
-      rw [coe_filter, Set.mem_ofPred_eq] at hp hq
-      have := memS p hp.1
-      have := memS q hq.1
-      simp only [Prod.mk.injEq] at hpq
-      exact Prod.ext (by omega) hpq.1
+    rw [hE2, hsym]
+    convert hB1 using 3
+    simp [add_comm]
   -- (C)
   set Ms := (Icc 1 n ×ˢ Icc 1 n).filter (fun p : ℕ × ℕ =>
       p.1 + (3 - 1) * p.2 ≤ n ∧ ∀ i < 3, c (p.1 + i * p.2) = c p.1) with hMs
@@ -121,26 +118,12 @@ theorem main_ineq (n : ℕ) (c : ℕ → Bool) :
       simp only [Prod.mk.injEq] at hpq
       exact Prod.ext hpq.1 (by omega)
   have hgt : (T.filter (fun p => p.2 < p.1)).card ≤ Ms.card := by
-    apply card_le_card_of_injOn (fun p => (p.2, (p.1 - p.2) / 2))
-    · intro p hp
-      simp only [coe_filter, Set.mem_ofPred_eq, hT, mem_filter] at hp
-      obtain ⟨⟨hpS, hc1, hc2⟩, hgt⟩ := hp
-      obtain ⟨h1, h2, h3, h4, h5⟩ := memS p hpS
-      simp only [mem_coe, hMs, mem_filter, mem_product, mem_Icc]
-      refine ⟨⟨⟨h3, h4⟩, by omega, by omega⟩, by omega, ?_⟩
-      intro i hi
-      interval_cases i
-      · simp
-      · rw [show p.2 + 1 * ((p.1 - p.2) / 2) = (p.1 + p.2) / 2 by omega]; exact hc2.symm
-      · rw [show p.2 + 2 * ((p.1 - p.2) / 2) = p.1 by omega, hc1, hc2]
-    · intro p hp q hq hpq
-      simp only [coe_filter, Set.mem_ofPred_eq, hT, mem_filter] at hp hq
-      have := memS p hp.1.1
-      have := memS q hq.1.1
-      have := hp.2
-      have := hq.2
-      simp only [Prod.mk.injEq] at hpq
-      exact Prod.ext (by omega) hpq.1
+    have := hlt
+    rw [hT, filter_filter] at this ⊢
+    rw [hsym]
+    convert this using 3
+    simp only [Prod.fst_swap, Prod.snd_swap, add_comm]
+    tauto
   have hdiag : (T.filter (fun p => p.1 = p.2)).card ≤ n := by
     calc (T.filter (fun p => p.1 = p.2)).card ≤ (Icc 1 n).card := by
           apply card_le_card_of_injOn (fun p => p.1)
@@ -209,4 +192,5 @@ end OMA.H3proof
 theorem OMA.solution : OMA.R_Erdos1186_erdos_1186_variants_prs_bounds_R1.H3 := by
   intro n c
   exact OMA.H3proof.main_ineq n c
+
 

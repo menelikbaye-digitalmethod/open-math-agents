@@ -35,9 +35,6 @@ def nxt (m p : ℕ) : ℕ := if p + 1 = m then 0 else p + 1
 lemma nxt_lt {m p : ℕ} (hm : 3 ≤ m) (_hp : p < m) : nxt m p < m := by
   unfold nxt; split_ifs <;> omega
 
-lemma cyc_nxt {m p : ℕ} (hm : 3 ≤ m) (_hp : p < m) : cyc m p (nxt m p) := by
-  unfold cyc nxt; split_ifs <;> omega
-
 def rel (m s p : ℕ) : ℕ := if s ≤ p then p - s else p + m - s
 
 def col3 (m p : ℕ) : ℕ := if p + 1 = m then 2 else p % 2
@@ -275,74 +272,6 @@ def oddCycle (m : ℕ) : SimpleGraph (Fin m) where
 instance instDecidableOddCycle (m : ℕ) : DecidableRel (oddCycle m).Adj :=
   fun x y => instDecidableCyc m x.val y.val
 
-lemma oddCycle_critical {m : ℕ} (hm : 3 ≤ m) (hodd : m % 2 = 1) :
-    Erdos917.IsKCritical (oddCycle m) 3 := by
-  refine isKCritical_of_edge_critical (oddCycle m) (by omega) ?_ ?_ ?_ ?_
-  · exact colorable_of _ 3 (fun x => col3 m x.val) (fun x => col3_lt m x.val)
-      (fun x y h => col3_cyc hm hodd x.isLt y.isLt h)
-  · rintro ⟨C⟩
-    exact no_two_col_cyc hm hodd (fun p => if hp : p < m then (C ⟨p, hp⟩).val else 0)
-      (fun p q hp hq hc heq => by
-        simp only [hp, hq, ↓reduceDIte] at heq
-        exact C.valid (show (oddCycle m).Adj ⟨p, hp⟩ ⟨q, hq⟩ from hc) (Fin.ext heq))
-      (a := 0) (b := 1)
-      (fun p hp => by
-        simp only [hp, ↓reduceDIte]
-        have := (C ⟨p, hp⟩).isLt
-        omega)
-  · intro v
-    exact ⟨⟨nxt m v.val, nxt_lt hm v.isLt⟩, cyc_nxt hm v.isLt⟩
-  · intro u w huw
-    by_cases hdir : w.val = nxt m u.val
-    · have hjs : w.val = u.val + 1 ∨ (w.val = 0 ∧ u.val + 1 = m) := by
-        unfold nxt at hdir; split_ifs at hdir <;> omega
-      refine colorable_of _ 2 (fun x => brk m w.val x.val) (fun x => brk_lt m w.val x.val) ?_
-      intro a b hab
-      rw [deleteEdges_adj] at hab
-      refine brk_cyc hm a.isLt b.isLt w.isLt hjs hab.1 ?_
-      rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-      · exact hab.2 (by rw [Fin.ext h1, Fin.ext h2]; exact Set.mem_singleton _)
-      · exact hab.2 (by rw [Fin.ext h1, Fin.ext h2, Sym2.eq_swap]; exact Set.mem_singleton _)
-    · have hjs : u.val = w.val + 1 ∨ (u.val = 0 ∧ w.val + 1 = m) := by
-        unfold nxt at hdir
-        have hcyc : cyc m u.val w.val := huw
-        have hu := u.isLt
-        have hw := w.isLt
-        unfold cyc at hcyc
-        split_ifs at hdir <;> omega
-      refine colorable_of _ 2 (fun x => brk m u.val x.val) (fun x => brk_lt m u.val x.val) ?_
-      intro a b hab
-      rw [deleteEdges_adj] at hab
-      refine brk_cyc hm a.isLt b.isLt u.isLt hjs hab.1 ?_
-      rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-      · exact hab.2 (by rw [Fin.ext h1, Fin.ext h2, Sym2.eq_swap]; exact Set.mem_singleton _)
-      · exact hab.2 (by rw [Fin.ext h1, Fin.ext h2]; exact Set.mem_singleton _)
-
-lemma oddCycle_degree {m : ℕ} (hm : 3 ≤ m) (x : Fin m) : (oddCycle m).degree x = 2 := by
-  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
-  let p1 : Fin m := ⟨nxt m x.val, nxt_lt hm x.isLt⟩
-  let p2 : Fin m := ⟨if x.val = 0 then m - 1 else x.val - 1, by split_ifs <;> omega⟩
-  have hset : univ.filter (fun y : Fin m => (oddCycle m).Adj x y) = {p1, p2} := by
-    ext y
-    simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton]
-    rcases y with ⟨yv, hy⟩
-    rcases x with ⟨xv, hx⟩
-    simp only [oddCycle, cyc, Fin.ext_iff]
-    dsimp only [p1, p2, nxt]
-    split_ifs <;> constructor <;> intro h <;> omega
-  rw [hset, card_pair]
-  intro heq
-  have hval := congrArg Fin.val heq
-  dsimp only [p1, p2, nxt] at hval
-  have := x.isLt
-  split_ifs at hval <;> omega
-
-lemma oddCycle_ncard_edges {m : ℕ} (hm : 3 ≤ m) : (oddCycle m).edgeSet.ncard = m := by
-  rw [← coe_edgeFinset, Set.ncard_coe_finset]
-  have h := sum_degrees_eq_twice_card_edges (oddCycle m)
-  simp only [oddCycle_degree hm, sum_const, card_univ, Fintype.card_fin, smul_eq_mul] at h
-  omega
-
 /- Toft's 4-critical graph -/
 
 inductive ToftV (m₁ m₂ : ℕ) : Type
@@ -366,20 +295,10 @@ def toftEquiv (m₁ m₂ : ℕ) : ToftV m₁ m₂ ≃ Fin (2 * m₁ + 2 * m₂) 
   left_inv v := by
     cases v with
     | A i => simp [i.isLt]
-    | B i =>
-      have h1 : ¬ m₁ + i.val < m₁ := by omega
-      have h2 : m₁ + i.val < 2 * m₁ := by omega
-      simp [h1, h2]
-    | C j =>
-      have h1 : ¬ 2 * m₁ + j.val < m₁ := by omega
-      have h2 : ¬ 2 * m₁ + j.val < 2 * m₁ := by omega
-      have h3 : 2 * m₁ + j.val < 2 * m₁ + m₂ := by omega
-      simp [h1, h2, h3]
-    | D j =>
-      have h1 : ¬ 2 * m₁ + m₂ + j.val < m₁ := by omega
-      have h2 : ¬ 2 * m₁ + m₂ + j.val < 2 * m₁ := by omega
-      have h3 : ¬ 2 * m₁ + m₂ + j.val < 2 * m₁ + m₂ := by omega
-      simp [h1, h2, h3]
+    | B i => simp [show ¬ m₁ + i.val < m₁ by omega, show m₁ + i.val < 2 * m₁ by omega]
+    | C j => simp [show ¬ 2 * m₁ + j.val < m₁ by omega, show ¬ 2 * m₁ + j.val < 2 * m₁ by omega]
+    | D j => simp [show ¬ 2 * m₁ + m₂ + j.val < m₁ by omega,
+        show ¬ 2 * m₁ + m₂ + j.val < 2 * m₁ by omega]
   right_inv x := by
     simp only
     split_ifs with h1 h2 h3 <;> ext <;> simp <;> omega
@@ -506,19 +425,16 @@ lemma toftRaw_not_colorable3 {m₁ m₂ : ℕ} (hm₁ : 3 ≤ m₁) (ho₁ : m�
     rw [← hC_all ⟨p, hp⟩]
     exact C.valid (show (toftRaw m₁ m₂).Adj (.D ⟨p, hp⟩) (.C ⟨p, hp⟩) from rfl)
 
+lemma cyc_orient {α : Type*} {m : ℕ} (f : Fin m → α) {i j : Fin m} (hij : cyc m i.val j.val) :
+    ∃ u w : Fin m, s(f u, f w) = s(f i, f j) ∧ (w.val = u.val + 1 ∨ (w.val = 0 ∧ u.val + 1 = m)) := by
+  by_cases h : j.val = i.val + 1 ∨ (j.val = 0 ∧ i.val + 1 = m)
+  · exact ⟨i, j, rfl, h⟩
+  · exact ⟨j, i, Sym2.eq_swap, by unfold cyc at hij; have := i.isLt; have := j.isLt; omega⟩
+
 lemma toftRaw_del_A {m₁ m₂ : ℕ} (hm₁ : 3 ≤ m₁) (hm₂ : 3 ≤ m₂)
     (i j : Fin m₁) (hij : cyc m₁ i.val j.val) :
     ((toftRaw m₁ m₂).deleteEdges {s(.A i, .A j)}).Colorable 3 := by
-  obtain ⟨u, w, hpair, hs_lt, hjs⟩ : ∃ u w : Fin m₁,
-      s(.A u, .A w) = s(ToftV.A (m₂ := m₂) i, .A j) ∧ w.val < m₁ ∧
-      (w.val = u.val + 1 ∨ (w.val = 0 ∧ u.val + 1 = m₁)) := by
-    by_cases hdir : j.val = nxt m₁ i.val
-    · refine ⟨i, j, rfl, j.isLt, ?_⟩
-      unfold nxt at hdir; split_ifs at hdir <;> omega
-    · refine ⟨j, i, Sym2.eq_swap, i.isLt, ?_⟩
-      unfold nxt at hdir
-      have hcyc := hij; have hi := i.isLt; have hj := j.isLt; unfold cyc at hcyc
-      split_ifs at hdir <;> omega
+  obtain ⟨u, w, hpair, hjs⟩ := cyc_orient (ToftV.A (m₂ := m₂)) hij
   rw [← hpair]
   refine colorable_of _ 3
     (fun v => match v with
@@ -538,7 +454,7 @@ lemma toftRaw_del_A {m₁ m₂ : ℕ} (hm₁ : 3 ≤ m₁) (hm₂ : 3 ≤ m₂)
   obtain ⟨hadj, hne⟩ := hxy
   rcases x with p | p | p | p <;> rcases y with q | q | q | q <;>
     dsimp only <;> simp only [toftRaw, toftAdj] at hadj
-  · have hneq := brk_cyc hm₁ p.isLt q.isLt hs_lt hjs hadj (by
+  · have hneq := brk_cyc hm₁ p.isLt q.isLt w.isLt hjs hadj (by
       rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
       · exact hne (by rw [Fin.ext h1, Fin.ext h2]; exact Set.mem_singleton _)
       · exact hne (by rw [Fin.ext h1, Fin.ext h2, Sym2.eq_swap]; exact Set.mem_singleton _))
@@ -554,16 +470,7 @@ lemma toftRaw_del_A {m₁ m₂ : ℕ} (hm₁ : 3 ≤ m₁) (hm₂ : 3 ≤ m₂)
 lemma toftRaw_del_D {m₁ m₂ : ℕ} (hm₁ : 3 ≤ m₁) (hm₂ : 3 ≤ m₂)
     (i j : Fin m₂) (hij : cyc m₂ i.val j.val) :
     ((toftRaw m₁ m₂).deleteEdges {s(.D i, .D j)}).Colorable 3 := by
-  obtain ⟨u, w, hpair, hs_lt, hjs⟩ : ∃ u w : Fin m₂,
-      s(.D u, .D w) = s(ToftV.D (m₁ := m₁) i, .D j) ∧ w.val < m₂ ∧
-      (w.val = u.val + 1 ∨ (w.val = 0 ∧ u.val + 1 = m₂)) := by
-    by_cases hdir : j.val = nxt m₂ i.val
-    · refine ⟨i, j, rfl, j.isLt, ?_⟩
-      unfold nxt at hdir; split_ifs at hdir <;> omega
-    · refine ⟨j, i, Sym2.eq_swap, i.isLt, ?_⟩
-      unfold nxt at hdir
-      have hcyc := hij; have hi := i.isLt; have hj := j.isLt; unfold cyc at hcyc
-      split_ifs at hdir <;> omega
+  obtain ⟨u, w, hpair, hjs⟩ := cyc_orient (ToftV.D (m₁ := m₁)) hij
   rw [← hpair]
   refine colorable_of _ 3
     (fun v => match v with
@@ -590,7 +497,7 @@ lemma toftRaw_del_D {m₁ m₂ : ℕ} (hm₁ : 3 ≤ m₁) (hm₂ : 3 ≤ m₂)
   · split_ifs <;> omega
   · omega
   · omega
-  · have hneq := brk_cyc hm₂ p.isLt q.isLt hs_lt hjs hadj (by
+  · have hneq := brk_cyc hm₂ p.isLt q.isLt w.isLt hjs hadj (by
       rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
       · exact hne (by rw [Fin.ext h1, Fin.ext h2]; exact Set.mem_singleton _)
       · exact hne (by rw [Fin.ext h1, Fin.ext h2, Sym2.eq_swap]; exact Set.mem_singleton _))

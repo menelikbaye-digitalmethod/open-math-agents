@@ -1,209 +1,89 @@
 import OMAStatements.S_oeis_a243928
 
+/-!
+# A243928: every rational occurs in exactly one row
+
+One argument for every positive integer factor `d`, with `T x = x + 1` and `S x = -d / x`.
+* `R d x`: `x` is produced at some depth.  `0` is produced (`-d = S 1`, then `d` steps `T`), so `S`
+  needs no side condition (`S 0 = 0` in `ℚ`).
+* `R.b`: `x - 1 = T S T^d S T^2 S T^d S x`, so the produced numbers are closed under `x - 1`.
+* `all`: Euclid's algorithm on an arbitrary fraction `a / b` (not necessarily reduced), by strong
+  induction on `b`: `a / b = r / b + q` with `0 ≤ r < b`, and `r / b = S (-(d b) / r)`.
+* `key`: the row of `x` is the least depth at which `x` is produced.
+-/
+
 namespace OMA.S_oeis_a243928
 
-def Reach (d x : ℚ) : Prop := ∃ k, x ∈ seen d k
+def R (d : ℕ) (x : ℚ) : Prop := ∃ k, x ∈ seen d k
 
-private theorem one_reach (d : ℚ) : Reach d 1 := ⟨0, rfl⟩
+variable {d : ℕ} {x : ℚ}
 
-private theorem plus_reach {d x : ℚ} : Reach d x → Reach d (x+1) := by
-  rintro ⟨n, hn⟩
-  exact ⟨n+1, Or.inl (Or.inr ⟨x, hn, rfl⟩)⟩
+theorem R.p (h : R d x) : R d (x + 1) := h.elim fun n hn => ⟨n + 1, .inl (.inr ⟨x, hn, rfl⟩)⟩
 
-private theorem turn_reach {d x : ℚ} (hx : x ≠ 0) : Reach d x → Reach d (-d/x) := by
-  rintro ⟨n, hn⟩
-  exact ⟨n+1, Or.inr ⟨x, ⟨hn, hx⟩, rfl⟩⟩
-
-private theorem translate {d : ℚ} (back : ∀ x, Reach d x → Reach d (x-1))
-    (x : ℚ) (a : ℤ) (hx : Reach d x) : Reach d (x + a) := by
-  induction a using Int.induction_on with
-  | zero => simpa using hx
-  | succ n ih =>
-      have h := plus_reach ih
-      convert h using 1 <;> push_cast <;> ring
-  | pred n ih =>
-      have h := back _ ih
-      convert h using 1 <;> push_cast <;> ring
-
-theorem all_reach (d : ℤ) (hd : d ≠ 0)
-    (back : ∀ x : ℚ, Reach d x → Reach d (x-1)) (x : ℚ) :
-    Reach d x := by
-  induction x using (measure Rat.den).wf.induction with
-  | h x ih =>
-      let b : ℤ := x.den
-      let a : ℤ := x.num
-      let r := a % b
-      let q := a / b
-      have hb : 0 < b := by
-        dsimp [b]
-        exact_mod_cast x.pos
-      have hr : 0 ≤ r := Int.emod_nonneg _ hb.ne'
-      have hs : r < b := Int.emod_lt_of_pos _ hb
-      have hmain : x = (r : ℚ)/(b : ℚ) + q := by
-        have hq := Int.emod_add_mul_ediv a b
-        have hf := congrArg (fun x : ℤ => (x : ℚ)) hq
-        change (r+b*q : ℤ) = a at hq
-        change ((r+b*q : ℤ) : ℚ) = (a : ℚ) at hf
-        push_cast at hf
-        have hbq : (b : ℚ) ≠ 0 := by exact_mod_cast hb.ne'
-        rw [← x.num_div_den]
-        change (a : ℚ)/(b : ℚ) = _
-        field_simp
-        linarith
-      have hz : Reach d ((r : ℚ)/(b : ℚ)) := by
-        by_cases hr0 : r = 0
-        · simp [hr0]
-          simpa using back 1 (one_reach (d : ℚ))
-        let y : ℚ := (-(d*b : ℤ) : ℚ)/(r : ℚ)
-        have hyr : y.den ∣ r.toNat := by
-          have h := Rat.den_dvd (-(d*b)) r
-          rw [Rat.divInt_eq_div] at h
-          have h' : (y.den : ℤ) ∣ (r.toNat : ℤ) := by
-            rw [Int.toNat_of_nonneg hr]
-            exact h
-          exact_mod_cast h'
-        have hylt : y.den < x.den := by
-          have hden := Nat.le_of_dvd (by omega : 0 < r.toNat) hyr
-          have hrt : (r.toNat : ℤ) < b := by simpa [Int.toNat_of_nonneg hr] using hs
-          omega
-        have hy := ih y hylt
-        have hrQ : (r : ℚ) ≠ 0 := by exact_mod_cast hr0
-        have hbQ : (b : ℚ) ≠ 0 := by exact_mod_cast hb.ne'
-        have hdQ : (d : ℚ) ≠ 0 := by exact_mod_cast hd
-        have hy0 : y ≠ 0 := by
-          dsimp [y]
-          push_cast
-          exact div_ne_zero (neg_ne_zero.mpr (mul_ne_zero hdQ hbQ)) hrQ
-        have hturn := turn_reach hy0 hy
-        have he : -(d : ℚ)/y = (r : ℚ)/(b : ℚ) := by
-          dsimp [y]
-          push_cast
-          field_simp
-        rwa [he] at hturn
-      rw [hmain]
-      exact translate back _ q hz
-
-theorem once_of_reach {d x : ℚ} (h : Reach d x) : ∃! n, x ∈ row d n := by
-  classical
-  let p (n : ℕ) := x ∈ seen d n
-  have h' : ∃ n, p n := h
-  refine ⟨Nat.find h', ⟨Nat.find_spec h', ?_⟩, ?_⟩
-  · exact fun n hn => Nat.find_min' h' hn
-  · rintro n ⟨hn,hmin⟩
-    exact le_antisymm (hmin (Nat.find_spec h')) (Nat.find_min' h' hn)
-
-private theorem shift_reach {d x : ℚ} (n : ℕ) : Reach d x → Reach d (x+n) := by
+theorem R.a (h : R d x) (n : ℕ) : R d (x + n) := by
   induction n with
-  | zero => intro h; simpa using h
-  | succ n ih =>
-      intro hx
-      have h := plus_reach (ih hx)
-      convert h using 1 <;> push_cast <;> ring
+  | zero => simpa using h
+  | succ n ih => simpa [add_assoc] using ih.p
 
-private theorem seed3 (q : ℕ) : Reach 3 (1+q) := by
-  have h : Reach 3 1 := ⟨0, by simp [seen]⟩
-  simpa using shift_reach q h
+theorem m : R d (-(d : ℚ)) := ⟨1, .inr ⟨1, ⟨rfl, one_ne_zero⟩, div_one _⟩⟩
 
-private theorem exceptional3 (x : ℚ) (hx : x = 0 ∨ x = 1 ∨ x = 3/2 ∨ x = 2 ∨ x = 3) :
-    Reach 3 (x-1) := by
-  rcases hx with rfl | rfl | rfl | rfl | rfl
-  · have h : Reach 3 (-3) := by simpa using turn_reach (d := (3:ℚ)) (by norm_num) (seed3 0)
-    have h := shift_reach 2 h
-    convert h using 1 <;> norm_num
-  · have h : Reach 3 (-3) := by simpa using turn_reach (d := (3:ℚ)) (by norm_num) (seed3 0)
-    have h := shift_reach 3 h
-    simpa using h
-  · have h : Reach 3 2 := by convert seed3 1 using 1 <;> norm_num
-    have h : Reach 3 (-3/2) := turn_reach (by norm_num) h
-    have h := plus_reach h
-    have h := plus_reach h
-    norm_num at h ⊢
-    simpa using h
-  · convert seed3 0 using 1 <;> norm_num
-  · convert seed3 1 using 1 <;> norm_num
+theorem z : R d 0 := by simpa using (m (d := d)).a d
 
-theorem back3 : ∀ x : ℚ, Reach 3 x → Reach 3 (x-1) := by
-  intro x hx
-  by_cases h0 : x = 0
-  · exact exceptional3 x (Or.inl h0)
-  by_cases h1 : x = 1
-  · exact exceptional3 x (Or.inr (Or.inl h1))
-  by_cases h32 : x = 3/2
-  · exact exceptional3 x (Or.inr (Or.inr (Or.inl h32)))
-  by_cases h2 : x = 2
-  · exact exceptional3 x (Or.inr (Or.inr (Or.inr (Or.inl h2))))
-  by_cases h3 : x = 3
-  · exact exceptional3 x (Or.inr (Or.inr (Or.inr (Or.inr h3))))
-  have hx0 : x ≠ 0 := h0
-  have hx1 : x-1 ≠ 0 := by intro h; apply h1; linarith
-  have hx32 : 2*x-3 ≠ 0 := by intro h; apply h32; linarith
-  have hx2 : x-2 ≠ 0 := by intro h; apply h2; linarith
-  have hx3 : x-3 ≠ 0 := by intro h; apply h3; linarith
-  have h0 : Reach 3 (-3/x) := turn_reach hx0 hx
-  have e1 : -3/x + 3 = 3*(x-1)/x := by field_simp; ring
-  have h1 : Reach 3 (3*(x-1)/x) := by
-    have h := shift_reach 3 h0
-    rw [← e1]
-    exact h
-  have h2 : Reach 3 (-x/(x-1)) := by
-    have h := turn_reach (div_ne_zero (mul_ne_zero (by norm_num) hx1) hx0) h1
-    have e : -3/(3*(x-1)/x) = -x/(x-1) := by field_simp <;> ring
-    rw [← e]
-    exact h
-  have e2 : -x/(x-1) + 3 = (2*x-3)/(x-1) := by field_simp; ring
-  have h3 : Reach 3 ((2*x-3)/(x-1)) := by
-    have h := shift_reach 3 h2
-    rw [← e2]
-    exact h
-  have h4 : Reach 3 (-3*(x-1)/(2*x-3)) := by
-    have h := turn_reach (div_ne_zero hx32 hx1) h3
-    have e : -3/((2*x-3)/(x-1)) = -3*(x-1)/(2*x-3) := by field_simp <;> ring
-    rw [← e]
-    exact h
-  have e3 : -3*(x-1)/(2*x-3) + 3 = 3*(x-2)/(2*x-3) := by
-    apply (eq_div_iff hx32).2
-    rw [add_mul, div_mul_cancel₀ _ hx32]
-    ring
-  have h5 : Reach 3 (3*(x-2)/(2*x-3)) := by
-    have h := shift_reach 3 h4
-    rw [← e3]
-    exact h
-  have h6 : Reach 3 (-(2*x-3)/(x-2)) := by
-    have h := turn_reach (div_ne_zero (mul_ne_zero (by norm_num) hx2) hx32) h5
-    have e : -3/(3*(x-2)/(2*x-3)) = -(2*x-3)/(x-2) := by field_simp <;> ring
-    rw [← e]
-    exact h
-  have e4 : -(2*x-3)/(x-2) + 3 = (x-3)/(x-2) := by field_simp; ring
-  have h7 : Reach 3 ((x-3)/(x-2)) := by
-    have h := shift_reach 3 h6
-    rw [← e4]
-    exact h
-  have h8 : Reach 3 (-3*(x-2)/(x-3)) := by
-    have h := turn_reach (div_ne_zero hx3 hx2) h7
-    have e : -3/((x-3)/(x-2)) = -3*(x-2)/(x-3) := by field_simp <;> ring
-    rw [← e]
-    exact h
-  have e5 : -3*(x-2)/(x-3) + 3 = -3/(x-3) := by field_simp; ring
-  have h9 : Reach 3 (-3/(x-3)) := by
-    have h := shift_reach 3 h8
-    rw [← e5]
-    exact h
-  have h10 : Reach 3 (x-3) := by
-    have h := turn_reach (div_ne_zero (by norm_num) hx3) h9
-    have e : -3/(-3/(x-3)) = x-3 := by field_simp <;> ring
-    rw [← e]
-    exact h
-  have h11 := shift_reach 2 h10
-  have e6 : x-3+2 = x-1 := by ring
-  rw [← e6]
-  exact h11
+theorem R.s (h : R d x) : R d (-d / x) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simpa using z
+  · exact h.elim fun n hn => ⟨n + 1, .inr ⟨x, ⟨hn, hx⟩, rfl⟩⟩
 
+theorem R.b (hd : d ≠ 0) (h : R d x) : R d (x - 1) := by
+  have hd' : (d : ℚ) ≠ 0 := by exact_mod_cast hd
+  rcases eq_or_ne x 0 with rfl | h0
+  · simpa [hd'] using ((z (d := d)).a d).s
+  rcases eq_or_ne x 1 with rfl | h1
+  · simpa using z
+  rcases eq_or_ne x 2 with rfl | h2
+  · norm_num; exact ⟨0, rfl⟩
+  have h1' := sub_ne_zero.mpr h1
+  have h2' := sub_ne_zero.mpr h2
+  have e1 : -(d : ℚ) / x + d = d * (x - 1) / x := by field_simp; ring
+  have e2 : -(d : ℚ) / (d * (x - 1) / x) + (2 : ℕ) = (x - 2) / (x - 1) := by
+    push_cast; field_simp; ring
+  convert ((e2 ▸ (e1 ▸ h.s.a d).s.a 2).s.a d).s.p using 1
+  field_simp; ring
 
+theorem R.t (hd : d ≠ 0) (h : R d x) (q : ℤ) : R d (x + q) := by
+  induction q using Int.induction_on with
+  | zero => simpa using h
+  | succ n ih => convert ih.p using 1; push_cast; ring
+  | pred n ih => convert ih.b hd using 1; push_cast; ring
 
-private theorem prove_three : ∀ x : ℚ, ∃! n, x ∈ row 3 n :=
-  fun x => once_of_reach (all_reach 3 (by decide) back3 x)
+theorem all (hd : d ≠ 0) (b : ℕ) : ∀ a : ℤ, 0 < b → R d (a / b) := by
+  induction b using Nat.strong_induction_on with
+  | _ b ih =>
+    intro a hb
+    have hb' : (b : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
+    obtain ⟨r, hr⟩ := Int.eq_ofNat_of_zero_le (Int.emod_nonneg a (by omega : (b : ℤ) ≠ 0))
+    have hlt := Int.emod_lt_of_pos a (by omega : (0 : ℤ) < b)
+    have e := Int.emod_add_mul_ediv a b
+    rw [hr] at hlt e
+    have hz : R d ((r : ℚ) / b) := by
+      rcases Nat.eq_zero_or_pos r with rfl | h0
+      · simpa using z
+      · have hr' : (r : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h0.ne'
+        have hd' : (d : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd
+        convert (ih r (by omega) (-(d * b)) h0).s using 1
+        push_cast; field_simp
+    convert hz.t hd (a / b) using 1
+    rw [show (a : ℚ) = r + b * (a / b : ℤ) by exact_mod_cast e.symm]
+    field_simp
+
+theorem key (hd : d ≠ 0) (x : ℚ) : ∃! n, x ∈ row d n := by
+  have h := all hd x.den x.num x.den_pos
+  rw [Rat.num_div_den] at h
+  classical
+  exact ⟨Nat.find h, ⟨Nat.find_spec h, fun _ => Nat.find_min' h⟩,
+    fun n hn => hn.unique ⟨Nat.find_spec h, fun _ => Nat.find_min' h⟩⟩
 
 end OMA.S_oeis_a243928
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a243928.main :=
-  OMA.S_oeis_a243928.prove_three
+  fun x => by exact_mod_cast OMA.S_oeis_a243928.key (d := 3) three_ne_zero x

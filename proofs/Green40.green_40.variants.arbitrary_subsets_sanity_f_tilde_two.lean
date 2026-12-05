@@ -25,7 +25,7 @@ density is at most (1 + n + n choose 2) / 2^(4k+3) with n = m + 4k + 3, which te
 The matching lower bound is the sphere covering bound.
 -/
 
-open Green40
+open Green40 Finset
 open scoped ENNReal Pointwise
 
 namespace OMA.G40
@@ -33,13 +33,13 @@ namespace OMA.G40
 -- Size of the radius two ball (same argument as in the accepted upper_bound_f_two.R1.H2 proof).
 theorem card_bound (n : ℕ) : Nat.card (hammingBall n 2) ≤ 1 + n + n.choose 2 := by
   classical
-  let U := (Finset.univ : Finset (Fin n))
+  let U := (univ : Finset (Fin n))
   let S := (U.powersetCard 0 ∪ U.powersetCard 1) ∪ U.powersetCard 2
   let supp (x : hammingBall n 2) := U.filter (fun i => x.val i ≠ 0)
   have hs (x : hammingBall n 2) : supp x ∈ S := by
     have h : (supp x).card ≤ 2 := x.property
     have hc : (supp x).card = 0 ∨ (supp x).card = 1 ∨ (supp x).card = 2 := by omega
-    simpa [S, U, Finset.mem_powersetCard, or_assoc] using hc
+    simpa [S, U, mem_powersetCard, or_assoc] using hc
   let F (x : hammingBall n 2) : ↥S := ⟨supp x, hs x⟩
   have hinj : Function.Injective F := by
     intro x y h
@@ -54,8 +54,8 @@ theorem card_bound (n : ℕ) : Nat.card (hammingBall n 2) ≤ 1 + n + n.choose 2
     Nat.card (hammingBall n 2) ≤ S.card := by
       simpa only [Nat.card_eq_fintype_card, Fintype.card_coe] using hcount
     _ ≤ ((U.powersetCard 0).card + (U.powersetCard 1).card) + (U.powersetCard 2).card :=
-      (Finset.card_union_le _ _).trans (Nat.add_le_add_right (Finset.card_union_le _ _) _)
-    _ = _ := by simp [U, Finset.card_powersetCard]
+      (card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _)
+    _ = _ := by simp [U, card_powersetCard]
 
 theorem ball_eq (n : ℕ) : Nat.card (hammingBall n 2) = (hammingBallFinset n 2).card := by
   have h : hammingBall n 2 = ↑(hammingBallFinset n 2) := by
@@ -67,9 +67,9 @@ theorem ball_eq (n : ℕ) : Nat.card (hammingBall n 2) = (hammingBallFinset n 2)
 theorem lower (n : ℕ) (V : Finset (𝔽₂ n)) (hV : IsCoveringFinset n 2 V) :
     (1 : ℝ≥0∞) ≤ (V.card : ℝ≥0∞) * (Nat.card (hammingBall n 2) : ℝ≥0∞) / (2 ^ n : ℝ≥0∞) := by
   have h1 : (V + hammingBallFinset n 2).card ≤ V.card * (hammingBallFinset n 2).card :=
-    Finset.card_add_le
+    card_add_le
   unfold IsCoveringFinset at hV
-  rw [hV, Finset.card_univ, ← ball_eq] at h1
+  rw [hV, card_univ, ← ball_eq] at h1
   have h2 : Fintype.card (𝔽₂ n) = 2 ^ n := by
     rw [Fintype.card_fun, ZMod.card, Fintype.card_fin]
   rw [h2] at h1
@@ -89,88 +89,94 @@ theorem dens (A D t : ℕ) (ht : 0 < t) (h : A * t ≤ D * (t + 1)) :
         rw [mul_assoc, add_mul, ENNReal.mul_inv_cancel ht0 ht', one_mul, mul_comm]
 
 -- Linear statistics of a binary word.
-def stat {M H : Type*} [Fintype M] [AddCommMonoid H] [Module (ZMod 2) H] (l : M → H)
-    (w : M → ZMod 2) : H :=
+section Statistics
+variable {M H : Type*} [Fintype M] [AddCommMonoid H] [Module (ZMod 2) H]
+
+def stat (l : M → H) (w : M → ZMod 2) : H :=
   ∑ i, w i • l i
 
-theorem stat_add {M H : Type*} [Fintype M] [AddCommMonoid H] [Module (ZMod 2) H] (l : M → H)
-    (w w' : M → ZMod 2) : stat l (w + w') = stat l w + stat l w' := by
-  simp only [stat, Pi.add_apply, add_smul, Finset.sum_add_distrib]
+theorem stat_add (l : M → H) (w w' : M → ZMod 2) :
+    stat l (w + w') = stat l w + stat l w' := by
+  simp only [stat, Pi.add_apply, add_smul, sum_add_distrib]
 
-theorem stat_single {M H : Type*} [Fintype M] [DecidableEq M] [AddCommMonoid H]
-    [Module (ZMod 2) H] (l : M → H) (i : M) :
+theorem stat_single [DecidableEq M] (l : M → H) (i : M) :
     stat l (Pi.single i (1 : ZMod 2) : M → ZMod 2) = l i := by
   unfold stat
-  rw [Finset.sum_eq_single i]
+  rw [sum_eq_single i]
   · rw [Pi.single_eq_same, one_smul]
   · intro j _ hj
     rw [Pi.single_eq_of_ne hj, zero_smul]
   · intro h
-    exact absurd (Finset.mem_univ i) h
+    exact absurd (mem_univ i) h
 
-theorem stat_flip2 {M H : Type*} [Fintype M] [DecidableEq M] [AddCommMonoid H]
-    [Module (ZMod 2) H] (l : M → H) (x : M → ZMod 2) (i j : M) :
+theorem stat_flip2 [DecidableEq M] (l : M → H) (x : M → ZMod 2) (i j : M) :
     stat l (x + ((Pi.single i (1 : ZMod 2) : M → ZMod 2) + (Pi.single j (1 : ZMod 2) : M → ZMod 2)))
       = stat l x + l i + l j := by
   rw [stat_add, stat_add, stat_single, stat_single, add_assoc]
 
+end Statistics
+
 theorem norm_two {M : Type*} [Fintype M] [DecidableEq M] (i j : M) :
     hammingNorm ((Pi.single i (1 : ZMod 2) : M → ZMod 2) + (Pi.single j (1 : ZMod 2) : M → ZMod 2)) ≤ 2 := by
   unfold hammingNorm
-  refine (Finset.card_le_card ?_).trans (Finset.card_le_two (a := i) (b := j))
+  refine (card_le_card ?_).trans (card_le_two (a := i) (b := j))
   intro l hl
-  rw [Finset.mem_filter] at hl
-  rw [Finset.mem_insert, Finset.mem_singleton]
+  rw [mem_filter] at hl
+  rw [mem_insert, mem_singleton]
   by_contra hne
   push Not at hne
   apply hl.2
   rw [Pi.add_apply, Pi.single_eq_of_ne hne.1, Pi.single_eq_of_ne hne.2, add_zero]
 
 -- Labels of the coordinates: two blocks indexed by the field, two auxiliary blocks.
-def lA1 (F K1 K2 : Type*) [Field F] [AddCommGroup K1] [AddCommGroup K2] : F ⊕ F ⊕ K1 ⊕ K2 → F :=
+section Projections
+variable {F K1 K2 : Type*} [Field F] [AddCommGroup K1] [AddCommGroup K2]
+
+def lA1 : F ⊕ F ⊕ K1 ⊕ K2 → F :=
   Sum.elim id (fun _ => 0)
 
-def lA3 (F K1 K2 : Type*) [Field F] [AddCommGroup K1] [AddCommGroup K2] : F ⊕ F ⊕ K1 ⊕ K2 → F :=
+def lA3 : F ⊕ F ⊕ K1 ⊕ K2 → F :=
   Sum.elim (fun u => u ^ 3) (fun _ => 0)
 
-def lB1 (F K1 K2 : Type*) [Field F] [AddCommGroup K1] [AddCommGroup K2] : F ⊕ F ⊕ K1 ⊕ K2 → F :=
+def lB1 : F ⊕ F ⊕ K1 ⊕ K2 → F :=
   Sum.elim (fun _ => 0) (Sum.elim id (fun _ => 0))
 
-def lB3 (F K1 K2 : Type*) [Field F] [AddCommGroup K1] [AddCommGroup K2] : F ⊕ F ⊕ K1 ⊕ K2 → F :=
+def lB3 : F ⊕ F ⊕ K1 ⊕ K2 → F :=
   Sum.elim (fun _ => 0) (Sum.elim (fun v => v ^ 3) (fun _ => 0))
 
-def lT1 (F K1 K2 : Type*) [Field F] [AddCommGroup K1] [AddCommGroup K2] : F ⊕ F ⊕ K1 ⊕ K2 → K1 :=
+def lT1 : F ⊕ F ⊕ K1 ⊕ K2 → K1 :=
   Sum.elim (fun _ => 0) (Sum.elim (fun _ => 0) (Sum.elim id (fun _ => 0)))
 
-def lT2 (F K1 K2 : Type*) [Field F] [AddCommGroup K1] [AddCommGroup K2] : F ⊕ F ⊕ K1 ⊕ K2 → K2 :=
+def lT2 : F ⊕ F ⊕ K1 ⊕ K2 → K2 :=
   Sum.elim (fun _ => 0) (Sum.elim (fun _ => 0) (Sum.elim (fun _ => 0) id))
 
-def lP (F K1 K2 : Type*) [Field F] [AddCommGroup K1] [AddCommGroup K2] :
-    F ⊕ F ⊕ K1 ⊕ K2 → ZMod 2 :=
+def lP : F ⊕ F ⊕ K1 ⊕ K2 → ZMod 2 :=
   Sum.elim (fun _ => 1) (fun _ => 0)
+
+end Projections
 
 -- The syndrome map.
 def Phi (F K1 K2 : Type*) [Field F] [Fintype F] [Module (ZMod 2) F]
     [AddCommGroup K1] [AddCommGroup K2] [Fintype K1] [Fintype K2]
     [Module (ZMod 2) K1] [Module (ZMod 2) K2]
     (pair : K1 × K2 → F) (w : F ⊕ F ⊕ K1 ⊕ K2 → ZMod 2) : F × F × ZMod 2 :=
-  (stat (lA1 F K1 K2) w + stat (lB1 F K1 K2) w,
-   stat (lA3 F K1 K2) w + (stat (lA1 F K1 K2) w) ^ 3 + stat (lB3 F K1 K2) w
-     + pair (stat (lT1 F K1 K2) w, stat (lT2 F K1 K2) w),
-   stat (lP F K1 K2) w)
+  (stat (lA1) w + stat (lB1) w,
+   stat (lA3) w + (stat (lA1) w) ^ 3 + stat (lB3) w
+     + pair (stat (lT1) w, stat (lT2) w),
+   stat (lP) w)
 
 -- Algebraic heart: two flips always reach any prescribed syndrome.
-theorem core (F K1 K2 : Type*) [Field F] [AddCommGroup K1] [AddCommGroup K2]
+theorem core {F K1 K2 : Type*} [Field F] [AddCommGroup K1] [AddCommGroup K2]
     (h2 : (2 : F) = 0) (hcube : ∀ y : F, ∃ r : F, r ^ 3 = y)
     (hdich : ∀ γ : F, ∃ z : F, z ^ 2 + z = γ ∨ z ^ 2 + z + 1 = γ)
     (pair : K1 × K2 → F) (hpair : Function.Surjective pair)
     (A1 A3 B1 B3 : F) (T1 : K1) (T2 : K2) (P : ZMod 2) (a bt : F) (π : ZMod 2) :
     ∃ i j : F ⊕ F ⊕ K1 ⊕ K2,
-      A1 + lA1 F K1 K2 i + lA1 F K1 K2 j + (B1 + lB1 F K1 K2 i + lB1 F K1 K2 j) = a ∧
-      A3 + lA3 F K1 K2 i + lA3 F K1 K2 j + (A1 + lA1 F K1 K2 i + lA1 F K1 K2 j) ^ 3 +
-          (B3 + lB3 F K1 K2 i + lB3 F K1 K2 j) +
-          pair (T1 + lT1 F K1 K2 i + lT1 F K1 K2 j, T2 + lT2 F K1 K2 i + lT2 F K1 K2 j) = bt ∧
-      P + lP F K1 K2 i + lP F K1 K2 j = π := by
+      A1 + lA1 i + lA1 j + (B1 + lB1 i + lB1 j) = a ∧
+      A3 + lA3 i + lA3 j + (A1 + lA1 i + lA1 j) ^ 3 +
+          (B3 + lB3 i + lB3 j) +
+          pair (T1 + lT1 i + lT1 j, T2 + lT2 i + lT2 j) = bt ∧
+      P + lP i + lP j = π := by
   by_cases hp : P = π
   · by_cases hA : A1 + B1 = a
     · obtain ⟨⟨j1, j2⟩, hj⟩ := hpair (bt - (A3 + A1 ^ 3 + B3))
@@ -234,10 +240,10 @@ theorem cover_main (F K1 K2 : Type*) [Field F] [Fintype F] [DecidableEq F] [Modu
     (x : F ⊕ F ⊕ K1 ⊕ K2 → ZMod 2) (g : F × F × ZMod 2) :
     ∃ b : F ⊕ F ⊕ K1 ⊕ K2 → ZMod 2, hammingNorm b ≤ 2 ∧ Phi F K1 K2 pair (x + b) = g := by
   obtain ⟨a, bt, π⟩ := g
-  obtain ⟨i, j, h1, h2', h3⟩ := core F K1 K2 h2 hcube hdich pair hpair
-    (stat (lA1 F K1 K2) x) (stat (lA3 F K1 K2) x) (stat (lB1 F K1 K2) x)
-    (stat (lB3 F K1 K2) x) (stat (lT1 F K1 K2) x) (stat (lT2 F K1 K2) x)
-    (stat (lP F K1 K2) x) a bt π
+  obtain ⟨i, j, h1, h2', h3⟩ := core h2 hcube hdich pair hpair
+    (stat (lA1) x) (stat (lA3) x) (stat (lB1) x)
+    (stat (lB3) x) (stat (lT1) x) (stat (lT2) x)
+    (stat (lP) x) a bt π
   refine ⟨(Pi.single i (1 : ZMod 2) : F ⊕ F ⊕ K1 ⊕ K2 → ZMod 2) + (Pi.single j (1 : ZMod 2) : F ⊕ F ⊕ K1 ⊕ K2 → ZMod 2), norm_two i j, ?_⟩
   simp only [Phi, stat_flip2]
   exact Prod.ext h1 (Prod.ext h2' h3)
@@ -290,51 +296,51 @@ theorem dich (F : Type*) [Field F] [Fintype F] [DecidableEq F] (h2 : (2 : F) = 0
       exact sub_eq_zero.mp h1
     · right
       linear_combination h1 - (b + 1) * h2
-  have hcard : Fintype.card F ≤ 2 * ((Finset.univ : Finset F).image (fun z : F => z ^ 2 + z)).card := by
-    have h := Finset.card_le_mul_card_image (f := fun z : F => z ^ 2 + z) (Finset.univ : Finset F) 2
+  have hcard : Fintype.card F ≤ 2 * ((univ : Finset F).image (fun z : F => z ^ 2 + z)).card := by
+    have h := card_le_mul_card_image (f := fun z : F => z ^ 2 + z) (univ : Finset F) 2
       (by
         intro y hy
-        obtain ⟨z0, -, hz0⟩ := Finset.mem_image.mp hy
-        refine (Finset.card_le_card ?_).trans (Finset.card_le_two (a := z0) (b := z0 + 1))
+        obtain ⟨z0, -, hz0⟩ := mem_image.mp hy
+        refine (card_le_card ?_).trans (card_le_two (a := z0) (b := z0 + 1))
         intro z hz
-        rw [Finset.mem_filter] at hz
-        rw [Finset.mem_insert, Finset.mem_singleton]
+        rw [mem_filter] at hz
+        rw [mem_insert, mem_singleton]
         have hz' : z ^ 2 + z = y := hz.2
         have hz0' : z0 ^ 2 + z0 = y := hz0
         exact hker z z0 (hz'.trans hz0'.symm))
-    rwa [Finset.card_univ] at h
-  have hdisj : Disjoint ((Finset.univ : Finset F).image (fun z : F => z ^ 2 + z))
-      (((Finset.univ : Finset F).image (fun z : F => z ^ 2 + z)).image (fun y : F => y + 1)) := by
-    rw [Finset.disjoint_left]
+    rwa [card_univ] at h
+  have hdisj : Disjoint ((univ : Finset F).image (fun z : F => z ^ 2 + z))
+      (((univ : Finset F).image (fun z : F => z ^ 2 + z)).image (fun y : F => y + 1)) := by
+    rw [disjoint_left]
     intro y hy hy'
-    obtain ⟨z, -, hz⟩ := Finset.mem_image.mp hy
-    obtain ⟨y', hy'', hyy⟩ := Finset.mem_image.mp hy'
-    obtain ⟨z', -, hz'⟩ := Finset.mem_image.mp hy''
+    obtain ⟨z, -, hz⟩ := mem_image.mp hy
+    obtain ⟨y', hy'', hyy⟩ := mem_image.mp hy'
+    obtain ⟨z', -, hz'⟩ := mem_image.mp hy''
     have hz1 : z ^ 2 + z = y := hz
     have hz2 : z' ^ 2 + z' = y' := hz'
     have hz3 : y' + 1 = y := hyy
     apply hB (z + z')
     linear_combination hz1 - hz3 - hz2 + (z * z' + z' ^ 2 + z') * h2
-  have hcardT : (((Finset.univ : Finset F).image (fun z : F => z ^ 2 + z)).image
-      (fun y : F => y + 1)).card = ((Finset.univ : Finset F).image (fun z : F => z ^ 2 + z)).card :=
-    Finset.card_image_of_injective _ (add_left_injective (1 : F))
-  have hunion := Finset.card_union_of_disjoint hdisj
-  have huniv : ((Finset.univ : Finset F).image (fun z : F => z ^ 2 + z)) ∪
-      (((Finset.univ : Finset F).image (fun z : F => z ^ 2 + z)).image (fun y : F => y + 1))
-      = Finset.univ := by
-    apply Finset.eq_univ_of_card
-    apply le_antisymm (Finset.card_le_univ _)
+  have hcardT : (((univ : Finset F).image (fun z : F => z ^ 2 + z)).image
+      (fun y : F => y + 1)).card = ((univ : Finset F).image (fun z : F => z ^ 2 + z)).card :=
+    card_image_of_injective _ (add_left_injective (1 : F))
+  have hunion := card_union_of_disjoint hdisj
+  have huniv : ((univ : Finset F).image (fun z : F => z ^ 2 + z)) ∪
+      (((univ : Finset F).image (fun z : F => z ^ 2 + z)).image (fun y : F => y + 1))
+      = univ := by
+    apply eq_univ_of_card
+    apply le_antisymm (card_le_univ _)
     rw [hunion, hcardT]
     omega
-  have hγ : γ ∈ ((Finset.univ : Finset F).image (fun z : F => z ^ 2 + z)) ∪
-      (((Finset.univ : Finset F).image (fun z : F => z ^ 2 + z)).image (fun y : F => y + 1)) := by
+  have hγ : γ ∈ ((univ : Finset F).image (fun z : F => z ^ 2 + z)) ∪
+      (((univ : Finset F).image (fun z : F => z ^ 2 + z)).image (fun y : F => y + 1)) := by
     rw [huniv]
-    exact Finset.mem_univ γ
-  rcases Finset.mem_union.mp hγ with h | h
-  · obtain ⟨z, -, hz⟩ := Finset.mem_image.mp h
+    exact mem_univ γ
+  rcases mem_union.mp hγ with h | h
+  · obtain ⟨z, -, hz⟩ := mem_image.mp h
     exact ⟨z, Or.inl hz⟩
-  · obtain ⟨y', hy', hyy⟩ := Finset.mem_image.mp h
-    obtain ⟨z, -, hz⟩ := Finset.mem_image.mp hy'
+  · obtain ⟨y', hy', hyy⟩ := mem_image.mp h
+    obtain ⟨z, -, hz⟩ := mem_image.mp hy'
     have hz1 : z ^ 2 + z = y' := hz
     have hz3 : y' + 1 = γ := hyy
     exact ⟨z, Or.inr (by rw [hz1, hz3])⟩
@@ -350,32 +356,32 @@ theorem graph_cover {M : Type*} [Fintype M] [DecidableEq M] (m s : ℕ)
     (Equiv.sumCongr (Fintype.equivFin M) (Equiv.refl (Fin s))).trans finSumFinEquiv
   let enc : (M → ZMod 2) → 𝔽₂ (Fintype.card M + s) :=
     fun x i => Sum.elim x (Ψ x) (e.symm i)
-  refine ⟨Finset.univ.image enc, ?_, ?_⟩
-  · refine Finset.card_image_le.trans ?_
-    exact le_of_eq (by rw [Finset.card_univ, Fintype.card_fun, ZMod.card])
+  refine ⟨univ.image enc, ?_, ?_⟩
+  · refine card_image_le.trans ?_
+    exact le_of_eq (by rw [card_univ, Fintype.card_fun, ZMod.card])
   · unfold IsCoveringFinset
-    rw [Finset.eq_univ_iff_forall]
+    rw [eq_univ_iff_forall]
     intro z
     obtain ⟨b, hb, hbΨ⟩ := hΨ (fun j => z (e (Sum.inl j))) (fun j => z (e (Sum.inr j)))
-    rw [Finset.mem_add]
+    rw [mem_add]
     refine ⟨enc ((fun j => z (e (Sum.inl j))) + b),
-      Finset.mem_image_of_mem _ (Finset.mem_univ _),
+      mem_image_of_mem _ (mem_univ _),
       fun i => Sum.elim b (fun _ => (0 : ZMod 2)) (e.symm i), ?_, ?_⟩
     · unfold hammingBallFinset
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, le_trans ?_ hb⟩
+      rw [mem_filter]
+      refine ⟨mem_univ _, le_trans ?_ hb⟩
       unfold hammingNorm
-      have hsub : (Finset.univ.filter
+      have hsub : (univ.filter
           (fun i => Sum.elim b (fun _ => (0 : ZMod 2)) (e.symm i) ≠ 0)) ⊆
-          (Finset.univ.filter (fun j => b j ≠ 0)).image (fun j => e (Sum.inl j)) := by
+          (univ.filter (fun j => b j ≠ 0)).image (fun j => e (Sum.inl j)) := by
         intro i hi
-        rw [Finset.mem_filter] at hi
+        rw [mem_filter] at hi
         obtain ⟨y, rfl⟩ := e.surjective i
         rw [Equiv.symm_apply_apply] at hi
         rcases y with j | j
-        · exact Finset.mem_image.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi.2⟩, rfl⟩
+        · exact mem_image.mpr ⟨j, mem_filter.mpr ⟨mem_univ _, hi.2⟩, rfl⟩
         · exact absurd rfl hi.2
-      exact (Finset.card_le_card hsub).trans Finset.card_image_le
+      exact (card_le_card hsub).trans card_image_le
     · funext i
       obtain ⟨y, rfl⟩ := e.surjective i
       rcases y with j | j

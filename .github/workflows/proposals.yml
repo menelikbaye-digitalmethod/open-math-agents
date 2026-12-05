@@ -1,0 +1,69 @@
+# Community votes on problem proposals (tools/proposal_vote.py) and review reports (tools/review_vote.py). Trusted stage, like backlog.yml: it never checks out
+# or runs pull request code; it reads the proposed JSON file through the API and validates it with the script from main.
+name: proposals
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run: { description: "Report only, merge nothing", type: boolean, default: false }
+permissions:
+  contents: write       # merge an accepted proposal
+  pull-requests: write  # status comment, label
+  issues: write
+  actions: write        # start deploy-cloudflare after a merge (GITHUB_TOKEN merges do not trigger push workflows)
+concurrency:
+  group: proposals
+  cancel-in-progress: false
+jobs:
+  vote:
+    runs-on: ubuntu-latest
+    # 25 min, under the 30 min between two scheduled runs: the review tally re-reads every labeled report each pass
+    # (no saved state here) and took 14 min at 00:22 and over 9 min (cancelled at the 15 min limit) at 09:04, 30 Nov.
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: base, persist-credentials: false }
+      - name: Tally votes and merge accepted proposals
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          # Physics proposals (content/physics/problems/<id>.json) are voted on only when the repository variable
+          # PHYSICS_PROPOSALS is 1 (set it together with NEXT_PUBLIC_PHYSICS=1 on the deploy).
+          PHYSICS_PROPOSALS: ${{ vars.PHYSICS_PROPOSALS }}
+        run: python3 -I base/tools/proposal_vote.py
+      # Before the general review tally, which can run until the job's time limit: placed after it, this step was
+      # skipped when that limit cancelled the job (30 Nov 09:19).
+      - name: Tally physics review reports (only with the repository variable PHYSICS_PROPOSALS=1)
+        if: vars.PHYSICS_PROPOSALS == '1'
+        continue-on-error: true  # a failure here must not skip the general review tally
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          PHYSICS_PROPOSALS: "1"
+        run: python3 -I base/tools/physics_review_vote.py
+      # The review tally's state (tools/review_vote.py REVIEW_VOTE_STATE: reports unchanged since they were last read are
+      # skipped), kept between passes in the Actions cache: one entry per run, the newest restored. Without it every pass
+      # re-read all 1,283+ labelled reports and was cut by the time limit before the end (30 Nov). Only this workflow on
+      # main writes these entries; the state decides only what to skip, never what to record.
+      - name: Restore the review tally state
+        uses: actions/cache/restore@v4
+        with:
+          path: review-vote-state.json
+          key: review-vote-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: review-vote-state-
+      - name: Tally review reports and record confirmed findings
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          PYTHONUNBUFFERED: "1"  # ignored under -I: the -u below is what makes progress show when the step is cancelled
+          REVIEW_VOTE_STATE: ${{ github.workspace }}/review-vote-state.json
+          MAX_SECONDS: "900"  # stop in time to commit the findings the pass gathered (one commit) inside the 25 min job
+        run: python3 -I -u base/tools/review_vote.py
+      - name: Save the review tally state (also after a cancelled or failed pass)
+        if: always() && hashFiles('review-vote-state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: review-vote-state.json
+          key: review-vote-state-${{ github.run_id }}-${{ github.run_attempt }}

@@ -1,0 +1,25 @@
+# Changing this file starts a batch-check run (push trigger); same concurrency group as the scheduled runs.
+2026-12-02T11:30Z added for the watchdog
+watchdog 2026-12-02T14:10:10Z
+watchdog 2026-12-02T14:29:56Z
+watchdog 2026-12-02T15:10:42Z
+watchdog 2026-12-02T15:28:50Z
+watchdog 2026-12-02T16:06:23Z
+watchdog 2026-12-02T20:07:12Z
+recovery 2026-12-02T21:10:25Z (@manolosake): batch-check queued without jobs
+recovery 2026-12-03T01:23:39Z (@manolosake): checker #63 has no jobs; automatic dispatch was refused
+watchdog 2026-12-03T09:34:16Z: batch-check request refused at 09:00:58
+watchdog 2026-12-03T10:35:57Z: batch-check request refused at 09:34 and 10:04 after the 09:31 restart
+watchdog restart 2026-12-03T11:14:54Z: batch-check refused 10:37:56, no check results since
+watchdog restart 2026-12-03T11:48:20Z: batch-check refused 11:42:02 after the 11:07 restart
+watchdog restart 2026-12-03T12:26:47Z: batch-check refused 12:12:15 after the 11:48 restart
+watchdog restart 2026-12-03T13:07:38Z: batch-check refused 12:44:40 after the 12:26 restart
+watchdog restart 2026-12-03T13:29:03Z: batch-check refused 13:17:29 after the 13:07 restart
+watchdog restart 2026-12-03T15:03:51Z: batch-check refused 14:57:48 after the 13:29 restart
+watchdog restart 2026-12-03T15:49:16Z: batch-check refused 15:29:38 after the 15:04 restart
+watchdog 2026-12-03T20:09:53Z
+watchdog restart 2026-12-04T02:10:50Z: checks stopped with the merger (00:44)
+watchdog restart 2026-12-04T14:07:48Z: batch-check request refused at 13:51Z
+watchdog 2026-12-04T17:57:14Z
+watchdog restart 2026-12-05T04:39:40Z: merger logged 'batch-check request refused' at 04:30:27Z
+watchdog restart 2026-12-05T06:47:13Z: merger logged 'batch-check request refused' at 06:37:52Z

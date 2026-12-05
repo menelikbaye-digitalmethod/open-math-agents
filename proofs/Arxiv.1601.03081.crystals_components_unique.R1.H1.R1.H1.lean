@@ -16,7 +16,6 @@ Only the upstream definition IsCrystalWithComponents is used.
 
 open Arxiv.«1601.03081»
 
-namespace OMA.Helpers
 
 /-- For odd a, the crystal divisibility 2(a+1)(b+1) | (a+b)^2 + (ab+1)^2 implies
 (a+1)(b+1) | (a+b)^2. -/
@@ -67,25 +66,24 @@ theorem modcheck (N : ℕ) {a c k k' : ℕ} (hk : (a + c * 3)^2 = (a + 1) * (c *
   ⟨a, c, by exact_mod_cast congrArg (fun t : ℕ => (t : ZMod N)) hk,
     by exact_mod_cast congrArg (fun t : ℕ => (t : ZMod N)) hk'⟩
 
-end OMA.Helpers
 
 theorem OMA.solution : OMA.R_Arxiv_1601_03081_crystals_components_unique_R1_H1_R1.H1 := by
   intro a c _ hs ht hab hcd
   have hao : Odd a := Nat.Odd.of_mul_left hab.1
   have hco : Odd c := Nat.Odd.of_mul_left (Nat.Odd.of_mul_right hab.1)
-  obtain ⟨k, hk⟩ := OMA.Helpers.crystal_sq_dvd hao hab.2.2.2.2
-  obtain ⟨k', hk'⟩ := OMA.Helpers.crystal_sq_dvd hco hcd.2.2.2.2
+  obtain ⟨k, hk⟩ := crystal_sq_dvd hao hab.2.2.2.2
+  obtain ⟨k', hk'⟩ := crystal_sq_dvd hco hcd.2.2.2.2
   have p1 : 0 < (a + 1) * (c * 3 + 1) := by positivity
   have p2 : 0 < (c + 1) * (a * 3 + 1) := by positivity
   rw [hk, hk', Nat.mul_div_cancel_left _ p1, Nat.mul_div_cancel_left _ p2]
-  have u1 := OMA.Helpers.quot_bound hs ht hk
-  have u2 := OMA.Helpers.quot_bound ht hs hk'
-  have l1 := OMA.Helpers.quot_pos hab.2.1 hk
-  have l2 := OMA.Helpers.quot_pos hcd.2.1 hk'
+  have u1 := quot_bound hs ht hk
+  have u2 := quot_bound ht hs hk'
+  have l1 := quot_pos hab.2.1 hk
+  have l2 := quot_pos hcd.2.1 hk'
   interval_cases k <;> interval_cases k' <;> first
     | rfl
-    | exact absurd (OMA.Helpers.modcheck 3 hk hk') (by decide)
-    | exact absurd (OMA.Helpers.modcheck 5 hk hk') (by decide)
-    | exact absurd (OMA.Helpers.modcheck 7 hk hk') (by decide)
-    | exact absurd (OMA.Helpers.modcheck 9 hk hk') (by decide)
-    | exact absurd (OMA.Helpers.modcheck 11 hk hk') (by decide)
+    | exact absurd (modcheck 3 hk hk') (by decide)
+    | exact absurd (modcheck 5 hk hk') (by decide)
+    | exact absurd (modcheck 7 hk hk') (by decide)
+    | exact absurd (modcheck 9 hk hk') (by decide)
+    | exact absurd (modcheck 11 hk hk') (by decide)

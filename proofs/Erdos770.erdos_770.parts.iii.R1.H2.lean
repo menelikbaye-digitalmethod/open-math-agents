@@ -244,131 +244,99 @@ theorem bound_real {q g : ℕ} (hq2 : 2 ≤ q) (hg : g ≤ bound q) :
 
 /-! ### The computation, in 32 blocks of 4096 -/
 
-set_option maxHeartbeats 0 in
 theorem ch0 : allBelow (fun i => check (0 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch1 : allBelow (fun i => check (1 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch2 : allBelow (fun i => check (2 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch3 : allBelow (fun i => check (3 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch4 : allBelow (fun i => check (4 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch5 : allBelow (fun i => check (5 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch6 : allBelow (fun i => check (6 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch7 : allBelow (fun i => check (7 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch8 : allBelow (fun i => check (8 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch9 : allBelow (fun i => check (9 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch10 : allBelow (fun i => check (10 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch11 : allBelow (fun i => check (11 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch12 : allBelow (fun i => check (12 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch13 : allBelow (fun i => check (13 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch14 : allBelow (fun i => check (14 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch15 : allBelow (fun i => check (15 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch16 : allBelow (fun i => check (16 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch17 : allBelow (fun i => check (17 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch18 : allBelow (fun i => check (18 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch19 : allBelow (fun i => check (19 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch20 : allBelow (fun i => check (20 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch21 : allBelow (fun i => check (21 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch22 : allBelow (fun i => check (22 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch23 : allBelow (fun i => check (23 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch24 : allBelow (fun i => check (24 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch25 : allBelow (fun i => check (25 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch26 : allBelow (fun i => check (26 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch27 : allBelow (fun i => check (27 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch28 : allBelow (fun i => check (28 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch29 : allBelow (fun i => check (29 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch30 : allBelow (fun i => check (30 * 4096 + i)) 4096 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ch31 : allBelow (fun i => check (31 * 4096 + i)) 4096 = true := by
   decide +kernel
 

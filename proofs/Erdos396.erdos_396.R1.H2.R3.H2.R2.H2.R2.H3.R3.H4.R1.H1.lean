@@ -1,0 +1,3 @@
+import OMAReductions.R_Erdos396_erdos_396_R1_H2_R3_H2_R2_H2_R2_H3_R3_H4_R1
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R3_H2_R2_H2_R2_H3_R3_H4_R1.H1 :=
+  fun _ m hp => (Nat.factorization_def m hp).symm

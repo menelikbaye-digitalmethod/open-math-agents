@@ -6,7 +6,7 @@ import Mathlib
 The conditional moment induction below applies to arbitrary finite samples with
 unit discrepancy. The resulting estimate bounds the complex difference itself. -/
 namespace FiniteSieve
-open Finset
+open Finset Real
 
 lemma pc_insert {R : Type*} [CommSemiring R] (f : ℕ → R) (s : Finset ℕ) (a : ℕ) (ha : a ∉ s)
     (j : ℕ) :
@@ -14,20 +14,20 @@ lemma pc_insert {R : Type*} [CommSemiring R] (f : ℕ → R) (s : Finset ℕ) (a
       = ∑ D ∈ s.powersetCard (j + 1), ∏ i ∈ D, f i
         + f a * ∑ D ∈ s.powersetCard j, ∏ i ∈ D, f i := by
   classical
-  rw [Finset.powersetCard_succ_insert ha, Finset.sum_union, Finset.sum_image, Finset.mul_sum]
+  rw [powersetCard_succ_insert ha, sum_union, sum_image, mul_sum]
   · congr 1
-    refine Finset.sum_congr rfl fun D hD => ?_
-    have haD : a ∉ D := fun h => ha ((Finset.mem_powersetCard.mp hD).1 h)
-    rw [Finset.prod_insert haD]
+    refine sum_congr rfl fun D hD => ?_
+    have haD : a ∉ D := fun h => ha ((mem_powersetCard.mp hD).1 h)
+    rw [prod_insert haD]
   · intro D hD D' hD' h
-    have haD : a ∉ D := fun h => ha ((Finset.mem_powersetCard.mp hD).1 h)
-    have haD' : a ∉ D' := fun h => ha ((Finset.mem_powersetCard.mp hD').1 h)
+    have haD : a ∉ D := fun h => ha ((mem_powersetCard.mp hD).1 h)
+    have haD' : a ∉ D' := fun h => ha ((mem_powersetCard.mp hD').1 h)
     have := congrArg (fun t => t.erase a) h
-    simpa [Finset.erase_insert haD, Finset.erase_insert haD'] using this
-  · rw [Finset.disjoint_left]
+    simpa [erase_insert haD, erase_insert haD'] using this
+  · rw [disjoint_left]
     intro D hD hD'
-    obtain ⟨D0, _, rfl⟩ := Finset.mem_image.mp hD'
-    exact ha ((Finset.mem_powersetCard.mp hD).1 (Finset.mem_insert_self a D0))
+    obtain ⟨D0, _, rfl⟩ := mem_image.mp hD'
+    exact ha ((mem_powersetCard.mp hD).1 (mem_insert_self a D0))
 
 lemma pc_zero {R : Type*} [CommSemiring R] (f : ℕ → R) (s : Finset ℕ) :
     ∑ D ∈ s.powersetCard 0, ∏ i ∈ D, f i = 1 := by
@@ -37,41 +37,41 @@ lemma pc_zero {R : Type*} [CommSemiring R] (f : ℕ → R) (s : Finset ℕ) :
 size `M`: the error is at most the sum over subsets of size `M + 1` of the products of norms. -/
 lemma prod_trunc (g : ℕ → ℂ) (s : Finset ℕ) (hg : ∀ i ∈ s, ‖1 + g i‖ ≤ 1) :
     ∀ M : ℕ, ‖∏ i ∈ s, (1 + g i)
-        - ∑ j ∈ Finset.range (M + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i‖
+        - ∑ j ∈ range (M + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i‖
       ≤ ∑ D ∈ s.powersetCard (M + 1), ∏ i ∈ D, ‖g i‖ := by
   classical
   induction s using Finset.induction_on with
   | empty =>
     intro M
-    have h1 : ∑ j ∈ Finset.range (M + 1), ∑ D ∈ (∅ : Finset ℕ).powersetCard j, ∏ i ∈ D, g i
+    have h1 : ∑ j ∈ range (M + 1), ∑ D ∈ (∅ : Finset ℕ).powersetCard j, ∏ i ∈ D, g i
         = 1 := by
-      rw [Finset.sum_range_succ', Finset.sum_eq_zero]
+      rw [sum_range_succ', sum_eq_zero]
       · simp
       · intro j _
-        rw [Finset.powersetCard_eq_empty.mpr (by simp)]
+        rw [powersetCard_eq_empty.mpr (by simp)]
         simp
-    rw [h1, Finset.prod_empty, sub_self, norm_zero]
-    exact Finset.sum_nonneg fun D _ => Finset.prod_nonneg fun i _ => norm_nonneg _
+    rw [h1, prod_empty, sub_self, norm_zero]
+    exact sum_nonneg fun D _ => prod_nonneg fun i _ => norm_nonneg _
   | insert a s ha ih =>
-    have ih' := ih (fun i hi => hg i (Finset.mem_insert_of_mem hi))
+    have ih' := ih (fun i hi => hg i (mem_insert_of_mem hi))
     have hprod1 : ‖∏ i ∈ s, (1 + g i)‖ ≤ 1 := by
       rw [norm_prod]
-      exact Finset.prod_le_one (fun _ _ => norm_nonneg _)
-        (fun i hi => hg i (Finset.mem_insert_of_mem hi))
+      exact prod_le_one (fun _ _ => norm_nonneg _)
+        (fun i hi => hg i (mem_insert_of_mem hi))
     intro M
-    rw [Finset.prod_insert ha, pc_insert (fun i => ‖g i‖) s a ha M]
+    rw [prod_insert ha, pc_insert (fun i => ‖g i‖) s a ha M]
     -- the truncated sum for the larger set
-    have hT : ∑ j ∈ Finset.range (M + 1), ∑ D ∈ (insert a s).powersetCard j, ∏ i ∈ D, g i
-        = ∑ j ∈ Finset.range (M + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i
-          + g a * ∑ j ∈ Finset.range M, ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i := by
-      rw [Finset.sum_range_succ', Finset.sum_range_succ' _ M, pc_zero, pc_zero, Finset.mul_sum,
-        Finset.sum_congr rfl (fun j _ => pc_insert g s a ha j), Finset.sum_add_distrib]
+    have hT : ∑ j ∈ range (M + 1), ∑ D ∈ (insert a s).powersetCard j, ∏ i ∈ D, g i
+        = ∑ j ∈ range (M + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i
+          + g a * ∑ j ∈ range M, ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i := by
+      rw [sum_range_succ', sum_range_succ' _ M, pc_zero, pc_zero, mul_sum,
+        sum_congr rfl (fun j _ => pc_insert g s a ha j), sum_add_distrib]
       ring
     rcases Nat.eq_zero_or_pos M with hM | hM
     · subst hM
-      have hT0 : ∑ j ∈ Finset.range (0 + 1), ∑ D ∈ (insert a s).powersetCard j, ∏ i ∈ D, g i
+      have hT0 : ∑ j ∈ range (0 + 1), ∑ D ∈ (insert a s).powersetCard j, ∏ i ∈ D, g i
           = 1 := by simp
-      have hT0' : ∑ j ∈ Finset.range (0 + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i = 1 := by
+      have hT0' : ∑ j ∈ range (0 + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i = 1 := by
         simp
       rw [hT0]
       have e : (1 + g a) * ∏ i ∈ s, (1 + g i) - 1
@@ -89,23 +89,23 @@ lemma prod_trunc (g : ℕ → ℂ) (s : Finset ℕ) (hg : ∀ i ∈ s, ‖1 + g 
     · obtain ⟨M', rfl⟩ : ∃ M', M = M' + 1 := ⟨M - 1, by omega⟩
       rw [hT]
       have e : (1 + g a) * ∏ i ∈ s, (1 + g i)
-          - (∑ j ∈ Finset.range (M' + 1 + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i
-            + g a * ∑ j ∈ Finset.range (M' + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i)
+          - (∑ j ∈ range (M' + 1 + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i
+            + g a * ∑ j ∈ range (M' + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i)
           = (∏ i ∈ s, (1 + g i)
-              - ∑ j ∈ Finset.range (M' + 1 + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i)
+              - ∑ j ∈ range (M' + 1 + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i)
             + g a * (∏ i ∈ s, (1 + g i)
-              - ∑ j ∈ Finset.range (M' + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i) := by ring
+              - ∑ j ∈ range (M' + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i) := by ring
       rw [e]
       have h1 := ih' (M' + 1)
       have h2 := ih' M'
       calc ‖(∏ i ∈ s, (1 + g i)
-              - ∑ j ∈ Finset.range (M' + 1 + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i)
+              - ∑ j ∈ range (M' + 1 + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i)
             + g a * (∏ i ∈ s, (1 + g i)
-              - ∑ j ∈ Finset.range (M' + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i)‖
+              - ∑ j ∈ range (M' + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i)‖
           ≤ ‖∏ i ∈ s, (1 + g i)
-              - ∑ j ∈ Finset.range (M' + 1 + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i‖
+              - ∑ j ∈ range (M' + 1 + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i‖
             + ‖g a * (∏ i ∈ s, (1 + g i)
-              - ∑ j ∈ Finset.range (M' + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i)‖ :=
+              - ∑ j ∈ range (M' + 1), ∑ D ∈ s.powersetCard j, ∏ i ∈ D, g i)‖ :=
             norm_add_le _ _
         _ ≤ _ := by
             rw [norm_mul]
@@ -140,18 +140,18 @@ lemma esymm_le (x : ℕ → ℝ) (s : Finset ℕ) (hx : ∀ i ∈ s, 0 ≤ x i) 
     intro j
     rcases Nat.eq_zero_or_pos j with rfl | hj
     · simp
-    · rw [Finset.powersetCard_eq_empty.mpr (by simpa using hj)]
+    · rw [powersetCard_eq_empty.mpr (by simpa using hj)]
       simp
   | insert a s ha ih =>
-    have ih' := ih (fun i hi => hx i (Finset.mem_insert_of_mem hi))
-    have hxa : 0 ≤ x a := hx a (Finset.mem_insert_self a s)
+    have ih' := ih (fun i hi => hx i (mem_insert_of_mem hi))
+    have hxa : 0 ≤ x a := hx a (mem_insert_self a s)
     have hp : 0 ≤ ∑ i ∈ s, x i :=
-      Finset.sum_nonneg fun i hi => hx i (Finset.mem_insert_of_mem hi)
+      sum_nonneg fun i hi => hx i (mem_insert_of_mem hi)
     intro j
     rcases Nat.eq_zero_or_pos j with rfl | hj
     · simp
     · obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-      rw [pc_insert x s a ha j', Finset.sum_insert ha]
+      rw [pc_insert x s a ha j', sum_insert ha]
       have h1 := ih' (j' + 1)
       have h2 := ih' j'
       have hfac : ((j' + 1).factorial : ℝ) = (j' + 1) * (j'.factorial : ℝ) := by
@@ -184,7 +184,7 @@ private lemma moments {𝕜 : Type*} [RCLike 𝕜] (S : Finset (Finset ℕ × �
   | empty =>
     intro N w h
     have hh := h ∅ (by simp) 0
-    simp only [Finset.prod_empty, Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_empty, pow_zero]
+    simp only [prod_empty, sum_const, nsmul_eq_mul, mul_one, card_empty, pow_zero]
     rw [show (N.card:𝕜) - (w:𝕜) = (((N.card:ℝ)-w:ℝ):𝕜) by push_cast; rfl,
       RCLike.norm_ofReal]
     simpa using hh
@@ -218,15 +218,15 @@ private lemma moments {𝕜 : Type*} [RCLike 𝕜] (S : Finset (Finset ℕ × �
           = ∑ α ∈ S, γ α * ((if (a : ℤ) ∣ (n : ℤ) + r α then (1 : 𝕜) else 0)
             * ∏ ℓ ∈ D, ∑ β ∈ S, γ β * (if (ℓ : ℤ) ∣ (n : ℤ) + r β then (1 : 𝕜) else 0)) := by
         intro n
-        rw [Finset.prod_insert ha, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun α _ => ?_
+        rw [prod_insert ha, sum_mul]
+        refine sum_congr rfl fun α _ => ?_
         ring
-      rw [Finset.sum_congr rfl (fun n _ => h1 n), Finset.sum_comm]
-      refine Finset.sum_congr rfl fun α _ => ?_
-      conv_lhs => rw [← Finset.mul_sum]
-      conv_rhs => rw [show Q α = N.filter (fun n : ℕ => (a:ℤ) ∣ (n:ℤ)+r α) from rfl, Finset.sum_filter]
+      rw [sum_congr rfl (fun n _ => h1 n), sum_comm]
+      refine sum_congr rfl fun α _ => ?_
+      conv_lhs => rw [← mul_sum]
+      conv_rhs => rw [show Q α = N.filter (fun n : ℕ => (a:ℤ) ∣ (n:ℤ)+r α) from rfl, sum_filter]
       congr 1
-      refine Finset.sum_congr rfl fun n _ => ?_
+      refine sum_congr rfl fun n _ => ?_
       split_ifs <;> simp
     have hmain : (w:𝕜) * ∏ ℓ ∈ insert a D, ((∑ β ∈ S, γ β)/(ℓ:𝕜))
         = ∑ α ∈ S, γ α * (((w/(a:ℝ):ℝ):𝕜) * ∏ ℓ ∈ D, ((∑ β ∈ S, γ β)/(ℓ:𝕜))) := by
@@ -259,7 +259,7 @@ lemma local_factor (S : Finset (Finset ℕ × ℕ)) (r : Finset ℕ × ℕ → �
       have := dvd_sub hact hc'
       simpa using this
     have e1 : ∑ a ∈ S, wt a * (if (ℓ : ℤ) ∣ (n : ℤ) + r a then (1 : ℝ) else 0) = wt a0 := by
-      rw [Finset.sum_eq_single a0]
+      rw [sum_eq_single a0]
       · rw [if_pos hact, mul_one]
       · intro c hc hne
         rw [if_neg (hother c hc hne), mul_zero]
@@ -268,7 +268,7 @@ lemma local_factor (S : Finset (Finset ℕ × ℕ)) (r : Finset ℕ × ℕ → �
     have e2 : ∑ a ∈ S, (Complex.exp (2 * Real.pi * Complex.I * ((q * wt a : ℝ) : ℂ)) - 1)
           * (if (ℓ : ℤ) ∣ (n : ℤ) + r a then (1 : ℂ) else 0)
         = Complex.exp (2 * Real.pi * Complex.I * ((q * wt a0 : ℝ) : ℂ)) - 1 := by
-      rw [Finset.sum_eq_single a0]
+      rw [sum_eq_single a0]
       · rw [if_pos hact, mul_one]
       · intro c hc hne
         rw [if_neg (hother c hc hne), mul_zero]
@@ -278,27 +278,27 @@ lemma local_factor (S : Finset (Finset ℕ × ℕ)) (r : Finset ℕ × ℕ → �
     ring
   · push Not at h
     have e1 : ∑ a ∈ S, wt a * (if (ℓ : ℤ) ∣ (n : ℤ) + r a then (1 : ℝ) else 0) = 0 :=
-      Finset.sum_eq_zero fun a ha => by rw [if_neg (h a ha), mul_zero]
+      sum_eq_zero fun a ha => by rw [if_neg (h a ha), mul_zero]
     have e2 : ∑ a ∈ S, (Complex.exp (2 * Real.pi * Complex.I * ((q * wt a : ℝ) : ℂ)) - 1)
           * (if (ℓ : ℤ) ∣ (n : ℤ) + r a then (1 : ℂ) else 0) = 0 :=
-      Finset.sum_eq_zero fun a ha => by rw [if_neg (h a ha), mul_zero]
+      sum_eq_zero fun a ha => by rw [if_neg (h a ha), mul_zero]
     rw [e1, e2]
     simp
 lemma card_le_of_sep (S : Finset (Finset ℕ × ℕ)) (r : Finset ℕ × ℕ → ℤ) (ℓ : ℕ) (hℓ : 0 < ℓ)
     (hsep : ∀ a ∈ S, ∀ c ∈ S, a ≠ c → ¬ (ℓ : ℤ) ∣ r a - r c) : S.card ≤ ℓ := by
   classical
   have hpos : (0 : ℤ) < ℓ := by exact_mod_cast hℓ
-  have h := Finset.card_le_card_of_injOn (s := S) (t := Finset.range ℓ)
+  have h := card_le_card_of_injOn (s := S) (t := range ℓ)
     (fun a => ((r a) % (ℓ : ℤ)).toNat) ?_ ?_
-  · rwa [Finset.card_range] at h
+  · rwa [card_range] at h
   · intro a _
-    rw [Finset.mem_coe, Finset.mem_range]
+    rw [mem_coe, mem_range]
     have h1 := Int.emod_lt_of_pos (r a) hpos
     have h2 := Int.emod_nonneg (r a) hpos.ne'
     exact (Int.toNat_lt h2).mpr h1
   · intro a ha c hc heq
     by_contra hne
-    apply hsep a (Finset.mem_coe.mp ha) c (Finset.mem_coe.mp hc) hne
+    apply hsep a (mem_coe.mp ha) c (mem_coe.mp hc) hne
     have h2a := Int.emod_nonneg (r a) hpos.ne'
     have h2c := Int.emod_nonneg (r c) hpos.ne'
     have heq' : (r a) % (ℓ : ℤ) = (r c) % (ℓ : ℤ) := by
@@ -313,7 +313,7 @@ lemma model_le_one (S : Finset (Finset ℕ × ℕ)) (e : Finset ℕ × ℕ → �
   have hℓC : (ℓ : ℂ) ≠ 0 := by exact_mod_cast hℓ0.ne'
   have e1 : 1 + (∑ a ∈ S, (e a - 1)) / (ℓ : ℂ)
       = ((((ℓ : ℝ) - S.card : ℝ) : ℂ) + ∑ a ∈ S, e a) / (ℓ : ℂ) := by
-    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
+    rw [sum_sub_distrib, sum_const, nsmul_eq_mul]
     push_cast
     field_simp
     ring
@@ -323,10 +323,10 @@ lemma model_le_one (S : Finset (Finset ℕ × ℕ)) (e : Finset ℕ × ℕ → �
       ≤ ‖(((ℓ : ℝ) - S.card : ℝ) : ℂ)‖ + ‖∑ a ∈ S, e a‖ := norm_add_le _ _
     _ ≤ ((ℓ : ℝ) - S.card) + S.card := by
         refine add_le_add ?_ ?_
-        · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith)]
+        · rw [Complex.norm_real, norm_eq_abs, abs_of_nonneg (by linarith)]
         · calc ‖∑ a ∈ S, e a‖ ≤ ∑ a ∈ S, ‖e a‖ := norm_sum_le _ _
-            _ ≤ ∑ _a ∈ S, (1 : ℝ) := Finset.sum_le_sum he
-            _ = S.card := by rw [Finset.sum_const, nsmul_eq_mul, mul_one]
+            _ ≤ ∑ _a ∈ S, (1 : ℝ) := sum_le_sum he
+            _ = S.card := by rw [sum_const, nsmul_eq_mul, mul_one]
     _ = ℓ := by ring
 
 lemma phase_eq (θ : ℝ) : Complex.exp (2 * Real.pi * Complex.I * ((θ : ℝ) : ℂ))
@@ -357,7 +357,7 @@ private lemma compare (N : Finset ℕ) (S : Finset (Finset ℕ × ℕ)) (r : Fin
   rw [← hG, ← hΓ]
   rw [← hΓ] at hmodel
   simp only [← hg] at hunit ⊢
-  have hG0 : 0 ≤ G := by rw [hG]; exact Finset.sum_nonneg fun _ _ => norm_nonneg _
+  have hG0 : 0 ≤ G := by rw [hG]; exact sum_nonneg fun _ _ => norm_nonneg _
   have hΓG : ‖Γ‖ ≤ G := by rw [hΓ, hG]; exact norm_sum_le _ _
   have hNn : (0 : ℝ) ≤ N.card := Nat.cast_nonneg _
   have subcount (D : Finset ℕ) (hD : D ⊆ P) : counts N D N.card :=
@@ -376,111 +376,111 @@ private lemma compare (N : Finset ℕ) (S : Finset (Finset ℕ × ℕ)) (r : Fin
     rw [← hG] at h
     have hle : ∑ n ∈ N, ∏ ℓ ∈ D, ‖g ℓ n‖
         ≤ ∑ n ∈ N, ∏ ℓ ∈ D, ∑ a ∈ S, ‖γ a‖ * (if (ℓ : ℤ) ∣ (n : ℤ) + r a then (1 : ℝ) else 0) := by
-      refine Finset.sum_le_sum fun n _ => Finset.prod_le_prod (fun _ _ => norm_nonneg _) ?_
+      refine sum_le_sum fun n _ => prod_le_prod (fun _ _ => norm_nonneg _) ?_
       intro ℓ _
       rw [hg]
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ => ?_)
+      refine (norm_sum_le _ _).trans (sum_le_sum fun a _ => ?_)
       rw [norm_mul]
       split_ifs <;> simp
     have hprod : ∏ ℓ ∈ D, (G / (ℓ : ℝ)) = G ^ D.card * ∏ ℓ ∈ D, (1 : ℝ) / ℓ := by
-      rw [← Finset.prod_const, ← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun ℓ _ => ?_
+      rw [← prod_const, ← prod_mul_distrib]
+      refine prod_congr rfl fun ℓ _ => ?_
       ring
-    rw [hprod, Real.norm_eq_abs, abs_le] at h
+    rw [hprod, norm_eq_abs, abs_le] at h
     linarith [h.2]
   -- truncation for each n
   have htrunc : ∀ n ∈ N, ‖∏ ℓ ∈ P, (1 + g ℓ n)
-      - ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, g ℓ n‖
+      - ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, g ℓ n‖
       ≤ ∑ D ∈ P.powersetCard (M + 1), ∏ ℓ ∈ D, ‖g ℓ n‖ := fun n hn =>
     prod_trunc (fun ℓ => g ℓ n) P (hunit n hn) M
   have htrunc' : ‖∏ ℓ ∈ P, (1 + Γ / (ℓ : ℂ))
-      - ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, (Γ / (ℓ : ℂ))‖
+      - ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, (Γ / (ℓ : ℂ))‖
       ≤ ∑ D ∈ P.powersetCard (M + 1), ∏ ℓ ∈ D, ‖Γ / (ℓ : ℂ)‖ :=
     prod_trunc (fun ℓ => Γ / (ℓ : ℂ)) P hmodel M
   have hsub : ∀ j, ∀ D ∈ P.powersetCard j, D ⊆ P ∧ D.card = j :=
-    fun j D hD => Finset.mem_powersetCard.mp hD
+    fun j D hD => mem_powersetCard.mp hD
   -- bound on the model remainder
   have hmodrem : ∑ D ∈ P.powersetCard (M + 1), ∏ ℓ ∈ D, ‖Γ / (ℓ : ℂ)‖
       ≤ G ^ (M + 1) * ∑ D ∈ P.powersetCard (M + 1), ∏ ℓ ∈ D, (1 : ℝ) / ℓ := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun D hD => ?_
+    rw [mul_sum]
+    refine sum_le_sum fun D hD => ?_
     obtain ⟨_, hcard⟩ := hsub _ D hD
-    rw [← hcard, ← Finset.prod_const, ← Finset.prod_mul_distrib]
-    refine Finset.prod_le_prod (fun _ _ => norm_nonneg _) fun ℓ _ => ?_
+    rw [← hcard, ← prod_const, ← prod_mul_distrib]
+    refine prod_le_prod (fun _ _ => norm_nonneg _) fun ℓ _ => ?_
     rw [norm_div, Complex.norm_natCast, div_eq_mul_one_div]
     exact mul_le_mul_of_nonneg_right hΓG (by positivity)
   -- bound on the summed remainders
   have hrem : ∑ n ∈ N, ∑ D ∈ P.powersetCard (M + 1), ∏ ℓ ∈ D, ‖g ℓ n‖
       ≤ (N.card : ℝ) * (G ^ (M + 1) * ∑ D ∈ P.powersetCard (M + 1), ∏ ℓ ∈ D, (1 : ℝ) / ℓ)
         + 1 * ((P.card.choose (M + 1) : ℝ) * G ^ (M + 1)) := by
-    rw [Finset.sum_comm]
+    rw [sum_comm]
     calc ∑ D ∈ P.powersetCard (M + 1), ∑ n ∈ N, ∏ ℓ ∈ D, ‖g ℓ n‖
         ≤ ∑ D ∈ P.powersetCard (M + 1),
             ((N.card : ℝ) * (G ^ (M + 1) * ∏ ℓ ∈ D, (1 : ℝ) / ℓ) + 1 * G ^ (M + 1)) := by
-          refine Finset.sum_le_sum fun D hD => ?_
+          refine sum_le_sum fun D hD => ?_
           obtain ⟨hDP, hcard⟩ := hsub _ D hD
           have := hmaj D hDP
           rw [hcard] at this
           exact this
       _ = _ := by
-          rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_powersetCard, nsmul_eq_mul,
-            ← Finset.mul_sum, ← Finset.mul_sum]
+          rw [sum_add_distrib, sum_const, card_powersetCard, nsmul_eq_mul,
+            ← mul_sum, ← mul_sum]
           ring
   -- the error in the main terms
-  have hθ : ‖∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j,
+  have hθ : ‖∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j,
         (∑ n ∈ N, ∏ ℓ ∈ D, g ℓ n - (N.card : ℂ) * ∏ ℓ ∈ D, (Γ / (ℓ : ℂ)))‖
-      ≤ 1 * ∑ j ∈ Finset.range (M + 1), (P.card.choose j : ℝ) * G ^ j := by
-    rw [Finset.mul_sum]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+      ≤ 1 * ∑ j ∈ range (M + 1), (P.card.choose j : ℝ) * G ^ j := by
+    rw [mul_sum]
+    refine (norm_sum_le _ _).trans (sum_le_sum fun j _ => ?_)
     refine (norm_sum_le _ _).trans ?_
     calc ∑ D ∈ P.powersetCard j,
           ‖∑ n ∈ N, ∏ ℓ ∈ D, g ℓ n - (N.card : ℂ) * ∏ ℓ ∈ D, (Γ / (ℓ : ℂ))‖
         ≤ ∑ _D ∈ P.powersetCard j, 1 * G ^ j := by
-          refine Finset.sum_le_sum fun D hD => ?_
+          refine sum_le_sum fun D hD => ?_
           obtain ⟨hDP, hcard⟩ := hsub _ D hD
           have := hmom D hDP
           rw [hcard] at this
           exact this
       _ = 1 * ((P.card.choose j : ℝ) * G ^ j) := by
-          rw [Finset.sum_const, Finset.card_powersetCard, nsmul_eq_mul]
+          rw [sum_const, card_powersetCard, nsmul_eq_mul]
           ring
   -- algebraic decomposition
   have hdecomp : ∑ n ∈ N, ∏ ℓ ∈ P, (1 + g ℓ n)
       = (N.card : ℂ) * ∏ ℓ ∈ P, (1 + Γ / (ℓ : ℂ))
         - (N.card : ℂ) * (∏ ℓ ∈ P, (1 + Γ / (ℓ : ℂ))
-            - ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, (Γ / (ℓ : ℂ)))
-        + ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j,
+            - ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, (Γ / (ℓ : ℂ)))
+        + ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j,
             (∑ n ∈ N, ∏ ℓ ∈ D, g ℓ n - (N.card : ℂ) * ∏ ℓ ∈ D, (Γ / (ℓ : ℂ)))
         + ∑ n ∈ N, (∏ ℓ ∈ P, (1 + g ℓ n)
-            - ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, g ℓ n) := by
-    have e1 : ∑ n ∈ N, ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, g ℓ n
-        = ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j, ∑ n ∈ N, ∏ ℓ ∈ D, g ℓ n := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Finset.sum_comm]
-    have e2 : ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j,
+            - ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, g ℓ n) := by
+    have e1 : ∑ n ∈ N, ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, g ℓ n
+        = ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j, ∑ n ∈ N, ∏ ℓ ∈ D, g ℓ n := by
+      rw [sum_comm]
+      refine sum_congr rfl fun j _ => ?_
+      rw [sum_comm]
+    have e2 : ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j,
           (∑ n ∈ N, ∏ ℓ ∈ D, g ℓ n - (N.card : ℂ) * ∏ ℓ ∈ D, (Γ / (ℓ : ℂ)))
-        = ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j, ∑ n ∈ N, ∏ ℓ ∈ D, g ℓ n
-          - (N.card : ℂ) * ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j,
+        = ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j, ∑ n ∈ N, ∏ ℓ ∈ D, g ℓ n
+          - (N.card : ℂ) * ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j,
               ∏ ℓ ∈ D, (Γ / (ℓ : ℂ)) := by
-      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    rw [e2, Finset.sum_sub_distrib, e1]
+      rw [mul_sum, ← sum_sub_distrib]
+      refine sum_congr rfl fun j _ => ?_
+      rw [mul_sum, ← sum_sub_distrib]
+    rw [e2, sum_sub_distrib, e1]
     ring
   have hn2 : ‖(N.card : ℂ) * (∏ ℓ ∈ P, (1 + Γ / (ℓ : ℂ))
-        - ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, (Γ / (ℓ : ℂ)))‖
+        - ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, (Γ / (ℓ : ℂ)))‖
       ≤ (N.card : ℝ) * (G ^ (M + 1) * ∑ D ∈ P.powersetCard (M + 1), ∏ ℓ ∈ D, (1 : ℝ) / ℓ) := by
     rw [norm_mul, Complex.norm_natCast]
     exact mul_le_mul_of_nonneg_left (htrunc'.trans hmodrem) hNn
   have hn4 : ‖∑ n ∈ N, (∏ ℓ ∈ P, (1 + g ℓ n)
-        - ∑ j ∈ Finset.range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, g ℓ n)‖
+        - ∑ j ∈ range (M + 1), ∑ D ∈ P.powersetCard j, ∏ ℓ ∈ D, g ℓ n)‖
       ≤ (N.card : ℝ) * (G ^ (M + 1) * ∑ D ∈ P.powersetCard (M + 1), ∏ ℓ ∈ D, (1 : ℝ) / ℓ)
         + 1 * ((P.card.choose (M + 1) : ℝ) * G ^ (M + 1)) :=
-    ((norm_sum_le _ _).trans (Finset.sum_le_sum htrunc)).trans hrem
-  have hchoose : ∑ j ∈ Finset.range (M + 2), (P.card.choose j : ℝ) * G ^ j
-      = ∑ j ∈ Finset.range (M + 1), (P.card.choose j : ℝ) * G ^ j
-        + (P.card.choose (M + 1) : ℝ) * G ^ (M + 1) := Finset.sum_range_succ _ _
+    ((norm_sum_le _ _).trans (sum_le_sum htrunc)).trans hrem
+  have hchoose : ∑ j ∈ range (M + 2), (P.card.choose j : ℝ) * G ^ j
+      = ∑ j ∈ range (M + 1), (P.card.choose j : ℝ) * G ^ j
+        + (P.card.choose (M + 1) : ℝ) * G ^ (M + 1) := sum_range_succ _ _
   rw [hchoose]
   rw [hdecomp]
   have alg (A B E F : ℂ) : A-B+E+F-A = -B+E+F := by ring
@@ -531,7 +531,7 @@ theorem OMA.solution : OMA.R_Erdos69_erdos_69_R1_H1_R1_H2_R1_H1_R1.H2 := by
     have hsum : (∑ a ∈ S, t a *
         ((P.filter fun (p : ℕ) => (p:ℤ) ∣ (n:ℤ)+r a).card:ℝ)) = ∑ p ∈ P, v p n := by
       rw [show (∑ p ∈ P, v p n) = ∑ a ∈ S, ∑ p ∈ P, t a *
-        (if (p:ℤ) ∣ (n:ℤ)+r a then (1:ℝ) else 0) from Finset.sum_comm]
+        (if (p:ℤ) ∣ (n:ℤ)+r a then (1:ℝ) else 0) from sum_comm]
       refine sum_congr rfl fun a _ => ?_
       rw [← mul_sum]
       congr 1

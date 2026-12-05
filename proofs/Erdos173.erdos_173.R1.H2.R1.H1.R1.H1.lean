@@ -9,32 +9,32 @@ namespace ParishBessel
 open Real
 
 
-noncomputable def besselJ0 (x : ℝ) : ℝ :=
+noncomputable def bJ (x : ℝ) : ℝ :=
   (2 * π)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, cos (x * cos θ)
 
 
-noncomputable def besselJ0Deriv (x : ℝ) : ℝ :=
+noncomputable def bJd (x : ℝ) : ℝ :=
   -((2 * π)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, cos θ * sin (x * cos θ))
 
 
-noncomputable def besselJ0Deriv2 (x : ℝ) : ℝ :=
+noncomputable def bJdd (x : ℝ) : ℝ :=
   -((2 * π)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, cos θ ^ 2 * cos (x * cos θ))
 
 
-theorem abs_besselJ0_le_one (x : ℝ) : |besselJ0 x| ≤ 1 :=
+lemma abs_besselJ0_le_one (x : ℝ) : |bJ x| ≤ 1 :=
   OMA.R_Erdos173_erdos_173_R1_H2_R1_H1_R1.abs_besselJ0_le_one x
 
-theorem abs_besselJ0Deriv_le_one (x : ℝ) : |besselJ0Deriv x| ≤ 1 := by
-  rw [besselJ0Deriv, abs_neg]
+lemma abs_besselJ0Deriv_le_one (x : ℝ) : |bJd x| ≤ 1 := by
+  rw [bJd, abs_neg]
   refine OMA.R_Erdos173_erdos_173_R1_H2_R1_H1_R1.abs_inv_two_pi_mul_integral_le_one fun θ => ?_
   rw [abs_mul]
   exact (mul_le_of_le_one_left (abs_nonneg _) (abs_cos_le_one _)).trans (abs_sin_le_one _)
 
 
-theorem hasDerivAt_besselJ0 (x : ℝ) : HasDerivAt besselJ0 (besselJ0Deriv x) x :=
+lemma hasDerivAt_besselJ0 (x : ℝ) : HasDerivAt bJ (bJd x) x :=
   OMA.R_Erdos173_erdos_173_R1_H2_R1_H1_R1.hasDerivAt_besselJ0 x
 
-theorem hasDerivAt_besselJ0Deriv (x : ℝ) : HasDerivAt besselJ0Deriv (besselJ0Deriv2 x) x := by
+lemma hasDerivAt_besselJ0Deriv (x : ℝ) : HasDerivAt bJd (bJdd x) x := by
   exact ((intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F := fun x θ => cos θ * sin (x * cos θ)) (F' := fun x θ => cos θ ^ 2 * cos (x * cos θ))
     (μ := MeasureTheory.volume) (x₀ := x) (bound := fun _ => 1) (a := 0) (b := 2 * π)
@@ -54,11 +54,11 @@ theorem hasDerivAt_besselJ0Deriv (x : ℝ) : HasDerivAt besselJ0Deriv (besselJ0D
       ring)).2.const_mul (2 * π)⁻¹).neg
 
 
-theorem continuous_besselJ0 : Continuous besselJ0 :=
+lemma continuous_besselJ0 : Continuous bJ :=
   OMA.R_Erdos173_erdos_173_R1_H2_R1_H1_R1.continuous_besselJ0
 
 
-theorem besselJ0_ode (x : ℝ) : x * besselJ0Deriv2 x + besselJ0Deriv x + x * besselJ0 x = 0 := by
+lemma besselJ0_ode (x : ℝ) : x * bJdd x + bJd x + x * bJ x = 0 := by
   have hderiv : ∀ θ ∈ Set.uIcc (0 : ℝ) (2 * π), HasDerivAt (fun θ => sin θ * sin (x * cos θ))
       (cos θ * sin (x * cos θ) - x * sin θ ^ 2 * cos (x * cos θ)) θ := fun θ _ => by
     convert! (hasDerivAt_sin θ).mul ((hasDerivAt_cos θ).const_mul x).sin using 1
@@ -81,7 +81,7 @@ theorem besselJ0_ode (x : ℝ) : x * besselJ0Deriv2 x + besselJ0Deriv x + x * be
     rw [hcongr, intervalIntegral.integral_sub, intervalIntegral.integral_const_mul,
       intervalIntegral.integral_sub] <;> exact Continuous.intervalIntegrable (by fun_prop) _ _
   rw [hsplit] at hint
-  simp only [besselJ0, besselJ0Deriv, besselJ0Deriv2]
+  simp only [bJ, bJd, bJdd]
   linear_combination (-(2 * π)⁻¹) * hint
 
 end ParishBessel
@@ -170,7 +170,7 @@ lemma abs_sin_sub_sinTaylor_le_of_cos {N : ℕ}
     (by simp [sinTaylor]) hc y
 
 
-theorem abs_cos_sub_cosTaylor_le (N : ℕ) (y : ℝ) :
+lemma abs_cos_sub_cosTaylor_le (N : ℕ) (y : ℝ) :
     |cos y - cosTaylor N y| ≤ |y| ^ (2 * N) / ((2 * N).factorial : ℝ) := by
   induction N generalizing y with
   | zero => simpa [cosTaylor] using abs_cos_le_one y
@@ -183,7 +183,7 @@ theorem abs_cos_sub_cosTaylor_le (N : ℕ) (y : ℝ) :
       exact abs_sin_sub_sinTaylor_le_of_cos ih t
 
 
-theorem abs_sin_sub_sinTaylor_le (N : ℕ) (y : ℝ) :
+lemma abs_sin_sub_sinTaylor_le (N : ℕ) (y : ℝ) :
     |sin y - sinTaylor N y| ≤ |y| ^ (2 * N + 1) / ((2 * N + 1).factorial : ℝ) :=
   abs_sin_sub_sinTaylor_le_of_cos (abs_cos_sub_cosTaylor_le N) y
 
@@ -285,15 +285,15 @@ lemma integral_cos_mul_sinTaylor (N : ℕ) (x : ℝ) :
   ring
 
 
-theorem abs_besselJ0_sub_j0Partial_le (N : ℕ) (x : ℝ) :
-    |besselJ0 x - j0Partial N x| ≤ (x / 2) ^ (2 * N) / (N.factorial : ℝ) ^ 2 := by
+lemma abs_besselJ0_sub_j0Partial_le (N : ℕ) (x : ℝ) :
+    |bJ x - j0Partial N x| ≤ (x / 2) ^ (2 * N) / (N.factorial : ℝ) ^ 2 := by
   have hπ := two_pi_pos
   have hc := continuous_cosTaylor N
-  have hdiff : besselJ0 x - j0Partial N x = (2 * π)⁻¹ *
+  have hdiff : bJ x - j0Partial N x = (2 * π)⁻¹ *
       ∫ θ in (0 : ℝ)..2 * π, (cos (x * cos θ) - cosTaylor N (x * cos θ)) := by
     rw [intervalIntegral.integral_sub ((by fun_prop : Continuous fun θ =>
       cos (x * cos θ)).intervalIntegrable _ _) ((by fun_prop : Continuous fun θ =>
-        cosTaylor N (x * cos θ)).intervalIntegrable _ _), integral_cosTaylor, besselJ0,
+        cosTaylor N (x * cos θ)).intervalIntegrable _ _), integral_cosTaylor, bJ,
       mul_sub, ← mul_assoc, inv_mul_cancel₀ hπ.ne', one_mul]
   have hle : |∫ θ in (0 : ℝ)..2 * π, (cos (x * cos θ) - cosTaylor N (x * cos θ))| ≤
       ∫ θ in (0 : ℝ)..2 * π, x ^ (2 * N) / ((2 * N).factorial : ℝ) * cos θ ^ (2 * N) := by
@@ -313,18 +313,18 @@ theorem abs_besselJ0_sub_j0Partial_le (N : ℕ) (x : ℝ) :
     _ = (x / 2) ^ (2 * N) / (N.factorial : ℝ) ^ 2 := by field_simp
 
 
-theorem abs_besselJ0Deriv_add_j1Partial_le (N : ℕ) (x : ℝ) :
-    |besselJ0Deriv x + j1Partial N x| ≤
+lemma abs_besselJ0Deriv_add_j1Partial_le (N : ℕ) (x : ℝ) :
+    |bJd x + j1Partial N x| ≤
       |x / 2| ^ (2 * N + 1) / ((N.factorial : ℝ) * ((N + 1).factorial : ℝ)) := by
   have hπ := two_pi_pos
   have hs := continuous_sinTaylor N
-  have hdiff : besselJ0Deriv x + j1Partial N x = -((2 * π)⁻¹ *
+  have hdiff : bJd x + j1Partial N x = -((2 * π)⁻¹ *
       ∫ θ in (0 : ℝ)..2 * π, cos θ * (sin (x * cos θ) - sinTaylor N (x * cos θ))) := by
     simp_rw [mul_sub]
     rw [intervalIntegral.integral_sub ((by fun_prop : Continuous fun θ =>
       cos θ * sin (x * cos θ)).intervalIntegrable _ _) ((by fun_prop : Continuous fun θ =>
         cos θ * sinTaylor N (x * cos θ)).intervalIntegrable _ _), integral_cos_mul_sinTaylor,
-      besselJ0Deriv, mul_sub, ← mul_assoc, inv_mul_cancel₀ hπ.ne', one_mul]
+      bJd, mul_sub, ← mul_assoc, inv_mul_cancel₀ hπ.ne', one_mul]
     ring
   have hle : |∫ θ in (0 : ℝ)..2 * π, cos θ * (sin (x * cos θ) - sinTaylor N (x * cos θ))| ≤
       ∫ θ in (0 : ℝ)..2 * π,
@@ -360,7 +360,7 @@ namespace ParishBessel
 open Real Set
 
 
-theorem abs_besselJ0Deriv2_le_half (x : ℝ) : |besselJ0Deriv2 x| ≤ 1 / 2 := by
+lemma abs_besselJ0Deriv2_le_half (x : ℝ) : |bJdd x| ≤ 1 / 2 := by
   have hπ := two_pi_pos
   have hle : |∫ θ in (0 : ℝ)..2 * π, cos θ ^ 2 * cos (x * cos θ)| ≤
       ∫ θ in (0 : ℝ)..2 * π, cos θ ^ 2 := by
@@ -374,33 +374,33 @@ theorem abs_besselJ0Deriv2_le_half (x : ℝ) : |besselJ0Deriv2 x| ≤ 1 / 2 := b
   rw [integral_cos_sq] at hle
   simp only [cos_two_pi, sin_two_pi, cos_zero, sin_zero, mul_zero, sub_zero,
     zero_add] at hle
-  rw [besselJ0Deriv2, abs_neg, abs_mul, abs_of_pos (inv_pos.mpr hπ)]
+  rw [bJdd, abs_neg, abs_mul, abs_of_pos (inv_pos.mpr hπ)]
   calc (2 * π)⁻¹ * |∫ θ in (0 : ℝ)..2 * π, cos θ ^ 2 * cos (x * cos θ)|
       ≤ (2 * π)⁻¹ * ((2 * π) / 2) := by gcongr
     _ = 1 / 2 := by field_simp
 
 
-theorem abs_besselJ0Deriv_sub_le (s t : ℝ) :
-    |besselJ0Deriv t - besselJ0Deriv s| ≤ |t - s| / 2 := by
+lemma abs_besselJ0Deriv_sub_le (s t : ℝ) :
+    |bJd t - bJd s| ≤ |t - s| / 2 := by
   have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (𝕜 := ℝ) (G := ℝ)
-    (f := besselJ0Deriv) (s := univ) (x := s) (y := t) (C := 1 / 2)
+    (f := bJd) (s := univ) (x := s) (y := t) (C := 1 / 2)
     (fun x _ => (hasDerivAt_besselJ0Deriv x).hasDerivWithinAt)
     (fun x _ => abs_besselJ0Deriv2_le_half x) convex_univ (mem_univ _) (mem_univ _)
   simp only [Real.norm_eq_abs] at h
   linarith
 
 
-theorem abs_besselJ0_sub_le (s t : ℝ) : |besselJ0 t - besselJ0 s| ≤ |t - s| := by
+lemma abs_besselJ0_sub_le (s t : ℝ) : |bJ t - bJ s| ≤ |t - s| := by
   have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (𝕜 := ℝ) (G := ℝ)
-    (f := besselJ0) (s := univ) (x := s) (y := t) (C := 1)
+    (f := bJ) (s := univ) (x := s) (y := t) (C := 1)
     (fun x _ => (hasDerivAt_besselJ0 x).hasDerivWithinAt)
     (fun x _ => abs_besselJ0Deriv_le_one x) convex_univ (mem_univ _) (mem_univ _)
   simpa only [Real.norm_eq_abs, one_mul] using h
 
 
-theorem besselJ0Deriv_nonpos_of_le_pi {t : ℝ} (ht : 0 ≤ t) (htπ : t ≤ π) :
-    besselJ0Deriv t ≤ 0 := by
-  rw [besselJ0Deriv, neg_nonpos]
+lemma besselJ0Deriv_nonpos_of_le_pi {t : ℝ} (ht : 0 ≤ t) (htπ : t ≤ π) :
+    bJd t ≤ 0 := by
+  rw [bJd, neg_nonpos]
   refine mul_nonneg (inv_nonneg.mpr two_pi_pos.le)
     (intervalIntegral.integral_nonneg two_pi_pos.le fun θ _ => ?_)
   have h1 := neg_one_le_cos θ
@@ -412,25 +412,25 @@ theorem besselJ0Deriv_nonpos_of_le_pi {t : ℝ} (ht : 0 ≤ t) (htπ : t ≤ π)
         (by nlinarith))
 
 
-theorem antitoneOn_besselJ0 {a b : ℝ} (h : ∀ t ∈ Icc a b, besselJ0Deriv t ≤ 0) :
-    AntitoneOn besselJ0 (Icc a b) :=
+lemma antitoneOn_besselJ0 {a b : ℝ} (h : ∀ t ∈ Icc a b, bJd t ≤ 0) :
+    AntitoneOn bJ (Icc a b) :=
   antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc a b) continuous_besselJ0.continuousOn
     (fun t _ => (hasDerivAt_besselJ0 t).hasDerivWithinAt) fun t ht => h t (interior_subset ht)
 
 
-theorem monotoneOn_besselJ0 {a b : ℝ} (h : ∀ t ∈ Icc a b, 0 ≤ besselJ0Deriv t) :
-    MonotoneOn besselJ0 (Icc a b) :=
+lemma monotoneOn_besselJ0 {a b : ℝ} (h : ∀ t ∈ Icc a b, 0 ≤ bJd t) :
+    MonotoneOn bJ (Icc a b) :=
   monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc a b) continuous_besselJ0.continuousOn
     (fun t _ => (hasDerivAt_besselJ0 t).hasDerivWithinAt) fun t ht => h t (interior_subset ht)
 
 
 noncomputable def besselEnergy (t : ℝ) : ℝ :=
-  besselJ0 t ^ 2 + besselJ0Deriv t ^ 2
+  bJ t ^ 2 + bJd t ^ 2
 
 
-theorem antitoneOn_besselEnergy {s : ℝ} (hs : 0 < s) : AntitoneOn besselEnergy (Ici s) := by
+lemma antitoneOn_besselEnergy {s : ℝ} (hs : 0 < s) : AntitoneOn besselEnergy (Ici s) := by
   have hd (t : ℝ) : HasDerivAt besselEnergy
-      (2 * besselJ0 t * besselJ0Deriv t + 2 * besselJ0Deriv t * besselJ0Deriv2 t) t := by
+      (2 * bJ t * bJd t + 2 * bJd t * bJdd t) t := by
     convert! ((hasDerivAt_besselJ0 t).pow 2).add ((hasDerivAt_besselJ0Deriv t).pow 2) using 1
     norm_num
   refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici s)
@@ -438,17 +438,17 @@ theorem antitoneOn_besselEnergy {s : ℝ} (hs : 0 < s) : AntitoneOn besselEnergy
     fun t ht => ?_
   rw [interior_Ici] at ht
   have ht0 : 0 < t := hs.trans ht
-  have key : t * (2 * besselJ0 t * besselJ0Deriv t + 2 * besselJ0Deriv t * besselJ0Deriv2 t) =
-      -2 * besselJ0Deriv t ^ 2 := by
-    linear_combination (2 * besselJ0Deriv t) * besselJ0_ode t
-  nlinarith [sq_nonneg (besselJ0Deriv t)]
+  have key : t * (2 * bJ t * bJd t + 2 * bJd t * bJdd t) =
+      -2 * bJd t ^ 2 := by
+    linear_combination (2 * bJd t) * besselJ0_ode t
+  nlinarith [sq_nonneg (bJd t)]
 
 
-theorem sq_besselJ0_le_energy {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) :
-    besselJ0 t ^ 2 ≤ besselJ0 s ^ 2 + besselJ0Deriv s ^ 2 := by
+lemma sq_besselJ0_le_energy {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) :
+    bJ t ^ 2 ≤ bJ s ^ 2 + bJd s ^ 2 := by
   have h := antitoneOn_besselEnergy hs self_mem_Ici hst hst
   simp only [besselEnergy] at h
-  nlinarith [sq_nonneg (besselJ0Deriv t)]
+  nlinarith [sq_nonneg (bJd t)]
 
 end ParishBessel
 
@@ -458,19 +458,19 @@ open Finset
 
 
 lemma le_besselJ0_of_partial {N : ℕ} {x c : ℝ}
-    (h : c ≤ j0Partial N x - (x / 2) ^ (2 * N) / (N.factorial : ℝ) ^ 2) : c ≤ besselJ0 x := by
+    (h : c ≤ j0Partial N x - (x / 2) ^ (2 * N) / (N.factorial : ℝ) ^ 2) : c ≤ bJ x := by
   linarith [(abs_le.mp (abs_besselJ0_sub_j0Partial_le N x)).1]
 
 
 lemma besselJ0_le_of_partial {N : ℕ} {x c : ℝ}
-    (h : j0Partial N x + (x / 2) ^ (2 * N) / (N.factorial : ℝ) ^ 2 ≤ c) : besselJ0 x ≤ c := by
+    (h : j0Partial N x + (x / 2) ^ (2 * N) / (N.factorial : ℝ) ^ 2 ≤ c) : bJ x ≤ c := by
   linarith [(abs_le.mp (abs_besselJ0_sub_j0Partial_le N x)).2]
 
 
 lemma le_besselJ0Deriv_of_partial {N : ℕ} {x c : ℝ} (hx : 0 ≤ x)
     (h : c ≤ -j1Partial N x -
       (x / 2) ^ (2 * N + 1) / ((N.factorial : ℝ) * ((N + 1).factorial : ℝ))) :
-    c ≤ besselJ0Deriv x := by
+    c ≤ bJd x := by
   have h' := (abs_le.mp (abs_besselJ0Deriv_add_j1Partial_le N x)).1
   rw [abs_of_nonneg (by positivity : 0 ≤ x / 2)] at h'
   linarith
@@ -479,7 +479,7 @@ lemma le_besselJ0Deriv_of_partial {N : ℕ} {x c : ℝ} (hx : 0 ≤ x)
 lemma besselJ0Deriv_le_of_partial {N : ℕ} {x c : ℝ} (hx : 0 ≤ x)
     (h : -j1Partial N x +
       (x / 2) ^ (2 * N + 1) / ((N.factorial : ℝ) * ((N + 1).factorial : ℝ)) ≤ c) :
-    besselJ0Deriv x ≤ c := by
+    bJd x ≤ c := by
   have h' := (abs_le.mp (abs_besselJ0Deriv_add_j1Partial_le N x)).2
   rw [abs_of_nonneg (by positivity : 0 ≤ x / 2)] at h'
   linarith
@@ -488,76 +488,76 @@ lemma besselJ0Deriv_le_of_partial {N : ℕ} {x c : ℝ} (hx : 0 ≤ x)
 
 
 
-theorem besselJ0_three : -261 / 1000 ≤ besselJ0 3 :=
-  le_besselJ0_of_partial (N := 8) (by simp only [j0Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0_three : -261 / 1000 ≤ bJ 3 :=
+  le_besselJ0_of_partial (N := 8) (by simp [j0Partial]; norm_num)
 
 
-theorem besselJ0Deriv_three : besselJ0Deriv 3 ≤ -33 / 100 :=
-  besselJ0Deriv_le_of_partial (N := 8) (by norm_num) (by simp only [j1Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0Deriv_three : bJd 3 ≤ -33 / 100 :=
+  besselJ0Deriv_le_of_partial (N := 8) (by norm_num) (by simp [j1Partial]; norm_num)
 
 
-theorem besselJ0_sixteen_fifths : -321 / 1000 ≤ besselJ0 (16 / 5) :=
-  le_besselJ0_of_partial (N := 9) (by simp only [j0Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0_sixteen_fifths : -321 / 1000 ≤ bJ (16 / 5) :=
+  le_besselJ0_of_partial (N := 9) (by simp [j0Partial]; norm_num)
 
 
-theorem besselJ0Deriv_seven_halves : besselJ0Deriv (7 / 2) ≤ -13 / 100 :=
-  besselJ0Deriv_le_of_partial (N := 9) (by norm_num) (by simp only [j1Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0Deriv_seven_halves : bJd (7 / 2) ≤ -13 / 100 :=
+  besselJ0Deriv_le_of_partial (N := 9) (by norm_num) (by simp [j1Partial]; norm_num)
 
 
-theorem besselJ0_fifteen_quarters :
-    -4015 / 10000 ≤ besselJ0 (15 / 4) ∧ besselJ0 (15 / 4) ≤ 0 :=
-  ⟨le_besselJ0_of_partial (N := 9) (by simp only [j0Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num),
-    besselJ0_le_of_partial (N := 9) (by simp only [j0Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)⟩
+lemma besselJ0_fifteen_quarters :
+    -4015 / 10000 ≤ bJ (15 / 4) ∧ bJ (15 / 4) ≤ 0 :=
+  ⟨le_besselJ0_of_partial (N := 9) (by simp [j0Partial]; norm_num),
+    besselJ0_le_of_partial (N := 9) (by simp [j0Partial]; norm_num)⟩
 
 
-theorem besselJ0Deriv_fifteen_quarters :
-    -334 / 10000 ≤ besselJ0Deriv (15 / 4) ∧ besselJ0Deriv (15 / 4) ≤ 334 / 10000 :=
-  ⟨le_besselJ0Deriv_of_partial (N := 9) (by norm_num) (by simp only [j1Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num),
-    besselJ0Deriv_le_of_partial (N := 9) (by norm_num) (by simp only [j1Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)⟩
+lemma besselJ0Deriv_fifteen_quarters :
+    -334 / 10000 ≤ bJd (15 / 4) ∧ bJd (15 / 4) ≤ 334 / 10000 :=
+  ⟨le_besselJ0Deriv_of_partial (N := 9) (by norm_num) (by simp [j1Partial]; norm_num),
+    besselJ0Deriv_le_of_partial (N := 9) (by norm_num) (by simp [j1Partial]; norm_num)⟩
 
 
-theorem besselJ0_nine_halves : -321 / 1000 ≤ besselJ0 (9 / 2) :=
-  le_besselJ0_of_partial (N := 10) (by simp only [j0Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0_nine_halves : -321 / 1000 ≤ bJ (9 / 2) :=
+  le_besselJ0_of_partial (N := 10) (by simp [j0Partial]; norm_num)
 
 
-theorem besselJ0Deriv_nine_halves : 23 / 100 ≤ besselJ0Deriv (9 / 2) :=
-  le_besselJ0Deriv_of_partial (N := 10) (by norm_num) (by simp only [j1Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0Deriv_nine_halves : 23 / 100 ≤ bJd (9 / 2) :=
+  le_besselJ0Deriv_of_partial (N := 10) (by norm_num) (by simp [j1Partial]; norm_num)
 
 
-theorem besselJ0_twenty_four_fifths : -241 / 1000 ≤ besselJ0 (24 / 5) :=
-  le_besselJ0_of_partial (N := 11) (by simp only [j0Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0_twenty_four_fifths : -241 / 1000 ≤ bJ (24 / 5) :=
+  le_besselJ0_of_partial (N := 11) (by simp [j0Partial]; norm_num)
 
 
-theorem besselJ0Deriv_eleven_halves : 34 / 100 ≤ besselJ0Deriv (11 / 2) :=
-  le_besselJ0Deriv_of_partial (N := 12) (by norm_num) (by simp only [j1Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0Deriv_eleven_halves : 34 / 100 ≤ bJd (11 / 2) :=
+  le_besselJ0Deriv_of_partial (N := 12) (by norm_num) (by simp [j1Partial]; norm_num)
 
 
-theorem besselJ0_thirteen_halves : 1 / 4 ≤ besselJ0 (13 / 2) :=
-  le_besselJ0_of_partial (N := 13) (by simp only [j0Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0_thirteen_halves : 1 / 4 ≤ bJ (13 / 2) :=
+  le_besselJ0_of_partial (N := 13) (by simp [j0Partial]; norm_num)
 
 
-theorem besselJ0_fifteen_halves : 1 / 4 ≤ besselJ0 (15 / 2) :=
-  le_besselJ0_of_partial (N := 15) (by simp only [j0Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0_fifteen_halves : 1 / 4 ≤ bJ (15 / 2) :=
+  le_besselJ0_of_partial (N := 15) (by simp [j0Partial]; norm_num)
 
 
-theorem besselJ0Deriv_seventeen_halves : besselJ0Deriv (17 / 2) ≤ -27 / 100 :=
-  besselJ0Deriv_le_of_partial (N := 16) (by norm_num) (by simp only [j1Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0Deriv_seventeen_halves : bJd (17 / 2) ≤ -27 / 100 :=
+  besselJ0Deriv_le_of_partial (N := 16) (by norm_num) (by simp [j1Partial]; norm_num)
 
 
-theorem besselJ0Deriv_nine : besselJ0Deriv 9 ≤ -24 / 100 :=
-  besselJ0Deriv_le_of_partial (N := 17) (by norm_num) (by simp only [j1Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)
+lemma besselJ0Deriv_nine : bJd 9 ≤ -24 / 100 :=
+  besselJ0Deriv_le_of_partial (N := 17) (by norm_num) (by simp [j1Partial]; norm_num)
 
 
-theorem besselJ0_forty_six_fifths :
-    -137 / 1000 ≤ besselJ0 (46 / 5) ∧ besselJ0 (46 / 5) ≤ 0 :=
-  ⟨le_besselJ0_of_partial (N := 17) (by simp only [j0Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num),
-    besselJ0_le_of_partial (N := 17) (by simp only [j0Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)⟩
+lemma besselJ0_forty_six_fifths :
+    -137 / 1000 ≤ bJ (46 / 5) ∧ bJ (46 / 5) ≤ 0 :=
+  ⟨le_besselJ0_of_partial (N := 17) (by simp [j0Partial]; norm_num),
+    besselJ0_le_of_partial (N := 17) (by simp [j0Partial]; norm_num)⟩
 
 
-theorem besselJ0Deriv_forty_six_fifths :
-    -218 / 1000 ≤ besselJ0Deriv (46 / 5) ∧ besselJ0Deriv (46 / 5) ≤ 218 / 1000 :=
-  ⟨le_besselJ0Deriv_of_partial (N := 17) (by norm_num) (by simp only [j1Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num),
-    besselJ0Deriv_le_of_partial (N := 17) (by norm_num) (by simp only [j1Partial, sum_range_succ, sum_range_zero, Nat.factorial]; norm_num)⟩
+lemma besselJ0Deriv_forty_six_fifths :
+    -218 / 1000 ≤ bJd (46 / 5) ∧ bJd (46 / 5) ≤ 218 / 1000 :=
+  ⟨le_besselJ0Deriv_of_partial (N := 17) (by norm_num) (by simp [j1Partial]; norm_num),
+    besselJ0Deriv_le_of_partial (N := 17) (by norm_num) (by simp [j1Partial]; norm_num)⟩
 
 end ParishBessel
 
@@ -566,18 +566,18 @@ namespace ParishBessel
 open Real Set
 
 
-lemma besselJ0Deriv_nonpos_of_near {p c t : ℝ} (hp : besselJ0Deriv p ≤ -c)
-    (ht : |t - p| ≤ 2 * c) : besselJ0Deriv t ≤ 0 := by
+lemma besselJ0Deriv_nonpos_of_near {p c t : ℝ} (hp : bJd p ≤ -c)
+    (ht : |t - p| ≤ 2 * c) : bJd t ≤ 0 := by
   linarith [(abs_le.mp (abs_besselJ0Deriv_sub_le p t)).2]
 
 
-lemma besselJ0Deriv_nonneg_of_near {p c t : ℝ} (hp : c ≤ besselJ0Deriv p)
-    (ht : |t - p| ≤ 2 * c) : 0 ≤ besselJ0Deriv t := by
+lemma besselJ0Deriv_nonneg_of_near {p c t : ℝ} (hp : c ≤ bJd p)
+    (ht : |t - p| ≤ 2 * c) : 0 ≤ bJd t := by
   linarith [(abs_le.mp (abs_besselJ0Deriv_sub_le p t)).1]
 
 
-theorem antitoneOn_besselJ0_zero_fifteen_quarters :
-    AntitoneOn besselJ0 (Icc 0 (15 / 4)) := by
+lemma antitoneOn_besselJ0_zero_fifteen_quarters :
+    AntitoneOn bJ (Icc 0 (15 / 4)) := by
   refine antitoneOn_besselJ0 fun t ht => ?_
   rcases le_or_gt t 3 with h3 | h3
   · exact besselJ0Deriv_nonpos_of_le_pi ht.1 (h3.trans pi_gt_three.le)
@@ -590,8 +590,8 @@ theorem antitoneOn_besselJ0_zero_fifteen_quarters :
       (abs_le.mpr ⟨by linarith, by linarith [ht.2]⟩)
 
 
-theorem monotoneOn_besselJ0_nine_halves_sixty_one_tenths :
-    MonotoneOn besselJ0 (Icc (9 / 2) (61 / 10)) := by
+lemma monotoneOn_besselJ0_nine_halves_sixty_one_tenths :
+    MonotoneOn bJ (Icc (9 / 2) (61 / 10)) := by
   refine monotoneOn_besselJ0 fun t ht => ?_
   rcases le_or_gt t (49 / 10) with h | h
   · exact besselJ0Deriv_nonneg_of_near (p := 9 / 2) (c := 23 / 100)
@@ -602,8 +602,8 @@ theorem monotoneOn_besselJ0_nine_halves_sixty_one_tenths :
       (abs_le.mpr ⟨by linarith, by linarith [ht.2]⟩)
 
 
-theorem antitoneOn_besselJ0_eight_forty_six_fifths :
-    AntitoneOn besselJ0 (Icc 8 (46 / 5)) := by
+lemma antitoneOn_besselJ0_eight_forty_six_fifths :
+    AntitoneOn bJ (Icc 8 (46 / 5)) := by
   refine antitoneOn_besselJ0 fun t ht => ?_
   rcases le_or_gt t 9 with h | h
   · exact besselJ0Deriv_nonpos_of_near (p := 17 / 2) (c := 27 / 100)
@@ -615,31 +615,31 @@ theorem antitoneOn_besselJ0_eight_forty_six_fifths :
 
 
 lemma neg_le_besselJ0_of_energy {s t c : ℝ} (hs : 0 < s) (hst : s ≤ t) (hc : 0 ≤ c)
-    (hE : besselJ0 s ^ 2 + besselJ0Deriv s ^ 2 ≤ c ^ 2) : -c ≤ besselJ0 t :=
+    (hE : bJ s ^ 2 + bJd s ^ 2 ≤ c ^ 2) : -c ≤ bJ t :=
   (abs_le_of_sq_le_sq' ((sq_besselJ0_le_energy hs hst).trans hE) hc).1
 
 
-theorem le_besselJ0_of_nonneg {t : ℝ} (ht : 0 ≤ t) : -403 / 1000 ≤ besselJ0 t := by
+lemma le_besselJ0_of_nonneg {t : ℝ} (ht : 0 ≤ t) : -403 / 1000 ≤ bJ t := by
   obtain ⟨hJ₁, hJ₂⟩ := besselJ0_fifteen_quarters
   rcases le_or_gt t (15 / 4) with h | h
   · linarith [antitoneOn_besselJ0_zero_fifteen_quarters ⟨ht, h⟩ ⟨by norm_num, le_rfl⟩ h]
   · obtain ⟨hD₁, hD₂⟩ := besselJ0Deriv_fifteen_quarters
     refine le_trans (le_of_eq (by norm_num))
       (neg_le_besselJ0_of_energy (c := 403 / 1000) (by norm_num) h.le (by norm_num) ?_)
-    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ besselJ0 (15 / 4) + 4015 / 10000)
-      (by linarith : (0 : ℝ) ≤ -besselJ0 (15 / 4)),
-      mul_nonneg (by linarith : (0 : ℝ) ≤ besselJ0Deriv (15 / 4) + 334 / 10000)
-      (by linarith : (0 : ℝ) ≤ 334 / 10000 - besselJ0Deriv (15 / 4))]
+    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ bJ (15 / 4) + 4015 / 10000)
+      (by linarith : (0 : ℝ) ≤ -bJ (15 / 4)),
+      mul_nonneg (by linarith : (0 : ℝ) ≤ bJd (15 / 4) + 334 / 10000)
+      (by linarith : (0 : ℝ) ≤ 334 / 10000 - bJd (15 / 4))]
 
 
-theorem le_besselJ0_of_le_three {t : ℝ} (ht : 0 ≤ t) (h3 : t ≤ 3) :
-    -261 / 1000 ≤ besselJ0 t :=
+lemma le_besselJ0_of_le_three {t : ℝ} (ht : 0 ≤ t) (h3 : t ≤ 3) :
+    -261 / 1000 ≤ bJ t :=
   besselJ0_three.trans
     (antitoneOn_besselJ0_zero_fifteen_quarters ⟨ht, by linarith⟩ ⟨by norm_num, by norm_num⟩ h3)
 
 
-theorem le_besselJ0_of_twenty_four_fifths_le {t : ℝ} (ht : 24 / 5 ≤ t) :
-    -261 / 1000 ≤ besselJ0 t := by
+lemma le_besselJ0_of_twenty_four_fifths_le {t : ℝ} (ht : 24 / 5 ≤ t) :
+    -261 / 1000 ≤ bJ t := by
   rcases le_or_gt t (61 / 10) with h | h
   · linarith [besselJ0_twenty_four_fifths, monotoneOn_besselJ0_nine_halves_sixty_one_tenths
       ⟨by norm_num, by norm_num⟩ ⟨by linarith, h⟩ ht]
@@ -657,14 +657,14 @@ theorem le_besselJ0_of_twenty_four_fifths_le {t : ℝ} (ht : 24 / 5 ≤ t) :
   · obtain ⟨hD₁, hD₂⟩ := besselJ0Deriv_forty_six_fifths
     refine le_trans (le_of_eq (by norm_num))
       (neg_le_besselJ0_of_energy (c := 261 / 1000) (by norm_num) h9.le (by norm_num) ?_)
-    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ besselJ0 (46 / 5) + 137 / 1000)
-      (by linarith : (0 : ℝ) ≤ -besselJ0 (46 / 5)),
-      mul_nonneg (by linarith : (0 : ℝ) ≤ besselJ0Deriv (46 / 5) + 218 / 1000)
-      (by linarith : (0 : ℝ) ≤ 218 / 1000 - besselJ0Deriv (46 / 5))]
+    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ bJ (46 / 5) + 137 / 1000)
+      (by linarith : (0 : ℝ) ≤ -bJ (46 / 5)),
+      mul_nonneg (by linarith : (0 : ℝ) ≤ bJd (46 / 5) + 218 / 1000)
+      (by linarith : (0 : ℝ) ≤ 218 / 1000 - bJd (46 / 5))]
 
 
-theorem besselJ0_add_lower {x : ℝ} (hx : 3 / 2 ≤ x) {t : ℝ} (ht : 0 ≤ t) :
-    -83 / 125 ≤ besselJ0 t + besselJ0 (x * t) := by
+lemma besselJ0_add_lower {x : ℝ} (hx : 3 / 2 ≤ x) {t : ℝ} (ht : 0 ≤ t) :
+    -83 / 125 ≤ bJ t + bJ (x * t) := by
   have hxt : 3 / 2 * t ≤ x * t := mul_le_mul_of_nonneg_right hx ht
   have hs : 0 ≤ x * t := by linarith
   have hG₁ := le_besselJ0_of_nonneg ht

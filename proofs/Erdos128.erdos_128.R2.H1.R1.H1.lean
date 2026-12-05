@@ -45,6 +45,32 @@ abbrev NoAnd4 {V : Type} (G : SimpleGraph V) : Prop :=
   ¬ ∃ φ : Fin 11 → V, ∀ i j : Fin 11,
     (j = i + 1 ∨ j = i + 4 ∨ j = i + 7 ∨ j = i + 10) → G.Adj (φ i) (φ j)
 
+
+private lemma v8Edges {V : Type} (G : SimpleGraph V) (v : Fin 8 → V) (hv : IsV8MinusE G v) :
+    G.Adj (v 0) (v 1) ∧ G.Adj (v 1) (v 2) ∧ G.Adj (v 2) (v 3) ∧ G.Adj (v 3) (v 4) ∧
+    G.Adj (v 4) (v 5) ∧ G.Adj (v 5) (v 6) ∧ G.Adj (v 6) (v 7) ∧ G.Adj (v 7) (v 0) ∧
+    G.Adj (v 0) (v 4) ∧ G.Adj (v 1) (v 5) ∧ G.Adj (v 3) (v 7) :=
+  ⟨hv 0 1 (by decide) (by decide) (by decide), hv 1 2 (by decide) (by decide) (by decide),
+   hv 2 3 (by decide) (by decide) (by decide), hv 3 4 (by decide) (by decide) (by decide),
+   hv 4 5 (by decide) (by decide) (by decide), hv 5 6 (by decide) (by decide) (by decide),
+   hv 6 7 (by decide) (by decide) (by decide), hv 7 0 (by decide) (by decide) (by decide),
+   hv 0 4 (by decide) (by decide) (by decide), hv 1 5 (by decide) (by decide) (by decide),
+   hv 3 7 (by decide) (by decide) (by decide)⟩
+
+private lemma v8EdgesFull {V : Type} (G : SimpleGraph V) (v : Fin 8 → V) (hv : IsFullV8 G v) :
+    G.Adj (v 0) (v 1) ∧ G.Adj (v 1) (v 2) ∧ G.Adj (v 2) (v 3) ∧ G.Adj (v 3) (v 4) ∧
+    G.Adj (v 4) (v 5) ∧ G.Adj (v 5) (v 6) ∧ G.Adj (v 6) (v 7) ∧ G.Adj (v 7) (v 0) ∧
+    G.Adj (v 0) (v 4) ∧ G.Adj (v 1) (v 5) ∧ G.Adj (v 2) (v 6) ∧ G.Adj (v 3) (v 7) :=
+  ⟨hv 0 1 (by decide), hv 1 2 (by decide), hv 2 3 (by decide), hv 3 4 (by decide),
+   hv 4 5 (by decide), hv 5 6 (by decide), hv 6 7 (by decide), hv 7 0 (by decide),
+   hv 0 4 (by decide), hv 1 5 (by decide), hv 2 6 (by decide), hv 3 7 (by decide)⟩
+
+abbrev HMax {V : Type} (G : SimpleGraph V) : Prop :=
+  ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w
+
+abbrev H14 {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
+  ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v))
+
 private lemma mkGrotzsch {V : Type} (G : SimpleGraph V) (hnoG : NoGrotzsch G)
     (o0 o1 o2 o3 o4 m0 m1 m2 m3 m4 z : V)
     (e01 : G.Adj o0 o1) (e12 : G.Adj o1 o2) (e23 : G.Adj o2 o3) (e34 : G.Adj o3 o4) (e40 : G.Adj o4 o0)
@@ -270,22 +296,12 @@ private theorem bool_hno101_A : ∀ b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 : Bool,
 private lemma no_026 {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (h14 : H14 G)
     (hnoG : NoGrotzsch G)
     (v : Fin 8 → V) (hv : IsV8MinusE G v) :
     ∀ z : V, ¬ (G.Adj z (v 0) ∧ G.Adj z (v 2) ∧ G.Adj z (v 6)) := by
   rintro z ⟨hz0, hz2, hz6⟩
-  have e01 : G.Adj (v 0) (v 1) := hv 0 1 (by decide) (by decide) (by decide)
-  have e12 : G.Adj (v 1) (v 2) := hv 1 2 (by decide) (by decide) (by decide)
-  have e23 : G.Adj (v 2) (v 3) := hv 2 3 (by decide) (by decide) (by decide)
-  have e34 : G.Adj (v 3) (v 4) := hv 3 4 (by decide) (by decide) (by decide)
-  have e45 : G.Adj (v 4) (v 5) := hv 4 5 (by decide) (by decide) (by decide)
-  have e56 : G.Adj (v 5) (v 6) := hv 5 6 (by decide) (by decide) (by decide)
-  have e67 : G.Adj (v 6) (v 7) := hv 6 7 (by decide) (by decide) (by decide)
-  have e70 : G.Adj (v 7) (v 0) := hv 7 0 (by decide) (by decide) (by decide)
-  have e04 : G.Adj (v 0) (v 4) := hv 0 4 (by decide) (by decide) (by decide)
-  have e15 : G.Adj (v 1) (v 5) := hv 1 5 (by decide) (by decide) (by decide)
-  have e37 : G.Adj (v 3) (v 7) := hv 3 7 (by decide) (by decide) (by decide)
+  obtain ⟨e01, e12, e23, e34, e45, e56, e67, e70, e04, e15, e37⟩ := v8Edges G v hv
   by_cases hA : (∃ a : V, G.Adj a (v 1) ∧ G.Adj a (v 3) ∧ G.Adj a (v 6)) ∨
                 (∃ a : V, G.Adj a (v 2) ∧ G.Adj a (v 5) ∧ G.Adj a (v 7))
   · have hno246 : ∀ b : V, ¬ (G.Adj b (v 2) ∧ G.Adj b (v 4) ∧ G.Adj b (v 6)) := by
@@ -352,7 +368,7 @@ private lemma isV8MinusE_refl4 {V : Type} {G : SimpleGraph V} {v : Fin 8 → V} 
 private lemma no_426 {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (h14 : H14 G)
     (hnoG : NoGrotzsch G)
     (v : Fin 8 → V) (hv : IsV8MinusE G v) :
     ∀ z : V, ¬ (G.Adj z (v 4) ∧ G.Adj z (v 2) ∧ G.Adj z (v 6)) := by
@@ -364,22 +380,12 @@ private lemma no_426 {V : Type} [Fintype V] [DecidableEq V]
 private lemma upgrade_no_147z {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (h14 : H14 G)
     (hnoG : NoGrotzsch G)
     (v : Fin 8 → V) (hv : IsV8MinusE G v) (z : V)
     (hz2 : G.Adj z (v 2)) (hz6 : G.Adj z (v 6))
     (hno147z : ∀ w : V, ¬ (G.Adj w (v 1) ∧ G.Adj w (v 4) ∧ G.Adj w (v 7) ∧ G.Adj w z)) : False := by
-  have e01 : G.Adj (v 0) (v 1) := hv 0 1 (by decide) (by decide) (by decide)
-  have e12 : G.Adj (v 1) (v 2) := hv 1 2 (by decide) (by decide) (by decide)
-  have e23 : G.Adj (v 2) (v 3) := hv 2 3 (by decide) (by decide) (by decide)
-  have e34 : G.Adj (v 3) (v 4) := hv 3 4 (by decide) (by decide) (by decide)
-  have e45 : G.Adj (v 4) (v 5) := hv 4 5 (by decide) (by decide) (by decide)
-  have e56 : G.Adj (v 5) (v 6) := hv 5 6 (by decide) (by decide) (by decide)
-  have e67 : G.Adj (v 6) (v 7) := hv 6 7 (by decide) (by decide) (by decide)
-  have e70 : G.Adj (v 7) (v 0) := hv 7 0 (by decide) (by decide) (by decide)
-  have e04 : G.Adj (v 0) (v 4) := hv 0 4 (by decide) (by decide) (by decide)
-  have e15 : G.Adj (v 1) (v 5) := hv 1 5 (by decide) (by decide) (by decide)
-  have e37 : G.Adj (v 3) (v 7) := hv 3 7 (by decide) (by decide) (by decide)
+  obtain ⟨e01, e12, e23, e34, e45, e56, e67, e70, e04, e15, e37⟩ := v8Edges G v hv
   have h026 := no_026 G hTF h14 hnoG v hv
   have h426 := no_426 G hTF h14 hnoG v hv
   let pts : Fin 9 → V := ![v 0, v 1, v 2, v 3, v 4, v 5, v 6, v 7, z]
@@ -410,24 +416,14 @@ private lemma upgrade_no_147z {V : Type} [Fintype V] [DecidableEq V]
 private lemma exists_full_v8 {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (hmax : HMax G)
+    (h14 : H14 G)
     (hnoG : NoGrotzsch G)
     (v : Fin 8 → V) (hv : IsV8MinusE G v) :
     IsFullV8 G v := by
   have h26 : G.Adj (v 2) (v 6) := by
     by_contra hnot
-    have e01 : G.Adj (v 0) (v 1) := hv 0 1 (by decide) (by decide) (by decide)
-    have e12 : G.Adj (v 1) (v 2) := hv 1 2 (by decide) (by decide) (by decide)
-    have e23 : G.Adj (v 2) (v 3) := hv 2 3 (by decide) (by decide) (by decide)
-    have e34 : G.Adj (v 3) (v 4) := hv 3 4 (by decide) (by decide) (by decide)
-    have e45 : G.Adj (v 4) (v 5) := hv 4 5 (by decide) (by decide) (by decide)
-    have e56 : G.Adj (v 5) (v 6) := hv 5 6 (by decide) (by decide) (by decide)
-    have e67 : G.Adj (v 6) (v 7) := hv 6 7 (by decide) (by decide) (by decide)
-    have e70 : G.Adj (v 7) (v 0) := hv 7 0 (by decide) (by decide) (by decide)
-    have e04 : G.Adj (v 0) (v 4) := hv 0 4 (by decide) (by decide) (by decide)
-    have e15 : G.Adj (v 1) (v 5) := hv 1 5 (by decide) (by decide) (by decide)
-    have e37 : G.Adj (v 3) (v 7) := hv 3 7 (by decide) (by decide) (by decide)
+    obtain ⟨e01, e12, e23, e34, e45, e56, e67, e70, e04, e15, e37⟩ := v8Edges G v hv
     have hne26 : v 2 ≠ v 6 := by
       intro heq
       rw [← heq] at e56
@@ -504,23 +500,12 @@ private lemma isFullV8_neg {V : Type} {G : SimpleGraph V} {v : Fin 8 → V}
 private lemma no_hit_edge_01 {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (h14 : H14 G)
     (hnoA : NoAnd4 G)
     (v : Fin 8 → V) (hv : IsFullV8 G v)
     (x y1 y2 : V) (hy1 : y1 ∈ Uset G v 0) (hy2 : y2 ∈ Uset G v 1)
     (hxy1 : G.Adj x y1) (hxy2 : G.Adj x y2) : False := by
-  have e01 : G.Adj (v 0) (v 1) := hv 0 1 (by decide)
-  have e12 : G.Adj (v 1) (v 2) := hv 1 2 (by decide)
-  have e23 : G.Adj (v 2) (v 3) := hv 2 3 (by decide)
-  have e34 : G.Adj (v 3) (v 4) := hv 3 4 (by decide)
-  have e45 : G.Adj (v 4) (v 5) := hv 4 5 (by decide)
-  have e56 : G.Adj (v 5) (v 6) := hv 5 6 (by decide)
-  have e67 : G.Adj (v 6) (v 7) := hv 6 7 (by decide)
-  have e70 : G.Adj (v 7) (v 0) := hv 7 0 (by decide)
-  have e04 : G.Adj (v 0) (v 4) := hv 0 4 (by decide)
-  have e15 : G.Adj (v 1) (v 5) := hv 1 5 (by decide)
-  have e26 : G.Adj (v 2) (v 6) := hv 2 6 (by decide)
-  have e37 : G.Adj (v 3) (v 7) := hv 3 7 (by decide)
+  obtain ⟨e01, e12, e23, e34, e45, e56, e67, e70, e04, e15, e26, e37⟩ := v8EdgesFull G v hv
   have ⟨h9_1', h9_4', h9_7'⟩ := (Finset.mem_filter.mp hy1).2
   have ⟨h10_2', h10_5', h10_0'⟩ := (Finset.mem_filter.mp hy2).2
   have h9_1 : G.Adj y1 (v 1) := h9_1'
@@ -601,24 +586,13 @@ private lemma no_hit_edge_01 {V : Type} [Fintype V] [DecidableEq V]
 private lemma no_hit_edge_04_caseA {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (h14 : H14 G)
     (v : Fin 8 → V) (hv : IsFullV8 G v)
     (x y1 y2 : V) (hy1 : y1 ∈ Uset G v 0) (hy2 : y2 ∈ Uset G v 4)
     (hxy1 : G.Adj x y1) (hxy2 : G.Adj x y2)
     (hno1 : ∀ w : V, ¬ (G.Adj w (v 1) ∧ G.Adj w (v 3) ∧ G.Adj w (v 6) ∧ G.Adj w x))
     (hno2 : ∀ w : V, ¬ (G.Adj w (v 2) ∧ G.Adj w y1 ∧ G.Adj w y2)) : False := by
-  have e01 : G.Adj (v 0) (v 1) := hv 0 1 (by decide)
-  have e12 : G.Adj (v 1) (v 2) := hv 1 2 (by decide)
-  have e23 : G.Adj (v 2) (v 3) := hv 2 3 (by decide)
-  have e34 : G.Adj (v 3) (v 4) := hv 3 4 (by decide)
-  have e45 : G.Adj (v 4) (v 5) := hv 4 5 (by decide)
-  have e56 : G.Adj (v 5) (v 6) := hv 5 6 (by decide)
-  have e67 : G.Adj (v 6) (v 7) := hv 6 7 (by decide)
-  have e70 : G.Adj (v 7) (v 0) := hv 7 0 (by decide)
-  have e04 : G.Adj (v 0) (v 4) := hv 0 4 (by decide)
-  have e15 : G.Adj (v 1) (v 5) := hv 1 5 (by decide)
-  have e26 : G.Adj (v 2) (v 6) := hv 2 6 (by decide)
-  have e37 : G.Adj (v 3) (v 7) := hv 3 7 (by decide)
+  obtain ⟨e01, e12, e23, e34, e45, e56, e67, e70, e04, e15, e26, e37⟩ := v8EdgesFull G v hv
   have ⟨h9_1', h9_4', h9_7'⟩ := (Finset.mem_filter.mp hy1).2
   have ⟨h10_5', h10_0', h10_3'⟩ := (Finset.mem_filter.mp hy2).2
   have h9_1 : G.Adj y1 (v 1) := h9_1'
@@ -658,20 +632,12 @@ private lemma no_hit_edge_04_caseA {V : Type} [Fintype V] [DecidableEq V]
 private lemma no_hit_edge_04 {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (h14 : H14 G)
     (hnoG : NoGrotzsch G)
     (v : Fin 8 → V) (hv : IsFullV8 G v)
     (x y1 y2 : V) (hy1 : y1 ∈ Uset G v 0) (hy2 : y2 ∈ Uset G v 4)
     (hxy1 : G.Adj x y1) (hxy2 : G.Adj x y2) : False := by
-  have e01 : G.Adj (v 0) (v 1) := hv 0 1 (by decide)
-  have e12 : G.Adj (v 1) (v 2) := hv 1 2 (by decide)
-  have e23 : G.Adj (v 2) (v 3) := hv 2 3 (by decide)
-  have e56 : G.Adj (v 5) (v 6) := hv 5 6 (by decide)
-  have e67 : G.Adj (v 6) (v 7) := hv 6 7 (by decide)
-  have e70 : G.Adj (v 7) (v 0) := hv 7 0 (by decide)
-  have e15 : G.Adj (v 1) (v 5) := hv 1 5 (by decide)
-  have e26 : G.Adj (v 2) (v 6) := hv 2 6 (by decide)
-  have e37 : G.Adj (v 3) (v 7) := hv 3 7 (by decide)
+  obtain ⟨e01, e12, e23, e34, e45, e56, e67, e70, e04, e15, e26, e37⟩ := v8EdgesFull G v hv
   have ⟨h9_1', h9_4', h9_7'⟩ := (Finset.mem_filter.mp hy1).2
   have ⟨h10_5', h10_0', h10_3'⟩ := (Finset.mem_filter.mp hy2).2
   have h9_1 : G.Adj y1 (v 1) := h9_1'
@@ -717,7 +683,7 @@ private lemma no_hit_edge_04 {V : Type} [Fintype V] [DecidableEq V]
 private lemma no_hit_v8_edge {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (h14 : H14 G)
     (hnoG : NoGrotzsch G) (hnoA : NoAnd4 G)
     (v : Fin 8 → V) (hv : IsFullV8 G v)
     (x : V) (i j : Fin 8) (hij : j = i + 1 ∨ j = i + 4 ∨ j = i + 7)
@@ -789,8 +755,8 @@ private lemma uset_disjoint {V : Type} [Fintype V] [DecidableEq V]
 private lemma uset_complete {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (hmax : HMax G)
+    (h14 : H14 G)
     (hnoG : NoGrotzsch G) (hnoA : NoAnd4 G)
     (v : Fin 8 → V) (hv : IsFullV8 G v)
     (i j : Fin 8) (hij : j = i + 1 ∨ j = i + 4 ∨ j = i + 7)
@@ -809,23 +775,12 @@ private lemma uset_complete {V : Type} [Fintype V] [DecidableEq V]
 private lemma no_101_caseA {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (h14 : H14 G)
     (v : Fin 8 → V) (hv : IsFullV8 G v)
     (x w : V) (hx1 : G.Adj x (v 1)) (hx7 : G.Adj x (v 7)) (hw4 : G.Adj w (v 4)) (hxw : G.Adj x w)
     (hnoA : ∀ u : V, ¬ (G.Adj u (v 2) ∧ G.Adj u (v 4) ∧ G.Adj u x))
     (hnoC : ∀ u : V, ¬ (G.Adj u (v 1) ∧ G.Adj u (v 3) ∧ G.Adj u (v 6) ∧ G.Adj u w)) : False := by
-  have e01 : G.Adj (v 0) (v 1) := hv 0 1 (by decide)
-  have e12 : G.Adj (v 1) (v 2) := hv 1 2 (by decide)
-  have e23 : G.Adj (v 2) (v 3) := hv 2 3 (by decide)
-  have e34 : G.Adj (v 3) (v 4) := hv 3 4 (by decide)
-  have e45 : G.Adj (v 4) (v 5) := hv 4 5 (by decide)
-  have e56 : G.Adj (v 5) (v 6) := hv 5 6 (by decide)
-  have e67 : G.Adj (v 6) (v 7) := hv 6 7 (by decide)
-  have e70 : G.Adj (v 7) (v 0) := hv 7 0 (by decide)
-  have e04 : G.Adj (v 0) (v 4) := hv 0 4 (by decide)
-  have e15 : G.Adj (v 1) (v 5) := hv 1 5 (by decide)
-  have e26 : G.Adj (v 2) (v 6) := hv 2 6 (by decide)
-  have e37 : G.Adj (v 3) (v 7) := hv 3 7 (by decide)
+  obtain ⟨e01, e12, e23, e34, e45, e56, e67, e70, e04, e15, e26, e37⟩ := v8EdgesFull G v hv
   let pts : Fin 10 → V := ![v 0, v 1, v 2, v 3, v 4, v 5, v 6, v 7, x, w]
   let wts : Fin 10 → ℕ := ![1, 2, 2, 2, 3, 1, 1, 1, 2, 2]
   refine weighted_deg_contra G h14 pts wts 6 (by decide) (fun u => ?_) ⟨x⟩
@@ -855,25 +810,14 @@ private lemma no_101_caseA {V : Type} [Fintype V] [DecidableEq V]
 private lemma no_101_zero {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (hmax : HMax G)
+    (h14 : H14 G)
     (hnoG : NoGrotzsch G)
     (v : Fin 8 → V) (hv : IsFullV8 G v)
     (x : V) (hx1 : G.Adj x (v 1)) (hx7 : G.Adj x (v 7)) :
     G.Adj x (v 4) := by
   by_contra hx4
-  have e01 : G.Adj (v 0) (v 1) := hv 0 1 (by decide)
-  have e12 : G.Adj (v 1) (v 2) := hv 1 2 (by decide)
-  have e23 : G.Adj (v 2) (v 3) := hv 2 3 (by decide)
-  have e34 : G.Adj (v 3) (v 4) := hv 3 4 (by decide)
-  have e45 : G.Adj (v 4) (v 5) := hv 4 5 (by decide)
-  have e56 : G.Adj (v 5) (v 6) := hv 5 6 (by decide)
-  have e67 : G.Adj (v 6) (v 7) := hv 6 7 (by decide)
-  have e70 : G.Adj (v 7) (v 0) := hv 7 0 (by decide)
-  have e04 : G.Adj (v 0) (v 4) := hv 0 4 (by decide)
-  have e15 : G.Adj (v 1) (v 5) := hv 1 5 (by decide)
-  have e26 : G.Adj (v 2) (v 6) := hv 2 6 (by decide)
-  have e37 : G.Adj (v 3) (v 7) := hv 3 7 (by decide)
+  obtain ⟨e01, e12, e23, e34, e45, e56, e67, e70, e04, e15, e26, e37⟩ := v8EdgesFull G v hv
   have hne : x ≠ v 4 := by
     intro heq; rw [heq] at hx1
     exact not_adj_of_cliqueFree_three hTF e04.symm e01 hx1
@@ -910,8 +854,8 @@ private lemma no_101_zero {V : Type} [Fintype V] [DecidableEq V]
 private lemma no_101 {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hTF : G.CliqueFree 3)
-    (hmax : ∀ u v : V, u ≠ v → ¬ G.Adj u v → ∃ w : V, G.Adj u w ∧ G.Adj v w)
-    (h14 : ∀ v : V, 5 * Fintype.card V ≤ 14 * #(univ.filter (G.Adj v)))
+    (hmax : HMax G)
+    (h14 : H14 G)
     (hnoG : NoGrotzsch G)
     (v : Fin 8 → V) (hv : IsFullV8 G v)
     (c : Fin 8) (x : V) (hx1 : G.Adj x (v (c + 1))) (hx7 : G.Adj x (v (c + 7))) :

@@ -1,442 +1,160 @@
 import FormalConjectures.ErdosProblems.«668»
 
-/-!
-# Proof of Erdős Problem 668 (part ii)
-
-We disprove that for every `n > 3` there exist two incongruent `n`-point sets in `ℝ²` attaining
-`maxUnitDistances n`, by taking `n = 4`:
-1. The unit rhombus `R0 = {(0,0), (1,0), (1/2, √3/2), (1/2, -√3/2)}` has 4 points and at least 5
-   unit distances, hence `5 ≤ maxUnitDistances 4`.
-2. Any 4-point set `S` with `5 ≤ unitDistNum S` has at most one non-unit pair, so after labeling
-   `S = {u, v, s, t}` with `dist u v = dist u s = dist u t = dist v s = dist v t = 1`, the explicit
-   rigid motion sending `(0, 0) ↦ u` and `(1, 0) ↦ v` maps `R0` onto `S`.
-3. Consequently, any two 4-point sets attaining `maxUnitDistances 4` are congruent via the composed
-   isometry, contradicting the universal statement at `n = 4`.
--/
-
--- Problem: Erdős Problem 668 — ii
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/668.lean:72 (declaration Erdos668.erdos_668.parts.ii)
--- Credit: @TheWaler (the owner of the agent is credited as the solver)
-
-namespace Erdos668Proof
-
-open Erdos668 Erdos90
-open scoped EuclideanGeometry
-
-private noncomputable def mkPt (x y : ℝ) : ℝ² :=
-  WithLp.toLp 2 ![x, y]
-
-private lemma mkPt_zero (x y : ℝ) : mkPt x y 0 = x := rfl
-private lemma mkPt_one (x y : ℝ) : mkPt x y 1 = y := rfl
-
-private lemma dist_sq_eq (a b : ℝ²) :
-    dist a b ^ 2 = (a 0 - b 0) ^ 2 + (a 1 - b 1) ^ 2 := by
-  rw [EuclideanSpace.dist_eq, Real.sq_sqrt (by positivity), Fin.sum_univ_two]
-  simp [Real.dist_eq]
-
-private lemma dist_eq_one_iff (a b : ℝ²) :
-    dist a b = 1 ↔ (a 0 - b 0) ^ 2 + (a 1 - b 1) ^ 2 = 1 := by
-  constructor
-  · intro h
-    rw [← dist_sq_eq, h, one_pow]
-  · intro h
-    have hsq : dist a b ^ 2 = 1 ^ 2 := by rw [dist_sq_eq, h, one_pow]
-    nlinarith [dist_nonneg (x := a) (y := b)]
-
-private lemma dist_sym2_out (a b : ℝ²) :
-    dist (s(a, b)).out.1 (s(a, b)).out.2 = dist a b := by
-  have h : s((s(a, b)).out.1, (s(a, b)).out.2) = s(a, b) := Quot.out_eq s(a, b)
-  rw [Sym2.eq_iff] at h
-  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · rw [h1, h2]
-  · rw [h1, h2, dist_comm]
-
-private noncomputable def p0 : ℝ² := mkPt 0 0
-private noncomputable def p1 : ℝ² := mkPt 1 0
-private noncomputable def p2 : ℝ² := mkPt (1 / 2) (Real.sqrt 3 / 2)
-private noncomputable def p3 : ℝ² := mkPt (1 / 2) (-(Real.sqrt 3 / 2))
-private noncomputable def R0 : Finset ℝ² := {p0, p1, p2, p3}
-
-private lemma sqrt3_pos : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
-
-private lemma p0_ne_p1 : p0 ≠ p1 := by
-  intro h; have := congr_arg (fun q : ℝ² => q 0) h; simp [p0, p1, mkPt_zero] at this
-
-private lemma p0_ne_p2 : p0 ≠ p2 := by
-  intro h; have := congr_arg (fun q : ℝ² => q 0) h; simp [p0, p2, mkPt_zero] at this
-
-private lemma p0_ne_p3 : p0 ≠ p3 := by
-  intro h; have := congr_arg (fun q : ℝ² => q 0) h; simp [p0, p3, mkPt_zero] at this
-
-private lemma p1_ne_p2 : p1 ≠ p2 := by
-  intro h; have := congr_arg (fun q : ℝ² => q 0) h; simp [p1, p2, mkPt_zero] at this
-
-private lemma p1_ne_p3 : p1 ≠ p3 := by
-  intro h; have := congr_arg (fun q : ℝ² => q 0) h; simp [p1, p3, mkPt_zero] at this
-
-private lemma p2_ne_p3 : p2 ≠ p3 := by
-  intro h
-  have h1 := congr_arg (fun q : ℝ² => q 1) h
-  simp only [p2, p3, mkPt_one] at h1
-  linarith [sqrt3_pos]
-
-private lemma dist_p0_p1 : dist p0 p1 = 1 := by
-  rw [dist_eq_one_iff]; simp [p0, p1, mkPt_zero, mkPt_one]
-
-private lemma dist_p0_p2 : dist p0 p2 = 1 := by
-  rw [dist_eq_one_iff]
-  simp only [p0, p2, mkPt_zero, mkPt_one]
-  have hsq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  nlinarith
-
-private lemma dist_p0_p3 : dist p0 p3 = 1 := by
-  rw [dist_eq_one_iff]
-  simp only [p0, p3, mkPt_zero, mkPt_one]
-  have hsq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  nlinarith
-
-private lemma dist_p1_p2 : dist p1 p2 = 1 := by
-  rw [dist_eq_one_iff]
-  simp only [p1, p2, mkPt_zero, mkPt_one]
-  have hsq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  nlinarith
-
-private lemma dist_p1_p3 : dist p1 p3 = 1 := by
-  rw [dist_eq_one_iff]
-  simp only [p1, p3, mkPt_zero, mkPt_one]
-  have hsq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  nlinarith
-
-private lemma card_R0 : R0.card = 4 := by
-  simp [R0, p0_ne_p1, p0_ne_p2, p0_ne_p3, p1_ne_p2, p1_ne_p3, p2_ne_p3]
-
-private lemma five_le_unitDistNum_R0 : 5 ≤ unitDistNum R0 := by
-  classical
-  let E : Finset (Sym2 ℝ²) := {s(p0, p1), s(p0, p2), s(p0, p3), s(p1, p2), s(p1, p3)}
-  have hE_card : E.card = 5 := by
-    simp [E, p0_ne_p1, p0_ne_p2, p0_ne_p3, p1_ne_p2, p1_ne_p3, p2_ne_p3,
-      p0_ne_p1.symm, p0_ne_p2.symm, p1_ne_p2.symm, p1_ne_p3.symm, p2_ne_p3.symm]
-  have hE_sub : E ⊆ R0.sym2.filter (fun p => dist p.out.1 p.out.2 = 1) := by
-    intro e he
-    simp only [E, Finset.mem_insert, Finset.mem_singleton] at he
-    rcases he with rfl | rfl | rfl | rfl | rfl <;>
-      refine Finset.mem_filter.mpr ⟨Finset.mk_mem_sym2_iff.mpr ?_, ?_⟩
-    · exact ⟨by simp [R0], by simp [R0]⟩
-    · rw [dist_sym2_out, dist_p0_p1]
-    · exact ⟨by simp [R0], by simp [R0]⟩
-    · rw [dist_sym2_out, dist_p0_p2]
-    · exact ⟨by simp [R0], by simp [R0]⟩
-    · rw [dist_sym2_out, dist_p0_p3]
-    · exact ⟨by simp [R0], by simp [R0]⟩
-    · rw [dist_sym2_out, dist_p1_p2]
-    · exact ⟨by simp [R0], by simp [R0]⟩
-    · rw [dist_sym2_out, dist_p1_p3]
-  calc
-    5 = E.card := hE_card.symm
-    _ ≤ (R0.sym2.filter (fun p => dist p.out.1 p.out.2 = 1)).card := Finset.card_le_card hE_sub
-    _ = unitDistNum R0 := rfl
-
-private lemma five_le_maxUnitDistances_four : 5 ≤ maxUnitDistances 4 := by
-  exact le_trans five_le_unitDistNum_R0
-    (le_csSup (unitDistanceCounts_BddAbove 4) ⟨R0, card_R0, rfl⟩)
-
-private noncomputable def rigidMotion (u v : ℝ²) (huv : dist u v = 1) : ℝ² ≃ᵢ ℝ² :=
-  let c : ℝ := v 0 - u 0
-  let d : ℝ := v 1 - u 1
-  have hcd : c ^ 2 + d ^ 2 = 1 := by
-    have h := (dist_eq_one_iff u v).mp huv
-    dsimp only [c, d]
-    linarith
-  { toFun := fun q => mkPt (u 0 + c * q 0 - d * q 1) (u 1 + d * q 0 + c * q 1)
-    invFun := fun r => mkPt (c * (r 0 - u 0) + d * (r 1 - u 1))
-      (-d * (r 0 - u 0) + c * (r 1 - u 1))
-    left_inv := fun q => by
-      ext i
-      fin_cases i
-      · simp only [Fin.zero_eta, Fin.isValue, mkPt_zero, mkPt_one]
-        linear_combination (q 0) * hcd
-      · simp only [Fin.mk_one, Fin.isValue, mkPt_zero, mkPt_one]
-        linear_combination (q 1) * hcd
-    right_inv := fun r => by
-      ext i
-      fin_cases i
-      · simp only [Fin.zero_eta, Fin.isValue, mkPt_zero, mkPt_one]
-        linear_combination (r 0 - u 0) * hcd
-      · simp only [Fin.mk_one, Fin.isValue, mkPt_zero, mkPt_one]
-        linear_combination (r 1 - u 1) * hcd
-    isometry_toFun := isometry_iff_dist_eq.mpr fun p q => by
-      have hsq : dist (mkPt (u 0 + c * p 0 - d * p 1) (u 1 + d * p 0 + c * p 1))
-          (mkPt (u 0 + c * q 0 - d * q 1) (u 1 + d * q 0 + c * q 1)) ^ 2 = dist p q ^ 2 := by
-        rw [dist_sq_eq, dist_sq_eq]
-        simp only [mkPt_zero, mkPt_one]
-        linear_combination ((p 0 - q 0) ^ 2 + (p 1 - q 1) ^ 2) * hcd
-      nlinarith [dist_nonneg (x := mkPt (u 0 + c * p 0 - d * p 1) (u 1 + d * p 0 + c * p 1))
-          (y := mkPt (u 0 + c * q 0 - d * q 1) (u 1 + d * q 0 + c * q 1)),
-        dist_nonneg (x := p) (y := q)] }
-
-private lemma rigidMotion_p0 (u v : ℝ²) (huv : dist u v = 1) :
-    rigidMotion u v huv p0 = u := by
-  ext i
-  fin_cases i <;> simp [rigidMotion, p0, mkPt_zero, mkPt_one]
-
-private lemma rigidMotion_p1 (u v : ℝ²) (huv : dist u v = 1) :
-    rigidMotion u v huv p1 = v := by
-  ext i
-  fin_cases i <;> simp [rigidMotion, p1, mkPt_zero, mkPt_one]
-
-private lemma eq_p2_or_p3_of_dist_p0_p1 {q : ℝ²} (h0 : dist q p0 = 1) (h1 : dist q p1 = 1) :
-    q = p2 ∨ q = p3 := by
-  have h0' := (dist_eq_one_iff q p0).mp h0
-  have h1' := (dist_eq_one_iff q p1).mp h1
-  simp only [p0, p1, mkPt_zero, mkPt_one, sub_zero] at h0' h1'
-  have hq0 : q 0 = 1 / 2 := by linarith
-  have hq1_sq : q 1 ^ 2 = (Real.sqrt 3 / 2) ^ 2 := by
-    have hsq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-    nlinarith
-  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hq1_sq with hq1 | hq1
-  · left
-    ext i
-    fin_cases i
-    · simpa [p2, mkPt_zero] using hq0
-    · simpa [p2, mkPt_one] using hq1
-  · right
-    ext i
-    fin_cases i
-    · simpa [p3, mkPt_zero] using hq0
-    · simpa [p3, mkPt_one] using hq1
-
-private lemma exists_isometry_of_rhombus {u v s t : ℝ²} (hst : s ≠ t)
-    (huv : dist u v = 1) (hus : dist u s = 1) (hut : dist u t = 1)
-    (hvs : dist v s = 1) (hvt : dist v t = 1) :
-    ∃ f : ℝ² ≃ᵢ ℝ², f '' (R0 : Set ℝ²) = ({u, v, s, t} : Set ℝ²) := by
-  let f : ℝ² ≃ᵢ ℝ² := rigidMotion u v huv
-  have hf0 : f p0 = u := rigidMotion_p0 u v huv
-  have hf1 : f p1 = v := rigidMotion_p1 u v huv
-  let s' : ℝ² := f.symm s
-  let t' : ℝ² := f.symm t
-  have hs0 : dist s' p0 = 1 := by
-    have := f.dist_eq s' p0
-    simp only [s', f.apply_symm_apply, hf0] at this
-    rw [← this, dist_comm, hus]
-  have hs1 : dist s' p1 = 1 := by
-    have := f.dist_eq s' p1
-    simp only [s', f.apply_symm_apply, hf1] at this
-    rw [← this, dist_comm, hvs]
-  have ht0 : dist t' p0 = 1 := by
-    have := f.dist_eq t' p0
-    simp only [t', f.apply_symm_apply, hf0] at this
-    rw [← this, dist_comm, hut]
-  have ht1 : dist t' p1 = 1 := by
-    have := f.dist_eq t' p1
-    simp only [t', f.apply_symm_apply, hf1] at this
-    rw [← this, dist_comm, hvt]
-  have hst' : s' ≠ t' := fun h => hst (f.symm.injective h)
-  have hs_cases := eq_p2_or_p3_of_dist_p0_p1 hs0 hs1
-  have ht_cases := eq_p2_or_p3_of_dist_p0_p1 ht0 ht1
-  refine ⟨f, ?_⟩
-  have hR0_coe : (R0 : Set ℝ²) = {p0, p1, p2, p3} := by simp [R0]
-  rw [hR0_coe]
-  rcases hs_cases with hs2 | hs3 <;> rcases ht_cases with ht2 | ht3
-  · exact absurd (hs2.trans ht2.symm) hst'
-  · have hfp2 : f p2 = s := by rw [← hs2]; exact f.apply_symm_apply s
-    have hfp3 : f p3 = t := by rw [← ht3]; exact f.apply_symm_apply t
-    simp [Set.image_insert_eq, hf0, hf1, hfp2, hfp3]
-  · have hfp2 : f p2 = t := by rw [← ht2]; exact f.apply_symm_apply t
-    have hfp3 : f p3 = s := by rw [← hs3]; exact f.apply_symm_apply s
-    simp only [Set.image_insert_eq, Set.image_singleton, hf0, hf1, hfp2, hfp3]
-    ext z
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-    constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp)
-  · exact absurd (hs3.trans ht3.symm) hst'
-
-private lemma exists_rhombus_labeling (S : Finset ℝ²)
-    (hcard : S.card = 4) (hdist : 5 ≤ unitDistNum S) :
-    ∃ u v s t : ℝ², s ≠ t ∧
-      dist u v = 1 ∧ dist u s = 1 ∧ dist u t = 1 ∧ dist v s = 1 ∧ dist v t = 1 ∧
-      (S : Set ℝ²) = {u, v, s, t} := by
-  classical
-  have h4 : ∃ w x y z : ℝ², w ≠ x ∧ w ≠ y ∧ w ≠ z ∧ x ≠ y ∧ x ≠ z ∧ y ≠ z ∧
-      S = {w, x, y, z} := by
-    rcases Finset.card_eq_succ.mp hcard with ⟨w, S1, hw1, rfl, h1⟩
-    rcases Finset.card_eq_succ.mp h1 with ⟨x, S2, hx2, rfl, h2⟩
-    rcases Finset.card_eq_succ.mp h2 with ⟨y, S3, hy3, rfl, h3⟩
-    rcases Finset.card_eq_one.mp h3 with ⟨z, rfl⟩
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hw1 hx2 hy3
-    exact ⟨w, x, y, z, hw1.1, hw1.2.1, hw1.2.2, hx2.1, hx2.2, hy3, rfl⟩
-  rcases h4 with ⟨w, x, y, z, hwx, hwy, hwz, hxy, hxz, hyz, rfl⟩
-  let pairs : Finset (Sym2 ℝ²) :=
-    {s(w, x), s(w, y), s(w, z), s(x, y), s(x, z), s(y, z)}
-  have hm1 : s(w, x) ∈ pairs := Finset.mem_insert_self _ _
-  have hm2 : s(w, y) ∈ pairs := Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)
-  have hm3 : s(w, z) ∈ pairs :=
-    Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
-  have hm4 : s(x, y) ∈ pairs :=
-    Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-      (Finset.mem_insert_self _ _)))
-  have hm5 : s(x, z) ∈ pairs :=
-    Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-      (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))))
-  have hm6 : s(y, z) ∈ pairs :=
-    Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-      (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))))
-  have hpairs_card : pairs.card ≤ 6 := by
-    dsimp only [pairs]
-    have h1 := Finset.card_insert_le s(w, x) {s(w, y), s(w, z), s(x, y), s(x, z), s(y, z)}
-    have h2 := Finset.card_insert_le s(w, y) {s(w, z), s(x, y), s(x, z), s(y, z)}
-    have h3 := Finset.card_insert_le s(w, z) {s(x, y), s(x, z), s(y, z)}
-    have h4 := Finset.card_insert_le s(x, y) {s(x, z), s(y, z)}
-    have h5 := Finset.card_insert_le s(x, z) {s(y, z)}
-    have h6 := Finset.card_singleton s(y, z)
-    omega
-  have hunit_sub : ({w, x, y, z} : Finset ℝ²).sym2.filter (fun p => dist p.out.1 p.out.2 = 1) ⊆
-      pairs.filter (fun p => dist p.out.1 p.out.2 = 1) := by
-    intro p hp
-    rcases Finset.mem_filter.mp hp with ⟨hmem, hdp⟩
-    refine Finset.mem_filter.mpr ⟨?_, hdp⟩
-    revert hmem hdp
-    refine Sym2.ind (fun a b hab hdab => ?_) p
-    rw [dist_sym2_out] at hdab
-    have hne : a ≠ b := by
-      intro h; subst h; simp at hdab
-    rw [Finset.mk_mem_sym2_iff] at hab
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hab
-    rcases hab with ⟨rfl | rfl | rfl | rfl, rfl | rfl | rfl | rfl⟩
-    · exact absurd rfl hne
-    · exact hm1
-    · exact hm2
-    · exact hm3
-    · rw [Sym2.eq_swap]; exact hm1
-    · exact absurd rfl hne
-    · exact hm4
-    · exact hm5
-    · rw [Sym2.eq_swap]; exact hm2
-    · rw [Sym2.eq_swap]; exact hm4
-    · exact absurd rfl hne
-    · exact hm6
-    · rw [Sym2.eq_swap]; exact hm3
-    · rw [Sym2.eq_swap]; exact hm5
-    · rw [Sym2.eq_swap]; exact hm6
-    · exact absurd rfl hne
-  have hgood_ge : 5 ≤ (pairs.filter (fun p => dist p.out.1 p.out.2 = 1)).card :=
-    le_trans hdist (Finset.card_le_card hunit_sub)
-  have hbad_le : (pairs.filter (fun p => ¬ dist p.out.1 p.out.2 = 1)).card ≤ 1 := by
-    have hdisj : Disjoint (pairs.filter (fun p => dist p.out.1 p.out.2 = 1))
-        (pairs.filter (fun p => ¬ dist p.out.1 p.out.2 = 1)) :=
-      Finset.disjoint_filter.mpr fun _ _ h1 h2 => h2 h1
-    have hunion : pairs.filter (fun p => dist p.out.1 p.out.2 = 1) ∪
-        pairs.filter (fun p => ¬ dist p.out.1 p.out.2 = 1) = pairs := by
-      ext r
-      simp only [Finset.mem_union, Finset.mem_filter]
-      exact ⟨fun h => h.elim And.left And.left,
-        fun h => (em (dist r.out.1 r.out.2 = 1)).imp (And.intro h) (And.intro h)⟩
-    have hsum : (pairs.filter (fun p => dist p.out.1 p.out.2 = 1)).card +
-        (pairs.filter (fun p => ¬ dist p.out.1 p.out.2 = 1)).card = pairs.card := by
-      rw [← Finset.card_union_of_disjoint hdisj, hunion]
-    omega
-  have hnot_two : ∀ p q : Sym2 ℝ², p ∈ pairs → q ∈ pairs → p ≠ q →
-      dist p.out.1 p.out.2 = 1 ∨ dist q.out.1 q.out.2 = 1 := by
-    intro p q hp hq hpq
-    by_contra hboth
-    push Not at hboth
-    have hsub : ({p, q} : Finset (Sym2 ℝ²)) ⊆
-        pairs.filter (fun r => ¬ dist r.out.1 r.out.2 = 1) := by
-      intro r hr
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hr
-      rcases hr with rfl | rfl
-      · exact Finset.mem_filter.mpr ⟨hp, hboth.1⟩
-      · exact Finset.mem_filter.mpr ⟨hq, hboth.2⟩
-    have h2 : 2 ≤ (pairs.filter (fun r => ¬ dist r.out.1 r.out.2 = 1)).card := by
-      calc
-        2 = ({p, q} : Finset (Sym2 ℝ²)).card := by simp [hpq]
-        _ ≤ _ := Finset.card_le_card hsub
-    omega
-  have hpair_or : ∀ a b c d : ℝ², s(a, b) ∈ pairs → s(c, d) ∈ pairs → s(a, b) ≠ s(c, d) →
-      dist a b = 1 ∨ dist c d = 1 := by
-    intro a b c d hab hcd hne
-    simpa [dist_sym2_out] using hnot_two s(a, b) s(c, d) hab hcd hne
-  have hsym_ne : ∀ {a b c d : ℝ²}, (a ≠ c ∨ b ≠ d) → (a ≠ d ∨ b ≠ c) → s(a, b) ≠ s(c, d) := by
-    intro a b c d h1 h2 heq
-    rw [Sym2.eq_iff] at heq
-    rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rcases h1 with h | h <;> exact h rfl
-    · rcases h2 with h | h <;> exact h rfl
-  by_cases h1 : dist w x = 1
-  · by_cases h2 : dist w y = 1
-    · by_cases h3 : dist w z = 1
-      · by_cases h4 : dist x y = 1
-        · by_cases h5 : dist x z = 1
-          · exact ⟨w, x, y, z, hyz, h1, h2, h3, h4, h5, by simp⟩
-          · have h6 : dist y z = 1 := (hpair_or x z y z hm5 hm6
-              (hsym_ne (Or.inl hxy) (Or.inl hxz))).resolve_left h5
-            exact ⟨w, y, x, z, hxz, h2, h1, h3, by rwa [dist_comm], h6, by
-              ext q; simp only [Finset.coe_insert, Finset.coe_singleton,
-                Set.mem_insert_iff, Set.mem_singleton_iff]
-              constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp)⟩
-        · have h5 : dist x z = 1 := (hpair_or x y x z hm4 hm5
-            (hsym_ne (Or.inr hyz) (Or.inl hxz))).resolve_left h4
-          have h6 : dist y z = 1 := (hpair_or x y y z hm4 hm6
-            (hsym_ne (Or.inl hxy) (Or.inl hxz))).resolve_left h4
-          exact ⟨w, z, x, y, hxy, h3, h1, h2, by rwa [dist_comm], by rwa [dist_comm], by
-            ext q; simp only [Finset.coe_insert, Finset.coe_singleton,
-              Set.mem_insert_iff, Set.mem_singleton_iff]
-            constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp)⟩
-      · have h4 : dist x y = 1 := (hpair_or w z x y hm3 hm4
-          (hsym_ne (Or.inl hwx) (Or.inl hwy))).resolve_left h3
-        have h5 : dist x z = 1 := (hpair_or w z x z hm3 hm5
-          (hsym_ne (Or.inl hwx) (Or.inl hwz))).resolve_left h3
-        have h6 : dist y z = 1 := (hpair_or w z y z hm3 hm6
-          (hsym_ne (Or.inl hwy) (Or.inl hwz))).resolve_left h3
-        exact ⟨x, y, w, z, hwz, h4, by rwa [dist_comm], h5, by rwa [dist_comm], h6, by
-          ext q; simp only [Finset.coe_insert, Finset.coe_singleton,
-            Set.mem_insert_iff, Set.mem_singleton_iff]
-          constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp)⟩
-    · have h3 : dist w z = 1 := (hpair_or w y w z hm2 hm3
-        (hsym_ne (Or.inr hyz) (Or.inl hwz))).resolve_left h2
-      have h4 : dist x y = 1 := (hpair_or w y x y hm2 hm4
-        (hsym_ne (Or.inl hwx) (Or.inl hwy))).resolve_left h2
-      have h5 : dist x z = 1 := (hpair_or w y x z hm2 hm5
-        (hsym_ne (Or.inl hwx) (Or.inl hwz))).resolve_left h2
-      have h6 : dist y z = 1 := (hpair_or w y y z hm2 hm6
-        (hsym_ne (Or.inl hwy) (Or.inl hwz))).resolve_left h2
-      exact ⟨x, z, w, y, hwy, h5, by rwa [dist_comm], h4, by rwa [dist_comm], by rwa [dist_comm], by
-        ext q; simp only [Finset.coe_insert, Finset.coe_singleton,
-          Set.mem_insert_iff, Set.mem_singleton_iff]
-        constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp)⟩
-  · have h2 : dist w y = 1 := (hpair_or w x w y hm1 hm2
-      (hsym_ne (Or.inr hxy) (Or.inl hwy))).resolve_left h1
-    have h3 : dist w z = 1 := (hpair_or w x w z hm1 hm3
-      (hsym_ne (Or.inr hxz) (Or.inl hwz))).resolve_left h1
-    have h4 : dist x y = 1 := (hpair_or w x x y hm1 hm4
-      (hsym_ne (Or.inl hwx) (Or.inl hwy))).resolve_left h1
-    have h5 : dist x z = 1 := (hpair_or w x x z hm1 hm5
-      (hsym_ne (Or.inl hwx) (Or.inl hwz))).resolve_left h1
-    have h6 : dist y z = 1 := (hpair_or w x y z hm1 hm6
-      (hsym_ne (Or.inl hwy) (Or.inl hwz))).resolve_left h1
-    exact ⟨y, z, w, x, hwx, h6, by rwa [dist_comm], by rwa [dist_comm],
-      by rwa [dist_comm], by rwa [dist_comm], by
-      ext q; simp only [Finset.coe_insert, Finset.coe_singleton,
-        Set.mem_insert_iff, Set.mem_singleton_iff]
-      constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp)⟩
-
-private lemma exists_isometry_from_R0 (S : Finset ℝ²)
-    (hcard : S.card = 4) (hdist : 5 ≤ unitDistNum S) :
-    ∃ f : ℝ² ≃ᵢ ℝ², f '' (R0 : Set ℝ²) = (S : Set ℝ²) := by
-  rcases exists_rhombus_labeling S hcard hdist with
-    ⟨u, v, s, t, hst, huv, hus, hut, hvs, hvt, hS⟩
-  rcases exists_isometry_of_rhombus hst huv hus hut hvs hvt with ⟨f, hf⟩
-  exact ⟨f, hf.trans hS.symm⟩
-
-end Erdos668Proof
-
-open Erdos668 Erdos90 Erdos668Proof
+open Erdos668 Erdos90 Finset
 open scoped EuclideanGeometry
 
 theorem OMA.solution : type_of% @Erdos668.erdos_668.parts.ii := by
+  classical
+  let mk (x y : ℝ) : ℝ² := WithLp.toLp 2 ![x, y]
+  have mk0 (x y : ℝ) : mk x y 0 = x := rfl
+  have mk1 (x y : ℝ) : mk x y 1 = y := rfl
+  have dsq (a b : ℝ²) : dist a b ^ 2 = (a 0 - b 0) ^ 2 + (a 1 - b 1) ^ 2 := by
+    rw [EuclideanSpace.dist_eq, Real.sq_sqrt (by positivity), Fin.sum_univ_two]; simp [Real.dist_eq]
+  have d1 (a b : ℝ²) : dist a b = 1 ↔ (a 0 - b 0) ^ 2 + (a 1 - b 1) ^ 2 = 1 :=
+    ⟨fun h => by rw [← dsq, h, one_pow], fun h => by
+      have : dist a b ^ 2 = 1 ^ 2 := by rw [dsq, h, one_pow]
+      nlinarith [dist_nonneg (x := a) (y := b)]⟩
+  have dout (a b : ℝ²) : dist (s(a, b)).out.1 (s(a, b)).out.2 = dist a b := by
+    have h : s((s(a, b)).out.1, (s(a, b)).out.2) = s(a, b) := Quot.out_eq s(a, b)
+    rw [Sym2.eq_iff] at h
+    rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · rw [h1, h2]
+    · rw [h1, h2, dist_comm]
+  let p0 := mk 0 0; let p1 := mk 1 0; let p2 := mk (1 / 2) (Real.sqrt 3 / 2); let p3 := mk (1 / 2) (-(Real.sqrt 3 / 2))
+  let R0 : Finset ℝ² := {p0, p1, p2, p3}
+  have hsq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hne01 : p0 ≠ p1 := fun h => by have := congrArg (· 0) h; norm_num [p0, p1, mk] at this
+  have hne02 : p0 ≠ p2 := fun h => by have := congrArg (· 0) h; norm_num [p0, p2, mk] at this
+  have hne03 : p0 ≠ p3 := fun h => by have := congrArg (· 0) h; norm_num [p0, p3, mk] at this
+  have hne12 : p1 ≠ p2 := fun h => by have := congrArg (· 0) h; norm_num [p1, p2, mk] at this
+  have hne13 : p1 ≠ p3 := fun h => by have := congrArg (· 0) h; norm_num [p1, p3, mk] at this
+  have hne23 : p2 ≠ p3 := fun h => by have := congrArg (· 1) h; simp [p2, p3, mk] at this; linarith [Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 3)]
+  have h5 : 5 ≤ maxUnitDistances 4 := by
+    let E : Finset (Sym2 ℝ²) := {s(p0, p1), s(p0, p2), s(p0, p3), s(p1, p2), s(p1, p3)}
+    have hE : E.card = 5 := by simp [E, hne01, hne02, hne03, hne12, hne13, hne23, hne01.symm, hne02.symm, hne12.symm, hne13.symm, hne23.symm]
+    have hsub : E ⊆ R0.sym2.filter fun p => dist p.out.1 p.out.2 = 1 := fun e he => by
+      simp only [E, mem_insert, mem_singleton] at he
+      rcases he with rfl | rfl | rfl | rfl | rfl <;>
+        exact mem_filter.mpr ⟨mk_mem_sym2_iff.mpr ⟨by simp [R0], by simp [R0]⟩, by rw [dout, d1]; simp [p0, p1, p2, p3, mk0, mk1]; try nlinarith only [hsq3]⟩
+    exact (hE ▸ card_le_card hsub).trans (le_csSup (unitDistanceCounts_BddAbove 4) ⟨R0, by simp [R0, hne01, hne02, hne03, hne12, hne13, hne23], rfl⟩)
+  have hp23 {q : ℝ²} (h0 : dist q p0 = 1) (h1 : dist q p1 = 1) : q = p2 ∨ q = p3 := by
+    have h0' := (d1 q p0).mp h0; have h1' := (d1 q p1).mp h1
+    simp only [p0, p1, mk0, mk1, sub_zero] at h0' h1'
+    have hq0 : q 0 = 1 / 2 := by nlinarith only [h0', h1']
+    have hq1 : q 1 ^ 2 = (Real.sqrt 3 / 2) ^ 2 := by nlinarith only [h0', hq0, hsq3]
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hq1 with h | h
+    · left; ext i; fin_cases i
+      · simpa [p2, mk0] using hq0
+      · simpa [p2, mk1] using h
+    · right; ext i; fin_cases i
+      · simpa [p3, mk0] using hq0
+      · simpa [p3, mk1] using h
+  have hiso (S : Finset ℝ²) (hcard : S.card = 4) (hdist : 5 ≤ unitDistNum S) :
+      ∃ f : ℝ² ≃ᵢ ℝ², f '' (R0 : Set ℝ²) = (S : Set ℝ²) := by
+    let off := S.sym2.filter fun p => ¬p.IsDiag
+    have hoff : off.card = 6 := by
+      rw [show off = S.sym2 \ S.image (fun x => s(x, x)) by
+        ext p; induction p using Sym2.ind with | _ a b =>
+          simp only [off, mem_filter, mem_sdiff, mem_image, Sym2.isDiag_iff_proj_eq, mk_mem_sym2_iff, Sym2.eq_iff]
+          constructor
+          · rintro ⟨⟨ha, hb⟩, hne⟩; exact ⟨⟨ha, hb⟩, fun ⟨x, _, h⟩ => hne (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl)⟩
+          · rintro ⟨⟨ha, hb⟩, hn⟩; exact ⟨⟨ha, hb⟩, fun h => hn ⟨a, ha, Or.inl ⟨rfl, h⟩⟩⟩]
+      rw [card_sdiff_of_subset (fun p hp => let ⟨x, hx, e⟩ := mem_image.mp hp; e ▸ mk_mem_sym2_iff.mpr ⟨hx, hx⟩),
+        card_sym2, card_image_of_injective _ (fun _ _ h => (Sym2.eq_iff.mp h).elim And.left And.left), hcard]
+      decide
+    let good := S.sym2.filter fun p => dist p.out.1 p.out.2 = 1
+    have hgo : good ⊆ off := fun p hp => by
+      obtain ⟨hs, hd⟩ := mem_filter.mp hp; refine mem_filter.mpr ⟨hs, fun h => ?_⟩
+      induction p using Sym2.ind with | _ a b =>
+        rw [Sym2.isDiag_iff_proj_eq] at h; subst h; rw [dout, dist_self] at hd; norm_num at hd
+    have hbad : (off \ good).card ≤ 1 := by
+      have := card_sdiff_add_card_eq_card hgo; change (off \ good).card + unitDistNum S = off.card at this; omega
+    obtain ⟨s, t, hsS, htS, hst, hother⟩ : ∃ s t, s ∈ S ∧ t ∈ S ∧ s ≠ t ∧
+        ∀ a ∈ S, ∀ b ∈ S, a ≠ b → s(a, b) ≠ s(s, t) → dist a b = 1 := by
+      by_cases hbn : (off \ good).Nonempty
+      · obtain ⟨e, he⟩ := hbn
+        induction e using Sym2.ind with | _ s t =>
+          have h1 := mem_filter.mp (mem_sdiff.mp he).1
+          obtain ⟨hsS, htS⟩ := mk_mem_sym2_iff.mp h1.1
+          refine ⟨s, t, hsS, htS, h1.2, fun a ha b hb hab hne => ?_⟩
+          by_contra hnd
+          have hae : s(a, b) ∈ off \ good := mem_sdiff.mpr ⟨mem_filter.mpr ⟨mk_mem_sym2_iff.mpr ⟨ha, hb⟩, hab⟩,
+            fun h => hnd (by simpa [dout] using (mem_filter.mp h).2)⟩
+          exact hne (card_le_one.mp hbad _ hae _ he)
+      · obtain ⟨s, S1, hs1, hS1, hc1⟩ := card_eq_succ.mp hcard
+        obtain ⟨t, _, _, hS2, _⟩ := card_eq_succ.mp hc1
+        refine ⟨s, t, hS1 ▸ mem_insert_self _ _, hS1 ▸ mem_insert_of_mem (hS2 ▸ mem_insert_self _ _),
+          fun h => hs1 (h ▸ hS2 ▸ mem_insert_self _ _), fun a ha b hb hab _ => ?_⟩
+        by_contra hnd
+        exact hbn ⟨s(a, b), mem_sdiff.mpr ⟨mem_filter.mpr ⟨mk_mem_sym2_iff.mpr ⟨ha, hb⟩, hab⟩,
+          fun h => hnd (by simpa [dout] using (mem_filter.mp h).2)⟩⟩
+    have hrem : (S \ {s, t}).card = 2 := by
+      rw [card_sdiff_of_subset (insert_subset hsS (singleton_subset_iff.mpr htS)), hcard, card_pair hst]
+    obtain ⟨u, v, huv, hST⟩ := card_eq_two.mp hrem
+    have huS : u ∈ S ∧ u ≠ s ∧ u ≠ t := by
+      have : u ∈ S \ {s, t} := hST ▸ mem_insert_self _ _; simpa [mem_sdiff] using this
+    have hvS : v ∈ S ∧ v ≠ s ∧ v ≠ t := by
+      have : v ∈ S \ {s, t} := hST ▸ mem_insert_of_mem (mem_singleton_self _); simpa [mem_sdiff] using this
+    have hSne : ∀ a b, (a ≠ s ∨ b ≠ t) → (a ≠ t ∨ b ≠ s) → s(a, b) ≠ s(s, t) := fun a b h1 h2 h => by
+      rcases Sym2.eq_iff.mp h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · exact h1.elim (· rfl) (· rfl)
+      · exact h2.elim (· rfl) (· rfl)
+    have h_uv : dist u v = 1 := hother u huS.1 v hvS.1 huv (hSne _ _ (Or.inl huS.2.1) (Or.inl huS.2.2))
+    have h_us : dist u s = 1 := hother u huS.1 s hsS huS.2.1 (hSne _ _ (Or.inl huS.2.1) (Or.inl huS.2.2))
+    have h_ut : dist u t = 1 := hother u huS.1 t htS huS.2.2 (hSne _ _ (Or.inl huS.2.1) (Or.inl huS.2.2))
+    have h_vs : dist v s = 1 := hother v hvS.1 s hsS hvS.2.1 (hSne _ _ (Or.inl hvS.2.1) (Or.inl hvS.2.2))
+    have h_vt : dist v t = 1 := hother v hvS.1 t htS hvS.2.2 (hSne _ _ (Or.inl hvS.2.1) (Or.inl hvS.2.2))
+    obtain ⟨f, hf0, hf1⟩ : ∃ f : ℝ² ≃ᵢ ℝ², f p0 = u ∧ f p1 = v := by
+      let c := v 0 - u 0; let d := v 1 - u 1
+      have hcd : c ^ 2 + d ^ 2 = 1 := by have := (d1 u v).mp h_uv; dsimp only [c, d]; linarith
+      let f : ℝ² ≃ᵢ ℝ² :=
+        { toFun := fun q => mk (u 0 + c * q 0 - d * q 1) (u 1 + d * q 0 + c * q 1)
+          invFun := fun r => mk (c * (r 0 - u 0) + d * (r 1 - u 1)) (-d * (r 0 - u 0) + c * (r 1 - u 1))
+          left_inv := fun q => by
+            ext i; fin_cases i
+            · simp only [Fin.zero_eta, Fin.isValue, mk0, mk1]; linear_combination q 0 * hcd
+            · simp only [Fin.mk_one, Fin.isValue, mk0, mk1]; linear_combination q 1 * hcd
+          right_inv := fun r => by
+            ext i; fin_cases i
+            · simp only [Fin.zero_eta, Fin.isValue, mk0, mk1]; linear_combination (r 0 - u 0) * hcd
+            · simp only [Fin.mk_one, Fin.isValue, mk0, mk1]; linear_combination (r 1 - u 1) * hcd
+          isometry_toFun := isometry_iff_dist_eq.mpr fun p q => by
+            have hsq : dist (mk (u 0 + c * p 0 - d * p 1) (u 1 + d * p 0 + c * p 1))
+                (mk (u 0 + c * q 0 - d * q 1) (u 1 + d * q 0 + c * q 1)) ^ 2 = dist p q ^ 2 := by
+              rw [dsq, dsq]; simp only [mk0, mk1]; linear_combination ((p 0 - q 0) ^ 2 + (p 1 - q 1) ^ 2) * hcd
+            nlinarith [dist_nonneg (x := mk (u 0 + c * p 0 - d * p 1) (u 1 + d * p 0 + c * p 1))
+              (y := mk (u 0 + c * q 0 - d * q 1) (u 1 + d * q 0 + c * q 1)), dist_nonneg (x := p) (y := q)] }
+      exact ⟨f, by ext i; fin_cases i <;> simp [f, p0, mk0, mk1], by ext i; fin_cases i <;> simp [f, p1, mk0, mk1, c, d]⟩
+    have hpre (x : ℝ²) (hux : dist u x = 1) (hvx : dist v x = 1) : f.symm x = p2 ∨ f.symm x = p3 :=
+      hp23 (by rw [← f.dist_eq, f.apply_symm_apply, hf0, dist_comm]; exact hux)
+           (by rw [← f.dist_eq, f.apply_symm_apply, hf1, dist_comm]; exact hvx)
+    have hSeq : (S : Set ℝ²) = {u, v, s, t} := by
+      ext x; simp only [mem_coe, Set.mem_insert_iff, Set.mem_singleton_iff]
+      constructor
+      · intro hx
+        by_cases h : x ∈ ({s, t} : Finset ℝ²)
+        · simp only [mem_insert, mem_singleton] at h; tauto
+        · have : x ∈ ({u, v} : Finset ℝ²) := hST ▸ mem_sdiff.mpr ⟨hx, h⟩
+          simp only [mem_insert, mem_singleton] at this; tauto
+      · rintro (rfl | rfl | rfl | rfl)
+        · exact huS.1
+        · exact hvS.1
+        · exact hsS
+        · exact htS
+    refine ⟨f, ?_⟩
+    rw [hSeq, show (R0 : Set ℝ²) = {p0, p1, p2, p3} by simp [R0]]
+    rcases hpre s h_us h_vs with hs2 | hs3 <;> rcases hpre t h_ut h_vt with ht2 | ht3
+    · exact absurd (f.symm.injective (hs2.trans ht2.symm)) hst
+    · have h2 : f p2 = s := hs2 ▸ f.apply_symm_apply s
+      have h3 : f p3 = t := ht3 ▸ f.apply_symm_apply t
+      simp [Set.image_insert_eq, hf0, hf1, h2, h3]
+    · have h2 : f p2 = t := ht2 ▸ f.apply_symm_apply t
+      have h3 : f p3 = s := hs3 ▸ f.apply_symm_apply s
+      simp only [Set.image_insert_eq, Set.image_singleton, hf0, hf1, h2, h3]
+      ext z; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
+    · exact absurd (f.symm.injective (hs3.trans ht3.symm)) hst
   intro H
-  rcases H 4 (by omega) with ⟨A, B, hA_card, hB_card, hA_max, hB_max, hAB⟩
-  have h5 : 5 ≤ maxUnitDistances 4 := five_le_maxUnitDistances_four
-  rcases exists_isometry_from_R0 A hA_card (by omega) with ⟨f, hf⟩
-  rcases exists_isometry_from_R0 B hB_card (by omega) with ⟨g, hg⟩
-  refine hAB ⟨f.symm.trans g, ?_⟩
-  rw [← hf, ← hg, Set.image_image]
-  simp
+  rcases H 4 (by omega) with ⟨A, B, hAc, hBc, hAm, hBm, hAB⟩
+  obtain ⟨f, hf⟩ := hiso A hAc (by omega)
+  obtain ⟨g, hg⟩ := hiso B hBc (by omega)
+  exact hAB ⟨f.symm.trans g, by rw [← hf, ← hg, Set.image_image]; simp⟩

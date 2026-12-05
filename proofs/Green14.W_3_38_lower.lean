@@ -1,221 +1,83 @@
 import FormalConjectures.GreensOpenProblems.«14»
 
--- Problem: Ben Green's Open Problem 14 — W 3 38 lower
--- Upstream: formal-conjectures FormalConjectures/GreensOpenProblems/14.lean:360 (declaration Green14.W_3_38_lower)
--- Credit: @ldy985 (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Certificate: a good partition of {1..1378} for w(2;3,38) (Ahmed, Kullmann, Snevily 2014).
--- Bit x of CERT is 1 iff x is in the part avoiding 38-term progressions.
--- Nonemptiness via Hales-Jewett.
+/-!
+# `W 3 38 > 1378`
 
-namespace OMA.O6
+Upstream problem: Green14.W_3_38_lower (Ben Green's Open Problem 14).
+Based on the earlier proof credited to @ldy985. Reused from it: the certificate, i.e. the good partition of
+{1..1378} for w(2;3,38) of Ahmed, Kullmann and Snevily 2014 (here the complementary bit mask, in hexadecimal);
+the overall plan (a kernel-checked colouring excludes every N up to 1378, `le_csInf` needs nonemptiness);
+extracting first term and difference from a set that is an AP, with the difference positive by cardinality;
+building the AP as a finset of the subtype with its cardinality from injectivity; van der Waerden from Hales-Jewett.
 
-def CERT : ℕ := 13193621487557232788213796680705498233903954266815354327699405484755063606447301647880684740287754456572203004878577901005575738064732754741858317356968327951902098841640721698422742758765614675368806307974285182229510014016201174259816622383369533180616085026382682530704630499839043845916366601763952035616704256033187217421338622061518457150259453745064102282844593854586551547283555958651015753569216230116556798
+New here:
+* The certificate is checked with big-number bit operations. `M v` is the bit mask of colour `v` on {1..1378}, and
+  `F M d L` is the intersection of the shifts of `M` by 0, d, ..., (L-1)d, so bit `a` survives iff the whole
+  progression from `a` has colour `v`. One statement (all these intersections vanish) serves both colours.
+* Nonemptiness uses Mathlib's `Combinatorics.exists_mono_homothetic_copy` (proved from Hales-Jewett) and a
+  compactness step: bad colourings of all intervals are glued to a colouring of the naturals by
+  `Finset.rado_selection`, which has a monochromatic copy of {0..37}; its first 3 or all 38 terms are used.
+-/
 
-def col (x : ℕ) : Bool := Nat.testBit CERT x
+open Finset
 
-def good3 (a d : ℕ) : Bool :=
-  col a || col (a + d) || col (a + 2 * d)
+def D (x : ℕ) : Fin 2 := .ofNat 2 (0x1000080000c0a0200000020800140400000001002000010c001000080040200000420000020801000000118200000084100000000218002020044004080000000020000001000021800002004400004108000000040200102000800081000000000408000028004010000200010000080144000000860000808002000400001800012010000108000000202004000002420000001a0008004000004002800001000404000800000000 >>> x + 1)
 
-def chk3 : Bool :=
-  (List.range 688).all fun d => (List.range (1378 - 2 * (d + 1))).all fun a => good3 (a + 1) (d + 1)
+def M v := Nat.ofBits fun i : Fin 1379 => 0 < i.1 ∧ D i = v
 
-def good38 (a d : ℕ) : Bool :=
-  (List.range 38).any fun i => !col (a + i * d)
+def F (M d : ℕ) : ℕ → ℕ
+  | 0 => M
+  | n + 1 => F M d n &&& M >>> (n * d)
 
-def chk38 : Bool :=
-  (List.range 37).all fun d => (List.range (1378 - 37 * (d + 1))).all fun a => good38 (a + 1) (d + 1)
-
-set_option maxRecDepth 100000 in
-theorem chk3_ok : chk3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem chk38_ok : chk38 = true := by decide +kernel
-
-theorem chk3_spec (a d : ℕ) (ha : 1 ≤ a) (hd : 1 ≤ d) (had : a + 2 * d ≤ 1378) :
-    col a = true ∨ col (a + d) = true ∨ col (a + 2 * d) = true := by
-  have h := chk3_ok
-  simp only [chk3, List.all_eq_true, List.mem_range] at h
-  obtain ⟨a', rfl⟩ : ∃ a', a = a' + 1 := ⟨a - 1, by omega⟩
-  obtain ⟨d', rfl⟩ : ∃ d', d = d' + 1 := ⟨d - 1, by omega⟩
-  have := h d' (by omega) a' (by omega)
-  simp only [good3, Bool.or_eq_true] at this
-  rcases this with (h1 | h1) | h1
-  · exact Or.inl h1
-  · exact Or.inr (Or.inl h1)
-  · exact Or.inr (Or.inr h1)
-
-theorem chk38_spec (a d : ℕ) (ha : 1 ≤ a) (hd : 1 ≤ d) (had : a + 37 * d ≤ 1378) :
-    ∃ i < 38, col (a + i * d) = false := by
-  have h := chk38_ok
-  simp only [chk38, List.all_eq_true, List.mem_range] at h
-  obtain ⟨a', rfl⟩ : ∃ a', a = a' + 1 := ⟨a - 1, by omega⟩
-  obtain ⟨d', rfl⟩ : ∃ d', d = d' + 1 := ⟨d - 1, by omega⟩
-  have := h d' (by omega) a' (by omega)
-  simp only [good38, List.any_eq_true, List.mem_range, Bool.not_eq_true'] at this
-  obtain ⟨i, hi, h1⟩ := this
-  exact ⟨i, hi, h1⟩
-
-theorem ap_pts {N L : ℕ} (hL : 2 ≤ L) (s : Finset (Set.Icc 1 N)) (l : ℕ∞)
-    (hs : ({(s' : ℕ) | s' ∈ s} : Set ℕ).IsAPOfLength l) (hl : (L : ℕ∞) = l) :
-    ∃ a d : ℕ, 1 ≤ d ∧ ∀ n < L, ∃ y ∈ s, (y : ℕ) = a + n * d := by
-  obtain ⟨a, d, hcard, heq⟩ := hs
-  have mem : ∀ n < L, a + n * d ∈ ({(s' : ℕ) | s' ∈ s} : Set ℕ) := by
-    intro n hn
-    rw [heq]
-    exact ⟨n, by rw [← hl]; exact_mod_cast hn, by rw [smul_eq_mul]⟩
-  refine ⟨a, d, ?_, fun n hn => ?_⟩
-  · by_contra hd
-    have hd0 : d = 0 := by omega
-    subst hd0
-    have hsub : ({(s' : ℕ) | s' ∈ s} : Set ℕ) ⊆ {a} := by
-      intro x hx
-      rw [heq] at hx
-      obtain ⟨n, _, rfl⟩ := hx
-      simp
-    have h1 := Set.encard_le_encard hsub
-    rw [Set.encard_singleton] at h1
-    have h2 : ({(s' : ℕ) | s' ∈ s} : Set ℕ).encard = (L : ℕ∞) := by
-      rw [hl]; exact hcard
-    rw [h2] at h1
-    norm_cast at h1
+theorem P {N L v} (l : 1 < L) (K : ∀ d < 1379, F (M v) (d + 1) L = 0) (o : N < 1379) :
+    ¬∃ s : Finset (Set.Icc 1 N), {(x : ℕ) | x ∈ s}.IsAPOfLength L ∧ ∀ x ∈ s, D x = v := by
+  rintro ⟨s, ⟨a, d, c, e⟩, k⟩
+  have t n (h : n < L) : (M v).testBit (a + n * d) := by
+    obtain ⟨⟨_, w⟩, p, rfl⟩ : ∃ y ∈ s, y.1 = a + n * d := e.ge ⟨n, by simpa, rfl⟩
+    simpa [M, Nat.testBit_ofBits, k _ p] using ⟨w.2.trans_lt o, w.1⟩
+  have q n : n ≤ L → (F (M v) d n).testBit a := by
+    induction n with
+    | zero => simpa [F] using t 0 (by omega)
+    | succ n h => exact fun j => by simpa [F, h (by omega), add_comm] using t n j
+  have q := q L le_rfl
+  obtain _ | d := d
+  · have := c.symm.trans_le (Set.encard_le_encard (t := {a}) (e.le.trans (by rintro _ ⟨_, _, rfl⟩; simp)))
+    simp at this
     omega
-  · exact mem n hn
-
-theorem mk_ap {N b m L : ℕ} (hm : 1 ≤ m) (P : Set.Icc 1 N → Prop)
-    (hP : ∀ j < L, ∃ h : b + m * j ∈ Set.Icc 1 N, P ⟨_, h⟩) (l : ℕ∞) (hl : (L : ℕ∞) = l) :
-    ∃ s : Finset (Set.Icc 1 N), ({(s' : ℕ) | s' ∈ s} : Set ℕ).IsAPOfLength l ∧
-      ∀ x ∈ s, P x := by
-  classical
-  let s : Finset (Set.Icc 1 N) :=
-    Finset.univ.filter (fun y => ∃ j < L, (y : ℕ) = b + m * j)
-  have hS : ({(s' : ℕ) | s' ∈ s} : Set ℕ) =
-      (((Finset.range L).image (fun j => b + m * j) : Finset ℕ) : Set ℕ) := by
-    ext x
-    simp only [Set.mem_setOf_eq, Finset.coe_image, Finset.coe_range, Set.mem_image,
-      Set.mem_Iio, s, Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨y, ⟨j, hj, hy⟩, rfl⟩
-      exact ⟨j, hj, hy.symm⟩
-    · rintro ⟨j, hj, rfl⟩
-      obtain ⟨h, _⟩ := hP j hj
-      exact ⟨⟨_, h⟩, ⟨j, hj, rfl⟩, rfl⟩
-  have inj : Function.Injective (fun j : ℕ => b + m * j) := by
-    intro x y hxy
-    exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < m) (Nat.add_left_cancel hxy)
-  refine ⟨s, ⟨b, m, ?_, ?_⟩, ?_⟩
-  · change Set.encard _ = l
-    rw [hS, Set.encard_coe_eq_coe_finsetCard, Finset.card_image_of_injective _ inj,
-      Finset.card_range, hl]
-  · rw [hS]
-    ext x
-    simp only [Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio,
-      Set.mem_setOf_eq, smul_eq_mul, ← hl, Nat.cast_lt]
-    constructor
-    · rintro ⟨j, hj, rfl⟩
-      exact ⟨j, hj, by ring⟩
-    · rintro ⟨j, hj, rfl⟩
-      exact ⟨j, hj, by ring⟩
-  · intro x hx
-    simp only [s, Finset.mem_filter, Finset.mem_univ, true_and] at hx
-    obtain ⟨j, hj, hxj⟩ := hx
-    obtain ⟨h, hPj⟩ := hP j hj
-    have : x = ⟨_, h⟩ := Subtype.ext hxj
-    rw [this]
-    exact hPj
-
-theorem nonempty : (Green14.mixedMonoAPGuaranteeSet 3 38).Nonempty := by
-  classical
-  obtain ⟨ι, hι, hHJ⟩ := Combinatorics.Line.exists_mono_in_high_dimension (Fin 38) (Fin 2)
-  refine ⟨Fintype.card ι * 37 + 1, ?_⟩
-  intro coloring
-  let f : ℕ → Fin 2 := fun x =>
-    if h : x ∈ Set.Icc 1 (Fintype.card ι * 37 + 1) then coloring ⟨x, h⟩ else 0
-  obtain ⟨l, c, hl⟩ := hHJ (fun v => f (1 + ∑ i, ((v i : Fin 38) : ℕ)))
-  have hsum : ∀ x : Fin 38, 1 + ∑ i, ((l x i : Fin 38) : ℕ) =
-      (1 + ∑ i, (((l.idxFun i).getD 0 : Fin 38) : ℕ)) +
-        (Finset.univ.filter fun i => l.idxFun i = none).card * (x : ℕ) := by
-    intro x
-    have h1 : ∀ i, ((l x i : Fin 38) : ℕ) = (((l.idxFun i).getD 0 : Fin 38) : ℕ) +
-        if l.idxFun i = none then (x : ℕ) else 0 := by
-      intro i
-      show (((l.idxFun i).getD x : Fin 38) : ℕ) = _
-      cases l.idxFun i <;> simp
-    simp only [h1, Finset.sum_add_distrib, Finset.sum_ite, Finset.sum_const_zero,
-      Finset.sum_const, smul_eq_mul, add_zero]
-    ring
-  have hbound : ∀ v : ι → Fin 38, ∑ i, ((v i : Fin 38) : ℕ) ≤ Fintype.card ι * 37 := by
-    intro v
-    calc ∑ i, ((v i : Fin 38) : ℕ) ≤ ∑ _i : ι, 37 :=
-          Finset.sum_le_sum fun i _ => by have := (v i).isLt; omega
-      _ = Fintype.card ι * 37 := by simp [Finset.sum_const, Finset.card_univ]
-  have hm : 1 ≤ (Finset.univ.filter fun i => l.idxFun i = none).card := by
-    obtain ⟨i0, hi0⟩ := l.proper
-    exact Finset.card_pos.mpr ⟨i0, by simp [hi0]⟩
-  have hpt : ∀ j < 38, ∃ h : (1 + ∑ i, (((l.idxFun i).getD 0 : Fin 38) : ℕ)) +
-      (Finset.univ.filter fun i => l.idxFun i = none).card * j ∈
-        Set.Icc 1 (Fintype.card ι * 37 + 1), coloring ⟨_, h⟩ = c := by
-    intro j hj
-    have e := hsum ⟨j, hj⟩
-    have hb := hbound (l ⟨j, hj⟩)
-    have hc := hl ⟨j, hj⟩
-    simp only at e hc
-    rw [e] at hc
-    have hmem : (1 + ∑ i, (((l.idxFun i).getD 0 : Fin 38) : ℕ)) +
-        (Finset.univ.filter fun i => l.idxFun i = none).card * j ∈
-          Set.Icc 1 (Fintype.card ι * 37 + 1) := by
-      rw [← e]
-      constructor <;> omega
-    refine ⟨hmem, ?_⟩
-    simp only [f, dif_pos hmem] at hc
-    exact hc
-  have hc2 : c = 0 ∨ c = 1 := by fin_cases c <;> simp
-  rcases hc2 with rfl | rfl
-  · left
-    exact mk_ap (L := 3) hm (fun x => coloring x = 0) (fun j hj => hpt j (by omega)) 3 (by norm_num)
-  · right
-    exact mk_ap (L := 38) hm (fun x => coloring x = 1) (fun j hj => hpt j hj) 38 (by norm_num)
-
-theorem notMem (N : ℕ) (hN : N ≤ 1378) : N ∉ Green14.mixedMonoAPGuaranteeSet 3 38 := by
-  intro h
-  rcases h (fun x => if col x.1 then 1 else 0) with ⟨s, hs, hc⟩ | ⟨s, hs, hc⟩
-  · obtain ⟨a, d, hd, hpts⟩ := ap_pts (L := 3) (by norm_num) s 3 hs (by norm_num)
-    have key : ∀ n < 3, col (a + n * d) = false ∧ 1 ≤ a + n * d ∧ a + n * d ≤ N := by
-      intro n hn
-      obtain ⟨y, hy, hyv⟩ := hpts n hn
-      have h1 := hc y hy
-      have h2 := y.2
-      rw [hyv] at h1 h2
-      refine ⟨?_, h2.1, h2.2⟩
-      cases hcol : col (a + n * d) <;> simp_all
-    obtain ⟨k0, ha, _⟩ := key 0 (by norm_num)
-    obtain ⟨k1, _, _⟩ := key 1 (by norm_num)
-    obtain ⟨k2, _, hle⟩ := key 2 (by norm_num)
-    simp only [Nat.zero_mul, add_zero, one_mul] at k0 k1 k2 ha hle
-    rcases chk3_spec a d ha hd (by omega) with e | e | e <;> simp_all
-  · obtain ⟨a, d, hd, hpts⟩ := ap_pts (L := 38) (by norm_num) s 38 hs (by norm_num)
-    have key : ∀ n < 38, col (a + n * d) = true ∧ 1 ≤ a + n * d ∧ a + n * d ≤ N := by
-      intro n hn
-      obtain ⟨y, hy, hyv⟩ := hpts n hn
-      have h1 := hc y hy
-      have h2 := y.2
-      rw [hyv] at h1 h2
-      refine ⟨?_, h2.1, h2.2⟩
-      cases hcol : col (a + n * d) <;> simp_all
-    obtain ⟨_, ha, _⟩ := key 0 (by norm_num)
-    obtain ⟨_, _, hle⟩ := key 37 (by norm_num)
-    simp only [Nat.zero_mul, add_zero] at ha
-    obtain ⟨i, hi, hci⟩ := chk38_spec a d ha hd (by omega)
-    have := (key i hi).1
-    rw [hci] at this
-    exact Bool.false_ne_true this
-
-end OMA.O6
+  · have r := t 1 l
+    simp [M, Nat.testBit_ofBits] at r
+    simp [K d (by have := r.1.1; omega)] at q
 
 theorem OMA.solution : type_of% @Green14.W_3_38_lower := by
-  show 1379 ≤ Green14.W 3 38
-  unfold Green14.W
-  apply le_csInf OMA.O6.nonempty
-  intro N hN
-  by_contra hlt
-  exact OMA.O6.notMem N (by omega) hN
+  show 1379 ≤ sInf _
+  apply le_csInf (by_contra fun h => ?_) fun N h => by_contra fun l => ?_
+  · choose c q using fun t : Finset ℕ => not_forall.1 fun q => h ⟨t.sup id + 1, q⟩
+    obtain ⟨χ, f⟩ := rado_selection fun t x => c t (Set.projIcc 1 _ (by simp) (x + 1))
+    obtain ⟨_ | m, p, b, v, g⟩ := Combinatorics.exists_mono_homothetic_copy (range 38) χ
+    · cases p
+    obtain ⟨t, i, e⟩ := f ((range 38).image ((m + 1) • · + b))
+    simp [image_subset_iff] at i e g
+    have k (L : ℕ) (l : L < 39) : ∃ s : Finset (Set.Icc 1 _), {(x : ℕ) | x ∈ s}.IsAPOfLength L ∧ ∀ x ∈ s, c t x = v := by
+      have k n (h : n < L) : ∃ h, c t ⟨b + 1 + n * (m + 1), h⟩ = v := by
+        have j := le_sup (f := id) (i n (by omega))
+        have u : (m + 1) * n + b + 1 ∈ Set.Icc 1 (t.sup id + 1) := by simp_all
+        have := e n (by omega)
+        rw [g n (by omega), Set.projIcc_of_mem _ u] at this
+        grind
+      choose w k using k
+      have u : Function.Injective fun n : Fin L => (⟨_, w n n.2⟩ : Set.Icc _ _) := fun _ => by simp [Fin.ext_iff]
+      refine ⟨univ.map ⟨_, u⟩, ⟨b + 1, m + 1, (Subtype.val_injective.encard_image _).trans ?_, ?_⟩, ?_⟩
+      · rw [Set.encard_coe_eq_coe_finsetCard]
+        simp
+      · ext
+        simp [Fin.exists_iff]
+        rintro n h rfl
+        exact w n h
+      · simp [k]
+    apply q t
+    fin_cases v
+    · exact .inl (k 3 (by simp))
+    · exact .inr (k 38 (by simp))
+  · cases h (D ·) with
+    | inl h => exact P (by simp) (by decide +kernel) (by omega) h
+    | inr h => exact P (by simp) (by decide +kernel) (by omega) h

@@ -1,188 +1,70 @@
 import FormalConjectures.ErdosProblems.«357»
 
--- Problem: Erdős Problem 357 — weisenberg
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/357.lean:115 (declaration Erdos357.erdos_357.variants.weisenberg)
--- Credit: @philipsaint (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+/-! Lower bound `f(n) ≥ (2 + o(1))√n` (Desmond Weisenberg's comment on erdosproblems.com/357).
+Put `√n = m + 1` (integer square root) and take the `2m` consecutive integers `m² + 1 + i`.
+A block starting at `a` of length `l` (empty blocks have `l = 0`) has twice its sum equal to
+`l (2m² + 1 + 2a + l)`. As `a + l ≤ 2m`, equal sums force equal lengths (a shorter block at the top
+is still smaller than a longer block at the bottom, via `2ml ≤ m² + l²`), and then equal starts.
 
-open Filter
+Reused from the incumbent proof (credit there: @philipsaint): the construction of `2(⌊√n⌋ - 1)`
+consecutive integers, the error term `-4/√n` and its limit, the estimate `√n < ⌊√n⌋ + 1`, the
+description of an order connected finset as `Icc min max`, the transfer of its sum to `ℕ` by
+`Fin.valEmbedding`, the arithmetic series by induction, the comparison of a shorter top block with
+a longer bottom block followed by cancellation, and the cardinality bound for `sSup`.
+New here: the (start, length) form, which also covers empty blocks and replaces the positivity and
+case analysis, the `m² + 1` start (no `n`, no subtraction, all in `ℕ`), and the resulting short
+inequality. -/
 
-namespace OMA.E357
-
-lemma lt_of_len (x k s t s' t' : ℤ) (hx : k ^ 2 ≤ 4 * x) (hx0 : 0 ≤ x) (h0 : 0 ≤ s)
-    (hst : s ≤ t) (htk : t < k) (h0' : 0 ≤ s') (hst' : s' ≤ t') (htk' : t' < k)
-    (hl : t - s < t' - s') :
-    (t - s + 1) * (2 * x + 2 + s + t) < (t' - s' + 1) * (2 * x + 2 + s' + t') := by
-  set l := t - s + 1 with hl1
-  set l' := t' - s' + 1 with hl2
-  have hlpos : 0 < l := by omega
-  have hll : l + 1 ≤ l' := by omega
-  have h1 : l * (2 * x + 2 + s + t) ≤ l * (2 * x + 2 * k - l + 1) :=
-    mul_le_mul_of_nonneg_left (by omega) hlpos.le
-  have h4 : l' * (2 * x + l' + 1) ≤ l' * (2 * x + 2 + s' + t') :=
-    mul_le_mul_of_nonneg_left (by omega) (by omega)
-  have h2 : (l + 1) * (2 * x + l + 2) ≤ l' * (2 * x + l' + 1) := by nlinarith
-  have h3 : l * (2 * x + 2 * k - l + 1) < (l + 1) * (2 * x + l + 2) := by
-    nlinarith [sq_nonneg (k - 2 * l)]
-  linarith
-
-lemma eq_of_sum (x k s t s' t' : ℤ) (hx : k ^ 2 ≤ 4 * x) (hx0 : 0 ≤ x) (h0 : 0 ≤ s)
-    (hst : s ≤ t) (htk : t < k) (h0' : 0 ≤ s') (hst' : s' ≤ t') (htk' : t' < k)
-    (heq : (t - s + 1) * (2 * x + 2 + s + t) = (t' - s' + 1) * (2 * x + 2 + s' + t')) :
-    s = s' ∧ t = t' := by
-  rcases lt_trichotomy (t - s) (t' - s') with h | h | h
-  · have := lt_of_len x k s t s' t' hx hx0 h0 hst htk h0' hst' htk' h
-    omega
-  · rw [show t' - s' + 1 = t - s + 1 by omega] at heq
-    have hpos : (0 : ℤ) < t - s + 1 := by omega
-    have := mul_left_cancel₀ hpos.ne' heq
-    omega
-  · have := lt_of_len x k s' t' s t hx hx0 h0' hst' htk' h0 hst htk h
-    omega
-
-lemma sum_nat (c : ℤ) (s : ℕ) : ∀ d : ℕ,
-    2 * ∑ j ∈ Finset.Icc s (s + d), (c + (j : ℤ)) = ((d : ℤ) + 1) * (2 * c + 2 * s + d)
-  | 0 => by simp; ring
-  | d + 1 => by
-    rw [show s + (d + 1) = (s + d) + 1 by ring, Finset.sum_Icc_succ_top (by omega), mul_add,
-      sum_nat c s d]
-    push_cast
-    ring
-
-lemma sum_fin (k : ℕ) (c : ℤ) (s t : Fin k) (hst : s ≤ t) :
-    2 * ∑ i ∈ Finset.Icc s t, (c + ((i : ℕ) : ℤ)) =
-      (((t : ℕ) : ℤ) - ((s : ℕ) : ℤ) + 1) * (2 * c + (s : ℕ) + (t : ℕ)) := by
-  have h1 : ∑ i ∈ Finset.Icc s t, (c + ((i : ℕ) : ℤ)) =
-      ∑ j ∈ (Finset.Icc s t).map Fin.valEmbedding, (c + (j : ℤ)) := by
-    rw [Finset.sum_map]
-    rfl
-  rw [h1, Fin.map_valEmbedding_Icc]
-  obtain ⟨d, hd⟩ : ∃ d, (t : ℕ) = (s : ℕ) + d := ⟨(t : ℕ) - s, by
-    have : (s : ℕ) ≤ t := hst
-    omega⟩
-  rw [hd, sum_nat]
-  push_cast
-  ring
-
-lemma icc_of_ordConnected {k : ℕ} (J : Finset (Fin k)) (hJ : (J : Set (Fin k)).OrdConnected)
-    (hne : J.Nonempty) : J = Finset.Icc (J.min' hne) (J.max' hne) := by
-  ext i
-  rw [Finset.mem_Icc]
-  constructor
-  · intro hi
-    exact ⟨J.min'_le i hi, J.le_max' i hi⟩
-  · rintro ⟨h1, h2⟩
-    have := hJ.out (J.min'_mem hne) (J.max'_mem hne) ⟨h1, h2⟩
-    exact this
-
-lemma distinct (n k : ℕ) (hk : k ≤ n) (hx : (k : ℤ) ^ 2 ≤ 4 * ((n : ℤ) - k)) :
-    Erdos357.HasDistinctSums (fun i : Fin k => ((n : ℤ) - k + 1 + ((i : ℕ) : ℤ))) := by
-  intro J1 hJ1 J2 hJ2 heq
-  simp only [Set.mem_ofPred_eq] at hJ1 hJ2
-  simp only at heq
-  have hc : (1 : ℤ) ≤ (n : ℤ) - k + 1 := by omega
-  have hpos : ∀ J : Finset (Fin k), J.Nonempty →
-      0 < ∑ i ∈ J, ((n : ℤ) - k + 1 + ((i : ℕ) : ℤ)) := by
-    intro J hJ
-    apply Finset.sum_pos _ hJ
-    intro i _
-    have : (0 : ℤ) ≤ ((i : ℕ) : ℤ) := by positivity
-    omega
-  rcases J1.eq_empty_or_nonempty with h1 | h1 <;> rcases J2.eq_empty_or_nonempty with h2 | h2
-  · rw [h1, h2]
-  · rw [h1, Finset.sum_empty] at heq
-    have := hpos J2 h2
-    omega
-  · rw [h2, Finset.sum_empty] at heq
-    have := hpos J1 h1
-    omega
-  · have e1 := icc_of_ordConnected J1 hJ1 h1
-    have e2 := icc_of_ordConnected J2 hJ2 h2
-    set s := J1.min' h1
-    set t := J1.max' h1
-    set s' := J2.min' h2
-    set t' := J2.max' h2
-    have hst : s ≤ t := J1.min'_le _ (J1.max'_mem h1)
-    have hst' : s' ≤ t' := J2.min'_le _ (J2.max'_mem h2)
-    rw [e1, e2] at heq
-    have q1 := sum_fin k ((n : ℤ) - k + 1) s t hst
-    have q2 := sum_fin k ((n : ℤ) - k + 1) s' t' hst'
-    rw [heq] at q1
-    rw [q1] at q2
-    have hst2 : ((s : ℕ) : ℤ) ≤ ((t : ℕ) : ℤ) := by exact_mod_cast (show (s : ℕ) ≤ t from hst)
-    have hst2' : ((s' : ℕ) : ℤ) ≤ ((t' : ℕ) : ℤ) := by
-      exact_mod_cast (show (s' : ℕ) ≤ t' from hst')
-    have htk : ((t : ℕ) : ℤ) < k := by exact_mod_cast t.isLt
-    have htk' : ((t' : ℕ) : ℤ) < k := by exact_mod_cast t'.isLt
-    have key := eq_of_sum ((n : ℤ) - k) k (s : ℕ) (t : ℕ) (s' : ℕ) (t' : ℕ) hx (by omega)
-      (by positivity) hst2 htk (by positivity) hst2' htk' (by linarith)
-    have hs : s = s' := Fin.ext (by exact_mod_cast key.1)
-    have ht : t = t' := Fin.ext (by exact_mod_cast key.2)
-    rw [e1, e2, hs, ht]
-
-lemma card_le (n k : ℕ) (a : Fin k → ℤ) (hr : Set.range a ⊆ Set.Icc 1 (n : ℤ))
-    (hm : StrictMono a) : k ≤ n := by
-  have h := Finset.card_le_card_of_injOn a (s := Finset.univ) (t := Finset.Icc (1 : ℤ) n)
-    (by
-      intro i _
-      have := hr ⟨i, rfl⟩
-      simpa using this)
-    (hm.injective.injOn)
-  simp at h
-  omega
-
-end OMA.E357
+open Finset Filter
 
 theorem OMA.solution : type_of% @Erdos357.erdos_357.variants.weisenberg := by
-  refine ⟨fun n => -4 / √(n : ℝ), ?_, ?_⟩
-  · show _ =o[atTop] (fun _ => (1 : ℝ))
-    rw [Asymptotics.isLittleO_one_iff]
-    have h := ((Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).inv_tendsto_atTop).const_mul
-      (-4 : ℝ)
-    rw [mul_zero] at h
-    refine h.congr (fun n => ?_)
-    simp [div_eq_mul_inv]
-  · filter_upwards [eventually_ge_atTop 4] with n hn
-    set r := Nat.sqrt n with hrdef
-    have hr2 : 2 ≤ r := Nat.le_sqrt.2 (by omega)
-    have hrr : r * r ≤ n := Nat.sqrt_le n
-    set k := 2 * r - 2 with hkdef
-    have hkn : k ≤ n := by
-      have : 2 * r ≤ r * r := Nat.mul_le_mul_right r hr2
-      omega
-    have hx : (k : ℤ) ^ 2 ≤ 4 * ((n : ℤ) - k) := by
-      have : ((k : ℕ) : ℤ) = 2 * (r : ℤ) - 2 := by omega
-      rw [this]
-      have : ((r * r : ℕ) : ℤ) ≤ n := by exact_mod_cast hrr
-      push_cast at this
-      nlinarith
-    have hmem : k ∈ {k : ℕ | ∃ a : Fin k → ℤ, Set.range a ⊆ Set.Icc 1 (n : ℤ) ∧
-        StrictMono a ∧ Erdos357.HasDistinctSums a} := by
-      refine ⟨fun i : Fin k => ((n : ℤ) - k + 1 + ((i : ℕ) : ℤ)), ?_, ?_,
-        OMA.E357.distinct n k hkn hx⟩
-      · rintro _ ⟨i, rfl⟩
-        have := i.isLt
-        simp only [Set.mem_Icc]
-        constructor <;> omega
-      · intro i j hij
-        have : (i : ℕ) < j := hij
-        simp only
-        omega
-    have hbdd : BddAbove {k : ℕ | ∃ a : Fin k → ℤ, Set.range a ⊆ Set.Icc 1 (n : ℤ) ∧
-        StrictMono a ∧ Erdos357.HasDistinctSums a} := by
-      refine ⟨n, ?_⟩
-      rintro m ⟨a, hr, hm, _⟩
-      exact OMA.E357.card_le n m a hr hm
-    have hf : k ≤ Erdos357.f n := le_csSup hbdd hmem
-    have hfr : (k : ℝ) ≤ Erdos357.f n := by exact_mod_cast hf
-    have hkr : (k : ℝ) = 2 * (r : ℝ) - 2 := by
-      have : (k : ℕ) + 2 = 2 * r := by omega
-      have : ((k : ℕ) : ℝ) + 2 = 2 * (r : ℝ) := by exact_mod_cast this
-      linarith
-    have hsq : √(n : ℝ) < (r : ℝ) + 1 := Real.real_sqrt_lt_nat_sqrt_succ
-    have hpos : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast (show 0 < n by omega))
-    have : (2 + -4 / √(n : ℝ)) * √(n : ℝ) = 2 * √(n : ℝ) - 4 := by
-      field_simp
-      ring
-    rw [this]
-    linarith
+  refine ⟨fun n => -4 / √n, (Asymptotics.isLittleO_one_iff ℝ).2 (tendsto_const_nhds.div_atTop
+    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)), ?_⟩
+  filter_upwards [eventually_gt_atTop 0] with n h
+  obtain ⟨m, e⟩ := Nat.exists_eq_add_one.2 (Nat.sqrt_pos.2 h)
+  have w := n.sqrt_le
+  have u := Real.real_sqrt_lt_nat_sqrt_succ (a := n)
+  have S (s d) : 2 * ∑ j ∈ Icc s (s + d), (m ^ 2 + 1 + j) =
+      (d + 1) * (2 * m ^ 2 + 1 + 2 * s + (d + 1)) := by
+    induction d with
+    | zero => simp; ring
+    | succ d i => rw [← add_assoc, sum_Icc_succ_top (by omega), mul_add, i]; ring
+  have G (J : Finset (Fin (2 * m))) (h : (J : Set (Fin (2 * m))).OrdConnected) :
+      ∃ a l, a + l ≤ 2 * m ∧ 2 * ∑ i ∈ J, (m ^ 2 + 1 + i.1) = l * (2 * m ^ 2 + 1 + 2 * a + l) ∧
+        ∀ i, i ∈ J ↔ a ≤ i.1 ∧ i.1 < a + l := by
+    obtain rfl | e := J.eq_empty_or_nonempty
+    · exact ⟨0, 0, by simp⟩
+    obtain ⟨s, t, k, rfl⟩ : ∃ s t, s.1 ≤ t.1 ∧ J = Icc s t :=
+      ⟨_, _, J.min'_le _ (J.max'_mem e), Finset.ext fun i =>
+        ⟨fun y => by simp [J.min'_le _ y, J.le_max' _ y],
+          fun y => h.out (J.min'_mem e) (J.max'_mem e) (mem_Icc.1 y)⟩⟩
+    obtain ⟨d, k⟩ := Nat.exists_eq_add_of_le k
+    have u := sum_map (Icc s t) Fin.valEmbedding fun j => m ^ 2 + 1 + j
+    rw [Fin.map_valEmbedding_Icc, k] at u
+    exact ⟨s, d + 1, by omega, u ▸ S s d, fun i => by rw [mem_Icc, Fin.le_def, Fin.le_def]; omega⟩
+  have D {a l b j} (A : a + l ≤ 2 * m)
+      (q : l * (2 * m ^ 2 + 1 + 2 * a + l) = j * (2 * m ^ 2 + 1 + 2 * b + j)) : j ≤ l := by
+    by_contra! y
+    nlinarith [Nat.mul_le_mul y (by omega : 2 * m ^ 2 + 1 + (l + 1) ≤ 2 * m ^ 2 + 1 + 2 * b + j),
+      Nat.mul_le_mul_left l A, two_mul_le_add_sq m l]
+  rw [e] at w u
+  push_cast at u
+  rw [add_mul, div_mul_cancel₀ _ (Real.sqrt_pos.2 (Nat.cast_pos.2 h)).ne']
+  have v : (2 * m : ℝ) ≤ Erdos357.f n := mod_cast le_csSup
+    ⟨n, fun j ⟨a, r, s, _⟩ => by
+      simpa using Fintype.card_le_of_injective (fun i => (⟨a i, r ⟨i, rfl⟩⟩ : Set.Icc 1 (n : ℤ)))
+        fun i j e => s.injective (Subtype.ext_iff.1 e)⟩
+    ⟨fun i => (m ^ 2 + 1 + i.1 : ℕ), by
+      rintro _ ⟨i, rfl⟩
+      constructor <;> beta_reduce <;> norm_cast <;> nlinarith [i.2],
+    fun i j (h : i.1 < j) => by simpa, fun J h K h' q => by
+      obtain ⟨a, l, A, B, C⟩ := G J h
+      obtain ⟨b, j, A', B', C'⟩ := G K h'
+      beta_reduce at q
+      norm_cast at q
+      rw [q, B'] at B
+      obtain rfl := (D A B.symm).antisymm (D A' B)
+      ext i
+      rw [C, C']
+      obtain _ | _ := mul_eq_mul_left_iff.1 B <;> omega⟩
+  linarith

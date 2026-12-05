@@ -1,0 +1,1281 @@
+import OMAReductions.R_oeis_a237127_R1
+
+open OMA.S_oeis_a237127
+
+private def selected (n : ℕ) := (19067523760850168705457039793905638665571467506343286331919825280830073157424852466097444120985867387138043756085238315753575610162294322274055255628373416968276922882605384286720752665669101922702803366659772952930274210437198505121741198593198905087632434862616174719861593433603517185430727084161471396205692063684353083611123864182268251709948236581878853705264738540870718151971790399248357371865188387349513020963376347044866310211775179339365461315542498541945479086720093753917269089407418079564547290030833523047814845286290704452836625222992411289991146100033008996623425406735344602541198063936820567134069012531241336388636878111191598412026024479591390273607010747443075367044948867409586032082268181383433333053476987809829687782875223253127751850963615762833986745833530483492888219468215581292109028806139024144381322616406512845475866082011610116744012416967171240986639993848756128 : ℕ).testBit n
+
+
+private def eligible (p : ℕ) : Bool :=
+  if p ≤ 54 then decide (p.Prime)
+  else decide (p ≤ 3000 ∧ p.gcd (Nat.factorial 54) = 1)
+
+private theorem eligible_sound {p : ℕ} (h : eligible p = true) : p.Prime := by
+  unfold eligible at h
+  split at h
+  · exact of_decide_eq_true h
+  · rename_i hp
+    obtain ⟨hle, hgcd⟩ : p ≤ 3000 ∧ p.gcd (Nat.factorial 54) = 1 := of_decide_eq_true h
+    refine Nat.prime_def_le_sqrt.mpr ⟨by omega, ?_⟩
+    intro m htwo hsmall hdvd
+    have hs : p.sqrt < 55 := Nat.sqrt_lt.mpr (by omega)
+    have hfac : m ∣ Nat.factorial 54 := Nat.dvd_factorial (by omega) (by omega)
+    have hdiv := Nat.dvd_gcd hdvd hfac
+    rw [hgcd, Nat.dvd_one] at hdiv
+    omega
+
+private def group_0 : ℕ → List (ℕ × ℕ)
+  | 5 => [(5,0)]
+  | 7 => [(7,0)]
+  | 8 => [(2,2)]
+  | 9 => [(3,1)]
+  | 10 => [(2,0),(5,0)]
+  | 12 => [(2,1),(3,0)]
+  | 13 => [(13,0)]
+  | 14 => [(2,0),(7,0)]
+  | 18 => [(2,0),(3,1)]
+  | 19 => [(19,0)]
+  | 21 => [(3,0),(7,0)]
+  | 26 => [(2,0),(13,0)]
+  | 27 => [(3,2)]
+  | 28 => [(2,1),(7,0)]
+  | 31 => [(31,0)]
+  | 36 => [(2,1),(3,1)]
+  | 38 => [(2,0),(19,0)]
+  | 42 => [(2,0),(3,0),(7,0)]
+  | 43 => [(43,0)]
+  | 49 => [(7,1)]
+  | 54 => [(2,0),(3,2)]
+  | 61 => [(61,0)]
+  | 62 => [(2,0),(31,0)]
+  | 73 => [(73,0)]
+  | 77 => [(7,0),(11,0)]
+  | 86 => [(2,0),(43,0)]
+  | 91 => [(7,0),(13,0)]
+  | 93 => [(3,0),(31,0)]
+  | 95 => [(5,0),(19,0)]
+  | 98 => [(2,0),(7,1)]
+  | 99 => [(3,1),(11,0)]
+  | _ => []
+
+private def group_1 : ℕ → List (ℕ × ℕ)
+  | 3 => [(103,0)]
+  | 9 => [(109,0)]
+  | 11 => [(3,0),(37,0)]
+  | 17 => [(3,1),(13,0)]
+  | 22 => [(2,0),(61,0)]
+  | 24 => [(2,1),(31,0)]
+  | 33 => [(7,0),(19,0)]
+  | 35 => [(3,2),(5,0)]
+  | 39 => [(139,0)]
+  | 46 => [(2,0),(73,0)]
+  | 48 => [(2,1),(37,0)]
+  | 51 => [(151,0)]
+  | 52 => [(2,2),(19,0)]
+  | 54 => [(2,0),(7,0),(11,0)]
+  | 71 => [(3,1),(19,0)]
+  | 81 => [(181,0)]
+  | 82 => [(2,0),(7,0),(13,0)]
+  | 86 => [(2,0),(3,0),(31,0)]
+  | 89 => [(3,2),(7,0)]
+  | 90 => [(2,0),(5,0),(19,0)]
+  | 93 => [(193,0)]
+  | 98 => [(2,0),(3,1),(11,0)]
+  | 99 => [(199,0)]
+  | _ => []
+
+private def group_2 : ℕ → List (ℕ × ℕ)
+  | 6 => [(2,0),(103,0)]
+  | 9 => [(11,0),(19,0)]
+  | 16 => [(2,2),(3,2)]
+  | 17 => [(7,0),(31,0)]
+  | 18 => [(2,0),(109,0)]
+  | 21 => [(13,0),(17,0)]
+  | 22 => [(2,0),(3,0),(37,0)]
+  | 28 => [(2,1),(3,0),(19,0)]
+  | 29 => [(229,0)]
+  | 34 => [(2,0),(3,1),(13,0)]
+  | 41 => [(241,0)]
+  | 52 => [(2,1),(3,1),(7,0)]
+  | 66 => [(2,0),(7,0),(19,0)]
+  | 70 => [(2,0),(3,2),(5,0)]
+  | 71 => [(271,0)]
+  | 78 => [(2,0),(139,0)]
+  | 79 => [(3,1),(31,0)]
+  | 83 => [(283,0)]
+  | 87 => [(7,0),(41,0)]
+  | 91 => [(3,0),(97,0)]
+  | 97 => [(3,2),(11,0)]
+  | _ => []
+
+private def group_3 : ℕ → List (ℕ × ℕ)
+  | 2 => [(2,0),(151,0)]
+  | 5 => [(5,0),(61,0)]
+  | 13 => [(313,0)]
+  | 24 => [(2,1),(3,3)]
+  | 25 => [(5,1),(13,0)]
+  | 42 => [(2,0),(3,1),(19,0)]
+  | 49 => [(349,0)]
+  | 57 => [(3,0),(7,0),(17,0)]
+  | 62 => [(2,0),(181,0)]
+  | 69 => [(3,1),(41,0)]
+  | 71 => [(7,0),(53,0)]
+  | 78 => [(2,0),(3,2),(7,0)]
+  | 85 => [(5,0),(7,0),(11,0)]
+  | 86 => [(2,0),(193,0)]
+  | 88 => [(2,1),(97,0)]
+  | 95 => [(5,0),(79,0)]
+  | 98 => [(2,0),(199,0)]
+  | _ => []
+
+private def group_4 : ℕ → List (ℕ × ℕ)
+  | 13 => [(7,0),(59,0)]
+  | 16 => [(2,4),(13,0)]
+  | 18 => [(2,0),(11,0),(19,0)]
+  | 21 => [(421,0)]
+  | 29 => [(3,0),(11,0),(13,0)]
+  | 33 => [(433,0)]
+  | 34 => [(2,0),(7,0),(31,0)]
+  | 42 => [(2,0),(13,0),(17,0)]
+  | 48 => [(2,5),(7,0)]
+  | 58 => [(2,0),(229,0)]
+  | 63 => [(463,0)]
+  | 65 => [(3,0),(5,0),(31,0)]
+  | 71 => [(3,0),(157,0)]
+  | 73 => [(11,0),(43,0)]
+  | 76 => [(2,1),(7,0),(17,0)]
+  | 77 => [(3,1),(53,0)]
+  | 81 => [(13,0),(37,0)]
+  | 82 => [(2,0),(241,0)]
+  | 88 => [(2,2),(61,0)]
+  | 95 => [(3,1),(5,0),(11,0)]
+  | 96 => [(2,3),(31,0)]
+  | 97 => [(7,0),(71,0)]
+  | _ => []
+
+private def group_5 : ℕ → List (ℕ × ℕ)
+  | 7 => [(3,0),(13,1)]
+  | 11 => [(7,0),(73,0)]
+  | 20 => [(2,2),(5,0),(13,0)]
+  | 23 => [(523,0)]
+  | 25 => [(3,0),(5,1),(7,0)]
+  | 31 => [(3,1),(59,0)]
+  | 39 => [(7,1),(11,0)]
+  | 42 => [(2,0),(271,0)]
+  | 45 => [(5,0),(109,0)]
+  | 58 => [(2,0),(3,1),(31,0)]
+  | 60 => [(2,3),(5,0),(7,0)]
+  | 66 => [(2,0),(283,0)]
+  | 71 => [(571,0)]
+  | 72 => [(2,1),(11,0),(13,0)]
+  | 74 => [(2,0),(7,0),(41,0)]
+  | 76 => [(2,5),(3,1)]
+  | 82 => [(2,0),(3,0),(97,0)]
+  | 94 => [(2,0),(3,2),(11,0)]
+  | _ => []
+
+private def group_6 : ℕ → List (ℕ × ℕ)
+  | 1 => [(601,0)]
+  | 10 => [(2,0),(5,0),(61,0)]
+  | 12 => [(2,1),(3,1),(17,0)]
+  | 16 => [(2,2),(7,0),(11,0)]
+  | 19 => [(619,0)]
+  | 20 => [(2,1),(5,0),(31,0)]
+  | 24 => [(2,3),(3,0),(13,0)]
+  | 26 => [(2,0),(313,0)]
+  | 28 => [(2,1),(157,0)]
+  | 32 => [(2,2),(79,0)]
+  | 33 => [(3,0),(211,0)]
+  | 39 => [(3,1),(71,0)]
+  | 43 => [(643,0)]
+  | 50 => [(2,0),(5,1),(13,0)]
+  | 57 => [(3,1),(73,0)]
+  | 61 => [(661,0)]
+  | 65 => [(5,0),(7,0),(19,0)]
+  | 71 => [(11,0),(61,0)]
+  | 72 => [(2,4),(3,0),(7,0)]
+  | 76 => [(2,1),(13,1)]
+  | 98 => [(2,0),(349,0)]
+  | _ => []
+
+private def group_7 : ℕ → List (ℕ × ℕ)
+  | 0 => [(2,1),(5,1),(7,0)]
+  | 7 => [(7,0),(101,0)]
+  | 13 => [(23,0),(31,0)]
+  | 14 => [(2,0),(3,0),(7,0),(17,0)]
+  | 20 => [(2,3),(3,1),(5,0)]
+  | 32 => [(2,1),(3,0),(61,0)]
+  | 37 => [(11,0),(67,0)]
+  | 38 => [(2,0),(3,1),(41,0)]
+  | 41 => [(3,0),(13,0),(19,0)]
+  | 42 => [(2,0),(7,0),(53,0)]
+  | 44 => [(2,2),(3,0),(31,0)]
+  | 55 => [(5,0),(151,0)]
+  | 70 => [(2,0),(5,0),(7,0),(11,0)]
+  | 75 => [(5,1),(31,0)]
+  | 77 => [(3,0),(7,0),(37,0)]
+  | 80 => [(2,1),(3,0),(5,0),(13,0)]
+  | 90 => [(2,0),(5,0),(79,0)]
+  | 92 => [(2,2),(3,1),(11,0)]
+  | _ => []
+
+private def group_8 : ℕ → List (ℕ × ℕ)
+  | 11 => [(811,0)]
+  | 19 => [(3,1),(7,0),(13,0)]
+  | 23 => [(823,0)]
+  | 26 => [(2,0),(7,0),(59,0)]
+  | 29 => [(829,0)]
+  | 40 => [(2,2),(3,0),(5,0),(7,0)]
+  | 42 => [(2,0),(421,0)]
+  | 44 => [(2,1),(211,0)]
+  | 47 => [(7,0),(11,1)]
+  | 55 => [(3,1),(5,0),(19,0)]
+  | 58 => [(2,0),(3,0),(11,0),(13,0)]
+  | 59 => [(859,0)]
+  | 66 => [(2,0),(433,0)]
+  | 72 => [(2,2),(109,0)]
+  | 75 => [(5,2),(7,0)]
+  | 83 => [(883,0)]
+  | 93 => [(19,0),(47,0)]
+  | _ => []
+
+private def group_9 : ℕ → List (ℕ × ℕ)
+  | 0 => [(2,1),(3,1),(5,1)]
+  | 9 => [(3,1),(101,0)]
+  | 24 => [(2,1),(3,0),(7,0),(11,0)]
+  | 26 => [(2,0),(463,0)]
+  | 30 => [(2,0),(3,0),(5,0),(31,0)]
+  | 42 => [(2,0),(3,0),(157,0)]
+  | 45 => [(3,2),(5,0),(7,0)]
+  | 46 => [(2,0),(11,0),(43,0)]
+  | 48 => [(2,1),(3,0),(79,0)]
+  | 54 => [(2,0),(3,1),(53,0)]
+  | 62 => [(2,0),(13,0),(37,0)]
+  | 73 => [(7,0),(139,0)]
+  | 88 => [(2,1),(13,0),(19,0)]
+  | 90 => [(2,0),(3,1),(5,0),(11,0)]
+  | 93 => [(3,0),(331,0)]
+  | 94 => [(2,0),(7,0),(71,0)]
+  | _ => []
+
+private def group_10 : ℕ → List (ℕ × ℕ)
+  | 14 => [(2,0),(3,0),(13,1)]
+  | 21 => [(1021,0)]
+  | 22 => [(2,0),(7,0),(73,0)]
+  | 23 => [(3,0),(11,0),(31,0)]
+  | 33 => [(1033,0)]
+  | 36 => [(2,1),(7,0),(37,0)]
+  | 46 => [(2,0),(523,0)]
+  | 50 => [(2,0),(3,0),(5,1),(7,0)]
+  | 51 => [(1051,0)]
+  | 62 => [(2,0),(3,1),(59,0)]
+  | 63 => [(1063,0)]
+  | 64 => [(2,2),(7,0),(19,0)]
+  | 78 => [(2,0),(7,1),(11,0)]
+  | 89 => [(3,1),(11,1)]
+  | 90 => [(2,0),(5,0),(109,0)]
+  | 93 => [(1093,0)]
+  | _ => []
+
+private def group_11 : ℕ → List (ℕ × ℕ)
+  | 25 => [(3,1),(5,2)]
+  | 33 => [(11,0),(103,0)]
+  | 42 => [(2,0),(571,0)]
+  | 53 => [(1153,0)]
+  | _ => []
+
+private def group_12 : ℕ → List (ℕ × ℕ)
+  | 2 => [(2,0),(601,0)]
+  | 8 => [(2,2),(151,0)]
+  | 11 => [(7,0),(173,0)]
+  | 31 => [(1231,0)]
+  | 38 => [(2,0),(619,0)]
+  | 41 => [(17,0),(73,0)]
+  | 51 => [(3,1),(139,0)]
+  | 61 => [(13,0),(97,0)]
+  | 66 => [(2,0),(3,0),(211,0)]
+  | 69 => [(3,2),(47,0)]
+  | 78 => [(2,0),(3,1),(71,0)]
+  | 79 => [(1279,0)]
+  | 86 => [(2,0),(643,0)]
+  | 91 => [(1291,0)]
+  | 96 => [(2,3),(3,3)]
+  | _ => []
+
+private def group_13 : ℕ → List (ℕ × ℕ)
+  | 3 => [(1303,0)]
+  | 8 => [(2,1),(3,0),(109,0)]
+  | 14 => [(2,0),(3,1),(73,0)]
+  | 21 => [(1321,0)]
+  | 22 => [(2,0),(661,0)]
+  | 24 => [(2,1),(331,0)]
+  | 30 => [(2,0),(5,0),(7,0),(19,0)]
+  | 32 => [(2,1),(3,1),(37,0)]
+  | 42 => [(2,0),(11,0),(61,0)]
+  | 51 => [(7,0),(193,0)]
+  | 64 => [(2,1),(11,0),(31,0)]
+  | 68 => [(2,2),(3,1),(19,0)]
+  | _ => []
+
+private def group_14 : ℕ → List (ℕ × ℕ)
+  | 3 => [(23,0),(61,0)]
+  | 4 => [(2,1),(3,2),(13,0)]
+  | 14 => [(2,0),(7,0),(101,0)]
+  | 26 => [(2,0),(23,0),(31,0)]
+  | 29 => [(1429,0)]
+  | 53 => [(1453,0)]
+  | 74 => [(2,0),(11,0),(67,0)]
+  | 82 => [(2,0),(3,0),(13,0),(19,0)]
+  | 83 => [(1483,0)]
+  | 89 => [(1489,0)]
+  | _ => []
+
+private def group_15 : ℕ → List (ℕ × ℕ)
+  | 10 => [(2,0),(5,0),(151,0)]
+  | 12 => [(2,2),(3,2),(7,0)]
+  | 41 => [(23,0),(67,0)]
+  | 47 => [(7,0),(13,0),(17,0)]
+  | 50 => [(2,0),(5,1),(31,0)]
+  | 54 => [(2,0),(3,0),(7,0),(37,0)]
+  | 57 => [(3,1),(173,0)]
+  | 73 => [(11,1),(13,0)]
+  | 96 => [(2,1),(3,0),(7,0),(19,0)]
+  | _ => []
+
+private def group_16 : ℕ → List (ℕ × ℕ)
+  | 9 => [(1609,0)]
+  | 15 => [(5,0),(17,0),(19,0)]
+  | 20 => [(2,1),(3,3),(5,0)]
+  | 21 => [(1621,0)]
+  | 22 => [(2,0),(811,0)]
+  | 38 => [(2,0),(3,1),(7,0),(13,0)]
+  | 41 => [(3,0),(547,0)]
+  | 46 => [(2,0),(823,0)]
+  | 55 => [(5,0),(331,0)]
+  | 58 => [(2,0),(829,0)]
+  | 69 => [(1669,0)]
+  | 73 => [(7,0),(239,0)]
+  | 75 => [(5,1),(67,0)]
+  | 94 => [(2,0),(7,0),(11,1)]
+  | 99 => [(1699,0)]
+  | _ => []
+
+private def group_17 : ℕ → List (ℕ × ℕ)
+  | 10 => [(2,0),(3,1),(5,0),(19,0)]
+  | 18 => [(2,0),(859,0)]
+  | 23 => [(1723,0)]
+  | 31 => [(3,0),(577,0)]
+  | 37 => [(3,1),(193,0)]
+  | 50 => [(2,0),(5,2),(7,0)]
+  | 66 => [(2,0),(883,0)]
+  | 71 => [(7,0),(11,0),(23,0)]
+  | 86 => [(2,0),(19,0),(47,0)]
+  | 89 => [(1789,0)]
+  | 93 => [(11,0),(163,0)]
+  | _ => []
+
+private def group_18 : ℕ → List (ℕ × ℕ)
+  | 12 => [(2,1),(3,0),(151,0)]
+  | 18 => [(2,0),(3,1),(101,0)]
+  | 65 => [(5,0),(373,0)]
+  | 73 => [(1873,0)]
+  | 79 => [(1879,0)]
+  | 83 => [(7,0),(269,0)]
+  | 87 => [(3,0),(17,0),(37,0)]
+  | 90 => [(2,0),(3,2),(5,0),(7,0)]
+  | 97 => [(7,0),(271,0)]
+  | _ => []
+
+private def group_19 : ℕ → List (ℕ × ℕ)
+  | 33 => [(1933,0)]
+  | 46 => [(2,0),(7,0),(139,0)]
+  | 51 => [(1951,0)]
+  | 61 => [(37,0),(53,0)]
+  | 83 => [(3,0),(661,0)]
+  | 86 => [(2,0),(3,0),(331,0)]
+  | 89 => [(3,1),(13,0),(17,0)]
+  | 99 => [(1999,0)]
+  | _ => []
+
+private def group_20 : ℕ → List (ℕ × ℕ)
+  | 21 => [(43,0),(47,0)]
+  | 29 => [(2029,0)]
+  | 37 => [(3,0),(7,0),(97,0)]
+  | 41 => [(13,0),(157,0)]
+  | 42 => [(2,0),(1021,0)]
+  | 46 => [(2,0),(3,0),(11,0),(31,0)]
+  | 66 => [(2,0),(1033,0)]
+  | 83 => [(2083,0)]
+  | 89 => [(2089,0)]
+  | _ => []
+
+private def group_21 : ℕ → List (ℕ × ℕ)
+  | 2 => [(2,0),(1051,0)]
+  | 13 => [(2113,0)]
+  | 26 => [(2,0),(1063,0)]
+  | 31 => [(2131,0)]
+  | 39 => [(3,0),(23,0),(31,0)]
+  | 43 => [(2143,0)]
+  | 51 => [(3,1),(239,0)]
+  | 78 => [(2,0),(3,1),(11,1)]
+  | 81 => [(3,0),(727,0)]
+  | 83 => [(37,0),(59,0)]
+  | 86 => [(2,0),(1093,0)]
+  | 88 => [(2,1),(547,0)]
+  | 91 => [(7,0),(313,0)]
+  | 97 => [(13,2)]
+  | _ => []
+
+private def group_22 : ℕ → List (ℕ × ℕ)
+  | 11 => [(3,0),(11,0),(67,0)]
+  | 31 => [(23,0),(97,0)]
+  | 39 => [(2239,0)]
+  | 50 => [(2,0),(3,1),(5,2)]
+  | 66 => [(2,0),(11,0),(103,0)]
+  | 69 => [(2269,0)]
+  | 77 => [(3,1),(11,0),(23,0)]
+  | 95 => [(3,2),(5,0),(17,0)]
+  | _ => []
+
+private def group_23 : ℕ → List (ℕ × ℕ)
+  | 3 => [(7,1),(47,0)]
+  | 6 => [(2,0),(1153,0)]
+  | 8 => [(2,1),(577,0)]
+  | 11 => [(2311,0)]
+  | 36 => [(2,4),(73,0)]
+  | 41 => [(2341,0)]
+  | 68 => [(2,5),(37,0)]
+  | 83 => [(2383,0)]
+  | _ => []
+
+private def group_24 : ℕ → List (ℕ × ℕ)
+  | 13 => [(19,0),(127,0)]
+  | 21 => [(3,1),(269,0)]
+  | 22 => [(2,0),(7,0),(173,0)]
+  | 32 => [(2,6),(19,0)]
+  | 33 => [(3,0),(811,0)]
+  | 39 => [(3,1),(271,0)]
+  | 43 => [(7,0),(349,0)]
+  | 49 => [(31,0),(79,0)]
+  | 62 => [(2,0),(1231,0)]
+  | 71 => [(7,0),(353,0)]
+  | 82 => [(2,0),(17,0),(73,0)]
+  | 89 => [(19,0),(131,0)]
+  | _ => []
+
+private def group_25 : ℕ → List (ℕ × ℕ)
+  | 2 => [(2,0),(3,1),(139,0)]
+  | 11 => [(3,3),(31,0)]
+  | 16 => [(2,1),(17,0),(37,0)]
+  | 22 => [(2,0),(13,0),(97,0)]
+  | 38 => [(2,0),(3,2),(47,0)]
+  | 41 => [(3,0),(7,0),(11,1)]
+  | 51 => [(2551,0)]
+  | 58 => [(2,0),(1279,0)]
+  | 82 => [(2,0),(1291,0)]
+  | 84 => [(2,2),(17,0),(19,0)]
+  | 93 => [(2593,0)]
+  | _ => []
+
+private def group_26 : ℕ → List (ℕ × ℕ)
+  | 6 => [(2,0),(1303,0)]
+  | 15 => [(5,0),(523,0)]
+  | 42 => [(2,0),(1321,0)]
+  | 44 => [(2,1),(661,0)]
+  | 48 => [(2,2),(331,0)]
+  | 53 => [(7,0),(379,0)]
+  | 59 => [(2659,0)]
+  | 73 => [(3,4),(11,0)]
+  | 89 => [(2689,0)]
+  | _ => []
+
+private def group_27 : ℕ → List (ℕ × ℕ)
+  | 1 => [(37,0),(73,0)]
+  | 2 => [(2,0),(7,0),(193,0)]
+  | 13 => [(2713,0)]
+  | 16 => [(2,1),(7,0),(97,0)]
+  | 31 => [(2731,0)]
+  | 37 => [(7,0),(17,0),(23,0)]
+  | 65 => [(5,0),(7,0),(79,0)]
+  | 71 => [(17,0),(163,0)]
+  | 91 => [(2791,0)]
+  | _ => []
+
+private def group_28 : ℕ → List (ℕ × ℕ)
+  | 3 => [(2803,0)]
+  | 6 => [(2,0),(23,0),(61,0)]
+  | 11 => [(3,0),(937,0)]
+  | 13 => [(29,0),(97,0)]
+  | 17 => [(3,1),(313,0)]
+  | 52 => [(2,1),(23,0),(31,0)]
+  | 58 => [(2,0),(1429,0)]
+  | _ => []
+
+private def group_29 : ℕ → List (ℕ × ℕ)
+  | 1 => [(3,0),(967,0)]
+  | 6 => [(2,0),(1453,0)]
+  | 8 => [(2,1),(727,0)]
+  | 12 => [(2,4),(7,0),(13,0)]
+  | 20 => [(2,2),(5,0),(73,0)]
+  | 48 => [(2,1),(11,0),(67,0)]
+  | 51 => [(13,0),(227,0)]
+  | 60 => [(2,3),(5,0),(37,0)]
+  | 66 => [(2,0),(1483,0)]
+  | 71 => [(2971,0)]
+  | 78 => [(2,0),(1489,0)]
+  | 84 => [(2,2),(373,0)]
+  | _ => []
+
+private def factors (m : ℕ) : List (ℕ × ℕ) :=
+  match m/100 with
+  | 0 => group_0 (m%100)
+  | 1 => group_1 (m%100)
+  | 2 => group_2 (m%100)
+  | 3 => group_3 (m%100)
+  | 4 => group_4 (m%100)
+  | 5 => group_5 (m%100)
+  | 6 => group_6 (m%100)
+  | 7 => group_7 (m%100)
+  | 8 => group_8 (m%100)
+  | 9 => group_9 (m%100)
+  | 10 => group_10 (m%100)
+  | 11 => group_11 (m%100)
+  | 12 => group_12 (m%100)
+  | 13 => group_13 (m%100)
+  | 14 => group_14 (m%100)
+  | 15 => group_15 (m%100)
+  | 16 => group_16 (m%100)
+  | 17 => group_17 (m%100)
+  | 18 => group_18 (m%100)
+  | 19 => group_19 (m%100)
+  | 20 => group_20 (m%100)
+  | 21 => group_21 (m%100)
+  | 22 => group_22 (m%100)
+  | 23 => group_23 (m%100)
+  | 24 => group_24 (m%100)
+  | 25 => group_25 (m%100)
+  | 26 => group_26 (m%100)
+  | 27 => group_27 (m%100)
+  | 28 => group_28 (m%100)
+  | 29 => group_29 (m%100)
+  | _ => []
+
+-- Each exponent is stored one below its actual value.
+private def value : List (ℕ × ℕ) → ℕ
+  | [] => 1
+  | (q,e) :: rest => q^(e+1) * value rest
+
+private def phiValue : List (ℕ × ℕ) → ℕ
+  | [] => 1
+  | (q,e) :: rest => (q^e * (q-1)) * phiValue rest
+
+private def factored : List (ℕ × ℕ) → Bool
+  | [] => true
+  | (q,e) :: rest => eligible q && decide ((q^(e+1)).Coprime (value rest)) && factored rest
+
+private theorem factored_sound (xs : List (ℕ × ℕ)) (h : factored xs = true) :
+    (value xs).totient = phiValue xs := by
+  induction xs with
+  | nil => exact Nat.totient_one
+  | cons x rest ih =>
+    obtain ⟨q,e⟩ := x
+    simp only [factored, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨⟨hq,hc⟩, hr⟩ := h
+    simp only [value, phiValue]
+    rw [Nat.totient_mul hc, Nat.totient_prime_pow_succ (eligible_sound hq), ih hr]
+
+private def certifies (m : ℕ) : Bool :=
+  let xs := factors m
+  decide (value xs = m) && factored xs && eligible (phiValue xs-1) && eligible (phiValue xs+1)
+
+private theorem certifies_sound {m : ℕ} (h : certifies m = true) :
+    (m.totient - 1).Prime ∧ (m.totient + 1).Prime := by
+  simp only [certifies, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨hm, hf⟩, ha⟩, hb⟩ := h
+  have ht := factored_sound _ hf
+  rw [hm] at ht
+  rw [ht]
+  exact ⟨eligible_sound ha, eligible_sound hb⟩
+
+private def entryOK (m : ℕ) := !selected m || certifies m
+
+private def chunk (j : ℕ) := (List.range 100).all (fun i => entryOK (100*j+i))
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_0 : chunk 0 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_1 : chunk 1 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_2 : chunk 2 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_3 : chunk 3 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_4 : chunk 4 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_5 : chunk 5 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_6 : chunk 6 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_7 : chunk 7 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_8 : chunk 8 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_9 : chunk 9 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_10 : chunk 10 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_11 : chunk 11 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_12 : chunk 12 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_13 : chunk 13 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_14 : chunk 14 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_15 : chunk 15 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_16 : chunk 16 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_17 : chunk 17 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_18 : chunk 18 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_19 : chunk 19 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_20 : chunk 20 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_21 : chunk 21 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_22 : chunk 22 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_23 : chunk 23 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_24 : chunk 24 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_25 : chunk 25 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_26 : chunk 26 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_27 : chunk 27 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_28 : chunk 28 = true := by decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+private theorem chunk_29 : chunk 29 = true := by decide +kernel
+
+private theorem chunks (j : Fin 30) : chunk j.val = true := by
+  fin_cases j
+  · exact chunk_0
+  · exact chunk_1
+  · exact chunk_2
+  · exact chunk_3
+  · exact chunk_4
+  · exact chunk_5
+  · exact chunk_6
+  · exact chunk_7
+  · exact chunk_8
+  · exact chunk_9
+  · exact chunk_10
+  · exact chunk_11
+  · exact chunk_12
+  · exact chunk_13
+  · exact chunk_14
+  · exact chunk_15
+  · exact chunk_16
+  · exact chunk_17
+  · exact chunk_18
+  · exact chunk_19
+  · exact chunk_20
+  · exact chunk_21
+  · exact chunk_22
+  · exact chunk_23
+  · exact chunk_24
+  · exact chunk_25
+  · exact chunk_26
+  · exact chunk_27
+  · exact chunk_28
+  · exact chunk_29
+
+private theorem selection_sound (m : ℕ) (ht : m < 3000) (hs : selected m = true) :
+    (m.totient - 1).Prime ∧ (m.totient + 1).Prime := by
+  have h := List.all_eq_true.mp (chunks ⟨m/100, by omega⟩)
+    (m%100) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
+  change entryOK (100*(m/100)+m%100) = true at h
+  rw [show 100*(m/100)+m%100 = m by omega] at h
+  simp only [entryOK, hs, Bool.not_true, Bool.false_or, decide_eq_true_eq] at h
+  exact certifies_sound h
+
+private def valid (n k : ℕ) : Bool :=
+  let m := n-k
+  selected k && selected m && decide (0 < k ∧ k < m ∧ k+m = n ∧ m < 3000)
+
+private def block (start data : ℕ) : Prop :=
+  ∀ i : Fin 50, 11 < start + i.val + 1 →
+    valid (start + i.val + 1) (data / 1024 ^ i.val % 1024) = true
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_0 : block 0 22398561106339023409411566424945395334380320879194235319329805729809628135116457118129494621654153068228639662827771656995265375472097687359906119680 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_1 : block 50 16008341916124544781673832298317766599075818728942589846904386047889624046704742629917326489742306392259986947450502943921012636022336685423361795080 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_2 : block 100 83144678350196686310289351608057575475952492588707966821687566225226901559508628893737616386234917953932635555879724978001619655119494653548721871880 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_3 : block 150 22404804609391005181666620991029872892164987708896700651399541875885725474039912073045388700872343795107940802128730848584636579169285542193692423173 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_4 : block 200 28795030006910014870293175236158753096269623218399852653957785169047336397685491562334476622933642084398466580685339867213671543849844709244640699400 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_5 : block 250 28795029997978566672771879623298502523469702192655651100239203706106124839321262722618766758303264352400131457140318973050148104583621057179998504970 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_6 : block 300 25595347468038044230061217068911449095466788687835777243069161791027725170586225317930754467771763360819069929868299867906140877232899201570917323786 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_7 : block 350 16023965821415136271595366959845906198845156851832019253963485697036847867166873532798458964907493168040036380834077954214644603313422490086410299401 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_8 : block 400 25595259059117361087210510993444357425802489796260648126809365621224959500660905168532222442987221120684708420979061166261477227180174982770695609357 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_9 : block 450 16039574564166716243842961665486294553104702216647817652490226902670568949707028632115544314528896230117995383546054842717101824132517011203621398537 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_10 : block 500 16005232269619258502686852111537220407111868017304798510538229766646323845556530939658814734173081394151809384753516047088854849806282630876242121733 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_11 : block 550 57555757347883233757646711283376681625638942719237058893389313997531343874621002821733668438773259755472423580093120594270643190256067887554703137801 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_12 : block 600 22407926360918472463117296289215457148496748322603786162192893255041112888866505380432659310835739697303036133643826265860677555610180533751672479751 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_13 : block 650 89591140971275388121260826649879495095925786040787436470430900868351207930285383338175017186063379925564409622166702515890491895132256726140426658824 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_14 : block 700 25588994221918382738341644946480292892181035037883518796852552687875951210440693389891520552683113202683353058191793365456088007583148496088493746212 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_15 : block 750 25595240767642280700328959889287300419865123192292725865393650678121455059338780435625045101662697134690222753473544540780320877344919508048518586375 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_16 : block 800 25588997270564907566137045216126181529120500381763986897361825449909306459330807658992681058882919651054283394492240641425850711105069939926328420361 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_17 : block 850 22460996104154076987540088667326731922231349102509036021021498871368737214926684702075263240533819502601369718367867640079567890055811260324980462599 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_18 : block 900 16005259707106608546726197671675164122570044204048474124444218034482350842218356650076461215717649052182424943771866335947909646165043730643781952520 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_19 : block 950 22392317615192648611995600596744214289138462268770565734932982382153496031054653772972808406519200267174806325039645715946301694251733093437854981125 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_20 : block 1000 44794006573183935473731842138754318388295624641402480169502074383811269548930049087178371242523520802671964020617601400549574899768525421100464611335 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_21 : block 1050 22404804609391005181731616034549462869801967793799672908689347460585590635911380623944549889970334119756622571272687586620039195094972059607387622405 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_22 : block 1100 25595478557065212560268200018703420350226216061637165045371760680655143348648104839745829703749538565588041323818778402210759881105315991969081598984 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_23 : block 1150 355170920757712510736181622584928603545932375637503176394000270026491830886626181067660492176647752619422267647326197013005818082597563555475565324297 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_24 : block 1200 28795029995001432435465855513368413342650817493162948904190999970822585276402786638016491065908837199289433821411761949488474598818815255354841023599 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_25 : block 1250 28795030021795620832468660776966341858731369730423110268073438957778252443574990215182495454059129977332790751057407019111328432306543696567932565514 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_26 : block 1300 25595271253453453313619471885496412995337297998700651969151455478211244855250333129690083158736585472354109973777756502437102004126825447249725657093 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_27 : block 1350 115177147722178396752110461193751267849327338170285012298602888408115295564067233860232081076598225787484826763076659982198352175374563291768223180809 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_28 : block 1400 67436070160705397239123101163410248243498623110528921972553434244294044726982342875158325833111423512646922334508713348643022096944136867124631083085 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_29 : block 1450 57571314226008083629244261319969861296004849052414284635760322493945130201848059322446770433956678575477499439331617152207299716242802232947295414381 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_30 : block 1500 28795030185537999267129431878528369170821235885318763975945289379826796110286947352458799680371674475026440657033278472997408550578964080429333754892 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_31 : block 1550 86391531687684542142779419713853394746553975170913609312428620336396534368155632067293840152927201081252906441953049736976503685692495293011820811274 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_32 : block 1600 28795029995001432685006101565265968205828010610537674400683693744562968957587320294765586112075829501147613168770913072907456711767676672945429738501 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_33 : block 1650 86325843834359393833868180039136730752239667664799674163801021109850447076892462695099398153002565213863529687084082596671366072540054542051793975301 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_34 : block 1700 41594293560345392947826640567687527883585943939094230546329589772525209164773794389220593056214629064206032659936899706487536337906288075550500069383 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_35 : block 1750 22407926360918463945467904617297754155534160276020225418514914660327058303296793384787294932517370122385203725092918223016687175976643580624691549198 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_36 : block 1800 121570363704774736575961231024264863297732505070834347807995535639768304991530402630905672652523908170717829415484463950877422339864167545970165294088 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_37 : block 1850 31994825301715254035702192142462992311461020424560330875603614409486383062163854968473316745938006903445010540372678594055015513211386189355278227518 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_38 : block 1900 246337364110689305363939926977270746891628469789289630551827545836399783654393398915470382546665588674412855883326636612317443850278503950790431872014 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_39 : block 1950 44784632163913770931855815664102610988908222115391392579479509307062418962984091522411944157999378897326338290063622912136950846929816693301859863557 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_40 : block 2000 25595237719019017562042544095662275170302380166646845628510663800455773144331409710953266892125622119569450498420549576441064800141226891510582096908 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_41 : block 2050 172651452784856821246895461599065232645672774192489765551695436951468612211306610436734735362600887606478737356460848302183952953662670883947533051909 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_42 : block 2100 22407926360918478141550700030816692653164920322940876723373143577917659321866218523147568572854377856082378033337761198105200880408112918112285766668 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_43 : block 2150 28795029995001432421602448856922792650804616884209660251945750113018592880141381534305027349018005721045627447625156520466221115246196586102774572040 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_44 : block 2200 60767984741531665352612023991298024948534445853996263263566228197290207635262951079653194269837636919828285780799351047418662824671568204109466047498 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_45 : block 2250 16136382360232276409812667656163236776570774621625715588036597235878967898846071569755587923335189554356791450611358170182406384914530554958175024140 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_46 : block 2300 28795030075383986297335213199661292489652139308378533926478676582861261181855471037875060485105840613361174748808057188132150339050221993050322771006 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_47 : block 2350 604267690692852595227786132576873992946323457502425946232577221955285297059293586961807357039982221342780518909350661536129664678697378748918155756554 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_48 : block 2400 22407926360918472463117296289215457148496762097042714514677165526115116267497670697530557539494854489781927046735153480009419934859547456819641207826 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_49 : block 2450 57571314226008086468514892136704386345769425773792946163674666613347795847504054372740438881385776525766694622003664215109232625236177675761808843784 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_50 : block 2500 28795029995001432477055887727324254190300527229426335752159681562363069167781502872576505057212267313784763449250376464561108492654497492387038770188 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_51 : block 2550 22567135551884784768052103922462764276938791977859149674932676923456054936732600090574038745361725575063925420575477976416357402130056622719125960714 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_52 : block 2600 25589100922384030747867610713868718338236880404049208438163114198015368936276118997274281589670412979048104346761680704023123709878466888888347534344 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_53 : block 2650 86341348865720336174893090295689943893103686718165159573316729173399141249039168311311090875334985638666890022631749695337952289584454443868655460359 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_54 : block 2700 41594467329551807021612957707377076917273699836834154356481865228846618819346150022948268243013498841764172832093021275658692946160384131318782374924 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_55 : block 2750 28795030045612910879877323461014191693053052943583705124955778736510151992091424427676307961918807188375570991794649801100202085085127643370515092494 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_56 : block 2800 473219713858662085840699515557253674061760881501864260661015767836817989282638508624352606939098212671645558053127952974467550299427133274816954530826 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_57 : block 2850 134528921898805296013373958588923053447235769494372666305871717023953840355208851664597557907919108634996847900572244537571845700032679619866470171686 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_58 : block 2900 121607800218329803647789650274230555221732209304995542760394604868702143291360685101819702920265749427900258435719986586311055165284024385014620843051 := by
+  unfold block
+  decide +kernel
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 1600000 in
+private theorem block_59 : block 2950 156702454699105936804833630591281362535857157879185935979591052387574386621193159969526764309550591141136074178279252578311637331309411775791823461407 := by
+  unfold block
+  decide +kernel
+
+private def packed : ℕ → ℕ
+  | 0 => 22398561106339023409411566424945395334380320879194235319329805729809628135116457118129494621654153068228639662827771656995265375472097687359906119680
+  | 1 => 16008341916124544781673832298317766599075818728942589846904386047889624046704742629917326489742306392259986947450502943921012636022336685423361795080
+  | 2 => 83144678350196686310289351608057575475952492588707966821687566225226901559508628893737616386234917953932635555879724978001619655119494653548721871880
+  | 3 => 22404804609391005181666620991029872892164987708896700651399541875885725474039912073045388700872343795107940802128730848584636579169285542193692423173
+  | 4 => 28795030006910014870293175236158753096269623218399852653957785169047336397685491562334476622933642084398466580685339867213671543849844709244640699400
+  | 5 => 28795029997978566672771879623298502523469702192655651100239203706106124839321262722618766758303264352400131457140318973050148104583621057179998504970
+  | 6 => 25595347468038044230061217068911449095466788687835777243069161791027725170586225317930754467771763360819069929868299867906140877232899201570917323786
+  | 7 => 16023965821415136271595366959845906198845156851832019253963485697036847867166873532798458964907493168040036380834077954214644603313422490086410299401
+  | 8 => 25595259059117361087210510993444357425802489796260648126809365621224959500660905168532222442987221120684708420979061166261477227180174982770695609357
+  | 9 => 16039574564166716243842961665486294553104702216647817652490226902670568949707028632115544314528896230117995383546054842717101824132517011203621398537
+  | 10 => 16005232269619258502686852111537220407111868017304798510538229766646323845556530939658814734173081394151809384753516047088854849806282630876242121733
+  | 11 => 57555757347883233757646711283376681625638942719237058893389313997531343874621002821733668438773259755472423580093120594270643190256067887554703137801
+  | 12 => 22407926360918472463117296289215457148496748322603786162192893255041112888866505380432659310835739697303036133643826265860677555610180533751672479751
+  | 13 => 89591140971275388121260826649879495095925786040787436470430900868351207930285383338175017186063379925564409622166702515890491895132256726140426658824
+  | 14 => 25588994221918382738341644946480292892181035037883518796852552687875951210440693389891520552683113202683353058191793365456088007583148496088493746212
+  | 15 => 25595240767642280700328959889287300419865123192292725865393650678121455059338780435625045101662697134690222753473544540780320877344919508048518586375
+  | 16 => 25588997270564907566137045216126181529120500381763986897361825449909306459330807658992681058882919651054283394492240641425850711105069939926328420361
+  | 17 => 22460996104154076987540088667326731922231349102509036021021498871368737214926684702075263240533819502601369718367867640079567890055811260324980462599
+  | 18 => 16005259707106608546726197671675164122570044204048474124444218034482350842218356650076461215717649052182424943771866335947909646165043730643781952520
+  | 19 => 22392317615192648611995600596744214289138462268770565734932982382153496031054653772972808406519200267174806325039645715946301694251733093437854981125
+  | 20 => 44794006573183935473731842138754318388295624641402480169502074383811269548930049087178371242523520802671964020617601400549574899768525421100464611335
+  | 21 => 22404804609391005181731616034549462869801967793799672908689347460585590635911380623944549889970334119756622571272687586620039195094972059607387622405
+  | 22 => 25595478557065212560268200018703420350226216061637165045371760680655143348648104839745829703749538565588041323818778402210759881105315991969081598984
+  | 23 => 355170920757712510736181622584928603545932375637503176394000270026491830886626181067660492176647752619422267647326197013005818082597563555475565324297
+  | 24 => 28795029995001432435465855513368413342650817493162948904190999970822585276402786638016491065908837199289433821411761949488474598818815255354841023599
+  | 25 => 28795030021795620832468660776966341858731369730423110268073438957778252443574990215182495454059129977332790751057407019111328432306543696567932565514
+  | 26 => 25595271253453453313619471885496412995337297998700651969151455478211244855250333129690083158736585472354109973777756502437102004126825447249725657093
+  | 27 => 115177147722178396752110461193751267849327338170285012298602888408115295564067233860232081076598225787484826763076659982198352175374563291768223180809
+  | 28 => 67436070160705397239123101163410248243498623110528921972553434244294044726982342875158325833111423512646922334508713348643022096944136867124631083085
+  | 29 => 57571314226008083629244261319969861296004849052414284635760322493945130201848059322446770433956678575477499439331617152207299716242802232947295414381
+  | 30 => 28795030185537999267129431878528369170821235885318763975945289379826796110286947352458799680371674475026440657033278472997408550578964080429333754892
+  | 31 => 86391531687684542142779419713853394746553975170913609312428620336396534368155632067293840152927201081252906441953049736976503685692495293011820811274
+  | 32 => 28795029995001432685006101565265968205828010610537674400683693744562968957587320294765586112075829501147613168770913072907456711767676672945429738501
+  | 33 => 86325843834359393833868180039136730752239667664799674163801021109850447076892462695099398153002565213863529687084082596671366072540054542051793975301
+  | 34 => 41594293560345392947826640567687527883585943939094230546329589772525209164773794389220593056214629064206032659936899706487536337906288075550500069383
+  | 35 => 22407926360918463945467904617297754155534160276020225418514914660327058303296793384787294932517370122385203725092918223016687175976643580624691549198
+  | 36 => 121570363704774736575961231024264863297732505070834347807995535639768304991530402630905672652523908170717829415484463950877422339864167545970165294088
+  | 37 => 31994825301715254035702192142462992311461020424560330875603614409486383062163854968473316745938006903445010540372678594055015513211386189355278227518
+  | 38 => 246337364110689305363939926977270746891628469789289630551827545836399783654393398915470382546665588674412855883326636612317443850278503950790431872014
+  | 39 => 44784632163913770931855815664102610988908222115391392579479509307062418962984091522411944157999378897326338290063622912136950846929816693301859863557
+  | 40 => 25595237719019017562042544095662275170302380166646845628510663800455773144331409710953266892125622119569450498420549576441064800141226891510582096908
+  | 41 => 172651452784856821246895461599065232645672774192489765551695436951468612211306610436734735362600887606478737356460848302183952953662670883947533051909
+  | 42 => 22407926360918478141550700030816692653164920322940876723373143577917659321866218523147568572854377856082378033337761198105200880408112918112285766668
+  | 43 => 28795029995001432421602448856922792650804616884209660251945750113018592880141381534305027349018005721045627447625156520466221115246196586102774572040
+  | 44 => 60767984741531665352612023991298024948534445853996263263566228197290207635262951079653194269837636919828285780799351047418662824671568204109466047498
+  | 45 => 16136382360232276409812667656163236776570774621625715588036597235878967898846071569755587923335189554356791450611358170182406384914530554958175024140
+  | 46 => 28795030075383986297335213199661292489652139308378533926478676582861261181855471037875060485105840613361174748808057188132150339050221993050322771006
+  | 47 => 604267690692852595227786132576873992946323457502425946232577221955285297059293586961807357039982221342780518909350661536129664678697378748918155756554
+  | 48 => 22407926360918472463117296289215457148496762097042714514677165526115116267497670697530557539494854489781927046735153480009419934859547456819641207826
+  | 49 => 57571314226008086468514892136704386345769425773792946163674666613347795847504054372740438881385776525766694622003664215109232625236177675761808843784
+  | 50 => 28795029995001432477055887727324254190300527229426335752159681562363069167781502872576505057212267313784763449250376464561108492654497492387038770188
+  | 51 => 22567135551884784768052103922462764276938791977859149674932676923456054936732600090574038745361725575063925420575477976416357402130056622719125960714
+  | 52 => 25589100922384030747867610713868718338236880404049208438163114198015368936276118997274281589670412979048104346761680704023123709878466888888347534344
+  | 53 => 86341348865720336174893090295689943893103686718165159573316729173399141249039168311311090875334985638666890022631749695337952289584454443868655460359
+  | 54 => 41594467329551807021612957707377076917273699836834154356481865228846618819346150022948268243013498841764172832093021275658692946160384131318782374924
+  | 55 => 28795030045612910879877323461014191693053052943583705124955778736510151992091424427676307961918807188375570991794649801100202085085127643370515092494
+  | 56 => 473219713858662085840699515557253674061760881501864260661015767836817989282638508624352606939098212671645558053127952974467550299427133274816954530826
+  | 57 => 134528921898805296013373958588923053447235769494372666305871717023953840355208851664597557907919108634996847900572244537571845700032679619866470171686
+  | 58 => 121607800218329803647789650274230555221732209304995542760394604868702143291360685101819702920265749427900258435719986586311055165284024385014620843051
+  | 59 => 156702454699105936804833630591281362535857157879185935979591052387574386621193159969526764309550591141136074178279252578311637331309411775791823461407
+  | _ => 0
+
+private theorem blocks (j : Fin 60) : block (50 * j.val) (packed j.val) := by
+  fin_cases j
+  · exact block_0
+  · exact block_1
+  · exact block_2
+  · exact block_3
+  · exact block_4
+  · exact block_5
+  · exact block_6
+  · exact block_7
+  · exact block_8
+  · exact block_9
+  · exact block_10
+  · exact block_11
+  · exact block_12
+  · exact block_13
+  · exact block_14
+  · exact block_15
+  · exact block_16
+  · exact block_17
+  · exact block_18
+  · exact block_19
+  · exact block_20
+  · exact block_21
+  · exact block_22
+  · exact block_23
+  · exact block_24
+  · exact block_25
+  · exact block_26
+  · exact block_27
+  · exact block_28
+  · exact block_29
+  · exact block_30
+  · exact block_31
+  · exact block_32
+  · exact block_33
+  · exact block_34
+  · exact block_35
+  · exact block_36
+  · exact block_37
+  · exact block_38
+  · exact block_39
+  · exact block_40
+  · exact block_41
+  · exact block_42
+  · exact block_43
+  · exact block_44
+  · exact block_45
+  · exact block_46
+  · exact block_47
+  · exact block_48
+  · exact block_49
+  · exact block_50
+  · exact block_51
+  · exact block_52
+  · exact block_53
+  · exact block_54
+  · exact block_55
+  · exact block_56
+  · exact block_57
+  · exact block_58
+  · exact block_59
+
+private theorem represented (n k : ℕ) (h : valid n k = true) : 0 < a n := by
+  let m := n - k
+  change (selected k && selected m && decide (0 < k ∧ k < m ∧ k+m = n ∧ m < 3000)) = true at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨hk, hm⟩, hpos, hlt, he, ht⟩ := h
+  obtain ⟨h1,h2⟩ := selection_sound k (by omega) hk
+  obtain ⟨h3,h4⟩ := selection_sound m ht hm
+  unfold a
+  have hf : Set.Finite {t : ℕ × ℕ | P n t.1 t.2} := by
+    apply ((Set.finite_Iic (n)).prod (Set.finite_Iic (n))).subset
+    intro t ht
+    have hx := (show P n t.1 t.2 from ht).2.2.1
+    exact ⟨by change t.1 ≤ n; omega, by change t.2 ≤ n; omega⟩
+  exact (Set.ncard_pos hf).2 ⟨(k,m), hpos, hlt, he, h1, h2, h3, h4⟩
+
+theorem OMA.solution : OMA.R_oeis_a237127_R1.H1 := by
+  intro n hn ht
+  let j : Fin 60 := ⟨(n - 1) / 50, by omega⟩
+  let i : Fin 50 := ⟨(n - 1) % 50, Nat.mod_lt _ (by decide)⟩
+  have e : 50 * j.val + i.val + 1 = n := by dsimp [i, j]; omega
+  have h := blocks j i
+  rw [e] at h
+  exact represented n _ (h hn)

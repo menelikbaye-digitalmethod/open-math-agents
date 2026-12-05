@@ -482,65 +482,6 @@ end Erdos1160Growth.SharpFamily
 namespace Erdos1160.Growth
 
 open Filter
-
-/-- A lower bound with the optimal cubic coefficient forces the logarithm
-of the adjacent growth factor to attain the predicted quadratic leading
-coefficient on an infinite subsequence. -/
-theorem frequently_sharp_jump_of_lower (a : ℕ → ℕ)
-    (hl : ∀ᶠ m : ℕ in atTop, 2^(2*m^3) ≤ a m^27 * 2^(13*m^2)) :
-    ∃ᶠ m : ℕ in atTop, 2^(2*m^2/9-m)*a m < a (m+1) := by
-  by_contra hf
-  obtain ⟨N₀,hN⟩ := eventually_atTop.mp (Filter.not_frequently.mp hf)
-  obtain ⟨N₁,h₁⟩ := eventually_atTop.mp hl
-  let N := max (max N₀ N₁) 5
-  let B := 27*a N+14*N^2
-  have hN₀ : N₀ ≤ N := by dsimp [N]; omega
-  have hN₁ : N₁ ≤ N := by dsimp [N]; omega
-  have h5 : 5 ≤ N := by dsimp [N]; omega
-  have hu (t : ℕ) : a (N+t)^27 * 2^(14*(N+t)^2) ≤ 2^(B+2*(N+t)^3) := by
-    induction t with
-    | zero =>
-      simp only [Nat.add_zero]
-      calc
-        a N^27 * 2^(14*N^2) ≤ (2^(a N))^27 * 2^(14*N^2) :=
-          Nat.mul_le_mul (Nat.pow_le_pow_left Nat.lt_two_pow_self.le _) le_rfl
-        _ = 2^B := by rw [← pow_mul, ← pow_add]; congr 1; dsimp [B]; omega
-        _ ≤ _ := Nat.pow_le_pow_right (by decide) (by omega)
-    | succ t ih =>
-      let m := N+t
-      let r := 2*m^2/9-m
-      have hm : 5 ≤ m := by dsimp [m]; omega
-      have hmul := Nat.mul_le_mul_right m hm
-      have hdiv : m ≤ 2*m^2/9 :=
-        (Nat.le_div_iff_mul_le (by decide)).2 (by nlinarith only [hmul, Nat.zero_le m])
-      have hr : 9*(r+m) ≤ 2*m^2 := by dsimp [r]; omega
-      have he : r*27+14*(m+1)^2+(B+2*m^3) ≤ B+2*(m+1)^3+14*m^2 := by
-        nlinarith only [hr,hm]
-      have step : a (m+1) ≤ 2^r*a m := le_of_not_gt (hN m (by dsimp [m]; omega))
-      apply Nat.le_of_mul_le_mul_right (c := 2^(14*m^2)) _ (Nat.pow_pos (by decide))
-      calc
-        a (m+1)^27 * 2^(14*(m+1)^2) * 2^(14*m^2)
-            ≤ (2^r * a m)^27 * 2^(14*(m+1)^2) * 2^(14*m^2) :=
-          Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left step _))
-        _ = (2^(r*27) * 2^(14*(m+1)^2)) * (a m^27 * 2^(14*m^2)) := by
-          rw [mul_pow, pow_mul (2:ℕ) r 27]
-          ring
-        _ ≤ (2^(r*27) * 2^(14*(m+1)^2)) * 2^(B+2*m^3) := Nat.mul_le_mul_left _ ih
-        _ = 2^(r*27+14*(m+1)^2+(B+2*m^3)) := by rw [← pow_add, ← pow_add]
-        _ ≤ 2^(B+2*(m+1)^3+14*m^2) := Nat.pow_le_pow_right (by decide) he
-        _ = 2^(B+2*(m+1)^3) * 2^(14*m^2) := pow_add .. 
-  let m := N+(B+1)
-  have hlo := h₁ m (by dsimp [m]; omega)
-  have hpow : 2^(2*m^3+m^2) ≤ 2^(B+2*m^3) := calc
-    _ = 2^(2*m^3)*2^(m^2) := pow_add ..
-    _ ≤ (a m^27 * 2^(13*m^2)) * 2^(m^2) := Nat.mul_le_mul_right _ hlo
-    _ = a m^27 * 2^(14*m^2) := by rw [Nat.mul_assoc, ← pow_add]; congr 2; omega
-    _ ≤ _ := hu (B+1)
-  have he := (Nat.pow_le_pow_iff_right (a := 2) (by decide)).1 hpow
-  have hmB : B < m := by dsimp [m]; omega
-  have hbig := Nat.mul_le_mul_right m (show 1 ≤ m by omega)
-  nlinarith only [he,hmB,hbig]
-
 end Erdos1160.Growth
 
 namespace Erdos1160.Growth
@@ -553,13 +494,6 @@ theorem adjacent_growth_lower : ∀ᶠ m : ℕ in atTop,
   refine ⟨3, fun m hm => ?_⟩
   apply (Erdos1160Growth.SharpFamily.higman_lower_all m hm).trans
   exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) (by omega))
-
-/-- Infinitely often the adjacent growth factor exceeds an explicit
-quadratic exponential, with leading coefficient 2/9 in its exponent. -/
-theorem frequently_sharp_jump_two_power :
-    ∃ᶠ m : ℕ in atTop, 2^(2*m^2/9-m)*g (2^m) < g (2^(m+1)) :=
-  frequently_sharp_jump_of_lower (fun m => g (2^m)) adjacent_growth_lower
-
 end Erdos1160.Growth
 
 theorem OMA.solution : OMA.R_Erdos1160_erdos_1160_variants_sum_R1_H2_R1.H1 := by

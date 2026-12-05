@@ -1,0 +1,46 @@
+import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R1_H2_R1
+
+namespace OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R1_H2_R1_H1_R3
+
+def H1 : Prop :=
+  ∀ (c a : ℕ) (S : Finset ℕ), Odd c → 5 ≤ a → (∀ p ∈ S, p.Prime ∧ ¬ p ∣ 2 ^ a * c) →
+    (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) * (∏ p ∈ S, (1 + p)) =
+      (2 * (2 ^ a * c)) * (∏ p ∈ S, p) →
+    S.card ≤ a + 1
+
+def H2 : Prop :=
+  ∀ (c a : ℕ) (S : Finset ℕ), Odd c → 5 ≤ a → (∀ p ∈ S, p.Prime ∧ ¬ p ∣ 2 ^ a * c) →
+    (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) * (∏ p ∈ S, (1 + p)) =
+      (2 * (2 ^ a * c)) * (∏ p ∈ S, p) →
+    2 ^ a + 1 ∣ c * (∏ p ∈ S, p)
+
+def H3 : Prop :=
+  ∀ (c a : ℕ) (S : Finset ℕ), Odd c → 5 ≤ a → (∀ p ∈ S, p.Prime ∧ ¬ p ∣ 2 ^ a * c) →
+    (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) * (∏ p ∈ S, (1 + p)) =
+      (2 * (2 ^ a * c)) * (∏ p ∈ S, p) →
+    (S.filter (fun p => p % 4 = 3)).card + S.card ≤ a + 1
+
+def H4 : Prop :=
+  ∀ c : ℕ, Odd c → (∀ p ∈ c.primeFactors, 2 ≤ c.factorization p) →
+    ∃ K : ℕ, ∀ a : ℕ, ∀ S : Finset ℕ,
+      let b := 2 ^ a * c
+      let u := ∏ p ∈ b.primeFactors, (1 + p ^ b.factorization p)
+      5 ≤ a → 4 ≤ S.card → S ⊆ Finset.Icc 3 u →
+      (∀ p ∈ S, p.Prime ∧ ¬ p ∣ b) →
+      u * (∏ p ∈ S, (1 + p)) = (2 * b) * (∏ p ∈ S, p) →
+      S.card ≤ a + 1 →
+      2 ^ a + 1 ∣ c * (∏ p ∈ S, p) →
+      (S.filter (fun p => p % 4 = 3)).card + S.card ≤ a + 1 →
+      ∀ L : ℕ, ∀ f : ℕ → ℕ, (∀ i ≤ L, f i ∈ S) →
+      (∀ i < L, 32 ∣ 1+f i ∧ ordCompl[2] (1+f i) = f (i+1)) →
+      (∀ i < L, f i % 480 = 223 ∧ f (i+1)%480 = 223 ∧ (1+f i).factorization 2 % 4 = 3) →
+      ((Finset.range L).filter (fun i => 32768 ∣ 1+f i)).card ≤ K
+
+theorem main : H1 → H2 → H3 → H4 → OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R1_H2_R1.H1 := by
+  intro h1 h2 h3 hmain c hcodd hc2
+  obtain ⟨K, hcore⟩ := hmain c hcodd hc2
+  refine ⟨K, ?_⟩
+  intro a S b u ha hx1 hx2 hS heq
+  exact hcore a S ha hx1 hx2 hS heq (h1 c a S hcodd ha hS heq) (h2 c a S hcodd ha hS heq) (h3 c a S hcodd ha hS heq)
+
+end OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R1_H2_R1_H1_R3

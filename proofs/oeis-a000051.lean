@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a000051
-import Mathlib
 
 -- Problem: A000051: a(n) = 2^n + 1.
 -- Upstream: formal-conjectures statements/oeis-a000051.lean:0 (declaration OMA.S_oeis_a000051.main)
@@ -84,33 +83,24 @@ lemma entry (n j k : ℕ) (hj : j ≤ n) (hk : k ≤ n) :
   have hn : (0:ℚ) < (n:ℚ)+1 := by positivity
   have hj' : (j:ℚ) ≤ n := by exact_mod_cast hj
   have hk' : (k:ℚ) ≤ n := by exact_mod_cast hk
+  rw [neg_eq_iff_eq_neg, Int.floor_eq_iff]
+  push_cast
+  rw [le_div_iff₀ hn, div_lt_iff₀ hn]
   unfold H
   by_cases h1 : j ≤ k + 1
   · by_cases h2 : j = 0 ∧ k = n
     · obtain ⟨rfl, rfl⟩ := h2
-      have : ⌊(((0:ℕ):ℚ)+1 - (((k:ℕ):ℚ)+1) - 2)/((k:ℚ)+1)⌋ = -2 := by
-        rw [Int.floor_eq_iff]
-        constructor
-        · rw [le_div_iff₀ hn]; push_cast; linarith
-        · rw [div_lt_iff₀ hn]; push_cast; linarith
-      rw [this]; simp
-    · rw [if_pos h1, if_neg h2]
-      have h3 : (k:ℚ) + 1 ≤ j + n := by exact_mod_cast (by omega : k + 1 ≤ j + n)
+      norm_num
+      constructor <;> linarith
+    · have h3 : (k:ℚ) + 1 ≤ j + n := by exact_mod_cast (by omega : k + 1 ≤ j + n)
       have h4 : (j:ℚ) ≤ k + 1 := by exact_mod_cast h1
-      have : ⌊(((j:ℚ)+1) - ((k:ℚ)+1) - 2)/((n:ℚ)+1)⌋ = -1 := by
-        rw [Int.floor_eq_iff]
-        constructor
-        · rw [le_div_iff₀ hn]; push_cast; linarith
-        · rw [div_lt_iff₀ hn]; push_cast; linarith
-      rw [this]; simp
-  · rw [if_neg h1]
-    have h4 : (k:ℚ) + 2 ≤ j := by exact_mod_cast (by omega : k + 2 ≤ j)
-    have : ⌊(((j:ℚ)+1) - ((k:ℚ)+1) - 2)/((n:ℚ)+1)⌋ = 0 := by
-      rw [Int.floor_eq_iff]
-      constructor
-      · push_cast; apply div_nonneg <;> linarith
-      · rw [div_lt_iff₀ hn]; push_cast; linarith
-    rw [this]; simp
+      simp only [if_pos h1, if_neg h2]
+      norm_num
+      constructor <;> linarith
+  · have h4 : (k:ℚ) + 2 ≤ j := by exact_mod_cast (by omega : k + 2 ≤ j)
+    simp only [if_neg h1]
+    norm_num
+    constructor <;> linarith
 
 end OMA.A000051Aux
 

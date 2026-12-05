@@ -31,41 +31,14 @@ theorem hadamard {n : ℕ} (M : Matrix (Fin n) (Fin n) ℂ) :
 theorem vdm {n : ℕ} (u : Fin n → ℂ) (hu : ∀ i, ‖u i‖ = 1) :
     ∏ i, ∏ k ∈ univ.erase i, ‖u i - u k‖ ≤ (n : ℝ) ^ n := by
   have hdet := hadamard (Matrix.vandermonde u)
-  have hrow : ∀ i, ‖(WithLp.toLp 2 (Matrix.vandermonde u i) : EuclideanSpace ℂ (Fin n))‖ =
-      Real.sqrt n := by
-    intro i
-    rw [EuclideanSpace.norm_eq]
-    congr 1
-    simp [Matrix.vandermonde_apply, norm_pow, hu]
-  simp only [hrow, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at hdet
-  rw [Matrix.det_vandermonde, norm_prod] at hdet
-  simp_rw [norm_prod] at hdet
-  have e : ∀ i : Fin n, univ.erase i = Iio i ∪ Ioi i := by
-    intro i
-    ext k
-    simp only [mem_erase, mem_univ, and_true, mem_union, mem_Iio, mem_Ioi]
-    exact ne_iff_lt_or_gt
-  have hdisj : ∀ i : Fin n, Disjoint (Iio i) (Ioi i) := by
-    intro i
-    exact Finset.disjoint_left.mpr fun k h1 h2 => by
-      simp at h1 h2
-      exact lt_asymm h1 h2
-  have hsplit : ∏ i, ∏ k ∈ univ.erase i, ‖u i - u k‖ =
-      (∏ i, ∏ j ∈ Ioi i, ‖u j - u i‖) ^ 2 := by
-    simp_rw [e]
-    rw [Finset.prod_congr rfl (fun i _ => Finset.prod_union (hdisj i)), Finset.prod_mul_distrib,
-      sq]
-    congr 1
-    · rw [Finset.prod_comm' (t' := univ) (s' := fun k => Ioi k)]
-      intro x y
-      simp
-    · refine Finset.prod_congr rfl (fun i _ => Finset.prod_congr rfl (fun j _ => ?_))
-      rw [norm_sub_rev]
-  rw [hsplit]
-  calc (∏ i, ∏ j ∈ Ioi i, ‖u j - u i‖) ^ 2 ≤ (Real.sqrt n ^ n) ^ 2 :=
-        pow_le_pow_left₀ (by positivity) hdet 2
-    _ = (n : ℝ) ^ n := by
-        rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt (Nat.cast_nonneg _)]
+  simp only [EuclideanSpace.norm_eq, Matrix.vandermonde_apply, norm_pow, hu, one_pow, sum_const,
+    card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one, prod_const, Matrix.det_vandermonde, norm_prod] at hdet
+  have := prod_prod_Ioi_mul_eq_prod_prod_off_diag fun j i => ‖u i - u j‖
+  simp only [compl_singleton, fun a b : ℂ => (by rw [norm_sub_rev a, sq] : ‖a - b‖ * ‖b - a‖ = ‖b - a‖ ^ 2),
+    prod_pow] at this
+  rw [← this]
+  calc _ ≤ (√n ^ n) ^ 2 := pow_le_pow_left₀ (by positivity) hdet 2
+    _ = _ := by rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt n.cast_nonneg]
 
 theorem split (q : ℂ[X]) :
     ∃ (n : ℕ) (v : Fin n → ℂ), n = q.natDegree ∧ q = C q.leadingCoeff * ∏ i, (X - C (v i)) := by
@@ -87,7 +60,7 @@ theorem deriv_eval {n : ℕ} (a : ℂ) (w : Fin n → ℂ) (j : Fin n) :
   · simp [eval_prod]
   · intro i _ hij
     simp only [eval_mul, eval_prod, eval_sub, eval_X, eval_C, derivative_sub, derivative_X,
-      derivative_C, sub_zero, eval_one, mul_one]
+      derivative_C, sub_zero, mul_one]
     exact Finset.prod_eq_zero (mem_erase.mpr ⟨Ne.symm hij, mem_univ _⟩) (by simp)
   · simp
 
@@ -104,16 +77,10 @@ theorem OMA.solution : type_of% @MeanValueProblem.mean_value_problem_of_roots_sa
   set F := P /ₘ (X - C z) with hFdef
   have hPF : P = (X - C z) * F := (mul_divByMonic_eq_iff_isRoot.mpr hPz).symm
   have hder : p.derivative = F + (X - C z) * F.derivative := by
-    have : p.derivative = P.derivative := by simp [P]
-    rw [this, hPF, derivative_mul]
-    simp
+    simpa [P, derivative_mul] using congrArg derivative hPF
   have hFz : F.eval z = p.derivative.eval z := by
     rw [hder]
     simp
-  have hF0 : F ≠ 0 := by
-    intro h0
-    apply hz
-    rw [← hFz, h0, eval_zero]
   have hPdeg : P.natDegree = d := natDegree_sub_C
   have hp0 : p ≠ 0 := by rintro h0; simp [h0, d] at hp
   have hPlc : P.leadingCoeff = p.leadingCoeff := by
@@ -121,9 +88,7 @@ theorem OMA.solution : type_of% @MeanValueProblem.mean_value_problem_of_roots_sa
     rw [degree_eq_natDegree hp0]
     exact_mod_cast (by omega : 0 < d)
   have hFdeg : F.natDegree = d - 1 := by
-    have := congrArg natDegree hPF
-    rw [natDegree_mul (X_sub_C_ne_zero z) hF0, natDegree_X_sub_C, hPdeg] at this
-    omega
+    rw [hFdef, natDegree_divByMonic P (monic_X_sub_C z), natDegree_X_sub_C, hPdeg]
   have hFlc : F.leadingCoeff = p.leadingCoeff := by
     have := congrArg leadingCoeff hPF
     rw [leadingCoeff_mul, leadingCoeff_X_sub_C, one_mul, hPlc] at this
@@ -135,16 +100,10 @@ theorem OMA.solution : type_of% @MeanValueProblem.mean_value_problem_of_roots_sa
   have hmn : n = m := by omega
   subst hmn
   set a := p.leadingCoeff with ha_def
-  have ha : a ≠ 0 := leadingCoeff_ne_zero.mpr (by rintro h0; simp [h0, d] at hp)
+  have ha : a ≠ 0 := leadingCoeff_ne_zero.mpr hp0
   set b := p.derivative.leadingCoeff with hb_def
   have hb : ‖b‖ = d * ‖a‖ := by
-    have hb1 : b = p.coeff (d - 1 + 1) * ((d - 1 : ℕ) + 1 : ℂ) := by
-      rw [hb_def, leadingCoeff, natDegree_derivative, coeff_derivative]
-    have hd1 : d - 1 + 1 = d := by omega
-    rw [hb1, hd1, norm_mul]
-    have : ((d - 1 : ℕ) + 1 : ℂ) = (d : ℂ) := by exact_mod_cast hd1
-    rw [this, Complex.norm_natCast, mul_comm]
-    rfl
+    simp [b, a, d, mul_comm]
   have hFeval : ∀ x, F.eval x = a * ∏ i, (x - w i) := by
     intro x
     conv_lhs => rw [hFw]
@@ -216,9 +175,7 @@ theorem OMA.solution : type_of% @MeanValueProblem.mean_value_problem_of_roots_sa
         ≤ ‖a‖ ^ n * (R ^ n * ‖a‖ ^ n * (R ^ (n * (n - 1)) * (n : ℝ) ^ n)) := by gcongr
       _ = (d * ‖a‖) ^ n * ((n : ℝ) / d * (‖a‖ * R ^ n)) ^ n := by
         have hnn : n * n = n + n * (n - 1) := by
-          obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-          simp [Nat.add_sub_cancel]
-          ring
+          nlinarith [Nat.sub_add_cancel (by omega : 1 ≤ n)]
         rw [mul_pow, mul_pow, div_pow, mul_pow, ← pow_mul, hnn, pow_add]
         field_simp
   obtain ⟨j, hj⟩ : ∃ j, ‖F.eval (c j)‖ ≤ (n : ℝ) / d * ‖p.derivative.eval z‖ := by
@@ -232,18 +189,13 @@ theorem OMA.solution : type_of% @MeanValueProblem.mean_value_problem_of_roots_sa
     rw [hDeval]
     exact mul_eq_zero_of_right _ (Finset.prod_eq_zero (mem_univ j) (sub_self _))
   refine ⟨c j, hcj, ?_⟩
-  have hcz : c j ≠ z := by
-    intro e
-    apply hz
-    rw [← e, hcj]
+  have hcz : c j ≠ z := fun e => hz (e ▸ hcj)
   have hPc : p.eval z - p.eval (c j) = (z - c j) * F.eval (c j) := by
     have := congrArg (eval (c j)) hPF
     simp only [P, eval_sub, eval_C, eval_mul, eval_X] at this
     linear_combination -this
   rw [hPc, norm_mul, mul_div_cancel_left₀ _ (norm_ne_zero_iff.mpr (sub_ne_zero.mpr hcz.symm))]
   have hcast : (n : ℝ) = (d : ℝ) - 1 := by
-    rw [hn']
-    push_cast [Nat.cast_sub (by omega : 1 ≤ d)]
-    ring
+    rw [hn', Nat.cast_sub (by omega : 1 ≤ d), Nat.cast_one]
   rw [hcast] at hj
   convert hj using 2

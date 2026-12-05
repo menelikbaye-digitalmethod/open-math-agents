@@ -140,7 +140,7 @@ lemma abs_hardyZ_eq_abs_zeta (t : ℝ) : ‖hardyZ t‖ = ‖riemannZeta (1/2 + 
   have H3 : ‖(↑Real.pi : ℂ) ^ (-(1/4 : ℝ) : ℂ) * (‖Gamma (1/4 + ↑t / 2 * I)‖ : ℂ)‖ = ‖Gammaℝ s‖ := by
     rw [Gammaℝ_def, norm_mul, norm_mul]
     congr 1
-    · rw [Complex.norm_cpow_eq_rpow_re_of_pos Real.pi_pos, Complex.norm_cpow_eq_rpow_re_of_pos Real.pi_pos]
+    · rw [norm_cpow_eq_rpow_re_of_pos Real.pi_pos, norm_cpow_eq_rpow_re_of_pos Real.pi_pos]
       congr 1
       have H_re : (-(1/4 : ℝ) : ℂ).re = (-s/2).re := by
         dsimp [s]; simp; norm_num
@@ -153,25 +153,6 @@ lemma abs_hardyZ_eq_abs_zeta (t : ℝ) : ‖hardyZ t‖ = ‖riemannZeta (1/2 + 
   rw [H3, mul_div_cancel_right₀]
   rw [norm_ne_zero_iff]
   exact Gammaℝ_ne_zero_of_re_pos hs_re
-
-/-- `Z t` is an even function. -/
-lemma hardyZ_even (t : ℝ) : hardyZ (-t) = hardyZ t := by
-  unfold hardyZ
-  push_cast
-  have H_num : completedRiemannZeta (1/2 + -(t:ℂ) * I) = completedRiemannZeta (1/2 + t * I) := by
-    have H : 1/2 + -(t:ℂ) * I = 1 - (1/2 + (t:ℂ) * I) := by ring
-    rw [H, completedRiemannZeta_one_sub]
-  rw [H_num]
-  congr 1
-  congr 1
-  have H_den : 1/4 + -(t:ℂ) / 2 * I = conj (1/4 + (t:ℂ) / 2 * I) := by
-    apply Complex.ext_iff.mpr
-    constructor
-    · rw [Complex.conj_re]
-      simp
-    · rw [Complex.conj_im]
-      simp; ring
-  rw [H_den, Gamma_conj, Complex.norm_conj]
 
 /-- `Z t` is zero if and only if `ζ(1/2 + it)` is zero. -/
 lemma hardyZ_zero_iff (t : ℝ) : hardyZ t = 0 ↔ riemannZeta (1/2 + t * I) = 0 := by
@@ -226,7 +207,7 @@ lemma continuous_hardyZ : Continuous hardyZ := by
       have H_pi_ne : (↑Real.pi : ℂ) ^ (-(1 / 4 : ℝ) : ℂ) ≠ 0 := by
         intro h_eq
         have h_norm : ‖(↑Real.pi : ℂ) ^ (-(1 / 4 : ℝ) : ℂ)‖ = 0 := by rw [h_eq, norm_zero]
-        rw [Complex.norm_cpow_eq_rpow_re_of_pos Real.pi_pos] at h_norm
+        rw [norm_cpow_eq_rpow_re_of_pos Real.pi_pos] at h_norm
         have h_re : (-(1 / 4 : ℝ) : ℂ).re = -1 / 4 := by norm_num
         rw [h_re] at h_norm
         have h_pos : (Real.pi : ℝ) ^ (-1/4 : ℝ) > 0 := Real.rpow_pos_of_pos Real.pi_pos _
@@ -234,7 +215,7 @@ lemma continuous_hardyZ : Continuous hardyZ := by
       exact H_pi_ne h_pi
     | inr h_gamma =>
       have H_g_norm_zero : ‖Gamma (f x)‖ = 0 := by
-        exact (Complex.ofReal_eq_zero).mp h_gamma
+        exact (ofReal_eq_zero).mp h_gamma
       rw [norm_eq_zero] at H_g_norm_zero
       have H_g_ne_zero : Gamma (f x) ≠ 0 := by
         apply Gamma_ne_zero
@@ -264,28 +245,16 @@ noncomputable def hardyZReal (t : ℝ) : ℝ := (hardyZ t).re
 lemma hardyZReal_eq_hardyZ (t : ℝ) : (hardyZReal t : ℂ) = hardyZ t := by
   obtain ⟨r, hr⟩ := hardyZ_is_real t
   unfold hardyZReal
-  rw [hr, Complex.ofReal_re]
-
-/-- The real-valued Z has the same magnitude as `ζ(1/2 + it)`. -/
-lemma abs_hardyZReal_eq_abs_zeta (t : ℝ) :
-    |hardyZReal t| = ‖riemannZeta (1/2 + t * I)‖ := by
-  rw [← abs_hardyZ_eq_abs_zeta t, ← hardyZReal_eq_hardyZ t, Complex.norm_real,
-    Real.norm_eq_abs]
-
-/-- `hardyZReal` is even. -/
-lemma hardyZReal_even (t : ℝ) : hardyZReal (-t) = hardyZReal t := by
-  have h : (hardyZReal (-t) : ℂ) = (hardyZReal t : ℂ) := by
-    rw [hardyZReal_eq_hardyZ, hardyZReal_eq_hardyZ, hardyZ_even]
-  exact_mod_cast h
+  rw [hr, ofReal_re]
 
 /-- `hardyZReal t = 0` iff `ζ(1/2 + it) = 0`. -/
 lemma hardyZReal_zero_iff (t : ℝ) :
     hardyZReal t = 0 ↔ riemannZeta (1/2 + t * I) = 0 := by
-  rw [← hardyZ_zero_iff t, ← hardyZReal_eq_hardyZ t, Complex.ofReal_eq_zero]
+  rw [← hardyZ_zero_iff t, ← hardyZReal_eq_hardyZ t, ofReal_eq_zero]
 
 /-- `hardyZReal` is continuous. -/
 lemma continuous_hardyZReal : Continuous hardyZReal :=
-  Complex.continuous_re.comp continuous_hardyZ
+  continuous_re.comp continuous_hardyZ
 
 end
 
@@ -332,8 +301,8 @@ lemma sOf_re (t : ℝ) : (sOf t).re = 1 / 2 := by simp [sOf]
 
 lemma sOf_ne_zero (t : ℝ) : sOf t ≠ 0 := by
   intro h
-  have := congrArg Complex.re h
-  rw [sOf_re, Complex.zero_re] at this
+  have := congrArg re h
+  rw [sOf_re, zero_re] at this
   norm_num at this
 
 /-- `Λ(1/2 + it) = ζ(1/2 + it) · Γℝ(1/2 + it)`. -/
@@ -355,7 +324,7 @@ lemma den_pos (t : ℝ) : 0 < den t := by
 lemma hardyZ_eq (t : ℝ) : hardyZ t = completedRiemannZeta (sOf t) / ((den t : ℝ) : ℂ) := by
   unfold hardyZ den sOf
   congr 1
-  rw [Complex.ofReal_mul, Complex.ofReal_cpow Real.pi_pos.le, Complex.ofReal_neg]
+  rw [ofReal_mul, ofReal_cpow Real.pi_pos.le, ofReal_neg]
 
 /-- `Z(a) Z(b) d(a) d(b) = (ζ_a conj ζ_b) (Γℝ_a conj Γℝ_b)`, as complex numbers. -/
 lemma hardyZReal_mul (a b : ℝ) :
@@ -363,11 +332,11 @@ lemma hardyZReal_mul (a b : ℝ) :
       = (riemannZeta (sOf a) * conj (riemannZeta (sOf b)))
         * (Gammaℝ (sOf a) * conj (Gammaℝ (sOf b))) := by
   have hb : ((hardyZReal b : ℝ) : ℂ) = conj (hardyZ b) := by
-    rw [← hardyZReal_eq_hardyZ b, Complex.conj_ofReal]
-  have hda : ((den a : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (den_pos a).ne'
-  have hdb : ((den b : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (den_pos b).ne'
-  rw [Complex.ofReal_mul, Complex.ofReal_mul, hb, hardyZReal_eq_hardyZ a, hardyZ_eq a,
-    hardyZ_eq b, map_div₀, Complex.conj_ofReal, completed_eq a, completed_eq b, map_mul]
+    rw [← hardyZReal_eq_hardyZ b, conj_ofReal]
+  have hda : ((den a : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (den_pos a).ne'
+  have hdb : ((den b : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (den_pos b).ne'
+  rw [ofReal_mul, ofReal_mul, hb, hardyZReal_eq_hardyZ a, hardyZ_eq a,
+    hardyZ_eq b, map_div₀, conj_ofReal, completed_eq a, completed_eq b, map_mul]
   field_simp
 
 /-- The algebraic core: a real `P` with `P d = X G`, `d > 0`, `Re X < 0` and
@@ -375,14 +344,14 @@ lemma hardyZReal_mul (a b : ℝ) :
 lemma neg_of_mul_eq {P d : ℝ} {X G : ℂ} (hd : 0 < d) (h : (P : ℂ) * (d : ℂ) = X * G)
     (hX : X.re < 0) (hG : 0 < G.re) : P < 0 := by
   have h2 : (P : ℂ) * (d : ℂ) * conj X = ((‖X‖ ^ 2 : ℝ) : ℂ) * G := by
-    rw [h, Complex.ofReal_pow, ← Complex.mul_conj']
+    rw [h, ofReal_pow, ← mul_conj']
     ring
-  have h3 := congrArg Complex.re h2
-  simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-    Complex.conj_re, Complex.conj_im, zero_mul, mul_zero, add_zero, sub_zero] at h3
+  have h3 := congrArg re h2
+  simp only [mul_re, mul_im, ofReal_re, ofReal_im,
+    conj_re, conj_im, zero_mul, mul_zero, add_zero, sub_zero] at h3
   have hX0 : X ≠ 0 := by
     intro h0
-    rw [h0, Complex.zero_re] at hX
+    rw [h0, zero_re] at hX
     exact lt_irrefl 0 hX
   have hn : 0 < ‖X‖ ^ 2 := by positivity
   have hrhs : 0 < ‖X‖ ^ 2 * G.re := mul_pos hn hG
@@ -469,8 +438,8 @@ lemma polar_of_re_pos {A B : ℝ} (hA : 0 < A) :
   have hcos : Real.cos θ = 1 / Real.sqrt (1 + (B / A) ^ 2) := Real.cos_arctan _
   have hsin : Real.sin θ = B / A / Real.sqrt (1 + (B / A) ^ 2) := Real.sin_arctan _
   have hexp : exp (-(θ : ℂ) * I) = ((Real.cos θ : ℝ) : ℂ) - ((Real.sin θ : ℝ) : ℂ) * I := by
-    rw [show -(θ : ℂ) * I = ((-θ : ℝ) : ℂ) * I by push_cast; ring, Complex.exp_mul_I,
-      ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg, Real.sin_neg]
+    rw [show -(θ : ℂ) * I = ((-θ : ℝ) : ℂ) * I by push_cast; ring, exp_mul_I,
+      ← ofReal_cos, ← ofReal_sin, Real.cos_neg, Real.sin_neg]
     push_cast
     ring
   rw [hexp, hcos, hsin, hsq]
@@ -521,7 +490,7 @@ lemma factor_eq (a b : ℝ) (j : ℕ) :
     (zA a + j) * (wB b + j) = (Aj a b j : ℂ) - ((dl a b * cj j : ℝ) : ℂ) * I := by
   unfold zA wB Aj dl cj
   push_cast
-  linear_combination (-(a : ℂ) * b / 4) * Complex.I_sq
+  linear_combination (-(a : ℂ) * b / 4) * I_sq
 
 /-- Each factor in polar form. -/
 lemma factor_polar {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (j : ℕ) :
@@ -535,9 +504,9 @@ lemma prod_polar {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (n : ℕ) :
       = ((∏ j ∈ range (n + 1), rj a b j : ℝ) : ℂ)
         * exp (-(((∑ j ∈ range (n + 1), psi a b j : ℝ)) : ℂ) * I) := by
   rw [← Finset.prod_mul_distrib, Finset.prod_congr rfl (fun j _ => factor_polar ha hb j),
-    Finset.prod_mul_distrib, Complex.ofReal_prod]
+    Finset.prod_mul_distrib, ofReal_prod]
   congr 1
-  rw [← Complex.exp_sum]
+  rw [← exp_sum]
   congr 1
   push_cast
   simp only [neg_mul, Finset.sum_neg_distrib, Finset.sum_mul]
@@ -547,7 +516,7 @@ lemma cpow_pair {n : ℕ} (hn : n ≠ 0) (a b : ℝ) :
     (n : ℂ) ^ zA a * (n : ℂ) ^ wB b
       = exp ((Real.log n : ℂ) * (1 / 2 - (dl a b : ℂ) * I)) := by
   have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-  rw [← cpow_add _ _ hn', cpow_def_of_ne_zero hn', ← Complex.natCast_log]
+  rw [← cpow_add _ _ hn', cpow_def_of_ne_zero hn', ← natCast_log]
   congr 1
   unfold zA wB dl
   push_cast
@@ -559,13 +528,13 @@ noncomputable def Vn (a b : ℝ) (n : ℕ) : ℂ :=
 
 lemma factor_ne_zero_A (a : ℝ) (j : ℕ) : zA a + j ≠ 0 := by
   intro h
-  have := congrArg Complex.re h
+  have := congrArg re h
   simp [zA] at this
   linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
 
 lemma factor_ne_zero_B (b : ℝ) (j : ℕ) : wB b + j ≠ 0 := by
   intro h
-  have := congrArg Complex.re h
+  have := congrArg re h
   simp [wB] at this
   linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
 
@@ -595,16 +564,16 @@ lemma Vn_polar {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) {n : ℕ} (hn : n ≠ 0
     unfold phi
     push_cast
     ring
-  rw [hE, Complex.exp_add, Complex.exp_add, Complex.ofReal_div, Complex.ofReal_pow,
-    Complex.ofReal_natCast]
+  rw [hE, exp_add, exp_add, ofReal_div, ofReal_pow,
+    ofReal_natCast]
   unfold cpi
   set X := exp ((Real.log Real.pi : ℂ) * (-(1 / 2) + (dl a b : ℂ) * I))
   set Y := exp ((Real.log n : ℂ) * (1 / 2 - (dl a b : ℂ) * I))
   set Θ : ℂ := ((∑ j ∈ range (n + 1), psi a b j : ℝ) : ℂ)
   set P : ℂ := ((∏ j ∈ range (n + 1), rj a b j : ℝ) : ℂ)
   have hinv : exp (Θ * I) = (exp (-Θ * I))⁻¹ := by
-    rw [← Complex.exp_neg, neg_mul, neg_neg]
-  have hne : exp (-Θ * I) ≠ 0 := Complex.exp_ne_zero _
+    rw [← exp_neg, neg_mul, neg_neg]
+  have hne : exp (-Θ * I) ≠ 0 := exp_ne_zero _
   rw [hinv]
   field_simp
 
@@ -612,11 +581,11 @@ lemma Vn_polar {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) {n : ℕ} (hn : n ≠ 0
 lemma re_eq_norm_mul_cos {R : ℝ} (hR : 0 ≤ R) (x y : ℝ) :
     ((R : ℂ) * exp ((x : ℂ) + (y : ℂ) * I)).re
       = ‖(R : ℂ) * exp ((x : ℂ) + (y : ℂ) * I)‖ * Real.cos y := by
-  rw [Complex.re_ofReal_mul, Complex.exp_re, norm_mul, Complex.norm_exp, Complex.norm_real,
+  rw [re_ofReal_mul, exp_re, norm_mul, norm_exp, norm_real,
     Real.norm_eq_abs, abs_of_nonneg hR]
-  simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
-    Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero, Complex.add_im,
-    Complex.mul_im, zero_add]
+  simp only [add_re, ofReal_re, mul_re, I_re, mul_zero,
+    ofReal_im, I_im, mul_one, sub_self, add_zero, add_im,
+    mul_im, zero_add]
   ring
 
 lemma Vn_re {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) {n : ℕ} (hn : n ≠ 0) :
@@ -849,7 +818,7 @@ lemma sOf_half (t : ℝ) : sOf t / 2 = zA t := by
 
 lemma conj_sOf_half (t : ℝ) : conj (sOf t / 2) = wB t := by
   unfold sOf wB
-  rw [map_div₀, map_add, map_mul, Complex.conj_ofReal, Complex.conj_I, map_ofNat,
+  rw [map_div₀, map_add, map_mul, conj_ofReal, conj_I, map_ofNat,
     map_div₀, map_one, map_ofNat]
   push_cast
   ring
@@ -857,19 +826,19 @@ lemma conj_sOf_half (t : ℝ) : conj (sOf t / 2) = wB t := by
 /-- `Γℝ(1/2 + ia) · conj Γℝ(1/2 + ib) = π^{-1/2 + iδ} Γ(z) Γ(w)`. -/
 lemma gammaR_prod (a b : ℝ) :
     Gammaℝ (sOf a) * conj (Gammaℝ (sOf b)) = cpi a b * (Gamma (zA a) * Gamma (wB b)) := by
-  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hlog : Complex.log (Real.pi : ℂ) = ((Real.log Real.pi : ℝ) : ℂ) :=
-    (Complex.ofReal_log Real.pi_pos.le).symm
-  rw [Gammaℝ_def, Gammaℝ_def, map_mul, ← Complex.Gamma_conj, sOf_half, conj_sOf_half,
-    cpow_def_of_ne_zero hpi, cpow_def_of_ne_zero hpi, hlog, ← Complex.exp_conj]
+  have hpi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  have hlog : log (Real.pi : ℂ) = ((Real.log Real.pi : ℝ) : ℂ) :=
+    (ofReal_log Real.pi_pos.le).symm
+  rw [Gammaℝ_def, Gammaℝ_def, map_mul, ← Gamma_conj, sOf_half, conj_sOf_half,
+    cpow_def_of_ne_zero hpi, cpow_def_of_ne_zero hpi, hlog, ← exp_conj]
   have hc : exp ((Real.log Real.pi : ℂ) * (-sOf a / 2))
       * exp (conj ((Real.log Real.pi : ℂ) * (-sOf b / 2))) = cpi a b := by
-    rw [← Complex.exp_add]
+    rw [← exp_add]
     unfold cpi
     congr 1
-    rw [map_mul, Complex.conj_ofReal, map_div₀, map_neg, map_ofNat]
+    rw [map_mul, conj_ofReal, map_div₀, map_neg, map_ofNat]
     unfold sOf dl
-    rw [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I, map_div₀, map_one, map_ofNat]
+    rw [map_add, map_mul, conj_ofReal, conj_I, map_div₀, map_one, map_ofNat]
     push_cast
     ring
   rw [← hc]
@@ -908,12 +877,12 @@ theorem gammaR_re_pos {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) {L : ℝ}
     exact mul_le_mul_of_nonneg_left hcos (norm_nonneg _)
   have hlim := tendsto_Vn a b
   have hre : Tendsto (fun n => (Vn a b n).re) atTop (𝓝 V.re) :=
-    (Complex.continuous_re.tendsto _).comp hlim
+    (continuous_re.tendsto _).comp hlim
   have hnorm : Tendsto (fun n => Real.cos L * ‖Vn a b n‖) atTop (𝓝 (Real.cos L * ‖V‖)) :=
     hlim.norm.const_mul _
   have hle : Real.cos L * ‖V‖ ≤ V.re := le_of_tendsto_of_tendsto hnorm hre hev
   have hV : V ≠ 0 := by
-    refine mul_ne_zero (by unfold cpi; exact Complex.exp_ne_zero _) (mul_ne_zero ?_ ?_)
+    refine mul_ne_zero (by unfold cpi; exact exp_ne_zero _) (mul_ne_zero ?_ ?_)
     · exact Gamma_ne_zero_of_re_pos (by rw [zA_re]; norm_num)
     · exact Gamma_ne_zero_of_re_pos (by rw [wB_re]; norm_num)
   have : 0 < Real.cos L * ‖V‖ := mul_pos hcosL (norm_pos_iff.mpr hV)
@@ -1040,7 +1009,7 @@ theorem corrected_trapezoid {g g1 g2 g3 g4 : ℝ → ℂ} {a M : ℝ}
   have hcg : ContinuousOn g (Set.uIcc a (a + 1)) := fun t ht =>
     (h0 t ht).continuousAt.continuousWithinAt
   have hck : Continuous fun t => ((kq a t : ℝ) : ℂ) :=
-    Complex.continuous_ofReal.comp
+    continuous_ofReal.comp
       (continuous_iff_continuousAt.mpr fun t => (hasDerivAt_kq a t).continuousAt)
   -- the one fundamental-theorem step
   have hF : ∀ t ∈ Set.uIcc a (a + 1), HasDerivAt
@@ -1077,7 +1046,7 @@ theorem corrected_trapezoid {g g1 g2 g3 g4 : ℝ → ℂ} {a M : ℝ}
         refine intervalIntegral.integral_mono_on hab hkg.norm ?_ fun t ht => ?_
         · exact ((continuous_iff_continuousAt.mpr fun t =>
             (hasDerivAt_kq a t).continuousAt).mul continuous_const).intervalIntegrable _ _
-        · rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (kq_nonneg a t)]
+        · rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_nonneg (kq_nonneg a t)]
           exact mul_le_mul_of_nonneg_left (hM t ht) (kq_nonneg a t)
     _ = M / 720 := by
         rw [intervalIntegral.integral_mul_const, integral_kq]
@@ -1136,7 +1105,7 @@ theorem norm_eBlock_le {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) {x : ℝ} (hx :
     intro t ht
     have ht0 : 0 < t := by linarith [ht.1]
     simp only [g4]
-    rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos ht0]
+    rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht0]
     have hP : ‖-s * (-s - 1) * (-s - 1 - 1) * (-s - 1 - 1 - 1)‖ = ‖P4 s‖ := by
       rw [show -s * (-s - 1) * (-s - 1 - 1) * (-s - 1 - 1 - 1) = P4 s by unfold P4; ring]
     rw [hP]
@@ -1178,11 +1147,11 @@ lemma eBlock_nat (s : ℂ) (n : ℕ) :
 lemma hasSum_shift {w : ℂ} (hw : 1 < w.re) (N : ℕ) :
     HasSum (fun k : ℕ => ((k + N : ℕ) : ℂ) ^ (-w))
       (riemannZeta w - ∑ i ∈ Finset.range N, (i : ℂ) ^ (-w)) := by
-  have hsum : Summable (fun n : ℕ => 1 / (n : ℂ) ^ w) := Complex.summable_one_div_nat_cpow.mpr hw
+  have hsum : Summable (fun n : ℕ => 1 / (n : ℂ) ^ w) := summable_one_div_nat_cpow.mpr hw
   have h : HasSum (fun n : ℕ => (n : ℂ) ^ (-w)) (riemannZeta w) := by
     rw [zeta_eq_tsum_one_div_nat_cpow hw]
     convert hsum.hasSum using 1
-    funext n; rw [Complex.cpow_neg, one_div]
+    funext n; rw [cpow_neg, one_div]
   exact (hasSum_nat_add_iff' N).mpr h
 
 /-- The same series with one more shift. -/
@@ -1236,14 +1205,14 @@ avoids the pole at `1`. -/
 def QP : Set ℂ := {z | 0 < z.re ∧ 0 < z.im}
 
 lemma isOpen_QP : IsOpen QP :=
-  (isOpen_lt continuous_const Complex.continuous_re).inter
-    (isOpen_lt continuous_const Complex.continuous_im)
+  (isOpen_lt continuous_const continuous_re).inter
+    (isOpen_lt continuous_const continuous_im)
 
 lemma convex_QP : Convex ℝ QP := by
   have hre : IsLinearMap ℝ (fun z : ℂ => z.re) :=
-    ⟨fun x y => Complex.add_re x y, fun c x => by simp [Complex.real_smul, Complex.mul_re]⟩
+    ⟨fun x y => add_re x y, fun c x => by simp [real_smul, mul_re]⟩
   have him : IsLinearMap ℝ (fun z : ℂ => z.im) :=
-    ⟨fun x y => Complex.add_im x y, fun c x => by simp [Complex.real_smul, Complex.mul_im]⟩
+    ⟨fun x y => add_im x y, fun c x => by simp [real_smul, mul_im]⟩
   exact (convex_halfSpace_gt hre 0).inter (convex_halfSpace_gt him 0)
 
 lemma ne_one_of_QP {z : ℂ} (hz : z ∈ QP) : z ≠ 1 := by
@@ -1251,8 +1220,8 @@ lemma ne_one_of_QP {z : ℂ} (hz : z ∈ QP) : z ≠ 1 := by
 
 lemma differentiableAt_eBlock {x : ℝ} (hx : 0 < x) {s : ℂ} (hs : s ≠ 1) :
     DifferentiableAt ℂ (fun w => eBlock w x) s := by
-  have hb0 : ((x : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx.ne'
-  have hb1 : ((x + 1 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by linarith)
+  have hb0 : ((x : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
+  have hb1 : ((x + 1 : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by linarith)
   have hl : DifferentiableAt ℂ (fun w : ℂ => 1 - w) s :=
     (differentiableAt_const _).sub differentiableAt_id
   have hn : DifferentiableAt ℂ (fun w : ℂ => -w) s := differentiableAt_id.neg
@@ -1282,10 +1251,10 @@ lemma differentiableOn_tail {N : ℕ} (hN : 1 ≤ N) :
   have hball : ∀ w ∈ Metric.ball s₀ δ, s₀.re / 2 ≤ w.re ∧ 0 < w.im ∧ ‖w‖ ≤ ‖s₀‖ + δ := by
     intro w hw
     have hd : ‖w - s₀‖ < δ := by rwa [Metric.mem_ball, dist_eq_norm] at hw
-    have h1 := Complex.abs_re_le_norm (w - s₀)
-    have h2 := Complex.abs_im_le_norm (w - s₀)
-    rw [Complex.sub_re] at h1
-    rw [Complex.sub_im] at h2
+    have h1 := abs_re_le_norm (w - s₀)
+    have h2 := abs_im_le_norm (w - s₀)
+    rw [sub_re] at h1
+    rw [sub_im] at h2
     refine ⟨by linarith [(abs_le.mp h1).1], by linarith [(abs_le.mp h2).1], ?_⟩
     calc ‖w‖ = ‖s₀ + (w - s₀)‖ := by ring_nf
       _ ≤ ‖s₀‖ + ‖w - s₀‖ := norm_add_le _ _
@@ -1360,7 +1329,7 @@ theorem zeta_em4 {s : ℂ} (hs : s ∈ QP) {N : ℕ} (hN : 1 ≤ N) : riemannZet
   have he : AnalyticOnNhd ℂ (emRHS N) QP := (differentiableOn_emRHS hN).analyticOnNhd isOpen_QP
   have hmem : (3 + I : ℂ) ∈ QP := by simp [QP]
   have hev : riemannZeta =ᶠ[nhds (3 + I : ℂ)] emRHS N := by
-    have hopen : IsOpen {z : ℂ | 2 < z.re} := isOpen_lt continuous_const Complex.continuous_re
+    have hopen : IsOpen {z : ℂ | 2 < z.re} := isOpen_lt continuous_const continuous_re
     refine Filter.eventuallyEq_of_mem (hopen.mem_nhds (by simp; norm_num)) fun z hz => ?_
     exact zeta_em4_of_two_lt hz N
   exact hz.eqOn_of_preconnected_of_eventuallyEq he convex_QP.isPreconnected hmem hev hs
@@ -1668,7 +1637,7 @@ layer of `ZetaLean/Rigor.lean`:
   (`log q = k·log 2 + log(q/2^k)`, future work).
 
 Every operation returns an interval together with a containment theorem; the
-smoke tests at the bottom (`exp_one_gt`, …) kernel-check concrete digits of
+smoke tests at the bottom kernel-check concrete digits of
 `e` and `log 2` end-to-end, which is the point: the same pipeline, pointed
 at `DH`, is what will eventually discharge the two hypotheses of
 `davenport_heilbronn_of_certified_disk`.
@@ -1909,55 +1878,6 @@ These are the end-to-end proof that the pipeline computes: the same
 machinery, pointed at `DH`'s Dirichlet terms, is what will discharge the
 hypotheses of `davenport_heilbronn_of_certified_disk`. -/
 
-theorem exp_one_gt : (2.71828 : ℝ) < Real.exp 1 := by
-  obtain ⟨h1, -⟩ := contains_exp1 (n := 10) (by norm_num) (x := Interval.exact 1)
-    (Interval.contains_exact 1) (by norm_num [Interval.exact]) (by norm_num [Interval.exact])
-  push_cast at h1
-  refine lt_of_lt_of_le ?_ h1
-  norm_num [exp1, Interval.exact, expSum, expRem, Finset.sum_range_succ, Nat.factorial]
-
-theorem exp_one_lt : Real.exp 1 < (2.71829 : ℝ) := by
-  obtain ⟨-, h2⟩ := contains_exp1 (n := 10) (by norm_num) (x := Interval.exact 1)
-    (Interval.contains_exact 1) (by norm_num [Interval.exact]) (by norm_num [Interval.exact])
-  push_cast at h2
-  refine lt_of_le_of_lt h2 ?_
-  norm_num [exp1, Interval.exact, expSum, expRem, Finset.sum_range_succ, Nat.factorial]
-
-theorem exp_four_lt : Real.exp 4 < (54.6 : ℝ) := by
-  have h := contains_expI 8 (by norm_num) 2 (Interval.exact 4) ((4 : ℚ) : ℝ)
-    (Interval.contains_exact 4) (by norm_num [Interval.exact]) (by norm_num [Interval.exact])
-  obtain ⟨-, h2⟩ := h
-  push_cast at h2
-  refine lt_of_le_of_lt h2 ?_
-  norm_num [expI, exp1, halve, Interval.exact, Interval.mul, expSum, expRem,
-    Finset.sum_range_succ, Nat.factorial]
-
-theorem log_two_gt : (0.6931 : ℝ) < Real.log 2 := by
-  obtain ⟨h1, -⟩ := contains_log2I 20
-  refine lt_of_lt_of_le ?_ h1
-  norm_num [log2I, log1, Interval.exact, Interval.neg, logSum, logRem,
-    Finset.sum_range_succ]
-
-theorem log_two_lt : Real.log 2 < (0.6932 : ℝ) := by
-  obtain ⟨-, h2⟩ := contains_log2I 20
-  refine lt_of_le_of_lt h2 ?_
-  norm_num [log2I, log1, Interval.exact, Interval.neg, logSum, logRem,
-    Finset.sum_range_succ]
-
-theorem log_ten_gt : (2.30257 : ℝ) < Real.log 10 := by
-  obtain ⟨h1, -⟩ := contains_logQ (n := 20) (k := 3) (q := 10)
-    (by norm_num) (by norm_num)
-  refine lt_of_lt_of_le ?_ h1
-  norm_num [logQ, log2I, log1, Interval.exact, Interval.neg, Interval.mul,
-    Interval.add, logSum, logRem, Finset.sum_range_succ]
-
-theorem log_ten_lt : Real.log 10 < (2.30259 : ℝ) := by
-  obtain ⟨-, h2⟩ := contains_logQ (n := 20) (k := 3) (q := 10)
-    (by norm_num) (by norm_num)
-  refine lt_of_le_of_lt h2 ?_
-  norm_num [logQ, log2I, log1, Interval.exact, Interval.neg, Interval.mul,
-    Interval.add, logSum, logRem, Finset.sum_range_succ]
-
 end ZetaLean.Interval
 
 end
@@ -1996,9 +1916,9 @@ term `n^{-s} = exp(-s · log n)` to a kernel-checked enclosure, the gap
 * `ComplexInterval.expC`: `exp` on a box with `normBound ≤ 2^k`, by `k`
   halvings and certified squarings (`exp z = exp(z/2)²`), mirroring
   `Interval.expI`.
-* `ComplexInterval.dirichletTerm`: the enclosure of `m^{-s}` for natural
+* `ComplexInterval.dirichletTermBox2`: the enclosure of `m^{-s}` for natural
   `m ≥ 1` and rational `s`, composed from `Interval.logQ` and `expC` through
-  Mathlib's `cpow_def_of_ne_zero` bridge.  `contains_dirichletTerm` is the
+  Mathlib's `cpow_def_of_ne_zero` bridge.  `contains_dirichletTermBox2` is the
   theorem the oracle could not fake: the box is computed by kernel-reducible
   rational arithmetic and provably contains `(m : ℂ) ^ (-s)`.
 
@@ -2188,52 +2108,6 @@ theorem contains_expC (n : ℕ) (hn : 0 < n) :
 
 /-! ### The Dirichlet term `m^{-s}` -/
 
-/-- The enclosure of `m^{-s}`: `logQ` for `log m`, a corner product with the
-exact rectangle for `-s`, and `expC` on the result.  `kL` steers the log
-reduction (`m / 2^kL ∈ (0, 2)`), `kE` the exp range reduction
-(`normBound ≤ 2^kE`); both side conditions are hypotheses of the containment
-theorem, decidable by `norm_num` at any concrete call site. -/
-def dirichletTerm (n kL kE : ℕ) (m : ℕ) (sre sim : ℚ) : ComplexInterval :=
-  expC n kE ((exact (-sre) (-sim)).mul
-    { re := Interval.logQ n kL (m : ℚ), im := Interval.exact 0 })
-
-/-- **The oracle gap, closed for individual terms**: the box computed by
-`dirichletTerm` provably contains `(m : ℂ) ^ (-s)`.  Every arithmetic step
-is kernel-reducible rational interval arithmetic; the analytic inputs are
-Mathlib's `Complex.exp_bound`, the `log` series bound, and the `cpow`
-definition, no step is an oracle claim. -/
-theorem contains_dirichletTerm {n kL kE : ℕ} (hn : 0 < n) {m : ℕ} (hm : 0 < m)
-    {sre sim : ℚ}
-    (h0 : 0 < (m : ℚ) / 2 ^ kL) (h2 : (m : ℚ) / 2 ^ kL < 2)
-    (hb : normBound ((exact (-sre) (-sim)).mul
-      { re := Interval.logQ n kL (m : ℚ), im := Interval.exact 0 }) ≤ 2 ^ kE) :
-    (dirichletTerm n kL kE m sre sim).contains
-      ((m : ℂ) ^ (-(⟨(sre : ℝ), (sim : ℝ)⟩ : ℂ))) := by
-  -- the log box contains `log m`, viewed in `ℂ`
-  have hlogQ := Interval.contains_logQ (n := n) (k := kL) (q := (m : ℚ)) h0 h2
-  rw [show (((m : ℚ) : ℝ)) = ((m : ℕ) : ℝ) by push_cast; rfl] at hlogQ
-  have hL : ({ re := Interval.logQ n kL (m : ℚ), im := Interval.exact 0 } :
-      ComplexInterval).contains ((Real.log m : ℝ) : ℂ) := by
-    constructor
-    · rw [Complex.ofReal_re]; exact hlogQ
-    · rw [Complex.ofReal_im]; norm_num [Interval.contains, Interval.exact]
-  -- the exact rectangle contains `-s`
-  have hs : (exact (-sre) (-sim)).contains (-(⟨(sre : ℝ), (sim : ℝ)⟩ : ℂ)) := by
-    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;>
-      norm_num [exact, Interval.exact, Interval.contains, Complex.neg_re, Complex.neg_im]
-  -- multiply and exponentiate
-  have hexp := contains_expC n hn kE _ _ (contains_mul hs hL) hb
-  -- bridge to `cpow`
-  have hm0 : ((m : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  rw [show ((m : ℂ) ^ (-(⟨(sre : ℝ), (sim : ℝ)⟩ : ℂ))) =
-      Complex.exp (-(⟨(sre : ℝ), (sim : ℝ)⟩ : ℂ) * ((Real.log m : ℝ) : ℂ)) by
-    rw [Complex.cpow_def_of_ne_zero hm0,
-      show Complex.log ((m : ℕ) : ℂ) = ((Real.log m : ℝ) : ℂ) by
-        rw [show ((m : ℕ) : ℂ) = (((m : ℕ) : ℝ) : ℂ) by push_cast; rfl,
-          Complex.ofReal_log (by positivity : (0 : ℝ) ≤ ((m : ℕ) : ℝ))]
-    , mul_comm]]
-  exact hexp
-
 /-! ### Outward rounding
 
 Exact rational interval arithmetic doubles digit counts at every squaring:
@@ -2313,35 +2187,6 @@ The square-contour boundary segments range over sets of `s`, so the
 enclosure must accept a rectangle for `s`, not only an exact point.  Same
 pipeline; only the `-s` factor changes from an exact rectangle to `S.neg`. -/
 
-/-- The enclosure of `m^{-s}` for every `s` in the box `S`, computed with
-outward rounding to `p` bits (`expCr`) so endpoints stay `p`-bit dyadics
-instead of doubling digits at every squaring. -/
-def dirichletTermBox (n p kL kE : ℕ) (m : ℕ) (S : ComplexInterval) : ComplexInterval :=
-  expCr n p kE (S.neg.mul { re := Interval.logQ n kL (m : ℚ), im := Interval.exact 0 })
-
-theorem contains_dirichletTermBox {n p kL kE : ℕ} (hn : 0 < n) {m : ℕ} (hm : 0 < m)
-    {S : ComplexInterval} {s : ℂ} (hS : S.contains s)
-    (h0 : 0 < (m : ℚ) / 2 ^ kL) (h2 : (m : ℚ) / 2 ^ kL < 2)
-    (hb : normBound (S.neg.mul
-      { re := Interval.logQ n kL (m : ℚ), im := Interval.exact 0 }) ≤ 2 ^ kE) :
-    (dirichletTermBox n p kL kE m S).contains ((m : ℂ) ^ (-s)) := by
-  have hlogQ := Interval.contains_logQ (n := n) (k := kL) (q := (m : ℚ)) h0 h2
-  rw [show (((m : ℚ) : ℝ)) = ((m : ℕ) : ℝ) by push_cast; rfl] at hlogQ
-  have hL : ({ re := Interval.logQ n kL (m : ℚ), im := Interval.exact 0 } :
-      ComplexInterval).contains ((Real.log m : ℝ) : ℂ) := by
-    constructor
-    · rw [Complex.ofReal_re]; exact hlogQ
-    · rw [Complex.ofReal_im]; norm_num [Interval.contains, Interval.exact]
-  have hexp := contains_expCr n p hn kE _ _ (contains_mul (contains_neg hS) hL) hb
-  have hm0 : ((m : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  rw [show ((m : ℂ) ^ (-s)) = Complex.exp (-s * ((Real.log m : ℝ) : ℂ)) by
-    rw [Complex.cpow_def_of_ne_zero hm0,
-      show Complex.log ((m : ℕ) : ℂ) = ((Real.log m : ℝ) : ℂ) by
-        rw [show ((m : ℕ) : ℂ) = (((m : ℕ) : ℝ) : ℂ) by push_cast; rfl,
-          Complex.ofReal_log (by positivity : (0 : ℝ) ≤ ((m : ℕ) : ℝ))]
-    , mul_comm]]
-  exact hexp
-
 /-! ### Separating the two Taylor orders
 
 `dirichletTermBox` uses one order `n` for both series it runs: the logarithm
@@ -2396,42 +2241,7 @@ theorem contains_dirichletTermBox2 {nLog nExp p kL kE : ℕ} (hnL : 0 < nLog)
     , mul_comm]]
   exact hexp
 
-theorem dirichletTermBox2_self (n p kL kE m : ℕ) (S : ComplexInterval) :
-    dirichletTermBox2 n n p kL kE m S = dirichletTermBox n p kL kE m S := rfl
-
 /-! ### Reading a norm lower bound off a computed box -/
-
-/-- The distance from `0` to an interval, `0` when the interval straddles
-the origin, otherwise the nearer endpoint's magnitude. -/
-def _root_.ZetaLean.Interval.distToZero (x : Interval) : ℚ :=
-  max 0 (max x.lo (-x.hi))
-
-theorem _root_.ZetaLean.Interval.distToZero_le_abs {x : Interval} {t : ℝ}
-    (hx : x.contains t) : ((x.distToZero : ℚ) : ℝ) ≤ |t| := by
-  obtain ⟨h1, h2⟩ := hx
-  have ha : t ≤ |t| := le_abs_self t
-  have hb : -t ≤ |t| := neg_le_abs t
-  rw [Interval.distToZero]
-  push_cast
-  refine max_le (abs_nonneg t) (max_le ?_ ?_) <;> linarith
-
-/-- The rational lower bound on `‖v‖` a rectangle certifies: the larger of
-the two componentwise distances from zero. -/
-def normLower (B : ComplexInterval) : ℚ :=
-  max B.re.distToZero B.im.distToZero
-
-/-- Reading the bound off the box: if `B` contains `v`, then
-`normLower B ≤ ‖v‖`.  Together with `contains_dirichletTermBox` and the
-tail bound this is how a boundary segment certifies `ε ≤ ‖DH z‖`. -/
-theorem normLower_le_norm {B : ComplexInterval} {v : ℂ} (hB : B.contains v) :
-    ((normLower B : ℚ) : ℝ) ≤ ‖v‖ := by
-  have hre : ((B.re.distToZero : ℚ) : ℝ) ≤ ‖v‖ :=
-    (Interval.distToZero_le_abs hB.1).trans (Complex.abs_re_le_norm v)
-  have him : ((B.im.distToZero : ℚ) : ℝ) ≤ ‖v‖ :=
-    (Interval.distToZero_le_abs hB.2).trans (Complex.abs_im_le_norm v)
-  rw [normLower]
-  push_cast
-  exact max_le hre him
 
 /-! ### Smoke tests: kernel-checked digits of `cos 1`, `sin 1`, `cos 2`
 
@@ -2439,91 +2249,6 @@ theorem normLower_le_norm {B : ComplexInterval} {v : ℂ} (hB : B.contains v) :
 pipeline certifies trigonometric digits with no trigonometric code.  `cos 2`
 routes through one halving-and-squaring step, exercising `expC`'s recursion
 end-to-end. -/
-
-private lemma exact01_contains_I : (exact 0 1).contains Complex.I := by
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;>
-    norm_num [exact, Interval.exact, Interval.contains, Complex.I_re, Complex.I_im]
-
-theorem cos_one_gt : (0.5402 : ℝ) < Real.cos 1 := by
-  obtain ⟨⟨h1, -⟩, -⟩ := contains_expSmall (n := 8) (by norm_num)
-    exact01_contains_I (by norm_num [normBound, exact, Interval.exact])
-  rw [show (Complex.exp Complex.I).re = Real.cos 1 by
-    rw [Complex.exp_re]; norm_num [Complex.I_re, Complex.I_im]] at h1
-  refine lt_of_lt_of_le ?_ h1
-  norm_num [expSmall, expSumC, smulQ, powI, inflate, normBound, mul, add, exact,
-    Interval.exact, Interval.mul, Interval.add, Interval.neg, Interval.sub,
-    Nat.factorial]
-
-theorem cos_one_lt : Real.cos 1 < (0.5404 : ℝ) := by
-  obtain ⟨⟨-, h2⟩, -⟩ := contains_expSmall (n := 8) (by norm_num)
-    exact01_contains_I (by norm_num [normBound, exact, Interval.exact])
-  rw [show (Complex.exp Complex.I).re = Real.cos 1 by
-    rw [Complex.exp_re]; norm_num [Complex.I_re, Complex.I_im]] at h2
-  refine lt_of_le_of_lt h2 ?_
-  norm_num [expSmall, expSumC, smulQ, powI, inflate, normBound, mul, add, exact,
-    Interval.exact, Interval.mul, Interval.add, Interval.neg, Interval.sub,
-    Nat.factorial]
-
-theorem sin_one_gt : (0.8414 : ℝ) < Real.sin 1 := by
-  obtain ⟨-, h1, -⟩ := contains_expSmall (n := 8) (by norm_num)
-    exact01_contains_I (by norm_num [normBound, exact, Interval.exact])
-  rw [show (Complex.exp Complex.I).im = Real.sin 1 by
-    rw [Complex.exp_im]; norm_num [Complex.I_re, Complex.I_im]] at h1
-  refine lt_of_lt_of_le ?_ h1
-  norm_num [expSmall, expSumC, smulQ, powI, inflate, normBound, mul, add, exact,
-    Interval.exact, Interval.mul, Interval.add, Interval.neg, Interval.sub,
-    Nat.factorial]
-
-theorem sin_one_lt : Real.sin 1 < (0.8415 : ℝ) := by
-  obtain ⟨-, -, h2⟩ := contains_expSmall (n := 8) (by norm_num)
-    exact01_contains_I (by norm_num [normBound, exact, Interval.exact])
-  rw [show (Complex.exp Complex.I).im = Real.sin 1 by
-    rw [Complex.exp_im]; norm_num [Complex.I_re, Complex.I_im]] at h2
-  refine lt_of_le_of_lt h2 ?_
-  norm_num [expSmall, expSumC, smulQ, powI, inflate, normBound, mul, add, exact,
-    Interval.exact, Interval.mul, Interval.add, Interval.neg, Interval.sub,
-    Nat.factorial]
-
-private lemma exact02_contains_2I : (exact 0 2).contains ((2 : ℂ) * Complex.I) := by
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;>
-    norm_num [exact, Interval.exact, Interval.contains, Complex.mul_re, Complex.mul_im,
-      Complex.I_re, Complex.I_im]
-
-theorem cos_two_gt : (-0.4163 : ℝ) < Real.cos 2 := by
-  obtain ⟨⟨h1, -⟩, -⟩ := contains_expC 8 (by norm_num) 1 (exact 0 2)
-    ((2 : ℂ) * Complex.I) exact02_contains_2I
-    (by norm_num [normBound, exact, Interval.exact])
-  rw [show (Complex.exp ((2 : ℂ) * Complex.I)).re = Real.cos 2 by
-    rw [Complex.exp_re]
-    norm_num [Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im]] at h1
-  refine lt_of_lt_of_le ?_ h1
-  norm_num [expC, expSmall, expSumC, smulQ, powI, inflate, normBound, halveC, mul,
-    add, exact, Interval.exact, Interval.mul, Interval.add, Interval.neg,
-    Interval.sub, Interval.halve, Nat.factorial]
-
-theorem cos_two_lt : Real.cos 2 < (-0.4159 : ℝ) := by
-  obtain ⟨⟨-, h2⟩, -⟩ := contains_expC 8 (by norm_num) 1 (exact 0 2)
-    ((2 : ℂ) * Complex.I) exact02_contains_2I
-    (by norm_num [normBound, exact, Interval.exact])
-  rw [show (Complex.exp ((2 : ℂ) * Complex.I)).re = Real.cos 2 by
-    rw [Complex.exp_re]
-    norm_num [Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im]] at h2
-  refine lt_of_le_of_lt h2 ?_
-  norm_num [expC, expSmall, expSumC, smulQ, powI, inflate, normBound, halveC, mul,
-    add, exact, Interval.exact, Interval.mul, Interval.add, Interval.neg,
-    Interval.sub, Interval.halve, Nat.factorial]
-
-/-- `1^{-s} = 1` runs the whole `dirichletTerm` pipeline and lands on the
-exact value, so the enclosure must contain `1`. -/
-example : (dirichletTerm 8 0 1 1 (1 / 2) 1).contains 1 := by
-  have h := contains_dirichletTerm (n := 8) (kL := 0) (kE := 1)
-    (by norm_num) (by norm_num : 0 < 1) (sre := 1 / 2) (sim := 1)
-    (by norm_num) (by norm_num)
-    (by norm_num [normBound, mul, exact, Interval.logQ, Interval.log2I,
-      Interval.log1, Interval.exact, Interval.mul, Interval.add, Interval.neg,
-      Interval.sub, Interval.logSum, Interval.logRem, Finset.sum_range_succ])
-  rwa [show ((1 : ℕ) : ℂ) ^ (-(⟨((1 / 2 : ℚ) : ℝ), ((1 : ℚ) : ℝ)⟩ : ℂ)) = 1 by
-    rw [Nat.cast_one, Complex.one_cpow]] at h
 
 end ComplexInterval
 
@@ -2599,7 +2324,7 @@ theorem main_eq (s : ℂ) {N : ℕ} (hN : N ≠ 0) :
 /-- `‖z + j‖ ≤ (1/2 + j) + t` on the critical line. -/
 private lemma norm_add_le_of_sOf {t : ℝ} (ht : 0 ≤ t) (j : ℝ) (hj : 0 ≤ j) :
     ‖sOf t + j‖ ≤ 1 / 2 + j + t := by
-  refine (Complex.norm_le_abs_re_add_abs_im _).trans (le_of_eq ?_)
+  refine (norm_le_abs_re_add_abs_im _).trans (le_of_eq ?_)
   have hre : (sOf t + j).re = 1 / 2 + j := by simp [sOf]
   have him : (sOf t + j).im = t := by simp [sOf]
   rw [hre, him, abs_of_nonneg (by linarith), abs_of_nonneg ht]
@@ -2685,465 +2410,89 @@ namespace HardyFirstZero
 /- Term boxes `m^(-s)` at `s = 1/2 + i · 1413/100`, `1 ≤ m ≤ 30`. -/
 set_option maxRecDepth 100000 in
 def tA : ℕ → ComplexInterval
-  | 1 => lit (79228162514192279999479885307 / 79228162514264337593543950336 : ℚ) (79228162514336395187608080645 / 79228162514264337593543950336 : ℚ)
-      (-127271725469605983 / 4951760157141521099596496896 : ℚ) (127271725469605983 / 4951760157141521099596496896 : ℚ) (by norm_num) (by norm_num)
-  | 2 => lit (-3265242190802629529759108251 / 4951760157141521099596496896 : ℚ) (-52243875041974136066060479175 / 79228162514264337593543950336 : ℚ)
-      (20226922343841466287171781983 / 79228162514264337593543950336 : ℚ) (10113461177369513466105374921 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 3 => lit (-2810341521717817063327738697 / 4951760157141521099596496896 : ℚ) (-44965464340557772098093879997 / 79228162514264337593543950336 : ℚ)
-      (-8394894967397569280129677265 / 79228162514264337593543950336 : ℚ) (-2098723740118738348761116551 / 19807040628566084398385987584 : ℚ) (by norm_num) (by norm_num)
-  | 4 => lit (29286228761137521261720263453 / 79228162514264337593543950336 : ℚ) (14643114387228614781478272717 / 39614081257132168796771975168 : ℚ)
-      (-3334460785594491179487753267 / 9903520314283042199192993792 : ℚ) (-13337843135710095928822016273 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 5 => lit (-6480020957272638570240429575 / 19807040628566084398385987584 : ℚ) (-6480020954998386017633865585 / 19807040628566084398385987584 : ℚ)
-      (1509824080949385872639306687 / 4951760157141521099596496896 : ℚ) (24157185304296327605610911977 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 6 => lit (31793908997839001620103519953 / 79228162514264337593543950336 : ℚ) (7948477250464484688790543947 / 19807040628566084398385987584 : ℚ)
-      (-2971993148452365699435427995 / 39614081257132168796771975168 : ℚ) (-371499143305010589856994501 / 4951760157141521099596496896 : ℚ) (by norm_num) (by norm_num)
-  | 7 => lit (-21317581505885999169984919827 / 79228162514264337593543950336 : ℚ) (-333087210897608084135300649 / 1237940039285380274899124224 : ℚ)
-      (-5257670220961567324690999233 / 19807040628566084398385987584 : ℚ) (-657208777356658089723942751 / 2475880078570760549798248448 : ℚ) (by norm_num) (by norm_num)
-  | 8 => lit (-12501350663933768525959970973 / 79228162514264337593543950336 : ℚ) (-12501350647367668182453120639 / 79228162514264337593543950336 : ℚ)
-      (25066989214751116014483957939 / 79228162514264337593543950336 : ℚ) (6266747307830664909171501735 / 19807040628566084398385987584 : ℚ) (by norm_num) (by norm_num)
-  | 9 => lit (12315183515039557416621989055 / 39614081257132168796771975168 : ℚ) (24630367039491270932123861487 / 79228162514264337593543950336 : ℚ)
-      (9528943698987775562627519059 / 79228162514264337593543950336 : ℚ) (4764471854197783622467201843 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 10 => lit (10924652059946820146233864017 / 79228162514264337593543950336 : ℚ) (10924652072445832441435057193 / 79228162514264337593543950336 : ℚ)
-      (-11273443917600810623206292611 / 39614081257132168796771975168 : ℚ) (-5636721955674829751448827293 / 19807040628566084398385987584 : ℚ) (by norm_num) (by norm_num)
-  | 11 => lit (-9322904587353814025539704965 / 39614081257132168796771975168 : ℚ) (-18645809162329602899033380971 / 79228162514264337593543950336 : ℚ)
-      (-14932495201536062751724150377 / 79228162514264337593543950336 : ℚ) (-14932495189161650508252836507 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 12 => lit (-19447736907777523150173768459 / 79228162514264337593543950336 : ℚ) (-9723868448343488631356348513 / 39614081257132168796771975168 : ℚ)
-      (6018250171982964569207058761 / 39614081257132168796771975168 : ℚ) (12036500355059750506597104363 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 13 => lit (2508751648508056559818294835 / 79228162514264337593543950336 : ℚ) (1254375829488090205946553427 / 39614081257132168796771975168 : ℚ)
-      (10915128773364434099717926463 / 39614081257132168796771975168 : ℚ) (21830257557196204194094237117 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 14 => lit (303533760181170284091189521 / 1237940039285380274899124224 : ℚ) (9713080329056459277575744473 / 39614081257132168796771975168 : ℚ)
-      (4212739364933333364627369355 / 39614081257132168796771975168 : ℚ) (8425478736381005853857128251 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 15 => lit (17270445186724315440204817955 / 79228162514264337593543950336 : ℚ) (2158805649206432200755960931 / 9903520314283042199192993792 : ℚ)
-      (-10963811929913875974417200499 / 79228162514264337593543950336 : ℚ) (-2740952980745706466260405277 / 19807040628566084398385987584 : ℚ) (by norm_num) (by norm_num)
-  | 16 => lit (460981776653402268759530055 / 19807040628566084398385987584 : ℚ) (1843927120890014507609315521 / 79228162514264337593543950336 : ℚ)
-      (-19721024099737660944201543731 / 79228162514264337593543950336 : ℚ) (-9860512042730227019971535763 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 17 => lit (-6642651859712205702896121405 / 39614081257132168796771975168 : ℚ) (-13285303707094064112453783269 / 79228162514264337593543950336 : ℚ)
-      (-54231072982957590408883785 / 309485009821345068724781056 : ℚ) (-6941577335655042407421185873 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 18 => lit (-18674256420050032289326115507 / 79228162514264337593543950336 : ℚ) (-18674256410499862777271236395 / 79228162514264337593543950336 : ℚ)
-      (2319736238216033248945605 / 39614081257132168796771975168 : ℚ) (2319741013301743663507873 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 19 => lit (-13121816715496002643082806605 / 79228162514264337593543950336 : ℚ) (-13121816703390005058668785595 / 79228162514264337593543950336 : ℚ)
-      (12577428260108975104425183219 / 79228162514264337593543950336 : ℚ) (6288714136108893541659383513 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 20 => lit (-1447616668037912346476196885 / 79228162514264337593543950336 : ℚ) (-90476040986804564216737939 / 4951760157141521099596496896 : ℚ)
-      (2207089049210356163794241097 / 9903520314283042199192993792 : ℚ) (17656712405932312486718751443 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 21 => lit (9870285624193137767395758969 / 79228162514264337593543950336 : ℚ) (9870285634634353209000411841 / 79228162514264337593543950336 : ℚ)
-      (3548653511303924721552786975 / 19807040628566084398385987584 : ℚ) (14194614055654229392317933695 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 22 => lit (16107501478739551929958114721 / 79228162514264337593543950336 : ℚ) (16107501486288473893584337673 / 79228162514264337593543950336 : ℚ)
-      (5086374161069364823645784621 / 79228162514264337593543950336 : ℚ) (5086374168616145798856530437 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 23 => lit (15669912468359363001750571505 / 79228162514264337593543950336 : ℚ) (15669912475649190390106859315 / 79228162514264337593543950336 : ℚ)
-      (-1307939933489089836100573967 / 19807040628566084398385987584 : ℚ) (-5231759726664343546124252063 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 24 => lit (9751125784989309219083929427 / 79228162514264337593543950336 : ℚ) (9751125794029572229485176201 / 79228162514264337593543950336 : ℚ)
-      (-12901994093742868224954652983 / 79228162514264337593543950336 : ℚ) (-12901994084699931033190401339 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 25 => lit (278566171037384316234909885 / 19807040628566084398385987584 : ℚ) (34820771683436132663244451 / 2475880078570760549798248448 : ℚ)
-      (-7903203207750177628913217811 / 39614081257132168796771975168 : ℚ) (-15806406405779592180519663477 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 26 => lit (-7227554123299420357640871811 / 79228162514264337593543950336 : ℚ) (-1806888528491260054164433191 / 19807040628566084398385987584 : ℚ)
-      (-13754615640329481701036763897 / 79228162514264337593543950336 : ℚ) (-3438653907749275415353056349 / 19807040628566084398385987584 : ℚ) (by norm_num) (by norm_num)
-  | 27 => lit (-1621142938454124551316786593 / 9903520314283042199192993792 : ℚ) (-12969143499546487233193728831 / 79228162514264337593543950336 : ℚ)
-      (-8017890390053030419124342669 / 79228162514264337593543950336 : ℚ) (-1002236297746113818463152431 / 9903520314283042199192993792 : ℚ) (by norm_num) (by norm_num)
-  | 28 => lit (-14960834337526044813516483213 / 79228162514264337593543950336 : ℚ) (-14960834331241806210629187449 / 79228162514264337593543950336 : ℚ)
-      (-149089079523256750184705957 / 19807040628566084398385987584 : ℚ) (-298178155904524742948074475 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 29 => lit (-6604506116562973888698852869 / 39614081257132168796771975168 : ℚ) (-3302253056575471610305984323 / 19807040628566084398385987584 : ℚ)
-      (6478717454088944482358833461 / 79228162514264337593543950336 : ℚ) (1619679365228822316810575425 / 19807040628566084398385987584 : ℚ) (by norm_num) (by norm_num)
-  | 30 => lit (-4294626978079917572585867539 / 39614081257132168796771975168 : ℚ) (-8589253949239917517701433811 / 79228162514264337593543950336 : ℚ)
-      (2909697589187446226696481233 / 19807040628566084398385987584 : ℚ) (11638790363672308667189496331 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
+  | 1 => lit (79228162514192279999479885307 / 2^96 : ℚ) (79228162514336395187608080645 / 2^96 : ℚ)
+      (-127271725469605983 / 2^92 : ℚ) (127271725469605983 / 2^92 : ℚ) (by norm_num) (by norm_num)
+  | 2 => lit (-3265242190802629529759108251 / 2^92 : ℚ) (-52243875041974136066060479175 / 2^96 : ℚ)
+      (20226922343841466287171781983 / 2^96 : ℚ) (10113461177369513466105374921 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 3 => lit (-2810341521717817063327738697 / 2^92 : ℚ) (-44965464340557772098093879997 / 2^96 : ℚ)
+      (-8394894967397569280129677265 / 2^96 : ℚ) (-2098723740118738348761116551 / 2^94 : ℚ) (by norm_num) (by norm_num)
+  | 4 => lit (29286228761137521261720263453 / 2^96 : ℚ) (14643114387228614781478272717 / 2^95 : ℚ)
+      (-3334460785594491179487753267 / 2^93 : ℚ) (-13337843135710095928822016273 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 5 => lit (-6480020957272638570240429575 / 2^94 : ℚ) (-6480020954998386017633865585 / 2^94 : ℚ)
+      (1509824080949385872639306687 / 2^92 : ℚ) (24157185304296327605610911977 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 6 => lit (31793908997839001620103519953 / 2^96 : ℚ) (7948477250464484688790543947 / 2^94 : ℚ)
+      (-2971993148452365699435427995 / 2^95 : ℚ) (-371499143305010589856994501 / 2^92 : ℚ) (by norm_num) (by norm_num)
+  | 7 => lit (-21317581505885999169984919827 / 2^96 : ℚ) (-333087210897608084135300649 / 2^90 : ℚ)
+      (-5257670220961567324690999233 / 2^94 : ℚ) (-657208777356658089723942751 / 2^91 : ℚ) (by norm_num) (by norm_num)
+  | 8 => lit (-12501350663933768525959970973 / 2^96 : ℚ) (-12501350647367668182453120639 / 2^96 : ℚ)
+      (25066989214751116014483957939 / 2^96 : ℚ) (6266747307830664909171501735 / 2^94 : ℚ) (by norm_num) (by norm_num)
+  | 9 => lit (12315183515039557416621989055 / 2^95 : ℚ) (24630367039491270932123861487 / 2^96 : ℚ)
+      (9528943698987775562627519059 / 2^96 : ℚ) (4764471854197783622467201843 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 10 => lit (10924652059946820146233864017 / 2^96 : ℚ) (10924652072445832441435057193 / 2^96 : ℚ)
+      (-11273443917600810623206292611 / 2^95 : ℚ) (-5636721955674829751448827293 / 2^94 : ℚ) (by norm_num) (by norm_num)
+  | 11 => lit (-9322904587353814025539704965 / 2^95 : ℚ) (-18645809162329602899033380971 / 2^96 : ℚ)
+      (-14932495201536062751724150377 / 2^96 : ℚ) (-14932495189161650508252836507 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 12 => lit (-19447736907777523150173768459 / 2^96 : ℚ) (-9723868448343488631356348513 / 2^95 : ℚ)
+      (6018250171982964569207058761 / 2^95 : ℚ) (12036500355059750506597104363 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 13 => lit (2508751648508056559818294835 / 2^96 : ℚ) (1254375829488090205946553427 / 2^95 : ℚ)
+      (10915128773364434099717926463 / 2^95 : ℚ) (21830257557196204194094237117 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 14 => lit (303533760181170284091189521 / 2^90 : ℚ) (9713080329056459277575744473 / 2^95 : ℚ)
+      (4212739364933333364627369355 / 2^95 : ℚ) (8425478736381005853857128251 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 15 => lit (17270445186724315440204817955 / 2^96 : ℚ) (2158805649206432200755960931 / 2^93 : ℚ)
+      (-10963811929913875974417200499 / 2^96 : ℚ) (-2740952980745706466260405277 / 2^94 : ℚ) (by norm_num) (by norm_num)
+  | 16 => lit (460981776653402268759530055 / 2^94 : ℚ) (1843927120890014507609315521 / 2^96 : ℚ)
+      (-19721024099737660944201543731 / 2^96 : ℚ) (-9860512042730227019971535763 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 17 => lit (-6642651859712205702896121405 / 2^95 : ℚ) (-13285303707094064112453783269 / 2^96 : ℚ)
+      (-54231072982957590408883785 / 2^88 : ℚ) (-6941577335655042407421185873 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 18 => lit (-18674256420050032289326115507 / 2^96 : ℚ) (-18674256410499862777271236395 / 2^96 : ℚ)
+      (2319736238216033248945605 / 2^95 : ℚ) (2319741013301743663507873 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 19 => lit (-13121816715496002643082806605 / 2^96 : ℚ) (-13121816703390005058668785595 / 2^96 : ℚ)
+      (12577428260108975104425183219 / 2^96 : ℚ) (6288714136108893541659383513 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 20 => lit (-1447616668037912346476196885 / 2^96 : ℚ) (-90476040986804564216737939 / 2^92 : ℚ)
+      (2207089049210356163794241097 / 2^93 : ℚ) (17656712405932312486718751443 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 21 => lit (9870285624193137767395758969 / 2^96 : ℚ) (9870285634634353209000411841 / 2^96 : ℚ)
+      (3548653511303924721552786975 / 2^94 : ℚ) (14194614055654229392317933695 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 22 => lit (16107501478739551929958114721 / 2^96 : ℚ) (16107501486288473893584337673 / 2^96 : ℚ)
+      (5086374161069364823645784621 / 2^96 : ℚ) (5086374168616145798856530437 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 23 => lit (15669912468359363001750571505 / 2^96 : ℚ) (15669912475649190390106859315 / 2^96 : ℚ)
+      (-1307939933489089836100573967 / 2^94 : ℚ) (-5231759726664343546124252063 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 24 => lit (9751125784989309219083929427 / 2^96 : ℚ) (9751125794029572229485176201 / 2^96 : ℚ)
+      (-12901994093742868224954652983 / 2^96 : ℚ) (-12901994084699931033190401339 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 25 => lit (278566171037384316234909885 / 2^94 : ℚ) (34820771683436132663244451 / 2^91 : ℚ)
+      (-7903203207750177628913217811 / 2^95 : ℚ) (-15806406405779592180519663477 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 26 => lit (-7227554123299420357640871811 / 2^96 : ℚ) (-1806888528491260054164433191 / 2^94 : ℚ)
+      (-13754615640329481701036763897 / 2^96 : ℚ) (-3438653907749275415353056349 / 2^94 : ℚ) (by norm_num) (by norm_num)
+  | 27 => lit (-1621142938454124551316786593 / 2^93 : ℚ) (-12969143499546487233193728831 / 2^96 : ℚ)
+      (-8017890390053030419124342669 / 2^96 : ℚ) (-1002236297746113818463152431 / 2^93 : ℚ) (by norm_num) (by norm_num)
+  | 28 => lit (-14960834337526044813516483213 / 2^96 : ℚ) (-14960834331241806210629187449 / 2^96 : ℚ)
+      (-149089079523256750184705957 / 2^94 : ℚ) (-298178155904524742948074475 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 29 => lit (-6604506116562973888698852869 / 2^95 : ℚ) (-3302253056575471610305984323 / 2^94 : ℚ)
+      (6478717454088944482358833461 / 2^96 : ℚ) (1619679365228822316810575425 / 2^94 : ℚ) (by norm_num) (by norm_num)
+  | 30 => lit (-4294626978079917572585867539 / 2^95 : ℚ) (-8589253949239917517701433811 / 2^96 : ℚ)
+      (2909697589187446226696481233 / 2^94 : ℚ) (11638790363672308667189496331 / 2^96 : ℚ) (by norm_num) (by norm_num)
   | _ => ComplexInterval.exact 0 0
 
-set_option maxRecDepth 100000 in
-theorem tA_eq_1 :
-    dirichletTermBox2 40 24 96 1 8 1 (ptBox (1413 / 100 : ℚ)) = tA 1 := by
-  decide +kernel
+def klog (m : ℕ) : ℕ := if m < 2 then 1 else if m < 4 then 2 else if m < 8 then 3 else if m < 16 then 4 else 5
+
+theorem tmem {m : ℕ} {q : ℚ} {T : ComplexInterval} (hm : 0 < m)
+    (h : dirichletTermBox2 40 24 96 (klog m) 8 m (ptBox q) = T)
+    (h0 : 0 < (m : ℚ) / 2 ^ klog m) (h2 : (m : ℚ) / 2 ^ klog m < 2)
+    (hb : normBound ((ptBox q).neg.mul
+      { re := Interval.logQ 40 (klog m) (m : ℚ), im := Interval.exact 0 }) ≤ 2 ^ 8) :
+    T.contains ((m : ℂ) ^ (-sOf (q : ℝ))) := by
+  rw [← h]
+  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) hm (ptBox_contains _) h0 h2 hb
 
 set_option maxRecDepth 100000 in
-theorem tA_mem_1 :
-    (tA 1).contains (((1 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_1]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_2 :
-    dirichletTermBox2 40 24 96 2 8 2 (ptBox (1413 / 100 : ℚ)) = tA 2 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_2 :
-    (tA 2).contains (((2 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_2]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_3 :
-    dirichletTermBox2 40 24 96 2 8 3 (ptBox (1413 / 100 : ℚ)) = tA 3 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_3 :
-    (tA 3).contains (((3 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_3]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_4 :
-    dirichletTermBox2 40 24 96 3 8 4 (ptBox (1413 / 100 : ℚ)) = tA 4 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_4 :
-    (tA 4).contains (((4 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_4]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_5 :
-    dirichletTermBox2 40 24 96 3 8 5 (ptBox (1413 / 100 : ℚ)) = tA 5 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_5 :
-    (tA 5).contains (((5 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_5]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_6 :
-    dirichletTermBox2 40 24 96 3 8 6 (ptBox (1413 / 100 : ℚ)) = tA 6 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_6 :
-    (tA 6).contains (((6 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_6]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_7 :
-    dirichletTermBox2 40 24 96 3 8 7 (ptBox (1413 / 100 : ℚ)) = tA 7 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_7 :
-    (tA 7).contains (((7 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_7]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_8 :
-    dirichletTermBox2 40 24 96 4 8 8 (ptBox (1413 / 100 : ℚ)) = tA 8 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_8 :
-    (tA 8).contains (((8 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_8]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_9 :
-    dirichletTermBox2 40 24 96 4 8 9 (ptBox (1413 / 100 : ℚ)) = tA 9 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_9 :
-    (tA 9).contains (((9 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_9]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_10 :
-    dirichletTermBox2 40 24 96 4 8 10 (ptBox (1413 / 100 : ℚ)) = tA 10 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_10 :
-    (tA 10).contains (((10 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_10]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_11 :
-    dirichletTermBox2 40 24 96 4 8 11 (ptBox (1413 / 100 : ℚ)) = tA 11 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_11 :
-    (tA 11).contains (((11 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_11]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_12 :
-    dirichletTermBox2 40 24 96 4 8 12 (ptBox (1413 / 100 : ℚ)) = tA 12 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_12 :
-    (tA 12).contains (((12 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_12]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_13 :
-    dirichletTermBox2 40 24 96 4 8 13 (ptBox (1413 / 100 : ℚ)) = tA 13 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_13 :
-    (tA 13).contains (((13 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_13]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_14 :
-    dirichletTermBox2 40 24 96 4 8 14 (ptBox (1413 / 100 : ℚ)) = tA 14 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_14 :
-    (tA 14).contains (((14 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_14]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_15 :
-    dirichletTermBox2 40 24 96 4 8 15 (ptBox (1413 / 100 : ℚ)) = tA 15 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_15 :
-    (tA 15).contains (((15 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_15]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_16 :
-    dirichletTermBox2 40 24 96 5 8 16 (ptBox (1413 / 100 : ℚ)) = tA 16 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_16 :
-    (tA 16).contains (((16 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_16]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_17 :
-    dirichletTermBox2 40 24 96 5 8 17 (ptBox (1413 / 100 : ℚ)) = tA 17 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_17 :
-    (tA 17).contains (((17 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_17]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_18 :
-    dirichletTermBox2 40 24 96 5 8 18 (ptBox (1413 / 100 : ℚ)) = tA 18 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_18 :
-    (tA 18).contains (((18 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_18]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_19 :
-    dirichletTermBox2 40 24 96 5 8 19 (ptBox (1413 / 100 : ℚ)) = tA 19 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_19 :
-    (tA 19).contains (((19 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_19]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_20 :
-    dirichletTermBox2 40 24 96 5 8 20 (ptBox (1413 / 100 : ℚ)) = tA 20 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_20 :
-    (tA 20).contains (((20 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_20]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_21 :
-    dirichletTermBox2 40 24 96 5 8 21 (ptBox (1413 / 100 : ℚ)) = tA 21 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_21 :
-    (tA 21).contains (((21 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_21]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_22 :
-    dirichletTermBox2 40 24 96 5 8 22 (ptBox (1413 / 100 : ℚ)) = tA 22 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_22 :
-    (tA 22).contains (((22 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_22]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_23 :
-    dirichletTermBox2 40 24 96 5 8 23 (ptBox (1413 / 100 : ℚ)) = tA 23 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_23 :
-    (tA 23).contains (((23 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_23]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_24 :
-    dirichletTermBox2 40 24 96 5 8 24 (ptBox (1413 / 100 : ℚ)) = tA 24 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_24 :
-    (tA 24).contains (((24 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_24]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_25 :
-    dirichletTermBox2 40 24 96 5 8 25 (ptBox (1413 / 100 : ℚ)) = tA 25 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_25 :
-    (tA 25).contains (((25 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_25]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_26 :
-    dirichletTermBox2 40 24 96 5 8 26 (ptBox (1413 / 100 : ℚ)) = tA 26 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_26 :
-    (tA 26).contains (((26 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_26]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_27 :
-    dirichletTermBox2 40 24 96 5 8 27 (ptBox (1413 / 100 : ℚ)) = tA 27 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_27 :
-    (tA 27).contains (((27 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_27]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_28 :
-    dirichletTermBox2 40 24 96 5 8 28 (ptBox (1413 / 100 : ℚ)) = tA 28 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_28 :
-    (tA 28).contains (((28 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_28]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_29 :
-    dirichletTermBox2 40 24 96 5 8 29 (ptBox (1413 / 100 : ℚ)) = tA 29 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_29 :
-    (tA 29).contains (((29 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_29]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tA_eq_30 :
-    dirichletTermBox2 40 24 96 5 8 30 (ptBox (1413 / 100 : ℚ)) = tA 30 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tA_mem_30 :
-    (tA 30).contains (((30 : ℕ) : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tA_eq_30]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
 theorem tA_mem : ∀ m < 31,
     (tA m).contains ((m : ℂ) ^ (-sOf (((1413 / 100 : ℚ) : ℚ) : ℝ))) := by
   intro m hm
   interval_cases m
   · rw [Nat.cast_zero, zero_cpow (neg_ne_zero.mpr (sOf_ne_zero _))]
     exact contains_zero
-  · exact tA_mem_1
-  · exact tA_mem_2
-  · exact tA_mem_3
-  · exact tA_mem_4
-  · exact tA_mem_5
-  · exact tA_mem_6
-  · exact tA_mem_7
-  · exact tA_mem_8
-  · exact tA_mem_9
-  · exact tA_mem_10
-  · exact tA_mem_11
-  · exact tA_mem_12
-  · exact tA_mem_13
-  · exact tA_mem_14
-  · exact tA_mem_15
-  · exact tA_mem_16
-  · exact tA_mem_17
-  · exact tA_mem_18
-  · exact tA_mem_19
-  · exact tA_mem_20
-  · exact tA_mem_21
-  · exact tA_mem_22
-  · exact tA_mem_23
-  · exact tA_mem_24
-  · exact tA_mem_25
-  · exact tA_mem_26
-  · exact tA_mem_27
-  · exact tA_mem_28
-  · exact tA_mem_29
-  · exact tA_mem_30
+  all_goals refine tmem ?_ ?_ ?_ ?_ ?_
+  all_goals first | decide +kernel | norm_num [klog]
 
 /- `c_30(s)` at `s = 1/2 + i · 1413/100`, exactly. -/
 set_option maxRecDepth 100000 in
@@ -3156,465 +2505,78 @@ def epsA : ℚ := (1091 / 5000000 : ℚ)
 /- Term boxes `m^(-s)` at `s = 1/2 + i · 707/50`, `1 ≤ m ≤ 30`. -/
 set_option maxRecDepth 100000 in
 def tB : ℕ → ComplexInterval
-  | 1 => lit (19807040628548069999869962033 / 19807040628566084398385987584 : ℚ) (19807040628584098796902029455 / 19807040628566084398385987584 : ℚ)
-      (-509447189848613879 / 19807040628566084398385987584 : ℚ) (509447189848613879 / 19807040628566084398385987584 : ℚ) (by norm_num) (by norm_num)
-  | 2 => lit (-52102418802217544929411817195 / 79228162514264337593543950336 : ℚ) (-52102418791318782370261627953 / 79228162514264337593543950336 : ℚ)
-      (20588560488644666406399026943 / 79228162514264337593543950336 : ℚ) (20588560499573437056816994415 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 3 => lit (-45054976316221652535070984349 / 79228162514264337593543950336 : ℚ) (-11263744077328714113993511753 / 19807040628566084398385987584 : ℚ)
-      (-3950201091065087846429853093 / 39614081257132168796771975168 : ℚ) (-7900402175227813652542631255 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 4 => lit (28913622984895495417012846499 / 79228162514264337593543950336 : ℚ) (28913622998293848857028606879 / 79228162514264337593543950336 : ℚ)
-      (-3384887922142683280078172095 / 9903520314283042199192993792 : ℚ) (-13539551681863565463661458901 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 5 => lit (-12763974380104333091560810239 / 39614081257132168796771975168 : ℚ) (-6381987187773543870169723837 / 19807040628566084398385987584 : ℚ)
-      (24571206302948865428536800967 / 79228162514264337593543950336 : ℚ) (24571206312072504565518433227 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 6 => lit (31682309334085611673573318869 / 79228162514264337593543950336 : ℚ) (31682309338167890308350463209 / 79228162514264337593543950336 : ℚ)
-      (-3256336043819667195975183165 / 39614081257132168796771975168 : ℚ) (-6512672083551005607389813323 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 7 => lit (-21722757938796638947908139315 / 79228162514264337593543950336 : ℚ) (-21722757930357543254267192679 / 79228162514264337593543950336 : ℚ)
-      (-20611904502752908545577289797 / 79228162514264337593543950336 : ℚ) (-5152976123579920220465894481 / 19807040628566084398385987584 : ℚ) (by norm_num) (by norm_num)
-  | 8 => lit (-5988716049416538909879488001 / 39614081257132168796771975168 : ℚ) (-2924177754446455226733853 / 19342813113834066795298816 : ℚ)
-      (25321509374824247487262381591 / 79228162514264337593543950336 : ℚ) (25321509391449899420848355207 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 9 => lit (12416888598394929724876455061 / 39614081257132168796771975168 : ℚ) (12416888603051538850186663183 / 39614081257132168796771975168 : ℚ)
-      (4492751334138960756849434427 / 39614081257132168796771975168 : ℚ) (2246375669396735794218237111 / 19807040628566084398385987584 : ℚ) (by norm_num) (by norm_num)
-  | 10 => lit (10402640714621139047655451441 / 79228162514264337593543950336 : ℚ) (10402640727204111561923502501 / 79228162514264337593543950336 : ℚ)
-      (-22792438216592829794968686439 / 79228162514264337593543950336 : ℚ) (-11396219102003354625558699801 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 11 => lit (-18998480136355880535815718399 / 79228162514264337593543950336 : ℚ) (-9499240062017313842229928017 / 39614081257132168796771975168 : ℚ)
-      (-14481138257363592472740285749 / 79228162514264337593543950336 : ℚ) (-14481138245045928646571634397 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 12 => lit (-9571333971274056651496445741 / 39614081257132168796771975168 : ℚ) (-19142667931397086712552232971 / 79228162514264337593543950336 : ℚ)
-      (12515992785131429803592227529 / 79228162514264337593543950336 : ℚ) (12515992796285793165851276487 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 13 => lit (1533900050281223339636314663 / 39614081257132168796771975168 : ℚ) (3067800110978245456195779985 / 79228162514264337593543950336 : ℚ)
-      (21758735761288913011656695103 / 79228162514264337593543950336 : ℚ) (10879367885851872993230130895 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 14 => lit (9820861827136840558059829643 / 39614081257132168796771975168 : ℚ) (9820861830342796529043916381 / 39614081257132168796771975168 : ℚ)
-      (7909936876045922188969444617 / 79228162514264337593543950336 : ℚ) (7909936882454279382381029425 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 15 => lit (8483621829692995201277964159 / 39614081257132168796771975168 : ℚ) (8483621833212180685937140323 / 39614081257132168796771975168 : ℚ)
-      (-5713713582029962601006094325 / 39614081257132168796771975168 : ℚ) (-5713713578508806450375522777 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 16 => lit (648252788682980629325666073 / 39614081257132168796771975168 : ℚ) (648252795867362252736296913 / 39614081257132168796771975168 : ℚ)
-      (-19764562530320137554833580861 / 79228162514264337593543950336 : ℚ) (-19764562515950812746370049819 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 17 => lit (-13673258724548789256947949009 / 79228162514264337593543950336 : ℚ) (-6836629356122336767097860843 / 39614081257132168796771975168 : ℚ)
-      (-6750616170729548768231733105 / 39614081257132168796771975168 : ℚ) (-13501232329158283138096275001 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 18 => lit (-18666322414396136147158896733 / 79228162514264337593543950336 : ℚ) (-18666322404692843922810124981 / 79228162514264337593543950336 : ℚ)
-      (272158908471728063839736421 / 39614081257132168796771975168 : ℚ) (544317826646968826909719155 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 19 => lit (-1593230976365015409721345515 / 9903520314283042199192993792 : ℚ) (-12745847798742496691553992307 / 79228162514264337593543950336 : ℚ)
-      (6479142287466424986139725927 / 39614081257132168796771975168 : ℚ) (6479142293556639294200055881 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 20 => lit (-918098422434097187552906877 / 79228162514264337593543950336 : ℚ) (-918098410206275360187514415 / 79228162514264337593543950336 : ℚ)
-      (17692150289068233650254562001 / 79228162514264337593543950336 : ℚ) (17692150301296325500845800765 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 21 => lit (10297802986743819629813747129 / 79228162514264337593543950336 : ℚ) (10297802997088473325891984835 / 79228162514264337593543950336 : ℚ)
-      (13887579337057855464873473665 / 79228162514264337593543950336 : ℚ) (6943789673699870444561206687 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 22 => lit (16257004049898416571997203825 / 79228162514264337593543950336 : ℚ) (8128502028654862829492606717 / 39614081257132168796771975168 : ℚ)
-      (2293067013907989318897706029 / 39614081257132168796771975168 : ℚ) (4586134035225301759076074693 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 23 => lit (7749097827035240068581143253 / 39614081257132168796771975168 : ℚ) (15498195661485835396075869609 / 79228162514264337593543950336 : ℚ)
-      (-5720436884682049260137957953 / 79228162514264337593543950336 : ℚ) (-2860218438632182881705038353 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
-  | 24 => lit (1167029821197964808984575009 / 9903520314283042199192993792 : ℚ) (9336238578705569731967353105 / 79228162514264337593543950336 : ℚ)
-      (-13205322981596661566291477101 / 79228162514264337593543950336 : ℚ) (-13205322972472211215672897773 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 25 => lit (302493370775299921552278135 / 39614081257132168796771975168 : ℚ) (604986751294126187280806715 / 79228162514264337593543950336 : ℚ)
-      (-15834079089307039768670138943 / 79228162514264337593543950336 : ℚ) (-15834079079563326575189763961 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 26 => lit (-3835888871954840377443492203 / 39614081257132168796771975168 : ℚ) (-7671777734611668975038908757 / 79228162514264337593543950336 : ℚ)
-      (-13511876859547694243148558887 / 79228162514264337593543950336 : ℚ) (-211123075785184027314799233 / 1237940039285380274899124224 : ℚ) (by norm_num) (by norm_num)
-  | 27 => lit (-13226309000949170124124903827 / 79228162514264337593543950336 : ℚ) (-13226308992948677144182405039 / 79228162514264337593543950336 : ℚ)
-      (-7586171619248705895802188555 / 79228162514264337593543950336 : ℚ) (-7586171611250544906760376943 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 28 => lit (-14972397294536110035786693863 / 79228162514264337593543950336 : ℚ) (-14972397288371110704899637901 / 79228162514264337593543950336 : ℚ)
-      (-97591919425428102254212389 / 79228162514264337593543950336 : ℚ) (-97591913260472389261558607 / 79228162514264337593543950336 : ℚ) (by norm_num) (by norm_num)
-  | 29 => lit (-6491703971822442552708985645 / 39614081257132168796771975168 : ℚ) (-6491703968390205539153607123 / 39614081257132168796771975168 : ℚ)
-      (1729936815850884553976292307 / 19807040628566084398385987584 : ℚ) (216242102195949910003092943 / 2475880078570760549798248448 : ℚ) (by norm_num) (by norm_num)
-  | 30 => lit (-8188504433911391641142113715 / 79228162514264337593543950336 : ℚ) (-1023563053374373511520145439 / 9903520314283042199192993792 : ℚ)
-      (5962070102381763385956261599 / 39614081257132168796771975168 : ℚ) (5962070105841239484579370171 / 39614081257132168796771975168 : ℚ) (by norm_num) (by norm_num)
+  | 1 => lit (19807040628548069999869962033 / 2^94 : ℚ) (19807040628584098796902029455 / 2^94 : ℚ)
+      (-509447189848613879 / 2^94 : ℚ) (509447189848613879 / 2^94 : ℚ) (by norm_num) (by norm_num)
+  | 2 => lit (-52102418802217544929411817195 / 2^96 : ℚ) (-52102418791318782370261627953 / 2^96 : ℚ)
+      (20588560488644666406399026943 / 2^96 : ℚ) (20588560499573437056816994415 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 3 => lit (-45054976316221652535070984349 / 2^96 : ℚ) (-11263744077328714113993511753 / 2^94 : ℚ)
+      (-3950201091065087846429853093 / 2^95 : ℚ) (-7900402175227813652542631255 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 4 => lit (28913622984895495417012846499 / 2^96 : ℚ) (28913622998293848857028606879 / 2^96 : ℚ)
+      (-3384887922142683280078172095 / 2^93 : ℚ) (-13539551681863565463661458901 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 5 => lit (-12763974380104333091560810239 / 2^95 : ℚ) (-6381987187773543870169723837 / 2^94 : ℚ)
+      (24571206302948865428536800967 / 2^96 : ℚ) (24571206312072504565518433227 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 6 => lit (31682309334085611673573318869 / 2^96 : ℚ) (31682309338167890308350463209 / 2^96 : ℚ)
+      (-3256336043819667195975183165 / 2^95 : ℚ) (-6512672083551005607389813323 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 7 => lit (-21722757938796638947908139315 / 2^96 : ℚ) (-21722757930357543254267192679 / 2^96 : ℚ)
+      (-20611904502752908545577289797 / 2^96 : ℚ) (-5152976123579920220465894481 / 2^94 : ℚ) (by norm_num) (by norm_num)
+  | 8 => lit (-5988716049416538909879488001 / 2^95 : ℚ) (-2924177754446455226733853 / 2^84 : ℚ)
+      (25321509374824247487262381591 / 2^96 : ℚ) (25321509391449899420848355207 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 9 => lit (12416888598394929724876455061 / 2^95 : ℚ) (12416888603051538850186663183 / 2^95 : ℚ)
+      (4492751334138960756849434427 / 2^95 : ℚ) (2246375669396735794218237111 / 2^94 : ℚ) (by norm_num) (by norm_num)
+  | 10 => lit (10402640714621139047655451441 / 2^96 : ℚ) (10402640727204111561923502501 / 2^96 : ℚ)
+      (-22792438216592829794968686439 / 2^96 : ℚ) (-11396219102003354625558699801 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 11 => lit (-18998480136355880535815718399 / 2^96 : ℚ) (-9499240062017313842229928017 / 2^95 : ℚ)
+      (-14481138257363592472740285749 / 2^96 : ℚ) (-14481138245045928646571634397 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 12 => lit (-9571333971274056651496445741 / 2^95 : ℚ) (-19142667931397086712552232971 / 2^96 : ℚ)
+      (12515992785131429803592227529 / 2^96 : ℚ) (12515992796285793165851276487 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 13 => lit (1533900050281223339636314663 / 2^95 : ℚ) (3067800110978245456195779985 / 2^96 : ℚ)
+      (21758735761288913011656695103 / 2^96 : ℚ) (10879367885851872993230130895 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 14 => lit (9820861827136840558059829643 / 2^95 : ℚ) (9820861830342796529043916381 / 2^95 : ℚ)
+      (7909936876045922188969444617 / 2^96 : ℚ) (7909936882454279382381029425 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 15 => lit (8483621829692995201277964159 / 2^95 : ℚ) (8483621833212180685937140323 / 2^95 : ℚ)
+      (-5713713582029962601006094325 / 2^95 : ℚ) (-5713713578508806450375522777 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 16 => lit (648252788682980629325666073 / 2^95 : ℚ) (648252795867362252736296913 / 2^95 : ℚ)
+      (-19764562530320137554833580861 / 2^96 : ℚ) (-19764562515950812746370049819 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 17 => lit (-13673258724548789256947949009 / 2^96 : ℚ) (-6836629356122336767097860843 / 2^95 : ℚ)
+      (-6750616170729548768231733105 / 2^95 : ℚ) (-13501232329158283138096275001 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 18 => lit (-18666322414396136147158896733 / 2^96 : ℚ) (-18666322404692843922810124981 / 2^96 : ℚ)
+      (272158908471728063839736421 / 2^95 : ℚ) (544317826646968826909719155 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 19 => lit (-1593230976365015409721345515 / 2^93 : ℚ) (-12745847798742496691553992307 / 2^96 : ℚ)
+      (6479142287466424986139725927 / 2^95 : ℚ) (6479142293556639294200055881 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 20 => lit (-918098422434097187552906877 / 2^96 : ℚ) (-918098410206275360187514415 / 2^96 : ℚ)
+      (17692150289068233650254562001 / 2^96 : ℚ) (17692150301296325500845800765 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 21 => lit (10297802986743819629813747129 / 2^96 : ℚ) (10297802997088473325891984835 / 2^96 : ℚ)
+      (13887579337057855464873473665 / 2^96 : ℚ) (6943789673699870444561206687 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 22 => lit (16257004049898416571997203825 / 2^96 : ℚ) (8128502028654862829492606717 / 2^95 : ℚ)
+      (2293067013907989318897706029 / 2^95 : ℚ) (4586134035225301759076074693 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 23 => lit (7749097827035240068581143253 / 2^95 : ℚ) (15498195661485835396075869609 / 2^96 : ℚ)
+      (-5720436884682049260137957953 / 2^96 : ℚ) (-2860218438632182881705038353 / 2^95 : ℚ) (by norm_num) (by norm_num)
+  | 24 => lit (1167029821197964808984575009 / 2^93 : ℚ) (9336238578705569731967353105 / 2^96 : ℚ)
+      (-13205322981596661566291477101 / 2^96 : ℚ) (-13205322972472211215672897773 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 25 => lit (302493370775299921552278135 / 2^95 : ℚ) (604986751294126187280806715 / 2^96 : ℚ)
+      (-15834079089307039768670138943 / 2^96 : ℚ) (-15834079079563326575189763961 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 26 => lit (-3835888871954840377443492203 / 2^95 : ℚ) (-7671777734611668975038908757 / 2^96 : ℚ)
+      (-13511876859547694243148558887 / 2^96 : ℚ) (-211123075785184027314799233 / 2^90 : ℚ) (by norm_num) (by norm_num)
+  | 27 => lit (-13226309000949170124124903827 / 2^96 : ℚ) (-13226308992948677144182405039 / 2^96 : ℚ)
+      (-7586171619248705895802188555 / 2^96 : ℚ) (-7586171611250544906760376943 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 28 => lit (-14972397294536110035786693863 / 2^96 : ℚ) (-14972397288371110704899637901 / 2^96 : ℚ)
+      (-97591919425428102254212389 / 2^96 : ℚ) (-97591913260472389261558607 / 2^96 : ℚ) (by norm_num) (by norm_num)
+  | 29 => lit (-6491703971822442552708985645 / 2^95 : ℚ) (-6491703968390205539153607123 / 2^95 : ℚ)
+      (1729936815850884553976292307 / 2^94 : ℚ) (216242102195949910003092943 / 2^91 : ℚ) (by norm_num) (by norm_num)
+  | 30 => lit (-8188504433911391641142113715 / 2^96 : ℚ) (-1023563053374373511520145439 / 2^93 : ℚ)
+      (5962070102381763385956261599 / 2^95 : ℚ) (5962070105841239484579370171 / 2^95 : ℚ) (by norm_num) (by norm_num)
   | _ => ComplexInterval.exact 0 0
 
 set_option maxRecDepth 100000 in
-theorem tB_eq_1 :
-    dirichletTermBox2 40 24 96 1 8 1 (ptBox (707 / 50 : ℚ)) = tB 1 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_1 :
-    (tB 1).contains (((1 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_1]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_2 :
-    dirichletTermBox2 40 24 96 2 8 2 (ptBox (707 / 50 : ℚ)) = tB 2 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_2 :
-    (tB 2).contains (((2 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_2]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_3 :
-    dirichletTermBox2 40 24 96 2 8 3 (ptBox (707 / 50 : ℚ)) = tB 3 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_3 :
-    (tB 3).contains (((3 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_3]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_4 :
-    dirichletTermBox2 40 24 96 3 8 4 (ptBox (707 / 50 : ℚ)) = tB 4 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_4 :
-    (tB 4).contains (((4 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_4]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_5 :
-    dirichletTermBox2 40 24 96 3 8 5 (ptBox (707 / 50 : ℚ)) = tB 5 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_5 :
-    (tB 5).contains (((5 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_5]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_6 :
-    dirichletTermBox2 40 24 96 3 8 6 (ptBox (707 / 50 : ℚ)) = tB 6 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_6 :
-    (tB 6).contains (((6 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_6]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_7 :
-    dirichletTermBox2 40 24 96 3 8 7 (ptBox (707 / 50 : ℚ)) = tB 7 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_7 :
-    (tB 7).contains (((7 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_7]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_8 :
-    dirichletTermBox2 40 24 96 4 8 8 (ptBox (707 / 50 : ℚ)) = tB 8 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_8 :
-    (tB 8).contains (((8 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_8]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_9 :
-    dirichletTermBox2 40 24 96 4 8 9 (ptBox (707 / 50 : ℚ)) = tB 9 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_9 :
-    (tB 9).contains (((9 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_9]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_10 :
-    dirichletTermBox2 40 24 96 4 8 10 (ptBox (707 / 50 : ℚ)) = tB 10 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_10 :
-    (tB 10).contains (((10 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_10]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_11 :
-    dirichletTermBox2 40 24 96 4 8 11 (ptBox (707 / 50 : ℚ)) = tB 11 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_11 :
-    (tB 11).contains (((11 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_11]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_12 :
-    dirichletTermBox2 40 24 96 4 8 12 (ptBox (707 / 50 : ℚ)) = tB 12 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_12 :
-    (tB 12).contains (((12 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_12]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_13 :
-    dirichletTermBox2 40 24 96 4 8 13 (ptBox (707 / 50 : ℚ)) = tB 13 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_13 :
-    (tB 13).contains (((13 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_13]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_14 :
-    dirichletTermBox2 40 24 96 4 8 14 (ptBox (707 / 50 : ℚ)) = tB 14 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_14 :
-    (tB 14).contains (((14 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_14]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_15 :
-    dirichletTermBox2 40 24 96 4 8 15 (ptBox (707 / 50 : ℚ)) = tB 15 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_15 :
-    (tB 15).contains (((15 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_15]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_16 :
-    dirichletTermBox2 40 24 96 5 8 16 (ptBox (707 / 50 : ℚ)) = tB 16 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_16 :
-    (tB 16).contains (((16 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_16]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_17 :
-    dirichletTermBox2 40 24 96 5 8 17 (ptBox (707 / 50 : ℚ)) = tB 17 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_17 :
-    (tB 17).contains (((17 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_17]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_18 :
-    dirichletTermBox2 40 24 96 5 8 18 (ptBox (707 / 50 : ℚ)) = tB 18 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_18 :
-    (tB 18).contains (((18 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_18]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_19 :
-    dirichletTermBox2 40 24 96 5 8 19 (ptBox (707 / 50 : ℚ)) = tB 19 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_19 :
-    (tB 19).contains (((19 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_19]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_20 :
-    dirichletTermBox2 40 24 96 5 8 20 (ptBox (707 / 50 : ℚ)) = tB 20 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_20 :
-    (tB 20).contains (((20 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_20]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_21 :
-    dirichletTermBox2 40 24 96 5 8 21 (ptBox (707 / 50 : ℚ)) = tB 21 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_21 :
-    (tB 21).contains (((21 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_21]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_22 :
-    dirichletTermBox2 40 24 96 5 8 22 (ptBox (707 / 50 : ℚ)) = tB 22 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_22 :
-    (tB 22).contains (((22 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_22]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_23 :
-    dirichletTermBox2 40 24 96 5 8 23 (ptBox (707 / 50 : ℚ)) = tB 23 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_23 :
-    (tB 23).contains (((23 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_23]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_24 :
-    dirichletTermBox2 40 24 96 5 8 24 (ptBox (707 / 50 : ℚ)) = tB 24 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_24 :
-    (tB 24).contains (((24 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_24]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_25 :
-    dirichletTermBox2 40 24 96 5 8 25 (ptBox (707 / 50 : ℚ)) = tB 25 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_25 :
-    (tB 25).contains (((25 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_25]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_26 :
-    dirichletTermBox2 40 24 96 5 8 26 (ptBox (707 / 50 : ℚ)) = tB 26 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_26 :
-    (tB 26).contains (((26 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_26]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_27 :
-    dirichletTermBox2 40 24 96 5 8 27 (ptBox (707 / 50 : ℚ)) = tB 27 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_27 :
-    (tB 27).contains (((27 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_27]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_28 :
-    dirichletTermBox2 40 24 96 5 8 28 (ptBox (707 / 50 : ℚ)) = tB 28 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_28 :
-    (tB 28).contains (((28 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_28]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_29 :
-    dirichletTermBox2 40 24 96 5 8 29 (ptBox (707 / 50 : ℚ)) = tB 29 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_29 :
-    (tB 29).contains (((29 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_29]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-theorem tB_eq_30 :
-    dirichletTermBox2 40 24 96 5 8 30 (ptBox (707 / 50 : ℚ)) = tB 30 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem tB_mem_30 :
-    (tB 30).contains (((30 : ℕ) : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
-  rw [← tB_eq_30]
-  exact contains_dirichletTermBox2 (by norm_num) (by norm_num) (by norm_num)
-    (ptBox_contains _) (by norm_num) (by norm_num) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
 theorem tB_mem : ∀ m < 31,
     (tB m).contains ((m : ℂ) ^ (-sOf (((707 / 50 : ℚ) : ℚ) : ℝ))) := by
   intro m hm
   interval_cases m
   · rw [Nat.cast_zero, zero_cpow (neg_ne_zero.mpr (sOf_ne_zero _))]
     exact contains_zero
-  · exact tB_mem_1
-  · exact tB_mem_2
-  · exact tB_mem_3
-  · exact tB_mem_4
-  · exact tB_mem_5
-  · exact tB_mem_6
-  · exact tB_mem_7
-  · exact tB_mem_8
-  · exact tB_mem_9
-  · exact tB_mem_10
-  · exact tB_mem_11
-  · exact tB_mem_12
-  · exact tB_mem_13
-  · exact tB_mem_14
-  · exact tB_mem_15
-  · exact tB_mem_16
-  · exact tB_mem_17
-  · exact tB_mem_18
-  · exact tB_mem_19
-  · exact tB_mem_20
-  · exact tB_mem_21
-  · exact tB_mem_22
-  · exact tB_mem_23
-  · exact tB_mem_24
-  · exact tB_mem_25
-  · exact tB_mem_26
-  · exact tB_mem_27
-  · exact tB_mem_28
-  · exact tB_mem_29
-  · exact tB_mem_30
+  all_goals refine tmem ?_ ?_ ?_ ?_ ?_
+  all_goals first | decide +kernel | norm_num [klog]
 
 /- `c_30(s)` at `s = 1/2 + i · 707/50`, exactly. -/
 set_option maxRecDepth 100000 in
@@ -3668,7 +2630,7 @@ lemma cA_mem : cA.contains (((30 : ℕ) : ℂ) / (sOf ((1413 / 100 : ℚ) : ℝ)
   unfold cA
   convert h using 1
   apply Complex.ext <;>
-    simp [sOf, Complex.div_re, Complex.div_im, Complex.normSq] <;> norm_num
+    simp [sOf, div_re, div_im, normSq] <;> norm_num
 
 set_option maxRecDepth 100000 in
 lemma cB_mem : cB.contains (((30 : ℕ) : ℂ) / (sOf ((707 / 50 : ℚ) : ℝ) - 1) + 1 / 2
@@ -3677,7 +2639,7 @@ lemma cB_mem : cB.contains (((30 : ℕ) : ℂ) / (sOf ((707 / 50 : ℚ) : ℝ) -
   unfold cB
   convert h using 1
   apply Complex.ext <;>
-    simp [sOf, Complex.div_re, Complex.div_im, Complex.normSq] <;> norm_num
+    simp [sOf, div_re, div_im, normSq] <;> norm_num
 
 /- `ζ(1/2 + 14.13i)` lies in `MA` inflated by `epsA`. -/
 set_option maxRecDepth 100000 in
@@ -3725,7 +2687,7 @@ theorem zeta_product_re_neg :
   set z := riemannZeta (sOf (1413 / 100))
   set w := riemannZeta (sOf (707 / 50))
   have hre : (z * conj w).re = z.re * w.re + z.im * w.im := by
-    simp [Complex.mul_re]
+    simp [mul_re]
   have hc := Interval.contains_add (Interval.contains_mul hA.1 hB.1)
     (Interval.contains_mul hA.2 hB.2)
   rw [hre]
@@ -3769,7 +2731,7 @@ theorem OMA.solution : OMA.R_Erdos969_erdos_969_variants_evelyn_linfoot_R1.H1 :=
     obtain ⟨hp,hu,_,hb,hzero⟩ := hz
     refine ⟨?_, hzero⟩
     rw [Metric.mem_closedBall, dist_zero_right]
-    exact (Complex.norm_le_abs_re_add_abs_im z).trans (by rw [abs_of_pos hp]; linarith)
+    exact (norm_le_abs_re_add_abs_im z).trans (by rw [abs_of_pos hp]; linarith)
   obtain ⟨b,hb,hm⟩ := Set.exists_min_image S (fun z => |z.im|) fin
     ⟨a,ha,ha',hai,le_rfl,haz⟩
   obtain ⟨bp,bu,bi,bb,bz⟩ := hb
@@ -3780,16 +2742,16 @@ theorem OMA.solution : OMA.R_Erdos969_erdos_969_variants_evelyn_linfoot_R1.H1 :=
   obtain ⟨w,wl,wu,wi,wz⟩ := orient
   have hi : w.im ≠ 0 := by simpa [abs_eq_zero] using (wi.trans_ne (abs_ne_zero.mpr bi))
   refine ⟨w / 2, ?_, ?_, ?_, ?_⟩
-  · simp [Complex.div_ofNat_re]; linarith
-  · simpa [Complex.div_ofNat_im] using hi
+  · simp [div_ofNat_re]; linarith
+  · simpa [div_ofNat_im] using hi
   · convert wz using 2 <;> ring
   · intro hz
     have half : |(w / 2).im| < |b.im| := by
-      rw [Complex.div_ofNat_im, abs_div, abs_of_pos (by norm_num : (0:ℝ)<2), wi]
+      rw [div_ofNat_im, abs_div, abs_of_pos (by norm_num : (0:ℝ)<2), wi]
       linarith [abs_pos.mpr bi]
     have mem : w/2 ∈ S := by
       refine ⟨?_, ?_, ?_, half.le.trans bb, hz⟩
-      · rw [Complex.div_ofNat_re]; linarith
-      · rw [Complex.div_ofNat_re]; linarith
-      · simpa [Complex.div_ofNat_im] using hi
+      · rw [div_ofNat_re]; linarith
+      · rw [div_ofNat_re]; linarith
+      · simpa [div_ofNat_im] using hi
     exact (not_lt_of_ge (hm _ mem)) half

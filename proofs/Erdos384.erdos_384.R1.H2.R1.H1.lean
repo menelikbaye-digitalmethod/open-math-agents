@@ -1,6 +1,4 @@
 import OMAReductions.R_Erdos384_erdos_384_R1_H2_R1
-import Mathlib.Data.Nat.Choose.Factorization
-import Mathlib.Tactic.IntervalCases
 
 /-! Kummer's carry criterion certifies the finite range in Ecklund's theorem.
 The list stores each prime power together with its base and exponent. -/

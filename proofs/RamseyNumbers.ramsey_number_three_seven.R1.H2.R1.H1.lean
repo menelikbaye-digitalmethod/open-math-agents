@@ -25,11 +25,6 @@ private def bits : List Bool → Nat
   | [] => 0
   | b::bs => 2 * bits bs + b.toNat
 
-private theorem bits_lt (b : List Bool) : bits b < 2 ^ b.length := by
-  induction b with
-  | nil => decide
-  | cons a l ih => cases a <;> simp [bits, pow_succ] <;> omega
-
 private theorem bits_append (a b : List Bool) : bits (a ++ b) = bits a + 2 ^ a.length * bits b := by
   induction a with
   | nil => simp [bits]
@@ -418,7 +413,7 @@ private def assemble (k d : Nat) (base : List Nat) (opts : List (Nat × Nat)) (b
 private def grow (k d : Nat) (base : List Nat) : List (List Nat) :=
   assemble k d base (tagged k d base) (universal (inds base)) (cells k (inds base) [] k 1)
 
-private theorem grow_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+private theorem extension_core {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (A : Finset V) (k d : Nat) (ht : G.CliqueFree 3) (hs : Small G A k)
     (r : V) (front base : List V) (hn : (r::front++base).Nodup)
     (hall : (r::front++base).toFinset=A) (hd : front.length=d)
@@ -426,7 +421,11 @@ private theorem grow_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [D
     (hcount : ∀ x∈front,d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k)
     (hmin : ∀ x∈A,d≤(A.filter (G.Adj x)).card)
     (horder : (contactsOf G base front).Pairwise (·≤·)) :
-    encode G (r::front++base) ∈ grow k d (encode G base) := by
+    (contactsOf G base front).length = d ∧
+    (∀ x ∈ contactsOf G base front, x ∈ usable k d (encode G base)) ∧
+    (∀ (u w : List Nat), contactsOf G base front = u++w →
+      guardRows k (encode G base) (inds (encode G base)) u) ∧
+    encode G (r::front++base) = attach (contactsOf G base front) (encode G base) := by
   let cs := contactsOf G base front
   have split := root_encoding G r front base ha hb ht
   change encode G (r::front++base) = attach cs (encode G base) at split
@@ -463,12 +462,29 @@ private theorem grow_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [D
     refine ⟨ok_contacts G A k hs sl base nodup sub indep,?_⟩
     rw [← em]
     exact degrees_bound G ht A k hs _ nodup sub
+  exact ⟨by simp [cs,contactsOf,hd], hc, guard_, split⟩
+
+private theorem grow_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (A : Finset V) (k d : Nat) (ht : G.CliqueFree 3) (hs : Small G A k)
+    (r : V) (front base : List V) (hn : (r::front++base).Nodup)
+    (hall : (r::front++base).toFinset=A) (hd : front.length=d)
+    (ha : ∀ x∈front,G.Adj r x) (hb : ∀ x∈base,¬G.Adj r x)
+    (hcount : ∀ x∈front,d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k)
+    (hmin : ∀ x∈A,d≤(A.filter (G.Adj x)).card)
+    (horder : (contactsOf G base front).Pairwise (·≤·)) :
+    encode G (r::front++base) ∈ grow k d (encode G base) := by
+  obtain ⟨hcore_len, hcore_usable, hcore_guard, hcore_split⟩ :=
+    extension_core G A k d ht hs r front base hn hall hd ha hb hcount hmin horder
+  let cs := contactsOf G base front
+  have split : encode G (r::front++base) = attach cs (encode G base) := hcore_split
+  have hc : ∀ s ∈ cs, s ∈ usable k d (encode G base) := hcore_usable
+  have guard_ : ∀ (u w : List Nat), cs=u++w → guardRows k (encode G base) (inds (encode G base)) u := hcore_guard
+  have csl : cs.length=d := hcore_len
   have final_ : (degrees (attach cs (encode G base))).all (d≤·) = true := by
     rw [← split,degrees_encode,List.all_eq_true]
     intro n hh
     obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hh
     simpa only [decide_eq_true_eq,sizeAt_finset G hn,hall] using hmin x (hall ▸ List.mem_toFinset.mpr hx)
-  have csl : cs.length=d := by simp [cs,contactsOf,hd]
   let base' := encode G base
   let tag (x : Nat) := (x,compat (inds base') x)
   let ts := cs.map tag
@@ -518,18 +534,21 @@ private theorem sorted_neigh {V : Type*} [DecidableEq V] (G : SimpleGraph V) [De
     apply List.pairwise_map.mpr
     simpa only [ord,decide_eq_true_eq] using sort_
 
-private theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+private theorem split_data {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (ht : G.CliqueFree 3) (norm : List Nat → List Nat)
-    (hnorm : ∀ l : List V, ∃ l' : List V, l'.Perm l ∧ encode G l'=norm (encode G l))
-    (k : Nat) (A : Finset V) (cap : Nat) (hs : Small G A k)
-    (hu : A.Nonempty → ∃ x∈A,(A.filter (G.Adj x)).card ≤ cap) :
-    ∃ vs : List V, vs.Nodup ∧ vs.toFinset=A ∧ encode G vs ∈ levels norm k A.card cap := by
-  induction k generalizing A cap with
-  | zero => have h := hs ∅ (by simp) (by simp); simp at h
-  | succ k ih =>
-    by_cases empty : A=∅
-    · subst A; exact ⟨[],by simp,by simp,by simp [encode,levels]⟩
-    have non := Finset.nonempty_iff_ne_empty.mpr empty
+    (k : Nat) (A : Finset V) (non : A.Nonempty) (cap : Nat) (hs : Small G A (k+1))
+    (hu : A.Nonempty → ∃ x∈A,(A.filter (G.Adj x)).card ≤ cap)
+    (hrec : ∀ (B : Finset V), Small G B k →
+      (B.Nonempty → ∃ x∈B,(B.filter (G.Adj x)).card ≤ k-1) →
+      ∃ base : List V, base.Nodup ∧ base.toFinset=B ∧
+        encode G base ∈ levels norm k B.card (k-1)) :
+    ∃ (r : V) (front base : List V) (d : Nat),
+      (r::front++base).Nodup ∧ (r::front++base).toFinset=A ∧ front.length=d ∧ d ≤ min cap (min k (A.card-1)) ∧
+      (∀ x∈front, G.Adj r x) ∧ (∀ x∈base, ¬G.Adj r x) ∧
+      (∀ x∈front, d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k+1) ∧
+      (∀ x∈A, d≤(A.filter (G.Adj x)).card) ∧
+      (contactsOf G base front).Pairwise (·≤·) ∧
+      encode G base ∈ levels norm k (A.card-1-d) (k-1) := by
     obtain ⟨r,hr,hmin⟩ := A.exists_min_image (fun x => (A.filter (G.Adj x)).card) non
     let N := A.filter (G.Adj r)
     let B := A \ insert r N
@@ -537,12 +556,12 @@ private theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) 
     have hNr : r∉N := by simp [N]
     have hNA : N⊆A := Finset.filter_subset ..
     have hBA : B⊆A := Finset.sdiff_subset
-    have hu' : d≤cap := by obtain ⟨x,hx,hh⟩ := hu non; exact (hmin x hx).trans hh
     have hdk : d≤k := Nat.le_of_lt_succ (hs N hNA (neighbors_small G ht A r))
     have hBcard : B.card + d + 1 = A.card := by
       have hh := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hr hNA)
       rw [Finset.card_insert_of_notMem hNr] at hh
       omega
+    have hu' : d ≤ min cap (min k (A.card-1)) := le_min (by obtain ⟨x,hx,hh⟩ := hu non; exact (hmin x hx).trans hh) (le_min hdk (Nat.le_sub_one_of_lt (by omega)))
     have rB : r∉B := by simp [B]
     have hbase (x) (hx : x∈B) : ¬G.Adj r x := by
       have h := Finset.mem_sdiff.mp hx
@@ -556,7 +575,7 @@ private theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) 
       have hh := hs (insert r S) (Finset.insert_subset hr (hS.trans hBA)) indep
       rw [Finset.card_insert_of_notMem rn] at hh
       omega
-    obtain ⟨base,hbn,hb,cls⟩ := ih B (k-1) noK (by
+    obtain ⟨base,hbn,hb,cls⟩ := hrec B noK (by
       rintro ⟨x,hx⟩
       have mm := noK (B.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht B x)
       exact ⟨x,hx,by omega⟩)
@@ -597,6 +616,24 @@ private theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) 
       rw [eq,Finset.card_insert_of_notMem rn] at mm mx
       rw [sizeAt_finset G hbn,hb]
       exact ⟨mm,mx⟩
+    have hcls : encode G base ∈ levels norm k (A.card-1-d) (k-1) := by
+      simpa only [show A.card-1-d=B.card by omega] using cls
+    exact ⟨r, front, base, d, nodup, cover, dl, hu', ha, hnot, hcount, hmin, sorted_, hcls⟩
+
+private theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (ht : G.CliqueFree 3) (norm : List Nat → List Nat)
+    (hnorm : ∀ l : List V, ∃ l' : List V, l'.Perm l ∧ encode G l'=norm (encode G l))
+    (k : Nat) (A : Finset V) (cap : Nat) (hs : Small G A k)
+    (hu : A.Nonempty → ∃ x∈A,(A.filter (G.Adj x)).card ≤ cap) :
+    ∃ vs : List V, vs.Nodup ∧ vs.toFinset=A ∧ encode G vs ∈ levels norm k A.card cap := by
+  induction k generalizing A cap with
+  | zero => have h := hs ∅ (by simp) (by simp); simp at h
+  | succ k ih =>
+    by_cases empty : A=∅
+    · subst A; exact ⟨[],by simp,by simp,by simp [encode,levels]⟩
+    have non := Finset.nonempty_iff_ne_empty.mpr empty
+    obtain ⟨r, front, base, d, nodup, cover, dl, hu', ha, hnot, hcount, hmin, sorted_, cls⟩ :=
+      split_data G ht norm k A non cap hs hu (fun B noK huB => ih B (k-1) noK huB)
     have grown := grow_complete G A (k+1) d ht hs r front base nodup cover dl ha hnot hcount hmin sorted_
     obtain ⟨l,hperm,heq⟩ := hnorm (r::front++base)
     refine ⟨l,hperm.nodup_iff.mpr nodup,?_,?_⟩
@@ -606,8 +643,8 @@ private theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) 
     · rw [heq,levels,if_neg (Finset.card_ne_zero.mpr non)]
       apply List.mem_eraseDups.mpr
       apply List.mem_flatMap.mpr
-      refine ⟨d,List.mem_range.mpr (by omega),List.mem_flatMap.mpr ⟨encode G base,?_,List.mem_map.mpr ⟨_,grown,rfl⟩⟩⟩
-      simpa only [show A.card-1-d=B.card by omega] using cls
+      refine ⟨d,List.mem_range.mpr (Nat.lt_succ_of_le hu'),List.mem_flatMap.mpr ⟨encode G base,?_,List.mem_map.mpr ⟨_,grown,rfl⟩⟩⟩
+      exact cls
 
 
 private def swapAt {α : Type*} : Nat → List α → List α
@@ -781,27 +818,8 @@ private def renumber : List Nat → List Nat
 
 private def normalized (g : List Nat) := relabel (renumber g) g
 
-private def roots0 : List (List Nat) := []
-private def roots1 : List (List Nat) := []
-private def roots2 : List (List Nat) := []
-private def roots3 : List (List Nat) := [[15,560,388,274,146,3,2,6,3,2,2,1,0]]
-private def roots4 : List (List Nat) := [[7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,24,194,145,3,2,6,3,2,2,1,0],
-  [7,280,146,145,3,2,6,3,2,2,1,0],
-  [7,280,194,137,3,2,6,3,2,2,1,0],
-  [7,24,98,137,3,12,9,3,2,2,1,0],
-  [7,132,268,137,3,12,9,3,2,2,1,0],
-  [7,196,268,137,3,12,9,3,2,2,1,0],
-  [7,388,258,134,3,12,9,3,2,2,1,0],
-  [7,388,268,137,3,12,9,3,2,2,1,0],
-  [15,296,196,140,73,1,6,3,2,2,1,0],
-  [15,352,196,146,82,3,10,10,1,0,1,0]]
-
 private def densityStatement := ∀ (G : SimpleGraph (Fin 17)) [DecidableRel G.Adj],
   G.CliqueFree 3 → Gᶜ.CliqueFree 6 → 40 ≤ G.edgeFinset.card
-
-private def denseRows (g : List Nat) := decide (80 ≤ (degrees g).sum)
 
 theorem degrees_length (g : List Nat) : (degrees g).length=g.length := by
   have step (xs : List Nat) (m : Nat) : (bump m xs).length=xs.length := by
@@ -861,44 +879,12 @@ theorem graphExtension {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidabl
     (hmin : ∀ x∈A,d≤(A.filter (G.Adj x)).card)
     (horder : (contactsOf G base front).Pairwise (·≤·)) :
     ∃ cs, Extension k d (encode G base) cs ∧ encode G (r::front++base) = attach cs (encode G base) := by
-  let cs := contactsOf G base front
-  have split := root_encoding G r front base ha hb ht
-  change encode G (r::front++base) = attach cs (encode G base) at split
-  have hbnd := (List.nodup_append.mp (List.nodup_cons.mp hn).2).2.1
-  have hc (s) (mem : s ∈ cs) : s ∈ usable k d (encode G base) := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp mem
-    let S := base.toFinset.filter (G.Adj x)
-    have row := inds_complete G base hbnd S (Finset.filter_subset ..) (neighbors_small G ht _ x)
-    have m := hcount x hx
-    rw [sizeAt_finset G hbnd] at m
-    change bits (base.map fun y => decide (G.Adj x y)) ∈ _
-    rw [row_mark]
-    exact List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨row,by simpa [S] using m⟩,rfl⟩
-  have guard_ (u w : List Nat) (h : cs=u++w) : guardRows k (encode G base) (inds (encode G base)) u := by
-    let sl := front.take u.length
-    have hu : contactsOf G base sl = u := by
-      change (front.take u.length).map _=u
-      rw [List.map_take, show front.map _=u++w from h, List.take_left]
-    have ssub := (List.take_sublist u.length front).append (List.Sublist.refl base)
-    have nodup : (sl++base).Nodup := (List.nodup_cons.mp hn).2.sublist ssub
-    have sub : (sl++base).toFinset ⊆ A := by
-      intro x hx
-      rw [← hall]
-      exact List.mem_toFinset.mpr (List.mem_cons_of_mem _ (ssub.subset (List.mem_toFinset.mp hx)))
-    have ha' (x) (hx : x∈sl) := ha x ((List.take_sublist u.length front).subset hx)
-    have indep : Gᶜ.IsClique (sl.toFinset : Set V) := by
-      rw [G.isClique_compl]
-      intro x hx y hy hxy
-      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (List.mem_toFinset.mp hx)) (ha' y (List.mem_toFinset.mp hy)) hxy
-    have em := contacts G sl base (by intro x hx y hy adj; exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x hx) (ha' y hy) adj.ne adj)
-    change encode G (sl++base)=shifted (contactsOf G base sl)++encode G base at em
-    rw [← hu]
-    apply Bool.and_eq_true_iff.mpr
-    refine ⟨ok_contacts G A k hs sl base nodup sub indep,?_⟩
-    rw [← em]
-    exact degrees_bound G ht A k hs _ nodup sub
-  exact ⟨cs, ⟨by simp [cs,contactsOf,hd], hc,
-    (Bool.and_eq_true_iff.mp (guard_ cs [] (by simp))).1⟩, split⟩
+  obtain ⟨hcslen, hc, guard_, split⟩ :=
+    extension_core G A k d ht hs r front base hn hall hd ha hb hcount hmin horder
+  refine ⟨contactsOf G base front, ⟨hcslen, hc, ?_⟩, split⟩
+  have hg : guardRows k (encode G base) (inds (encode G base)) (contactsOf G base front) = true :=
+    guard_ (contactsOf G base front) [] (by simp [contactsOf])
+  exact (Bool.and_eq_true_iff.mp hg).1
 
 theorem rootSplitting {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (ht : G.CliqueFree 3) (norm : List Nat → List Nat)
@@ -907,75 +893,11 @@ theorem rootSplitting {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidable
     (hu : A.Nonempty → ∃ x∈A,(A.filter (G.Adj x)).card ≤ cap) :
     ∃ (vs : List V) (d : Nat) (b cs : List Nat), vs.Nodup ∧ vs.toFinset=A ∧ d≤cap ∧
       b∈levels norm k (A.card-1-d) (k-1) ∧ Extension (k+1) d b cs ∧ encode G vs=attach cs b := by
-    obtain ⟨r,hr,hmin⟩ := A.exists_min_image (fun x => (A.filter (G.Adj x)).card) non
-    let N := A.filter (G.Adj r)
-    let B := A \ insert r N
-    let d := N.card
-    have hNr : r∉N := by simp [N]
-    have hNA : N⊆A := Finset.filter_subset ..
-    have hBA : B⊆A := Finset.sdiff_subset
-    have hu' : d≤cap := by obtain ⟨x,hx,hh⟩ := hu non; exact (hmin x hx).trans hh
-    have hdk : d≤k := Nat.le_of_lt_succ (hs N hNA (neighbors_small G ht A r))
-    have hBcard : B.card + d + 1 = A.card := by
-      have hh := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hr hNA)
-      rw [Finset.card_insert_of_notMem hNr] at hh
-      omega
-    have rB : r∉B := by simp [B]
-    have hbase (x) (hx : x∈B) : ¬G.Adj r x := by
-      have h := Finset.mem_sdiff.mp hx
-      exact fun ha => h.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨h.1,ha⟩))
-    have noK : Small G B k := by
-      intro S hS hI
-      have rn : r∉S := fun h => rB (hS h)
-      have indep : Gᶜ.IsClique (insert r S : Finset V) := by
-        rw [Finset.coe_insert,SimpleGraph.isClique_insert_of_notMem rn]
-        exact ⟨hI,fun x hx => ⟨fun e => rn (e ▸ hx),hbase x (hS hx)⟩⟩
-      have hh := hs (insert r S) (Finset.insert_subset hr (hS.trans hBA)) indep
-      rw [Finset.card_insert_of_notMem rn] at hh
-      omega
-    obtain ⟨base,hbn,hb,cls⟩ := levels_complete G ht norm hnorm k B (k-1) noK (by
-      rintro ⟨x,hx⟩
-      have mm := noK (B.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht B x)
-      exact ⟨x,hx,by omega⟩)
-    obtain ⟨front,hfn,hf,sorted_⟩ := sorted_neigh G N base
-    have ha (x) (hx : x∈front) : G.Adj r x := (Finset.mem_filter.mp (hf ▸ List.mem_toFinset.mpr hx)).2
-    have hnot (x) (hx : x∈base) := hbase x (hb ▸ List.mem_toFinset.mpr hx)
-    have dl : front.length=d := by rw [← List.toFinset_card_of_nodup hfn,hf]
-    have nodup : (r::front++base).Nodup := by
-      apply List.nodup_cons.mpr
-      constructor
-      · change r ∉ front++base
-        rw [List.mem_append,not_or]
-        exact ⟨fun h => hNr (hf ▸ List.mem_toFinset.mpr h), fun h => rB (hb ▸ List.mem_toFinset.mpr h)⟩
-      · exact List.nodup_append.mpr ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
-    have cover : (r::front++base).toFinset=A := by
-      ext x
-      simp only [List.toFinset_cons,List.toFinset_append,hf,hb,B,Finset.mem_insert,Finset.mem_union,Finset.mem_sdiff]
-      have h1 : x=r → x∈A := fun h => h ▸ hr
-      have h2 : x∈N → x∈A := fun h => hNA h
-      grind
-    have hcount (x) (hx : x∈front) : d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k+1 := by
-      have xN : x∈N := hf ▸ List.mem_toFinset.mpr hx
-      have adj := ha x hx
-      have eq : A.filter (G.Adj x)=insert r (B.filter (G.Adj x)) := by
-        ext y
-        simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_sdiff,B]
-        constructor
-        · rintro ⟨yA,xy⟩
-          by_cases yr : y=r
-          · exact Or.inl yr
-          · exact Or.inr ⟨⟨yA,not_or.mpr ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (Finset.mem_filter.mp yN).2 xy.ne xy⟩⟩,xy⟩
-        · rintro (rfl|⟨⟨yA,_⟩,xy⟩)
-          · exact ⟨hr,adj.symm⟩
-          · exact ⟨yA,xy⟩
-      have mm := hmin x (hNA xN)
-      have mx := hs (A.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht A x)
-      have rn : r∉B.filter (G.Adj x) := fun h => rB (Finset.mem_filter.mp h).1
-      rw [eq,Finset.card_insert_of_notMem rn] at mm mx
-      rw [sizeAt_finset G hbn,hb]
-      exact ⟨mm,mx⟩
-    obtain ⟨cs,hcs,enc⟩ := graphExtension G A (k+1) d ht hs r front base nodup cover dl ha hnot hcount hmin sorted_
-    exact ⟨r::front++base, d, encode G base, cs, nodup, cover, hu', by simpa only [show A.card-1-d=B.card by omega] using cls, hcs, enc⟩
+  obtain ⟨r, front, base, d, nodup, cover, dl, hu', ha, hnot, hcount, hmin, sorted_, cls⟩ :=
+    split_data G ht norm k A non cap hs hu
+      (fun B noK huB => levels_complete G ht norm hnorm k B (k-1) noK huB)
+  obtain ⟨cs,hcs,enc⟩ := graphExtension G A (k+1) d ht hs r front base nodup cover dl ha hnot hcount hmin sorted_
+  exact ⟨r::front++base, d, encode G base, cs, nodup, cover, le_trans hu' (min_le_left _ _), cls, hcs, enc⟩
 
 theorem density_of_packing (hnum : ∀ d ≤ 4, ∀ b ∈ levels normalized 5 (16-d) 4, ∀ cs, Extension 6 d b cs → 40 ≤ edges_ (attach cs b)) : densityStatement := by
   classical
@@ -1025,6 +947,7 @@ private def rowCapacity (W : List WeightedRow) : Nat :=
   (W.map fun w => (5-w.1.2)*w.2).sum
 
 private def penalty (f : Nat → Bool) (x : Nat) := (f x).toNat
+private def nof : Nat → Bool := fun _ => false
 
 private def dualCheck (b : List Nat) (d : Nat) (f : Nat → Bool)
     (cap edgeWeight extraWeight low : Nat) (W : List WeightedRow) : Bool :=
@@ -1100,27 +1023,28 @@ private theorem complementaryPenalty (f : Nat → Bool) (cs : List Nat) :
     cases eq : f c <;> simp [penalty,eq] at ih ⊢ <;> omega
 
 private theorem zeroPenalty (cs : List Nat) :
-    (cs.map (penalty (fun _ => false))).sum ≤ 0 := by
+    (cs.map (penalty nof)).sum ≤ 0 := by
   induction cs with
   | nil => exact Nat.le_refl 0
   | cons c cs ih =>
-    change 0 + (cs.map (penalty (fun _ => false))).sum ≤ 0
+    change 0 + (cs.map (penalty nof)).sum ≤ 0
     rwa [Nat.zero_add]
 
-private abbrev b3_0 : List Nat := [15,560,388,274,146,3,2,6,3,2,2,1,0]
-private def b3_0w : List WeightedRow := [((2448,4),3),((1608,4),3),((3096,4),3),((4484,4),3),((204,4),3),((1570,4),3),((306,4),3),((4614,4),3),((30,4),3),((4673,4),3),((2241,4),3),((3105,4),3),((4385,4),3)]
+private abbrev b3_0 := [15,560,388,274,146,3,2,6,3,2,2,1,0]
+private def roots3 : List (List Nat) := [b3_0]
+private def b3_0w := [((2448,4),3),((1608,4),3),((3096,4),3),((4484,4),3),((204,4),3),((1570,4),3),((306,4),3),((4614,4),3),((30,4),3),((4673,4),3),((2241,4),3),((3105,4),3),((4385,4),3)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b3_0cert : dualCheck b3_0 3 (fun _ => false) 0 3 0 24 b3_0w = true := by decide +kernel
+private theorem b3_0cert : dualCheck b3_0 3 nof 0 3 0 24 b3_0w = true := by decide +kernel
 private theorem b3_0ok (cs : List Nat) (h : Extension 6 3 b3_0 cs) : 40 ≤ edges_ (attach cs b3_0) := by
-  exact viaDual b3_0 cs 3 h (fun _ => false) 0 3 0 24 b3_0w b3_0cert (zeroPenalty cs)
+  exact viaDual b3_0 cs 3 h nof 0 3 0 24 b3_0w b3_0cert (zeroPenalty cs)
 
-private abbrev b4_0 : List Nat := [7,24,130,145,3,2,6,3,2,2,1,0]
-private def b4_0w0 : List WeightedRow := [((1224,4),2),((1576,4),6),((2244,4),2),((2340,4),2),((108,4),2),((786,4),2),((1170,4),4),((1546,4),6),((2310,4),2),((142,4),2),((801,4),2),((1121,4),4),((1553,4),2),((2321,4),2)]
+private abbrev b4_0 := [7,24,130,145,3,2,6,3,2,2,1,0]
+private def b4_0w0 := [((1224,4),2),((1576,4),6),((2244,4),2),((2340,4),2),((108,4),2),((786,4),2),((1170,4),4),((1546,4),6),((2310,4),2),((142,4),2),((801,4),2),((1121,4),4),((1553,4),2),((2321,4),2)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
 private theorem b4_0cert0 : dualCheck b4_0 4 (fun x => x &&& 2048 == 0) 2 2 8 22 b4_0w0 = true := by decide +kernel
-private def b4_0w1 : List WeightedRow := [((1224,4),62),((1576,4),59),((1128,4),2),((2244,4),42),((2340,4),49),((804,4),22),((2148,4),4),((204,4),2),((556,4),2),((108,4),61),((1554,4),2),((2322,4),6),((786,4),59),((2194,4),66),((1546,4),2),((1162,4),2),((2310,4),59),((526,4),59),((142,4),81),((2241,4),44),((2337,4),6),((801,4),64),((2145,4),49),((1121,4),17),((1553,4),59),((2321,4),59),((785,4),4),((2193,4),4),((1169,4),77)]
+private def b4_0w1 := [((1224,4),62),((1576,4),59),((1128,4),2),((2244,4),42),((2340,4),49),((804,4),22),((2148,4),4),((204,4),2),((556,4),2),((108,4),61),((1554,4),2),((2322,4),6),((786,4),59),((2194,4),66),((1546,4),2),((1162,4),2),((2310,4),59),((526,4),59),((142,4),81),((2241,4),44),((2337,4),6),((801,4),64),((2145,4),49),((1121,4),17),((1553,4),59),((2321,4),59),((785,4),4),((2193,4),4),((1169,4),77)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
 private theorem b4_0cert1 : dualCheck b4_0 4 (fun x => !(x &&& 2048 == 0)) 1 62 51 503 b4_0w1 = true := by decide +kernel
@@ -1132,117 +1056,118 @@ private theorem b4_0ok (cs : List Nat) (h : Extension 6 4 b4_0 cs) : 40 ≤ edge
     rw [h.1] at cp
     omega
 
-private abbrev b4_1 : List Nat := [7,24,146,145,3,2,6,3,2,2,1,0]
-private def b4_1w : List WeightedRow := [((2240,3),7),((272,2),22),((144,2),18),((200,3),20),((1224,4),40),((1576,4),39),((1128,4),11),((260,2),18),((2340,4),16),((804,4),27),((2148,4),38),((76,3),20),((556,4),6),((108,4),40),((1554,4),15),((786,4),30),((2194,4),55),((1170,4),16),((1546,4),18),((1162,4),38),((2310,4),55),((14,3),7),((526,4),42),((2241,4),42),((1217,4),6),((2337,4),10),((801,4),27),((2145,4),23),((1121,4),39),((1553,4),27),((2321,4),30),((785,4),18),((1169,4),27)]
+private abbrev b4_1 := [7,24,146,145,3,2,6,3,2,2,1,0]
+private def b4_1w := [((2240,3),7),((272,2),22),((144,2),18),((200,3),20),((1224,4),40),((1576,4),39),((1128,4),11),((260,2),18),((2340,4),16),((804,4),27),((2148,4),38),((76,3),20),((556,4),6),((108,4),40),((1554,4),15),((786,4),30),((2194,4),55),((1170,4),16),((1546,4),18),((1162,4),38),((2310,4),55),((14,3),7),((526,4),42),((2241,4),42),((1217,4),6),((2337,4),10),((801,4),27),((2145,4),23),((1121,4),39),((1553,4),27),((2321,4),30),((785,4),18),((1169,4),27)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b4_1cert : dualCheck b4_1 4 (fun _ => false) 0 71 0 505 b4_1w = true := by decide +kernel
+private theorem b4_1cert : dualCheck b4_1 4 nof 0 71 0 505 b4_1w = true := by decide +kernel
 private theorem b4_1ok (cs : List Nat) (h : Extension 6 4 b4_1 cs) : 40 ≤ edges_ (attach cs b4_1) := by
-  exact viaDual b4_1 cs 4 h (fun _ => false) 0 71 0 505 b4_1w b4_1cert (zeroPenalty cs)
+  exact viaDual b4_1 cs 4 h nof 0 71 0 505 b4_1w b4_1cert (zeroPenalty cs)
 
-private abbrev b4_2 : List Nat := [7,24,194,145,3,2,6,3,2,2,1,0]
-private def b4_2w : List WeightedRow := [((1224,4),10),((1576,4),17),((2244,4),10),((2340,4),17),((204,4),4),((108,4),13),((786,4),13),((2194,4),7),((1170,4),7),((1546,4),17),((2310,4),17),((14,3),4),((142,4),10),((801,4),13),((2145,4),7),((1121,4),7),((1553,4),10),((2321,4),10),((785,4),4),((2193,4),7),((1169,4),7)]
+private abbrev b4_2 := [7,24,194,145,3,2,6,3,2,2,1,0]
+private def b4_2w := [((1224,4),10),((1576,4),17),((2244,4),10),((2340,4),17),((204,4),4),((108,4),13),((786,4),13),((2194,4),7),((1170,4),7),((1546,4),17),((2310,4),17),((14,3),4),((142,4),10),((801,4),13),((2145,4),7),((1121,4),7),((1553,4),10),((2321,4),10),((785,4),4),((2193,4),7),((1169,4),7)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b4_2cert : dualCheck b4_2 4 (fun _ => false) 0 13 0 102 b4_2w = true := by decide +kernel
+private theorem b4_2cert : dualCheck b4_2 4 nof 0 13 0 102 b4_2w = true := by decide +kernel
 private theorem b4_2ok (cs : List Nat) (h : Extension 6 4 b4_2 cs) : 40 ≤ edges_ (attach cs b4_2) := by
-  exact viaDual b4_2 cs 4 h (fun _ => false) 0 13 0 102 b4_2w b4_2cert (zeroPenalty cs)
+  exact viaDual b4_2 cs 4 h nof 0 13 0 102 b4_2w b4_2cert (zeroPenalty cs)
 
-private abbrev b4_3 : List Nat := [7,280,146,145,3,2,6,3,2,2,1,0]
-private def b4_3w : List WeightedRow := [((1168,3),4),((1224,4),11),((1576,4),7),((804,4),7),((2148,4),11),((76,3),4),((108,4),11),((786,4),14),((146,3),4),((2194,4),14),((138,3),7),((2310,4),14),((14,3),4),((526,4),14),((2241,4),7),((2337,4),4),((801,4),4),((1121,4),18),((1553,4),11),((2321,4),7),((1169,4),11)]
+private abbrev b4_3 := [7,280,146,145,3,2,6,3,2,2,1,0]
+private def b4_3w := [((1168,3),4),((1224,4),11),((1576,4),7),((804,4),7),((2148,4),11),((76,3),4),((108,4),11),((786,4),14),((146,3),4),((2194,4),14),((138,3),7),((2310,4),14),((14,3),4),((526,4),14),((2241,4),7),((2337,4),4),((801,4),4),((1121,4),18),((1553,4),11),((2321,4),7),((1169,4),11)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b4_3cert : dualCheck b4_3 4 (fun _ => false) 0 14 0 102 b4_3w = true := by decide +kernel
+private theorem b4_3cert : dualCheck b4_3 4 nof 0 14 0 102 b4_3w = true := by decide +kernel
 private theorem b4_3ok (cs : List Nat) (h : Extension 6 4 b4_3 cs) : 40 ≤ edges_ (attach cs b4_3) := by
-  exact viaDual b4_3 cs 4 h (fun _ => false) 0 14 0 102 b4_3w b4_3cert (zeroPenalty cs)
+  exact viaDual b4_3 cs 4 h nof 0 14 0 102 b4_3w b4_3cert (zeroPenalty cs)
 
-private abbrev b4_4 : List Nat := [7,280,194,137,3,2,6,3,2,2,1,0]
-private def b4_4w : List WeightedRow := [((1216,3),3),((1544,3),3),((808,4),3),((2244,4),3),((108,4),3),((786,4),3),((146,3),3),((2310,4),3),((14,3),3),((2337,4),3),((1121,4),3),((1553,4),3),((2193,4),3)]
+private abbrev b4_4 := [7,280,194,137,3,2,6,3,2,2,1,0]
+private def b4_4w := [((1216,3),3),((1544,3),3),((808,4),3),((2244,4),3),((108,4),3),((786,4),3),((146,3),3),((2310,4),3),((14,3),3),((2337,4),3),((1121,4),3),((1553,4),3),((2193,4),3)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b4_4cert : dualCheck b4_4 4 (fun _ => false) 0 3 0 24 b4_4w = true := by decide +kernel
+private theorem b4_4cert : dualCheck b4_4 4 nof 0 3 0 24 b4_4w = true := by decide +kernel
 private theorem b4_4ok (cs : List Nat) (h : Extension 6 4 b4_4 cs) : 40 ≤ edges_ (attach cs b4_4) := by
-  exact viaDual b4_4 cs 4 h (fun _ => false) 0 3 0 24 b4_4w b4_4cert (zeroPenalty cs)
+  exact viaDual b4_4 cs 4 h nof 0 3 0 24 b4_4w b4_4cert (zeroPenalty cs)
 
-private abbrev b4_5 : List Nat := [7,24,98,137,3,12,9,3,2,2,1,0]
-private def b4_5w : List WeightedRow := [((144,2),2),((840,4),4),((2212,4),4),((1188,4),2),((1068,4),2),((108,4),4),((2322,4),2),((786,4),2),((1546,4),4),((778,4),2),((2182,4),2),((2369,4),2),((1185,4),2),((2145,4),2),((1553,4),2),((785,4),4)]
+private abbrev b4_5 := [7,24,98,137,3,12,9,3,2,2,1,0]
+private def b4_5w := [((144,2),2),((840,4),4),((2212,4),4),((1188,4),2),((1068,4),2),((108,4),4),((2322,4),2),((786,4),2),((1546,4),4),((778,4),2),((2182,4),2),((2369,4),2),((1185,4),2),((2145,4),2),((1553,4),2),((785,4),4)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b4_5cert : dualCheck b4_5 4 (fun _ => false) 0 4 0 26 b4_5w = true := by decide +kernel
+private theorem b4_5cert : dualCheck b4_5 4 nof 0 4 0 26 b4_5w = true := by decide +kernel
 private theorem b4_5ok (cs : List Nat) (h : Extension 6 4 b4_5 cs) : 40 ≤ edges_ (attach cs b4_5) := by
-  exact viaDual b4_5 cs 4 h (fun _ => false) 0 4 0 26 b4_5w b4_5cert (zeroPenalty cs)
+  exact viaDual b4_5 cs 4 h nof 0 4 0 26 b4_5w b4_5cert (zeroPenalty cs)
 
-private abbrev b4_6 : List Nat := [7,132,268,137,3,12,9,3,2,2,1,0]
-private def b4_6w : List WeightedRow := [((2192,3),2),((584,3),2),((840,4),2),((104,3),2),((788,4),3),((148,3),2),((1172,4),2),((1548,4),3),((2370,4),3),((2210,4),3),((1066,4),2),((106,4),2),((1158,4),3),((270,4),3),((833,4),2),((1185,4),3),((2145,4),3),((1553,4),3),((2321,4),3),((2193,4),2)]
+private abbrev b4_6 := [7,132,268,137,3,12,9,3,2,2,1,0]
+private def b4_6w := [((2192,3),2),((584,3),2),((840,4),2),((104,3),2),((788,4),3),((148,3),2),((1172,4),2),((1548,4),3),((2370,4),3),((2210,4),3),((1066,4),2),((106,4),2),((1158,4),3),((270,4),3),((833,4),2),((1185,4),3),((2145,4),3),((1553,4),3),((2321,4),3),((2193,4),2)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b4_6cert : dualCheck b4_6 4 (fun _ => false) 0 4 0 28 b4_6w = true := by decide +kernel
+private theorem b4_6cert : dualCheck b4_6 4 nof 0 4 0 28 b4_6w = true := by decide +kernel
 private theorem b4_6ok (cs : List Nat) (h : Extension 6 4 b4_6 cs) : 40 ≤ edges_ (attach cs b4_6) := by
-  exact viaDual b4_6 cs 4 h (fun _ => false) 0 4 0 28 b4_6w b4_6cert (zeroPenalty cs)
+  exact viaDual b4_6 cs 4 h nof 0 4 0 28 b4_6w b4_6cert (zeroPenalty cs)
 
-private abbrev b4_7 : List Nat := [7,196,268,137,3,12,9,3,2,2,1,0]
-private def b4_7w : List WeightedRow := [((2368,3),5),((840,4),5),((788,4),5),((1172,4),5),((1548,4),5),((2210,4),5),((1186,4),5),((106,4),5),((14,3),5),((2145,4),5),((785,4),5),((2193,4),5)]
+private abbrev b4_7 := [7,196,268,137,3,12,9,3,2,2,1,0]
+private def b4_7w := [((2368,3),5),((840,4),5),((788,4),5),((1172,4),5),((1548,4),5),((2210,4),5),((1186,4),5),((106,4),5),((14,3),5),((2145,4),5),((785,4),5),((2193,4),5)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b4_7cert : dualCheck b4_7 4 (fun _ => false) 0 0 0 20 b4_7w = true := by decide +kernel
+private theorem b4_7cert : dualCheck b4_7 4 nof 0 0 0 20 b4_7w = true := by decide +kernel
 private theorem b4_7ok (cs : List Nat) (h : Extension 6 4 b4_7 cs) : 40 ≤ edges_ (attach cs b4_7) := by
-  exact viaDual b4_7 cs 4 h (fun _ => false) 0 0 0 20 b4_7w b4_7cert (zeroPenalty cs)
+  exact viaDual b4_7 cs 4 h nof 0 0 0 20 b4_7w b4_7cert (zeroPenalty cs)
 
-private abbrev b4_8 : List Nat := [7,388,258,134,3,12,9,3,2,2,1,0]
-private def b4_8w : List WeightedRow := [((792,4),3),((1176,4),3),((836,4),3),((1188,4),3),((1548,4),3),((2370,4),3),((2210,4),3),((102,4),3),((270,4),3),((142,4),3),((833,4),3),((1185,4),3),((2145,4),3),((1553,4),3),((2321,4),3),((2193,4),3)]
+private abbrev b4_8 := [7,388,258,134,3,12,9,3,2,2,1,0]
+private def b4_8w := [((792,4),3),((1176,4),3),((836,4),3),((1188,4),3),((1548,4),3),((2370,4),3),((2210,4),3),((102,4),3),((270,4),3),((142,4),3),((833,4),3),((1185,4),3),((2145,4),3),((1553,4),3),((2321,4),3),((2193,4),3)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b4_8cert : dualCheck b4_8 4 (fun _ => false) 0 3 0 24 b4_8w = true := by decide +kernel
+private theorem b4_8cert : dualCheck b4_8 4 nof 0 3 0 24 b4_8w = true := by decide +kernel
 private theorem b4_8ok (cs : List Nat) (h : Extension 6 4 b4_8 cs) : 40 ≤ edges_ (attach cs b4_8) := by
-  exact viaDual b4_8 cs 4 h (fun _ => false) 0 3 0 24 b4_8w b4_8cert (zeroPenalty cs)
+  exact viaDual b4_8 cs 4 h nof 0 3 0 24 b4_8w b4_8cert (zeroPenalty cs)
 
-private abbrev b4_9 : List Nat := [7,388,268,137,3,12,9,3,2,2,1,0]
-private def b4_9w : List WeightedRow := [((840,4),3),((1064,3),3),((788,4),3),((1172,4),3),((1548,4),3),((2370,4),3),((2210,4),3),((106,4),3),((134,3),3),((270,4),3),((2369,4),3),((1185,4),3),((2145,4),3),((1553,4),3),((2193,4),3)]
+private abbrev b4_9 := [7,388,268,137,3,12,9,3,2,2,1,0]
+private def b4_9w := [((840,4),3),((1064,3),3),((788,4),3),((1172,4),3),((1548,4),3),((2370,4),3),((2210,4),3),((106,4),3),((134,3),3),((270,4),3),((2369,4),3),((1185,4),3),((2145,4),3),((1553,4),3),((2193,4),3)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b4_9cert : dualCheck b4_9 4 (fun _ => false) 0 3 0 24 b4_9w = true := by decide +kernel
+private theorem b4_9cert : dualCheck b4_9 4 nof 0 3 0 24 b4_9w = true := by decide +kernel
 private theorem b4_9ok (cs : List Nat) (h : Extension 6 4 b4_9 cs) : 40 ≤ edges_ (attach cs b4_9) := by
-  exact viaDual b4_9 cs 4 h (fun _ => false) 0 3 0 24 b4_9w b4_9cert (zeroPenalty cs)
+  exact viaDual b4_9 cs 4 h nof 0 3 0 24 b4_9w b4_9cert (zeroPenalty cs)
 
-private abbrev b4_10 : List Nat := [15,296,196,140,73,1,6,3,2,2,1,0]
-private def b4_10w : List WeightedRow := [((1232,4),5),((808,4),5),((1560,4),5),((2244,4),5),((778,4),5),((2310,4),5),((86,4),5),((30,4),5),((2241,4),5),((1569,4),5),((2337,4),5),((1185,4),5)]
+private abbrev b4_10 := [15,296,196,140,73,1,6,3,2,2,1,0]
+private def b4_10w := [((1232,4),5),((808,4),5),((1560,4),5),((2244,4),5),((778,4),5),((2310,4),5),((86,4),5),((30,4),5),((2241,4),5),((1569,4),5),((2337,4),5),((1185,4),5)]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b4_10cert : dualCheck b4_10 4 (fun _ => false) 0 0 0 20 b4_10w = true := by decide +kernel
+private theorem b4_10cert : dualCheck b4_10 4 nof 0 0 0 20 b4_10w = true := by decide +kernel
 private theorem b4_10ok (cs : List Nat) (h : Extension 6 4 b4_10 cs) : 40 ≤ edges_ (attach cs b4_10) := by
-  exact viaDual b4_10 cs 4 h (fun _ => false) 0 0 0 20 b4_10w b4_10cert (zeroPenalty cs)
+  exact viaDual b4_10 cs 4 h nof 0 0 0 20 b4_10w b4_10cert (zeroPenalty cs)
 
-private abbrev b4_11 : List Nat := [15,352,196,146,82,3,10,10,1,0,1,0]
-private def b4_11w : List WeightedRow := [((1328,4),2),((1544,3),2),((1176,4),2),((2308,3),2),((404,4),2),((204,4),2),((2594,4),2),((50,3),2),((586,4),2),((2118,4),2),((30,4),2),((1409,4),2),((2625,4),2),((193,3),2),((1569,4),2),((2337,4),2)]
+private abbrev b4_11 := [15,352,196,146,82,3,10,10,1,0,1,0]
+private def b4_11w := [((1328,4),2),((1544,3),2),((1176,4),2),((2308,3),2),((404,4),2),((204,4),2),((2594,4),2),((50,3),2),((586,4),2),((2118,4),2),((30,4),2),((1409,4),2),((2625,4),2),((193,3),2),((1569,4),2),((2337,4),2)]
+private def roots4 : List (List Nat) := [b4_0,b4_1,b4_2,b4_3,b4_4,b4_5,b4_6,b4_7,b4_8,b4_9,b4_10,b4_11]
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 5000000 in
-private theorem b4_11cert : dualCheck b4_11 4 (fun _ => false) 0 4 0 24 b4_11w = true := by decide +kernel
+private theorem b4_11cert : dualCheck b4_11 4 nof 0 4 0 24 b4_11w = true := by decide +kernel
 private theorem b4_11ok (cs : List Nat) (h : Extension 6 4 b4_11 cs) : 40 ≤ edges_ (attach cs b4_11) := by
-  exact viaDual b4_11 cs 4 h (fun _ => false) 0 4 0 24 b4_11w b4_11cert (zeroPenalty cs)
+  exact viaDual b4_11 cs 4 h nof 0 4 0 24 b4_11w b4_11cert (zeroPenalty cs)
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 30000000 in
-private theorem smaller0 : (levels normalized 5 16 4).all (fun b => decide (b∈roots0)) = true := by decide +kernel
+private theorem smaller0 : (levels normalized 5 16 4).all (fun _ => false) = true := by decide +kernel
 
 private theorem root0 {b : List Nat} (hb : b∈levels normalized 5 16 4) (cs : List Nat) (h : Extension 6 0 b cs) : 40 ≤ edges_ (attach cs b) := by
-  have ok := of_decide_eq_true (List.all_eq_true.mp smaller0 b hb)
-  simp [roots0] at ok
+  have ok := List.all_eq_true.mp smaller0 b hb
+  simp at ok
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 30000000 in
-private theorem smaller1 : (levels normalized 5 15 4).all (fun b => decide (b∈roots1)) = true := by decide +kernel
+private theorem smaller1 : (levels normalized 5 15 4).all (fun _ => false) = true := by decide +kernel
 
 private theorem root1 {b : List Nat} (hb : b∈levels normalized 5 15 4) (cs : List Nat) (h : Extension 6 1 b cs) : 40 ≤ edges_ (attach cs b) := by
-  have ok := of_decide_eq_true (List.all_eq_true.mp smaller1 b hb)
-  simp [roots1] at ok
+  have ok := List.all_eq_true.mp smaller1 b hb
+  simp at ok
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 30000000 in
-private theorem smaller2 : (levels normalized 5 14 4).all (fun b => decide (b∈roots2)) = true := by decide +kernel
+private theorem smaller2 : (levels normalized 5 14 4).all (fun _ => false) = true := by decide +kernel
 
 private theorem root2 {b : List Nat} (hb : b∈levels normalized 5 14 4) (cs : List Nat) (h : Extension 6 2 b cs) : 40 ≤ edges_ (attach cs b) := by
-  have ok := of_decide_eq_true (List.all_eq_true.mp smaller2 b hb)
-  simp [roots2] at ok
+  have ok := List.all_eq_true.mp smaller2 b hb
+  simp at ok
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 30000000 in
@@ -1250,7 +1175,7 @@ private theorem smaller3 : (levels normalized 5 13 4).all (fun b => decide (b∈
 
 private theorem root3 {b : List Nat} (hb : b∈levels normalized 5 13 4) (cs : List Nat) (h : Extension 6 3 b cs) : 40 ≤ edges_ (attach cs b) := by
   have ok := of_decide_eq_true (List.all_eq_true.mp smaller3 b hb)
-  simp only [roots3,List.mem_cons,List.not_mem_nil,or_false] at ok
+  simp [roots3] at ok
   rcases ok with rfl
   · exact b3_0ok cs h
 
@@ -1260,7 +1185,7 @@ private theorem smaller4 : (levels normalized 5 12 4).all (fun b => decide (b∈
 
 private theorem root4 {b : List Nat} (hb : b∈levels normalized 5 12 4) (cs : List Nat) (h : Extension 6 4 b cs) : 40 ≤ edges_ (attach cs b) := by
   have ok := of_decide_eq_true (List.all_eq_true.mp smaller4 b hb)
-  simp only [roots4,List.mem_cons,List.not_mem_nil,or_false] at ok
+  simp [roots4] at ok
   rcases ok with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact b4_0ok cs h
   · exact b4_1ok cs h

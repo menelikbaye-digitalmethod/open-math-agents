@@ -184,39 +184,12 @@ private theorem OMA.escape_prod_index {R M : Type*} [CommMonoid M] (s : Multiset
   rw [← List.map_ofFn, List.ofFn_get]
   simp
 
-private theorem OMA.escape_sublevel_compact (p : ℂ[X]) (hp : p.Monic)
-    (hdeg : 0 < p.natDegree) (c : ℝ) (hc : 0 ≤ c) :
+private theorem OMA.escape_sublevel_compact (p : ℂ[X])
+    (hdeg : 0 < p.natDegree) (c : ℝ) :
     IsCompact {z : ℂ | ‖p.eval z‖ ≤ c} := by
-  classical
-  have hclosed : IsClosed {z : ℂ | ‖p.eval z‖ ≤ c} := isClosed_le p.continuous.norm continuous_const
-  have hfin : (p.rootSet ℂ).Finite := p.rootSet_finite _
-  obtain ⟨R, hR⟩ := (Metric.isBounded_iff_subset_ball (0 : ℂ)).mp hfin.isBounded
-  have hroot (r : ℂ) (hr : r ∈ p.roots) : ‖r‖ < R := by
-    have he : p.eval r = 0 := (mem_roots hp.ne_zero).1 hr
-    have hrC : r ∈ p.rootSet ℂ := hp.mem_rootSet.mpr (by simpa using he)
-    simpa [Metric.mem_ball, dist_zero_right] using hR hrC
-  refine Metric.isCompact_of_isClosed_isBounded hclosed
-    (Metric.isBounded_ball.subset (t := Metric.ball (0 : ℂ) (R + c + 1)) ?_)
-  intro z hz
-  rw [Metric.mem_ball, dist_zero_right]
-  by_contra! h
-  have hbound (i : Fin p.roots.toList.length) : c + 1 ≤ ‖z - p.roots.toList.get i‖ := by
-    have hr := hroot (p.roots.toList.get i) (Multiset.mem_toList.mp (List.get_mem _ i))
-    have ht := norm_add_le (z - p.roots.toList.get i) (p.roots.toList.get i)
-    rw [sub_add_cancel] at ht
-    linarith
-  have hL : p.roots.toList.length = p.natDegree := by
-    simpa using (IsAlgClosed.splits p).natDegree_eq_card_roots.symm
-  have hprod : (c + 1) ^ p.natDegree ≤ ‖p.eval z‖ := by
-    rw [(IsAlgClosed.splits p).eval_eq_prod_roots_of_monic hp, escape_prod_index, norm_prod]
-    have hprod : (∏ _ : Fin p.roots.toList.length, (c + 1)) ≤
-        ∏ i, ‖z - p.roots.toList.get i‖ :=
-      Finset.prod_le_prod (s := Finset.univ) (fun _ _ => by positivity) (fun i _ => hbound i)
-    simpa [hL] using hprod
-  have hpow : c + 1 ≤ (c + 1) ^ p.natDegree := by
-    simpa only [pow_one] using pow_le_pow_right₀ (show 1 ≤ c + 1 by linarith) (by omega : 1 ≤ p.natDegree)
-  change ‖p.eval z‖ ≤ c at hz
-  linarith [hpow.trans hprod]
+  simpa only [Metric.closedBall, dist_zero_right, preimage_setOf_eq] using
+    (p.isProperMap_eval (natDegree_pos_iff_degree_pos.mp hdeg)).isCompact_preimage
+      (isCompact_closedBall (0 : ℂ) c)
 
 private theorem OMA.escape_component_has_root (p : ℂ[X]) (hdeg : 0 < p.natDegree)
     (c : ℝ) {S : Set ℂ} (hS : S = {z : ℂ | ‖p.eval z‖ ≤ c}) (hcompact : IsCompact S)
@@ -334,7 +307,7 @@ private theorem OMA.lemniscate_component0_escapes_unit (f : ℂ[X]) (hf : f.Moni
     have hb := interior_mono hKunit hi
     rw [interior_closedBall _ (by norm_num : (1 : ℝ) ≠ 0)] at hb
     simpa [Metric.mem_ball, dist_zero_right] using hb
-  have hScompact : IsCompact S := escape_sublevel_compact f hf hn 1 zero_le_one
+  have hScompact : IsCompact S := escape_sublevel_compact f hn 1
   obtain ⟨r, hrK, hr0⟩ := escape_component_has_root f hn 1 rfl hScompact h0
   have hri : r ∈ L := Multiset.mem_toList.mpr (mem_roots hf.ne_zero |>.mpr hr0)
   obtain ⟨i₀, hi₀⟩ := List.mem_iff_get.mp hri

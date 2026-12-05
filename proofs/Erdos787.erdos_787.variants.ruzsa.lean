@@ -1,373 +1,104 @@
 import FormalConjectures.ErdosProblems.«787»
 
 /-!
-Ruzsa's dyadic lattice construction, ordered so an initial segment can have
-any prescribed cardinality. A same-layer sum of equally paritied points
-has lower score than one of its summands.
-
-Reference: I. Z. Ruzsa, Sum-avoiding subsets, Ramanujan J. 9 (2005), 77–82.
-Credit: @Genbox.
+Ruzsa's construction. Points are pairs `(i, x)` with layer `i` and `x` in an integer box,
+embedded in `ℝ` by `2 ^ i • (1, x)` through an injective `ℚ`-linear map into `ℝ`. Two
+distinct points of the same layer and same parity class sum to the point `(i + 1, midpoint)`,
+which has strictly smaller weight `i + 2 * ‖x‖²`. A set of the required size squeezed between
+two consecutive weight levels then has sum-avoiding subsets of size at most the number of
+classes. Reused from the incumbent (credit @Genbox): the dyadic layer construction, the weight
+`i + 2 * ‖x‖²`, the parity-class pigeonhole and the midpoint sum.
 -/
 
-open Filter Finset
-
-namespace OMA
-
-private theorem initial_segment {α : Type*} [DecidableEq α] (s : Finset α)
-    (score : α → ℕ) (n : ℕ) (hn : n ≤ s.card) :
-    ∃ t ⊆ s, t.card = n ∧ ∀ {x y}, x ∈ t → y ∈ s → score y < score x → y ∈ t := by
-  suffices h : ∀ m, ∀ s : Finset α, s.card = m → n ≤ m →
-      ∃ t ⊆ s, t.card = n ∧ ∀ {x y}, x ∈ t → y ∈ s → score y < score x → y ∈ t by
-    exact h _ s rfl hn
-  intro m
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    intro s hm hn
-    rcases eq_or_lt_of_le hn with rfl | hlt
-    · exact ⟨s, Subset.rfl, hm, fun _ hy _ => hy⟩
-    have hne : s.Nonempty := card_pos.mp (hm ▸ (by omega : 0 < m))
-    obtain ⟨w, hw, hmax⟩ := exists_max_image s score hne
-    have hc : (s.erase w).card = m - 1 := by rw [card_erase_of_mem hw, hm]
-    obtain ⟨t, ht, hcard, hdown⟩ := ih (m - 1) (by omega) _ hc (by omega)
-    refine ⟨t, ht.trans (erase_subset _ _), hcard, ?_⟩
-    intro x y hx hy hxy
-    apply hdown hx (mem_erase.mpr ⟨?_, hy⟩) hxy
-    rintro rfl
-    exact (not_lt_of_ge (hmax _ ((erase_subset _ _) (ht hx)))) hxy
-
-private def digitsValue {d : ℕ} (b : ℕ) (x : Fin d → ℕ) : ℕ :=
-  ∑ j, x j * b ^ j.val
-
-private theorem digitsValue_succ {d b : ℕ} (x : Fin (d + 1) → ℕ) :
-    digitsValue b x = x 0 + b * digitsValue b (fun j => x j.succ) := by
-  unfold digitsValue
-  rw [Fin.sum_univ_succ, mul_sum]
-  simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_succ, pow_succ]
-  congr 1
-  apply sum_congr rfl
-  intro j hj
-  ring
-
-private theorem digitsValue_inj {d b : ℕ} (hb : 1 < b) {x y : Fin d → ℕ}
-    (hx : ∀ j, x j < b) (hy : ∀ j, y j < b)
-    (h : digitsValue b x = digitsValue b y) : x = y := by
-  induction d with
-  | zero => exact Subsingleton.elim _ _
-  | succ d ih =>
-    rw [digitsValue_succ, digitsValue_succ] at h
-    have hhead : x 0 = y 0 := by
-      simpa [Nat.add_mod, Nat.mod_eq_of_lt (hx 0), Nat.mod_eq_of_lt (hy 0),
-        Nat.mul_mod_right] using congrArg (fun t : ℕ => t % b) h
-    rw [hhead, Nat.add_right_inj] at h
-    have ht := ih (fun j => hx j.succ) (fun j => hy j.succ)
-      (Nat.eq_of_mul_eq_mul_left (by omega) h)
-    funext j
-    exact Fin.cases hhead (congrFun ht) j
-
-private abbrev Layer (d M R : ℕ) := Fin R × (Fin d → Fin M)
-
-private def weight {d M R : ℕ} (p : Layer d M R) : ℕ :=
-  p.1.val + 2 * ∑ j : Fin d, (p.2 j).val ^ 2
-
-private def row {d M R : ℕ} (p : Layer d M R) : Fin (d + 1) → ℕ :=
-  Fin.cons (2 ^ p.1.val) (fun j => 2 ^ p.1.val * (p.2 j).val)
-
-private def base (M R : ℕ) : ℕ := 2 ^ R * (M + 1) + 1
-
-private def code {d M R : ℕ} (p : Layer d M R) : ℤ :=
-  digitsValue (base M R) (row p)
-
-private theorem row_bound {d M R : ℕ} (p : Layer d M R) (j : Fin (d+1)) :
-    row p j < base M R := by
-  have hp : 2 ^ p.1.val ≤ 2 ^ R := Nat.pow_le_pow_right (by decide) p.1.isLt.le
-  refine Fin.cases ?_ (fun j => ?_) j
-  · change 2 ^ p.1.val < 2 ^ R * (M + 1) + 1
-    calc
-      2 ^ p.1.val ≤ 2 ^ R := hp
-      _ ≤ 2 ^ R * (M + 1) := by simp [Nat.mul_add]
-      _ < _ := by omega
-  · change 2 ^ p.1.val * (p.2 j).val < 2 ^ R * (M + 1) + 1
-    exact Nat.lt_succ_of_le (Nat.mul_le_mul hp (by have := (p.2 j).isLt; omega))
-
-private theorem code_inj {d M R : ℕ} : Function.Injective (@code d M R) := by
-  intro p q h
-  have hb : 1 < base M R := by
-    have hp : 0 < 2 ^ R * (M + 1) := by positivity
-    unfold base
-    omega
-  unfold code at h
-  have hrs := digitsValue_inj hb (row_bound p) (row_bound q) (Int.ofNat.inj h)
-  have hfirst : (2 : ℕ) ^ p.1.val = 2 ^ q.1.val := congrFun hrs 0
-  have hexp : p.1.val = q.1.val :=
-    (pow_right_strictMono₀ (by decide : 1 < (2 : ℕ))).injective hfirst
-  refine Prod.ext (Fin.ext hexp) ?_
-  funext j
-  apply Fin.ext
-  have hs : 2 ^ p.1.val * (p.2 j).val = 2 ^ q.1.val * (q.2 j).val :=
-    congrFun hrs j.succ
-  rw [← hfirst] at hs
-  exact Nat.eq_of_mul_eq_mul_left (by positivity) hs
-
-private def classOf {d M R : ℕ} (p : Layer d M R) : Fin R × (Fin d → Fin 2) :=
-  (p.1, fun j => ⟨(p.2 j).val % 2, Nat.mod_lt _ (by decide)⟩)
-
-private theorem weight_base_le {d M R : ℕ} (p : Layer d M R) (hp : p.1.val = 0) :
-    weight p ≤ 2 * d * M^2 := by
-  unfold weight
-  rw [hp, zero_add, mul_assoc]
-  apply Nat.mul_le_mul_left
-  calc
-    ∑ j : Fin d, (p.2 j).val ^ 2 ≤ ∑ _j : Fin d, M ^ 2 := by
-      apply sum_le_sum
-      exact fun j hj => Nat.pow_le_pow_left (p.2 j).isLt.le 2
-    _ = d * M ^ 2 := by simp
-
-private theorem same_class_sum {d M R : ℕ} {p q : Layer d M R} (hpq : p ≠ q)
-    (hc : classOf p = classOf q) (hcap : max (weight p) (weight q) < R) :
-    ∃ r : Layer d M R, weight r < max (weight p) (weight q) ∧
-      code r = code p + code q := by
-  have hi : p.1 = q.1 := congrArg (fun c : Fin R × (Fin d → Fin 2) => c.1) hc
-  let i := p.1.val
-  let x := fun j : Fin d => (p.2 j).val
-  let y := fun j : Fin d => (q.2 j).val
-  let z := fun j : Fin d => (x j + y j) / 2
-  have hpar (j : Fin d) : x j % 2 = y j % 2 := by
-    exact congrArg (fun c : Fin R × (Fin d → Fin 2) => (c.2 j).val) hc
-  have hz (j : Fin d) : 2 * z j = x j + y j := by
-    have := hpar j
-    dsimp [z]
-    omega
-  have hzm (j : Fin d) : z j < M := by
-    have hx : x j < M := (p.2 j).isLt
-    have hy : y j < M := (q.2 j).isLt
-    have := hz j
-    omega
-  have hdiff : ∃ j, x j ≠ y j := by
-    by_contra! hall
-    exact hpq (Prod.ext hi (funext (fun j => Fin.ext (hall j))))
-  obtain ⟨j, hj⟩ := hdiff
-  have hd : 4 ≤ ((x j : ℤ) - (y j : ℤ)) ^ 2 := by
-    have hdif : 2 + x j ≤ y j ∨ 2 + y j ≤ x j := by
-      have := hpar j
-      omega
-    rcases hdif with h | h
-    · have h' : 2 + (x j : ℤ) ≤ y j := by exact_mod_cast h
-      nlinarith [sq_nonneg ((x j : ℤ) - y j + 2)]
-    · have h' : 2 + (y j : ℤ) ≤ x j := by exact_mod_cast h
-      nlinarith [sq_nonneg ((x j : ℤ) - y j - 2)]
-  have hsq : 4 ≤ ∑ l : Fin d, ((x l : ℤ) - (y l : ℤ)) ^ 2 :=
-    hd.trans (single_le_sum (fun l _ => sq_nonneg ((x l : ℤ) - (y l : ℤ)))
-      (mem_univ j))
-  have hidentity :
-      4 * (∑ l : Fin d, (z l : ℤ) ^ 2) +
-        (∑ l : Fin d, ((x l : ℤ) - (y l : ℤ)) ^ 2) =
-      2 * (∑ l : Fin d, (x l : ℤ) ^ 2) + 2 * ∑ l : Fin d, (y l : ℤ) ^ 2 := by
-    simp only [mul_sum, ← sum_add_distrib]
-    apply sum_congr rfl
-    intro l hl
-    have hcast : 2 * (z l : ℤ) = (x l : ℤ) + (y l : ℤ) := by
-      exact_mod_cast hz l
-    calc
-      4 * (z l : ℤ) ^ 2 + ((x l : ℤ) - (y l : ℤ)) ^ 2 =
-          (2 * (z l : ℤ)) ^ 2 + ((x l : ℤ) - (y l : ℤ)) ^ 2 := by ring
-      _ = _ := by rw [hcast]; ring
-  have himprove : 2 * (∑ l : Fin d, (z l)^2) + 1 <
-      max (2 * ∑ l : Fin d, (x l)^2) (2 * ∑ l : Fin d, (y l)^2) := by
-    have hs' : 4 * (∑ l : Fin d, (z l : ℤ) ^ 2) + 4 ≤
-        2 * (∑ l : Fin d, (x l : ℤ)^2) + 2 * ∑ l : Fin d, (y l : ℤ)^2 := by omega
-    have hs : 4 * (∑ l : Fin d, (z l)^2) + 4 ≤
-        2 * (∑ l : Fin d, (x l)^2) + 2 * ∑ l : Fin d, (y l)^2 := by
-      exact_mod_cast hs'
-    omega
-  have hp : weight p = i + 2 * ∑ l : Fin d, (x l)^2 := rfl
-  have hq : weight q = i + 2 * ∑ l : Fin d, (y l)^2 := by
-    rw [weight, ← hi]
-  have hiR : i + 1 < R := by omega
-  let r : Layer d M R := (⟨i+1, hiR⟩, fun l => ⟨z l, hzm l⟩)
-  refine ⟨r, ?_, ?_⟩
-  · have hr : weight r = i + 1 + 2 * ∑ l : Fin d, (z l)^2 := rfl
-    omega
-  · have hrow (l : Fin (d+1)) : row r l = row p l + row q l := by
-      refine Fin.cases ?_ (fun l => ?_) l
-      · change (2:ℕ)^(i+1) = 2^p.1.val + 2^q.1.val
-        rw [← hi, pow_succ]
-        dsimp [i]
-        omega
-      · change (2:ℕ)^(i+1) * z l = 2^p.1.val * x l + 2^q.1.val * y l
-        rw [← hi, pow_succ, mul_assoc, hz, mul_add]
-    unfold code digitsValue
-    norm_cast
-    simp only [hrow, add_mul, sum_add_distrib]
-
-private def maxAvoiding (A : Finset ℤ) : ℕ :=
-  (A.powerset.filter fun S => Disjoint S.restrictedSumset A).sup Finset.card
-
-private theorem ruzsa_finite {n d M : ℕ} (hn : n ≤ M^d) :
-    ∃ A : Finset ℤ, A.card = n ∧
-      maxAvoiding A ≤ (2*d*M^2+1)*2^d := by
-  classical
-  let R := 2*d*M^2+1
-  let s := (univ : Finset (Layer d M R)).filter (fun p => weight p < R)
-  have hpz : 0 < R := by dsimp [R]; omega
-  let zeroLayer : (Fin d → Fin M) → Layer d M R := fun x => (⟨0, hpz⟩, x)
-  have hz_inj : Function.Injective zeroLayer := fun _ _ h => congrArg Prod.snd h
-  have hz_into : univ.image zeroLayer ⊆ s := by
-    intro p hp
-    obtain ⟨x, -, rfl⟩ := mem_image.mp hp
-    exact mem_filter.mpr ⟨mem_univ _, Nat.lt_succ_of_le (weight_base_le _ rfl)⟩
-  have hsn : n ≤ s.card := by
-    refine hn.trans ?_
-    have h := card_le_card hz_into
-    simpa [card_image_of_injective _ hz_inj, Fintype.card_fun] using h
-  obtain ⟨t, ht, htn, hdown⟩ := initial_segment s weight n hsn
-  let A := t.image code
-  have hA : A.card = n := (card_image_of_injective _ code_inj).trans htn
-  refine ⟨A, hA, ?_⟩
-  unfold maxAvoiding
-  apply Finset.sup_le
-  intro B hB
-  obtain ⟨hBA, hdis⟩ := mem_filter.mp hB
-  have hBA := mem_powerset.mp hBA
-  let C := t.filter (fun p => code p ∈ B)
-  have hC : C.image code = B := by
-    ext b
-    constructor
-    · intro hb
-      obtain ⟨p, hp, rfl⟩ := mem_image.mp hb
-      exact (mem_filter.mp hp).2
-    · intro hb
-      obtain ⟨p, hp, rfl⟩ := mem_image.mp (hBA hb)
-      exact mem_image.mpr ⟨p, mem_filter.mpr ⟨hp, hb⟩, rfl⟩
-  have hclass : Set.InjOn classOf (C : Set (Layer d M R)) := by
-    intro p hp q hq heq
-    by_contra hne
-    obtain ⟨hpt, hpB⟩ := mem_filter.mp (mem_coe.mp hp)
-    obtain ⟨hqt, hqB⟩ := mem_filter.mp (mem_coe.mp hq)
-    have hpc : weight p < R := (mem_filter.mp (ht hpt)).2
-    have hqc : weight q < R := (mem_filter.mp (ht hqt)).2
-    obtain ⟨r, hw, hrs⟩ := same_class_sum hne heq (max_lt hpc hqc)
-    have hrs' : r ∈ s := mem_filter.mpr ⟨mem_univ _, hw.trans (max_lt hpc hqc)⟩
-    have hrt : r ∈ t := by
-      rcases le_total (weight p) (weight q) with h | h
-      · exact hdown hqt hrs' (by rwa [max_eq_right h] at hw)
-      · exact hdown hpt hrs' (by rwa [max_eq_left h] at hw)
-    have hrA : code r ∈ A := mem_image.mpr ⟨r, hrt, rfl⟩
-    have hrB : code r ∈ B.restrictedSumset := by
-      rw [hrs]
-      exact mem_image.mpr ⟨(code p, code q), mem_offDiag.mpr
-        ⟨hpB, hqB, fun h => hne (code_inj h)⟩, rfl⟩
-    exact (Finset.disjoint_left.mp hdis hrB hrA)
-  have hcard : C.card ≤ (univ : Finset (Fin R × (Fin d → Fin 2))).card :=
-    card_le_card_of_injOn classOf (fun _ _ => mem_univ _) hclass
-  rw [← hC, card_image_of_injective _ code_inj]
-  simpa [Fintype.card_prod, Fintype.card_fun, R] using hcard
-
-open Real
-
-private theorem ruzsa_eventual :
-    ∃ C > (0 : ℝ), ∀ᶠ n : ℕ in atTop, ∃ A : Finset ℤ, A.card = n ∧
-      (maxAvoiding A : ℝ) < exp (C * √(log n)) := by
-  refine ⟨10, by norm_num, ?_⟩
-  have hT : Tendsto (fun n : ℕ => √(log (n : ℝ))) atTop atTop :=
-    tendsto_sqrt_atTop.comp (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
-  filter_upwards [hT.eventually (eventually_ge_atTop (2 : ℝ)), eventually_ge_atTop (2 : ℕ)]
-    with n ht hn
-  let t := √(log (n : ℝ))
-  change 2 ≤ t at ht
-  let d := ⌈t⌉₊
-  let M := ⌈exp t⌉₊
-  have ht0 : 0 ≤ t := by linarith
-  have hd : t ≤ (d : ℝ) := Nat.le_ceil _
-  have hd' : (d : ℝ) ≤ t+1 := (Nat.ceil_lt_add_one ht0).le
-  have hd2 : (d : ℝ) ≤ 2*t := by linarith
-  have hM : exp t ≤ (M : ℝ) := Nat.le_ceil _
-  have hM0 : 0 < (M : ℝ) := (exp_pos _).trans_le hM
-  have hM1 : 1 ≤ (M : ℝ) := (one_le_exp ht0).trans hM
-  have hMlo : t ≤ log (M : ℝ) := by
-    rw [← log_exp t]
-    exact (log_le_log_iff (exp_pos _) hM0).mpr hM
-  have hn0 : 0 < (n : ℝ) := by positivity
-  have htsq : t^2 = log (n : ℝ) := sq_sqrt (log_natCast_nonneg n)
-  have hnM : n ≤ M^d := by
-    have hreal : (n : ℝ) ≤ (M : ℝ)^d := by
-      apply (log_le_log_iff hn0 (pow_pos hM0 _)).mp
-      rw [log_pow, ← htsq]
-      simpa only [pow_two] using mul_le_mul hd hMlo ht0 (Nat.cast_nonneg d)
-    exact_mod_cast hreal
-  obtain ⟨A, hA, hbound⟩ := ruzsa_finite hnM
-  refine ⟨A, hA, ?_⟩
-  have hbound' : (maxAvoiding A : ℝ) ≤
-      (2*(d:ℝ)*(M:ℝ)^2+1)*(2:ℝ)^d := by exact_mod_cast hbound
-  refine hbound'.trans_lt ?_
-  have htwo : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
-  have hlogtwo : log (2 : ℝ) ≤ 1 := by
-    rw [← log_exp 1]
-    exact (log_le_log_iff (by norm_num) (exp_pos _)).mpr htwo
-  have hMhi : log (M : ℝ) ≤ t+1 := by
-    have hm : (M : ℝ) ≤ 2 * exp t := by
-      have hceil := (Nat.ceil_lt_add_one (exp_pos t).le).le
-      linarith [one_le_exp ht0]
-    calc
-      log (M : ℝ) ≤ log (2*exp t) :=
-        (log_le_log_iff hM0 (by positivity)).mpr hm
-      _ ≤ t+1 := by rw [log_mul (by norm_num) (exp_pos _).ne', log_exp]; linarith
-  have hR : 2*(d:ℝ)*(M:ℝ)^2+1 ≤ (2*(d:ℝ)+1)*(M:ℝ)^2 := by nlinarith
-  have hLR : log (2*(d:ℝ)*(M:ℝ)^2+1) ≤ 2*(d:ℝ) + 2*log (M:ℝ) := by
-    have h := (log_le_log_iff (by positivity) (by positivity)).mpr hR
-    rw [log_mul (by positivity) (by positivity), log_pow] at h
-    have hsmall := log_le_sub_one_of_pos (show 0 < 2*(d:ℝ)+1 by positivity)
-    norm_num at h
-    linarith
-  apply (log_lt_log_iff (by positivity) (exp_pos _)).mp
-  rw [log_mul (by positivity) (by positivity), log_pow, log_exp]
-  have hdL := mul_le_mul_of_nonneg_left hlogtwo (Nat.cast_nonneg d)
-  linarith
-
-private theorem g_le_of_witness {A : Finset ℤ} {n : ℕ} (hA : A.card = n) :
-    Erdos787.g ℝ n ≤ maxAvoiding A := by
-  classical
-  unfold Erdos787.g
-  apply csSup_le
-  · use 0
-    intro D hD
-    exact ⟨∅, empty_subset D, by simp, by simp [Finset.restrictedSumset]⟩
-  intro m hm
-  let e : ℤ ↪ ℝ := ⟨fun x => (x : ℝ), Int.cast_injective⟩
-  obtain ⟨B, hBsub, hBcard, hBdis⟩ := hm (A.map e) (by simpa using hA)
-  let D := A.filter (fun x => e x ∈ B)
-  have hDmap : D.map e = B := by
-    ext b
-    constructor
-    · rintro hb
-      obtain ⟨x, hx, rfl⟩ := mem_map.mp hb
-      exact (mem_filter.mp hx).2
-    · rintro hb
-      obtain ⟨x, hx, rfl⟩ := mem_map.mp (hBsub hb)
-      exact mem_map.mpr ⟨x, mem_filter.mpr ⟨hx, hb⟩, rfl⟩
-  have hDsub : D ⊆ A := filter_subset _ _
-  have hDdis : Disjoint D.restrictedSumset A := by
-    rw [Erdos787.disjoint_restrictedSumset_iff]
-    intro x hx y hy hxy hsum
-    have hsum' : e x + e y ∈ A.map e := by
-      have h : e (x+y) = e x + e y := Int.cast_add _ _
-      exact h ▸ mem_map.mpr ⟨x+y, hsum, rfl⟩
-    exact (Erdos787.disjoint_restrictedSumset_iff _ _).mp hBdis
-      (e x) (mem_filter.mp hx).2 (e y) (mem_filter.mp hy).2
-      (fun he => hxy (e.injective he)) hsum'
-  have hDcard : m ≤ D.card := by simpa [← hDmap] using hBcard
-  exact hDcard.trans (le_sup (f := card) (mem_filter.mpr ⟨mem_powerset.mpr hDsub, hDdis⟩))
-
-private theorem ruzsa_real :
-    ∃ C > (0 : ℝ), ∀ᶠ n : ℕ in atTop, (Erdos787.g ℝ n : ℝ) < exp (C * √(log n)) := by
-  obtain ⟨C, hC, hw⟩ := ruzsa_eventual
-  refine ⟨C, hC, hw.mono ?_⟩
-  rintro n ⟨A, hA, hb⟩
-  have hle : (Erdos787.g ℝ n : ℝ) ≤ maxAvoiding A := by
-    exact_mod_cast g_le_of_witness hA
-  exact hle.trans_lt hb
-
-end OMA
+open Finset Real
 
 theorem OMA.solution : type_of% @Erdos787.erdos_787.variants.ruzsa := by
-  obtain ⟨C, hC, h⟩ := OMA.ruzsa_real
-  exact ⟨C, hC, h.mono (fun _ hn => hn.le)⟩
+  classical
+  have hw : ∀ {k} (x : Fin k → ℤ), 0 ≤ x ⬝ᵥ x := fun x => sum_nonneg fun _ _ => mul_self_nonneg _
+  have key : ∀ n k : ℕ, n ≤ (4 ^ k) ^ k → Erdos787.g ℝ n ≤ 128 ^ k := by
+    intro n k hn
+    obtain ⟨f, hf⟩ := Module.le_rank_iff_exists_linearMap.1
+      (show ((k + 1 : ℕ) : Cardinal) ≤ Module.rank ℚ ℝ by
+        rw [rank_rat_real]; exact (Cardinal.nat_lt_continuum _).le)
+    let φ : ℕ × (Fin k → ℤ) → ℝ := fun p => f ((2 : ℚ) ^ p.1 • Fin.cons 1 fun j => (p.2 j : ℚ))
+    have hφ : φ.Injective := by
+      rintro ⟨i, x⟩ ⟨l, y⟩ h
+      have := hf h
+      simp [funext_iff, Fin.forall_fin_succ] at this
+      obtain ⟨rfl, h⟩ := this
+      simpa [funext_iff] using h
+    let w : ℕ × (Fin k → ℤ) → ℕ := fun p => p.1 + 2 * (p.2 ⬝ᵥ p.2).toNat
+    let box := Fintype.piFinset fun _ : Fin k => Ico 0 ((4 ^ k : ℕ) : ℤ)
+    let S : ℕ → Finset (ℕ × (Fin k → ℤ)) := fun j => (range (64 ^ k) ×ˢ box).filter (w · < j)
+    have hb : ∀ x ∈ box, 2 * (x ⬝ᵥ x).toNat < 64 ^ k := fun x hx => by
+      have h1 : (x ⬝ᵥ x).toNat ≤ k * 16 ^ k := Int.toNat_le.2 <|
+        (sum_le_card_nsmul univ (fun j => x j * x j) ((16 ^ k : ℕ) : ℤ) fun j _ => by
+          have := mem_Ico.1 (Fintype.mem_piFinset.1 hx j)
+          exact (mul_le_mul this.2.le this.2.le this.1 (by positivity)).trans_eq
+            (by push_cast; rw [← mul_pow]; norm_num)).trans_eq (by simp)
+      have h2 : 2 * k * 16 ^ k < 64 ^ k := by
+        have := Nat.lt_two_pow_self (n := 2 * k)
+        rw [pow_mul] at this
+        norm_num at this
+        calc 2 * k * 16 ^ k < 4 ^ k * 16 ^ k := by gcongr
+          _ = 64 ^ k := by rw [← mul_pow]; norm_num
+      nlinarith
+    have hR : n ≤ #(S (64 ^ k)) := hn.trans <| by
+      calc (4 ^ k) ^ k = #box := by
+            simp only [box, Fintype.card_piFinset, Int.card_Ico, sub_zero, Int.toNat_natCast,
+              prod_const, card_univ, Fintype.card_fin]
+        _ ≤ _ := card_le_card_of_injOn (Prod.mk 0)
+          (fun x hx => mem_filter.2 ⟨mem_product.2 ⟨by simp, hx⟩, by simpa [w] using hb x hx⟩)
+          fun _ _ _ _ h => (Prod.mk.inj h).2
+    obtain ⟨j, hj, hmin⟩ := Nat.findX (p := fun j => n ≤ #(S j)) ⟨_, hR⟩
+    have hj64 : j ≤ 64 ^ k := not_lt.1 fun h => hmin _ h hR
+    obtain ⟨A, h1, h2, hA⟩ := exists_subsuperset_card_eq (s := S (j - 1)) (t := S j)
+      (fun p hp => mem_filter.2 ⟨(mem_filter.1 hp).1, by have := (mem_filter.1 hp).2; omega⟩)
+      (by rcases j with _ | j; · simp [S]
+          · simpa using (not_le.1 (hmin j (by omega))).le) hj
+    refine csSup_le' fun m hm => ?_
+    obtain ⟨B, hB, hmB, hd⟩ := hm (A.image φ) (by rw [card_image_of_injective _ hφ, hA])
+    obtain ⟨C, hC, rfl⟩ := subset_image_iff.1 hB
+    refine hmB.trans (card_image_le.trans (not_lt.1 fun hlt => ?_))
+    obtain ⟨⟨i, x⟩, hp, ⟨l, y⟩, hq, hne, he⟩ := exists_ne_map_eq_of_card_lt_of_maps_to
+      (t := range (64 ^ k) ×ˢ (univ : Finset (Fin k → ZMod 2))) (by simpa [← mul_pow] using hlt)
+      (f := fun p => (p.1, fun j => (p.2 j : ZMod 2)))
+      fun p hp => mem_product.2 ⟨(mem_product.1 (mem_filter.1 (h2 (hC hp))).1).1, mem_univ _⟩
+    simp only [Prod.mk.injEq, funext_iff] at he
+    obtain ⟨rfl, he⟩ := he
+    choose u hu using fun j => (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ 2).1 (he j)
+    obtain rfl : y = x + u + u := funext fun j => by have := hu j; simp at this ⊢; omega
+    have hu0 : u ⬝ᵥ u ≠ 0 := fun h => hne (by simp [dotProduct_self_eq_zero.1 h])
+    have hid : x ⬝ᵥ x + (x + u + u) ⬝ᵥ (x + u + u) = 2 * ((x + u) ⬝ᵥ (x + u)) + 2 * (u ⬝ᵥ u) := by
+      simp only [add_dotProduct, dotProduct_add, dotProduct_comm u x]; ring
+    have hp' := mem_filter.1 (h2 (hC hp))
+    have hq' := mem_filter.1 (h2 (hC hq))
+    simp only [mem_product, mem_range, Fintype.mem_piFinset, mem_Ico, Pi.add_apply, box, w]
+      at hp' hq'
+    have := hp'.2; have := hq'.2; have := hw x; have := hw (x + u + u); have := hw (x + u); have := hw u
+    refine (Erdos787.disjoint_restrictedSumset_iff _ _).1 hd _ (mem_image_of_mem φ hp) _
+      (mem_image_of_mem φ hq) (hφ.ne hne) (mem_image.2 ⟨(i + 1, x + u), h1 (mem_filter.2
+        ⟨mem_product.2 ⟨mem_range.2 (by omega), Fintype.mem_piFinset.2 fun a => mem_Ico.2
+          (by have := hp'.1.2 a; have := hq'.1.2 a; simp only [Pi.add_apply]; omega)⟩,
+         show i + 1 + 2 * ((x + u) ⬝ᵥ (x + u)).toNat < j - 1 by omega⟩), ?_⟩)
+    simp only [φ, ← map_add, ← smul_add]
+    congr 1
+    ext a
+    refine Fin.cases ?_ (fun a => ?_) a <;> simp [pow_succ] <;> ring
+
+  refine ⟨254, by norm_num, ?_⟩
+  filter_upwards [(tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 1]
+    with n hn
+  have h1 : (1 : ℝ) ≤ √(log n) := one_le_sqrt.2 hn
+  have hk := Nat.le_ceil (√(log n))
+  have ht := Nat.ceil_lt_add_one (sqrt_nonneg (log n))
+  generalize ⌈√(log n)⌉₊ = k at hk ht
+  have hk2 := (sqrt_le_left (Nat.cast_nonneg _)).1 hk
+  have hn' : (n : ℝ) ≤ (4 ^ k) ^ k := calc
+    (n : ℝ) ≤ exp (k * k) := (le_exp_log _).trans (exp_le_exp.2 (by nlinarith))
+    _ = (exp 1 ^ k) ^ k := by rw [exp_one_pow, exp_nat_mul]
+    _ ≤ (4 ^ k) ^ k := by gcongr; linarith [exp_one_lt_d9]
+  calc (Erdos787.g ℝ n : ℝ) ≤ (128 : ℝ) ^ k := by exact_mod_cast key n k (by exact_mod_cast hn')
+    _ ≤ exp 127 ^ k := by gcongr; linarith [add_one_le_exp (127 : ℝ)]
+    _ = exp (k * 127) := (exp_nat_mul _ _).symm
+    _ ≤ exp (254 * √(log n)) := exp_le_exp.2 (by linarith)

@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos688_erdos_688_variants_lglglg_over_lglg_is_big_o_R1
-import Mathlib
 
 /-! The proof of the first Mertens estimate below is from @senamakel's
 merged proof of the Romanoff variant of Erdős 851 (PR 2394). Applying the
@@ -60,16 +59,16 @@ theorem log_factorial_ge (N : ℕ) : N * Real.log N - N ≤ Real.log (N.factoria
   linarith
 
 
+theorem nn (n : ℕ) : 0 ≤ Real.log n / ((n : ℝ) * ((n : ℝ) - 1)) := by
+  rcases n with _ | n
+  · simp
+  exact div_nonneg (Real.log_natCast_nonneg _) (by simp; positivity)
+
 theorem summable_log_div_mul_sub_one :
     Summable (fun n : ℕ => Real.log n / ((n : ℝ) * ((n : ℝ) - 1))) := by
   have hs : Summable (fun n : ℕ => 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹) :=
     (Real.summable_nat_rpow_inv.mpr (by norm_num)).mul_left 4
-  refine Summable.of_nonneg_of_le (fun n => ?_) (fun n => ?_) hs
-  · rcases Nat.lt_or_ge n 2 with h | h
-    · interval_cases n <;> simp
-    · have h2 : (2 : ℝ) ≤ n := by exact_mod_cast h
-      apply div_nonneg (Real.log_nonneg (by linarith))
-      nlinarith
+  refine Summable.of_nonneg_of_le nn (fun n => ?_) hs
   · rcases Nat.lt_or_ge n 2 with h | h
     · interval_cases n <;> simp
     · have h2 : (2 : ℝ) ≤ n := by exact_mod_cast h
@@ -125,13 +124,7 @@ noncomputable def primePowerConst : ℝ := ∑' n : ℕ, Real.log n / ((n : ℝ)
 
 theorem sum_log_div_mul_sub_one_le (s : Finset ℕ) :
     ∑ p ∈ s, Real.log p / ((p : ℝ) * ((p : ℝ) - 1)) ≤ primePowerConst := by
-  apply summable_log_div_mul_sub_one.sum_le_tsum s
-  intro n _
-  rcases Nat.lt_or_ge n 2 with h | h
-  · interval_cases n <;> simp
-  · have h2 : (2 : ℝ) ≤ n := by exact_mod_cast h
-    apply div_nonneg (Real.log_nonneg (by linarith))
-    nlinarith
+  exact summable_log_div_mul_sub_one.sum_le_tsum s (fun n _ => nn n)
 
 /-- Mertens' first theorem, lower half, over the naturals. -/
 theorem sum_log_div_ge_nat (N : ℕ) :
@@ -178,21 +171,6 @@ theorem sum_log_div_ge_nat (N : ℕ) :
   exact le_of_mul_le_mul_left this hNr
 
 
-theorem primePowerConst_nonneg : 0 ≤ primePowerConst := by
-  have := sum_log_div_mul_sub_one_le ∅
-  simpa using this
-
-/-- The constant in Mertens' first theorem proved here. -/
-noncomputable def mertens1Const : ℝ := Real.log 4 + 1 + primePowerConst
-
-theorem abs_sum_log_div_sub_log_le_nat (N : ℕ) :
-    |∑ p ∈ Nat.primesLE N, Real.log p / p - Real.log N| ≤ mertens1Const := by
-  have h1 := sum_log_div_le_nat N
-  have h2 := sum_log_div_ge_nat N
-  have h3 := primePowerConst_nonneg
-  have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
-  rw [abs_le]; unfold mertens1Const; constructor <;> linarith
-
 end OMALib.Mertens
 
 open Filter Finset Real OMALib.Mertens
@@ -202,7 +180,7 @@ theorem OMA.solution : OMA.R_Erdos688_erdos_688_variants_lglglg_over_lglg_is_big
   apply eventually_atTop.mp
   have grow : Tendsto (fun n : ℕ => log (n : ℝ)) atTop atTop :=
     tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [grow.eventually_ge_atTop (4*mertens1Const), eventually_ge_atTop (2 : ℕ)]
+  filter_upwards [grow.eventually_ge_atTop (4*(log 4 + 1 + primePowerConst)), eventually_ge_atTop (2 : ℕ)]
     with t hbig ht
   have htpos : (0 : ℝ) < log (t : ℝ) := log_pos (by exact_mod_cast (show 1 < t by omega))
   have htsq : t ≤ t^2 := by nlinarith
@@ -211,22 +189,15 @@ theorem OMA.solution : OMA.R_Erdos688_erdos_688_variants_lglglg_over_lglg_is_big
     intro p hp
     exact Nat.mem_primesLE.mpr ⟨(Nat.mem_primesLE.mp hp).1.trans htsq,(Nat.mem_primesLE.mp hp).2⟩
   have diff : Nat.primesLE (t^2) \ Nat.primesLE t = W := by
-    apply Finset.ext
-    intro p
-    constructor
-    · intro h
-      obtain ⟨ha,hb⟩ := Finset.mem_sdiff.mp h
-      obtain ⟨hc,hp⟩ := Nat.mem_primesLE.mp ha
-      exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨lt_of_not_ge (fun hpt => hb (Nat.mem_primesLE.mpr ⟨hpt,hp⟩)),hc⟩,hp⟩
-    · intro h
-      obtain ⟨hi,hp⟩ := mem_filter.mp h
-      obtain ⟨hlt,hle⟩ := mem_Ioc.mp hi
-      exact Finset.mem_sdiff.mpr ⟨Nat.mem_primesLE.mpr ⟨hle,hp⟩,
-        fun he => (not_le_of_gt hlt) (Nat.mem_primesLE.mp he).1⟩
+    ext p
+    by_cases p.Prime <;> simp [W, Nat.mem_primesLE, *]
+    omega
   have hsum := sum_sdiff hsub (f := fun p : ℕ => log (p : ℝ)/(p : ℝ))
   rw [diff] at hsum
-  have low := (abs_le.mp (abs_sum_log_div_sub_log_le_nat (t^2))).1
-  have high := (abs_le.mp (abs_sum_log_div_sub_log_le_nat t)).2
+  have low := sum_log_div_ge_nat (t^2)
+  have high := sum_log_div_le_nat t
+  have h3 := sum_log_div_mul_sub_one_le ∅
+  have h4 : 0 ≤ log 4 := log_nonneg (by norm_num)
   rw [Nat.cast_pow, log_pow] at low
   have upper : (∑ p ∈ W, log (p : ℝ) / p) ≤ (2*log (t : ℝ))*(∑ p ∈ W, ((p : ℝ))⁻¹) := by
     rw [mul_sum]

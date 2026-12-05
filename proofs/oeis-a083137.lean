@@ -2,18 +2,17 @@ import OMAStatements.S_oeis_a083137
 
 namespace OMA.S_oeis_a083137
 
-private theorem pal_power {e : ℕ} (he : 0 < e) : palindrome (10^e+1) := by
+theorem L1 {e : ℕ} (he : 0 < e) : palindrome (10^e+1) := by
   obtain ⟨j,hj⟩ : ∃ j, e = 1+j := ⟨e-1, by omega⟩
   have h := Nat.digits_append_zeroes_append_digits (b:=10) (n:=1) (m:=1) (k:=j) (by decide) (by decide)
-  have hone : Nat.digits 10 1 = [1] := by decide
-  rw [hone] at h
+  rw [show Nat.digits 10 1 = [1] by decide] at h
   simp only [List.length_singleton, mul_one] at h
   rw [palindrome, hj, Nat.add_comm (10^(1+j)) 1, ← h]
   simp
 
 -- For any positive b ≤ M the two numbers b and 10^((M+1)!)+1 are coprime.
 -- Every prime divisor of b coprime to ten sees the latter number as two.
-private theorem avoid (M b : ℕ) (hb : 0 < b) (hbM : b ≤ M) :
+theorem L2 (M b : ℕ) (hb : 0 < b) (hbM : b ≤ M) :
     (10^((M+1).factorial)+1).Coprime b := by
   by_contra h
   obtain ⟨p, hp, hx, hpb⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
@@ -32,44 +31,44 @@ private theorem avoid (M b : ℕ) (hb : 0 < b) (hbM : b ≤ M) :
       simpa using hpw.add_right 1
     exact hten (((heq.dvd_iff (dvd_refl p)).mp hx).trans (by decide : 2 ∣ 10))
 
-private def good (l : List ℕ) (x : ℕ) : Prop :=
+def L3 (l : List ℕ) (x : ℕ) : Prop :=
   0 < x ∧ palindrome x ∧ ∀ b ∈ l, b < x ∧ (0 < b → x.Coprime b)
 
-private theorem extend (l : List ℕ) : ∃ x, good l x := by
+theorem L4 (l : List ℕ) : ∃ x, L3 l x := by
   let e := (l.sum+1).factorial
   have he : 0 < e := Nat.factorial_pos _
   have hbound : l.sum < 10^e+1 := by
     have h₀ : l.sum+1 ≤ e := Nat.self_le_factorial _
     have h₁ : e < 10^e := Nat.lt_pow_self (by decide)
     omega
-  refine ⟨10^e+1, by omega, pal_power he, ?_⟩
+  refine ⟨10^e+1, by omega, L1 he, ?_⟩
   intro b hb
   have hle : b ≤ l.sum := List.le_sum_of_mem hb
-  exact ⟨lt_of_le_of_lt hle hbound, fun hbpos => avoid _ _ hbpos hle⟩
+  exact ⟨hle.trans_lt hbound, fun hbpos => L2 _ _ hbpos hle⟩
 
-private noncomputable def pick (l : List ℕ) : ℕ := by
+noncomputable def L5 (l : List ℕ) : ℕ := by
   classical
-  exact Nat.find (extend l)
+  exact Nat.find (L4 l)
 
-private theorem spec (l : List ℕ) : good l (pick l) := by
+theorem L6 (l : List ℕ) : L3 l (L5 l) := by
   classical
-  exact Nat.find_spec (extend l)
+  exact Nat.find_spec (L4 l)
 
-private theorem least (l : List ℕ) {p : ℕ} (hp : good l p) : pick l ≤ p := by
+theorem L7 (l : List ℕ) {p : ℕ} (hp : L3 l p) : L5 l ≤ p := by
   classical
-  exact Nat.find_min' (extend l) hp
+  exact Nat.find_min' (L4 l) hp
 
-private noncomputable def prior : ℕ → List ℕ
+noncomputable def L8 : ℕ → List ℕ
   | 0 => []
-  | n+1 => pick (prior n) :: prior n
+  | n+1 => L5 (L8 n) :: L8 n
 
-private noncomputable def a (n : ℕ) := pick (prior n)
+noncomputable def a (n : ℕ) := L5 (L8 n)
 
-private theorem in_prior (n x : ℕ) : x ∈ prior n ↔ ∃ i < n, a i = x := by
+theorem L9 (n x : ℕ) : x ∈ L8 n ↔ ∃ i < n, a i = x := by
   induction n with
-  | zero => simp [prior]
+  | zero => simp [L8]
   | succ n ih =>
-    change x ∈ a n :: prior n ↔ _
+    change x ∈ a n :: L8 n ↔ _
     rw [List.mem_cons, ih]
     constructor
     · rintro (rfl | ⟨i,hi,rfl⟩)
@@ -84,24 +83,24 @@ end OMA.S_oeis_a083137
 
 open OMA.S_oeis_a083137 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a083137.main := by
-  have hpos (i : ℕ) : 0 < a i := (spec (prior i)).1
+  have hpos (i : ℕ) : 0 < a i := (L6 (L8 i)).1
   refine ⟨a, ?_, ?_⟩
-  · have h : good [] 1 := ⟨by decide, by unfold palindrome; decide, by simp⟩
-    have hle : a 0 ≤ 1 := least [] h
+  · have h : L3 [] 1 := ⟨by decide, by unfold palindrome; decide, by simp⟩
+    have hle : a 0 ≤ 1 := L7 [] h
     have := hpos 0
     omega
   · intro n
-    have hs := spec (prior (n+1))
+    have hs := L6 (L8 (n+1))
     constructor
     · refine ⟨hs.2.1, ?_⟩
       intro i hi
-      have hi' : a i ∈ prior (n+1) := (in_prior _ _).mpr ⟨i,by omega,rfl⟩
+      have hi' : a i ∈ L8 (n+1) := (L9 _ _).mpr ⟨i,by omega,rfl⟩
       exact ⟨(hs.2.2 _ hi').1,(hs.2.2 _ hi').2 (hpos i)⟩
     · intro p hp
-      have h₀ := (hp.2 0 (Nat.zero_le n)).1
-      apply least
+      have h₀ := (hp.2 0 n.zero_le).1
+      apply L7
       refine ⟨by omega, hp.1, ?_⟩
       intro b hb
-      obtain ⟨i,hi,rfl⟩ := (in_prior _ _).mp hb
+      obtain ⟨i,hi,rfl⟩ := (L9 _ _).mp hb
       have hh := hp.2 i (by omega)
       exact ⟨hh.1, fun _ => hh.2⟩

@@ -6,7 +6,6 @@ mrmario2202's Erdős–Straus reduction, project PR 3069. -/
 
 open Filter
 
-namespace OMA.ErdosStrausLower
 
 lemma denominator_bound {N m : ℕ} (n : Fin m → ℕ)
     (hN : ∀ i, N ≤ n i) (hn : StrictMono n) (i : Fin m) : N + i.val ≤ n i := by
@@ -29,7 +28,6 @@ lemma reciprocal_le_log_increment {x : ℝ} (hx : 0 < x) :
     1 / (x + 1) = 1 - x / (x + 1) := by field_simp; ring
     _ ≤ _ := h
 
-end OMA.ErdosStrausLower
 
 theorem OMA.solution : OMA.R_Erdos295_erdos_295_variants_erdos_straus_R1.H1 := by
   refine ⟨2, by norm_num, ?_⟩
@@ -41,7 +39,7 @@ theorem OMA.solution : OMA.R_Erdos295_erdos_295_variants_erdos_straus_R1.H1 := b
     exact_mod_cast (show 1 < N from by omega)
   let f (j : ℕ) := Real.log (a + j)
   have hterm (i : Fin m) : 1 / (n i : ℝ) ≤ f (i.val + 1) - f i.val := by
-    have hden := OMA.ErdosStrausLower.denominator_bound n hn hmono i
+    have hden := denominator_bound n hn hmono i
     have hreal : (N : ℝ) + (i.val : ℝ) ≤ n i := by exact_mod_cast hden
     have hpos : 0 < a + i.val := by positivity
     calc
@@ -49,7 +47,7 @@ theorem OMA.solution : OMA.R_Erdos295_erdos_295_variants_erdos_straus_R1.H1 := b
         one_div_le_one_div_of_le (by linarith) (by dsimp [a]; linarith)
       _ ≤ _ := by
         simpa [f, Nat.cast_add, add_assoc] using
-          OMA.ErdosStrausLower.reciprocal_le_log_increment hpos
+          reciprocal_le_log_increment hpos
   have hlog : 1 ≤ Real.log (a + m) - Real.log a := calc
     1 = ∑ i : Fin m, 1 / (n i : ℝ) := hsum.symm
     _ ≤ ∑ i : Fin m, (f (i.val + 1) - f i.val) := Finset.sum_le_sum fun i _ => hterm i

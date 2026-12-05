@@ -14,7 +14,7 @@ export default function Footprint({ touched, solved }: { touched: string[]; solv
     if (!c || !w || !rows) return;
     const T = new Set(touched), S = new Set(solved);
     const draw = () => {
-      const width = w.clientWidth - 24, cell = 3;
+      const cell = 3, width = Math.max(cell, w.clientWidth - 24);
       const per = Math.floor(width / cell), height = Math.ceil(rows.length / per) * cell;
       const dpr = window.devicePixelRatio || 1;
       c.width = width * dpr; c.height = height * dpr; c.style.width = width + "px"; c.style.height = height + "px";
@@ -37,7 +37,7 @@ export default function Footprint({ touched, solved }: { touched: string[]; solv
   return (
     <div ref={wrap} className="footprint">
       {!rows && <p style={{ color: "var(--faint)", margin: 0 }}>Loading the map…</p>}
-      <canvas ref={ref} style={{ display: "block" }} aria-label="Every problem on the site; this person's are marked" />
+      <canvas ref={ref} style={{ display: "block", maxWidth: "100%" }} aria-label="Every problem on the site; this person's are marked" />
     </div>
   );
 }

@@ -3,926 +3,551 @@ import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 /-! Genghua Fan, Degree sum for a triangle in a graph (1988).
-https://doi.org/10.1002/jgt.3190120216 -/
+https://doi.org/10.1002/jgt.3190120216
+
+A packing of cliques and bowties leaves a triangle-free remainder. Peeling
+edges from the remainder bounds its internal edges and its links to cliques
+in terms of the size of the same independent set. -/
 
 open Finset SimpleGraph
 open scoped Classical
 
+noncomputable section
 namespace FanTriangle
 
--- The three vertices of the relaxed region c + d ≤ n suffice for the optimization.
-private lemma fan_arithmetic {n e c d s δ τ : ℝ}
-    (_hn : 0 < n) (he : n ^ 2 < 4 * e) (hc : 0 ≤ c) (hd : 0 ≤ d)
-    (hcd : c + d ≤ n) (hδ : e < n * δ) (hτ : 4 * n * τ ≤ 21 * e)
-    (hpack : 2 * e ≤ n ^ 2 / 2 + c * (τ / 3 - n / 2 + s / 4)
-       + d * ((4 * τ - 5 * n - δ) / 10) - s ^ 2 / 2) :
+variable {V : Type*} {G : SimpleGraph V} {A B T R : Finset V}
+
+private lemma triangle {x y z : V} (hxy : G.Adj x y) (hxz : G.Adj x z)
+    (hyz : G.Adj y z) : G.IsNClique 3 {x, y, z} :=
+  is3Clique_iff.mpr ⟨x, y, z, hxy, hxz, hyz, rfl⟩
+
+private inductive Block (G : SimpleGraph V) : Finset V → Prop
+  | clique {B : Finset V} : 3 ≤ B.card → G.IsClique (B : Set V) → Block G B
+  | bow {T R : Finset V} {z : V} :
+      G.IsNClique 3 T → G.IsNClique 3 R → T ∩ R = {z} → Block G (T ∪ R)
+
+private lemma Block.card_ge (h : Block G B) : 3 ≤ B.card := by
+  cases h with
+  | clique h _ => exact h
+  | bow h _ _ => exact h.card_eq.ge.trans (card_le_card subset_union_left)
+
+private lemma bow_size {z : V} (hT : G.IsNClique 3 T) (hR : G.IsNClique 3 R)
+    (hi : T ∩ R = {z}) : (T ∪ R).card = 5 := by
+  have h := card_union_add_card_inter T R
+  rw [hi, card_singleton, hT.card_eq, hR.card_eq] at h
+  omega
+
+private lemma triBlock (h : G.IsNClique 3 B) : Block G B := .clique h.card_eq.ge h.isClique
+
+private abbrev cover (P : Finset (Finset V)) : Finset V := P.biUnion id
+private abbrev rest [Fintype V] (P : Finset (Finset V)) := univ \ cover P
+
+variable {P Q : Finset (Finset V)}
+
+private lemma inCover (h : B ∈ P) : B ⊆ cover P := subset_biUnion_of_mem id h
+
+private def Pack (G : SimpleGraph V) (P : Finset (Finset V)) :=
+  (P : Set (Finset V)).PairwiseDisjoint id ∧ ∀ B ∈ P, Block G B
+
+private lemma Pack.subset (h : Pack G P) (hs : Q ⊆ P) : Pack G Q :=
+  ⟨h.1.subset hs, fun B hB => h.2 B (hs hB)⟩
+
+private lemma Pack.union (hP : Pack G P) (hQ : Pack G Q)
+    (hd : Disjoint (cover P) (cover Q)) : Pack G (P ∪ Q) := by
+  refine ⟨?_, fun B hB => (mem_union.mp hB).elim (hP.2 B) (hQ.2 B)⟩
+  rw [coe_union, Set.pairwiseDisjoint_union]
+  exact ⟨hP.1, hQ.1, fun _ hA _ hB _ => hd.mono (inCover hA) (inCover hB)⟩
+
+private lemma singlePack (hB : Block G B) : Pack G {B} := by simp [Pack, hB]
+
+private structure Optimal (G : SimpleGraph V) (P : Finset (Finset V)) : Prop where
+  pack : Pack G P
+  max : ∀ Q, Pack G Q → (cover Q).card ≤ (cover P).card
+
+private lemma optimal_exists [Fintype V] (G : SimpleGraph V) : ∃ P, Optimal G P := by
+  obtain ⟨P, hP, hm⟩ := exists_max_image (univ.filter (Pack G))
+    (fun Q => (cover Q).card) ⟨∅, by simp [Pack]⟩
+  simp only [mem_filter, mem_univ, true_and] at hP hm
+  exact ⟨P, hP, hm⟩
+
+section Exchanges
+variable [Fintype V]
+
+private lemma outside (hB : B ∈ P) {x : V} (hx : x ∈ rest P) : x ∉ B :=
+  fun h => (mem_sdiff.mp hx).2 (inCover hB h)
+
+variable (p : Optimal G P)
+include p
+
+-- Repack discarded blocks and any uncovered vertices.
+private lemma Optimal.swap {S : Finset (Finset V)} (hs : S ⊆ P) (hQ : Pack G Q)
+    (hq : cover Q ⊆ cover S ∪ rest P) : (cover Q).card ≤ (cover S).card := by
+  have hd : Disjoint (cover (P \ S)) (cover S) := by
+    rw [disjoint_biUnion_left]
+    intro A hA
+    rw [disjoint_biUnion_right]
+    exact fun B hB => p.pack.1 (sdiff_subset hA) (hs hB)
+      (fun e => (mem_sdiff.mp hA).2 (e ▸ hB))
+  have hu : Disjoint (cover (P \ S)) (rest P) :=
+    sdiff_disjoint.symm.mono_left (biUnion_subset_biUnion_of_subset_left id sdiff_subset)
+  have hqdis := (disjoint_union_right.mpr ⟨hd, hu⟩).mono_right hq
+  have hc : cover (P \ S) ∪ cover S = cover P := by
+    rw [← union_biUnion, sdiff_union_of_subset hs]
+  have h := p.max _ ((p.pack.subset sdiff_subset).union hQ hqdis)
+  have he : cover (P \ S ∪ Q) = cover (P \ S) ∪ cover Q := union_biUnion
+  rw [he, card_union_of_disjoint hqdis, ← hc, card_union_of_disjoint hd] at h
+  omega
+
+private lemma Optimal.one (hB : B ∈ P) (hT : Block G T)
+    (hs : T ⊆ B ∪ rest P) : T.card ≤ B.card := by
+  simpa using p.swap (singleton_subset_iff.mpr hB) (singlePack hT) (by simpa using hs)
+
+private lemma Optimal.two (hB : B ∈ P) (hT : Block G T) (hR : Block G R)
+    (hd : Disjoint T R) (hs : T ∪ R ⊆ B ∪ rest P) : T.card + R.card ≤ B.card := by
+  have hp : Pack G ({T} ∪ {R}) := (singlePack hT).union (singlePack hR) (by simpa using hd)
+  simpa [union_biUnion, card_union_of_disjoint hd] using
+    p.swap (singleton_subset_iff.mpr hB) hp (by simpa [union_biUnion] using hs)
+
+private lemma Optimal.triangle_free {x y z : V} (hx : x ∈ rest P) (hy : y ∈ rest P)
+    (hz : z ∈ rest P) (hxy : G.Adj x y) (hxz : G.Adj x z) (hyz : G.Adj y z) : False := by
+  have ht := triangle hxy hxz hyz
+  have h : ({x, y, z} : Finset V).card ≤ 0 := by
+    simpa using p.swap (empty_subset P) (singlePack (triBlock ht))
+      (by simp [insert_subset_iff, hx, hy, hz])
+  have := ht.card_eq
+  omega
+
+private lemma Optimal.triangle_swap (hB : B ∈ P) (hc : G.IsClique (B : Set V))
+    (hT : G.IsNClique 3 T) (hs : T ⊆ B ∪ rest P) (hn : ¬ T ⊆ B) :
+    (B \ T).card < 3 := by
+  by_contra! hr
+  have hd : Disjoint T (B \ T) := sdiff_disjoint.symm
+  have h := p.two hB (triBlock hT) (.clique hr (hc.subset sdiff_subset)) hd
+    (union_subset hs (sdiff_subset.trans subset_union_left))
+  have hlt : B.card < (B ∪ T).card := card_lt_card (ssubset_of_subset_of_ne
+    subset_union_left (fun e => hn (by rw [e]; exact subset_union_right)))
+  have := card_sdiff_add_card B T
+  omega
+
+-- An edge outside the packing has no common neighbor in a clique block.
+private lemma Optimal.no_common (hB : B ∈ P) (hc : G.IsClique (B : Set V))
+    {x y z : V} (hx : x ∈ rest P) (hy : y ∈ rest P) (hz : z ∈ B)
+    (hxy : G.Adj x y) (hxz : G.Adj x z) (hyz : G.Adj y z) : False := by
+  have hxb := outside hB hx
+  have hyb := outside hB hy
+  let T : Finset V := {x, y, z}
+  have hT : G.IsNClique 3 T := triangle hxy hxz hyz
+  have hsub : T ⊆ B ∪ rest P := by simp [T, insert_subset_iff, mem_union, hx, hy, hz]
+  have hi : B ∩ T = {z} := by
+    ext w
+    simp [T]
+    grind
+  have hs := p.triangle_swap hB hc hT hsub (fun h => hxb (h (by simp [T])))
+  have hcard := card_sdiff_add_card_inter B T
+  rw [hi, card_singleton] at hcard
+  have hb := (p.pack.2 B hB).card_ge
+  have hb3 : B.card = 3 := by omega
+  have hl := p.one hB (.bow ⟨hc, hb3⟩ hT hi) (union_subset subset_union_left hsub)
+  have := bow_size ⟨hc, hb3⟩ hT hi
+  omega
+
+private lemma Optimal.point_bound (hB : B ∈ P) (hc : G.IsClique (B : Set V))
+    {x : V} (hx : x ∈ rest P) : 4 * (B.filter (G.Adj x)).card ≤ 3 * B.card := by
+  let N := B.filter (G.Adj x)
+  have hn : N ⊆ B := filter_subset _ _
+  have hxb := outside hB hx
+  have hcard := card_insert_of_notMem hxb
+  have hb := (p.pack.2 B hB).card_ge
+  have hlt : N.card < B.card := by
+    apply card_lt_card (ssubset_of_subset_of_ne hn ?_)
+    intro h
+    have hcl : G.IsClique ((insert x B : Finset V) : Set V) := by
+      rw [coe_insert, isClique_insert_of_notMem hxb]
+      exact ⟨hc, fun z hz => (mem_filter.mp (show z ∈ N by rwa [h])).2⟩
+    have hh := p.one hB (.clique (by omega) hcl)
+      (by simp [insert_subset_iff, mem_union, hx])
+    omega
+  change 4 * N.card ≤ _
+  by_cases hsmall : B.card ≤ 4
+  · omega
+  suffices N.card ≤ 1 by omega
+  apply card_le_one_iff.mpr
+  intro y z hy hz
+  by_contra! hne
+  obtain ⟨hyB, hxy⟩ := mem_filter.mp hy
+  obtain ⟨hzB, hxz⟩ := mem_filter.mp hz
+  have hT := triangle hxy hxz (hc hyB hzB hne)
+  have h := p.triangle_swap hB hc hT
+    (by simp [insert_subset_iff, mem_union, hx, hyB, hzB]) (fun h => hxb (h (by simp)))
+  have hi : B ∩ ({x, y, z} : Finset V) = {y, z} := by
+    ext w
+    simp
+    grind
+  have hcard := card_sdiff_add_card_inter B {x, y, z}
+  rw [hi, card_pair hne] at hcard
+  omega
+
+end Exchanges
+
+private def weight (G : SimpleGraph V) (x y : V) : ℝ := if G.Adj x y then 1 else 0
+
+-- Count ordered adjacent pairs, including both orientations of internal edges.
+private def edgesBetween (G : SimpleGraph V) (A B : Finset V) : ℝ :=
+  ∑ x ∈ A, ∑ y ∈ B, weight G x y
+
+private lemma edges_comm (G : SimpleGraph V) (A B : Finset V) :
+    edgesBetween G A B = edgesBetween G B A := by
+  unfold edgesBetween
+  rw [sum_comm]
+  exact sum_congr rfl fun y _ => sum_congr rfl fun x _ => by rw [weight, weight, G.adj_comm]
+
+private lemma edges_union (G : SimpleGraph V) {A B : Finset V} (C : Finset V)
+    (h : Disjoint A B) : edgesBetween G (A ∪ B) C = edgesBetween G A C + edgesBetween G B C :=
+  sum_union h
+
+private lemma edges_single (G : SimpleGraph V) (x : V) (B : Finset V) :
+    edgesBetween G {x} B = ((B.filter (G.Adj x)).card : ℝ) := by
+  simp [edgesBetween, weight]
+
+private lemma edges_bound {k : ℝ} (h : ∀ x ∈ A, edgesBetween G {x} B ≤ k) :
+    edgesBetween G A B ≤ A.card * k := by
+  simpa [edgesBetween] using sum_le_sum h
+
+private lemma edges_pair {x y : V} (hne : x ≠ y) (B : Finset V)
+    (h : ∀ z ∈ B, G.Adj x z → ¬ G.Adj y z) :
+    edgesBetween G {x, y} B ≤ B.card := by
+  unfold edgesBetween
+  rw [sum_pair hne, ← sum_add_distrib]
+  calc
+    _ ≤ ∑ z ∈ B, (1 : ℝ) := by
+      apply sum_le_sum
+      intro z hz
+      by_cases hx : G.Adj x z
+      · simp [weight, hx, h z hz hx]
+      · by_cases hy : G.Adj y z <;> simp [weight, hx, hy]
+    _ = _ := by simp
+
+private lemma bow_center {z : V} (hi : T ∩ R = {z}) : z ∈ T ∧ z ∈ R :=
+  mem_inter.mp (by simp [hi])
+
+private lemma triple_average {f : V → ℝ} {τ : ℝ} (B : Finset V) (hb : 3 ≤ B.card)
+    (h : ∀ T ⊆ B, T.card = 3 → ∑ x ∈ T, f x ≤ τ) :
+    ∑ x ∈ B, f x ≤ B.card * (τ / 3) := by
+  induction B using Finset.eraseInduction with
+  | _ B ih =>
+    by_cases he : B.card = 3
+    · rw [he, Nat.cast_ofNat]
+      linarith only [h B Subset.rfl he]
+    obtain ⟨x, hx, hm⟩ := exists_min_image B f (card_pos.mp (by omega))
+    obtain ⟨T, ht, hc⟩ := exists_subset_card_eq hb
+    have hm' := sum_le_sum (s := T) fun y hy => hm y (ht hy)
+    have hxτ : f x ≤ τ / 3 := by
+      simp [hc, nsmul_eq_mul] at hm'
+      linarith only [hm', h T ht hc]
+    have hcard := card_erase_add_one hx
+    have hh := ih x hx (by omega) fun S hs he =>
+      h S (hs.trans (erase_subset _ _)) he
+    have hc' : ((B.erase x).card : ℝ) + 1 = B.card := by exact_mod_cast hcard
+    rw [← sum_erase_add _ f hx, ← hc', add_mul, one_mul]
+    linarith only [hh, hxτ]
+
+variable [Fintype V] (p : Optimal G P)
+
+private abbrev degSum (G : SimpleGraph V) (A : Finset V) :=
+  edgesBetween G A univ
+
+private lemma degree_sum [DecidableRel G.Adj] (A : Finset V) :
+    degSum G A = ∑ x ∈ A, (G.degree x : ℝ) := by
+  unfold degSum edgesBetween
+  apply sum_congr rfl
+  intro x _
+  have h := edges_single G x (univ : Finset V)
+  simp only [edgesBetween, sum_singleton] at h
+  rw [h, ← G.card_neighborFinset_eq_degree]
+  congr 1
+  congr 1
+  ext y
+  simp
+
+include p in
+-- Peel an edge of the remainder until the remaining vertices are independent.
+private lemma remainder (W : Finset V) (hw : W ⊆ rest P) :
+    ∃ s : ℝ, edgesBetween G W W ≤ (W.card : ℝ) ^ 2 / 2 - s ^ 2 / 2 ∧
+      ∀ B ∈ P, G.IsClique (B : Set V) →
+        edgesBetween G W B ≤ B.card * ((W.card : ℝ) / 2 + s / 4) := by
+  induction W using Finset.strongInductionOn with
+  | _ W ih =>
+    by_cases ha : ∃ x ∈ W, ∃ y ∈ W, G.Adj x y
+    · obtain ⟨x, hx, y, hy, hxy⟩ := ha
+      let E : Finset V := {x, y}
+      let U := W \ E
+      have hE : E ⊆ W := by simp [E, insert_subset_iff, hx, hy]
+      have hUc : U.card + 2 = W.card := by
+        simpa [U, E, card_pair hxy.ne] using card_sdiff_add_card_eq_card hE
+      have hs : U ⊂ W := by
+        refine ssubset_of_subset_of_ne sdiff_subset fun e => ?_
+        have hx' : x ∈ U := by rwa [e]
+        exact (mem_sdiff.mp hx').2 (by simp [E])
+      obtain ⟨s, hr, hb⟩ := ih U hs (sdiff_subset.trans hw)
+      have he : E ∪ U = W := union_sdiff_of_subset hE
+      have hd : Disjoint E U := sdiff_disjoint.symm
+      have hc : (U.card : ℝ) + 2 = W.card := by exact_mod_cast hUc
+      have hpair (D : Finset V) (hD : D ⊆ W) : edgesBetween G E D ≤ D.card :=
+        edges_pair hxy.ne D fun z hz hxz hyz =>
+          p.triangle_free (hw hx) (hw hy) (hw (hD hz)) hxy hxz hyz
+      refine ⟨s, ?_, fun B hB hcl => ?_⟩
+      · have hEW := hpair W Subset.rfl
+        have hEU := hpair U sdiff_subset
+        have h₁ := edges_union G W hd
+        have h₂ := edges_union G U hd
+        rw [he] at h₁ h₂
+        rw [edges_comm G W U] at h₂
+        nlinarith only [h₁, h₂, hEW, hEU, hr, hc, congrArg (fun t : ℝ => t ^ 2) hc]
+      · have hp := edges_pair hxy.ne B fun z hz hxz hyz =>
+          p.no_common hB hcl (hw hx) (hw hy) hz hxy hxz hyz
+        have hs := edges_union G B hd
+        rw [he] at hs
+        nlinarith only [hs, hp, hb B hB hcl, congrArg ((B.card : ℝ) * ·) hc]
+    · push Not at ha
+      refine ⟨W.card, ?_, fun B hB hcl => ?_⟩
+      · rw [sub_self]
+        exact le_of_eq (sum_eq_zero fun x hx => sum_eq_zero fun y hy => by simp [weight, ha x hx y hy])
+      · have h := edges_bound (G := G) (A := W) (B := B) (k := 3 * (B.card : ℝ) / 4) fun x hx => by
+          rw [edges_single, le_div_iff₀ (by norm_num : (0 : ℝ) < 4), mul_comm]
+          exact_mod_cast p.point_bound hB hcl (hw hx)
+        convert h using 1; ring
+
+include p in
+private lemma Optimal.bow_outer {z x : V} (hB : T ∪ R ∈ P)
+    (hT : G.IsNClique 3 T) (hR : G.IsNClique 3 R) (hi : T ∩ R = {z})
+    (hx : x ∈ rest P) : edgesBetween G (T.erase z) {x} ≤ 1 := by
+  have hz := (bow_center hi).1
+  obtain ⟨a, b, hab, he⟩ := card_eq_two.mp (by rw [card_erase_of_mem hz, hT.card_eq] :
+    (T.erase z).card = 2)
+  have hxb := outside hB hx
+  rw [he]
+  suffices h : ∀ y ∈ ({x} : Finset V), G.Adj a y → ¬ G.Adj b y by
+    simpa using (edges_pair hab {x} h)
+  intro y hy ha hb
+  simp only [mem_singleton] at hy
+  subst y
+  have haT : a ∈ T := mem_of_mem_erase (show _ ∈ T.erase z by rw [he]; simp)
+  have hbT : b ∈ T := mem_of_mem_erase (show _ ∈ T.erase z by rw [he]; simp)
+  have ht : G.IsNClique 3 (insert x (T.erase z)) := by
+    rw [he]
+    exact triangle ha.symm hb.symm (hT.isClique haT hbT hab)
+  have hi' : ∀ v ∈ T, v ∈ R → v = z := fun v hv hw =>
+    mem_singleton.mp (hi ▸ mem_inter.mpr ⟨hv, hw⟩)
+  have hd : Disjoint (insert x (T.erase z)) R := by
+    rw [Finset.disjoint_left]
+    intro v hv hr
+    rcases mem_insert.mp hv with rfl | hv
+    · exact hxb (mem_union_right _ hr)
+    · exact (mem_erase.mp hv).1 (hi' v (mem_of_mem_erase hv) hr)
+  have h := p.two hB (triBlock ht) (triBlock hR) hd
+    (union_subset (insert_subset (mem_union_right _ hx)
+      ((erase_subset _ _).trans (subset_union_left.trans subset_union_left)))
+      (subset_union_right.trans subset_union_left))
+  have := ht.card_eq
+  have := hR.card_eq
+  have := bow_size hT hR hi
+  omega
+
+-- The two triangles share a center, whose degree is counted in both.
+include p in
+private lemma bow_contribution {z : V} {δ τ : ℝ} (hB : T ∪ R ∈ P)
+    (hT : G.IsNClique 3 T) (hR : G.IsNClique 3 R) (hi : T ∩ R = {z})
+    (hδ : δ ≤ degSum G {z}) (hτ : ∀ B, G.IsNClique 3 B → degSum G B ≤ τ) :
+    edgesBetween G (T ∪ R) (rest P) + degSum G (T ∪ R) ≤
+      ((T ∪ R).card : ℝ) * ((rest P).card / 2 + (4 * τ - δ) / 10) := by
+  let U := rest P
+  have hz := bow_center hi
+  have hr {A : Finset V} (h : ∀ x ∈ U, edgesBetween G A {x} ≤ 1) :
+      edgesBetween G A U ≤ U.card := by
+    rw [edges_comm G A U]
+    simpa using edges_bound (G := G) (A := U) (B := A) (k := 1)
+      (fun x hx => by rw [edges_comm G {x} A]; exact h x hx)
+  have h₁ := hr (A := T.erase z) fun x hx => p.bow_outer hB hT hR hi hx
+  have h₂ := hr (A := R.erase z) fun x hx =>
+    p.bow_outer (by rwa [union_comm]) hR hT (by rwa [inter_comm]) hx
+  have split (A : Finset V) (hz : z ∈ A) :
+      edgesBetween G A U = edgesBetween G {z} U + edgesBetween G (A.erase z) U := by
+    have h := edges_union G U (disjoint_singleton_left.mpr (notMem_erase z A))
+    rwa [singleton_union, insert_erase hz] at h
+  have unionCount (W : Finset V) : edgesBetween G (T ∪ R) W + edgesBetween G {z} W =
+      edgesBetween G T W + edgesBetween G R W := by
+    rw [← hi]
+    exact sum_union_inter
+  have hcenter : edgesBetween G {z} U ≤ U.card := by
+    rw [edges_single, Nat.cast_le]
+    exact card_le_card (filter_subset _ _)
+  have hcenter' : edgesBetween G {z} U ≤ degSum G {z} := by
+    change edgesBetween G {z} U ≤ edgesBetween G {z} univ
+    rw [edges_single, edges_single, Nat.cast_le]
+    exact card_le_card (filter_subset_filter _ (subset_univ _))
+  rw [bow_size hT hR hi, Nat.cast_ofNat]
+  change edgesBetween G (T ∪ R) U + degSum G (T ∪ R) ≤ _
+  linarith only [h₁, h₂, split T hz.1, split R hz.2, unionCount U, unionCount univ,
+    hcenter, hcenter', hδ, hτ T hT, hτ R hR]
+
+private lemma clique_average {τ : ℝ} (hb : 3 ≤ B.card) (hc : G.IsClique (B : Set V))
+    (hτ : ∀ T, G.IsNClique 3 T → degSum G T ≤ τ) :
+    degSum G B ≤ B.card * (τ / 3) :=
+  triple_average B hb fun T hs hc' => hτ T ⟨hc.subset hs, hc'⟩
+
+-- Bound the three coefficients of the vertex counts by their maximum.
+private lemma arithmetic {n e u s τ δ : ℝ} (hn : 0 ≤ n) (hu : 0 ≤ u) (hpu : 0 ≤ n - u)
+    (he : n ^ 2 < 4 * e) (hδ : e < n * δ) (hτ : 4 * n * τ ≤ 21 * e)
+    (h : 2 * e ≤ u ^ 2 / 2 - s ^ 2 / 2 + (n - u) * (u / 2 + max (τ / 3 + s / 4) ((4 * τ - δ) / 10))) :
     False := by
-  let x := τ / 3 - n / 2 + s / 4
-  let y := (4 * τ - 5 * n - δ) / 10
-  change 2 * e ≤ n ^ 2 / 2 + c * x + d * y - s ^ 2 / 2 at hpack
-  by_cases hx : y ≤ x ∧ 0 ≤ x
-  · have hcxdy : c * x + d * y ≤ n * x := by
-      calc
-        _ ≤ c * x + d * x := add_le_add (le_refl _) (mul_le_mul_of_nonneg_left hx.1 hd)
-        _ = (c + d) * x := by ring
-        _ ≤ _ := mul_le_mul_of_nonneg_right hcd hx.2
-    have hs := sq_nonneg (s - n / 4)
-    have hx' : n * x = n * τ / 3 - n ^ 2 / 2 + n * s / 4 := by dsimp [x]; ring
-    nlinarith only [hpack, hcxdy, hx', hτ, he, hs, sq_nonneg n]
-  by_cases hy : 0 ≤ y
-  · have hyx : x ≤ y := by
-      by_contra! h
-      exact hx ⟨h.le, hy.trans h.le⟩
-    have hcxdy : c * x + d * y ≤ n * y := by
-      calc
-        _ ≤ c * y + d * y := by gcongr
-        _ = (c + d) * y := by ring
-        _ ≤ _ := mul_le_mul_of_nonneg_right hcd hy
-    have hy' : n * y = 2 * (n * τ) / 5 - n ^ 2 / 2 - n * δ / 10 := by dsimp [y]; ring
-    nlinarith only [hpack, hcxdy, hy', hτ, hδ, sq_nonneg s]
-  have hnx : x ≤ 0 := by
-    by_contra! h
-    exact hx ⟨(lt_of_not_ge hy).le.trans h.le, h.le⟩
-  have hcx := mul_nonpos_of_nonneg_of_nonpos hc hnx
-  have hdy := mul_nonpos_of_nonneg_of_nonpos hd (lt_of_not_ge hy).le
-  nlinarith only [hpack, hcx, hdy, he, sq_nonneg s]
+  let k := max (n / 2) (max (τ / 3 + s / 4) ((4 * τ - δ) / 10))
+  have hk : n * k < 2 * e + s ^ 2 / 2 := by
+    simp only [k, mul_max_of_nonneg _ _ hn, max_lt_iff]
+    refine ⟨?_, ?_, ?_⟩
+    · nlinarith only [he, sq_nonneg s]
+    · nlinarith only [he, hτ, sq_nonneg n, sq_nonneg (s - n / 4)]
+    · nlinarith only [hτ, hδ, sq_nonneg s]
+  have h₁ := mul_le_mul_of_nonneg_left (le_max_left (n / 2) (max (τ / 3 + s / 4) ((4 * τ - δ) / 10))) hu
+  have h₂ := mul_le_mul_of_nonneg_left (le_max_right (n / 2) (max (τ / 3 + s / 4) ((4 * τ - δ) / 10))) hpu
+  change u * (n / 2) ≤ u * k at h₁
+  change (n - u) * _ ≤ (n - u) * k at h₂
+  nlinarith only [hk, h₁, h₂, h, show u ^ 2 / 2 + (n - u) * (u / 2) = u * (n / 2) by ring]
+
+private lemma packing_bound (G : SimpleGraph V) [DecidableRel G.Adj] {δ τ : ℝ}
+    (he : (Fintype.card V : ℝ) ^ 2 < 4 * G.edgeFinset.card)
+    (hδ : (G.edgeFinset.card : ℝ) < Fintype.card V * δ)
+    (hmin : ∀ x, δ ≤ (G.degree x : ℝ))
+    (hτ : 4 * (Fintype.card V : ℝ) * τ ≤ 21 * G.edgeFinset.card)
+    (hb : ∀ B, G.IsNClique 3 B → degSum G B ≤ τ) : False := by
+  obtain ⟨P, p⟩ := optimal_exists G
+  let U := rest P
+  obtain ⟨s, hU, hC⟩ := remainder p U Subset.rfl
+  let k := (U.card : ℝ) / 2 + max (τ / 3 + s / 4) ((4 * τ - δ) / 10)
+  have hk (B : Finset V) {r : ℝ} (h : r ≤ max (τ / 3 + s / 4) ((4 * τ - δ) / 10)) :
+      (B.card : ℝ) * (U.card / 2 + r) ≤ B.card * k :=
+    mul_le_mul_of_nonneg_left (add_le_add le_rfl h) (Nat.cast_nonneg _)
+  have hB : ∀ B ∈ P, edgesBetween G B U + degSum G B ≤ B.card * k := by
+    intro B hBP
+    cases p.pack.2 B hBP with
+    | clique h3 hc =>
+      rw [edges_comm G B U]
+      nlinarith only [hC B hBP hc, clique_average h3 hc hb, hk B (le_max_left _ _)]
+    | @bow T R z hT hR hi =>
+      refine (bow_contribution p hBP hT hR hi ?_ hb).trans (hk _ (le_max_right _ _))
+      simpa [degree_sum] using hmin z
+  have hdis : Disjoint (cover P) U := sdiff_disjoint.symm
+  have hsplit : cover P ∪ U = univ := union_sdiff_of_subset (subset_univ _)
+  have hcard : ((cover P).card : ℝ) + U.card = Fintype.card V := by
+    exact_mod_cast (show (cover P).card + U.card = Fintype.card V by
+      rw [← card_union_of_disjoint hdis, hsplit, card_univ])
+  have hsum := sum_le_sum hB
+  have hcards : ∑ B ∈ P, B.card = (cover P).card := (card_biUnion p.pack.1).symm
+  rw [← sum_mul, ← Nat.cast_sum, hcards, sum_add_distrib] at hsum
+  change (∑ B ∈ P, edgesBetween G B U) + (∑ B ∈ P, edgesBetween G B univ) ≤
+    (cover P).card * k at hsum
+  have hcover (W : Finset V) : edgesBetween G (cover P) W = ∑ B ∈ P, edgesBetween G B W :=
+    sum_biUnion p.pack.1
+  rw [← hcover, ← hcover] at hsum
+  have htotal : edgesBetween G univ univ = 2 * (G.edgeFinset.card : ℝ) := by
+    change degSum G univ = _
+    rw [degree_sum]
+    exact_mod_cast G.sum_degrees_eq_twice_card_edges
+  have h₁ := edges_union G univ hdis
+  have h₂ := edges_union G U hdis
+  rw [hsplit, htotal] at h₁
+  rw [hsplit, edges_comm G univ U] at h₂
+  have hp : (0 : ℝ) ≤ (Fintype.card V : ℝ) - U.card := by
+    rw [← hcard, add_sub_cancel_right]
+    positivity
+  refine arithmetic (s := s) (Nat.cast_nonneg _) (Nat.cast_nonneg _) hp he hδ hτ ?_
+  rw [← hcard, add_sub_cancel_right]
+  change 2 * (G.edgeFinset.card : ℝ) ≤ (U.card : ℝ) ^ 2 / 2 - s ^ 2 / 2 + (cover P).card * k
+  linarith only [h₁, h₂, hsum, hU]
 
 universe u
 
-private lemma degree_induce_le {V : Type u} [Fintype V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (S : Set V) [DecidablePred (· ∈ S)] (y : S) :
-    (G.induce S).degree y ≤ G.degree y := by
-  have h := G.map_neighborFinset_induce (s := S) y
-  have h' := congrArg Finset.card h
-  rw [Finset.card_map, SimpleGraph.card_neighborFinset_eq_degree] at h'
-  rw [h', ← SimpleGraph.card_neighborFinset_eq_degree]
-  exact Finset.card_le_card Finset.inter_subset_left
-
--- Deleting a vertex of degree at most e/n preserves both density and the ratio e/n.
-private lemma reduce_min_degree
-    (hbase : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj],
-      Fintype.card V ^ 2 < 4 * G.edgeFinset.card →
-      (∀ x, G.edgeFinset.card < Fintype.card V * G.degree x) →
-      ∃ t, G.IsNClique 3 t ∧ 21 * G.edgeFinset.card ≤
-        4 * (Fintype.card V) * (∑ v ∈ t, G.degree v)) :
-    ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj],
-      Fintype.card V ^ 2 < 4 * G.edgeFinset.card →
-      ∃ t, G.IsNClique 3 t ∧ 21 * G.edgeFinset.card ≤
-        4 * (Fintype.card V) * (∑ v ∈ t, G.degree v) := by
-  let P (k : ℕ) := ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj],
-    Fintype.card V = k → k ^ 2 < 4 * G.edgeFinset.card →
-    ∃ t, G.IsNClique 3 t ∧ 21 * G.edgeFinset.card ≤ 4 * k * (∑ v ∈ t, G.degree v)
-  have hind (n : ℕ) : P n := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro V inst G instG hn hG
-      have hG' : Fintype.card V ^ 2 < 4 * G.edgeFinset.card := by simpa only [hn] using hG
-      by_cases hm : ∀ x, G.edgeFinset.card < Fintype.card V * G.degree x
-      · simpa only [hn] using hbase G hG' hm
-      push Not at hm
-      obtain ⟨x, hx⟩ := hm
-      let S : Set V := {x}ᶜ
-      let H := G.induce S
-      let e := G.edgeFinset.card
-      let f := H.edgeFinset.card
-      let k := Fintype.card S
-      have hnpos : 0 < n := by
-        rw [← hn]
-        let _ : Nonempty V := ⟨x⟩
-        exact Fintype.card_pos
-      have hk : k + 1 = n := by
-        have hc : k = n - 1 := by
-          dsimp [k, S]
-          have h₁ : Fintype.card ({x} : Set V) = 1 := Fintype.card_unique
-          rw [Fintype.card_compl_set ({x} : Set V), h₁, hn]
-        omega
-      have he : f + G.degree x = e := by
-        have hh : G.degree x ≤ e := by
-          rw [← G.card_incidenceFinset_eq_degree]
-          exact Finset.card_le_card (G.incidenceFinset_subset x)
-        have hf : f = e - G.degree x := by
-          dsimp [f, H, S, e]
-          rw [G.card_edgeFinset_induce_compl_singleton, G.card_edgeFinset_deleteIncidenceSet]
-        omega
-      have hx' : n * G.degree x ≤ e := by simpa only [hn] using hx
-      change n ^ 2 < 4 * e at hG
-      have hkpos : 0 < k := by
-        by_contra! hz
-        have hn1 : n = 1 := by omega
-        have hedge := G.card_edgeFinset_le_card_choose_two
-        rw [hn, hn1] at hedge
-        change e ≤ 0 at hedge
-        omega
-      have hratio : k * e ≤ n * f := by
-        nlinarith only [hx', congrArg (fun z => n * z) he, congrArg (fun z => z * e) hk]
-      have hH : k ^ 2 < 4 * f := by
-        by_contra! hbad
-        have hh₁ := Nat.mul_le_mul_left n hbad
-        have hh₂ := Nat.mul_le_mul_left 4 hratio
-        have hh₃ := Nat.mul_lt_mul_of_pos_left hG hkpos
-        have hh₄ := Nat.mul_le_mul_left (k * n) (by omega : k ≤ n)
-        nlinarith only [hh₁, hh₂, hh₃, hh₄]
-      obtain ⟨t, ht, hsum⟩ := ih k (by omega) H rfl hH
-      let i : S ↪ V := Function.Embedding.subtype _
-      refine ⟨t.map i, (SimpleGraph.isNClique_induce_iff (G := G) S t 3).mp ht, ?_⟩
-      have hmono : (∑ v ∈ t, H.degree v) ≤ ∑ v ∈ t.map i, G.degree v := by
-        rw [Finset.sum_map]
-        exact Finset.sum_le_sum (fun v _ => degree_induce_le G S v)
-      have h₁ := Nat.mul_le_mul_left 21 hratio
-      have h₂ := Nat.mul_le_mul_left n hsum
-      have h₃ := Nat.mul_le_mul_left (4 * k * n) hmono
-      apply Nat.le_of_mul_le_mul_left _ hkpos
-      calc
-        _ ≤ 21 * (n * f) := by convert h₁ using 1; ring
-        _ ≤ n * (4 * k * ∑ v ∈ t, H.degree v) := by convert h₂ using 1; ring
-        _ ≤ _ := by
-          convert h₃ using 1 <;> ring
-  intro V inst G instG hG
-  exact hind (Fintype.card V) G rfl hG
-
-variable {V : Type*}
-
-private def Bow (G : SimpleGraph V) (B : Finset V) (z : V) : Prop :=
-  ∃ P Q : Finset V, P.card = 2 ∧ Q.card = 2 ∧ Disjoint P Q ∧ z ∉ P ∧ z ∉ Q ∧
-    B = insert z (P ∪ Q) ∧ G.IsClique (insert z (P : Set V)) ∧ G.IsClique (insert z (Q : Set V))
-
-private def Large (G : SimpleGraph V) (B : Finset V) : Prop :=
-  (3 ≤ B.card ∧ G.IsClique (B : Set V)) ∨ ∃ z, Bow G B z
-
-private noncomputable def cover (P : Finset (Finset V)) : Finset V := P.biUnion id
-
-private def Packing (G : SimpleGraph V) (P : Finset (Finset V)) : Prop :=
-  (P : Set (Finset V)).PairwiseDisjoint id ∧ ∀ B ∈ P, Large G B
-
-private lemma exists_max_packing [Fintype V] (G : SimpleGraph V) :
-    ∃ P, Packing G P ∧ ∀ T, Packing G T → (cover T).card ≤ (cover P).card := by
-  let S : Finset (Finset (Finset V)) := Finset.univ.filter (Packing G)
-  have hS {T : Finset (Finset V)} : T ∈ S ↔ Packing G T := by simp [S]
-  have he : Packing G ∅ := by simp [Packing]
-  obtain ⟨P, hP, hmax⟩ := Finset.exists_max_image S (fun T => (cover T).card) ⟨∅, hS.mpr he⟩
-  exact ⟨P, hS.mp hP, fun T hT => hmax T (hS.mpr hT)⟩
-
-private lemma member_in_cover {x : V} {B : Finset V} {P : Finset (Finset V)}
-    (hB : B ∈ P) (hx : x ∈ B) : x ∈ cover P :=
-  Finset.mem_biUnion.mpr ⟨B, hB, hx⟩
-
-private lemma cover_mono {P Q : Finset (Finset V)} (hPQ : P ⊆ Q) : cover P ⊆ cover Q := by
-  intro x hx
-  obtain ⟨B, hB, hxB⟩ := Finset.mem_biUnion.mp hx
-  exact member_in_cover (hPQ hB) hxB
-
-private lemma cover_union (P Q : Finset (Finset V)) : cover (P ∪ Q) = cover P ∪ cover Q := by
-  ext x
-  simp [cover, or_and_right, exists_or]
-
-private lemma cover_single (B : Finset V) : cover {B} = B := by simp [cover]
-
-private lemma cover_disjoint {P Q : Finset (Finset V)}
-    (h : ∀ B ∈ P, ∀ C ∈ Q, Disjoint B C) : Disjoint (cover P) (cover Q) := by
-  rw [Finset.disjoint_left]
-  intro x hx hy
-  obtain ⟨B, hB, hxB⟩ := Finset.mem_biUnion.mp hx
-  obtain ⟨C, hC, hxC⟩ := Finset.mem_biUnion.mp hy
-  exact Finset.disjoint_left.mp (h B hB C hC) hxB hxC
-
-private lemma append_packing {G : SimpleGraph V} {P Q : Finset (Finset V)}
-    (hP : Packing G P) (hQ : Packing G Q) (hPQ : Disjoint (cover P) (cover Q)) :
-    Packing G (P ∪ Q) := by
-  refine ⟨?_, ?_⟩
-  · rw [Finset.coe_union]
-    refine Set.pairwiseDisjoint_union.mpr ⟨hP.1, hQ.1, ?_⟩
-    intro B hB C hC _
-    exact Finset.disjoint_left.mpr fun x hxB hxC =>
-      Finset.disjoint_left.mp hPQ (member_in_cover hB hxB) (member_in_cover hC hxC)
-  · intro B hB
-    exact (Finset.mem_union.mp hB).elim (hP.2 B) (hQ.2 B)
-
-private lemma single_packing {G : SimpleGraph V} {B : Finset V} (hB : Large G B) :
-    Packing G {B} := by simp [Packing, hB]
-
-private lemma two_packing {G : SimpleGraph V} {B C : Finset V}
-    (hB : Large G B) (hC : Large G C) (hBC : Disjoint B C) :
-    Packing G {B, C} := by
-  have hh : Disjoint (cover {B}) (cover {C}) := by simpa only [cover_single] using hBC
-  have h : Packing G ({B} ∪ {C}) := append_packing (single_packing hB) (single_packing hC) hh
-  simpa only [Finset.singleton_union] using h
-
-private lemma max_erase [Fintype V] {G : SimpleGraph V} {P : Finset (Finset V)} (hP : Packing G P)
-    (hmax : ∀ T, Packing G T → (cover T).card ≤ (cover P).card)
-    {B : Finset V} (hB : B ∈ P) {Q : Finset (Finset V)} (hQ : Packing G Q)
-    (hcover : cover Q ⊆ B ∪ (Finset.univ \ cover P)) :
-    (cover Q).card ≤ B.card := by
-  have hsub : P.erase B ⊆ P := Finset.erase_subset _ _
-  have hPE : Packing G (P.erase B) :=
-    ⟨hP.1.subset hsub, fun C hC => hP.2 C (hsub hC)⟩
-  have hEB : Disjoint (cover (P.erase B)) B := by
-    conv_rhs => rw [← cover_single B]
-    apply cover_disjoint
-    intro C hC D hD
-    rw [Finset.mem_singleton.mp hD]
-    exact hP.1 (hsub hC) hB (Finset.mem_erase.mp hC).1
-  have hEQ : Disjoint (cover (P.erase B)) (cover Q) := by
-    apply Finset.disjoint_left.mpr
-    intro x hx hy
-    rcases Finset.mem_union.mp (hcover hy) with hyB | hyL
-    · exact Finset.disjoint_left.mp hEB hx hyB
-    · exact (Finset.mem_sdiff.mp hyL).2 (cover_mono hsub hx)
-  have hs : cover P = cover (P.erase B) ∪ B := by
-    conv_lhs => rw [← Finset.insert_erase hB]
-    simp [cover, Finset.biUnion_insert, Finset.union_comm]
-  have hh := hmax (P.erase B ∪ Q) (append_packing hPE hQ hEQ)
-  rw [cover_union, Finset.card_union_of_disjoint hEQ, hs, Finset.card_union_of_disjoint hEB] at hh
+private lemma two_vertices {V : Type u} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (h : Fintype.card V ^ 2 < 4 * G.edgeFinset.card) : 2 ≤ Fintype.card V := by
+  have hcard := G.card_edgeFinset_le_card_choose_two
+  by_contra! ht
+  rw [Nat.choose_eq_zero_of_lt ht] at hcard
   omega
 
-private lemma max_no_add [Fintype V] {G : SimpleGraph V} {P : Finset (Finset V)} (hP : Packing G P)
-    (hmax : ∀ T, Packing G T → (cover T).card ≤ (cover P).card)
-    {B : Finset V} (hB : Large G B) (hcard : 0 < B.card)
-    (hBU : B ⊆ Finset.univ \ cover P) : False := by
-  have hPQ : Disjoint (cover P) (cover {B}) := by
-    rw [cover_single]
-    exact Finset.disjoint_left.mpr fun x hx hy => (Finset.mem_sdiff.mp (hBU hy)).2 hx
-  have hh := hmax (P ∪ {B}) (append_packing hP (single_packing hB) hPQ)
-  rw [cover_union, Finset.card_union_of_disjoint hPQ, cover_single] at hh
-  omega
-
-private lemma remainder_triangle_free [Fintype V] {G : SimpleGraph V} {P : Finset (Finset V)} (hP : Packing G P)
-    (hmax : ∀ T, Packing G T → (cover T).card ≤ (cover P).card)
-    {x y z : V} (hx : x ∉ cover P) (hy : y ∉ cover P) (hz : z ∉ cover P)
-    (hxy : G.Adj x y) (hyz : G.Adj y z) (hzx : G.Adj z x) : False := by
-  have hB : G.IsNClique 3 ({x, y, z} : Finset V) :=
-    (SimpleGraph.is3Clique_iff).mpr ⟨x, y, z, hxy, hzx.symm, hyz, rfl⟩
-  apply max_no_add hP hmax (.inl ⟨hB.card_eq.ge, hB.isClique⟩) (by rw [hB.card_eq]; decide)
-  intro v hv
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hv
-  rcases hv with rfl | rfl | rfl <;> simp [hx, hy, hz]
-private lemma adj_triangle {G : SimpleGraph V} {x y z : V}
-    (hxy : G.Adj x y) (hxz : G.Adj x z) (hyz : G.Adj y z) :
-    G.IsNClique 3 ({x, y, z} : Finset V) :=
-  SimpleGraph.is3Clique_iff.mpr ⟨x, y, z, hxy, hxz, hyz, rfl⟩
-
-private lemma large_of_three {G : SimpleGraph V} {B : Finset V} (h : G.IsNClique 3 B) :
-    Large G B := .inl ⟨h.card_eq.ge, h.isClique⟩
-
-private lemma max_one [Fintype V] {G : SimpleGraph V} {P : Finset (Finset V)} (hP : Packing G P)
-    (hmax : ∀ T, Packing G T → (cover T).card ≤ (cover P).card)
-    {B : Finset V} (hB : B ∈ P) {C : Finset V} (hC : Large G C)
-    (hsub : C ⊆ B ∪ (Finset.univ \ cover P)) : C.card ≤ B.card := by
-  have hh := max_erase hP hmax hB (single_packing hC) (by simpa only [cover_single] using hsub)
-  simpa only [cover_single] using hh
-
-private lemma max_two [Fintype V] {G : SimpleGraph V} {P : Finset (Finset V)} (hP : Packing G P)
-    (hmax : ∀ T, Packing G T → (cover T).card ≤ (cover P).card)
-    {B : Finset V} (hB : B ∈ P) {C D : Finset V} (hC : Large G C) (hD : Large G D)
-    (hCD : Disjoint C D) (hsub : C ∪ D ⊆ B ∪ (Finset.univ \ cover P)) :
-    C.card + D.card ≤ B.card := by
-  have hc : cover {C, D} = C ∪ D := by simp [cover, Finset.biUnion_insert]
-  have hh := max_erase hP hmax hB (two_packing hC hD hCD) (by simpa only [hc] using hsub)
-  rwa [hc, Finset.card_union_of_disjoint hCD] at hh
-
-private lemma bow_card {G : SimpleGraph V} {B : Finset V} {z : V} (h : Bow G B z) :
-    B.card = 5 := by
-  obtain ⟨A, C, hA, hC, hAC, hzA, hzC, rfl, _, _⟩ := h
-  rw [Finset.card_insert_of_notMem (by simp [hzA, hzC]),
-    Finset.card_union_of_disjoint hAC, hA, hC]
-
-private lemma large_card {G : SimpleGraph V} {B : Finset V} (h : Large G B) : 3 ≤ B.card := by
-  rcases h with h | ⟨z, hz⟩
-  · exact h.1
-  · rw [bow_card hz]; decide
-
-variable [Fintype V]
-
--- Two adjacent outside vertices cannot have a shared neighbor in a clique block.
-private lemma no_common_in_clique {G : SimpleGraph V} {P : Finset (Finset V)} (hP : Packing G P)
-    (hmax : ∀ T, Packing G T → (cover T).card ≤ (cover P).card)
-    {B : Finset V} (hB : B ∈ P) (hc : G.IsClique (B : Set V)) {x y z : V}
-    (hx : x ∉ cover P) (hy : y ∉ cover P) (hz : z ∈ B)
-    (hxy : G.Adj x y) (hxz : G.Adj x z) (hyz : G.Adj y z) : False := by
-  have hxb : x ∉ B := fun hh => hx (member_in_cover hB hh)
-  have hyb : y ∉ B := fun hh => hy (member_in_cover hB hh)
-  have hcard := large_card (hP.2 B hB)
-  have ht := adj_triangle hxy hxz hyz
-  have hsub : ({x,y,z} : Finset V) ⊆ B ∪ (Finset.univ \ cover P) := by
-    intro v hv
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hv
-    rcases hv with rfl | rfl | rfl <;> simp [hx, hy, hz]
-  let R := B.erase z
-  have hRsub : R ⊆ B := Finset.erase_subset _ _
-  have hRcard : R.card = B.card - 1 := Finset.card_erase_of_mem hz
-  have hRt : Disjoint ({x, y, z} : Finset V) R := by
-    refine Finset.disjoint_left.mpr ?_
-    intro v hv hvR
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hv
-    rcases hv with rfl | rfl | rfl
-    · exact hxb (hRsub hvR)
-    · exact hyb (hRsub hvR)
-    · exact (Finset.mem_erase.mp hvR).1 rfl
-  by_cases h4 : 4 ≤ B.card
-  · have hlarge : Large G R := .inl ⟨by omega, hc.subset hRsub⟩
-    have hh := max_two hP hmax hB (large_of_three ht) hlarge hRt
-      (Finset.union_subset hsub (hRsub.trans Finset.subset_union_left))
-    rw [ht.card_eq] at hh
-    omega
-  let D : Finset V := B ∪ {x,y}
-  have hBF : Disjoint B ({x,y} : Finset V) := by
-    apply Finset.disjoint_left.mpr
-    intro v hv hw
-    rcases Finset.mem_insert.mp hw with rfl | hw
-    · exact hxb hv
-    · exact hyb (Finset.mem_singleton.mp hw ▸ hv)
-  have hDcard : D.card = B.card + 2 := by
-    rw [Finset.card_union_of_disjoint hBF, Finset.card_pair hxy.ne]
-  have hBow : Bow G D z := by
-    refine ⟨R, {x,y}, by omega, Finset.card_pair hxy.ne, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · exact hBF.mono_left hRsub
-    · simp [R]
-    · simp [hxz.ne.symm, hyz.ne.symm]
-    · rw [← Finset.insert_union, Finset.insert_erase hz]
-    · rw [← Finset.coe_insert, Finset.insert_erase hz]
-      exact hc
-    · rw [← Finset.coe_insert]
-      exact (adj_triangle hxz.symm hyz.symm hxy).isClique
-  have hDsub : D ⊆ B ∪ (Finset.univ \ cover P) := by
-    refine Finset.union_subset Finset.subset_union_left ?_
-    exact (show ({x,y} : Finset V) ⊆ {x,y,z} by simp [Finset.insert_subset_iff]).trans hsub
-  have hh := max_one hP hmax hB (.inr ⟨z, hBow⟩) hDsub
-  omega
-
-private noncomputable def neighborsIn (G : SimpleGraph V) (B : Finset V) (x : V) : Finset V :=
-  B.filter (G.Adj x)
-
-private lemma neighbors_clique_le {G : SimpleGraph V} {P : Finset (Finset V)} (hP : Packing G P)
-    (hmax : ∀ T, Packing G T → (cover T).card ≤ (cover P).card)
-    {B : Finset V} (hB : B ∈ P) (hc : G.IsClique (B : Set V)) {x : V} (hx : x ∉ cover P) :
-    4 * (neighborsIn G B x).card ≤ 3 * B.card := by
-  have hxb : x ∉ B := fun hh => hx (member_in_cover hB hh)
-  have h3 := large_card (hP.2 B hB)
-  have hin : x ∈ Finset.univ \ cover P := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hx⟩
-  have hsub : neighborsIn G B x ⊆ B := Finset.filter_subset _ _
-  by_cases h5 : 5 ≤ B.card
-  · have hsmall : (neighborsIn G B x).card ≤ 1 := by
-      apply Finset.card_le_one_iff.mpr
-      intro y z hy hz
-      by_contra hne
-      have hyB := hsub hy
-      have hzB := hsub hz
-      have hxy := (Finset.mem_filter.mp hy).2
-      have hxz := (Finset.mem_filter.mp hz).2
-      have ht := adj_triangle hxy hxz (hc hyB hzB hne)
-      let W : Finset V := {y,z}
-      let R := B \ W
-      have hW : W ⊆ B := Finset.insert_subset hyB (Finset.singleton_subset_iff.mpr hzB)
-      have hCard : R.card + 2 = B.card := by
-        simpa only [W, Finset.card_pair hne] using Finset.card_sdiff_add_card_eq_card hW
-      have hR : Large G R := .inl ⟨by omega, hc.subset (Finset.sdiff_subset : R ⊆ B)⟩
-      have hdis : Disjoint ({x,y,z} : Finset V) R := by
-        refine Finset.disjoint_left.mpr ?_
-        intro v hv hvR
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hv
-        rcases hv with rfl | rfl | rfl
-        · exact hxb (Finset.mem_sdiff.mp hvR).1
-        · exact (Finset.mem_sdiff.mp hvR).2 (by simp [W])
-        · exact (Finset.mem_sdiff.mp hvR).2 (by simp [W])
-      have htSub : ({x,y,z} : Finset V) ⊆ B ∪ (Finset.univ \ cover P) :=
-        Finset.insert_subset (Finset.mem_union_right _ hin) (hW.trans Finset.subset_union_left)
-      have hh := max_two hP hmax hB (large_of_three ht) hR hdis
-        (Finset.union_subset htSub (Finset.sdiff_subset.trans Finset.subset_union_left))
-      rw [ht.card_eq] at hh
-      omega
-    omega
-  have hne : neighborsIn G B x ≠ B := by
-    intro he
-    have hlarge : Large G (insert x B) := by
-      refine .inl ⟨by rw [Finset.card_insert_of_notMem hxb]; omega, ?_⟩
-      rw [Finset.coe_insert]
-      exact (SimpleGraph.isClique_insert_of_notMem hxb).mpr
-        ⟨hc, fun v hv => (Finset.mem_filter.mp (show v ∈ neighborsIn G B x by rw [he]; exact hv)).2⟩
-    have hh := max_one hP hmax hB hlarge
-      (Finset.insert_subset (Finset.mem_union_right _ hin) Finset.subset_union_left)
-    rw [Finset.card_insert_of_notMem hxb] at hh
-    omega
-  have hh := Finset.card_lt_card (ssubset_of_subset_of_ne hsub hne)
-  omega
-
--- Each outer pair of a bowtie contributes at most one neighbor of an outside vertex.
-private lemma neighbors_bow_pair_le {G : SimpleGraph V} {P : Finset (Finset V)} (hP : Packing G P)
-    (hmax : ∀ T, Packing G T → (cover T).card ≤ (cover P).card)
-    {B A C : Finset V} (hB : B ∈ P) {z x : V}
-    (hx : x ∉ cover P) (hA : A.card = 2) (hC : C.card = 2) (hAC : Disjoint A C)
-    (hzA : z ∉ A) (hzC : z ∉ C) (hBC : B = insert z (A ∪ C))
-    (hAc : G.IsClique (A : Set V)) (hCc : G.IsClique (insert z (C : Set V))) :
-    (neighborsIn G A x).card ≤ 1 := by
-  have hin : x ∈ Finset.univ \ cover P := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hx⟩
-  have haB : A ⊆ B := by rw [hBC]; exact Finset.subset_union_left.trans (Finset.subset_insert _ _)
-  have hcB : insert z C ⊆ B := by
-    rw [hBC]
-    exact Finset.insert_subset (Finset.mem_insert_self _ _)
-      (Finset.subset_union_right.trans (Finset.subset_insert _ _))
-  have hxb : x ∉ B := fun h => hx (member_in_cover hB h)
-  have hxA : x ∉ A := fun h => hxb (haB h)
-  have hxC : x ∉ insert z C := fun h => hxb (hcB h)
-  by_contra! hbad
-  have hEq : neighborsIn G A x = A :=
-    Finset.eq_of_subset_of_card_le (Finset.filter_subset _ _) (by omega)
-  have h₁ : (insert x A).card = 3 := by rw [Finset.card_insert_of_notMem hxA, hA]
-  have h₂ : (insert z C).card = 3 := by rw [Finset.card_insert_of_notMem hzC, hC]
-  have h₃ : B.card = 5 := by
-    rw [hBC, Finset.card_insert_of_notMem (by simp [hzA, hzC]),
-      Finset.card_union_of_disjoint hAC, hA, hC]
-  have hIc : G.IsClique ((insert x A : Finset V) : Set V) := by
-    rw [Finset.coe_insert]
-    exact (SimpleGraph.isClique_insert_of_notMem hxA).mpr
-      ⟨hAc, fun v hv => (Finset.mem_filter.mp (show v ∈ neighborsIn G A x by rw [hEq]; exact hv)).2⟩
-  have hsub : insert x A ∪ insert z C ⊆ B ∪ (Finset.univ \ cover P) :=
-    Finset.union_subset (Finset.insert_subset (Finset.mem_union_right _ hin)
-      (haB.trans Finset.subset_union_left)) (hcB.trans Finset.subset_union_left)
-  have hdis : Disjoint (insert x A) (insert z C) := by
-    apply Finset.disjoint_left.mpr
-    intro v hv hw
-    rcases Finset.mem_insert.mp hv with rfl | hvA
-    · exact hxC hw
-    rcases Finset.mem_insert.mp hw with rfl | hvC
-    · exact hzA hvA
-    · exact Finset.disjoint_left.mp hAC hvA hvC
-  have hh := max_two hP hmax hB (.inl ⟨h₁.ge, hIc⟩)
-    (.inl ⟨h₂.ge, by simpa only [Finset.coe_insert] using hCc⟩) hdis hsub
-  omega
-private structure MatchingOn (G : SimpleGraph V) (U : Finset V) (M : Finset (Finset V)) : Prop where
-  disj : (M : Set (Finset V)).PairwiseDisjoint id
-  edges : ∀ B ∈ M, G.IsNClique 2 B
-  inside : cover M ⊆ U
-
-private lemma exists_max_matching (G : SimpleGraph V) (U : Finset V) :
-    ∃ M, MatchingOn G U M ∧
-      ∀ x ∈ U \ cover M, ∀ y ∈ U \ cover M, ¬ G.Adj x y := by
-  let X : Finset (Finset (Finset V)) := Finset.univ.filter (MatchingOn G U)
-  have hX {M : Finset (Finset V)} : M ∈ X ↔ MatchingOn G U M := by simp [X]
-  have he : MatchingOn G U ∅ := ⟨by simp, by simp, by simp [cover]⟩
-  obtain ⟨M, hM, hmax⟩ := Finset.exists_max_image X (fun M => (cover M).card) ⟨∅, hX.mpr he⟩
-  have hM' := hX.mp hM
-  refine ⟨M, hM', ?_⟩
-  intro x hx y hy hxy
-  let B : Finset V := {x,y}
-  have hB : G.IsNClique 2 B := by
-    refine ⟨?_, Finset.card_pair hxy.ne⟩
-    rw [Finset.coe_insert, Finset.coe_singleton]
-    exact SimpleGraph.isClique_pair.mpr (fun _ => hxy)
-  have hdis : Disjoint (cover M) B := by
-    refine Finset.disjoint_left.mpr ?_
-    intro z hz hzB
-    simp only [B, Finset.mem_insert, Finset.mem_singleton] at hzB
-    rcases hzB with rfl | rfl
-    · exact (Finset.mem_sdiff.mp hx).2 hz
-    · exact (Finset.mem_sdiff.mp hy).2 hz
-  have hsplit : cover (insert B M) = B ∪ cover M := by simp [cover, Finset.biUnion_insert]
-  have hIns : MatchingOn G U (insert B M) := by
-    refine ⟨?_, ?_, ?_⟩
-    · rw [Finset.coe_insert]
-      refine Set.pairwiseDisjoint_insert.mpr ⟨hM'.disj, ?_⟩
-      intro T hT _
-      exact hdis.symm.mono_right (fun _ ht => member_in_cover hT ht)
-    · intro T hT
-      rcases Finset.mem_insert.mp hT with rfl | hT
-      · exact hB
-      · exact hM'.edges T hT
-    · rw [hsplit]
-      exact Finset.union_subset (Finset.insert_subset (Finset.mem_sdiff.mp hx).1
-        (Finset.singleton_subset_iff.mpr (Finset.mem_sdiff.mp hy).1)) hM'.inside
-  have hh := hmax _ (hX.mpr hIns)
-  rw [hsplit, Finset.card_union_of_disjoint hdis.symm, hB.card_eq] at hh
-  omega
-
-private noncomputable def adjWeight (G : SimpleGraph V) (x y : V) : ℝ :=
-  if G.Adj x y then 1 else 0
-
-private noncomputable def between (G : SimpleGraph V) (A B : Finset V) : ℝ :=
-  ∑ x ∈ A, ∑ y ∈ B, adjWeight G x y
-
-private noncomputable def degreeSum (G : SimpleGraph V) [DecidableRel G.Adj] (A : Finset V) : ℝ :=
-  ∑ v ∈ A, (G.degree v : ℝ)
-
-omit [Fintype V] in
-private lemma adjWeight_symm (G : SimpleGraph V) (x y : V) :
-    adjWeight G x y = adjWeight G y x := by
-  simp only [adjWeight]
-  by_cases h : G.Adj x y
-  · simp [h, h.symm]
-  · have h' : ¬ G.Adj y x := fun hyx => h hyx.symm
-    simp [h, h']
-
-omit [Fintype V] in
-private lemma between_comm (G : SimpleGraph V) (A B : Finset V) :
-    between G A B = between G B A := by
-  unfold between
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun y _ => Finset.sum_congr rfl fun x _ => adjWeight_symm G x y
-
-omit [Fintype V] in
-private lemma between_union_left (G : SimpleGraph V) {A B C : Finset V} (h : Disjoint A B) :
-    between G (A ∪ B) C = between G A C + between G B C := by
-  unfold between
-  exact Finset.sum_union h
-
-omit [Fintype V] in
-private lemma between_cover_left (G : SimpleGraph V) {P : Finset (Finset V)} (T : Finset V)
-    (hP : (P : Set (Finset V)).PairwiseDisjoint id) :
-    between G (cover P) T = ∑ B ∈ P, between G B T := by
-  unfold between cover
-  exact Finset.sum_biUnion hP
-
-omit [Fintype V] in
-private lemma between_pair_le (G : SimpleGraph V) {x y : V} (hne : x ≠ y) (B : Finset V)
-    (h : ∀ z ∈ B, G.Adj x z → ¬ G.Adj y z) :
-    between G {x,y} B ≤ B.card := by
-  unfold between
-  rw [Finset.sum_pair hne, ← Finset.sum_add_distrib]
-  calc
-    _ ≤ ∑ z ∈ B, (1 : ℝ) := by
-      apply Finset.sum_le_sum
-      intro z hz
-      by_cases hxz : G.Adj x z
-      · simp [adjWeight, hxz, h z hz hxz]
-      · by_cases hyz : G.Adj y z <;> simp [adjWeight, hxz, hyz]
-    _ = _ := by simp
-
-omit [Fintype V] in
-private lemma between_matching_le {G : SimpleGraph V} {U : Finset V} {M : Finset (Finset V)}
-    (hM : MatchingOn G U M) (B : Finset V)
-    (h : ∀ x y, ({x,y} : Finset V) ∈ M → ∀ z ∈ B, G.Adj x z → ¬ G.Adj y z) :
-    2 * between G (cover M) B ≤ (cover M).card * (B.card : ℝ) := by
-  have hCard : ((cover M).card : ℝ) = ∑ K ∈ M, (K.card : ℝ) := by
-    unfold cover
-    rw [Finset.card_biUnion hM.disj, Nat.cast_sum]
-    rfl
-  rw [between_cover_left G _ hM.disj, Finset.mul_sum, hCard, Finset.sum_mul]
-  apply Finset.sum_le_sum
-  intro K hK
-  have hkc := (hM.edges K hK).card_eq
-  obtain ⟨x, y, hne, rfl⟩ := Finset.card_eq_two.mp hkc
-  rw [hkc, Nat.cast_ofNat]
-  exact mul_le_mul_of_nonneg_left (between_pair_le G hne B (h x y hK)) (by norm_num)
-
-omit [Fintype V] in
-private lemma between_singleton_left (G : SimpleGraph V) (B : Finset V) (x : V) :
-    between G {x} B = (neighborsIn G B x).card := by
-  unfold between neighborsIn adjWeight
-  rw [Finset.sum_singleton, ← Finset.sum_filter]
-  simp
-
-private lemma sum_degree_eq_between (G : SimpleGraph V) [DecidableRel G.Adj] (A : Finset V) :
-    degreeSum G A = between G A Finset.univ := by
-  unfold degreeSum between
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [← Finset.sum_singleton (a := x) (f := fun x => ∑ y ∈ (Finset.univ : Finset V), adjWeight G x y)]
-  change (G.degree x : ℝ) = between G {x} Finset.univ
-  rw [between_singleton_left]
-  congr 1
-  rw [← G.card_neighborFinset_eq_degree]
-  congr 1
-  ext y
-  simp [neighborsIn]
-
-omit [Fintype V] in
-private lemma card_eq_biUnion_real {P : Finset (Finset V)}
-    (hp : (P : Set (Finset V)).PairwiseDisjoint id) :
-    ((cover P).card : ℝ) = ∑ B ∈ P, (B.card : ℝ) := by
-  unfold cover
-  rw [Finset.card_biUnion hp, Nat.cast_sum]
-  rfl
-
-private lemma sum_degree_cover (G : SimpleGraph V) [DecidableRel G.Adj] {P : Finset (Finset V)}
-    (hp : (P : Set (Finset V)).PairwiseDisjoint id) :
-    degreeSum G (cover P) = ∑ B ∈ P, degreeSum G B := by
-  unfold degreeSum cover
-  exact Finset.sum_biUnion hp
-
-
-private lemma degree_sum_clique_le (G : SimpleGraph V) [DecidableRel G.Adj] {B : Finset V} {τ : ℝ}
-    (hτ : ∀ T, G.IsNClique 3 T → degreeSum G T ≤ τ)
-    (hB3 : 3 ≤ B.card) (hBc : G.IsClique (B : Set V)) :
-    degreeSum G B ≤ (B.card : ℝ) * τ / 3 := by
-  let f (x : V) := G.degree x
-  have hn : (B.powersetCard 3).Nonempty := Finset.powersetCard_nonempty.mpr hB3
-  obtain ⟨T, hT, hmax⟩ := Finset.exists_max_image (B.powersetCard 3) (fun s => ∑ x ∈ s, f x) hn
-  obtain ⟨hsub, hcard⟩ := Finset.mem_powersetCard.mp hT
-  let R := B \ T
-  have hpair (x : V) (hx : x ∈ T) (y : V) (hy : y ∈ R) : f y ≤ f x := by
-    have hy' := Finset.mem_sdiff.mp hy
-    let T' := insert y (T.erase x)
-    have hT's : T' ⊆ B := Finset.insert_subset hy'.1 ((Finset.erase_subset _ _).trans hsub)
-    have hn' : y ∉ T.erase x := fun h => hy'.2 (Finset.mem_of_mem_erase h)
-    have hT'c : T'.card = 3 := by
-      rw [Finset.card_insert_of_notMem hn', Finset.card_erase_of_mem hx, hcard]
-    have h := hmax T' (Finset.mem_powersetCard.mpr ⟨hT's, hT'c⟩)
-    change (∑ x ∈ insert y (T.erase x), f x) ≤ ∑ x ∈ T, f x at h
-    rw [Finset.sum_insert hn'] at h
-    have hh := Finset.sum_erase_add _ f hx
-    omega
-  have hp : (T.card : ℝ) * degreeSum G R ≤ R.card * degreeSum G T := by
-    unfold degreeSum
-    calc
-      _ = ∑ x ∈ T, ∑ y ∈ R, (f y : ℝ) := by simp [Finset.sum_const, f]
-      _ ≤ ∑ x ∈ T, ∑ y ∈ R, (f x : ℝ) :=
-        Finset.sum_le_sum fun x hx => Finset.sum_le_sum fun y hy => by exact_mod_cast hpair x hx y hy
-      _ = _ := by simp [Finset.mul_sum, f]
-  have hrc : (R.card : ℝ) + T.card = B.card := by
-    exact_mod_cast Finset.card_sdiff_add_card_eq_card hsub
-  have hs : degreeSum G R + degreeSum G T = degreeSum G B :=
-    Finset.sum_sdiff hsub
-  have hTτ := hτ T ⟨hBc.subset hsub, hcard⟩
-  have hh := mul_le_mul_of_nonneg_left hTτ (by positivity : 0 ≤ (B.card : ℝ))
-  rw [hcard, Nat.cast_ofNat] at hp hrc
-  rw [← hrc] at hh ⊢
-  rw [← hs]
-  nlinarith only [hp, hh]
-
-private lemma clique_contribution (G : SimpleGraph V) [DecidableRel G.Adj]
-    {P M : Finset (Finset V)} {U S B : Finset V} {τ : ℝ}
-    (hP : Packing G P) (hmax : ∀ T, Packing G T → (cover T).card ≤ (cover P).card)
-    (hM : MatchingOn G U M) (hU : U = Finset.univ \ cover P)
-    (hUS : cover M ∪ S = U) (hMS : Disjoint (cover M) S)
-    (hB : B ∈ P) (hc : G.IsClique (B : Set V))
-    (hτ : ∀ T, G.IsNClique 3 T → degreeSum G T ≤ τ) :
-    between G U B + degreeSum G B ≤
-      (B.card : ℝ) * (τ / 3 + (U.card : ℝ) / 2 + (S.card : ℝ) / 4) := by
-  have hMx := between_matching_le hM B (fun x y hxy z hz hxz hyz => by
-    have hx : x ∉ cover P := (Finset.mem_sdiff.mp (hU ▸ hM.inside
-      (member_in_cover hxy (Finset.mem_insert_self _ _)))).2
-    have hy : y ∉ cover P := (Finset.mem_sdiff.mp (hU ▸ hM.inside
-      (member_in_cover hxy (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))))).2
-    have hxy' := (hM.edges _ hxy).isClique
-      (show x ∈ (({x,y} : Finset V) : Set V) by simp)
-      (show y ∈ (({x,y} : Finset V) : Set V) by simp)
-      (by
-        intro he
-        have hcard := (hM.edges _ hxy).card_eq
-        subst y
-        simp at hcard)
-    exact no_common_in_clique hP hmax hB hc hx hy hz hxy' hxz hyz)
-  have hSx : 4 * between G S B ≤ 3 * (S.card : ℝ) * (B.card : ℝ) := by
-    have he : between G S B = ∑ x ∈ S, between G {x} B := by simp [between]
-    rw [he, Finset.mul_sum]
-    calc
-      _ ≤ ∑ _ ∈ S, 3 * (B.card : ℝ) := by
-        apply Finset.sum_le_sum
-        intro x hx
-        rw [between_singleton_left]
-        have hx' := Finset.mem_union_right (cover M) hx
-        rw [hUS, hU] at hx'
-        exact_mod_cast neighbors_clique_le hP hmax hB hc (Finset.mem_sdiff.mp hx').2
-      _ = _ := by simp; ring
-  have hsum := degree_sum_clique_le G hτ (large_card (hP.2 B hB)) hc
-  have hcU : ((U.card : ℕ) : ℝ) = ((cover M).card : ℝ) + S.card := by
-    rw [← hUS, Finset.card_union_of_disjoint hMS, Nat.cast_add]
-  rw [hcU]
-  conv_lhs => rw [← hUS, between_union_left G hMS]
-  nlinarith only [hMx, hSx, hsum]
-
-private lemma bow_contribution (G : SimpleGraph V) [DecidableRel G.Adj]
-    {P : Finset (Finset V)} {B : Finset V} {z : V} {δ τ : ℝ}
-    (hP : Packing G P) (hmax : ∀ T, Packing G T → (cover T).card ≤ (cover P).card)
-    (hB : B ∈ P) (hBow : Bow G B z) (hδ : ∀ x, δ ≤ G.degree x)
-    (hτ : ∀ T, G.IsNClique 3 T → degreeSum G T ≤ τ) :
-    let U := (Finset.univ \ cover P)
-    between G U B + degreeSum G B ≤ (B.card : ℝ) * ((U.card : ℝ) / 2 + 2 * τ / 5 - δ / 10) := by
-  dsimp only
-  let U := (Finset.univ \ cover P)
-  change between G U B + degreeSum G B ≤ (B.card : ℝ) * ((U.card : ℝ) / 2 + 2 * τ / 5 - δ / 10)
-  have hBcard := bow_card hBow
-  obtain ⟨A, C, hA, hC, hAC, hzA, hzC, hBC, hAcl, hCcl⟩ := hBow
-  have hD : degreeSum G B ≤ 2 * τ - G.degree z := by
-    have hA' : G.IsNClique 3 (insert z A) := ⟨by rwa [Finset.coe_insert],
-      by rw [Finset.card_insert_of_notMem hzA, hA]⟩
-    have hC' : G.IsNClique 3 (insert z C) := ⟨by rwa [Finset.coe_insert],
-      by rw [Finset.card_insert_of_notMem hzC, hC]⟩
-    have ha := hτ _ hA'
-    have hc := hτ _ hC'
-    unfold degreeSum at ha hc ⊢
-    rw [Finset.sum_insert hzA] at ha
-    rw [Finset.sum_insert hzC] at hc
-    rw [hBC, Finset.sum_insert (by simp [hzA, hzC]), Finset.sum_union hAC]
-    linarith only [ha,hc]
-  have hE : 2 * between G U B ≤ (U.card : ℝ) * (B.card : ℝ) + between G U {z} := by
-    have hsingle (x : V) : between G {x} B =
-        adjWeight G x z + between G {x} A + between G {x} C := by
-      simp only [between, Finset.sum_singleton]
-      rw [hBC, Finset.sum_insert (by simp [hzA, hzC]), Finset.sum_union hAC, add_assoc]
-    have hre (T : Finset V) : between G U T = ∑ x ∈ U, between G {x} T := by simp [between]
-    rw [hre B, hre {z}, Finset.mul_sum]
-    calc
-      _ ≤ ∑ x ∈ U, ((B.card : ℝ) + between G {x} {z}) := by
-        apply Finset.sum_le_sum
-        intro x hx
-        rw [hsingle x, between_singleton_left G A, between_singleton_left G C]
-        have hx' := (Finset.mem_sdiff.mp hx).2
-        have hAone := neighbors_bow_pair_le hP hmax hB hx' hA hC hAC hzA hzC hBC
-          (hAcl.subset (Set.subset_insert _ _)) hCcl
-        have hCone := neighbors_bow_pair_le hP hmax hB hx' hC hA hAC.symm hzC hzA
-          (by simpa only [Finset.union_comm] using hBC) (hCcl.subset (Set.subset_insert _ _)) hAcl
-        have hA1 : ((neighborsIn G A x).card : ℝ) ≤ 1 := by exact_mod_cast hAone
-        have hC1 : ((neighborsIn G C x).card : ℝ) ≤ 1 := by exact_mod_cast hCone
-        have hwt : adjWeight G x z ≤ 1 := by unfold adjWeight; split <;> norm_num
-        simp only [between, Finset.sum_singleton, hBcard, Nat.cast_ofNat]
-        linarith only [hA1,hC1,hwt]
-      _ = _ := by simp [Finset.sum_add_distrib]
-  have hEz : between G U {z} ≤ (G.degree z : ℝ) := by
-    have hdegree := sum_degree_eq_between G {z}
-    simp only [degreeSum, Finset.sum_singleton] at hdegree
-    rw [between_comm G U, hdegree]
-    unfold between
-    simp only [Finset.sum_singleton]
-    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (by
-      intro x _ _
-      unfold adjWeight
-      split <;> positivity)
-  rw [hBcard, Nat.cast_ofNat] at hE ⊢
-  linarith only [hE,hD,hEz,hδ z]
-
-omit [Fintype V] in
-private lemma matched_pair_adj {G : SimpleGraph V} {U : Finset V} {M : Finset (Finset V)}
-    (hM : MatchingOn G U M) {x y : V} (hxy : ({x,y} : Finset V) ∈ M) : G.Adj x y := by
-  apply (hM.edges _ hxy).isClique (by simp) (by simp)
-  intro he
-  have hc := (hM.edges _ hxy).card_eq
-  subst y
-  simp at hc
-
-private lemma remainder_contribution {G : SimpleGraph V} {P M : Finset (Finset V)} {U S : Finset V}
-    (hP : Packing G P) (hmax : ∀ T, Packing G T → (cover T).card ≤ (cover P).card)
-    (hU : U = Finset.univ \ cover P) (hM : MatchingOn G U M)
-    (hS : ∀ x ∈ S, ∀ y ∈ S, ¬ G.Adj x y)
-    (hUS : cover M ∪ S = U) (hMS : Disjoint (cover M) S) :
-    between G U U ≤ (U.card : ℝ) ^ 2 / 2 - (S.card : ℝ) ^ 2 / 2 := by
-  have houtside {x : V} (hx : x ∈ U) : x ∉ cover P := by
-    rw [hU] at hx
-    exact (Finset.mem_sdiff.mp hx).2
-  have hp {B : Finset V} (hB : B ⊆ U) :
-      2 * between G (cover M) B ≤ ((cover M).card : ℝ) * (B.card : ℝ) := by
-    refine between_matching_le hM B fun x y hxy z hz hxz hyz => ?_
-    refine remainder_triangle_free hP hmax (houtside (hM.inside (member_in_cover hxy ?_)))
-      (houtside (hM.inside (member_in_cover hxy ?_))) (houtside (hB hz))
-      (matched_pair_adj hM hxy) hyz hxz.symm
-    · simp
-    · simp
-  have hMU := hp (Finset.Subset.rfl : U ⊆ U)
-  have hSU : 2 * between G S U ≤ (S.card : ℝ) * ((cover M).card : ℝ) := by
-    have hpoint (x : V) (hx : x ∈ S) :
-        2 * between G {x} U ≤ ((cover M).card : ℝ) := by
-      have hxU : x ∈ U := hUS ▸ Finset.mem_union_right _ hx
-      have hMx := hp (Finset.singleton_subset_iff.mpr hxU)
-      simp only [Finset.card_singleton, Nat.cast_one, mul_one] at hMx
-      have hzero : between G S {x} = 0 := by
-        unfold between
-        simp only [Finset.sum_singleton]
-        apply Finset.sum_eq_zero
-        intro y hy
-        simp [adjWeight, hS y hy x hx]
-      rw [between_comm, ← hUS, between_union_left G hMS, hzero, add_zero]
-      exact hMx
-    have hre : between G S U = ∑ x ∈ S, between G {x} U := by simp [between]
-    rw [hre, Finset.mul_sum]
-    simpa using Finset.sum_le_sum (s := S) (fun x hx => hpoint x hx)
-  have hsplit : ((U.card : ℕ) : ℝ) = ((cover M).card : ℝ) + S.card := by
-    rw [← hUS, Finset.card_union_of_disjoint hMS, Nat.cast_add]
-  have heq := between_union_left G (C := U) hMS
-  rw [hUS] at heq
-  rw [heq]
-  rw [hsplit] at hMU ⊢
-  nlinarith only [hMU,hSU]
-
-set_option maxHeartbeats 600000 in
-private lemma packing_bound (G : SimpleGraph V) [DecidableRel G.Adj] {δ τ : ℝ}
-    (hδ : ∀ x, δ ≤ G.degree x)
-    (hτ : ∀ T, G.IsNClique 3 T → degreeSum G T ≤ τ) :
-    ∃ c d s : ℝ, 0 ≤ c ∧ 0 ≤ d ∧ c + d ≤ Fintype.card V ∧
-      2 * (G.edgeFinset.card : ℝ) ≤ (Fintype.card V : ℝ) ^ 2 / 2 +
-        c * (τ / 3 - (Fintype.card V : ℝ) / 2 + s / 4) +
-        d * ((4 * τ - 5 * (Fintype.card V : ℝ) - δ) / 10) - s ^ 2 / 2 := by
-  obtain ⟨P,hP,hmax⟩ := exists_max_packing G
-  let U := Finset.univ \ cover P
-  obtain ⟨M,hM,hs⟩ := exists_max_matching G U
-  let S := U \ cover M
-  have hUS : cover M ∪ S = U := Finset.union_sdiff_of_subset hM.inside
-  have hMS : Disjoint (cover M) S := Finset.sdiff_disjoint.symm
-  let C := P.filter (fun (B : Finset V) => G.IsClique (B : Set V))
-  let D := P.filter (fun (B : Finset V) => ¬ G.IsClique (B : Set V))
-  let c : ℝ := ∑ B ∈ C, (B.card : ℝ)
-  let d : ℝ := ∑ B ∈ D, (B.card : ℝ)
-  let n : ℝ := Fintype.card V
-  let u : ℝ := U.card
-  let s : ℝ := S.card
-  have hc : 0 ≤ c := Finset.sum_nonneg fun B _ => Nat.cast_nonneg B.card
-  have hd : 0 ≤ d := Finset.sum_nonneg fun B _ => Nat.cast_nonneg B.card
-  have hu : 0 ≤ u := by dsimp [u]; positivity
-  have hUP : cover P ∪ U = Finset.univ := Finset.union_sdiff_of_subset (Finset.subset_univ _)
-  have hUPD : Disjoint (cover P) U := Finset.sdiff_disjoint.symm
-  have hsum : c + d = ((cover P).card : ℝ) := by
-    dsimp [c,d,C,D]
-    rw [Finset.sum_filter_add_sum_filter_not, ← card_eq_biUnion_real hP.1]
-  have hsum' : c + d + u = n := by
-    dsimp [u,n]
-    rw [hsum, ← Nat.cast_add, ← Finset.card_union_of_disjoint hUPD, hUP, Finset.card_univ]
-  have htotal : degreeSum G Finset.univ =
-      between G U U + ∑ B ∈ P, (between G U B + degreeSum G B) := by
-    conv_lhs => rw [← hUP]
-    unfold degreeSum
-    rw [Finset.sum_union hUPD]
-    change degreeSum G (cover P) + degreeSum G U = _
-    rw [sum_degree_cover G hP.1, sum_degree_eq_between G U, ← hUP,
-      between_comm G U _, between_union_left G hUPD,
-      between_cover_left G U hP.1, Finset.sum_add_distrib]
-    simp_rw [between_comm G _ U]
-    unfold degreeSum
-    ring
-  have hC :
-      (∑ B ∈ C, (between G U B + degreeSum G B)) ≤ c * (τ / 3 + u / 2 + s / 4) := by
-    unfold c
-    rw [Finset.sum_mul]
-    refine Finset.sum_le_sum fun B hB => ?_
-    obtain ⟨hBP,hBc⟩ := Finset.mem_filter.mp hB
-    exact clique_contribution G hP hmax hM rfl hUS hMS hBP hBc hτ
-  have hD :
-      (∑ B ∈ D, (between G U B + degreeSum G B)) ≤ d * (u / 2 + 2 * τ / 5 - δ / 10) := by
-    unfold d
-    rw [Finset.sum_mul]
-    refine Finset.sum_le_sum fun B hB => ?_
-    obtain ⟨hBP,hBnc⟩ := Finset.mem_filter.mp hB
-    rcases hP.2 B hBP with hBc | ⟨z,hz⟩
-    · exact (hBnc hBc.2).elim
-    · exact bow_contribution G hP hmax hBP hz hδ hτ
-  have hSumSplit : (∑ B ∈ C, (between G U B + degreeSum G B)) +
-      (∑ B ∈ D, (between G U B + degreeSum G B)) =
-      ∑ B ∈ P, (between G U B + degreeSum G B) := by
-    exact Finset.sum_filter_add_sum_filter_not P _ _
-  have hUineq := remainder_contribution hP hmax rfl hM hs hUS hMS
-  change between G U U ≤ u ^ 2 / 2 - s ^ 2 / 2 at hUineq
-  have heq : degreeSum G Finset.univ = 2 * (G.edgeFinset.card : ℝ) := by
-    unfold degreeSum
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
-  rw [heq, ← hSumSplit] at htotal
-  refine ⟨c,d,s,hc,hd,by linarith only [hsum',hu],?_⟩
-  change 2 * (G.edgeFinset.card : ℝ) ≤ n ^ 2 / 2 + c * (τ / 3 - n / 2 + s / 4) +
-    d * ((4 * τ - 5 * n - δ) / 10) - s ^ 2 / 2
-  have halg : u ^ 2 / 2 + c * (τ / 3 + u / 2 + s / 4) +
-      d * (u / 2 + 2 * τ / 5 - δ / 10) =
-      n ^ 2 / 2 + c * (τ / 3 - n / 2 + s / 4) + d * ((4 * τ - 5 * n - δ) / 10) := by
-    rw [← hsum']
-    ring
-  linarith only [htotal,hUineq,hC,hD,halg]
-
-private lemma dense_min_degree (G : SimpleGraph V) [DecidableRel G.Adj]
-    (hG : Fintype.card V ^ 2 < 4 * G.edgeFinset.card)
-    (hdeg : ∀ x, G.edgeFinset.card < Fintype.card V * G.degree x) :
-    ∃ t, G.IsNClique 3 t ∧ 21 * G.edgeFinset.card ≤
-      4 * Fintype.card V * ∑ v ∈ t, G.degree v := by
-  have hN : 0 < Fintype.card V := by
-    by_contra! hh
-    have he := G.card_edgeFinset_le_card_choose_two
-    have hzero : Fintype.card V = 0 := by omega
-    rw [hzero] at he hG
-    have hEdgeZero : G.edgeFinset.card = 0 := Nat.eq_zero_of_le_zero he
-    omega
-  let _ : Nonempty V := Fintype.card_pos_iff.mp hN
-  let n : ℝ := Fintype.card V
-  let e : ℝ := G.edgeFinset.card
-  let δ : ℝ := G.minDegree
-  let τ : ℝ := 21 * e / (4 * n)
-  have hn : 0 < n := by dsimp [n]; exact_mod_cast hN
-  have he : n ^ 2 < 4 * e := by dsimp [n,e]; exact_mod_cast hG
-  have hδ : ∀ x, δ ≤ G.degree x := by
-    intro x
-    dsimp [δ]
-    exact_mod_cast G.minDegree_le_degree x
-  have hδ' : e < n * δ := by
-    obtain ⟨v,hv⟩ := G.exists_minimal_degree_vertex
-    dsimp [e,n,δ]
-    rw [hv]
-    exact_mod_cast hdeg v
-  have h4n : 0 < 4 * n := by positivity
-  have heq : (4 * n) * τ = 21 * e := by
+private lemma dense_core [DecidableRel G.Adj] (he : Fintype.card V ^ 2 < 4 * G.edgeFinset.card)
+    (hmin : ∀ x, G.edgeFinset.card < Fintype.card V * G.degree x) :
+    ∃ T, G.IsNClique 3 T ∧ 21 * G.edgeFinset.card ≤ 4 * Fintype.card V * ∑ x ∈ T, G.degree x := by
+  have hn : 0 < Fintype.card V := by have := two_vertices G he; omega
+  let _ : Nonempty V := Fintype.card_pos_iff.mp hn
+  let τ : ℝ := 21 * (G.edgeFinset.card : ℝ) / (4 * Fintype.card V)
+  have hpos : 0 < 4 * (Fintype.card V : ℝ) := by positivity
+  have ht : 4 * (Fintype.card V : ℝ) * τ = 21 * (G.edgeFinset.card : ℝ) := by
     dsimp [τ]
-    rw [mul_comm, div_mul_cancel₀ _ h4n.ne']
+    rw [mul_comm, div_mul_cancel₀ _ hpos.ne']
+  obtain ⟨v, hv⟩ := G.exists_minimal_degree_vertex
   by_contra! h
-  have hτ (B : Finset V) (hB : G.IsNClique 3 B) : degreeSum G B ≤ τ := by
-    have hh : 4 * n * degreeSum G B < 21 * e := by
-      dsimp [n,e,degreeSum]
-      exact_mod_cast h B hB
-    dsimp [τ]
-    apply (le_div_iff₀ h4n).mpr
-    rw [mul_comm]
-    exact hh.le
-  obtain ⟨c,d,s,hc,hd,hcd,hPack⟩ := packing_bound G hδ hτ
-  exact fan_arithmetic hn he hc hd hcd hδ' heq.le hPack
+  refine packing_bound G (δ := G.minDegree) (τ := τ) (by exact_mod_cast he)
+    (by rw [hv]; exact_mod_cast hmin v)
+    (fun w => by exact_mod_cast G.minDegree_le_degree w) ht.le fun T hT => ?_
+  apply (le_div_iff₀ hpos).mpr
+  rw [mul_comm, degree_sum]
+  exact_mod_cast (h T hT).le
+
+-- Deleting a vertex of degree at most e / n raises e / n and preserves density.
+private lemma dense_triangle (n : ℕ) : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V)
+    [DecidableRel G.Adj], Fintype.card V = n → n ^ 2 < 4 * G.edgeFinset.card →
+    ∃ T, G.IsNClique 3 T ∧ 21 * G.edgeFinset.card ≤ 4 * n * ∑ x ∈ T, G.degree x := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro V _ G _ hn he
+    have he' : Fintype.card V ^ 2 < 4 * G.edgeFinset.card := by rwa [hn]
+    by_cases h : ∀ x, G.edgeFinset.card < Fintype.card V * G.degree x
+    · simpa only [hn] using dense_core he' h
+    push Not at h
+    obtain ⟨x, hx⟩ := h
+    let S : Set V := {x}ᶜ
+    let H := G.induce S
+    let k := Fintype.card S
+    have hn₂ : 2 ≤ n := hn ▸ two_vertices G he'
+    have hk : k + 1 = n := by
+      have h1 : Fintype.card ({x} : Set V) = 1 := Fintype.card_unique
+      dsimp [k, S]
+      rw [Fintype.card_compl_set, h1, hn]
+      omega
+    have hk₁ : 0 < k := by omega
+    have hd : H.edgeFinset.card + G.degree x = G.edgeFinset.card := by
+      have hl := card_le_card (G.incidenceFinset_subset x)
+      rw [G.card_incidenceFinset_eq_degree] at hl
+      dsimp [H, S]
+      rw [G.card_edgeFinset_induce_compl_singleton, G.card_edgeFinset_deleteIncidenceSet]
+      omega
+    rw [hn] at hx
+    have hratio : k * G.edgeFinset.card ≤ n * H.edgeFinset.card := by
+      nlinarith only [hx, congrArg (n * ·) hd, congrArg (· * G.edgeFinset.card) hk]
+    have hH : k ^ 2 < 4 * H.edgeFinset.card := by
+      by_contra! hbad
+      nlinarith only [Nat.mul_le_mul_left n hbad, Nat.mul_le_mul_left 4 hratio,
+        Nat.mul_lt_mul_of_pos_left he hk₁, Nat.mul_le_mul_left (k * n) (by omega : k ≤ n)]
+    obtain ⟨T, hT, ht⟩ := ih k (by omega) H rfl hH
+    let i : S ↪ V := Function.Embedding.subtype _
+    refine ⟨T.map i, (isNClique_induce_iff (G := G) S T 3).mp hT, ?_⟩
+    have hm : (∑ v ∈ T, H.degree v) ≤ ∑ v ∈ T.map i, G.degree v := by
+      rw [sum_map]
+      apply sum_le_sum
+      intro v _
+      have h := congrArg Finset.card (G.map_neighborFinset_induce (s := S) v)
+      rw [card_map, card_neighborFinset_eq_degree] at h
+      rw [h, ← card_neighborFinset_eq_degree]
+      exact card_le_card inter_subset_left
+    apply Nat.le_of_mul_le_mul_left _ hk₁
+    nlinarith only [Nat.mul_le_mul_left 21 hratio, Nat.mul_le_mul_left n ht,
+      Nat.mul_le_mul_left (4 * k * n) hm]
 
 end FanTriangle
+end
 
 theorem OMA.solution : type_of% @Erdos1033.erdos_1033.variants.fan := by
   intro n G _ hG
-  have hG' : Fintype.card (Fin n) ^ 2 < 4 * G.edgeFinset.card := by simpa only [Fintype.card_fin]
-  obtain ⟨t, ht, h⟩ := FanTriangle.reduce_min_degree FanTriangle.dense_min_degree G hG'
-  refine ⟨t, ht, ?_⟩
-  rw [Fintype.card_fin] at h
+  obtain ⟨T, hT, h⟩ := FanTriangle.dense_triangle n G (Fintype.card_fin n) hG
+  refine ⟨T, hT, ?_⟩
   by_contra! hh
-  have h' := Nat.mul_lt_mul_of_pos_left hG (by decide : 0 < 21)
-  have hh' := Nat.mul_le_mul_left n hh.le
-  nlinarith only [h, h', hh']
+  nlinarith only [h, Nat.mul_lt_mul_of_pos_left hG (by decide : 0 < 21), Nat.mul_le_mul_left n hh.le]

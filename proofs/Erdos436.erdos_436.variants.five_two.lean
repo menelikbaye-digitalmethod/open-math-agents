@@ -96,331 +96,70 @@ end
 
 section
 
-namespace OMAFive
+namespace OMA436
 
-/-- A candidate `n` with the prime factor lists of `n` and of `n + 1`. -/
-abbrev Cand := ℕ × List ℕ × List ℕ
+def P : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101]
 
-/-- A Boolean primality test by trial division. -/
-def isPrimeB (n : ℕ) : Bool :=
-  decide (2 ≤ n) && (List.range n).all (fun d => decide (d < 2) || decide (n % d ≠ 0))
+def M : List ℕ := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
 
-lemma isPrimeB_sound {n : ℕ} (h : isPrimeB n = true) : n.Prime := by
-  unfold isPrimeB at h
-  rw [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
-  rw [Nat.prime_def_lt]
-  refine ⟨h.1, fun m hm hdvd => ?_⟩
-  have h2 := h.2 m (List.mem_range.2 hm)
-  rw [Bool.or_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h2
-  have hm0 : m ≠ 0 := by
-    rintro rfl
-    rw [Nat.zero_dvd] at hdvd
-    omega
-  rcases h2 with h1 | h1
-  · omega
-  · exact absurd (Nat.mod_eq_zero_of_dvd hdvd) h1
+def G : List (List ℕ) := [[1], [], [5, 9, 24, 80], [6, 14, 20, 27, 35, 48, 49, 125, 224, 2400, 4374], [10, 11, 21, 32, 44, 54, 55, 98, 99, 120, 175, 242, 384, 440, 539, 3024], [12, 13, 25, 26, 39, 65, 77, 90, 104, 143, 168, 195, 324, 350, 351, 363, 624, 675, 728, 1000, 1715, 2079, 4224, 6655], [17, 34, 50, 51, 84, 119, 135, 153, 169, 220, 272, 288, 374, 441, 560, 594, 714, 832, 935, 1155, 1224, 1274, 1700, 2057, 2430, 2499, 2600, 4913, 5831], [18, 19, 38, 56, 75, 76, 95, 132, 152, 170, 189, 208, 209, 285, 323, 342, 360, 399, 455, 475, 494, 968, 1215, 1330, 1444, 1520, 1539, 1728, 2375, 2431, 2925, 3135, 3249, 4199, 5775, 5928, 5984, 6174, 6859], [22, 23, 45, 68, 69, 91, 114, 160, 161, 207, 230, 252, 275, 299, 322, 390, 391, 459, 483, 506, 528, 575, 735, 759, 874, 896, 1104, 1196, 1287, 1495, 1862, 2023, 2024, 2184, 2299, 2645, 2736, 3059, 3380, 3519, 4692, 4760, 5082, 7865], [28, 29, 57, 115, 116, 144, 174, 203, 231, 260, 289, 319, 377, 405, 493, 550, 551, 608, 637, 725, 782, 783, 840, 1014, 1044, 1275, 1449, 1595, 1624, 1682, 2000, 2001, 2175, 2204, 2261, 2464, 2639, 2754, 2783, 3248, 3450, 3509, 4640, 4784, 4900, 5103, 5887, 5915, 6669, 7105, 7424, 7888], [30, 31, 62, 92, 124, 154, 155, 186, 216, 247, 279, 340, 341, 434, 464, 495, 527, 588, 620, 650, 713, 805, 836, 867, 899, 930, 1023, 1053, 1209, 1364, 1425, 1518, 1519, 1767, 1859, 2015, 2232, 3564, 3875, 4185, 4991, 5642, 5796, 6075, 6137, 6292, 6324, 6727, 7656], [36, 37, 110, 111, 147, 184, 185, 221, 259, 296, 406, 407, 629, 665, 666, 702, 740, 850, 924, 999, 1035, 1368, 1443, 1479, 1664, 1665, 1701, 1924, 2145, 2294, 2552, 2737, 2849, 3219, 3255, 3773, 4255, 5290, 6992], [40, 81, 123, 164, 204, 245, 286, 287, 368, 369, 450, 492, 532, 574, 615, 696, 779, 1024, 1147, 1189, 1352, 1517, 1804, 2295, 2541, 2583, 2624, 2664, 2870, 3689, 4059, 4920, 6068, 6272, 6600, 7175, 7749], [43, 86, 129, 215, 300, 558, 644, 816, 860, 945, 989, 1247, 1332, 1375, 1376, 1547, 1935, 2106, 2365, 3267, 4773, 7568], [46, 47, 94, 140, 187, 188, 375, 376, 798, 1127, 1175, 2303, 2349, 3807, 6579], [105, 264, 529, 689, 2808, 3444], [59, 118, 413, 472, 884, 1652, 1887], [60, 243, 304, 609, 1403, 2379, 3599], [133, 402, 670, 736, 1407, 3015], [70, 141, 212, 284, 354, 567, 923, 1206, 3195, 3549], [145, 583, 1824, 2336, 3869], [237, 473, 868], [83, 414, 663, 4399], [712, 2135, 2491, 3293, 3649, 6141, 7475], [291, 387, 582, 969, 1551, 2231, 4558, 7080], [100, 201, 303, 403, 909]]
 
-/-- Value assigned to a prime, if any. -/
-def look (asg : List (ℕ × ℕ)) (p : ℕ) : Option ℕ :=
-  match asg with
-  | [] => none
-  | (q, v) :: rest => if p = q then some v else look rest p
+def fac : ℕ → ℕ → ℕ → List ℕ
+  | 0, _, _ => []
+  | k + 1, n, p => if n < p * p then (if n < 2 then [] else [n]) else
+      if n % p = 0 then p :: fac k (n / p) p else fac k n (p + 1)
 
-/-- Sum of the assigned values along a factor list, if all are assigned. -/
-def sumv (asg : List (ℕ × ℕ)) : List ℕ → Option ℕ
-  | [] => some 0
-  | p :: l =>
-    match look asg p, sumv asg l with
-    | some v, some s => some (v + s)
-    | _, _ => none
+def sv (vs : List (ZMod 5)) (l : List ℕ) : ZMod 5 := (l.map fun p => vs.getD (P.idxOf p) 0).sum
 
-def zeroSum (asg : List (ℕ × ℕ)) (l : List ℕ) : Bool :=
-  match sumv asg l with
-  | some s => decide (s % 5 = 0)
-  | none => false
-
-def okCand (asg : List (ℕ × ℕ)) (c : Cand) : Bool := zeroSum asg c.2.1 && zeroSum asg c.2.2
-
-def static (c : Cand) : Bool :=
-  decide (1 ≤ c.1) && decide (c.1 ≤ 7888) && decide (c.2.1.prod = c.1) &&
-    decide (c.2.2.prod = c.1 + 1)
-
-/-- Depth-first search over the values of the listed primes. -/
-def dfs : List (ℕ × List Cand) → List (ℕ × ℕ) → List Cand → Bool
-  | [], asg, cs => cs.any (okCand asg)
-  | (p, cs') :: rest, asg, cs =>
-    cs.any (okCand asg) || (List.range 5).all (fun v => dfs rest ((p, v) :: asg) cs')
-
-/-- The assignment list agrees with `w` and only mentions primes. -/
-def Cons (asg : List (ℕ × ℕ)) (w : ℕ → ZMod 5) : Prop :=
-  ∀ p v, look asg p = some v → w p = (v : ZMod 5) ∧ p.Prime
-
-lemma sumv_sound (asg : List (ℕ × ℕ)) (w : ℕ → ZMod 5) (h : Cons asg w) :
-    ∀ (l : List ℕ) (s : ℕ), sumv asg l = some s →
-      (l.map w).sum = (s : ZMod 5) ∧ ∀ p ∈ l, p.Prime := by
-  intro l
-  induction l with
-  | nil =>
-    intro s hs
-    simp only [sumv, Option.some.injEq] at hs
-    subst hs
-    simp
-  | cons p l ih =>
-    intro s hs
-    unfold sumv at hs
-    cases hl : look asg p with
-    | none => rw [hl] at hs; simp at hs
-    | some v =>
-      cases hr : sumv asg l with
-      | none => rw [hl, hr] at hs; simp at hs
-      | some t =>
-        rw [hl, hr] at hs
-        simp only [Option.some.injEq] at hs
-        subst hs
-        obtain ⟨hw, hp⟩ := h p v hl
-        obtain ⟨h1, h2⟩ := ih t hr
-        refine ⟨?_, ?_⟩
-        · rw [List.map_cons, List.sum_cons, hw, h1]
-          push_cast
-          rfl
-        · intro q hq
-          rcases List.mem_cons.1 hq with rfl | hq
-          · exact hp
-          · exact h2 q hq
-
-lemma zero_sound (asg : List (ℕ × ℕ)) (w : ℕ → ZMod 5) (h : Cons asg w) (l : List ℕ)
-    (hz : zeroSum asg l = true) : (l.map w).sum = 0 ∧ ∀ p ∈ l, p.Prime := by
-  unfold zeroSum at hz
-  cases hs : sumv asg l with
-  | none => rw [hs] at hz; simp at hz
-  | some s =>
-    rw [hs] at hz
-    simp only [decide_eq_true_eq] at hz
-    obtain ⟨h1, h2⟩ := sumv_sound asg w h l s hs
-    refine ⟨?_, h2⟩
-    rw [h1, ZMod.natCast_eq_zero_iff]
-    exact Nat.dvd_of_mod_eq_zero hz
-
-lemma cand_sound (asg : List (ℕ × ℕ)) (w : ℕ → ZMod 5) (h : Cons asg w) (c : Cand)
-    (hs : static c = true) (ho : okCand asg c = true) :
-    ∃ n ∈ Finset.Icc 1 7888, (n.primeFactorsList.map w).sum = 0 ∧
-      ((n + 1).primeFactorsList.map w).sum = 0 := by
-  obtain ⟨n, l, l'⟩ := c
-  simp only [static, Bool.and_eq_true, decide_eq_true_eq] at hs
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hs
-  simp only [okCand, Bool.and_eq_true] at ho
-  obtain ⟨hz, hz'⟩ := ho
-  obtain ⟨ha, hpa⟩ := zero_sound asg w h l hz
-  obtain ⟨hb, hpb⟩ := zero_sound asg w h l' hz'
-  refine ⟨n, Finset.mem_Icc.2 ⟨h1, h2⟩, ?_, ?_⟩
-  · have hperm := Nat.primeFactorsList_unique h3 hpa
-    rw [← (hperm.map w).sum_eq]
-    exact ha
-  · have hperm := Nat.primeFactorsList_unique h4 hpb
-    rw [← (hperm.map w).sum_eq]
-    exact hb
-
-lemma dfs_sound : ∀ (rest : List (ℕ × List Cand)) (asg : List (ℕ × ℕ)) (cs : List Cand),
-    (∀ c ∈ cs, static c = true) →
-    (∀ e ∈ rest, e.1.Prime ∧ ∀ c ∈ e.2, static c = true) →
-    dfs rest asg cs = true → ∀ w : ℕ → ZMod 5, Cons asg w →
-    ∃ n ∈ Finset.Icc 1 7888, (n.primeFactorsList.map w).sum = 0 ∧
-      ((n + 1).primeFactorsList.map w).sum = 0 := by
-  intro rest
-  induction rest with
-  | nil =>
-    intro asg cs hcs _ hd w hw
-    simp only [dfs, List.any_eq_true] at hd
-    obtain ⟨c, hc, ho⟩ := hd
-    exact cand_sound asg w hw c (hcs c hc) ho
-  | cons e rest ih =>
-    intro asg cs hcs hrest hd w hw
-    obtain ⟨p, cs'⟩ := e
-    simp only [dfs, Bool.or_eq_true, List.any_eq_true, List.all_eq_true] at hd
-    rcases hd with ⟨c, hc, ho⟩ | hall
-    · exact cand_sound asg w hw c (hcs c hc) ho
-    · have he := hrest (p, cs') (List.mem_cons_self ..)
-      have hv : (w p).val ∈ List.range 5 := List.mem_range.2 (ZMod.val_lt (w p))
-      have hd' := hall (w p).val hv
-      apply ih ((p, (w p).val) :: asg) cs' he.2
-        (fun e' he' => hrest e' (List.mem_cons_of_mem _ he')) hd' w
-      intro q v hq
-      unfold look at hq
-      by_cases hqp : q = p
-      · rw [if_pos hqp] at hq
-        simp only [Option.some.injEq] at hq
-        subst hqp
-        subst hq
-        exact ⟨(ZMod.natCast_zmod_val (w q)).symm, he.1⟩
-      · rw [if_neg hqp] at hq
-        exact hw q v hq
+def ok (vs : List (ZMod 5)) (g : List ℕ) : Bool :=
+  g.any fun n => sv vs (fac 200 n 2) == 0 && sv vs (fac 200 (n + 1) 2) == 0
 
 set_option maxRecDepth 100000 in
-/-- Candidates whose largest prime is `2`. -/
-def c2 : List Cand := [(1, [], [2])]
-
-set_option maxRecDepth 100000 in
-/-- Candidates whose largest prime is `3`. -/
-def c3 : List Cand := []
-
-set_option maxRecDepth 100000 in
-/-- For each prime from `5` to `101`: the candidates whose largest prime factor it is. -/
-def rest2 : List (ℕ × List Cand) := [
-  (5, [(5, [5], [2, 3]), (9, [3, 3], [2, 5]), (24, [2, 2, 2, 3], [5, 5]), (80, [2, 2, 2, 2, 5], [3, 3, 3, 3])]),
-  (7, [(6, [2, 3], [7]), (14, [2, 7], [3, 5]), (20, [2, 2, 5], [3, 7]), (27, [3, 3, 3], [2, 2, 7]), (35, [5, 7], [2, 2, 3, 3]), (48, [2, 2, 2, 2, 3], [7, 7]), (49, [7, 7], [2, 5, 5]), (125, [5, 5, 5], [2, 3, 3, 7]), (224, [2, 2, 2, 2, 2, 7], [3, 3, 5, 5]), (2400, [2, 2, 2, 2, 2, 3, 5, 5], [7, 7, 7, 7]), (4374, [2, 3, 3, 3, 3, 3, 3, 3], [5, 5, 5, 5, 7])]),
-  (11, [(10, [2, 5], [11]), (11, [11], [2, 2, 3]), (21, [3, 7], [2, 11]), (32, [2, 2, 2, 2, 2], [3, 11]), (44, [2, 2, 11], [3, 3, 5]), (54, [2, 3, 3, 3], [5, 11]), (55, [5, 11], [2, 2, 2, 7]), (98, [2, 7, 7], [3, 3, 11]), (99, [3, 3, 11], [2, 2, 5, 5]), (120, [2, 2, 2, 3, 5], [11, 11]), (175, [5, 5, 7], [2, 2, 2, 2, 11]), (242, [2, 11, 11], [3, 3, 3, 3, 3]), (384, [2, 2, 2, 2, 2, 2, 2, 3], [5, 7, 11]), (440, [2, 2, 2, 5, 11], [3, 3, 7, 7]), (539, [7, 7, 11], [2, 2, 3, 3, 3, 5]), (3024, [2, 2, 2, 2, 3, 3, 3, 7], [5, 5, 11, 11])]),
-  (13, [(12, [2, 2, 3], [13]), (13, [13], [2, 7]), (25, [5, 5], [2, 13]), (26, [2, 13], [3, 3, 3]), (39, [3, 13], [2, 2, 2, 5]), (65, [5, 13], [2, 3, 11]), (77, [7, 11], [2, 3, 13]), (90, [2, 3, 3, 5], [7, 13]), (104, [2, 2, 2, 13], [3, 5, 7]), (143, [11, 13], [2, 2, 2, 2, 3, 3]), (168, [2, 2, 2, 3, 7], [13, 13]), (195, [3, 5, 13], [2, 2, 7, 7]), (324, [2, 2, 3, 3, 3, 3], [5, 5, 13]), (350, [2, 5, 5, 7], [3, 3, 3, 13]), (351, [3, 3, 3, 13], [2, 2, 2, 2, 2, 11]), (363, [3, 11, 11], [2, 2, 7, 13]), (624, [2, 2, 2, 2, 3, 13], [5, 5, 5, 5]), (675, [3, 3, 3, 5, 5], [2, 2, 13, 13]), (728, [2, 2, 2, 7, 13], [3, 3, 3, 3, 3, 3]), (1000, [2, 2, 2, 5, 5, 5], [7, 11, 13]), (1715, [5, 7, 7, 7], [2, 2, 3, 11, 13]), (2079, [3, 3, 3, 7, 11], [2, 2, 2, 2, 2, 5, 13]), (4224, [2, 2, 2, 2, 2, 2, 2, 3, 11], [5, 5, 13, 13]), (6655, [5, 11, 11, 11], [2, 2, 2, 2, 2, 2, 2, 2, 2, 13])]),
-  (17, [(17, [17], [2, 3, 3]), (34, [2, 17], [5, 7]), (50, [2, 5, 5], [3, 17]), (51, [3, 17], [2, 2, 13]), (84, [2, 2, 3, 7], [5, 17]), (119, [7, 17], [2, 2, 2, 3, 5]), (135, [3, 3, 3, 5], [2, 2, 2, 17]), (153, [3, 3, 17], [2, 7, 11]), (169, [13, 13], [2, 5, 17]), (220, [2, 2, 5, 11], [13, 17]), (272, [2, 2, 2, 2, 17], [3, 7, 13]), (288, [2, 2, 2, 2, 2, 3, 3], [17, 17]), (374, [2, 11, 17], [3, 5, 5, 5]), (441, [3, 3, 7, 7], [2, 13, 17]), (560, [2, 2, 2, 2, 5, 7], [3, 11, 17]), (594, [2, 3, 3, 3, 11], [5, 7, 17]), (714, [2, 3, 7, 17], [5, 11, 13]), (832, [2, 2, 2, 2, 2, 2, 13], [7, 7, 17]), (935, [5, 11, 17], [2, 2, 2, 3, 3, 13]), (1155, [3, 5, 7, 11], [2, 2, 17, 17]), (1224, [2, 2, 2, 3, 3, 17], [5, 5, 7, 7]), (1274, [2, 7, 7, 13], [3, 5, 5, 17]), (1700, [2, 2, 5, 5, 17], [3, 3, 3, 3, 3, 7]), (2057, [11, 11, 17], [2, 3, 7, 7, 7]), (2430, [2, 3, 3, 3, 3, 3, 5], [11, 13, 17]), (2499, [3, 7, 7, 17], [2, 2, 5, 5, 5, 5]), (2600, [2, 2, 2, 5, 5, 13], [3, 3, 17, 17]), (4913, [17, 17, 17], [2, 3, 3, 3, 7, 13]), (5831, [7, 7, 7, 17], [2, 2, 2, 3, 3, 3, 3, 3, 3])]),
-  (19, [(18, [2, 3, 3], [19]), (19, [19], [2, 2, 5]), (38, [2, 19], [3, 13]), (56, [2, 2, 2, 7], [3, 19]), (75, [3, 5, 5], [2, 2, 19]), (76, [2, 2, 19], [7, 11]), (95, [5, 19], [2, 2, 2, 2, 2, 3]), (132, [2, 2, 3, 11], [7, 19]), (152, [2, 2, 2, 19], [3, 3, 17]), (170, [2, 5, 17], [3, 3, 19]), (189, [3, 3, 3, 7], [2, 5, 19]), (208, [2, 2, 2, 2, 13], [11, 19]), (209, [11, 19], [2, 3, 5, 7]), (285, [3, 5, 19], [2, 11, 13]), (323, [17, 19], [2, 2, 3, 3, 3, 3]), (342, [2, 3, 3, 19], [7, 7, 7]), (360, [2, 2, 2, 3, 3, 5], [19, 19]), (399, [3, 7, 19], [2, 2, 2, 2, 5, 5]), (455, [5, 7, 13], [2, 2, 2, 3, 19]), (475, [5, 5, 19], [2, 2, 7, 17]), (494, [2, 13, 19], [3, 3, 5, 11]), (968, [2, 2, 2, 11, 11], [3, 17, 19]), (1215, [3, 3, 3, 3, 3, 5], [2, 2, 2, 2, 2, 2, 19]), (1330, [2, 5, 7, 19], [11, 11, 11]), (1444, [2, 2, 19, 19], [5, 17, 17]), (1520, [2, 2, 2, 2, 5, 19], [3, 3, 13, 13]), (1539, [3, 3, 3, 3, 19], [2, 2, 5, 7, 11]), (1728, [2, 2, 2, 2, 2, 2, 3, 3, 3], [7, 13, 19]), (2375, [5, 5, 5, 19], [2, 2, 2, 3, 3, 3, 11]), (2431, [11, 13, 17], [2, 2, 2, 2, 2, 2, 2, 19]), (2925, [3, 3, 5, 5, 13], [2, 7, 11, 19]), (3135, [3, 5, 11, 19], [2, 2, 2, 2, 2, 2, 7, 7]), (3249, [3, 3, 19, 19], [2, 5, 5, 5, 13]), (4199, [13, 17, 19], [2, 2, 2, 3, 5, 5, 7]), (5775, [3, 5, 5, 7, 11], [2, 2, 2, 2, 19, 19]), (5928, [2, 2, 2, 3, 13, 19], [7, 7, 11, 11]), (5984, [2, 2, 2, 2, 2, 11, 17], [3, 3, 5, 7, 19]), (6174, [2, 3, 3, 7, 7, 7], [5, 5, 13, 19]), (6859, [19, 19, 19], [2, 2, 5, 7, 7, 7])]),
-  (23, [(22, [2, 11], [23]), (23, [23], [2, 2, 2, 3]), (45, [3, 3, 5], [2, 23]), (68, [2, 2, 17], [3, 23]), (69, [3, 23], [2, 5, 7]), (91, [7, 13], [2, 2, 23]), (114, [2, 3, 19], [5, 23]), (160, [2, 2, 2, 2, 2, 5], [7, 23]), (161, [7, 23], [2, 3, 3, 3, 3]), (207, [3, 3, 23], [2, 2, 2, 2, 13]), (230, [2, 5, 23], [3, 7, 11]), (252, [2, 2, 3, 3, 7], [11, 23]), (275, [5, 5, 11], [2, 2, 3, 23]), (299, [13, 23], [2, 2, 3, 5, 5]), (322, [2, 7, 23], [17, 19]), (390, [2, 3, 5, 13], [17, 23]), (391, [17, 23], [2, 2, 2, 7, 7]), (459, [3, 3, 3, 17], [2, 2, 5, 23]), (483, [3, 7, 23], [2, 2, 11, 11]), (506, [2, 11, 23], [3, 13, 13]), (528, [2, 2, 2, 2, 3, 11], [23, 23]), (575, [5, 5, 23], [2, 2, 2, 2, 2, 2, 3, 3]), (735, [3, 5, 7, 7], [2, 2, 2, 2, 2, 23]), (759, [3, 11, 23], [2, 2, 2, 5, 19]), (874, [2, 19, 23], [5, 5, 5, 7]), (896, [2, 2, 2, 2, 2, 2, 2, 7], [3, 13, 23]), (1104, [2, 2, 2, 2, 3, 23], [5, 13, 17]), (1196, [2, 2, 13, 23], [3, 3, 7, 19]), (1287, [3, 3, 11, 13], [2, 2, 2, 7, 23]), (1495, [5, 13, 23], [2, 2, 2, 11, 17]), (1862, [2, 7, 7, 19], [3, 3, 3, 3, 23]), (2023, [7, 17, 17], [2, 2, 2, 11, 23]), (2024, [2, 2, 2, 11, 23], [3, 3, 3, 3, 5, 5]), (2184, [2, 2, 2, 3, 7, 13], [5, 19, 23]), (2299, [11, 11, 19], [2, 2, 5, 5, 23]), (2645, [5, 23, 23], [2, 3, 3, 3, 7, 7]), (2736, [2, 2, 2, 2, 3, 3, 19], [7, 17, 23]), (3059, [7, 19, 23], [2, 2, 3, 3, 5, 17]), (3380, [2, 2, 5, 13, 13], [3, 7, 7, 23]), (3519, [3, 3, 17, 23], [2, 2, 2, 2, 2, 2, 5, 11]), (4692, [2, 2, 3, 17, 23], [13, 19, 19]), (4760, [2, 2, 2, 5, 7, 17], [3, 3, 23, 23]), (5082, [2, 3, 7, 11, 11], [13, 17, 23]), (7865, [5, 11, 11, 13], [2, 3, 3, 19, 23])]),
-  (29, [(28, [2, 2, 7], [29]), (29, [29], [2, 3, 5]), (57, [3, 19], [2, 29]), (115, [5, 23], [2, 2, 29]), (116, [2, 2, 29], [3, 3, 13]), (144, [2, 2, 2, 2, 3, 3], [5, 29]), (174, [2, 3, 29], [5, 5, 7]), (203, [7, 29], [2, 2, 3, 17]), (231, [3, 7, 11], [2, 2, 2, 29]), (260, [2, 2, 5, 13], [3, 3, 29]), (289, [17, 17], [2, 5, 29]), (319, [11, 29], [2, 2, 2, 2, 2, 2, 5]), (377, [13, 29], [2, 3, 3, 3, 7]), (405, [3, 3, 3, 3, 5], [2, 7, 29]), (493, [17, 29], [2, 13, 19]), (550, [2, 5, 5, 11], [19, 29]), (551, [19, 29], [2, 2, 2, 3, 23]), (608, [2, 2, 2, 2, 2, 19], [3, 7, 29]), (637, [7, 7, 13], [2, 11, 29]), (725, [5, 5, 29], [2, 3, 11, 11]), (782, [2, 17, 23], [3, 3, 3, 29]), (783, [3, 3, 3, 29], [2, 2, 2, 2, 7, 7]), (840, [2, 2, 2, 3, 5, 7], [29, 29]), (1014, [2, 3, 13, 13], [5, 7, 29]), (1044, [2, 2, 3, 3, 29], [5, 11, 19]), (1275, [3, 5, 5, 17], [2, 2, 11, 29]), (1449, [3, 3, 7, 23], [2, 5, 5, 29]), (1595, [5, 11, 29], [2, 2, 3, 7, 19]), (1624, [2, 2, 2, 7, 29], [5, 5, 5, 13]), (1682, [2, 29, 29], [3, 3, 11, 17]), (2000, [2, 2, 2, 2, 5, 5, 5], [3, 23, 29]), (2001, [3, 23, 29], [2, 7, 11, 13]), (2175, [3, 5, 5, 29], [2, 2, 2, 2, 2, 2, 2, 17]), (2204, [2, 2, 19, 29], [3, 3, 5, 7, 7]), (2261, [7, 17, 19], [2, 3, 13, 29]), (2464, [2, 2, 2, 2, 2, 7, 11], [5, 17, 29]), (2639, [7, 13, 29], [2, 2, 2, 2, 3, 5, 11]), (2754, [2, 3, 3, 3, 3, 17], [5, 19, 29]), (2783, [11, 11, 23], [2, 2, 2, 2, 2, 3, 29]), (3248, [2, 2, 2, 2, 7, 29], [3, 3, 19, 19]), (3450, [2, 3, 5, 5, 23], [7, 17, 29]), (3509, [11, 11, 29], [2, 3, 3, 3, 5, 13]), (4640, [2, 2, 2, 2, 2, 5, 29], [3, 7, 13, 17]), (4784, [2, 2, 2, 2, 13, 23], [3, 5, 11, 29]), (4900, [2, 2, 5, 5, 7, 7], [13, 13, 29]), (5103, [3, 3, 3, 3, 3, 3, 7], [2, 2, 2, 2, 11, 29]), (5887, [7, 29, 29], [2, 2, 2, 2, 2, 2, 2, 2, 23]), (5915, [5, 7, 13, 13], [2, 2, 3, 17, 29]), (6669, [3, 3, 3, 13, 19], [2, 5, 23, 29]), (7105, [5, 7, 7, 29], [2, 11, 17, 19]), (7424, [2, 2, 2, 2, 2, 2, 2, 2, 29], [3, 3, 3, 5, 5, 11]), (7888, [2, 2, 2, 2, 17, 29], [7, 7, 7, 23])]),
-  (31, [(30, [2, 3, 5], [31]), (31, [31], [2, 2, 2, 2, 2]), (62, [2, 31], [3, 3, 7]), (92, [2, 2, 23], [3, 31]), (124, [2, 2, 31], [5, 5, 5]), (154, [2, 7, 11], [5, 31]), (155, [5, 31], [2, 2, 3, 13]), (186, [2, 3, 31], [11, 17]), (216, [2, 2, 2, 3, 3, 3], [7, 31]), (247, [13, 19], [2, 2, 2, 31]), (279, [3, 3, 31], [2, 2, 2, 5, 7]), (340, [2, 2, 5, 17], [11, 31]), (341, [11, 31], [2, 3, 3, 19]), (434, [2, 7, 31], [3, 5, 29]), (464, [2, 2, 2, 2, 29], [3, 5, 31]), (495, [3, 3, 5, 11], [2, 2, 2, 2, 31]), (527, [17, 31], [2, 2, 2, 2, 3, 11]), (588, [2, 2, 3, 7, 7], [19, 31]), (620, [2, 2, 5, 31], [3, 3, 3, 23]), (650, [2, 5, 5, 13], [3, 7, 31]), (713, [23, 31], [2, 3, 7, 17]), (805, [5, 7, 23], [2, 13, 31]), (836, [2, 2, 11, 19], [3, 3, 3, 31]), (867, [3, 17, 17], [2, 2, 7, 31]), (899, [29, 31], [2, 2, 3, 3, 5, 5]), (930, [2, 3, 5, 31], [7, 7, 19]), (1023, [3, 11, 31], [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]), (1053, [3, 3, 3, 3, 13], [2, 17, 31]), (1209, [3, 13, 31], [2, 5, 11, 11]), (1364, [2, 2, 11, 31], [3, 5, 7, 13]), (1425, [3, 5, 5, 19], [2, 23, 31]), (1518, [2, 3, 11, 23], [7, 7, 31]), (1519, [7, 7, 31], [2, 2, 2, 2, 5, 19]), (1767, [3, 19, 31], [2, 2, 2, 13, 17]), (1859, [11, 13, 13], [2, 2, 3, 5, 31]), (2015, [5, 13, 31], [2, 2, 2, 2, 2, 3, 3, 7]), (2232, [2, 2, 2, 3, 3, 31], [7, 11, 29]), (3564, [2, 2, 3, 3, 3, 3, 11], [5, 23, 31]), (3875, [5, 5, 5, 31], [2, 2, 3, 17, 19]), (4185, [3, 3, 3, 5, 31], [2, 7, 13, 23]), (4991, [7, 23, 31], [2, 2, 2, 2, 2, 2, 2, 3, 13]), (5642, [2, 7, 13, 31], [3, 3, 3, 11, 19]), (5796, [2, 2, 3, 3, 7, 23], [11, 17, 31]), (6075, [3, 3, 3, 3, 3, 5, 5], [2, 2, 7, 7, 31]), (6137, [17, 19, 19], [2, 3, 3, 11, 31]), (6292, [2, 2, 11, 11, 13], [7, 29, 31]), (6324, [2, 2, 3, 17, 31], [5, 5, 11, 23]), (6727, [7, 31, 31], [2, 2, 2, 29, 29]), (7656, [2, 2, 2, 3, 11, 29], [13, 19, 31])]),
-  (37, [(36, [2, 2, 3, 3], [37]), (37, [37], [2, 19]), (110, [2, 5, 11], [3, 37]), (111, [3, 37], [2, 2, 2, 2, 7]), (147, [3, 7, 7], [2, 2, 37]), (184, [2, 2, 2, 23], [5, 37]), (185, [5, 37], [2, 3, 31]), (221, [13, 17], [2, 3, 37]), (259, [7, 37], [2, 2, 5, 13]), (296, [2, 2, 2, 37], [3, 3, 3, 11]), (406, [2, 7, 29], [11, 37]), (407, [11, 37], [2, 2, 2, 3, 17]), (629, [17, 37], [2, 3, 3, 5, 7]), (665, [5, 7, 19], [2, 3, 3, 37]), (666, [2, 3, 3, 37], [23, 29]), (702, [2, 3, 3, 3, 13], [19, 37]), (740, [2, 2, 5, 37], [3, 13, 19]), (850, [2, 5, 5, 17], [23, 37]), (924, [2, 2, 3, 7, 11], [5, 5, 37]), (999, [3, 3, 3, 37], [2, 2, 2, 5, 5, 5]), (1035, [3, 3, 5, 23], [2, 2, 7, 37]), (1368, [2, 2, 2, 3, 3, 19], [37, 37]), (1443, [3, 13, 37], [2, 2, 19, 19]), (1479, [3, 17, 29], [2, 2, 2, 5, 37]), (1664, [2, 2, 2, 2, 2, 2, 2, 13], [3, 3, 5, 37]), (1665, [3, 3, 5, 37], [2, 7, 7, 17]), (1701, [3, 3, 3, 3, 3, 7], [2, 23, 37]), (1924, [2, 2, 13, 37], [5, 5, 7, 11]), (2145, [3, 5, 11, 13], [2, 29, 37]), (2294, [2, 31, 37], [3, 3, 3, 5, 17]), (2552, [2, 2, 2, 11, 29], [3, 23, 37]), (2737, [7, 17, 23], [2, 37, 37]), (2849, [7, 11, 37], [2, 3, 5, 5, 19]), (3219, [3, 29, 37], [2, 2, 5, 7, 23]), (3255, [3, 5, 7, 31], [2, 2, 2, 11, 37]), (3773, [7, 7, 7, 11], [2, 3, 17, 37]), (4255, [5, 23, 37], [2, 2, 2, 2, 2, 7, 19]), (5290, [2, 5, 23, 23], [11, 13, 37]), (6992, [2, 2, 2, 2, 19, 23], [3, 3, 3, 7, 37])]),
-  (41, [(40, [2, 2, 2, 5], [41]), (81, [3, 3, 3, 3], [2, 41]), (123, [3, 41], [2, 2, 31]), (164, [2, 2, 41], [3, 5, 11]), (204, [2, 2, 3, 17], [5, 41]), (245, [5, 7, 7], [2, 3, 41]), (286, [2, 11, 13], [7, 41]), (287, [7, 41], [2, 2, 2, 2, 2, 3, 3]), (368, [2, 2, 2, 2, 23], [3, 3, 41]), (369, [3, 3, 41], [2, 5, 37]), (450, [2, 3, 3, 5, 5], [11, 41]), (492, [2, 2, 3, 41], [17, 29]), (532, [2, 2, 7, 19], [13, 41]), (574, [2, 7, 41], [5, 5, 23]), (615, [3, 5, 41], [2, 2, 2, 7, 11]), (696, [2, 2, 2, 3, 29], [17, 41]), (779, [19, 41], [2, 2, 3, 5, 13]), (1024, [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], [5, 5, 41]), (1147, [31, 37], [2, 2, 7, 41]), (1189, [29, 41], [2, 5, 7, 17]), (1352, [2, 2, 2, 13, 13], [3, 11, 41]), (1517, [37, 41], [2, 3, 11, 23]), (1804, [2, 2, 11, 41], [5, 19, 19]), (2295, [3, 3, 3, 5, 17], [2, 2, 2, 7, 41]), (2541, [3, 7, 11, 11], [2, 31, 41]), (2583, [3, 3, 7, 41], [2, 2, 2, 17, 19]), (2624, [2, 2, 2, 2, 2, 2, 41], [3, 5, 5, 5, 7]), (2664, [2, 2, 2, 3, 3, 37], [5, 13, 41]), (2870, [2, 5, 7, 41], [3, 3, 11, 29]), (3689, [7, 17, 31], [2, 3, 3, 5, 41]), (4059, [3, 3, 11, 41], [2, 2, 5, 7, 29]), (4920, [2, 2, 2, 3, 5, 41], [7, 19, 37]), (6068, [2, 2, 37, 41], [3, 7, 17, 17]), (6272, [2, 2, 2, 2, 2, 2, 2, 7, 7], [3, 3, 17, 41]), (6600, [2, 2, 2, 3, 5, 5, 11], [7, 23, 41]), (7175, [5, 5, 7, 41], [2, 2, 2, 3, 13, 23]), (7749, [3, 3, 3, 7, 41], [2, 5, 5, 5, 31])]),
-  (43, [(43, [43], [2, 2, 11]), (86, [2, 43], [3, 29]), (129, [3, 43], [2, 5, 13]), (215, [5, 43], [2, 2, 2, 3, 3, 3]), (300, [2, 2, 3, 5, 5], [7, 43]), (558, [2, 3, 3, 31], [13, 43]), (644, [2, 2, 7, 23], [3, 5, 43]), (816, [2, 2, 2, 2, 3, 17], [19, 43]), (860, [2, 2, 5, 43], [3, 7, 41]), (945, [3, 3, 3, 5, 7], [2, 11, 43]), (989, [23, 43], [2, 3, 3, 5, 11]), (1247, [29, 43], [2, 2, 2, 2, 2, 3, 13]), (1332, [2, 2, 3, 3, 37], [31, 43]), (1375, [5, 5, 5, 11], [2, 2, 2, 2, 2, 43]), (1376, [2, 2, 2, 2, 2, 43], [3, 3, 3, 3, 17]), (1547, [7, 13, 17], [2, 2, 3, 3, 43]), (1935, [3, 3, 5, 43], [2, 2, 2, 2, 11, 11]), (2106, [2, 3, 3, 3, 3, 13], [7, 7, 43]), (2365, [5, 11, 43], [2, 7, 13, 13]), (3267, [3, 3, 3, 11, 11], [2, 2, 19, 43]), (4773, [3, 37, 43], [2, 7, 11, 31]), (7568, [2, 2, 2, 2, 11, 43], [3, 3, 29, 29])]),
-  (47, [(46, [2, 23], [47]), (47, [47], [2, 2, 2, 2, 3]), (94, [2, 47], [5, 19]), (140, [2, 2, 5, 7], [3, 47]), (187, [11, 17], [2, 2, 47]), (188, [2, 2, 47], [3, 3, 3, 7]), (375, [3, 5, 5, 5], [2, 2, 2, 47]), (376, [2, 2, 2, 47], [13, 29]), (798, [2, 3, 7, 19], [17, 47]), (1127, [7, 7, 23], [2, 2, 2, 3, 47]), (1175, [5, 5, 47], [2, 2, 2, 3, 7, 7]), (2303, [7, 7, 47], [2, 2, 2, 2, 2, 2, 2, 2, 3, 3]), (2349, [3, 3, 3, 3, 29], [2, 5, 5, 47]), (3807, [3, 3, 3, 3, 47], [2, 2, 2, 2, 2, 7, 17]), (6579, [3, 3, 17, 43], [2, 2, 5, 7, 47])]),
-  (53, [(105, [3, 5, 7], [2, 53]), (264, [2, 2, 2, 3, 11], [5, 53]), (529, [23, 23], [2, 5, 53]), (689, [13, 53], [2, 3, 5, 23]), (2808, [2, 2, 2, 3, 3, 3, 13], [53, 53]), (3444, [2, 2, 3, 7, 41], [5, 13, 53])]),
-  (59, [(59, [59], [2, 2, 3, 5]), (118, [2, 59], [7, 17]), (413, [7, 59], [2, 3, 3, 23]), (472, [2, 2, 2, 59], [11, 43]), (884, [2, 2, 13, 17], [3, 5, 59]), (1652, [2, 2, 7, 59], [3, 19, 29]), (1887, [3, 17, 37], [2, 2, 2, 2, 2, 59])]),
-  (61, [(60, [2, 2, 3, 5], [61]), (243, [3, 3, 3, 3, 3], [2, 2, 61]), (304, [2, 2, 2, 2, 19], [5, 61]), (609, [3, 7, 29], [2, 5, 61]), (1403, [23, 61], [2, 2, 3, 3, 3, 13]), (2379, [3, 13, 61], [2, 2, 5, 7, 17]), (3599, [59, 61], [2, 2, 2, 2, 3, 3, 5, 5])]),
-  (67, [(133, [7, 19], [2, 67]), (402, [2, 3, 67], [13, 31]), (670, [2, 5, 67], [11, 61]), (736, [2, 2, 2, 2, 2, 23], [11, 67]), (1407, [3, 7, 67], [2, 2, 2, 2, 2, 2, 2, 11]), (3015, [3, 3, 5, 67], [2, 2, 2, 13, 29])]),
-  (71, [(70, [2, 5, 7], [71]), (141, [3, 47], [2, 71]), (212, [2, 2, 53], [3, 71]), (284, [2, 2, 71], [3, 5, 19]), (354, [2, 3, 59], [5, 71]), (567, [3, 3, 3, 3, 7], [2, 2, 2, 71]), (923, [13, 71], [2, 2, 3, 7, 11]), (1206, [2, 3, 3, 67], [17, 71]), (3195, [3, 3, 5, 71], [2, 2, 17, 47]), (3549, [3, 7, 13, 13], [2, 5, 5, 71])]),
-  (73, [(145, [5, 29], [2, 73]), (583, [11, 53], [2, 2, 2, 73]), (1824, [2, 2, 2, 2, 2, 3, 19], [5, 5, 73]), (2336, [2, 2, 2, 2, 2, 73], [3, 19, 41]), (3869, [53, 73], [2, 3, 3, 5, 43])]),
-  (79, [(237, [3, 79], [2, 7, 17]), (473, [11, 43], [2, 3, 79]), (868, [2, 2, 7, 31], [11, 79])]),
-  (83, [(83, [83], [2, 2, 3, 7]), (414, [2, 3, 3, 23], [5, 83]), (663, [3, 13, 17], [2, 2, 2, 83]), (4399, [53, 83], [2, 2, 2, 2, 5, 5, 11])]),
-  (89, [(712, [2, 2, 2, 89], [23, 31]), (2135, [5, 7, 61], [2, 2, 2, 3, 89]), (2491, [47, 53], [2, 2, 7, 89]), (3293, [37, 89], [2, 3, 3, 3, 61]), (3649, [41, 89], [2, 5, 5, 73]), (6141, [3, 23, 89], [2, 37, 83]), (7475, [5, 5, 13, 23], [2, 2, 3, 7, 89])]),
-  (97, [(291, [3, 97], [2, 2, 73]), (387, [3, 3, 43], [2, 2, 97]), (582, [2, 3, 97], [11, 53]), (969, [3, 17, 19], [2, 5, 97]), (1551, [3, 11, 47], [2, 2, 2, 2, 97]), (2231, [23, 97], [2, 2, 2, 3, 3, 31]), (4558, [2, 43, 53], [47, 97]), (7080, [2, 2, 2, 3, 5, 59], [73, 97])]),
-  (101, [(100, [2, 2, 5, 5], [101]), (201, [3, 67], [2, 101]), (303, [3, 101], [2, 2, 2, 2, 19]), (403, [13, 31], [2, 2, 101]), (909, [3, 3, 101], [2, 5, 7, 13])])]
-
-/-- The full table. -/
-def data : List (ℕ × List Cand) := (2, c2) :: (3, c3) :: rest2
-
-set_option maxRecDepth 100000 in
-lemma data_static : data.all (fun e => isPrimeB e.1 && e.2.all static) = true := by
+lemma check : ∀ m ∈ M, ∀ n ∈ G.getD m [], 1 ≤ n ∧ n ≤ 7888 ∧ (fac 200 n 2).prod = n ∧
+    (fac 200 (n + 1) 2).prod = n + 1 ∧ ∀ p ∈ fac 200 n 2 ++ fac 200 (n + 1) 2,
+      p.Prime ∧ p ∈ P ∧ P.idxOf p ≤ m := by
   decide +kernel
 
-lemma split {p : ℕ} {cs' : List Cand} {rest : List (ℕ × List Cand)} {asg : List (ℕ × ℕ)}
-    {cs : List Cand}
-    (h : cs.any (okCand asg) = true ∨ ∀ v, v < 5 → dfs rest ((p, v) :: asg) cs' = true) :
-    dfs ((p, cs') :: rest) asg cs = true := by
-  simp only [dfs, Bool.or_eq_true, List.all_eq_true, List.mem_range]
-  exact h
+lemma sv_eq (w : ℕ → ZMod 5) (m : ℕ) (l : List ℕ) (h : ∀ p ∈ l, p ∈ P ∧ P.idxOf p ≤ m) :
+    sv ((P.map w).take (m + 1)) l = (l.map w).sum := by
+  unfold sv
+  congr 1
+  refine List.map_congr_left fun p hp => ?_
+  obtain ⟨h1, h2⟩ := h p hp
+  simp [List.getD_eq_getElem?_getD, Nat.lt_succ_of_le h2,
+    List.idxOf_lt_length_iff.2 h1, List.getElem_idxOf]
 
-lemma five (P : ℕ → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) :
-    ∀ v, v < 5 → P v := by
-  intro v hv
-  interval_cases v <;> assumption
+end OMA436
 
+open OMA436 in
+set_option synthInstance.maxSize 1000000 in
+set_option synthInstance.maxHeartbeats 0 in
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma blk_1_0 : dfs rest2 [(3, 0), (2, 1)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_1_1 : dfs rest2 [(3, 1), (2, 1)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_1_2 : dfs rest2 [(3, 2), (2, 1)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_1_3 : dfs rest2 [(3, 3), (2, 1)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_1_4 : dfs rest2 [(3, 4), (2, 1)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_2_0 : dfs rest2 [(3, 0), (2, 2)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_2_1 : dfs rest2 [(3, 1), (2, 2)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_2_2 : dfs rest2 [(3, 2), (2, 2)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_2_3 : dfs rest2 [(3, 3), (2, 2)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_2_4 : dfs rest2 [(3, 4), (2, 2)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_3_0 : dfs rest2 [(3, 0), (2, 3)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_3_1 : dfs rest2 [(3, 1), (2, 3)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_3_2 : dfs rest2 [(3, 2), (2, 3)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_3_3 : dfs rest2 [(3, 3), (2, 3)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_3_4 : dfs rest2 [(3, 4), (2, 3)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_4_0 : dfs rest2 [(3, 0), (2, 4)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_4_1 : dfs rest2 [(3, 1), (2, 4)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_4_2 : dfs rest2 [(3, 2), (2, 4)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_4_3 : dfs rest2 [(3, 3), (2, 4)] c3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma blk_4_4 : dfs rest2 [(3, 4), (2, 4)] c3 = true := by decide +kernel
-
-lemma data_search : dfs data [] [] = true := by
-  unfold data
-  apply split
-  right
-  apply five
-  · exact split (Or.inl (by decide))
-  · apply split
-    right
-    apply five
-    · exact blk_1_0
-    · exact blk_1_1
-    · exact blk_1_2
-    · exact blk_1_3
-    · exact blk_1_4
-  · apply split
-    right
-    apply five
-    · exact blk_2_0
-    · exact blk_2_1
-    · exact blk_2_2
-    · exact blk_2_3
-    · exact blk_2_4
-  · apply split
-    right
-    apply five
-    · exact blk_3_0
-    · exact blk_3_1
-    · exact blk_3_2
-    · exact blk_3_3
-    · exact blk_3_4
-  · apply split
-    right
-    apply five
-    · exact blk_4_0
-    · exact blk_4_1
-    · exact blk_4_2
-    · exact blk_4_3
-    · exact blk_4_4
-
-end OMAFive
-
 private theorem oma_r1_h1 : OMA.R_Erdos436_erdos_436_variants_five_two_R1.H1 := by
   intro w
-  have hst := List.all_eq_true.1 OMAFive.data_static
-  apply OMAFive.dfs_sound OMAFive.data [] [] (by simp) _ OMAFive.data_search w
-  · intro p v h
-    simp [OMAFive.look] at h
-  · intro e he
-    have h := hst e he
-    rw [Bool.and_eq_true, List.all_eq_true] at h
-    exact ⟨OMAFive.isPrimeB_sound h.1, h.2⟩
+  suffices h : ∃ m ∈ M, ok ((P.map w).take (m + 1)) (G.getD m []) by
+    obtain ⟨m, hm, h⟩ := h
+    obtain ⟨n, hn, h⟩ := List.any_eq_true.1 h
+    obtain ⟨h0, hN, h1, h2, h3⟩ := check m hm n hn
+    simp only [Bool.and_eq_true, beq_iff_eq] at h
+    refine ⟨n, Finset.mem_Icc.2 ⟨h0, hN⟩, ?_, ?_⟩
+    · rw [← ((Nat.primeFactorsList_unique h1 fun p hp => (h3 p (by simp [hp])).1).map w).sum_eq,
+        ← sv_eq w m _ fun p hp => (h3 p (by simp [hp])).2]
+      exact h.1
+    · rw [← ((Nat.primeFactorsList_unique h2 fun p hp => (h3 p (by simp [hp])).1).map w).sum_eq,
+        ← sv_eq w m _ fun p hp => (h3 p (by simp [hp])).2]
+      exact h.2
+  simp only [M, P, List.mem_cons, List.mem_nil_iff, or_false, exists_eq_or_imp, exists_eq_left,
+    List.map_cons, List.map_nil, List.take_succ_cons, List.take_zero]
+  generalize w 2 = v0, w 3 = v1, w 5 = v2, w 7 = v3, w 11 = v4, w 13 = v5, w 17 = v6, w 19 = v7, w 23 = v8, w 29 = v9, w 31 = v10, w 37 = v11, w 41 = v12, w 43 = v13, w 47 = v14, w 53 = v15, w 59 = v16, w 61 = v17, w 67 = v18, w 71 = v19, w 73 = v20, w 79 = v21, w 83 = v22, w 89 = v23, w 97 = v24, w 101 = v25
+  revert v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25
+  simp only [forall_or_left]
+  intro v0
+  obtain rfl | rfl | rfl | rfl | rfl : v0 = 0 ∨ v0 = 1 ∨ v0 = 2 ∨ v0 = 3 ∨ v0 = 4 := by revert v0; decide
+  all_goals first | exact Or.inl (by decide +kernel) | refine Or.inr fun v1 => ?_
+  all_goals obtain rfl | rfl | rfl | rfl | rfl : v1 = 0 ∨ v1 = 1 ∨ v1 = 2 ∨ v1 = 3 ∨ v1 = 4 := by revert v1; decide
+  all_goals decide +kernel
 end
 
 section
@@ -967,25 +706,6 @@ theorem tendsto_log_one_div_sub_one_atTop :
         linarith)
   simpa only [one_div] using! h1.inv_tendsto_nhdsGT_zero
 
-theorem tendsto_ratio_one_of_div_atTop_pm_bounded
-    {l : Filter ℝ} {g f : ℝ → ℝ} (hg : Tendsto g l atTop)
-    (h_le : ∃ C : ℝ, ∀ᶠ s in l, f s ≤ g s + C)
-    (h_lower : ∃ C : ℝ, ∀ᶠ s in l, g s - C ≤ f s) :
-    Tendsto (fun s : ℝ ↦ f s / g s) l (𝓝 1) := by
-  obtain ⟨C₁, hle⟩ := h_le
-  obtain ⟨C₂, hlower⟩ := h_lower
-  have h0 : Tendsto (fun s ↦ (f s - g s) / g s) l (𝓝 0) :=
-    tendsto_bdd_div_atTop_nhds_zero (b := -C₂) (B := C₁)
-      (hlower.mono fun s h ↦ by linarith) (hle.mono fun s h ↦ by linarith) hg
-  refine (add_zero (1 : ℝ) ▸ h0.const_add 1).congr' ?_
-  filter_upwards [hg.eventually_gt_atTop 0] with s h
-  rw [add_div_eq_mul_add_div _ _ h.ne', one_mul, add_sub_cancel]
-
-theorem tendsto_ratio_one_of_log_pm_bounded (f : ℝ → ℝ)
-    (h_le : ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ), f s ≤ Real.log (1 / (s - 1)) + C)
-    (h_lower : ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ), Real.log (1 / (s - 1)) - C ≤ f s) :
-    Tendsto (fun s : ℝ ↦ f s / Real.log (1 / (s - 1))) (𝓝[>] 1) (𝓝 1) :=
-  tendsto_ratio_one_of_div_atTop_pm_bounded tendsto_log_one_div_sub_one_atTop h_le h_lower
 end
 noncomputable section
 
@@ -1007,14 +727,6 @@ lemma idealNormMultiplicity_zero : idealNormMultiplicity L 0 = 0 := by
   unfold idealNormMultiplicity
   rw [Nat.card_eq_zero]
   exact Or.inl ⟨fun ⟨⟨I, hI⟩, hnorm⟩ ↦ hI (Ideal.absNorm_eq_zero_iff.mp hnorm)⟩
-
-lemma idealNormMultiplicity_one : idealNormMultiplicity L 1 = 1 := by
-  unfold idealNormMultiplicity
-  have : Unique {I : NonzeroIdeal L // Ideal.absNorm I.1 = 1} :=
-    { default := ⟨⟨⊤, by simp⟩, Ideal.absNorm_top⟩
-      uniq := fun ⟨⟨I, hI⟩, hnorm⟩ ↦
-        Subtype.ext (Subtype.ext (Ideal.absNorm_eq_one_iff.mp hnorm)) }
-  exact Nat.card_unique
 
 lemma dedekindZeta_eq_tsum_idealNormMultiplicity {s : ℂ} (hs : 1 < s.re) :
     NumberField.dedekindZeta L s =
@@ -1198,27 +910,6 @@ lemma norm_absNorm_cpow_neg_lt_one {s : ℂ} (hs : 1 < s.re)
   have h2 : 2 ≤ Ideal.absNorm 𝔭.1 := by lia
   rw [Complex.norm_natCast_cpow_of_pos (by lia), Complex.neg_re]
   exact Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast h2.trans_lt' one_lt_two) (by linarith)
-
-theorem prod_eulerFactor_eq_tsum_exponentVector {s : ℂ} (hs : 1 < s.re)
-    (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) :
-    (∏ 𝔭 ∈ S, (1 - (Ideal.absNorm 𝔭.1 : ℂ) ^ (-s))⁻¹) =
-      ∑' e : S →₀ ℕ, ∏ 𝔭 ∈ S.attach, (Ideal.absNorm 𝔭.1.1 : ℂ) ^ (-(e 𝔭 : ℂ) * s) := by
-  classical
-  have hg : ∀ 𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
-      ‖(Ideal.absNorm 𝔭.1 : ℂ) ^ (-s)‖ < 1 := norm_absNorm_cpow_neg_lt_one L hs
-  have hHS := (finsetGeometricProd_summable_and_hasSum
-    (fun 𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦ (Ideal.absNorm 𝔭.1 : ℂ) ^ (-s)) hg S).2
-  have hrw : ∀ e : S → ℕ,
-      (∏ 𝔭 ∈ S.attach, ((Ideal.absNorm 𝔭.1.1 : ℂ) ^ (-s)) ^ e 𝔭) =
-        ∏ 𝔭 ∈ S.attach, (Ideal.absNorm 𝔭.1.1 : ℂ) ^ (-(e 𝔭 : ℂ) * s) := fun e ↦
-    Finset.prod_congr rfl fun 𝔭 _ ↦ by
-      rw [← Complex.cpow_nat_mul]
-      ring_nf
-  rw [← hHS.tsum_eq, ← (Finsupp.equivFunOnFinite (α := S) (M := ℕ)).tsum_eq
-    (fun e : S → ℕ ↦ ∏ 𝔭 ∈ S.attach, ((Ideal.absNorm 𝔭.1.1 : ℂ) ^ (-s)) ^ e 𝔭)]
-  refine tsum_congr fun e ↦ ?_
-  simp only [Finsupp.equivFunOnFinite_apply]
-  rw [hrw]
 
 theorem absNorm_prod_pow_of_primeIdeal
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (e : S → ℕ) :
@@ -1534,34 +1225,6 @@ theorem dedekindZeta_eq_tprod_primeIdeal {s : ℂ} (hs : 1 < s.re) :
   simp only [one_mul] at hw
   exact (hw.trans (hasSum_nonzeroIdeal_absNorm_cpow L hs).tsum_eq).symm
 
-theorem dedekindZeta_re_pos_of_one_lt (s : ℝ) (hs : 1 < s) :
-    0 < (NumberField.dedekindZeta L (s : ℂ)).re := by
-  have hs' : (1 : ℝ) < ((s : ℂ)).re := by simpa using hs
-  set g : ℕ → ℝ := fun n ↦ (idealNormMultiplicity L n : ℝ) * (n : ℝ) ^ (-s) with hg
-  have key : ∀ n : ℕ,
-      (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-(s : ℂ)) = ((g n : ℝ) : ℂ) := by
-    intro n
-    have hcast : ((n : ℝ) ^ (-s) : ℝ) = ((n : ℂ) ^ (-(s : ℂ))) := by
-      rw [Complex.ofReal_cpow (Nat.cast_nonneg n) (-s)]
-      norm_cast
-    rw [hg]
-    push_cast [hcast]
-    ring
-  have hsumC : Summable
-      fun n : ℕ ↦ (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-(s : ℂ)) :=
-    (summable_idealNormMultiplicity_mul_cpow_neg L hs').of_norm
-  have hsumR : Summable g := Complex.summable_ofReal.mp (by simpa only [key] using hsumC)
-  have hre : (NumberField.dedekindZeta L (s : ℂ)).re = ∑' n : ℕ, g n := by
-    rw [dedekindZeta_eq_tsum_idealNormMultiplicity L hs']
-    simp_rw [key]
-    rw [Complex.re_tsum (by simpa only [key] using hsumC)]
-    simp
-  rw [hre]
-  refine hsumR.tsum_pos (fun n ↦ ?_) 1 ?_
-  · exact mul_nonneg (Nat.cast_nonneg _) (Real.rpow_nonneg (Nat.cast_nonneg _) _)
-  · rw [hg]
-    simp [idealNormMultiplicity_one]
-
 end NumberFieldEulerProduct
 
 end Chebotarev
@@ -1599,28 +1262,6 @@ theorem summable_prime_absNorm_rpow (S : Set (Ideal (𝓞 K))) {s : ℝ} (hs : 1
     fun a b hab ↦ Subtype.ext (Subtype.mk_eq_mk.mp hab)
   exact ((summable_nonzeroIdeal_absNorm_rpow hs).comp_injective hi).congr fun _ ↦ rfl
 
-private theorem primeIdealZetaSum_nonneg (S : Set (Ideal (𝓞 K))) (s : ℝ) :
-    0 ≤ primeIdealZetaSum S s :=
-  tsum_nonneg fun _ ↦ by positivity
-
-private theorem primeIdealZetaSum_le_univ {s : ℝ} (hs : 1 < s) :
-    primeIdealZetaSum S s ≤ primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s := by
-  rw [primeIdealZetaSum_def, primeIdealZetaSum_def]
-  refine (summable_prime_absNorm_rpow S hs).tsum_le_tsum_of_inj
-    (fun 𝔭 ↦ ⟨𝔭.1, ⟨mem_univ _, 𝔭.2.2.1, 𝔭.2.2.2⟩⟩)
-    (fun a b hab ↦ Subtype.ext (Subtype.mk_eq_mk.mp hab))
-    (fun c _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _)
-    (fun 𝔭 ↦ le_of_eq rfl) (summable_prime_absNorm_rpow (univ : Set (Ideal (𝓞 K))) hs)
-
-theorem primeIdealZetaSum_le_of_subset {T : Set (Ideal (𝓞 K))} (hST : S ⊆ T) {s : ℝ} (hs : 1 < s) :
-    primeIdealZetaSum S s ≤ primeIdealZetaSum T s := by
-  rw [primeIdealZetaSum_def, primeIdealZetaSum_def]
-  refine (summable_prime_absNorm_rpow S hs).tsum_le_tsum_of_inj
-    (fun 𝔭 ↦ ⟨𝔭.1, hST 𝔭.2.1, 𝔭.2.2.1, 𝔭.2.2.2⟩)
-    (fun a b hab ↦ Subtype.ext (Subtype.mk_eq_mk.mp hab))
-    (fun c _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _)
-    (fun _ ↦ le_rfl) (summable_prime_absNorm_rpow T hs)
-
 theorem primeIdealZetaSum_union_of_disjoint {T : Set (Ideal (𝓞 K))} (hDisj : Disjoint S T) {s : ℝ}
     (hs : 1 < s) :
     primeIdealZetaSum (S ∪ T) s = primeIdealZetaSum S s + primeIdealZetaSum T s := by
@@ -1642,36 +1283,6 @@ theorem primeIdealZetaSum_union_of_disjoint {T : Set (Ideal (𝓞 K))} (hDisj : 
       {x | (x.1 : Ideal (𝓞 K)) ∈ S},
     ← eS.tsum_eq (fun x ↦ (Ideal.absNorm (x.1 : Ideal (𝓞 K)) : ℝ) ^ (-s)),
     ← eT.tsum_eq (fun x ↦ (Ideal.absNorm (x.1 : Ideal (𝓞 K)) : ℝ) ^ (-s))]
-  rfl
-
-theorem primeIdealZetaSum_empty (s : ℝ) : primeIdealZetaSum (∅ : Set (Ideal (𝓞 K))) s = 0 := by
-  have : IsEmpty {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ (∅ : Set (Ideal (𝓞 K))) ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} :=
-    ⟨fun x ↦ x.2.1⟩
-  rw [primeIdealZetaSum_def, tsum_empty]
-
-theorem primeIdealZetaSum_biUnion_of_pairwiseDisjoint {ι : Type*} (t : Finset ι)
-    (g : ι → Set (Ideal (𝓞 K))) (hg : (t : Set ι).PairwiseDisjoint g) {s : ℝ} (hs : 1 < s) :
-    primeIdealZetaSum (⋃ i ∈ t, g i) s = ∑ i ∈ t, primeIdealZetaSum (g i) s := by
-  classical
-  induction t using Finset.induction with
-  | empty => simp [primeIdealZetaSum_empty]
-  | insert a t ha ih =>
-      have hdisj : Disjoint (g a) (⋃ i ∈ t, g i) :=
-        disjoint_iUnion₂_right.2 fun i hi ↦
-          hg (Finset.mem_insert_self a t) (Finset.mem_insert_of_mem hi)
-            (fun h ↦ ha (h ▸ hi))
-      rw [Finset.set_biUnion_insert, primeIdealZetaSum_union_of_disjoint hdisj hs,
-        Finset.sum_insert ha, ih (hg.subset (Finset.coe_subset.mpr (Finset.subset_insert a t)))]
-
-theorem primeIdealZetaSum_eq_univ_of_forall_prime_mem
-    (hS : ∀ 𝔭 : Ideal (𝓞 K), 𝔭.IsPrime → 𝔭 ≠ ⊥ → 𝔭 ∈ S) (s : ℝ) :
-    primeIdealZetaSum S s = primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s := by
-  let e : {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ S ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ≃
-      {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ (univ : Set (Ideal (𝓞 K))) ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} :=
-    Equiv.subtypeEquivRight fun 𝔭 ↦
-      ⟨fun h ↦ ⟨mem_univ _, h.2⟩, fun h ↦ ⟨hS 𝔭 h.2.1 h.2.2, h.2⟩⟩
-  rw [primeIdealZetaSum_def, primeIdealZetaSum_def,
-    ← e.tsum_eq (fun 𝔭 ↦ (Ideal.absNorm (𝔭.1 : Ideal (𝓞 K)) : ℝ) ^ (-s))]
   rfl
 
 variable (K)
@@ -1887,26 +1498,6 @@ theorem primeIdealZetaSum_le_log_plus_bounded :
   refine ⟨C₁ + C₂, ?_⟩
   filter_upwards [h₁, h₂] with s hs₁ hs₂
   linarith [abs_le.mp hs₁, abs_le.mp hs₂]
-
-theorem primeIdealZetaSum_univ_tendsto_log :
-    Tendsto
-      (fun s : ℝ ↦ primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s
-        / Real.log (1 / (s - 1)))
-      (𝓝[>] 1) (𝓝 1) :=
-  tendsto_ratio_one_of_log_pm_bounded
-    (primeIdealZetaSum (univ : Set (Ideal (𝓞 K))))
-    (primeIdealZetaSum_le_log_plus_bounded K)
-    (log_minus_bounded_le_primeIdealZetaSum K)
-
-theorem primeIdealZetaSum_univ_tendsto_atTop :
-    Tendsto (primeIdealZetaSum (univ : Set (Ideal (𝓞 K)))) (𝓝[>] 1) atTop := by
-  have hL := tendsto_log_one_div_sub_one_atTop
-  have hhalf : Tendsto (fun s : ℝ ↦ (1 / 2 : ℝ) * Real.log (1 / (s - 1))) (𝓝[>] 1) atTop :=
-    hL.const_mul_atTop (by norm_num)
-  refine tendsto_atTop_mono' _ ?_ hhalf
-  filter_upwards [(primeIdealZetaSum_univ_tendsto_log K).eventually
-      (Ioi_mem_nhds (show (1 / 2 : ℝ) < 1 by norm_num)), hL.eventually_gt_atTop 0] with s hs hpos
-  exact ((lt_div_iff₀ hpos).mp (mem_Ioi.mp hs)).le
 
 end Chebotarev
 end

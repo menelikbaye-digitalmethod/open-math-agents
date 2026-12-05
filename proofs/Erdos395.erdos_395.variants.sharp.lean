@@ -1,6 +1,6 @@
 import FormalConjectures.ErdosProblems.«395»
 
-/-! Two balanced groups of orthogonal unit vectors give the sharp probability order. -/
+/-! Two balanced groups of orthogonal unit vectors give the sharp probability order. Original formalization: @Genbox. This shortening supplies the product inequalities directly to nonlinear arithmetic. -/
 
 open Erdos395
 
@@ -21,9 +21,8 @@ lemma OMA.central_probability_sq (j : ℕ) :
       linarith only [hrec]
     have hfactor : (2 * ((j : ℝ) + 1) + 1) *
         ((2 * (j : ℝ) + 1) / (2 * ((j : ℝ) + 1))) ^ 2 ≤ 2 * (j : ℝ) + 1 := by
-      have hd : (0 : ℝ) < (2 * ((j : ℝ) + 1)) ^ 2 := by positivity
       rw [div_pow, ← mul_div_assoc]
-      apply (div_le_iff₀ hd).mpr
+      apply (div_le_iff₀ (by positivity)).mpr
       nlinarith only [show (0 : ℝ) ≤ 2 * (j : ℝ) + 1 by positivity]
     change (2 * ((j + 1 : ℕ) : ℝ) + 1) * ((Nat.centralBinom (j + 1) : ℝ) / 4 ^ (j + 1)) ^ 2 ≤ 1
     rw [hstep, Nat.cast_add, Nat.cast_one, mul_pow, ← mul_assoc]
@@ -51,15 +50,11 @@ lemma OMA.choose_probability_sq (m k : ℕ) :
       _ ≤ p * (2 * 2 ^ m) := mul_le_mul_of_nonneg_left hpow hp
       _ = 2 * p * 2 ^ m := by ring
   have hsize : (m : ℝ) + 1 ≤ 2 * (j : ℝ) + 1 := by
-    have hcast : (m : ℝ) ≤ 2 * (j : ℝ) := by exact_mod_cast hlo
-    linarith
+    exact_mod_cast Nat.add_le_add_right hlo 1
   have hbase : (2 * (j : ℝ) + 1) * p ^ 2 ≤ 1 := OMA.central_probability_sq j
-  calc
-    ((m : ℝ) + 1) * ((m.choose k : ℝ) / 2 ^ m) ^ 2 ≤
-        (2 * (j : ℝ) + 1) * (2 * p) ^ 2 :=
-      mul_le_mul hsize (pow_le_pow_left₀ (by positivity) hpr 2) (by positivity) (by positivity)
-    _ = 4 * ((2 * (j : ℝ) + 1) * p ^ 2) := by ring
-    _ ≤ 4 := by linarith only [hbase]
+  nlinarith only [mul_le_mul hsize (pow_le_pow_left₀ (by positivity) hpr 2)
+    (by positivity) (by positivity), hbase]
+
 
 def OMA.plus_positions (m : ℕ) (ε : Fin m → ℤ) : Finset (Fin m) :=
   Finset.univ.filter (fun i => ε i = 1)
@@ -209,29 +204,16 @@ theorem OMA.solution : type_of% @Erdos395.erdos_395.variants.sharp := by
   have hA : ((m : ℝ) + 1) * a ^ 2 ≤ 16 := OMA.middle_sets_probability_sq m
   have hB : ((k : ℝ) + 1) * b ^ 2 ≤ 16 := OMA.middle_sets_probability_sq k
   have hprod : ((m : ℝ) + 1) * ((k : ℝ) + 1) * (a * b) ^ 2 ≤ 16 * 16 := by
-    have h := mul_le_mul hA hB (mul_nonneg (by positivity) (sq_nonneg b)) (by norm_num)
-    calc
-      ((m : ℝ) + 1) * ((k : ℝ) + 1) * (a * b) ^ 2 =
-          (((m : ℝ) + 1) * a ^ 2) * (((k : ℝ) + 1) * b ^ 2) := by ring
-      _ ≤ 16 * 16 := h
+    nlinarith only [mul_le_mul hA hB (mul_nonneg (by positivity) (sq_nonneg b)) (by norm_num)]
   have hm : (n : ℝ) ≤ 2 * ((m : ℝ) + 1) := by
     exact_mod_cast (show n ≤ 2 * (m + 1) by dsimp [m]; omega)
   have hk : (n : ℝ) ≤ 2 * ((k : ℝ) + 1) := by
     exact_mod_cast (show n ≤ 2 * (k + 1) by dsimp [m, k]; omega)
   have hnℝ : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
   have hn2 : (n : ℝ) ^ 2 ≤ 4 * (((m : ℝ) + 1) * ((k : ℝ) + 1)) := by
-    calc
-      (n : ℝ) ^ 2 = (n : ℝ) * (n : ℝ) := sq _
-      _ ≤ (2 * ((m : ℝ) + 1)) * (2 * ((k : ℝ) + 1)) :=
-        mul_le_mul hm hk hnℝ.le (by positivity)
-      _ = _ := by ring
+    nlinarith only [mul_le_mul hm hk hnℝ.le (by positivity)]
   have hbound : ((n : ℝ) * (a * b)) ^ 2 ≤ (32 : ℝ) ^ 2 := by
-    calc
-      ((n : ℝ) * (a * b)) ^ 2 = (n : ℝ) ^ 2 * (a * b) ^ 2 := mul_pow _ _ _
-      _ ≤ (4 * (((m : ℝ) + 1) * ((k : ℝ) + 1))) * (a * b) ^ 2 :=
-        mul_le_mul_of_nonneg_right hn2 (sq_nonneg _)
-      _ = 4 * (((m : ℝ) + 1) * ((k : ℝ) + 1) * (a * b) ^ 2) := by ring
-      _ ≤ (32 : ℝ) ^ 2 := by linarith only [hprod]
+    nlinarith only [mul_le_mul_of_nonneg_right hn2 (sq_nonneg (a * b)), hprod]
   have hp : (n : ℝ) * (a * b) ≤ 32 :=
     (sq_le_sq₀ (mul_nonneg hnℝ.le (mul_nonneg ha hb)) (by norm_num)).mp hbound
   refine hcount.trans ((le_div_iff₀ hnℝ).mpr ?_)

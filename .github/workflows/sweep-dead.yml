@@ -1,0 +1,64 @@
+# Closes open pull requests that can never be merged: the file is already on main and the submission is not a
+# shorter replacement (tools/sweep_dead.py, its rules and 51 tests). 1 Dec: ~60,000 open pull requests overloaded
+# GitHub for this repository (503s, 429s, PR pages failing); the merger rejects these anyway but never closes them.
+# Trusted: runs main's code only, reads pull requests as data. Small runs, no comment (one write per pull request),
+# as the tool's own notes advise. The report (also an undo list: reopen <pr> if its head is unchanged) is kept as an
+# artifact for 30 days.
+# Reads through git (--source git): the open pull requests from one ls-remote, their files and texts from fetches into
+# the checkout, live main from ls-remote; the API serves one GraphQL metadata read per 50 pull requests the rules would
+# close and the closes themselves. The pull requests found closed are kept in a cache (sweep-closed.tsv) so the next
+# run neither fetches nor reads them again.
+name: sweep-dead
+on:
+  schedule:
+    - cron: "43 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      limit: { description: "Pull requests to close at most", default: "150" }
+      apply: { description: "Close (otherwise report only)", type: boolean, default: true }
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+concurrency:
+  group: sweep-dead
+  cancel-in-progress: false
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout of main with history (no file contents beyond what is read)
+        run: |
+          git clone -q --filter=blob:none --no-checkout --single-branch --branch main "https://github.com/${{ github.repository }}" base
+          git -C base sparse-checkout set tools
+          git -C base checkout -q main
+          git -C base commit-graph write --reachable --changed-paths
+      - name: Restore the pull requests known closed
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: sweep-closed.tsv
+          key: sweep-closed-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: sweep-closed-
+      - name: Sweep
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          WRITE_GAP: "2"
+          LIMIT: ${{ inputs.limit || '150' }}
+          APPLY: ${{ github.event_name == 'schedule' && 'true' || inputs.apply }}
+        run: |
+          args=(--base base --limit "$LIMIT" --no-comment --source git --closed-cache sweep-closed.tsv)
+          [[ "$APPLY" == true ]] && args+=(--apply)
+          python3 -I base/tools/sweep_dead.py "${args[@]}" | tee sweep-report.txt
+      - name: Save the pull requests known closed (also after a failed or cancelled sweep)
+        if: always() && hashFiles('sweep-closed.tsv') != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: sweep-closed.tsv
+          key: sweep-closed-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: sweep-dead-report, path: sweep-report.txt, retention-days: 30 }

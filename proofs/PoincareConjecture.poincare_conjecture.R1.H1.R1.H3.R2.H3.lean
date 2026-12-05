@@ -1,8 +1,5 @@
 import OMAReductions.R_PoincareConjecture_poincare_conjecture_R1_H1_R1_H3_R2
-import Mathlib.AlgebraicTopology.SingularHomology.HomotopyInvariance
-import Mathlib.Topology.Homotopy.Contractible
-import Mathlib.AlgebraicTopology.SingularHomology.HomologyZero
-import Mathlib.Algebra.Category.Grp.Abelian
+import Mathlib
 
 /-!
 The kernel transport follows the route in PoincareLib's
@@ -14,16 +11,16 @@ simplicial-set augmentation and the canonical degree-zero generators.
 open CategoryTheory Limits AlgebraicTopology Simplicial HomologicalComplex
 
 private theorem augmentationNaturality {X Y : SSet} (f : X ⟶ Y) (R : AddCommGrpCat) :
-    CategoryStruct.comp (SSet.homologyMap f R 0) (Y.homology₀ε R) = X.homology₀ε R := by
+    ((SSet.homologyMap f R 0) ≫ (Y.homology₀ε R)) = X.homology₀ε R := by
   rw [← cancel_epi (X.homology₀Iso R).inv]
   apply Sigma.hom_ext
   intro a
   obtain ⟨x, rfl⟩ := SSet.π₀.mk_surjective a
   rw [← SSet.liftCycles_ιChainComplex_homologyπ_homology₀Iso_hom X R x]
   simp only [Category.assoc, Iso.hom_inv_id_assoc]
-  change CategoryStruct.comp _ (CategoryStruct.comp ((X.chainComplex R).homologyπ 0)
-    (CategoryStruct.comp (HomologicalComplex.homologyMap (SSet.chainComplexMap f R) 0)
-      (Y.homology₀ε R))) = _
+  change (_ ≫ (((X.chainComplex R).homologyπ 0) ≫
+    ((HomologicalComplex.homologyMap (SSet.chainComplexMap f R) 0) ≫
+      (Y.homology₀ε R)))) = _
   rw [homologyπ_naturality_assoc]
   rw [← Category.assoc, liftCycles_comp_cyclesMap]
   simp
@@ -56,9 +53,9 @@ private theorem kernelTransport {X Y Z : Type}
   let aX := (TopCat.of X).singularHomology₀ε R
   let aY := (TopCat.of Y).singularHomology₀ε R
   let aZ := (TopCat.of Z).singularHomology₀ε R
-  have hi : CategoryStruct.comp (F.map (TopCat.ofHom i)) aY = aX :=
+  have hi : ((F.map (TopCat.ofHom i)) ≫ aY) = aX :=
     augmentationNaturality (TopCat.toSSet.map (TopCat.ofHom i)) R
-  have hf : CategoryStruct.comp E.hom aZ = aX :=
+  have hf : (E.hom ≫ aZ) = aX :=
     augmentationNaturality (TopCat.toSSet.map f) R
   have : IsIso aY := by dsimp [aY]; infer_instance
   exact ⟨(kernelCompMono (F.map (TopCat.ofHom i)) aY).symm ≪≫
@@ -70,8 +67,8 @@ private def nestedIntersection {X : Type} [TopologicalSpace X] (A B : Set X) :
   invFun x := ⟨⟨x.1, x.2.2⟩, x.2.1⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
+  continuous_toFun := by continuity
+  continuous_invFun := by continuity
 
 /-- Degree-zero augmentation is natural, so the relative kernel transports
 along the homotopy equivalence with the zero-sphere. -/

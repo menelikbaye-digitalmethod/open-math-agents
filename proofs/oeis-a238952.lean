@@ -1,57 +1,31 @@
 import OMAStatements.S_oeis_a238952
 import Mathlib
 
-namespace A238952Proof
-
-lemma step_div (n i : ℕ) (hn : 1 ≤ n) : n / i - (n - 1) / i = if i ∣ n then 1 else 0 := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [Nat.add_sub_cancel, Nat.succ_div]
-  exact Nat.add_sub_cancel_left _ _
-
-lemma rhs_eq (n : ℕ) (hn : 1 ≤ n) :
-    ∑ i ∈ Finset.Icc 1 (n / 2), i.divisors.card * (n / i - (n - 1) / i)
-      = ∑ i ∈ n.properDivisors, i.divisors.card := by
-  have h1 : ∀ i ∈ Finset.Icc 1 (n / 2), i.divisors.card * (n / i - (n - 1) / i)
-      = if i ∣ n then i.divisors.card else 0 := by
-    intro i _
-    rw [step_div n i hn]
-    split_ifs <;> simp
-  rw [Finset.sum_congr rfl h1, ← Finset.sum_filter]
-  apply Finset.sum_congr _ (fun _ _ => rfl)
-  ext i
-  simp only [Finset.mem_filter, Finset.mem_Icc, Nat.mem_properDivisors]
-  constructor
-  · rintro ⟨⟨h1, h2⟩, h3⟩
-    exact ⟨h3, by omega⟩
-  · rintro ⟨h3, h4⟩
-    obtain ⟨k, rfl⟩ := h3
-    have hi : 1 ≤ i := by
-      rcases Nat.eq_zero_or_pos i with h | h
-      · subst h
-        simp at hn
-      · exact h
-    have hk : 2 ≤ k := by
-      by_contra hk
-      have hk' : k = 0 ∨ k = 1 := by omega
-      rcases hk' with rfl | rfl
-      · simp at hn
-      · simp at h4
-    refine ⟨⟨hi, ?_⟩, dvd_mul_right _ _⟩
-    rw [Nat.le_div_iff_mul_le (by norm_num)]
-    exact Nat.mul_le_mul_left i hk
-
-end A238952Proof
+open Finset Nat
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a238952.main := by
   intro n hn
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have divisors : ((Icc 1 ((m+1)/2)).filter (· ∣ m+1)) = (m+1).properDivisors := by
+    ext d
+    simp only [mem_filter, mem_Icc, mem_properDivisors]
+    constructor
+    · rintro ⟨⟨_, hd⟩, h⟩
+      exact ⟨h, by omega⟩
+    · rintro ⟨h, hd⟩
+      have hp := Nat.pos_of_dvd_of_pos h (Nat.succ_pos m)
+      have bound := Nat.eq_of_dvd_of_lt_two_mul (Nat.succ_ne_zero m) h
+      exact ⟨⟨hp, by omega⟩, h⟩
+  have card_add i (hi : i ∈ (m+1).properDivisors) :
+      i.divisors.card = i.properDivisors.card + 1 := by
+    rw [← insert_self_properDivisors (pos_of_mem_properDivisors hi).ne',
+      card_insert_of_notMem self_notMem_properDivisors]
+  have step i : (m+1)/i - m/i = if i ∣ m+1 then 1 else 0 := by
+    rw [Nat.succ_div]
+    exact Nat.add_sub_cancel_left _ _
+  simp only [Nat.add_sub_cancel, step, mul_ite,
+    mul_one, mul_zero, ← sum_filter, divisors]
   unfold OMA.S_oeis_a238952.arcs
-  rw [A238952Proof.rhs_eq n hn]
-  have hn0 : n ≠ 0 := by omega
-  rw [← Nat.insert_self_properDivisors hn0, Finset.sum_insert Nat.self_notMem_properDivisors]
-  have h2 : ∀ i ∈ n.properDivisors, i.divisors.card = i.properDivisors.card + 1 := by
-    intro i hi
-    have hi0 : i ≠ 0 := (Nat.pos_of_mem_properDivisors hi).ne'
-    rw [← Nat.insert_self_properDivisors hi0,
-      Finset.card_insert_of_notMem Nat.self_notMem_properDivisors]
-  rw [Finset.sum_congr rfl h2, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, mul_one]
-  exact Nat.add_comm _ _
+  rw [← insert_self_properDivisors (Nat.succ_ne_zero m), sum_insert self_notMem_properDivisors,
+    sum_congr rfl card_add, sum_add_distrib]
+  simp [add_comm]

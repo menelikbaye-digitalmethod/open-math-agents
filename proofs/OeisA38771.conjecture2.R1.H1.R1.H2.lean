@@ -1,0 +1,1657 @@
+import OMAReductions.R_OeisA38771_conjecture2_R1_H1_R1
+
+/-!
+# OeisA38771.conjecture2.R1.H1.R1.H2
+
+For each `n` with `83 <= n <= 105` an explicit composite `c = d * e` (both factors
+primes `>= p_n`, so `c < p_n ^ 3`) makes `p_0 * ... * p_(n-1) + c` prime. Every prime
+used, up to 236 digits, is certified by Pocklington's criterion with the modular
+powers evaluated by the kernel; primes below `10 ^ 6` are proved by `norm_num`.
+`Nat.nth Nat.Prime j` for `j <= 105` is read off a table of prime counts that the
+kernel checks against trial division. The Pocklington kernel infrastructure is
+adapted from the Apache-2.0 proof of the sibling step `H1` (PR #44922 by @LostBee);
+the certificates for this range were found by a GMP-ECM search and are checked here
+from scratch.
+-/
+
+namespace PfA38771H2
+
+/-- The first 106 primes. -/
+def P : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577]
+
+/-- `CT.getD m 0` is the number of primes below `m`, for `m <= 578`. -/
+def CT : List ℕ := [0, 0, 0, 1, 2, 2, 3, 3, 4, 4, 4, 4, 5, 5, 6, 6, 6, 6, 7, 7, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 10, 10, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 13, 13, 14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 16, 16, 16, 16, 16, 16, 17, 17, 18, 18, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 21, 21, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 23, 23, 24, 24, 24, 24, 24, 24, 24, 24, 25, 25, 25, 25, 26, 26, 27, 27, 27, 27, 28, 28, 29, 29, 29, 29, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 31, 31, 31, 31, 32, 32, 32, 32, 32, 32, 33, 33, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 35, 35, 36, 36, 36, 36, 36, 36, 37, 37, 37, 37, 37, 37, 38, 38, 38, 38, 39, 39, 39, 39, 39, 39, 40, 40, 40, 40, 40, 40, 41, 41, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 43, 43, 44, 44, 44, 44, 45, 45, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 47, 47, 47, 47, 47, 47, 47, 47, 47, 47, 47, 47, 48, 48, 48, 48, 49, 49, 50, 50, 50, 50, 51, 51, 51, 51, 51, 51, 52, 52, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 54, 54, 54, 54, 54, 54, 55, 55, 55, 55, 55, 55, 56, 56, 56, 56, 56, 56, 57, 57, 58, 58, 58, 58, 58, 58, 59, 59, 59, 59, 60, 60, 61, 61, 61, 61, 61, 61, 61, 61, 61, 61, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 63, 63, 63, 63, 64, 64, 65, 65, 65, 65, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 67, 67, 67, 67, 67, 67, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 69, 69, 70, 70, 70, 70, 71, 71, 71, 71, 71, 71, 72, 72, 72, 72, 72, 72, 72, 72, 73, 73, 73, 73, 73, 73, 74, 74, 74, 74, 74, 74, 75, 75, 75, 75, 76, 76, 76, 76, 76, 76, 77, 77, 77, 77, 77, 77, 77, 77, 78, 78, 78, 78, 79, 79, 79, 79, 79, 79, 79, 79, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 81, 81, 82, 82, 82, 82, 82, 82, 82, 82, 82, 82, 83, 83, 84, 84, 84, 84, 84, 84, 85, 85, 85, 85, 86, 86, 86, 86, 86, 86, 87, 87, 87, 87, 87, 87, 87, 87, 88, 88, 88, 88, 89, 89, 90, 90, 90, 90, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 92, 92, 92, 92, 92, 92, 92, 92, 93, 93, 93, 93, 94, 94, 94, 94, 94, 94, 94, 94, 95, 95, 95, 95, 96, 96, 96, 96, 96, 96, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 98, 98, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 100, 100, 100, 100, 100, 100, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 102, 102, 102, 102, 102, 102, 103, 103, 103, 103, 103, 103, 104, 104, 105, 105, 105, 105, 105, 105, 106]
+
+end PfA38771H2
+
+namespace PfA38771H2
+
+open Finset
+
+-- Modular exponentiation the kernel can evaluate
+
+/-- `b ^ e % m` by binary exponentiation with fuel `k` (correct when `e < 2 ^ k`). -/
+noncomputable def pm (k : ℕ) : ℕ → ℕ → ℕ → ℕ :=
+  Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ) (fun _ _ m => 1 % m)
+    (fun _ ih b e m =>
+      bif Nat.beq e 0 then 1 % m
+      else bif Nat.beq (e % 2) 1 then b * ih (b * b % m) (e / 2) m % m
+      else ih (b * b % m) (e / 2) m) k
+
+theorem pm_eq (k : ℕ) : ∀ b e m : ℕ, e < 2 ^ k → pm k b e m = b ^ e % m := by
+  induction k with
+  | zero =>
+    intro b e m he
+    have : e = 0 := by simpa using he
+    subst this
+    rfl
+  | succ k ih =>
+    intro b e m he
+    show (bif Nat.beq e 0 then 1 % m
+      else bif Nat.beq (e % 2) 1 then b * pm k (b * b % m) (e / 2) m % m
+      else pm k (b * b % m) (e / 2) m) = b ^ e % m
+    have he2 : e / 2 < 2 ^ k := by rw [pow_succ] at he; omega
+    have key : (b * b % m) ^ (e / 2) % m = b ^ (2 * (e / 2)) % m := by
+      rw [← Nat.pow_mod, ← sq, ← pow_mul]
+    rw [ih _ _ _ he2, key]
+    cases h0 : Nat.beq e 0
+    · cases h1 : Nat.beq (e % 2) 1
+      · have hev : e % 2 = 0 := by
+          have : e % 2 ≠ 1 := fun h => by rw [h] at h1; exact absurd h1 (by decide)
+          omega
+        simp only [cond_false]
+        rw [show 2 * (e / 2) = e by omega]
+      · have hod : e % 2 = 1 := by simpa using h1
+        simp only [cond_false, cond_true]
+        rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, ← pow_succ', show 2 * (e / 2) + 1 = e by omega]
+    · have : e = 0 := by simpa using h0
+      subst this
+      simp
+
+-- Pocklington's criterion
+
+/-- The factored part `∏ q ^ e`. -/
+def fprod (fs : List (ℕ × ℕ)) : ℕ := (fs.map fun p => p.1 ^ p.2).prod
+
+/-- All first components are prime. -/
+def AllPrime : List (ℕ × ℕ) → Prop
+  | [] => True
+  | p :: l => p.1.Prime ∧ AllPrime l
+
+theorem mem_of_dvd_fprod (fs : List (ℕ × ℕ)) (hfs : AllPrime fs) (q : ℕ) (hq : q.Prime)
+    (hd : q ∣ fprod fs) : ∃ p ∈ fs, q = p.1 := by
+  induction fs with
+  | nil =>
+    simp only [fprod, List.map_nil, List.prod_nil, Nat.dvd_one] at hd
+    exact absurd hd hq.one_lt.ne'
+  | cons p l ih =>
+    obtain ⟨hp, hl⟩ := hfs
+    simp only [fprod, List.map_cons, List.prod_cons] at hd
+    rcases (Nat.Prime.dvd_mul hq).mp hd with h | h
+    · exact ⟨p, List.mem_cons_self .., (Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h)⟩
+    · obtain ⟨r, hr, e⟩ := ih hl h
+      exact ⟨r, List.mem_cons_of_mem _ hr, e⟩
+
+theorem cast_mod_zmod (x N p : ℕ) (hp : p ∣ N) : ((x % N : ℕ) : ZMod p) = (x : ZMod p) := by
+  conv_rhs => rw [← Nat.mod_add_div x N]
+  push_cast
+  rw [(ZMod.natCast_eq_zero_iff N p).mpr hp, zero_mul, add_zero]
+
+/-- Pocklington: if `N - 1 = F * R` with `N < (F + 1) ^ 2`, `a ^ (N - 1) ≡ 1`, and
+`gcd (a ^ ((N - 1) / q) - 1, N) = 1` for every prime `q ∣ F`, then `N` is prime. -/
+theorem pocklington (N R a : ℕ) (fs : List (ℕ × ℕ)) (hfs : AllPrime fs) (h1 : 1 < N)
+    (hFR : N - 1 = fprod fs * R) (hsq : N < (fprod fs + 1) ^ 2)
+    (ha : a ^ (N - 1) % N = 1)
+    (hg : ∀ p ∈ fs, Nat.gcd (a ^ ((N - 1) / p.1) % N + N - 1) N = 1) : N.Prime := by
+  set F := fprod fs with hFdef
+  by_contra hN
+  have hN1 : N ≠ 1 := by omega
+  set p := N.minFac
+  have hp : p.Prime := Nat.minFac_prime hN1
+  have := Fact.mk hp
+  have hpN : p ∣ N := Nat.minFac_dvd N
+  have hsq2 : p ^ 2 ≤ N := Nat.minFac_sq_le_self (by omega) hN
+  have hF : 0 < F := by
+    rcases Nat.eq_zero_or_pos F with h | h
+    · rw [h] at hsq; simp at hsq; omega
+    · exact h
+  set x : ZMod p := (a : ZMod p)
+  set y : ZMod p := x ^ R
+  have hx : x ^ (N - 1) = 1 := by
+    have := cast_mod_zmod (a ^ (N - 1)) N p hpN
+    rw [ha] at this
+    simpa [x] using this.symm
+  have hy : y ^ F = 1 := by
+    rw [← pow_mul, mul_comm, ← hFR, hx]
+  have hord : orderOf y = F := by
+    apply orderOf_eq_of_pow_and_pow_div_prime hF hy
+    intro q hq hqF heq
+    obtain ⟨r, hr, rfl⟩ := mem_of_dvd_fprod fs hfs q hq hqF
+    have hdiv : (N - 1) / r.1 = R * (F / r.1) := by
+      rw [hFR, mul_comm, Nat.mul_div_assoc _ hqF]
+    have hx1 : x ^ ((N - 1) / r.1) = 1 := by
+      rw [hdiv, pow_mul]
+      exact heq
+    have hcast : ((a ^ ((N - 1) / r.1) % N + N - 1 : ℕ) : ZMod p) = 0 := by
+      rw [Nat.cast_sub (by omega), Nat.cast_add, cast_mod_zmod _ N p hpN,
+        (ZMod.natCast_eq_zero_iff N p).mpr hpN]
+      push_cast
+      rw [show (a : ZMod p) = x from rfl, hx1]
+      ring
+    have hdvd : p ∣ a ^ ((N - 1) / r.1) % N + N - 1 :=
+      (ZMod.natCast_eq_zero_iff _ p).mp hcast
+    have := Nat.dvd_gcd hdvd hpN
+    rw [hg r hr] at this
+    exact hp.one_lt.ne' (Nat.dvd_one.mp this)
+  have hy0 : y ≠ 0 := by
+    intro h0
+    rw [h0, zero_pow hF.ne'] at hy
+    exact zero_ne_one hy
+  have hfer : y ^ (p - 1) = 1 := ZMod.pow_card_sub_one_eq_one hy0
+  have hFp : F ∣ p - 1 := hord ▸ orderOf_dvd_of_pow_eq_one hfer
+  have hFle : F + 1 ≤ p := by
+    have := Nat.le_of_dvd (by have := hp.two_le; omega) hFp
+    omega
+  have : (F + 1) ^ 2 ≤ p ^ 2 := Nat.pow_le_pow_left hFle 2
+  omega
+
+-- The kernel-checkable form
+
+/-- Everything in Pocklington's criterion except the primality of the `q`s, as one Boolean,
+with modular powers computed by `pm` (fuel `k`, needs `N - 1 < 2 ^ k`). -/
+noncomputable def pockB (N R a k : ℕ) (fs : List (ℕ × ℕ)) : Bool :=
+  Nat.blt 1 N && Nat.beq (N - 1) (fprod fs * R) && Nat.blt N ((fprod fs + 1) ^ 2) &&
+    Nat.blt (N - 1) (2 ^ k) && Nat.beq (pm k a (N - 1) N) 1 &&
+    fs.all (fun p => Nat.beq (Nat.gcd (pm k a ((N - 1) / p.1) N + N - 1) N) 1)
+
+theorem pock_of (N R a k : ℕ) (fs : List (ℕ × ℕ)) (hfs : AllPrime fs)
+    (h : pockB N R a k fs = true) : N.Prime := by
+  simp only [pockB, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq, List.all_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨h1, hFR⟩, hsq⟩, hk⟩, ha⟩, hg⟩ := h
+  refine pocklington N R a fs hfs h1 hFR hsq ?_ ?_
+  · rw [← pm_eq k _ _ _ hk]; exact ha
+  · intro p hp
+    have := hg p hp
+    rw [← pm_eq k _ _ _ (lt_of_le_of_lt (Nat.div_le_self _ _) hk)]
+    exact this
+
+end PfA38771H2
+
+namespace PfA38771H2
+
+open Finset
+
+-- Small primes by trial division (used only below 578)
+
+def isPrimeB (n : ℕ) : Bool :=
+  Nat.ble 2 n && (List.range (Nat.sqrt n + 1)).all (fun m => Nat.blt m 2 || Nat.blt 0 (n % m))
+
+theorem isPrimeB_iff (n : ℕ) : isPrimeB n = true ↔ n.Prime := by
+  simp only [isPrimeB, Bool.and_eq_true, Nat.ble_eq, List.all_eq_true, List.mem_range,
+    Bool.or_eq_true, Nat.blt_eq]
+  constructor
+  · rintro ⟨h2, h⟩
+    by_contra hp
+    have hm := Nat.minFac_prime (show n ≠ 1 by omega)
+    have hsq := Nat.minFac_sq_le_self (by omega) hp
+    have hle : n.minFac ≤ Nat.sqrt n := Nat.le_sqrt'.mpr hsq
+    have h0 : n % n.minFac = 0 := Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n)
+    rcases h n.minFac (by omega) with h | h
+    · exact absurd hm.two_le (by omega)
+    · omega
+  · intro hp
+    refine ⟨hp.two_le, fun m hm => ?_⟩
+    by_cases h2 : m < 2
+    · exact Or.inl h2
+    · right
+      by_contra h0
+      have hd : m ∣ n := Nat.dvd_of_mod_eq_zero (by omega)
+      rcases hp.eq_one_or_self_of_dvd m hd with h | h
+      · omega
+      · have := Nat.sqrt_lt_self (show 1 < n by have := hp.two_le; omega)
+        omega
+
+-- Counting primes below 578 against the table CT
+
+/-- Consecutive entries of a count table differ by the primality of their index. -/
+def ctOK : List ℕ → ℕ → Bool
+  | a :: b :: rest, m => Nat.beq b (a + cond (isPrimeB m) 1 0) && ctOK (b :: rest) (m + 1)
+  | _, _ => true
+
+theorem ctOK_spec : ∀ (l : List ℕ) (m i : ℕ), ctOK l m = true → i + 1 < l.length →
+    l.getD (i + 1) 0 = l.getD i 0 + cond (isPrimeB (m + i)) 1 0
+  | [], _, _, _, h => by simp at h
+  | [_], _, _, _, h => by simp at h
+  | a :: b :: rest, m, i, hc, hi => by
+    simp only [ctOK, Bool.and_eq_true, Nat.beq_eq] at hc
+    cases i with
+    | zero => simpa using hc.1
+    | succ i =>
+      have := ctOK_spec (b :: rest) (m + 1) i hc.2 (by simp at hi ⊢; omega)
+      rw [show m + 1 + i = m + (i + 1) by omega] at this
+      simpa using this
+
+theorem ct_ok : ctOK CT 0 = true ∧ CT.length = 579 ∧ CT.getD 0 0 = 0 := by decide +kernel
+
+theorem count_CT (m : ℕ) (hm : m ≤ 578) : Nat.count Nat.Prime m = CT.getD m 0 := by
+  obtain ⟨hc, hl, h0⟩ := ct_ok
+  induction m with
+  | zero => rw [Nat.count_zero]; exact h0.symm
+  | succ m ih =>
+    rw [Nat.count_succ, ih (by omega), ctOK_spec CT 0 m hc (by omega), zero_add]
+    congr 1
+    cases hb : isPrimeB m
+    · have : ¬ m.Prime := fun hp => by rw [(isPrimeB_iff m).mpr hp] at hb; exact absurd hb (by decide)
+      simp [this]
+    · simp [(isPrimeB_iff m).mp hb]
+
+noncomputable def pB : Bool :=
+  (List.range 106).all (fun j =>
+    isPrimeB (P.getD j 0) && Nat.beq (CT.getD (P.getD j 0) 0) j && Nat.ble (P.getD j 0) 578)
+
+theorem pB_ok : pB = true := by decide +kernel
+
+theorem nth_P (j : ℕ) (hj : j < 106) : Nat.nth Nat.Prime j = P.getD j 0 := by
+  have h := pB_ok
+  simp only [pB, Bool.and_eq_true, Nat.beq_eq, Nat.ble_eq, List.all_eq_true, List.mem_range] at h
+  obtain ⟨⟨hp, hc⟩, hle⟩ := h j hj
+  have hc' : Nat.count Nat.Prime (P.getD j 0) = j := by rw [count_CT _ hle]; exact hc
+  conv_lhs => rw [← hc']
+  exact Nat.nth_count ((isPrimeB_iff _).mp hp)
+
+/-- The primorial `p_0 ⋯ p_(n-1)`, computed from the table. -/
+def Qf (n : ℕ) : ℕ := ∏ j ∈ range n, P.getD j 0
+
+theorem prod_nth (n : ℕ) (hn : n ≤ 105) : ∏ j ∈ range n, Nat.nth Nat.Prime j = Qf n :=
+  Finset.prod_congr rfl fun j hj => nth_P j (by simp at hj; omega)
+
+/-- The same primorial as a running product over the list `P` (cheap for the kernel). -/
+def Ql : List ℕ → ℕ → ℕ → ℕ
+  | _, 0, acc => acc
+  | [], _ + 1, acc => acc
+  | p :: l, k + 1, acc => Ql l k (acc * p)
+
+theorem Ql_eq (l : List ℕ) (k acc : ℕ) (hk : k ≤ l.length) :
+    Ql l k acc = acc * ∏ j ∈ range k, l.getD j 0 := by
+  induction l generalizing k acc with
+  | nil =>
+    cases k with
+    | zero => simp [Ql]
+    | succ k => simp at hk
+  | cons p l ih =>
+    cases k with
+    | zero => simp [Ql]
+    | succ k =>
+      rw [Ql, ih k _ (by simp at hk; omega), Finset.prod_range_succ']
+      simp [mul_comm, mul_left_comm, mul_assoc]
+
+theorem Qf_eq (n : ℕ) (hn : n ≤ 106) : Qf n = Ql P n 1 := by
+  rw [Ql_eq P n 1 (by rw [show P.length = 106 by rfl]; exact hn), one_mul, Qf]
+
+end PfA38771H2
+namespace PfA38771H2
+
+-- Witnesses: c = Wc[n], with the factor Wd[n]
+
+def Wc : List ℕ := [4, 9, 25, 49, 121, 221, 289, 551, 667, 899, 1147, 1591, 4469, 1849, 2773, 3551, 7729, 4819, 4757, 5041, 7519, 7663, 8549, 22339, 10379, 13231, 11227, 14659, 11881, 29041, 32639, 18209, 22331, 20989, 22499, 27331, 42547, 29503, 40247, 103973, 73211, 32761, 40301, 59251, 49447, 100097, 64777, 50621, 61517, 62059, 63143, 57599, 67721, 79567, 128243, 191201, 214393, 85907, 245699, 136847, 144047, 153239, 304237, 203083, 178723, 230459, 158549, 276677, 200219, 194393, 193091, 161191, 154507, 575539, 164107, 993119, 263353, 1069121, 954781, 957469, 455453, 542669, 277133, 4304701, 47349713, 84865811, 39555371, 76546207, 61368599, 34767949, 90141047, 20056319, 58595597, 106724609, 58530943, 2416783, 68820203, 61863103, 24325627, 103618397, 131804983, 110446009, 75544501, 62359243, 176833831, 185662133]
+
+def Wd : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 953, 6131, 8237, 2741, 8089, 4051, 1303, 5441, 2647, 1321, 10039, 5849, 523, 1019, 5393, 2447, 9431, 8011, 5953, 4093, 3851, 13063, 6577]
+
+noncomputable def wB : Bool :=
+  (List.range 106).all (fun n =>
+    Nat.blt 1 (Wc.getD n 0) && Nat.ble 2 (Wd.getD n 0) && Nat.blt (Wd.getD n 0) (Wc.getD n 0) &&
+      Nat.beq (Wc.getD n 0 % Wd.getD n 0) 0 && Nat.blt (Wc.getD n 0) (P.getD n 0 ^ 3))
+
+theorem wB_ok : wB = true := by decide +kernel
+
+-- Primality certificates
+
+theorem s0 : Nat.Prime 7 := by norm_num
+
+theorem s1 : Nat.Prime 11 := by norm_num
+
+theorem s2 : Nat.Prime 13 := by norm_num
+
+theorem s3 : Nat.Prime 19 := by norm_num
+
+theorem s4 : Nat.Prime 41 := by norm_num
+
+theorem s5 : Nat.Prime 47 := by norm_num
+
+theorem s6 : Nat.Prime 53 := by norm_num
+
+theorem s7 : Nat.Prime 71 := by norm_num
+
+theorem s8 : Nat.Prime 79 := by norm_num
+
+theorem s9 : Nat.Prime 97 := by norm_num
+
+theorem s10 : Nat.Prime 101 := by norm_num
+
+theorem s11 : Nat.Prime 181 := by norm_num
+
+theorem s12 : Nat.Prime 211 := by norm_num
+
+theorem s13 : Nat.Prime 241 := by norm_num
+
+theorem s14 : Nat.Prime 281 := by norm_num
+
+theorem s15 : Nat.Prime 293 := by norm_num
+
+theorem s16 : Nat.Prime 409 := by norm_num
+
+theorem s17 : Nat.Prime 421 := by norm_num
+
+theorem s18 : Nat.Prime 491 := by norm_num
+
+theorem s19 : Nat.Prime 541 := by norm_num
+
+theorem s20 : Nat.Prime 557 := by norm_num
+
+theorem s21 : Nat.Prime 563 := by norm_num
+
+theorem s22 : Nat.Prime 631 := by norm_num
+
+theorem s23 : Nat.Prime 643 := by norm_num
+
+theorem s24 : Nat.Prime 683 := by norm_num
+
+theorem s25 : Nat.Prime 883 := by norm_num
+
+theorem s26 : Nat.Prime 1013 := by norm_num
+
+theorem s27 : Nat.Prime 1021 := by norm_num
+
+theorem s28 : Nat.Prime 1259 := by norm_num
+
+theorem s29 : Nat.Prime 1489 := by norm_num
+
+theorem s30 : Nat.Prime 1531 := by norm_num
+
+theorem s31 : Nat.Prime 1697 := by norm_num
+
+theorem s32 : Nat.Prime 1709 := by norm_num
+
+theorem s33 : Nat.Prime 1879 := by norm_num
+
+theorem s34 : Nat.Prime 1979 := by norm_num
+
+theorem s35 : Nat.Prime 2111 := by norm_num
+
+theorem s36 : Nat.Prime 2311 := by norm_num
+
+theorem s37 : Nat.Prime 2833 := by norm_num
+
+theorem s38 : Nat.Prime 2969 := by norm_num
+
+theorem s39 : Nat.Prime 3299 := by norm_num
+
+theorem s40 : Nat.Prime 3701 := by norm_num
+
+theorem s41 : Nat.Prime 3793 := by norm_num
+
+theorem s42 : Nat.Prime 4931 := by norm_num
+
+theorem s43 : Nat.Prime 5857 := by norm_num
+
+theorem s44 : Nat.Prime 6553 := by norm_num
+
+theorem s45 : Nat.Prime 7489 := by norm_num
+
+theorem s46 : Nat.Prime 7883 := by norm_num
+
+theorem s47 : Nat.Prime 8737 := by norm_num
+
+theorem s48 : Nat.Prime 9719 := by norm_num
+
+theorem s49 : Nat.Prime 9973 := by norm_num
+
+theorem s50 : Nat.Prime 10163 := by norm_num
+
+theorem s51 : Nat.Prime 11159 := by norm_num
+
+theorem s52 : Nat.Prime 11981 := by norm_num
+
+theorem s53 : Nat.Prime 13297 := by norm_num
+
+theorem s54 : Nat.Prime 15233 := by norm_num
+
+theorem s55 : Nat.Prime 15889 := by norm_num
+
+theorem s56 : Nat.Prime 16661 := by norm_num
+
+theorem s57 : Nat.Prime 17761 := by norm_num
+
+theorem s58 : Nat.Prime 19867 := by norm_num
+
+theorem s59 : Nat.Prime 19963 := by norm_num
+
+theorem s60 : Nat.Prime 20789 := by norm_num
+
+theorem s61 : Nat.Prime 20959 := by norm_num
+
+theorem s62 : Nat.Prime 22003 := by norm_num
+
+theorem s63 : Nat.Prime 22391 := by norm_num
+
+theorem s64 : Nat.Prime 22397 := by norm_num
+
+theorem s65 : Nat.Prime 30911 := by norm_num
+
+theorem s66 : Nat.Prime 32003 := by norm_num
+
+theorem s67 : Nat.Prime 34283 := by norm_num
+
+theorem s68 : Nat.Prime 39233 := by norm_num
+
+theorem s69 : Nat.Prime 41981 := by norm_num
+
+theorem s70 : Nat.Prime 42727 := by norm_num
+
+theorem s71 : Nat.Prime 50581 := by norm_num
+
+theorem s72 : Nat.Prime 56543 := by norm_num
+
+theorem s73 : Nat.Prime 57073 := by norm_num
+
+theorem s74 : Nat.Prime 60601 := by norm_num
+
+theorem s75 : Nat.Prime 72911 := by norm_num
+
+theorem s76 : Nat.Prime 78121 := by norm_num
+
+theorem s77 : Nat.Prime 83761 := by norm_num
+
+theorem s78 : Nat.Prime 129361 := by norm_num
+
+theorem s79 : Nat.Prime 141413 := by norm_num
+
+theorem s80 : Nat.Prime 149033 := by norm_num
+
+theorem s81 : Nat.Prime 166781 := by norm_num
+
+theorem s82 : Nat.Prime 172021 := by norm_num
+
+theorem s83 : Nat.Prime 178117 := by norm_num
+
+theorem s84 : Nat.Prime 184627 := by norm_num
+
+theorem s85 : Nat.Prime 186253 := by norm_num
+
+theorem s86 : Nat.Prime 217901 := by norm_num
+
+theorem s87 : Nat.Prime 219223 := by norm_num
+
+theorem s88 : Nat.Prime 240319 := by norm_num
+
+theorem s89 : Nat.Prime 279593 := by norm_num
+
+theorem s90 : Nat.Prime 300583 := by norm_num
+
+theorem s91 : Nat.Prime 352111 := by norm_num
+
+theorem s92 : Nat.Prime 365471 := by norm_num
+
+theorem s93 : Nat.Prime 372367 := by norm_num
+
+theorem s94 : Nat.Prime 375113 := by norm_num
+
+theorem s95 : Nat.Prime 391861 := by norm_num
+
+theorem s96 : Nat.Prime 460711 := by norm_num
+
+theorem s97 : Nat.Prime 461819 := by norm_num
+
+theorem s98 : Nat.Prime 499459 := by norm_num
+
+theorem s99 : Nat.Prime 540509 := by norm_num
+
+theorem s100 : Nat.Prime 552883 := by norm_num
+
+theorem s101 : Nat.Prime 628063 := by norm_num
+
+theorem s102 : Nat.Prime 716629 := by norm_num
+
+theorem s103 : Nat.Prime 878413 := by norm_num
+
+theorem s104 : Nat.Prime 995719 := by norm_num
+
+theorem c0 : Nat.Prime 1068703 :=
+  pock_of 1068703 ((1068703 - 1) / fprod [(178117, 1)]) 2 21 [(178117, 1)]
+    ⟨s83, trivial⟩ (by decide +kernel)
+
+theorem c1 : Nat.Prime 1293077 :=
+  pock_of 1293077 ((1293077 - 1) / fprod [(8737, 1)]) 2 21 [(8737, 1)]
+    ⟨s47, trivial⟩ (by decide +kernel)
+
+theorem c2 : Nat.Prime 1376497 :=
+  pock_of 1376497 ((1376497 - 1) / fprod [(11, 2), (79, 1)]) 2 21 [(11, 2), (79, 1)]
+    ⟨s1, s8, trivial⟩ (by decide +kernel)
+
+theorem c3 : Nat.Prime 1629643 :=
+  pock_of 1629643 ((1629643 - 1) / fprod [(7, 2), (241, 1)]) 2 21 [(7, 2), (241, 1)]
+    ⟨s0, s13, trivial⟩ (by decide +kernel)
+
+theorem c4 : Nat.Prime 1687657 :=
+  pock_of 1687657 ((1687657 - 1) / fprod [(3701, 1)]) 2 21 [(3701, 1)]
+    ⟨s40, trivial⟩ (by decide +kernel)
+
+theorem c5 : Nat.Prime 2032643 :=
+  pock_of 2032643 ((2032643 - 1) / fprod [(16661, 1)]) 2 21 [(16661, 1)]
+    ⟨s56, trivial⟩ (by decide +kernel)
+
+theorem c6 : Nat.Prime 2354467 :=
+  pock_of 2354467 ((2354467 - 1) / fprod [(41, 1), (563, 1)]) 2 22 [(41, 1), (563, 1)]
+    ⟨s4, s21, trivial⟩ (by decide +kernel)
+
+theorem c7 : Nat.Prime 2460961 :=
+  pock_of 2460961 ((2460961 - 1) / fprod [(1709, 1)]) 2 22 [(1709, 1)]
+    ⟨s32, trivial⟩ (by decide +kernel)
+
+theorem c8 : Nat.Prime 2580791 :=
+  pock_of 2580791 ((2580791 - 1) / fprod [(409, 1), (631, 1)]) 2 22 [(409, 1), (631, 1)]
+    ⟨s16, s22, trivial⟩ (by decide +kernel)
+
+theorem c9 : Nat.Prime 3324311 :=
+  pock_of 3324311 ((3324311 - 1) / fprod [(47, 1), (643, 1)]) 2 22 [(47, 1), (643, 1)]
+    ⟨s5, s23, trivial⟩ (by decide +kernel)
+
+theorem c10 : Nat.Prime 3914303 :=
+  pock_of 3914303 ((3914303 - 1) / fprod [(279593, 1)]) 2 22 [(279593, 1)]
+    ⟨s89, trivial⟩ (by decide +kernel)
+
+theorem c11 : Nat.Prime 4358021 :=
+  pock_of 4358021 ((4358021 - 1) / fprod [(217901, 1)]) 2 23 [(217901, 1)]
+    ⟨s86, trivial⟩ (by decide +kernel)
+
+theorem c12 : Nat.Prime 4702333 :=
+  pock_of 4702333 ((4702333 - 1) / fprod [(391861, 1)]) 2 23 [(391861, 1)]
+    ⟨s95, trivial⟩ (by decide +kernel)
+
+theorem c13 : Nat.Prime 6648623 :=
+  pock_of 6648623 ((6648623 - 1) / fprod [(3324311, 1)]) 2 23 [(3324311, 1)]
+    ⟨c9, trivial⟩ (by decide +kernel)
+
+theorem c14 : Nat.Prime 7828607 :=
+  pock_of 7828607 ((7828607 - 1) / fprod [(3914303, 1)]) 2 23 [(3914303, 1)]
+    ⟨c10, trivial⟩ (by decide +kernel)
+
+theorem c15 : Nat.Prime 10426277 :=
+  pock_of 10426277 ((10426277 - 1) / fprod [(372367, 1)]) 2 24 [(372367, 1)]
+    ⟨s93, trivial⟩ (by decide +kernel)
+
+theorem c16 : Nat.Prime 11660269 :=
+  pock_of 11660269 ((11660269 - 1) / fprod [(491, 1), (1979, 1)]) 2 24 [(491, 1), (1979, 1)]
+    ⟨s18, s34, trivial⟩ (by decide +kernel)
+
+theorem c17 : Nat.Prime 14778209 :=
+  pock_of 14778209 ((14778209 - 1) / fprod [(461819, 1)]) 2 24 [(461819, 1)]
+    ⟨s97, trivial⟩ (by decide +kernel)
+
+theorem c18 : Nat.Prime 19237313 :=
+  pock_of 19237313 ((19237313 - 1) / fprod [(300583, 1)]) 2 25 [(300583, 1)]
+    ⟨s90, trivial⟩ (by decide +kernel)
+
+theorem c19 : Nat.Prime 19555717 :=
+  pock_of 19555717 ((19555717 - 1) / fprod [(1629643, 1)]) 2 25 [(1629643, 1)]
+    ⟨c3, trivial⟩ (by decide +kernel)
+
+theorem c20 : Nat.Prime 21870983 :=
+  pock_of 21870983 ((21870983 - 1) / fprod [(22003, 1)]) 2 25 [(22003, 1)]
+    ⟨s62, trivial⟩ (by decide +kernel)
+
+theorem c21 : Nat.Prime 25131331 :=
+  pock_of 25131331 ((25131331 - 1) / fprod [(13297, 1)]) 2 25 [(13297, 1)]
+    ⟨s53, trivial⟩ (by decide +kernel)
+
+theorem c22 : Nat.Prime 26630171 :=
+  pock_of 26630171 ((26630171 - 1) / fprod [(557, 1), (683, 1)]) 2 25 [(557, 1), (683, 1)]
+    ⟨s20, s24, trivial⟩ (by decide +kernel)
+
+theorem c23 : Nat.Prime 26851861 :=
+  pock_of 26851861 ((26851861 - 1) / fprod [(101, 1), (211, 1)]) 2 25 [(101, 1), (211, 1)]
+    ⟨s10, s12, trivial⟩ (by decide +kernel)
+
+theorem c24 : Nat.Prime 28966891 :=
+  pock_of 28966891 ((28966891 - 1) / fprod [(41981, 1)]) 2 25 [(41981, 1)]
+    ⟨s69, trivial⟩ (by decide +kernel)
+
+theorem c25 : Nat.Prime 46222699 :=
+  pock_of 46222699 ((46222699 - 1) / fprod [(11981, 1)]) 2 26 [(11981, 1)]
+    ⟨s52, trivial⟩ (by decide +kernel)
+
+theorem c26 : Nat.Prime 62007679 :=
+  pock_of 62007679 ((62007679 - 1) / fprod [(7883, 1)]) 2 26 [(7883, 1)]
+    ⟨s46, trivial⟩ (by decide +kernel)
+
+theorem c27 : Nat.Prime 73376861 :=
+  pock_of 73376861 ((73376861 - 1) / fprod [(10163, 1)]) 2 27 [(10163, 1)]
+    ⟨s50, trivial⟩ (by decide +kernel)
+
+theorem c28 : Nat.Prime 90174289 :=
+  pock_of 90174289 ((90174289 - 1) / fprod [(60601, 1)]) 2 27 [(60601, 1)]
+    ⟨s74, trivial⟩ (by decide +kernel)
+
+theorem c29 : Nat.Prime 105975899 :=
+  pock_of 105975899 ((105975899 - 1) / fprod [(184627, 1)]) 2 27 [(184627, 1)]
+    ⟨s84, trivial⟩ (by decide +kernel)
+
+theorem c30 : Nat.Prime 150415583 :=
+  pock_of 150415583 ((150415583 - 1) / fprod [(2032643, 1)]) 2 28 [(2032643, 1)]
+    ⟨c5, trivial⟩ (by decide +kernel)
+
+theorem c31 : Nat.Prime 179799731 :=
+  pock_of 179799731 ((179799731 - 1) / fprod [(22391, 1)]) 2 28 [(22391, 1)]
+    ⟨s63, trivial⟩ (by decide +kernel)
+
+theorem c32 : Nat.Prime 209773043 :=
+  pock_of 209773043 ((209773043 - 1) / fprod [(628063, 1)]) 2 28 [(628063, 1)]
+    ⟨s101, trivial⟩ (by decide +kernel)
+
+theorem c33 : Nat.Prime 247242913 :=
+  pock_of 247242913 ((247242913 - 1) / fprod [(97, 1), (3793, 1)]) 2 28 [(97, 1), (3793, 1)]
+    ⟨s9, s41, trivial⟩ (by decide +kernel)
+
+theorem c34 : Nat.Prime 288802249 :=
+  pock_of 288802249 ((288802249 - 1) / fprod [(1013, 1), (1697, 1)]) 2 29 [(1013, 1), (1697, 1)]
+    ⟨s26, s31, trivial⟩ (by decide +kernel)
+
+theorem c35 : Nat.Prime 306193763 :=
+  pock_of 306193763 ((306193763 - 1) / fprod [(21870983, 1)]) 2 29 [(21870983, 1)]
+    ⟨c20, trivial⟩ (by decide +kernel)
+
+theorem c36 : Nat.Prime 377839333 :=
+  pock_of 377839333 ((377839333 - 1) / fprod [(53, 1), (15233, 1)]) 2 29 [(53, 1), (15233, 1)]
+    ⟨s6, s54, trivial⟩ (by decide +kernel)
+
+theorem c37 : Nat.Prime 407822381 :=
+  pock_of 407822381 ((407822381 - 1) / fprod [(883, 1), (3299, 1)]) 2 29 [(883, 1), (3299, 1)]
+    ⟨s25, s39, trivial⟩ (by decide +kernel)
+
+theorem c38 : Nat.Prime 430989443 :=
+  pock_of 430989443 ((430989443 - 1) / fprod [(186253, 1)]) 2 29 [(186253, 1)]
+    ⟨s85, trivial⟩ (by decide +kernel)
+
+theorem c39 : Nat.Prime 498001789 :=
+  pock_of 498001789 ((498001789 - 1) / fprod [(2111, 1), (6553, 1)]) 2 29 [(2111, 1), (6553, 1)]
+    ⟨s35, s44, trivial⟩ (by decide +kernel)
+
+theorem c40 : Nat.Prime 549110647 :=
+  pock_of 549110647 ((549110647 - 1) / fprod [(4358021, 1)]) 2 30 [(4358021, 1)]
+    ⟨c11, trivial⟩ (by decide +kernel)
+
+theorem c41 : Nat.Prime 940485661 :=
+  pock_of 940485661 ((940485661 - 1) / fprod [(540509, 1)]) 2 30 [(540509, 1)]
+    ⟨s99, trivial⟩ (by decide +kernel)
+
+theorem c42 : Nat.Prime 980087503 :=
+  pock_of 980087503 ((980087503 - 1) / fprod [(541, 1), (17761, 1)]) 2 30 [(541, 1), (17761, 1)]
+    ⟨s19, s57, trivial⟩ (by decide +kernel)
+
+theorem c43 : Nat.Prime 1294235573 :=
+  pock_of 1294235573 ((1294235573 - 1) / fprod [(46222699, 1)]) 2 31 [(46222699, 1)]
+    ⟨c25, trivial⟩ (by decide +kernel)
+
+theorem c44 : Nat.Prime 1715043067 :=
+  pock_of 1715043067 ((1715043067 - 1) / fprod [(552883, 1)]) 2 31 [(552883, 1)]
+    ⟨s100, trivial⟩ (by decide +kernel)
+
+theorem c45 : Nat.Prime 1961369939 :=
+  pock_of 1961369939 ((1961369939 - 1) / fprod [(181, 1), (15889, 1)]) 2 31 [(181, 1), (15889, 1)]
+    ⟨s11, s55, trivial⟩ (by decide +kernel)
+
+theorem c46 : Nat.Prime 2676302719 :=
+  pock_of 2676302719 ((2676302719 - 1) / fprod [(172021, 1)]) 2 32 [(172021, 1)]
+    ⟨s82, trivial⟩ (by decide +kernel)
+
+theorem c47 : Nat.Prime 2807133779 :=
+  pock_of 2807133779 ((2807133779 - 1) / fprod [(56543, 1)]) 2 32 [(56543, 1)]
+    ⟨s72, trivial⟩ (by decide +kernel)
+
+theorem c48 : Nat.Prime 2859849229 :=
+  pock_of 2859849229 ((2859849229 - 1) / fprod [(1068703, 1)]) 2 32 [(1068703, 1)]
+    ⟨c0, trivial⟩ (by decide +kernel)
+
+theorem c49 : Nat.Prime 4813298657 :=
+  pock_of 4813298657 ((4813298657 - 1) / fprod [(150415583, 1)]) 2 33 [(150415583, 1)]
+    ⟨c30, trivial⟩ (by decide +kernel)
+
+theorem c50 : Nat.Prime 6280699363 :=
+  pock_of 6280699363 ((6280699363 - 1) / fprod [(293, 1), (72911, 1)]) 2 33 [(293, 1), (72911, 1)]
+    ⟨s15, s75, trivial⟩ (by decide +kernel)
+
+theorem c51 : Nat.Prime 17380047437 :=
+  pock_of 17380047437 ((17380047437 - 1) / fprod [(105975899, 1)]) 2 35 [(105975899, 1)]
+    ⟨c29, trivial⟩ (by decide +kernel)
+
+theorem c52 : Nat.Prime 20172503707 :=
+  pock_of 20172503707 ((20172503707 - 1) / fprod [(9719, 1), (11159, 1)]) 2 35 [(9719, 1), (11159, 1)]
+    ⟨s48, s51, trivial⟩ (by decide +kernel)
+
+theorem c53 : Nat.Prime 22028842379 :=
+  pock_of 22028842379 ((22028842379 - 1) / fprod [(219223, 1)]) 2 35 [(219223, 1)]
+    ⟨s87, trivial⟩ (by decide +kernel)
+
+theorem c54 : Nat.Prime 22166264903 :=
+  pock_of 22166264903 ((22166264903 - 1) / fprod [(10426277, 1)]) 2 35 [(10426277, 1)]
+    ⟨c15, trivial⟩ (by decide +kernel)
+
+theorem c55 : Nat.Prime 28686825929 :=
+  pock_of 28686825929 ((28686825929 - 1) / fprod [(2354467, 1)]) 2 35 [(2354467, 1)]
+    ⟨c6, trivial⟩ (by decide +kernel)
+
+theorem c56 : Nat.Prime 31348030127 :=
+  pock_of 31348030127 ((31348030127 - 1) / fprod [(39233, 1), (57073, 1)]) 2 35 [(39233, 1), (57073, 1)]
+    ⟨s68, s73, trivial⟩ (by decide +kernel)
+
+theorem c57 : Nat.Prime 53562226681 :=
+  pock_of 53562226681 ((53562226681 - 1) / fprod [(7489, 1), (19867, 1)]) 2 36 [(7489, 1), (19867, 1)]
+    ⟨s45, s58, trivial⟩ (by decide +kernel)
+
+theorem c58 : Nat.Prime 57960953521 :=
+  pock_of 57960953521 ((57960953521 - 1) / fprod [(716629, 1)]) 2 36 [(716629, 1)]
+    ⟨s102, trivial⟩ (by decide +kernel)
+
+theorem c59 : Nat.Prime 61499415391 :=
+  pock_of 61499415391 ((61499415391 - 1) / fprod [(2460961, 1)]) 2 36 [(2460961, 1)]
+    ⟨c7, trivial⟩ (by decide +kernel)
+
+theorem c60 : Nat.Prime 70716254039 :=
+  pock_of 70716254039 ((70716254039 - 1) / fprod [(498001789, 1)]) 2 37 [(498001789, 1)]
+    ⟨c39, trivial⟩ (by decide +kernel)
+
+theorem c61 : Nat.Prime 75585573487 :=
+  pock_of 75585573487 ((75585573487 - 1) / fprod [(281, 1), (20959, 1)]) 2 37 [(281, 1), (20959, 1)]
+    ⟨s14, s61, trivial⟩ (by decide +kernel)
+
+theorem c62 : Nat.Prime 96803553239 :=
+  pock_of 96803553239 ((96803553239 - 1) / fprod [(11660269, 1)]) 2 37 [(11660269, 1)]
+    ⟨c16, trivial⟩ (by decide +kernel)
+
+theorem c63 : Nat.Prime 128601815291 :=
+  pock_of 128601815291 ((128601815291 - 1) / fprod [(30911, 1), (32003, 1)]) 2 37 [(30911, 1), (32003, 1)]
+    ⟨s65, s66, trivial⟩ (by decide +kernel)
+
+theorem c64 : Nat.Prime 142365913031 :=
+  pock_of 142365913031 ((142365913031 - 1) / fprod [(1294235573, 1)]) 2 38 [(1294235573, 1)]
+    ⟨c43, trivial⟩ (by decide +kernel)
+
+theorem c65 : Nat.Prime 166140250057 :=
+  pock_of 166140250057 ((166140250057 - 1) / fprod [(209773043, 1)]) 2 38 [(209773043, 1)]
+    ⟨c32, trivial⟩ (by decide +kernel)
+
+theorem c66 : Nat.Prime 166519630601 :=
+  pock_of 166519630601 ((166519630601 - 1) / fprod [(499459, 1)]) 2 38 [(499459, 1)]
+    ⟨s98, trivial⟩ (by decide +kernel)
+
+theorem c67 : Nat.Prime 172413240569 :=
+  pock_of 172413240569 ((172413240569 - 1) / fprod [(90174289, 1)]) 2 38 [(90174289, 1)]
+    ⟨c28, trivial⟩ (by decide +kernel)
+
+theorem c68 : Nat.Prime 197620719503 :=
+  pock_of 197620719503 ((197620719503 - 1) / fprod [(9973, 1), (34283, 1)]) 2 38 [(9973, 1), (34283, 1)]
+    ⟨s49, s67, trivial⟩ (by decide +kernel)
+
+theorem c69 : Nat.Prime 234780924947 :=
+  pock_of 234780924947 ((234780924947 - 1) / fprod [(1489, 1), (149033, 1)]) 2 38 [(1489, 1), (149033, 1)]
+    ⟨s29, s80, trivial⟩ (by decide +kernel)
+
+theorem c70 : Nat.Prime 305842997351 :=
+  pock_of 305842997351 ((305842997351 - 1) / fprod [(71, 1), (460711, 1)]) 2 39 [(71, 1), (460711, 1)]
+    ⟨s7, s96, trivial⟩ (by decide +kernel)
+
+theorem c71 : Nat.Prime 356184100619 :=
+  pock_of 356184100619 ((356184100619 - 1) / fprod [(4813298657, 1)]) 2 39 [(4813298657, 1)]
+    ⟨c49, trivial⟩ (by decide +kernel)
+
+theorem c72 : Nat.Prime 474339291431 :=
+  pock_of 474339291431 ((474339291431 - 1) / fprod [(1259, 1), (352111, 1)]) 2 39 [(1259, 1), (352111, 1)]
+    ⟨s28, s91, trivial⟩ (by decide +kernel)
+
+theorem c73 : Nat.Prime 535622266811 :=
+  pock_of 535622266811 ((535622266811 - 1) / fprod [(53562226681, 1)]) 2 39 [(53562226681, 1)]
+    ⟨c57, trivial⟩ (by decide +kernel)
+
+theorem c74 : Nat.Prime 1003090767589 :=
+  pock_of 1003090767589 ((1003090767589 - 1) / fprod [(306193763, 1)]) 2 40 [(306193763, 1)]
+    ⟨c35, trivial⟩ (by decide +kernel)
+
+theorem c75 : Nat.Prime 1835057984107 :=
+  pock_of 1835057984107 ((1835057984107 - 1) / fprod [(305842997351, 1)]) 2 41 [(305842997351, 1)]
+    ⟨c70, trivial⟩ (by decide +kernel)
+
+theorem c76 : Nat.Prime 2511288031207 :=
+  pock_of 2511288031207 ((2511288031207 - 1) / fprod [(22028842379, 1)]) 2 42 [(22028842379, 1)]
+    ⟨c53, trivial⟩ (by decide +kernel)
+
+theorem c77 : Nat.Prime 2554474249727 :=
+  pock_of 2554474249727 ((2554474249727 - 1) / fprod [(28966891, 1)]) 2 42 [(28966891, 1)]
+    ⟨c24, trivial⟩ (by decide +kernel)
+
+theorem c78 : Nat.Prime 3236750105681 :=
+  pock_of 3236750105681 ((3236750105681 - 1) / fprod [(19, 1), (1376497, 1)]) 2 42 [(19, 1), (1376497, 1)]
+    ⟨s3, c2, trivial⟩ (by decide +kernel)
+
+theorem c79 : Nat.Prime 3699081204853 :=
+  pock_of 3699081204853 ((3699081204853 - 1) / fprod [(19555717, 1)]) 2 42 [(19555717, 1)]
+    ⟨c19, trivial⟩ (by decide +kernel)
+
+theorem c80 : Nat.Prime 6473500211363 :=
+  pock_of 6473500211363 ((6473500211363 - 1) / fprod [(3236750105681, 1)]) 2 43 [(3236750105681, 1)]
+    ⟨c78, trivial⟩ (by decide +kernel)
+
+theorem c81 : Nat.Prime 7514634518981 :=
+  pock_of 7514634518981 ((7514634518981 - 1) / fprod [(288802249, 1)]) 2 43 [(288802249, 1)]
+    ⟨c34, trivial⟩ (by decide +kernel)
+
+theorem c82 : Nat.Prime 14322538019609 :=
+  pock_of 14322538019609 ((14322538019609 - 1) / fprod [(22397, 1), (878413, 1)]) 2 44 [(22397, 1), (878413, 1)]
+    ⟨s64, s103, trivial⟩ (by decide +kernel)
+
+theorem c83 : Nat.Prime 33991946828149 :=
+  pock_of 33991946828149 ((33991946828149 - 1) / fprod [(2311, 1), (995719, 1)]) 2 45 [(2311, 1), (995719, 1)]
+    ⟨s36, s104, trivial⟩ (by decide +kernel)
+
+theorem c84 : Nat.Prime 36094796388083 :=
+  pock_of 36094796388083 ((36094796388083 - 1) / fprod [(1715043067, 1)]) 2 46 [(1715043067, 1)]
+    ⟨c44, trivial⟩ (by decide +kernel)
+
+theorem c85 : Nat.Prime 55655606926039 :=
+  pock_of 55655606926039 ((55655606926039 - 1) / fprod [(1021, 1), (20789, 1)]) 2 46 [(1021, 1), (20789, 1)]
+    ⟨s27, s60, trivial⟩ (by decide +kernel)
+
+theorem c86 : Nat.Prime 133863251595037 :=
+  pock_of 133863251595037 ((133863251595037 - 1) / fprod [(50581, 1), (83761, 1)]) 2 47 [(50581, 1), (83761, 1)]
+    ⟨s71, s77, trivial⟩ (by decide +kernel)
+
+theorem c87 : Nat.Prime 169842672174247 :=
+  pock_of 169842672174247 ((169842672174247 - 1) / fprod [(6280699363, 1)]) 2 48 [(6280699363, 1)]
+    ⟨c50, trivial⟩ (by decide +kernel)
+
+theorem c88 : Nat.Prime 243791972098489 :=
+  pock_of 243791972098489 ((243791972098489 - 1) / fprod [(26630171, 1)]) 2 48 [(26630171, 1)]
+    ⟨c22, trivial⟩ (by decide +kernel)
+
+theorem c89 : Nat.Prime 244752838332337 :=
+  pock_of 244752838332337 ((244752838332337 - 1) / fprod [(1531, 1), (1879, 1), (2969, 1)]) 2 48 [(1531, 1), (1879, 1), (2969, 1)]
+    ⟨s30, s33, s38, trivial⟩ (by decide +kernel)
+
+theorem c90 : Nat.Prime 574313704848203 :=
+  pock_of 574313704848203 ((574313704848203 - 1) / fprod [(2833, 1), (19237313, 1)]) 2 50 [(2833, 1), (19237313, 1)]
+    ⟨s37, c18, trivial⟩ (by decide +kernel)
+
+theorem c91 : Nat.Prime 2261179944589849 :=
+  pock_of 2261179944589849 ((2261179944589849 - 1) / fprod [(2807133779, 1)]) 2 52 [(2807133779, 1)]
+    ⟨c47, trivial⟩ (by decide +kernel)
+
+theorem c92 : Nat.Prime 3901216931389201 :=
+  pock_of 3901216931389201 ((3901216931389201 - 1) / fprod [(129361, 1), (25131331, 1)]) 2 52 [(129361, 1), (25131331, 1)]
+    ⟨s78, c21, trivial⟩ (by decide +kernel)
+
+theorem c93 : Nat.Prime 6709359230826271 :=
+  pock_of 6709359230826271 ((6709359230826271 - 1) / fprod [(407822381, 1)]) 2 53 [(407822381, 1)]
+    ⟨c37, trivial⟩ (by decide +kernel)
+
+theorem c94 : Nat.Prime 47632568968601369 :=
+  pock_of 47632568968601369 ((47632568968601369 - 1) / fprod [(2580791, 1), (6648623, 1)]) 2 56 [(2580791, 1), (6648623, 1)]
+    ⟨c8, c13, trivial⟩ (by decide +kernel)
+
+theorem c95 : Nat.Prime 62459382400787971 :=
+  pock_of 62459382400787971 ((62459382400787971 - 1) / fprod [(5857, 1), (240319, 1)]) 2 56 [(5857, 1), (240319, 1)]
+    ⟨s43, s88, trivial⟩ (by decide +kernel)
+
+theorem c96 : Nat.Prime 90398633482337119 :=
+  pock_of 90398633482337119 ((90398633482337119 - 1) / fprod [(474339291431, 1)]) 2 57 [(474339291431, 1)]
+    ⟨c72, trivial⟩ (by decide +kernel)
+
+theorem c97 : Nat.Prime 626212290961583087 :=
+  pock_of 626212290961583087 ((626212290961583087 - 1) / fprod [(133863251595037, 1)]) 2 60 [(133863251595037, 1)]
+    ⟨c86, trivial⟩ (by decide +kernel)
+
+theorem c98 : Nat.Prime 1109591854026148069 :=
+  pock_of 1109591854026148069 ((1109591854026148069 - 1) / fprod [(28686825929, 1)]) 2 60 [(28686825929, 1)]
+    ⟨c55, trivial⟩ (by decide +kernel)
+
+theorem c99 : Nat.Prime 1880651587113328721 :=
+  pock_of 1880651587113328721 ((1880651587113328721 - 1) / fprod [(42727, 1), (62007679, 1)]) 2 61 [(42727, 1), (62007679, 1)]
+    ⟨s70, c26, trivial⟩ (by decide +kernel)
+
+theorem c100 : Nat.Prime 2256073513381306859 :=
+  pock_of 2256073513381306859 ((2256073513381306859 - 1) / fprod [(1003090767589, 1)]) 2 61 [(1003090767589, 1)]
+    ⟨c74, trivial⟩ (by decide +kernel)
+
+theorem c101 : Nat.Prime 2297307586960035451 :=
+  pock_of 2297307586960035451 ((2297307586960035451 - 1) / fprod [(61499415391, 1)]) 2 61 [(61499415391, 1)]
+    ⟨c59, trivial⟩ (by decide +kernel)
+
+theorem c102 : Nat.Prime 5188178108446540549 :=
+  pock_of 5188178108446540549 ((5188178108446540549 - 1) / fprod [(31348030127, 1)]) 2 63 [(31348030127, 1)]
+    ⟨c56, trivial⟩ (by decide +kernel)
+
+theorem c103 : Nat.Prime 7840872619383270091 :=
+  pock_of 7840872619383270091 ((7840872619383270091 - 1) / fprod [(36094796388083, 1)]) 2 63 [(36094796388083, 1)]
+    ⟨c84, trivial⟩ (by decide +kernel)
+
+theorem c104 : Nat.Prime 8258370775695322577 :=
+  pock_of 8258370775695322577 ((8258370775695322577 - 1) / fprod [(172413240569, 1)]) 2 63 [(172413240569, 1)]
+    ⟨c67, trivial⟩ (by decide +kernel)
+
+theorem c105 : Nat.Prime 10174590487211414333 :=
+  pock_of 10174590487211414333 ((10174590487211414333 - 1) / fprod [(197620719503, 1)]) 2 64 [(197620719503, 1)]
+    ⟨c68, trivial⟩ (by decide +kernel)
+
+theorem c106 : Nat.Prime 22452704878212194627 :=
+  pock_of 22452704878212194627 ((22452704878212194627 - 1) / fprod [(4931, 1), (2859849229, 1)]) 2 65 [(4931, 1), (2859849229, 1)]
+    ⟨s42, c48, trivial⟩ (by decide +kernel)
+
+theorem c107 : Nat.Prime 89517723356587679939 :=
+  pock_of 89517723356587679939 ((89517723356587679939 - 1) / fprod [(73376861, 1), (1961369939, 1)]) 2 67 [(73376861, 1), (1961369939, 1)]
+    ⟨c27, c45, trivial⟩ (by decide +kernel)
+
+theorem c108 : Nat.Prime 95280536736551692039 :=
+  pock_of 95280536736551692039 ((95280536736551692039 - 1) / fprod [(142365913031, 1)]) 2 67 [(142365913031, 1)]
+    ⟨c64, trivial⟩ (by decide +kernel)
+
+theorem c109 : Nat.Prime 432549865036065605831 :=
+  pock_of 432549865036065605831 ((432549865036065605831 - 1) / fprod [(1880651587113328721, 1)]) 2 69 [(1880651587113328721, 1)]
+    ⟨c99, trivial⟩ (by decide +kernel)
+
+theorem c110 : Nat.Prime 956533591009687455157 :=
+  pock_of 956533591009687455157 ((956533591009687455157 - 1) / fprod [(421, 1), (22166264903, 1)]) 2 70 [(421, 1), (22166264903, 1)]
+    ⟨s17, c54, trivial⟩ (by decide +kernel)
+
+theorem c111 : Nat.Prime 1044301098157824602729 :=
+  pock_of 1044301098157824602729 ((1044301098157824602729 - 1) / fprod [(78121, 1), (549110647, 1)]) 2 70 [(78121, 1), (549110647, 1)]
+    ⟨s76, c40, trivial⟩ (by decide +kernel)
+
+theorem c112 : Nat.Prime 1063228961803539605647 :=
+  pock_of 1063228961803539605647 ((1063228961803539605647 - 1) / fprod [(243791972098489, 1)]) 2 70 [(243791972098489, 1)]
+    ⟨c88, trivial⟩ (by decide +kernel)
+
+theorem c113 : Nat.Prime 4616184526064041829539 :=
+  pock_of 4616184526064041829539 ((4616184526064041829539 - 1) / fprod [(2554474249727, 1)]) 2 72 [(2554474249727, 1)]
+    ⟨c77, trivial⟩ (by decide +kernel)
+
+theorem c114 : Nat.Prime 11024723519640464649419 :=
+  pock_of 11024723519640464649419 ((11024723519640464649419 - 1) / fprod [(3699081204853, 1)]) 2 74 [(3699081204853, 1)]
+    ⟨c79, trivial⟩ (by decide +kernel)
+
+theorem c115 : Nat.Prime 11591932483625286166637 :=
+  pock_of 11591932483625286166637 ((11591932483625286166637 - 1) / fprod [(33991946828149, 1)]) 2 74 [(33991946828149, 1)]
+    ⟨c83, trivial⟩ (by decide +kernel)
+
+theorem c116 : Nat.Prime 40668239911936742680511 :=
+  pock_of 40668239911936742680511 ((40668239911936742680511 - 1) / fprod [(1293077, 1), (20172503707, 1)]) 2 76 [(1293077, 1), (20172503707, 1)]
+    ⟨c1, c52, trivial⟩ (by decide +kernel)
+
+theorem c117 : Nat.Prime 53455254701899028507357 :=
+  pock_of 53455254701899028507357 ((53455254701899028507357 - 1) / fprod [(2511288031207, 1)]) 2 76 [(2511288031207, 1)]
+    ⟨c76, trivial⟩ (by decide +kernel)
+
+theorem c118 : Nat.Prime 178809809253910649027203 :=
+  pock_of 178809809253910649027203 ((178809809253910649027203 - 1) / fprod [(2261179944589849, 1)]) 2 78 [(2261179944589849, 1)]
+    ⟨c91, trivial⟩ (by decide +kernel)
+
+theorem c119 : Nat.Prime 233333170660000626355087 :=
+  pock_of 233333170660000626355087 ((233333170660000626355087 - 1) / fprod [(6709359230826271, 1)]) 2 78 [(6709359230826271, 1)]
+    ⟨c93, trivial⟩ (by decide +kernel)
+
+theorem c120 : Nat.Prime 522201910041119680214803 :=
+  pock_of 522201910041119680214803 ((522201910041119680214803 - 1) / fprod [(14322538019609, 1)]) 2 79 [(14322538019609, 1)]
+    ⟨c82, trivial⟩ (by decide +kernel)
+
+theorem c121 : Nat.Prime 1027555135003258336923089 :=
+  pock_of 1027555135003258336923089 ((1027555135003258336923089 - 1) / fprod [(3901216931389201, 1)]) 2 80 [(3901216931389201, 1)]
+    ⟨c92, trivial⟩ (by decide +kernel)
+
+theorem c122 : Nat.Prime 2061211115794593437416471 :=
+  pock_of 2061211115794593437416471 ((2061211115794593437416471 - 1) / fprod [(1109591854026148069, 1)]) 2 81 [(1109591854026148069, 1)]
+    ⟨c98, trivial⟩ (by decide +kernel)
+
+theorem c123 : Nat.Prime 19958201179827269958483613 :=
+  pock_of 19958201179827269958483613 ((19958201179827269958483613 - 1) / fprod [(141413, 1), (166519630601, 1)]) 2 85 [(141413, 1), (166519630601, 1)]
+    ⟨s79, c66, trivial⟩ (by decide +kernel)
+
+theorem c124 : Nat.Prime 22715259937987386201909199 :=
+  pock_of 22715259937987386201909199 ((22715259937987386201909199 - 1) / fprod [(8258370775695322577, 1)]) 2 85 [(8258370775695322577, 1)]
+    ⟨c104, trivial⟩ (by decide +kernel)
+
+theorem c125 : Nat.Prime 27364741870507639965507193 :=
+  pock_of 27364741870507639965507193 ((27364741870507639965507193 - 1) / fprod [(4616184526064041829539, 1)]) 2 85 [(4616184526064041829539, 1)]
+    ⟨c113, trivial⟩ (by decide +kernel)
+
+theorem c126 : Nat.Prime 30559769653469038557306341 :=
+  pock_of 30559769653469038557306341 ((30559769653469038557306341 - 1) / fprod [(430989443, 1), (17380047437, 1)]) 2 85 [(430989443, 1), (17380047437, 1)]
+    ⟨c38, c51, trivial⟩ (by decide +kernel)
+
+theorem c127 : Nat.Prime 42131283504079275772498777 :=
+  pock_of 42131283504079275772498777 ((42131283504079275772498777 - 1) / fprod [(1044301098157824602729, 1)]) 2 86 [(1044301098157824602729, 1)]
+    ⟨c111, trivial⟩ (by decide +kernel)
+
+theorem c128 : Nat.Prime 168973137745296096705632017 :=
+  pock_of 168973137745296096705632017 ((168973137745296096705632017 - 1) / fprod [(375113, 1), (7514634518981, 1)]) 2 88 [(375113, 1), (7514634518981, 1)]
+    ⟨s94, c81, trivial⟩ (by decide +kernel)
+
+theorem c129 : Nat.Prime 977912628911009233833802913 :=
+  pock_of 977912628911009233833802913 ((977912628911009233833802913 - 1) / fprod [(30559769653469038557306341, 1)]) 2 90 [(30559769653469038557306341, 1)]
+    ⟨c126, trivial⟩ (by decide +kernel)
+
+theorem c130 : Nat.Prime 4638056281991368827037160611 :=
+  pock_of 4638056281991368827037160611 ((4638056281991368827037160611 - 1) / fprod [(1687657, 1), (55655606926039, 1)]) 2 92 [(1687657, 1), (55655606926039, 1)]
+    ⟨c4, c85, trivial⟩ (by decide +kernel)
+
+theorem c131 : Nat.Prime 6033076970417270357009027729 :=
+  pock_of 6033076970417270357009027729 ((6033076970417270357009027729 - 1) / fprod [(365471, 1), (75585573487, 1)]) 2 93 [(365471, 1), (75585573487, 1)]
+    ⟨s92, c61, trivial⟩ (by decide +kernel)
+
+theorem c132 : Nat.Prime 6969227681334758122144420073 :=
+  pock_of 6969227681334758122144420073 ((6969227681334758122144420073 - 1) / fprod [(1063228961803539605647, 1)]) 2 93 [(1063228961803539605647, 1)]
+    ⟨c112, trivial⟩ (by decide +kernel)
+
+theorem c133 : Nat.Prime 7547500007634698892113087389 :=
+  pock_of 7547500007634698892113087389 ((7547500007634698892113087389 - 1) / fprod [(2676302719, 1), (535622266811, 1)]) 2 93 [(2676302719, 1), (535622266811, 1)]
+    ⟨c46, c73, trivial⟩ (by decide +kernel)
+
+theorem c134 : Nat.Prime 24863078519740567784072181791 :=
+  pock_of 24863078519740567784072181791 ((24863078519740567784072181791 - 1) / fprod [(244752838332337, 1)]) 2 95 [(244752838332337, 1)]
+    ⟨c89, trivial⟩ (by decide +kernel)
+
+theorem c135 : Nat.Prime 38339467988712140952973887071 :=
+  pock_of 38339467988712140952973887071 ((38339467988712140952973887071 - 1) / fprod [(42131283504079275772498777, 1)]) 2 95 [(42131283504079275772498777, 1)]
+    ⟨c127, trivial⟩ (by decide +kernel)
+
+theorem c136 : Nat.Prime 60672184550061054857713191997 :=
+  pock_of 60672184550061054857713191997 ((60672184550061054857713191997 - 1) / fprod [(11024723519640464649419, 1)]) 2 96 [(11024723519640464649419, 1)]
+    ⟨c114, trivial⟩ (by decide +kernel)
+
+theorem c137 : Nat.Prime 78312516562896883406165701711 :=
+  pock_of 78312516562896883406165701711 ((78312516562896883406165701711 - 1) / fprod [(19963, 1), (166781, 1), (7828607, 1)]) 2 96 [(19963, 1), (166781, 1), (7828607, 1)]
+    ⟨s59, s81, c14, trivial⟩ (by decide +kernel)
+
+theorem c138 : Nat.Prime 2256980516322248662558434832511 :=
+  pock_of 2256980516322248662558434832511 ((2256980516322248662558434832511 - 1) / fprod [(47632568968601369, 1)]) 2 101 [(47632568968601369, 1)]
+    ⟨c94, trivial⟩ (by decide +kernel)
+
+theorem c139 : Nat.Prime 2492215219381862024156981102939 :=
+  pock_of 2492215219381862024156981102939 ((2492215219381862024156981102939 - 1) / fprod [(4702333, 1), (128601815291, 1)]) 2 101 [(4702333, 1), (128601815291, 1)]
+    ⟨c12, c63, trivial⟩ (by decide +kernel)
+
+theorem c140 : Nat.Prime 3972459778360812129622319441611 :=
+  pock_of 3972459778360812129622319441611 ((3972459778360812129622319441611 - 1) / fprod [(6969227681334758122144420073, 1)]) 2 102 [(6969227681334758122144420073, 1)]
+    ⟨c132, trivial⟩ (by decide +kernel)
+
+theorem c141 : Nat.Prime 46195372200035278009525921551479 :=
+  pock_of 46195372200035278009525921551479 ((46195372200035278009525921551479 - 1) / fprod [(19958201179827269958483613, 1)]) 2 106 [(19958201179827269958483613, 1)]
+    ⟨c123, trivial⟩ (by decide +kernel)
+
+theorem c142 : Nat.Prime 67544586941531278986767966455853 :=
+  pock_of 67544586941531278986767966455853 ((67544586941531278986767966455853 - 1) / fprod [(26851861, 1), (57960953521, 1)]) 2 106 [(26851861, 1), (57960953521, 1)]
+    ⟨c23, c58, trivial⟩ (by decide +kernel)
+
+theorem c143 : Nat.Prime 8330206824469082649985210809770839 :=
+  pock_of 8330206824469082649985210809770839 ((8330206824469082649985210809770839 - 1) / fprod [(626212290961583087, 1)]) 2 113 [(626212290961583087, 1)]
+    ⟨c97, trivial⟩ (by decide +kernel)
+
+theorem c144 : Nat.Prime 114956007099933905446156132049149621 :=
+  pock_of 114956007099933905446156132049149621 ((114956007099933905446156132049149621 - 1) / fprod [(10174590487211414333, 1)]) 2 117 [(10174590487211414333, 1)]
+    ⟨c105, trivial⟩ (by decide +kernel)
+
+theorem c145 : Nat.Prime 887205013338149993728688746830979530179 :=
+  pock_of 887205013338149993728688746830979530179 ((887205013338149993728688746830979530179 - 1) / fprod [(53455254701899028507357, 1)]) 2 130 [(53455254701899028507357, 1)]
+    ⟨c117, trivial⟩ (by decide +kernel)
+
+theorem c146 : Nat.Prime 21785967534486383371103533461430331921267 :=
+  pock_of 21785967534486383371103533461430331921267 ((21785967534486383371103533461430331921267 - 1) / fprod [(7547500007634698892113087389, 1)]) 2 135 [(7547500007634698892113087389, 1)]
+    ⟨c133, trivial⟩ (by decide +kernel)
+
+theorem c147 : Nat.Prime 279754939999883631859541839513212080193379 :=
+  pock_of 279754939999883631859541839513212080193379 ((279754939999883631859541839513212080193379 - 1) / fprod [(14778209, 1), (179799731, 1), (980087503, 1)]) 2 138 [(14778209, 1), (179799731, 1), (980087503, 1)]
+    ⟨c17, c31, c42, trivial⟩ (by decide +kernel)
+
+theorem c148 : Nat.Prime 285025738350729723109048403393986062872713 :=
+  pock_of 285025738350729723109048403393986062872713 ((285025738350729723109048403393986062872713 - 1) / fprod [(940485661, 1), (89517723356587679939, 1)]) 2 138 [(940485661, 1), (89517723356587679939, 1)]
+    ⟨c41, c107, trivial⟩ (by decide +kernel)
+
+theorem c149 : Nat.Prime 1451215506081699702634894664099685458623913 :=
+  pock_of 1451215506081699702634894664099685458623913 ((1451215506081699702634894664099685458623913 - 1) / fprod [(234780924947, 1), (6473500211363, 1)]) 2 141 [(234780924947, 1), (6473500211363, 1)]
+    ⟨c69, c80, trivial⟩ (by decide +kernel)
+
+theorem c150 : Nat.Prime 208068788996032697869605334477609825897080491 :=
+  pock_of 208068788996032697869605334477609825897080491 ((208068788996032697869605334477609825897080491 - 1) / fprod [(285025738350729723109048403393986062872713, 1)]) 2 148 [(285025738350729723109048403393986062872713, 1)]
+    ⟨c148, trivial⟩ (by decide +kernel)
+
+theorem c151 : Nat.Prime 4094771513729675583043112990569847143658438071 :=
+  pock_of 4094771513729675583043112990569847143658438071 ((4094771513729675583043112990569847143658438071 - 1) / fprod [(96803553239, 1), (2297307586960035451, 1)]) 2 152 [(96803553239, 1), (2297307586960035451, 1)]
+    ⟨c62, c101, trivial⟩ (by decide +kernel)
+
+theorem c152 : Nat.Prime 7099827343263473204202260119765817267767188701 :=
+  pock_of 7099827343263473204202260119765817267767188701 ((7099827343263473204202260119765817267767188701 - 1) / fprod [(356184100619, 1), (90398633482337119, 1)]) 2 153 [(356184100619, 1), (90398633482337119, 1)]
+    ⟨c71, c96, trivial⟩ (by decide +kernel)
+
+theorem c153 : Nat.Prime 47667784109326344761508015627743411965059881069 :=
+  pock_of 47667784109326344761508015627743411965059881069 ((47667784109326344761508015627743411965059881069 - 1) / fprod [(21785967534486383371103533461430331921267, 1)]) 2 156 [(21785967534486383371103533461430331921267, 1)]
+    ⟨c146, trivial⟩ (by decide +kernel)
+
+theorem c154 : Nat.Prime 49497565711337395717307205922383679469486080031 :=
+  pock_of 49497565711337395717307205922383679469486080031 ((49497565711337395717307205922383679469486080031 - 1) / fprod [(6033076970417270357009027729, 1)]) 2 156 [(6033076970417270357009027729, 1)]
+    ⟨c131, trivial⟩ (by decide +kernel)
+
+theorem c155 : Nat.Prime 336809543027938202857431978234859491581748966199 :=
+  pock_of 336809543027938202857431978234859491581748966199 ((336809543027938202857431978234859491581748966199 - 1) / fprod [(169842672174247, 1), (522201910041119680214803, 1)]) 2 158 [(169842672174247, 1), (522201910041119680214803, 1)]
+    ⟨c87, c120, trivial⟩ (by decide +kernel)
+
+theorem c156 : Nat.Prime 15686017979370602252663133825560687291281512192911 :=
+  pock_of 15686017979370602252663133825560687291281512192911 ((15686017979370602252663133825560687291281512192911 - 1) / fprod [(27364741870507639965507193, 1)]) 2 164 [(27364741870507639965507193, 1)]
+    ⟨c125, trivial⟩ (by decide +kernel)
+
+theorem c157 : Nat.Prime 102911346986408747881289364960510485242838663189179 :=
+  pock_of 102911346986408747881289364960510485242838663189179 ((102911346986408747881289364960510485242838663189179 - 1) / fprod [(247242913, 1), (70716254039, 1), (1835057984107, 1)]) 2 167 [(247242913, 1), (70716254039, 1), (1835057984107, 1)]
+    ⟨c33, c60, c75, trivial⟩ (by decide +kernel)
+
+theorem c158 : Nat.Prime 118291645019085605011429835246862187487300091184856417 :=
+  pock_of 118291645019085605011429835246862187487300091184856417 ((118291645019085605011429835246862187487300091184856417 - 1) / fprod [(46195372200035278009525921551479, 1)]) 2 177 [(46195372200035278009525921551479, 1)]
+    ⟨c141, trivial⟩ (by decide +kernel)
+
+theorem c159 : Nat.Prime 536819466252997403422861543552158815655389196663397093 :=
+  pock_of 536819466252997403422861543552158815655389196663397093 ((536819466252997403422861543552158815655389196663397093 - 1) / fprod [(7840872619383270091, 1), (11591932483625286166637, 1)]) 2 179 [(7840872619383270091, 1), (11591932483625286166637, 1)]
+    ⟨c103, c115, trivial⟩ (by decide +kernel)
+
+theorem c160 : Nat.Prime 1029407598502505634966968623333318688795481444118114649 :=
+  pock_of 1029407598502505634966968623333318688795481444118114649 ((1029407598502505634966968623333318688795481444118114649 - 1) / fprod [(2256073513381306859, 1), (5188178108446540549, 1)]) 2 180 [(2256073513381306859, 1), (5188178108446540549, 1)]
+    ⟨c100, c102, trivial⟩ (by decide +kernel)
+
+theorem c161 : Nat.Prime 5233143913413193171502125767782300635854637091539250063 :=
+  pock_of 5233143913413193171502125767782300635854637091539250063 ((5233143913413193171502125767782300635854637091539250063 - 1) / fprod [(208068788996032697869605334477609825897080491, 1)]) 2 182 [(208068788996032697869605334477609825897080491, 1)]
+    ⟨c150, trivial⟩ (by decide +kernel)
+
+theorem c162 : Nat.Prime 64736881341635755352495142011896451908397748069817510151 :=
+  pock_of 64736881341635755352495142011896451908397748069817510151 ((64736881341635755352495142011896451908397748069817510151 - 1) / fprod [(574313704848203, 1), (62459382400787971, 1)]) 2 186 [(574313704848203, 1), (62459382400787971, 1)]
+    ⟨c90, c95, trivial⟩ (by decide +kernel)
+
+theorem c163 : Nat.Prime 74086934498424528238418358997971770163839337069988658493881 :=
+  pock_of 74086934498424528238418358997971770163839337069988658493881 ((74086934498424528238418358997971770163839337069988658493881 - 1) / fprod [(114956007099933905446156132049149621, 1)]) 2 196 [(114956007099933905446156132049149621, 1)]
+    ⟨c144, trivial⟩ (by decide +kernel)
+
+theorem c164 : Nat.Prime 3792365413330249480838697227349661621168732484146792127318291 :=
+  pock_of 3792365413330249480838697227349661621168732484146792127318291 ((3792365413330249480838697227349661621168732484146792127318291 - 1) / fprod [(336809543027938202857431978234859491581748966199, 1)]) 2 202 [(336809543027938202857431978234859491581748966199, 1)]
+    ⟨c155, trivial⟩ (by decide +kernel)
+
+theorem c165 : Nat.Prime 50885877766491605710176590854875964861138281734173435874237711 :=
+  pock_of 50885877766491605710176590854875964861138281734173435874237711 ((50885877766491605710176590854875964861138281734173435874237711 - 1) / fprod [(233333170660000626355087, 1), (1027555135003258336923089, 1)]) 2 205 [(233333170660000626355087, 1), (1027555135003258336923089, 1)]
+    ⟨c119, c121, trivial⟩ (by decide +kernel)
+
+theorem c166 : Nat.Prime 214807308228578795399093426837944155304695560116499773610740391 :=
+  pock_of 214807308228578795399093426837944155304695560116499773610740391 ((214807308228578795399093426837944155304695560116499773610740391 - 1) / fprod [(7099827343263473204202260119765817267767188701, 1)]) 2 208 [(7099827343263473204202260119765817267767188701, 1)]
+    ⟨c152, trivial⟩ (by decide +kernel)
+
+theorem c167 : Nat.Prime 53044799119681606174132954843858134449757832083584779426488892643 :=
+  pock_of 53044799119681606174132954843858134449757832083584779426488892643 ((53044799119681606174132954843858134449757832083584779426488892643 - 1) / fprod [(40668239911936742680511, 1), (3972459778360812129622319441611, 1)]) 2 216 [(40668239911936742680511, 1), (3972459778360812129622319441611, 1)]
+    ⟨c116, c140, trivial⟩ (by decide +kernel)
+
+theorem c168 : Nat.Prime 75228386059024417022336313260291134664865329189483433097077789961069 :=
+  pock_of 75228386059024417022336313260291134664865329189483433097077789961069 ((75228386059024417022336313260291134664865329189483433097077789961069 - 1) / fprod [(118291645019085605011429835246862187487300091184856417, 1)]) 2 226 [(118291645019085605011429835246862187487300091184856417, 1)]
+    ⟨c158, trivial⟩ (by decide +kernel)
+
+theorem c169 : Nat.Prime 2441117420927987920624520427555056639248645730553157743879305393441852429 :=
+  pock_of 2441117420927987920624520427555056639248645730553157743879305393441852429 ((2441117420927987920624520427555056639248645730553157743879305393441852429 - 1) / fprod [(1029407598502505634966968623333318688795481444118114649, 1)]) 2 241 [(1029407598502505634966968623333318688795481444118114649, 1)]
+    ⟨c160, trivial⟩ (by decide +kernel)
+
+theorem c170 : Nat.Prime 97689972390436758898831036214072396891326326915603418075190170345996954592643124967 :=
+  pock_of 97689972390436758898831036214072396891326326915603418075190170345996954592643124967 ((97689972390436758898831036214072396891326326915603418075190170345996954592643124967 - 1) / fprod [(64736881341635755352495142011896451908397748069817510151, 1)]) 2 276 [(64736881341635755352495142011896451908397748069817510151, 1)]
+    ⟨c162, trivial⟩ (by decide +kernel)
+
+theorem c171 : Nat.Prime 1431065253586715063167114855338640949424897401792660930967958289306237660759184324611 :=
+  pock_of 1431065253586715063167114855338640949424897401792660930967958289306237660759184324611 ((1431065253586715063167114855338640949424897401792660930967958289306237660759184324611 - 1) / fprod [(214807308228578795399093426837944155304695560116499773610740391, 1)]) 2 280 [(214807308228578795399093426837944155304695560116499773610740391, 1)]
+    ⟨c166, trivial⟩ (by decide +kernel)
+
+theorem c172 : Nat.Prime 8021210414466961793473304183400039365682246620774166027370807599465263383012115286053 :=
+  pock_of 8021210414466961793473304183400039365682246620774166027370807599465263383012115286053 ((8021210414466961793473304183400039365682246620774166027370807599465263383012115286053 - 1) / fprod [(977912628911009233833802913, 1), (4638056281991368827037160611, 1)]) 2 283 [(977912628911009233833802913, 1), (4638056281991368827037160611, 1)]
+    ⟨c129, c130, trivial⟩ (by decide +kernel)
+
+theorem c173 : Nat.Prime 8998500425633987015631902760372840471832285207730984158628698707341698972636011379187 :=
+  pock_of 8998500425633987015631902760372840471832285207730984158628698707341698972636011379187 ((8998500425633987015631902760372840471832285207730984158628698707341698972636011379187 - 1) / fprod [(15686017979370602252663133825560687291281512192911, 1)]) 2 283 [(15686017979370602252663133825560687291281512192911, 1)]
+    ⟨c156, trivial⟩ (by decide +kernel)
+
+theorem c174 : Nat.Prime 28674927685930506058555944473551132869825696274018988747032406605943063697468827874967 :=
+  pock_of 28674927685930506058555944473551132869825696274018988747032406605943063697468827874967 ((28674927685930506058555944473551132869825696274018988747032406605943063697468827874967 - 1) / fprod [(102911346986408747881289364960510485242838663189179, 1)]) 2 284 [(102911346986408747881289364960510485242838663189179, 1)]
+    ⟨c157, trivial⟩ (by decide +kernel)
+
+theorem c175 : Nat.Prime 1095327649452344876493198208997524998529014080287289625151210044318376367781667119643001 :=
+  pock_of 1095327649452344876493198208997524998529014080287289625151210044318376367781667119643001 ((1095327649452344876493198208997524998529014080287289625151210044318376367781667119643001 - 1) / fprod [(4094771513729675583043112990569847143658438071, 1)]) 2 290 [(4094771513729675583043112990569847143658438071, 1)]
+    ⟨c151, trivial⟩ (by decide +kernel)
+
+theorem c176 : Nat.Prime 1182707741509812708048886326965793260065348041963485560932732323846292419900311255128163 :=
+  pock_of 1182707741509812708048886326965793260065348041963485560932732323846292419900311255128163 ((1182707741509812708048886326965793260065348041963485560932732323846292419900311255128163 - 1) / fprod [(60672184550061054857713191997, 1), (887205013338149993728688746830979530179, 1)]) 2 290 [(60672184550061054857713191997, 1), (887205013338149993728688746830979530179, 1)]
+    ⟨c136, c145, trivial⟩ (by decide +kernel)
+
+theorem c177 : Nat.Prime 85728751667439182634907018691390371576249841338533084242194415436190251307835734308168947 :=
+  pock_of 85728751667439182634907018691390371576249841338533084242194415436190251307835734308168947 ((85728751667439182634907018691390371576249841338533084242194415436190251307835734308168947 - 1) / fprod [(47667784109326344761508015627743411965059881069, 1)]) 2 296 [(47667784109326344761508015627743411965059881069, 1)]
+    ⟨c153, trivial⟩ (by decide +kernel)
+
+theorem c178 : Nat.Prime 4502458719485296948599543063653449959937215633759986036738564483324507057888098968681093851 :=
+  pock_of 4502458719485296948599543063653449959937215633759986036738564483324507057888098968681093851 ((4502458719485296948599543063653449959937215633759986036738564483324507057888098968681093851 - 1) / fprod [(22715259937987386201909199, 1), (279754939999883631859541839513212080193379, 1)]) 2 302 [(22715259937987386201909199, 1), (279754939999883631859541839513212080193379, 1)]
+    ⟨c124, c147, trivial⟩ (by decide +kernel)
+
+theorem c179 : Nat.Prime 89148806691333530536334362465634940323944549821204697581691211299544340229804648179554720303 :=
+  pock_of 89148806691333530536334362465634940323944549821204697581691211299544340229804648179554720303 ((89148806691333530536334362465634940323944549821204697581691211299544340229804648179554720303 - 1) / fprod [(5233143913413193171502125767782300635854637091539250063, 1)]) 2 306 [(5233143913413193171502125767782300635854637091539250063, 1)]
+    ⟨c161, trivial⟩ (by decide +kernel)
+
+theorem c180 : Nat.Prime 908212142658860578625147061737555112777687429359878248264604110795366617504033731983774948043 :=
+  pock_of 908212142658860578625147061737555112777687429359878248264604110795366617504033731983774948043 ((908212142658860578625147061737555112777687429359878248264604110795366617504033731983774948043 - 1) / fprod [(1431065253586715063167114855338640949424897401792660930967958289306237660759184324611, 1)]) 2 309 [(1431065253586715063167114855338640949424897401792660930967958289306237660759184324611, 1)]
+    ⟨c171, trivial⟩ (by decide +kernel)
+
+theorem c181 : Nat.Prime 4802523413277063508515590830097033649316081585449416621480036841384432406051372661168308628861 :=
+  pock_of 4802523413277063508515590830097033649316081585449416621480036841384432406051372661168308628861 ((4802523413277063508515590830097033649316081585449416621480036841384432406051372661168308628861 - 1) / fprod [(178809809253910649027203, 1), (2256980516322248662558434832511, 1)]) 2 312 [(178809809253910649027203, 1), (2256980516322248662558434832511, 1)]
+    ⟨c118, c138, trivial⟩ (by decide +kernel)
+
+theorem c182 : Nat.Prime 14806978572791692335181134660892842449196280957000653617831780725798460251567013092792158004583 :=
+  pock_of 14806978572791692335181134660892842449196280957000653617831780725798460251567013092792158004583 ((14806978572791692335181134660892842449196280957000653617831780725798460251567013092792158004583 - 1) / fprod [(956533591009687455157, 1), (49497565711337395717307205922383679469486080031, 1)]) 2 313 [(956533591009687455157, 1), (49497565711337395717307205922383679469486080031, 1)]
+    ⟨c110, c154, trivial⟩ (by decide +kernel)
+
+theorem c183 : Nat.Prime 63889001154569902159339341919747649754840581025664289244272846284579939531624511083229532047341 :=
+  pock_of 63889001154569902159339341919747649754840581025664289244272846284579939531624511083229532047341 ((63889001154569902159339341919747649754840581025664289244272846284579939531624511083229532047341 - 1) / fprod [(28674927685930506058555944473551132869825696274018988747032406605943063697468827874967, 1)]) 2 315 [(28674927685930506058555944473551132869825696274018988747032406605943063697468827874967, 1)]
+    ⟨c174, trivial⟩ (by decide +kernel)
+
+theorem c184 : Nat.Prime 3944471578848403198791541328836741665955921244716985332008205565133971721264037276297201210146077 :=
+  pock_of 3944471578848403198791541328836741665955921244716985332008205565133971721264037276297201210146077 ((3944471578848403198791541328836741665955921244716985332008205565133971721264037276297201210146077 - 1) / fprod [(2441117420927987920624520427555056639248645730553157743879305393441852429, 1)]) 2 321 [(2441117420927987920624520427555056639248645730553157743879305393441852429, 1)]
+    ⟨c169, trivial⟩ (by decide +kernel)
+
+theorem c185 : Nat.Prime 13241634518656954117552257841989671087389957447121641644340845152750259930036227761495373973356561679191 :=
+  pock_of 13241634518656954117552257841989671087389957447121641644340845152750259930036227761495373973356561679191 ((13241634518656954117552257841989671087389957447121641644340845152750259930036227761495373973356561679191 - 1) / fprod [(1095327649452344876493198208997524998529014080287289625151210044318376367781667119643001, 1)]) 2 343 [(1095327649452344876493198208997524998529014080287289625151210044318376367781667119643001, 1)]
+    ⟨c175, trivial⟩ (by decide +kernel)
+
+theorem c186 : Nat.Prime 227636926111971145935859020978254126733554632505652209672698001559609780911021732559439883688749834018459 :=
+  pock_of 227636926111971145935859020978254126733554632505652209672698001559609780911021732559439883688749834018459 ((227636926111971145935859020978254126733554632505652209672698001559609780911021732559439883688749834018459 - 1) / fprod [(536819466252997403422861543552158815655389196663397093, 1)]) 2 347 [(536819466252997403422861543552158815655389196663397093, 1)]
+    ⟨c159, trivial⟩ (by decide +kernel)
+
+theorem c187 : Nat.Prime 940970085851628484376869598196527796832534816967008893300361689117489907095264419922672141433085896187459 :=
+  pock_of 940970085851628484376869598196527796832534816967008893300361689117489907095264419922672141433085896187459 ((940970085851628484376869598196527796832534816967008893300361689117489907095264419922672141433085896187459 - 1) / fprod [(50885877766491605710176590854875964861138281734173435874237711, 1)]) 2 349 [(50885877766491605710176590854875964861138281734173435874237711, 1)]
+    ⟨c165, trivial⟩ (by decide +kernel)
+
+theorem c188 : Nat.Prime 30065738215528952758844333001320825654800040992362230065391244390670786725338793401397523270735334419893803 :=
+  pock_of 30065738215528952758844333001320825654800040992362230065391244390670786725338793401397523270735334419893803 ((30065738215528952758844333001320825654800040992362230065391244390670786725338793401397523270735334419893803 - 1) / fprod [(14806978572791692335181134660892842449196280957000653617831780725798460251567013092792158004583, 1)]) 2 354 [(14806978572791692335181134660892842449196280957000653617831780725798460251567013092792158004583, 1)]
+    ⟨c182, trivial⟩ (by decide +kernel)
+
+theorem c189 : Nat.Prime 49225187008722775372036292771236113139720634069199721398920016886642829571551960025563590371798863639080937 :=
+  pock_of 49225187008722775372036292771236113139720634069199721398920016886642829571551960025563590371798863639080937 ((49225187008722775372036292771236113139720634069199721398920016886642829571551960025563590371798863639080937 - 1) / fprod [(53044799119681606174132954843858134449757832083584779426488892643, 1)]) 2 355 [(53044799119681606174132954843858134449757832083584779426488892643, 1)]
+    ⟨c167, trivial⟩ (by decide +kernel)
+
+theorem c190 : Nat.Prime 7416348381630746670608813619845933566131089646811417619385345956093083168391672166837510468326465329252919377 :=
+  pock_of 7416348381630746670608813619845933566131089646811417619385345956093083168391672166837510468326465329252919377 ((7416348381630746670608813619845933566131089646811417619385345956093083168391672166837510468326465329252919377 - 1) / fprod [(1182707741509812708048886326965793260065348041963485560932732323846292419900311255128163, 1)]) 2 362 [(1182707741509812708048886326965793260065348041963485560932732323846292419900311255128163, 1)]
+    ⟨c176, trivial⟩ (by decide +kernel)
+
+theorem c191 : Nat.Prime 26306300161698616009248409299519229991338396704244954669549999274248076970027571930778523816186267618085493418893 :=
+  pock_of 26306300161698616009248409299519229991338396704244954669549999274248076970027571930778523816186267618085493418893 ((26306300161698616009248409299519229991338396704244954669549999274248076970027571930778523816186267618085493418893 - 1) / fprod [(74086934498424528238418358997971770163839337069988658493881, 1)]) 2 374 [(74086934498424528238418358997971770163839337069988658493881, 1)]
+    ⟨c163, trivial⟩ (by decide +kernel)
+
+theorem c192 : Nat.Prime 971044071018945619347365999361470403174354773661802566259038985197230826865121721228123363198214651432265183432689 :=
+  pock_of 971044071018945619347365999361470403174354773661802566259038985197230826865121721228123363198214651432265183432689 ((971044071018945619347365999361470403174354773661802566259038985197230826865121721228123363198214651432265183432689 - 1) / fprod [(78312516562896883406165701711, 1), (2492215219381862024156981102939, 1)]) 2 379 [(78312516562896883406165701711, 1), (2492215219381862024156981102939, 1)]
+    ⟨c137, c139, trivial⟩ (by decide +kernel)
+
+theorem c193 : Nat.Prime 4776795658366424423973520308850863556064725878304143708249070814943737497906147132681826077758992728641405088804121 :=
+  pock_of 4776795658366424423973520308850863556064725878304143708249070814943737497906147132681826077758992728641405088804121 ((4776795658366424423973520308850863556064725878304143708249070814943737497906147132681826077758992728641405088804121 - 1) / fprod [(3792365413330249480838697227349661621168732484146792127318291, 1)]) 2 381 [(3792365413330249480838697227349661621168732484146792127318291, 1)]
+    ⟨c164, trivial⟩ (by decide +kernel)
+
+theorem c194 : Nat.Prime 70865618067430282168334859639096424239044872111582605437684098862712415650561896096107843196248646557961133737707187 :=
+  pock_of 70865618067430282168334859639096424239044872111582605437684098862712415650561896096107843196248646557961133737707187 ((70865618067430282168334859639096424239044872111582605437684098862712415650561896096107843196248646557961133737707187 - 1) / fprod [(8330206824469082649985210809770839, 1), (1451215506081699702634894664099685458623913, 1)]) 2 385 [(8330206824469082649985210809770839, 1), (1451215506081699702634894664099685458623913, 1)]
+    ⟨c143, c149, trivial⟩ (by decide +kernel)
+
+theorem c195 : Nat.Prime 656525899322260511681521322533516357348264288079950048235600806078203246473117239913199563171392015127838013983138341 :=
+  pock_of 656525899322260511681521322533516357348264288079950048235600806078203246473117239913199563171392015127838013983138341 ((656525899322260511681521322533516357348264288079950048235600806078203246473117239913199563171392015127838013983138341 - 1) / fprod [(22452704878212194627, 1), (95280536736551692039, 1), (67544586941531278986767966455853, 1)]) 2 389 [(22452704878212194627, 1), (95280536736551692039, 1), (67544586941531278986767966455853, 1)]
+    ⟨c106, c108, c142, trivial⟩ (by decide +kernel)
+
+theorem c196 : Nat.Prime 28434926222508279502158584286010041257949316591665231335747704639214908351697407213004297488548481527117489339499715891383 :=
+  pock_of 28434926222508279502158584286010041257949316591665231335747704639214908351697407213004297488548481527117489339499715891383 ((28434926222508279502158584286010041257949316591665231335747704639214908351697407213004297488548481527117489339499715891383 - 1) / fprod [(971044071018945619347365999361470403174354773661802566259038985197230826865121721228123363198214651432265183432689, 1)]) 2 404 [(971044071018945619347365999361470403174354773661802566259038985197230826865121721228123363198214651432265183432689, 1)]
+    ⟨c192, trivial⟩ (by decide +kernel)
+
+theorem c197 : Nat.Prime 13782733153042136887452746771551612914495340327936031179623735385441315369591467223143488940336259155329937754659773884267123 :=
+  pock_of 13782733153042136887452746771551612914495340327936031179623735385441315369591467223143488940336259155329937754659773884267123 ((13782733153042136887452746771551612914495340327936031179623735385441315369591467223143488940336259155329937754659773884267123 - 1) / fprod [(4502458719485296948599543063653449959937215633759986036738564483324507057888098968681093851, 1)]) 2 413 [(4502458719485296948599543063653449959937215633759986036738564483324507057888098968681093851, 1)]
+    ⟨c178, trivial⟩ (by decide +kernel)
+
+theorem c198 : Nat.Prime 11613587259686498805457020534195178763520858635133327483613805034065784743122881373065571433446931850867960013756939645321377901 :=
+  pock_of 11613587259686498805457020534195178763520858635133327483613805034065784743122881373065571433446931850867960013756939645321377901 ((11613587259686498805457020534195178763520858635133327483613805034065784743122881373065571433446931850867960013756939645321377901 - 1) / fprod [(3944471578848403198791541328836741665955921244716985332008205565133971721264037276297201210146077, 1)]) 2 423 [(3944471578848403198791541328836741665955921244716985332008205565133971721264037276297201210146077, 1)]
+    ⟨c184, trivial⟩ (by decide +kernel)
+
+theorem c199 : Nat.Prime 18338355492690603133388728257222803295609259377042197523737115923557937856840731635479753763216691900104224635930118263136036457 :=
+  pock_of 18338355492690603133388728257222803295609259377042197523737115923557937856840731635479753763216691900104224635930118263136036457 ((18338355492690603133388728257222803295609259377042197523737115923557937856840731635479753763216691900104224635930118263136036457 - 1) / fprod [(227636926111971145935859020978254126733554632505652209672698001559609780911021732559439883688749834018459, 1)]) 2 423 [(227636926111971145935859020978254126733554632505652209672698001559609780911021732559439883688749834018459, 1)]
+    ⟨c186, trivial⟩ (by decide +kernel)
+
+theorem c200 : Nat.Prime 22193423055928376600469447951005987909195450400219994494826381465866703675194091598667433328417041337576424258942402382605707983 :=
+  pock_of 22193423055928376600469447951005987909195450400219994494826381465866703675194091598667433328417041337576424258942402382605707983 ((22193423055928376600469447951005987909195450400219994494826381465866703675194091598667433328417041337576424258942402382605707983 - 1) / fprod [(8021210414466961793473304183400039365682246620774166027370807599465263383012115286053, 1)]) 2 424 [(8021210414466961793473304183400039365682246620774166027370807599465263383012115286053, 1)]
+    ⟨c172, trivial⟩ (by decide +kernel)
+
+theorem c201 : Nat.Prime 39370060810337230950499299610921656008335710773101980169450799065483010279186567854692287159385098974442384446636025397639471084391 :=
+  pock_of 39370060810337230950499299610921656008335710773101980169450799065483010279186567854692287159385098974442384446636025397639471084391 ((39370060810337230950499299610921656008335710773101980169450799065483010279186567854692287159385098974442384446636025397639471084391 - 1) / fprod [(11613587259686498805457020534195178763520858635133327483613805034065784743122881373065571433446931850867960013756939645321377901, 1)]) 2 434 [(11613587259686498805457020534195178763520858635133327483613805034065784743122881373065571433446931850867960013756939645321377901, 1)]
+    ⟨c198, trivial⟩ (by decide +kernel)
+
+theorem c202 : Nat.Prime 120535182691896614399260255730144358213907329609334399351232880866118988104435177245489619639080676043757601334674122343598981344689 :=
+  pock_of 120535182691896614399260255730144358213907329609334399351232880866118988104435177245489619639080676043757601334674122343598981344689 ((120535182691896614399260255730144358213907329609334399351232880866118988104435177245489619639080676043757601334674122343598981344689 - 1) / fprod [(4802523413277063508515590830097033649316081585449416621480036841384432406051372661168308628861, 1)]) 2 436 [(4802523413277063508515590830097033649316081585449416621480036841384432406051372661168308628861, 1)]
+    ⟨c181, trivial⟩ (by decide +kernel)
+
+theorem c203 : Nat.Prime 8683687832771335147034573205459410156400826239230947880528569245665317745851067356770084632684934005815323351430716740698215308785151 :=
+  pock_of 8683687832771335147034573205459410156400826239230947880528569245665317745851067356770084632684934005815323351430716740698215308785151 ((8683687832771335147034573205459410156400826239230947880528569245665317745851067356770084632684934005815323351430716740698215308785151 - 1) / fprod [(26306300161698616009248409299519229991338396704244954669549999274248076970027571930778523816186267618085493418893, 1)]) 2 442 [(26306300161698616009248409299519229991338396704244954669549999274248076970027571930778523816186267618085493418893, 1)]
+    ⟨c191, trivial⟩ (by decide +kernel)
+
+theorem c204 : Nat.Prime 9923124771734797654364827414018452690664355484149489308465205832894245838129778648756512556573841089017696691560009868279660281988247 :=
+  pock_of 9923124771734797654364827414018452690664355484149489308465205832894245838129778648756512556573841089017696691560009868279660281988247 ((9923124771734797654364827414018452690664355484149489308465205832894245838129778648756512556573841089017696691560009868279660281988247 - 1) / fprod [(30065738215528952758844333001320825654800040992362230065391244390670786725338793401397523270735334419893803, 1)]) 2 442 [(30065738215528952758844333001320825654800040992362230065391244390670786725338793401397523270735334419893803, 1)]
+    ⟨c188, trivial⟩ (by decide +kernel)
+
+theorem c205 : Nat.Prime 316289024467497372280203078259615506150687965956110701743778022260545704735409033959693938540304254171858503931841938230368263208457907 :=
+  pock_of 316289024467497372280203078259615506150687965956110701743778022260545704735409033959693938540304254171858503931841938230368263208457907 ((316289024467497372280203078259615506150687965956110701743778022260545704735409033959693938540304254171858503931841938230368263208457907 - 1) / fprod [(4776795658366424423973520308850863556064725878304143708249070814943737497906147132681826077758992728641405088804121, 1)]) 2 447 [(4776795658366424423973520308850863556064725878304143708249070814943737497906147132681826077758992728641405088804121, 1)]
+    ⟨c193, trivial⟩ (by decide +kernel)
+
+theorem c206 : Nat.Prime 745167562895369720119803140620616235300775103480793008567848967354272336891427265357880516696523450883283585532790036576768187782918049 :=
+  pock_of 745167562895369720119803140620616235300775103480793008567848967354272336891427265357880516696523450883283585532790036576768187782918049 ((745167562895369720119803140620616235300775103480793008567848967354272336891427265357880516696523450883283585532790036576768187782918049 - 1) / fprod [(8998500425633987015631902760372840471832285207730984158628698707341698972636011379187, 1)]) 2 449 [(8998500425633987015631902760372840471832285207730984158628698707341698972636011379187, 1)]
+    ⟨c173, trivial⟩ (by decide +kernel)
+
+theorem c207 : Nat.Prime 17011879933309290625694864395056276291173680593820364264705990929259610141005572883407622826682561466573780559307687945492541538559908017 :=
+  pock_of 17011879933309290625694864395056276291173680593820364264705990929259610141005572883407622826682561466573780559307687945492541538559908017 ((17011879933309290625694864395056276291173680593820364264705990929259610141005572883407622826682561466573780559307687945492541538559908017 - 1) / fprod [(7416348381630746670608813619845933566131089646811417619385345956093083168391672166837510468326465329252919377, 1)]) 2 453 [(7416348381630746670608813619845933566131089646811417619385345956093083168391672166837510468326465329252919377, 1)]
+    ⟨c190, trivial⟩ (by decide +kernel)
+
+theorem c208 : Nat.Prime 4428921257208698274389286291202365064600922448360508198335439014217884143843358963284840878265793866454087314206054034301297548694287713721 :=
+  pock_of 4428921257208698274389286291202365064600922448360508198335439014217884143843358963284840878265793866454087314206054034301297548694287713721 ((4428921257208698274389286291202365064600922448360508198335439014217884143843358963284840878265793866454087314206054034301297548694287713721 - 1) / fprod [(908212142658860578625147061737555112777687429359878248264604110795366617504033731983774948043, 1)]) 2 461 [(908212142658860578625147061737555112777687429359878248264604110795366617504033731983774948043, 1)]
+    ⟨c180, trivial⟩ (by decide +kernel)
+
+theorem c209 : Nat.Prime 13649478132794322534469502840689028917842688920950172898376496901579287664343492182663667004091829579250824524691980255828729017471107415301 :=
+  pock_of 13649478132794322534469502840689028917842688920950172898376496901579287664343492182663667004091829579250824524691980255828729017471107415301 ((13649478132794322534469502840689028917842688920950172898376496901579287664343492182663667004091829579250824524691980255828729017471107415301 - 1) / fprod [(13241634518656954117552257841989671087389957447121641644340845152750259930036227761495373973356561679191, 1)]) 2 463 [(13241634518656954117552257841989671087389957447121641644340845152750259930036227761495373973356561679191, 1)]
+    ⟨c185, trivial⟩ (by decide +kernel)
+
+theorem c210 : Nat.Prime 74086409907385648760259158985991966360904607801749722311374530736166080967968317503300730304279604683707716418671113587079991659341837065899 :=
+  pock_of 74086409907385648760259158985991966360904607801749722311374530736166080967968317503300730304279604683707716418671113587079991659341837065899 ((74086409907385648760259158985991966360904607801749722311374530736166080967968317503300730304279604683707716418671113587079991659341837065899 - 1) / fprod [(28434926222508279502158584286010041257949316591665231335747704639214908351697407213004297488548481527117489339499715891383, 1)]) 2 465 [(28434926222508279502158584286010041257949316591665231335747704639214908351697407213004297488548481527117489339499715891383, 1)]
+    ⟨c196, trivial⟩ (by decide +kernel)
+
+theorem c211 : Nat.Prime 324107656299463844421531892370282883642465661630626549020752428187714946758926106691813473594934362886715312998600398635675891065399503161919559 :=
+  pock_of 324107656299463844421531892370282883642465661630626549020752428187714946758926106691813473594934362886715312998600398635675891065399503161919559 ((324107656299463844421531892370282883642465661630626549020752428187714946758926106691813473594934362886715312998600398635675891065399503161919559 - 1) / fprod [(49225187008722775372036292771236113139720634069199721398920016886642829571551960025563590371798863639080937, 1)]) 2 477 [(49225187008722775372036292771236113139720634069199721398920016886642829571551960025563590371798863639080937, 1)]
+    ⟨c189, trivial⟩ (by decide +kernel)
+
+theorem c212 : Nat.Prime 17731826733253684977436495035908550890165721123337756754008059565157786278973809745052472839405435367137575902948715653064100080067594849641730673 :=
+  pock_of 17731826733253684977436495035908550890165721123337756754008059565157786278973809745052472839405435367137575902948715653064100080067594849641730673 ((17731826733253684977436495035908550890165721123337756754008059565157786278973809745052472839405435367137575902948715653064100080067594849641730673 - 1) / fprod [(22193423055928376600469447951005987909195450400219994494826381465866703675194091598667433328417041337576424258942402382605707983, 1)]) 2 483 [(22193423055928376600469447951005987909195450400219994494826381465866703675194091598667433328417041337576424258942402382605707983, 1)]
+    ⟨c200, trivial⟩ (by decide +kernel)
+
+theorem c213 : Nat.Prime 241107707630254667265855807348332560998680211943331617915996846939940400248041367573459634190137126619659578081053044624652642919302410069670296299 :=
+  pock_of 241107707630254667265855807348332560998680211943331617915996846939940400248041367573459634190137126619659578081053044624652642919302410069670296299 ((241107707630254667265855807348332560998680211943331617915996846939940400248041367573459634190137126619659578081053044624652642919302410069670296299 - 1) / fprod [(89148806691333530536334362465634940323944549821204697581691211299544340229804648179554720303, 1)]) 2 487 [(89148806691333530536334362465634940323944549821204697581691211299544340229804648179554720303, 1)]
+    ⟨c179, trivial⟩ (by decide +kernel)
+
+theorem c214 : Nat.Prime 86261702223540368189976623737593296378755820059860282576365134145427766223078106028657910842797589875997406657211399958411171398413652727915963334933 :=
+  pock_of 86261702223540368189976623737593296378755820059860282576365134145427766223078106028657910842797589875997406657211399958411171398413652727915963334933 ((86261702223540368189976623737593296378755820059860282576365134145427766223078106028657910842797589875997406657211399958411171398413652727915963334933 - 1) / fprod [(18338355492690603133388728257222803295609259377042197523737115923557937856840731635479753763216691900104224635930118263136036457, 1)]) 2 495 [(18338355492690603133388728257222803295609259377042197523737115923557937856840731635479753763216691900104224635930118263136036457, 1)]
+    ⟨c199, trivial⟩ (by decide +kernel)
+
+theorem c215 : Nat.Prime 2074023817025786685707095714249252389444352205623323990450743037478028569867579809167381579493732418195256417575361591953149498314174074640512475807538779 :=
+  pock_of 2074023817025786685707095714249252389444352205623323990450743037478028569867579809167381579493732418195256417575361591953149498314174074640512475807538779 ((2074023817025786685707095714249252389444352205623323990450743037478028569867579809167381579493732418195256417575361591953149498314174074640512475807538779 - 1) / fprod [(13782733153042136887452746771551612914495340327936031179623735385441315369591467223143488940336259155329937754659773884267123, 1)]) 2 510 [(13782733153042136887452746771551612914495340327936031179623735385441315369591467223143488940336259155329937754659773884267123, 1)]
+    ⟨c197, trivial⟩ (by decide +kernel)
+
+theorem c216 : Nat.Prime 444811853277294408437735042474150664008775835286259505915690793276965805797924772160882782369239170553589963307565999160261651021120423128968673259509628093 :=
+  pock_of 444811853277294408437735042474150664008775835286259505915690793276965805797924772160882782369239170553589963307565999160261651021120423128968673259509628093 ((444811853277294408437735042474150664008775835286259505915690793276965805797924772160882782369239170553589963307565999160261651021120423128968673259509628093 - 1) / fprod [(63889001154569902159339341919747649754840581025664289244272846284579939531624511083229532047341, 1)]) 2 518 [(63889001154569902159339341919747649754840581025664289244272846284579939531624511083229532047341, 1)]
+    ⟨c183, trivial⟩ (by decide +kernel)
+
+theorem c217 : Nat.Prime 32957182193395699504184639164705052256202275844438497827572706219956955188894854720572410502205429720537989145086991043537800448064353824911376243667814138401 :=
+  pock_of 32957182193395699504184639164705052256202275844438497827572706219956955188894854720572410502205429720537989145086991043537800448064353824911376243667814138401 ((32957182193395699504184639164705052256202275844438497827572706219956955188894854720572410502205429720537989145086991043537800448064353824911376243667814138401 - 1) / fprod [(9923124771734797654364827414018452690664355484149489308465205832894245838129778648756512556573841089017696691560009868279660281988247, 1)]) 2 524 [(9923124771734797654364827414018452690664355484149489308465205832894245838129778648756512556573841089017696691560009868279660281988247, 1)]
+    ⟨c204, trivial⟩ (by decide +kernel)
+
+theorem c218 : Nat.Prime 823092816331828721897104730769078842437738284435949255337896998448365033116295908228360087895831649564759871899950759900282950668827818463009251517428138452831663 :=
+  pock_of 823092816331828721897104730769078842437738284435949255337896998448365033116295908228360087895831649564759871899950759900282950668827818463009251517428138452831663 ((823092816331828721897104730769078842437738284435949255337896998448365033116295908228360087895831649564759871899950759900282950668827818463009251517428138452831663 - 1) / fprod [(24863078519740567784072181791, 1), (75228386059024417022336313260291134664865329189483433097077789961069, 1)]) 2 538 [(24863078519740567784072181791, 1), (75228386059024417022336313260291134664865329189483433097077789961069, 1)]
+    ⟨c134, c168, trivial⟩ (by decide +kernel)
+
+theorem c219 : Nat.Prime 1268272178988474870180783637732839510919079989588742918676346230708618204152237747680057948402909410467856442998771862105666479007064598335966363172634437241238747784922631791 :=
+  pock_of 1268272178988474870180783637732839510919079989588742918676346230708618204152237747680057948402909410467856442998771862105666479007064598335966363172634437241238747784922631791 ((1268272178988474870180783637732839510919079989588742918676346230708618204152237747680057948402909410467856442998771862105666479007064598335966363172634437241238747784922631791 - 1) / fprod [(39370060810337230950499299610921656008335710773101980169450799065483010279186567854692287159385098974442384446636025397639471084391, 1)]) 2 579 [(39370060810337230950499299610921656008335710773101980169450799065483010279186567854692287159385098974442384446636025397639471084391, 1)]
+    ⟨c201, trivial⟩ (by decide +kernel)
+
+theorem c220 : Nat.Prime 7506570163073781864013595316876235157511461997107253227288860804405203214033239651933480675958517653200741250362951192213070070206890087664835784753488769417555512165173284271 :=
+  pock_of 7506570163073781864013595316876235157511461997107253227288860804405203214033239651933480675958517653200741250362951192213070070206890087664835784753488769417555512165173284271 ((7506570163073781864013595316876235157511461997107253227288860804405203214033239651933480675958517653200741250362951192213070070206890087664835784753488769417555512165173284271 - 1) / fprod [(85728751667439182634907018691390371576249841338533084242194415436190251307835734308168947, 1)]) 2 581 [(85728751667439182634907018691390371576249841338533084242194415436190251307835734308168947, 1)]
+    ⟨c177, trivial⟩ (by decide +kernel)
+
+theorem c221 : Nat.Prime 306671401124931825506435425618262470278951984399961987999301437370282094224954162635359055609339324166575572167898308031923618513462382056907723428796737082504402480582159168163 :=
+  pock_of 306671401124931825506435425618262470278951984399961987999301437370282094224954162635359055609339324166575572167898308031923618513462382056907723428796737082504402480582159168163 ((306671401124931825506435425618262470278951984399961987999301437370282094224954162635359055609339324166575572167898308031923618513462382056907723428796737082504402480582159168163 - 1) / fprod [(13649478132794322534469502840689028917842688920950172898376496901579287664343492182663667004091829579250824524691980255828729017471107415301, 1)]) 2 587 [(13649478132794322534469502840689028917842688920950172898376496901579287664343492182663667004091829579250824524691980255828729017471107415301, 1)]
+    ⟨c209, trivial⟩ (by decide +kernel)
+
+theorem c222 : Nat.Prime 549161853502009618788279315138319508227961635491925683786857917896831682397918944745465091658459774732581839818468216291753585410058971079473435253750711325456377790869682979683 :=
+  pock_of 549161853502009618788279315138319508227961635491925683786857917896831682397918944745465091658459774732581839818468216291753585410058971079473435253750711325456377790869682979683 ((549161853502009618788279315138319508227961635491925683786857917896831682397918944745465091658459774732581839818468216291753585410058971079473435253750711325456377790869682979683 - 1) / fprod [(120535182691896614399260255730144358213907329609334399351232880866118988104435177245489619639080676043757601334674122343598981344689, 1)]) 2 588 [(120535182691896614399260255730144358213907329609334399351232880866118988104435177245489619639080676043757601334674122343598981344689, 1)]
+    ⟨c202, trivial⟩ (by decide +kernel)
+
+theorem c223 : Nat.Prime 945827840547296514865713009926405629846444211635513906638396461355055604968188196143618565170773224303293397545731850218846828846068151045769308878939584946611994532811833818147 :=
+  pock_of 945827840547296514865713009926405629846444211635513906638396461355055604968188196143618565170773224303293397545731850218846828846068151045769308878939584946611994532811833818147 ((945827840547296514865713009926405629846444211635513906638396461355055604968188196143618565170773224303293397545731850218846828846068151045769308878939584946611994532811833818147 - 1) / fprod [(7506570163073781864013595316876235157511461997107253227288860804405203214033239651933480675958517653200741250362951192213070070206890087664835784753488769417555512165173284271, 1)]) 2 588 [(7506570163073781864013595316876235157511461997107253227288860804405203214033239651933480675958517653200741250362951192213070070206890087664835784753488769417555512165173284271, 1)]
+    ⟨c220, trivial⟩ (by decide +kernel)
+
+theorem c224 : Nat.Prime 241082053687382222648054619345722264112075157980955375182430625956709108572686416743259175238063841107603427680307546952079823995015888303888838076396562271875349850191770126422641 :=
+  pock_of 241082053687382222648054619345722264112075157980955375182430625956709108572686416743259175238063841107603427680307546952079823995015888303888838076396562271875349850191770126422641 ((241082053687382222648054619345722264112075157980955375182430625956709108572686416743259175238063841107603427680307546952079823995015888303888838076396562271875349850191770126422641 - 1) / fprod [(8683687832771335147034573205459410156400826239230947880528569245665317745851067356770084632684934005815323351430716740698215308785151, 1)]) 2 596 [(8683687832771335147034573205459410156400826239230947880528569245665317745851067356770084632684934005815323351430716740698215308785151, 1)]
+    ⟨c203, trivial⟩ (by decide +kernel)
+
+theorem c225 : Nat.Prime 106799349783510324633088196370154963001649294985563231205816767298822135097700082617263814630462281610668318462376243299771362029792038518622755267843677086440779983634954128449231061 :=
+  pock_of 106799349783510324633088196370154963001649294985563231205816767298822135097700082617263814630462281610668318462376243299771362029792038518622755267843677086440779983634954128449231061 ((106799349783510324633088196370154963001649294985563231205816767298822135097700082617263814630462281610668318462376243299771362029792038518622755267843677086440779983634954128449231061 - 1) / fprod [(2061211115794593437416471, 1), (97689972390436758898831036214072396891326326915603418075190170345996954592643124967, 1)]) 2 605 [(2061211115794593437416471, 1), (97689972390436758898831036214072396891326326915603418075190170345996954592643124967, 1)]
+    ⟨c122, c170, trivial⟩ (by decide +kernel)
+
+theorem c226 : Nat.Prime 47952908052796135760256600170199578387740533448517890811411728517171138658867337095151452769077564443190074989606933241597341551376625294861617115261811011811910212652094403656020931017 :=
+  pock_of 47952908052796135760256600170199578387740533448517890811411728517171138658867337095151452769077564443190074989606933241597341551376625294861617115261811011811910212652094403656020931017 ((47952908052796135760256600170199578387740533448517890811411728517171138658867337095151452769077564443190074989606933241597341551376625294861617115261811011811910212652094403656020931017 - 1) / fprod [(32957182193395699504184639164705052256202275844438497827572706219956955188894854720572410502205429720537989145086991043537800448064353824911376243667814138401, 1)]) 2 614 [(32957182193395699504184639164705052256202275844438497827572706219956955188894854720572410502205429720537989145086991043537800448064353824911376243667814138401, 1)]
+    ⟨c217, trivial⟩ (by decide +kernel)
+
+theorem c227 : Nat.Prime 294965613967107875895465931067920285369745754163972881121657130679928181735548260012603481994265638307826252658054901223864591333805910477624903754222186372183880985724954338096067745609 :=
+  pock_of 294965613967107875895465931067920285369745754163972881121657130679928181735548260012603481994265638307826252658054901223864591333805910477624903754222186372183880985724954338096067745609 ((294965613967107875895465931067920285369745754163972881121657130679928181735548260012603481994265638307826252658054901223864591333805910477624903754222186372183880985724954338096067745609 - 1) / fprod [(745167562895369720119803140620616235300775103480793008567848967354272336891427265357880516696523450883283585532790036576768187782918049, 1)]) 2 617 [(745167562895369720119803140620616235300775103480793008567848967354272336891427265357880516696523450883283585532790036576768187782918049, 1)]
+    ⟨c206, trivial⟩ (by decide +kernel)
+
+theorem c228 : Nat.Prime 21914478980127834042437266277781207323197423785972676100815159932347210367102373052484213915468446950537864270250368491409985088979117759751759021674647632398042967182007142470766645226769 :=
+  pock_of 21914478980127834042437266277781207323197423785972676100815159932347210367102373052484213915468446950537864270250368491409985088979117759751759021674647632398042967182007142470766645226769 ((21914478980127834042437266277781207323197423785972676100815159932347210367102373052484213915468446950537864270250368491409985088979117759751759021674647632398042967182007142470766645226769 - 1) / fprod [(823092816331828721897104730769078842437738284435949255337896998448365033116295908228360087895831649564759871899950759900282950668827818463009251517428138452831663, 1)]) 2 623 [(823092816331828721897104730769078842437738284435949255337896998448365033116295908228360087895831649564759871899950759900282950668827818463009251517428138452831663, 1)]
+    ⟨c218, trivial⟩ (by decide +kernel)
+
+theorem c229 : Nat.Prime 80405347723726128034321912366427169044750999886157520733843656119247872070384656167812881933144904623874262704219721552315971497800151156123991366609947289153428784515281709799800416596159 :=
+  pock_of 80405347723726128034321912366427169044750999886157520733843656119247872070384656167812881933144904623874262704219721552315971497800151156123991366609947289153428784515281709799800416596159 ((80405347723726128034321912366427169044750999886157520733843656119247872070384656167812881933144904623874262704219721552315971497800151156123991366609947289153428784515281709799800416596159 - 1) / fprod [(17731826733253684977436495035908550890165721123337756754008059565157786278973809745052472839405435367137575902948715653064100080067594849641730673, 1)]) 2 625 [(17731826733253684977436495035908550890165721123337756754008059565157786278973809745052472839405435367137575902948715653064100080067594849641730673, 1)]
+    ⟨c212, trivial⟩ (by decide +kernel)
+
+theorem c230 : Nat.Prime 1095554196254704257328185962216472056564080838281670789724828285885319425927307914891791075132048841952117976747259701248610518521094943805572431116611592910390992660798115905951427730327941 :=
+  pock_of 1095554196254704257328185962216472056564080838281670789724828285885319425927307914891791075132048841952117976747259701248610518521094943805572431116611592910390992660798115905951427730327941 ((1095554196254704257328185962216472056564080838281670789724828285885319425927307914891791075132048841952117976747259701248610518521094943805572431116611592910390992660798115905951427730327941 - 1) / fprod [(241107707630254667265855807348332560998680211943331617915996846939940400248041367573459634190137126619659578081053044624652642919302410069670296299, 1)]) 2 628 [(241107707630254667265855807348332560998680211943331617915996846939940400248041367573459634190137126619659578081053044624652642919302410069670296299, 1)]
+    ⟨c213, trivial⟩ (by decide +kernel)
+
+theorem c231 : Nat.Prime 10102574809838931493563579754057136575994012365333403682475788728812063979234193977195222615030954044197955428585419874540003126019373287245560908992012558535497807870905292679023395193384319 :=
+  pock_of 10102574809838931493563579754057136575994012365333403682475788728812063979234193977195222615030954044197955428585419874540003126019373287245560908992012558535497807870905292679023395193384319 ((10102574809838931493563579754057136575994012365333403682475788728812063979234193977195222615030954044197955428585419874540003126019373287245560908992012558535497807870905292679023395193384319 - 1) / fprod [(324107656299463844421531892370282883642465661630626549020752428187714946758926106691813473594934362886715312998600398635675891065399503161919559, 1)]) 2 632 [(324107656299463844421531892370282883642465661630626549020752428187714946758926106691813473594934362886715312998600398635675891065399503161919559, 1)]
+    ⟨c211, trivial⟩ (by decide +kernel)
+
+theorem c232 : Nat.Prime 4677492136955425281519937426128454234685227725149365904986290181439985622385431811441388070759331722463653363435049401912021447346969831994694700863301814601935485044229150510387831958529520357 :=
+  pock_of 4677492136955425281519937426128454234685227725149365904986290181439985622385431811441388070759331722463653363435049401912021447346969831994694700863301814601935485044229150510387831958529520357 ((4677492136955425281519937426128454234685227725149365904986290181439985622385431811441388070759331722463653363435049401912021447346969831994694700863301814601935485044229150510387831958529520357 - 1) / fprod [(306671401124931825506435425618262470278951984399961987999301437370282094224954162635359055609339324166575572167898308031923618513462382056907723428796737082504402480582159168163, 1)]) 2 641 [(306671401124931825506435425618262470278951984399961987999301437370282094224954162635359055609339324166575572167898308031923618513462382056907723428796737082504402480582159168163, 1)]
+    ⟨c221, trivial⟩ (by decide +kernel)
+
+theorem c233 : Nat.Prime 9918700804059233433279504470907902375971062364974235145514842174810453626735052109971913108405415972162849923864458805839630484456787883930725977044243398927078410978609557614555037646249916349 :=
+  pock_of 9918700804059233433279504470907902375971062364974235145514842174810453626735052109971913108405415972162849923864458805839630484456787883930725977044243398927078410978609557614555037646249916349 ((9918700804059233433279504470907902375971062364974235145514842174810453626735052109971913108405415972162849923864458805839630484456787883930725977044243398927078410978609557614555037646249916349 - 1) / fprod [(13, 2), (377839333, 1), (166140250057, 1), (432549865036065605831, 1), (168973137745296096705632017, 1), (38339467988712140952973887071, 1)]) 2 642 [(13, 2), (377839333, 1), (166140250057, 1), (432549865036065605831, 1), (168973137745296096705632017, 1), (38339467988712140952973887071, 1)]
+    ⟨s2, c36, c65, c109, c128, c135, trivial⟩ (by decide +kernel)
+
+theorem c234 : Nat.Prime 2184388827958183606469810778001988127598001347644753877628597514732473285653996655943128229044607914390526120724168070692914015911034911541522425303161947419103871515655013288351117524591210194089 :=
+  pock_of 2184388827958183606469810778001988127598001347644753877628597514732473285653996655943128229044607914390526120724168070692914015911034911541522425303161947419103871515655013288351117524591210194089 ((2184388827958183606469810778001988127598001347644753877628597514732473285653996655943128229044607914390526120724168070692914015911034911541522425303161947419103871515655013288351117524591210194089 - 1) / fprod [(656525899322260511681521322533516357348264288079950048235600806078203246473117239913199563171392015127838013983138341, 1)]) 2 649 [(656525899322260511681521322533516357348264288079950048235600806078203246473117239913199563171392015127838013983138341, 1)]
+    ⟨c195, trivial⟩ (by decide +kernel)
+
+theorem c235 : Nat.Prime 6431888354962399500456331580425196104137564901821227274814087889206694666818475955640185828558972680336283683696892792834819558935053984329003799629687409602190355869657127884137934210134118337617 :=
+  pock_of 6431888354962399500456331580425196104137564901821227274814087889206694666818475955640185828558972680336283683696892792834819558935053984329003799629687409602190355869657127884137934210134118337617 ((6431888354962399500456331580425196104137564901821227274814087889206694666818475955640185828558972680336283683696892792834819558935053984329003799629687409602190355869657127884137934210134118337617 - 1) / fprod [(444811853277294408437735042474150664008775835286259505915690793276965805797924772160882782369239170553589963307565999160261651021120423128968673259509628093, 1)]) 2 651 [(444811853277294408437735042474150664008775835286259505915690793276965805797924772160882782369239170553589963307565999160261651021120423128968673259509628093, 1)]
+    ⟨c216, trivial⟩ (by decide +kernel)
+
+theorem c236 : Nat.Prime 1046322248591969947499039362662952313119442645521837107384098209556854703828264398196758421712367190993062011826876505861905813621385722628389241720214572813750754455998751365120185294279180134587427 :=
+  pock_of 1046322248591969947499039362662952313119442645521837107384098209556854703828264398196758421712367190993062011826876505861905813621385722628389241720214572813750754455998751365120185294279180134587427 ((1046322248591969947499039362662952313119442645521837107384098209556854703828264398196758421712367190993062011826876505861905813621385722628389241720214572813750754455998751365120185294279180134587427 - 1) / fprod [(316289024467497372280203078259615506150687965956110701743778022260545704735409033959693938540304254171858503931841938230368263208457907, 1)]) 2 658 [(316289024467497372280203078259615506150687965956110701743778022260545704735409033959693938540304254171858503931841938230368263208457907, 1)]
+    ⟨c205, trivial⟩ (by decide +kernel)
+
+theorem c237 : Nat.Prime 509558935064289364432032169616857776489168568369134671296055828054188240764364761921821351373922822013621199759688858354748131233614846920025560717744496960296617420071391914813530238313960697114745819 :=
+  pock_of 509558935064289364432032169616857776489168568369134671296055828054188240764364761921821351373922822013621199759688858354748131233614846920025560717744496960296617420071391914813530238313960697114745819 ((509558935064289364432032169616857776489168568369134671296055828054188240764364761921821351373922822013621199759688858354748131233614846920025560717744496960296617420071391914813530238313960697114745819 - 1) / fprod [(1095554196254704257328185962216472056564080838281670789724828285885319425927307914891791075132048841952117976747259701248610518521094943805572431116611592910390992660798115905951427730327941, 1)]) 2 667 [(1095554196254704257328185962216472056564080838281670789724828285885319425927307914891791075132048841952117976747259701248610518521094943805572431116611592910390992660798115905951427730327941, 1)]
+    ⟨c230, trivial⟩ (by decide +kernel)
+
+theorem c238 : Nat.Prime 250193437116566077936127795281877168256181767069245123606363411574606426215303098103614283524596105608688009082007229452181332435704889837732550312412548007505639153255053430173443347012154702230996945053 :=
+  pock_of 250193437116566077936127795281877168256181767069245123606363411574606426215303098103614283524596105608688009082007229452181332435704889837732550312412548007505639153255053430173443347012154702230996945053 ((250193437116566077936127795281877168256181767069245123606363411574606426215303098103614283524596105608688009082007229452181332435704889837732550312412548007505639153255053430173443347012154702230996945053 - 1) / fprod [(70865618067430282168334859639096424239044872111582605437684098862712415650561896096107843196248646557961133737707187, 1)]) 2 676 [(70865618067430282168334859639096424239044872111582605437684098862712415650561896096107843196248646557961133737707187, 1)]
+    ⟨c194, trivial⟩ (by decide +kernel)
+
+theorem c239 : Nat.Prime 124846525121166472890127769845656706959834701767553316679575342375728606681436245953703527478773456698735316531921607496638484885416740029028542605893861455745313937474271661656548230159065196413238271057673 :=
+  pock_of 124846525121166472890127769845656706959834701767553316679575342375728606681436245953703527478773456698735316531921607496638484885416740029028542605893861455745313937474271661656548230159065196413238271057673 ((124846525121166472890127769845656706959834701767553316679575342375728606681436245953703527478773456698735316531921607496638484885416740029028542605893861455745313937474271661656548230159065196413238271057673 - 1) / fprod [(940970085851628484376869598196527796832534816967008893300361689117489907095264419922672141433085896187459, 1)]) 2 685 [(940970085851628484376869598196527796832534816967008893300361689117489907095264419922672141433085896187459, 1)]
+    ⟨c187, trivial⟩ (by decide +kernel)
+
+theorem c240 : Nat.Prime 62797802135946735863734268232365323600796854989079318289826397214991489160762431714712874321823048719463864215556568570809157897364620234601356930764612312239892910549558645813243759770009793795858849195187873 :=
+  pock_of 62797802135946735863734268232365323600796854989079318289826397214991489160762431714712874321823048719463864215556568570809157897364620234601356930764612312239892910549558645813243759770009793795858849195187873 ((62797802135946735863734268232365323600796854989079318289826397214991489160762431714712874321823048719463864215556568570809157897364620234601356930764612312239892910549558645813243759770009793795858849195187873 - 1) / fprod [(2074023817025786685707095714249252389444352205623323990450743037478028569867579809167381579493732418195256417575361591953149498314174074640512475807538779, 1)]) 2 694 [(2074023817025786685707095714249252389444352205623323990450743037478028569867579809167381579493732418195256417575361591953149498314174074640512475807538779, 1)]
+    ⟨c215, trivial⟩ (by decide +kernel)
+
+theorem c241 : Nat.Prime 1281058580194709156877571362806445225763819129996730843879570029192957661090041855524092765718150316418922249809919233054276590862561800120624813261013291605631332123926638403853444353500672548859961065858993681 :=
+  pock_of 1281058580194709156877571362806445225763819129996730843879570029192957661090041855524092765718150316418922249809919233054276590862561800120624813261013291605631332123926638403853444353500672548859961065858993681 ((1281058580194709156877571362806445225763819129996730843879570029192957661090041855524092765718150316418922249809919233054276590862561800120624813261013291605631332123926638403853444353500672548859961065858993681 - 1) / fprod [(74086409907385648760259158985991966360904607801749722311374530736166080967968317503300730304279604683707716418671113587079991659341837065899, 1)]) 2 698 [(74086409907385648760259158985991966360904607801749722311374530736166080967968317503300730304279604683707716418671113587079991659341837065899, 1)]
+    ⟨c210, trivial⟩ (by decide +kernel)
+
+theorem c242 : Nat.Prime 31964081287196888554640742530273949712805599189441373009521636182430667982828077742788853029807931798207106885718293402541861369758591699412090677759187666930105491469725350718941073722934985042092154205383007133 :=
+  pock_of 31964081287196888554640742530273949712805599189441373009521636182430667982828077742788853029807931798207106885718293402541861369758591699412090677759187666930105491469725350718941073722934985042092154205383007133 ((31964081287196888554640742530273949712805599189441373009521636182430667982828077742788853029807931798207106885718293402541861369758591699412090677759187666930105491469725350718941073722934985042092154205383007133 - 1) / fprod [(294965613967107875895465931067920285369745754163972881121657130679928181735548260012603481994265638307826252658054901223864591333805910477624903754222186372183880985724954338096067745609, 1)]) 2 703 [(294965613967107875895465931067920285369745754163972881121657130679928181735548260012603481994265638307826252658054901223864591333805910477624903754222186372183880985724954338096067745609, 1)]
+    ⟨c227, trivial⟩ (by decide +kernel)
+
+theorem c243 : Nat.Prime 16653286350629578936967826858272727800371717177698955337960772451046378019053428503992992428529932466865902687459230862724309773644226275393699243112536774470584961055726907724568299409649127206930012340972340365257 :=
+  pock_of 16653286350629578936967826858272727800371717177698955337960772451046378019053428503992992428529932466865902687459230862724309773644226275393699243112536774470584961055726907724568299409649127206930012340972340365257 ((16653286350629578936967826858272727800371717177698955337960772451046378019053428503992992428529932466865902687459230862724309773644226275393699243112536774470584961055726907724568299409649127206930012340972340365257 - 1) / fprod [(80405347723726128034321912366427169044750999886157520733843656119247872070384656167812881933144904623874262704219721552315971497800151156123991366609947289153428784515281709799800416596159, 1)]) 2 712 [(80405347723726128034321912366427169044750999886157520733843656119247872070384656167812881933144904623874262704219721552315971497800151156123991366609947289153428784515281709799800416596159, 1)]
+    ⟨c229, trivial⟩ (by decide +kernel)
+
+theorem c244 : Nat.Prime 8709668761379269784034173446876636639594408083936553641753483991897255703964943107588335040121154680170867105541177741204814011615930342030904704147856733048115934632145172739949220591246493529224396454328521392344887 :=
+  pock_of 8709668761379269784034173446876636639594408083936553641753483991897255703964943107588335040121154680170867105541177741204814011615930342030904704147856733048115934632145172739949220591246493529224396454328521392344887 ((8709668761379269784034173446876636639594408083936553641753483991897255703964943107588335040121154680170867105541177741204814011615930342030904704147856733048115934632145172739949220591246493529224396454328521392344887 - 1) / fprod [(1281058580194709156877571362806445225763819129996730843879570029192957661090041855524092765718150316418922249809919233054276590862561800120624813261013291605631332123926638403853444353500672548859961065858993681, 1)]) 2 721 [(1281058580194709156877571362806445225763819129996730843879570029192957661090041855524092765718150316418922249809919233054276590862561800120624813261013291605631332123926638403853444353500672548859961065858993681, 1)]
+    ⟨c241, trivial⟩ (by decide +kernel)
+
+theorem c245 : Nat.Prime 4711930799906184953162487834760260422020574773409675520188634839616415335845034221205289256705544681972439104097777157991804380284218315038719444943990492579030720635990538452312528339864352999310398481791730017332836073 :=
+  pock_of 4711930799906184953162487834760260422020574773409675520188634839616415335845034221205289256705544681972439104097777157991804380284218315038719444943990492579030720635990538452312528339864352999310398481791730017332836073 ((4711930799906184953162487834760260422020574773409675520188634839616415335845034221205289256705544681972439104097777157991804380284218315038719444943990492579030720635990538452312528339864352999310398481791730017332836073 - 1) / fprod [(17011879933309290625694864395056276291173680593820364264705990929259610141005572883407622826682561466573780559307687945492541538559908017, 1)]) 2 730 [(17011879933309290625694864395056276291173680593820364264705990929259610141005572883407622826682561466573780559307687945492541538559908017, 1)]
+    ⟨c207, trivial⟩ (by decide +kernel)
+
+theorem c246 : Nat.Prime 2577426147548683169379880845613862450845254401055092509543183257270179188707233718999293223417932941038924189941484105421516996015467418326179536384362799440729804187886824533414953001905801090622787969540076319409074452239 :=
+  pock_of 2577426147548683169379880845613862450845254401055092509543183257270179188707233718999293223417932941038924189941484105421516996015467418326179536384362799440729804187886824533414953001905801090622787969540076319409074452239 ((2577426147548683169379880845613862450845254401055092509543183257270179188707233718999293223417932941038924189941484105421516996015467418326179536384362799440729804187886824533414953001905801090622787969540076319409074452239 - 1) / fprod [(4428921257208698274389286291202365064600922448360508198335439014217884143843358963284840878265793866454087314206054034301297548694287713721, 1)]) 2 739 [(4428921257208698274389286291202365064600922448360508198335439014217884143843358963284840878265793866454087314206054034301297548694287713721, 1)]
+    ⟨c208, trivial⟩ (by decide +kernel)
+
+theorem c247 : Nat.Prime 1435626364184616525344593631006921385120806701387686527815553074299489808109929181482606325443788648158680773797406646719784966780615352007682001766090079288486500932652961265112128822061531207476892899033822509910793027014611 :=
+  pock_of 1435626364184616525344593631006921385120806701387686527815553074299489808109929181482606325443788648158680773797406646719784966780615352007682001766090079288486500932652961265112128822061531207476892899033822509910793027014611 ((1435626364184616525344593631006921385120806701387686527815553074299489808109929181482606325443788648158680773797406646719784966780615352007682001766090079288486500932652961265112128822061531207476892899033822509910793027014611 - 1) / fprod [(9918700804059233433279504470907902375971062364974235145514842174810453626735052109971913108405415972162849923864458805839630484456787883930725977044243398927078410978609557614555037646249916349, 1)]) 2 748 [(9918700804059233433279504470907902375971062364974235145514842174810453626735052109971913108405415972162849923864458805839630484456787883930725977044243398927078410978609557614555037646249916349, 1)]
+    ⟨c233, trivial⟩ (by decide +kernel)
+
+theorem c248 : Nat.Prime 808257643035939103769006214256896739823014172881267515160156380830612761965890129174707361224853008913337275647939942103238936297486443180324966994308714639417900025083617192258128526820642069809490702156042073079776431740031173 :=
+  pock_of 808257643035939103769006214256896739823014172881267515160156380830612761965890129174707361224853008913337275647939942103238936297486443180324966994308714639417900025083617192258128526820642069809490702156042073079776431740031173 ((808257643035939103769006214256896739823014172881267515160156380830612761965890129174707361224853008913337275647939942103238936297486443180324966994308714639417900025083617192258128526820642069809490702156042073079776431740031173 - 1) / fprod [(945827840547296514865713009926405629846444211635513906638396461355055604968188196143618565170773224303293397545731850218846828846068151045769308878939584946611994532811833818147, 1)]) 2 758 [(945827840547296514865713009926405629846444211635513906638396461355055604968188196143618565170773224303293397545731850218846828846068151045769308878939584946611994532811833818147, 1)]
+    ⟨c223, trivial⟩ (by decide +kernel)
+
+theorem c249 : Nat.Prime 459898598887449350044564535912174244959295064369441216126128980692618661558591483500408488536941362071688909843677827056742954753269786169604906219761658629828785114272578182394875131760945337721600209526787939582392789624772162001 :=
+  pock_of 459898598887449350044564535912174244959295064369441216126128980692618661558591483500408488536941362071688909843677827056742954753269786169604906219761658629828785114272578182394875131760945337721600209526787939582392789624772162001 ((459898598887449350044564535912174244959295064369441216126128980692618661558591483500408488536941362071688909843677827056742954753269786169604906219761658629828785114272578182394875131760945337721600209526787939582392789624772162001 - 1) / fprod [(6431888354962399500456331580425196104137564901821227274814087889206694666818475955640185828558972680336283683696892792834819558935053984329003799629687409602190355869657127884137934210134118337617, 1)]) 2 767 [(6431888354962399500456331580425196104137564901821227274814087889206694666818475955640185828558972680336283683696892792834819558935053984329003799629687409602190355869657127884137934210134118337617, 1)]
+    ⟨c235, trivial⟩ (by decide +kernel)
+
+theorem c250 : Nat.Prime 262602099964733578875446350005851493871757481754950934408019647975485255749955737078733246954593517742934367520740039249400227164117047902844401451483907077632236300249642142147473700235499787839033719639795913501546282875644118047203 :=
+  pock_of 262602099964733578875446350005851493871757481754950934408019647975485255749955737078733246954593517742934367520740039249400227164117047902844401451483907077632236300249642142147473700235499787839033719639795913501546282875644118047203 ((262602099964733578875446350005851493871757481754950934408019647975485255749955737078733246954593517742934367520740039249400227164117047902844401451483907077632236300249642142147473700235499787839033719639795913501546282875644118047203 - 1) / fprod [(86261702223540368189976623737593296378755820059860282576365134145427766223078106028657910842797589875997406657211399958411171398413652727915963334933, 1)]) 2 776 [(86261702223540368189976623737593296378755820059860282576365134145427766223078106028657910842797589875997406657211399958411171398413652727915963334933, 1)]
+    ⟨c214, trivial⟩ (by decide +kernel)
+
+-- The primes p_0 * ... * p_(n-1) + c
+
+theorem top83 : (Qf 83 + Wc.getD 83 0).Prime := by
+  rw [Qf_eq 83 (by norm_num), show Ql P 83 1 + Wc.getD 83 0 = 1268272178988474870180783637732839510919079989588742918676346230708618204152237747680057948402909410467856442998771862105666479007064598335966363172634437241238747784922631791 by decide +kernel]
+  exact c219
+
+theorem top84 : (Qf 84 + Wc.getD 84 0).Prime := by
+  rw [Qf_eq 84 (by norm_num), show Ql P 84 1 + Wc.getD 84 0 = 549161853502009618788279315138319508227961635491925683786857917896831682397918944745465091658459774732581839818468216291753585410058971079473435253750711325456377790869682979683 by decide +kernel]
+  exact c222
+
+theorem top85 : (Qf 85 + Wc.getD 85 0).Prime := by
+  rw [Qf_eq 85 (by norm_num), show Ql P 85 1 + Wc.getD 85 0 = 241082053687382222648054619345722264112075157980955375182430625956709108572686416743259175238063841107603427680307546952079823995015888303888838076396562271875349850191770126422641 by decide +kernel]
+  exact c224
+
+theorem top86 : (Qf 86 + Wc.getD 86 0).Prime := by
+  rw [Qf_eq 86 (by norm_num), show Ql P 86 1 + Wc.getD 86 0 = 106799349783510324633088196370154963001649294985563231205816767298822135097700082617263814630462281610668318462376243299771362029792038518622755267843677086440779983634954128449231061 by decide +kernel]
+  exact c225
+
+theorem top87 : (Qf 87 + Wc.getD 87 0).Prime := by
+  rw [Qf_eq 87 (by norm_num), show Ql P 87 1 + Wc.getD 87 0 = 47952908052796135760256600170199578387740533448517890811411728517171138658867337095151452769077564443190074989606933241597341551376625294861617115261811011811910212652094403656020931017 by decide +kernel]
+  exact c226
+
+theorem top88 : (Qf 88 + Wc.getD 88 0).Prime := by
+  rw [Qf_eq 88 (by norm_num), show Ql P 88 1 + Wc.getD 88 0 = 21914478980127834042437266277781207323197423785972676100815159932347210367102373052484213915468446950537864270250368491409985088979117759751759021674647632398042967182007142470766645226769 by decide +kernel]
+  exact c228
+
+theorem top89 : (Qf 89 + Wc.getD 89 0).Prime := by
+  rw [Qf_eq 89 (by norm_num), show Ql P 89 1 + Wc.getD 89 0 = 10102574809838931493563579754057136575994012365333403682475788728812063979234193977195222615030954044197955428585419874540003126019373287245560908992012558535497807870905292679023395193384319 by decide +kernel]
+  exact c231
+
+theorem top90 : (Qf 90 + Wc.getD 90 0).Prime := by
+  rw [Qf_eq 90 (by norm_num), show Ql P 90 1 + Wc.getD 90 0 = 4677492136955425281519937426128454234685227725149365904986290181439985622385431811441388070759331722463653363435049401912021447346969831994694700863301814601935485044229150510387831958529520357 by decide +kernel]
+  exact c232
+
+theorem top91 : (Qf 91 + Wc.getD 91 0).Prime := by
+  rw [Qf_eq 91 (by norm_num), show Ql P 91 1 + Wc.getD 91 0 = 2184388827958183606469810778001988127598001347644753877628597514732473285653996655943128229044607914390526120724168070692914015911034911541522425303161947419103871515655013288351117524591210194089 by decide +kernel]
+  exact c234
+
+theorem top92 : (Qf 92 + Wc.getD 92 0).Prime := by
+  rw [Qf_eq 92 (by norm_num), show Ql P 92 1 + Wc.getD 92 0 = 1046322248591969947499039362662952313119442645521837107384098209556854703828264398196758421712367190993062011826876505861905813621385722628389241720214572813750754455998751365120185294279180134587427 by decide +kernel]
+  exact c236
+
+theorem top93 : (Qf 93 + Wc.getD 93 0).Prime := by
+  rw [Qf_eq 93 (by norm_num), show Ql P 93 1 + Wc.getD 93 0 = 509558935064289364432032169616857776489168568369134671296055828054188240764364761921821351373922822013621199759688858354748131233614846920025560717744496960296617420071391914813530238313960697114745819 by decide +kernel]
+  exact c237
+
+theorem top94 : (Qf 94 + Wc.getD 94 0).Prime := by
+  rw [Qf_eq 94 (by norm_num), show Ql P 94 1 + Wc.getD 94 0 = 250193437116566077936127795281877168256181767069245123606363411574606426215303098103614283524596105608688009082007229452181332435704889837732550312412548007505639153255053430173443347012154702230996945053 by decide +kernel]
+  exact c238
+
+theorem top95 : (Qf 95 + Wc.getD 95 0).Prime := by
+  rw [Qf_eq 95 (by norm_num), show Ql P 95 1 + Wc.getD 95 0 = 124846525121166472890127769845656706959834701767553316679575342375728606681436245953703527478773456698735316531921607496638484885416740029028542605893861455745313937474271661656548230159065196413238271057673 by decide +kernel]
+  exact c239
+
+theorem top96 : (Qf 96 + Wc.getD 96 0).Prime := by
+  rw [Qf_eq 96 (by norm_num), show Ql P 96 1 + Wc.getD 96 0 = 62797802135946735863734268232365323600796854989079318289826397214991489160762431714712874321823048719463864215556568570809157897364620234601356930764612312239892910549558645813243759770009793795858849195187873 by decide +kernel]
+  exact c240
+
+theorem top97 : (Qf 97 + Wc.getD 97 0).Prime := by
+  rw [Qf_eq 97 (by norm_num), show Ql P 97 1 + Wc.getD 97 0 = 31964081287196888554640742530273949712805599189441373009521636182430667982828077742788853029807931798207106885718293402541861369758591699412090677759187666930105491469725350718941073722934985042092154205383007133 by decide +kernel]
+  exact c242
+
+theorem top98 : (Qf 98 + Wc.getD 98 0).Prime := by
+  rw [Qf_eq 98 (by norm_num), show Ql P 98 1 + Wc.getD 98 0 = 16653286350629578936967826858272727800371717177698955337960772451046378019053428503992992428529932466865902687459230862724309773644226275393699243112536774470584961055726907724568299409649127206930012340972340365257 by decide +kernel]
+  exact c243
+
+theorem top99 : (Qf 99 + Wc.getD 99 0).Prime := by
+  rw [Qf_eq 99 (by norm_num), show Ql P 99 1 + Wc.getD 99 0 = 8709668761379269784034173446876636639594408083936553641753483991897255703964943107588335040121154680170867105541177741204814011615930342030904704147856733048115934632145172739949220591246493529224396454328521392344887 by decide +kernel]
+  exact c244
+
+theorem top100 : (Qf 100 + Wc.getD 100 0).Prime := by
+  rw [Qf_eq 100 (by norm_num), show Ql P 100 1 + Wc.getD 100 0 = 4711930799906184953162487834760260422020574773409675520188634839616415335845034221205289256705544681972439104097777157991804380284218315038719444943990492579030720635990538452312528339864352999310398481791730017332836073 by decide +kernel]
+  exact c245
+
+theorem top101 : (Qf 101 + Wc.getD 101 0).Prime := by
+  rw [Qf_eq 101 (by norm_num), show Ql P 101 1 + Wc.getD 101 0 = 2577426147548683169379880845613862450845254401055092509543183257270179188707233718999293223417932941038924189941484105421516996015467418326179536384362799440729804187886824533414953001905801090622787969540076319409074452239 by decide +kernel]
+  exact c246
+
+theorem top102 : (Qf 102 + Wc.getD 102 0).Prime := by
+  rw [Qf_eq 102 (by norm_num), show Ql P 102 1 + Wc.getD 102 0 = 1435626364184616525344593631006921385120806701387686527815553074299489808109929181482606325443788648158680773797406646719784966780615352007682001766090079288486500932652961265112128822061531207476892899033822509910793027014611 by decide +kernel]
+  exact c247
+
+theorem top103 : (Qf 103 + Wc.getD 103 0).Prime := by
+  rw [Qf_eq 103 (by norm_num), show Ql P 103 1 + Wc.getD 103 0 = 808257643035939103769006214256896739823014172881267515160156380830612761965890129174707361224853008913337275647939942103238936297486443180324966994308714639417900025083617192258128526820642069809490702156042073079776431740031173 by decide +kernel]
+  exact c248
+
+theorem top104 : (Qf 104 + Wc.getD 104 0).Prime := by
+  rw [Qf_eq 104 (by norm_num), show Ql P 104 1 + Wc.getD 104 0 = 459898598887449350044564535912174244959295064369441216126128980692618661558591483500408488536941362071688909843677827056742954753269786169604906219761658629828785114272578182394875131760945337721600209526787939582392789624772162001 by decide +kernel]
+  exact c249
+
+theorem top105 : (Qf 105 + Wc.getD 105 0).Prime := by
+  rw [Qf_eq 105 (by norm_num), show Ql P 105 1 + Wc.getD 105 0 = 262602099964733578875446350005851493871757481754950934408019647975485255749955737078733246954593517742934367520740039249400227164117047902844401451483907077632236300249642142147473700235499787839033719639795913501546282875644118047203 by decide +kernel]
+  exact c250
+
+set_option maxRecDepth 10000 in
+theorem top (n : ℕ) (h83 : 83 ≤ n) (h105 : n ≤ 105) : (Qf n + Wc.getD n 0).Prime := by
+  interval_cases n <;> first
+    | exact top83
+    | exact top84
+    | exact top85
+    | exact top86
+    | exact top87
+    | exact top88
+    | exact top89
+    | exact top90
+    | exact top91
+    | exact top92
+    | exact top93
+    | exact top94
+    | exact top95
+    | exact top96
+    | exact top97
+    | exact top98
+    | exact top99
+    | exact top100
+    | exact top101
+    | exact top102
+    | exact top103
+    | exact top104
+    | exact top105
+
+end PfA38771H2
+
+theorem OMA.solution : OMA.R_OeisA38771_conjecture2_R1_H1_R1.H2 := by
+  intro n h83 h105
+  have hw := PfA38771H2.wB_ok
+  simp only [PfA38771H2.wB, Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq, Nat.beq_eq,
+    List.all_eq_true, List.mem_range] at hw
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := hw n (by omega)
+  refine ⟨PfA38771H2.Wc.getD n 0, h1,
+    Nat.not_prime_of_dvd_of_lt (Nat.dvd_of_mod_eq_zero h4) h2 h3, ?_, ?_⟩
+  · rw [PfA38771H2.prod_nth n (by omega)]
+    exact PfA38771H2.top n h83 h105
+  · rw [PfA38771H2.nth_P n (by omega)]
+    exact h5

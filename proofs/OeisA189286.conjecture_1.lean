@@ -72,73 +72,43 @@ private def fStep (q r : ℕ) : ℕ := 6 * r / q - 3 * r / q - 2 * r / q
 
 private def gStep (q r : ℕ) : ℕ := 3 * r / q - 2 * r / q
 
-private lemma nat_div_eq_of_le_lt {q m j : ℕ} (hq : 0 < q)
-    (h1 : j * q ≤ m) (h2 : m < (j + 1) * q) : m / q = j :=
-  le_antisymm (Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul hq).mpr h2))
-    ((Nat.le_div_iff_mul_le hq).mpr h1)
+-- All three floor quotients are determined by the sixth in which r/q lies.
+private lemma sixth_quotients (q r : ℕ) :
+    3 * r / q = 6 * r / q / 2 ∧ 2 * r / q = 6 * r / q / 3 := by
+  constructor
+  · rw [Nat.div_div_eq_div_mul, show 6 * r = (3 * r) * 2 by omega]
+    exact (Nat.mul_div_mul_right _ _ (by decide : 0 < 2)).symm
+  · rw [Nat.div_div_eq_div_mul, show 6 * r = (2 * r) * 3 by omega]
+    exact (Nat.mul_div_mul_right _ _ (by decide : 0 < 3)).symm
 
 private lemma fStep_spec {q r : ℕ} (hq : 0 < q) (hr : r < q) :
     3 * r / q + 2 * r / q ≤ 6 * r / q ∧
     fStep q r = if 6 * r < q then 0 else if 6 * r < 5 * q then 1 else 2 := by
+  obtain ⟨half, third⟩ := sixth_quotients q r
+  have bound : 6 * r / q < 6 := (Nat.div_lt_iff_lt_mul hq).2 (by omega)
+  have small := Nat.div_lt_iff_lt_mul (x := 6 * r) (y := 1) hq
+  have large := Nat.div_lt_iff_lt_mul (x := 6 * r) (y := 5) hq
   unfold fStep
-  by_cases h1 : 6 * r < q
-  · have h6 : 6 * r / q = 0 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-    have h3 : 3 * r / q = 0 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-    have h2 : 2 * r / q = 0 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-    simp [h1, h6, h3, h2]
-  · by_cases h2 : 6 * r < 2 * q
-    · have h6 : 6 * r / q = 1 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-      have h3 : 3 * r / q = 0 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-      have h2' : 2 * r / q = 0 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-      rw [if_neg h1, if_pos (by omega)]
-      omega
-    · by_cases h3 : 6 * r < 3 * q
-      · have h6 : 6 * r / q = 2 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-        have h3' : 3 * r / q = 1 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-        have h2' : 2 * r / q = 0 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-        rw [if_neg h1, if_pos (by omega)]
-        omega
-      · by_cases h4 : 6 * r < 4 * q
-        · have h6 : 6 * r / q = 3 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-          have h3' : 3 * r / q = 1 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-          have h2' : 2 * r / q = 1 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-          rw [if_neg h1, if_pos (by omega)]
-          omega
-        · by_cases h5 : 6 * r < 5 * q
-          · have h6 : 6 * r / q = 4 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-            have h3' : 3 * r / q = 2 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-            have h2' : 2 * r / q = 1 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-            rw [if_neg h1, if_pos h5]
-            omega
-          · have h6 : 6 * r / q = 5 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-            have h3' : 3 * r / q = 2 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-            have h2' : 2 * r / q = 1 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-            rw [if_neg h1, if_neg h5]
-            omega
+  rw [half, third]
+  generalize eq : 6 * r / q = j at *
+  have cases : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 := by omega
+  rcases cases with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    (split <;> (try split) <;> omega)
 
 private lemma gStep_spec {q r : ℕ} (hq : 0 < q) (hr : r < q) :
     2 * r / q ≤ 3 * r / q ∧
     gStep q r = if (2 * q ≤ 6 * r ∧ 6 * r < 3 * q) ∨ 4 * q ≤ 6 * r then 1 else 0 := by
+  obtain ⟨half, third⟩ := sixth_quotients q r
+  have bound : 6 * r / q < 6 := (Nat.div_lt_iff_lt_mul hq).2 (by omega)
+  have a := Nat.div_lt_iff_lt_mul (x := 6 * r) (y := 2) hq
+  have b := Nat.div_lt_iff_lt_mul (x := 6 * r) (y := 3) hq
+  have c := Nat.div_lt_iff_lt_mul (x := 6 * r) (y := 4) hq
   unfold gStep
-  by_cases h1 : 6 * r < 2 * q
-  · have h3 : 3 * r / q = 0 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-    have h2 : 2 * r / q = 0 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-    rw [if_neg (by omega)]
-    omega
-  · by_cases h2 : 6 * r < 3 * q
-    · have h3 : 3 * r / q = 1 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-      have h2' : 2 * r / q = 0 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-      rw [if_pos (by omega)]
-      omega
-    · by_cases h3 : 6 * r < 4 * q
-      · have h3' : 3 * r / q = 1 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-        have h2' : 2 * r / q = 1 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-        rw [if_neg (by omega)]
-        omega
-      · have h3' : 3 * r / q = 2 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-        have h2' : 2 * r / q = 1 := nat_div_eq_of_le_lt hq (by omega) (by omega)
-        rw [if_pos (by omega)]
-        omega
+  rw [half, third]
+  generalize eq : 6 * r / q = j at *
+  have cases : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 := by omega
+  rcases cases with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    (split <;> omega)
 
 private lemma div_six_eq {q a : ℕ} (hq : 0 < q) :
     6 * a / q = 3 * a / q + 2 * a / q + a / q + fStep q (a % q) := by

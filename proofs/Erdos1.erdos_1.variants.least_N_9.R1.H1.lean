@@ -18,4 +18,4 @@ theorem OMA.solution : OMA.R_Erdos1_erdos_1_variants_least_N_9_R1.H1 := by
   intro S T h
   obtain ⟨S, hS⟩ := S
   obtain ⟨T, hT⟩ := T
-  exact Subtype.ext (hinj (Finset.mem_coe.mpr hS) (Finset.mem_coe.mpr hT) h)
+  exact Subtype.ext (hinj hS hT h)

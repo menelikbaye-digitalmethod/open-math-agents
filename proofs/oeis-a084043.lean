@@ -29,25 +29,25 @@ private theorem decimal_period (n : ℕ) (hn : 0 < n) :
   · exact step _ _ h hmod.symm
   · exact step _ _ h hmod
 
-private def copies (word : List ℕ) : ℕ → List ℕ
+private def copies (ae : List ℕ) : ℕ → List ℕ
   | 0 => []
-  | t + 1 => word ++ copies word t
+  | t + 1 => ae ++ copies ae t
 
-private theorem copies_append (word : List ℕ) (t : ℕ) :
-    copies word t ++ word = word ++ copies word t := by
+private theorem copies_append (ae : List ℕ) (t : ℕ) :
+    copies ae t ++ ae = ae ++ copies ae t := by
   induction t with
   | zero => simp [copies]
   | succ t ih => simp only [copies, List.append_assoc, ih]
 
-private theorem copies_palindrome {word : List ℕ} (h : word.reverse = word) (t : ℕ) :
-    (copies word t).reverse = copies word t := by
+private theorem copies_palindrome {ae : List ℕ} (h : ae.reverse = ae) (t : ℕ) :
+    (copies ae t).reverse = copies ae t := by
   induction t with
   | zero => rfl
   | succ t ih =>
     rw [copies, List.reverse_append, ih, h, copies_append]
 
-private theorem copies_digits {word : List ℕ} (h : ∀ a ∈ word, a < 10) (t : ℕ) :
-    ∀ a ∈ copies word t, a < 10 := by
+private theorem copies_digits {ae : List ℕ} (h : ∀ a ∈ ae, a < 10) (t : ℕ) :
+    ∀ a ∈ copies ae t, a < 10 := by
   induction t with
   | zero => simp [copies]
   | succ t ih =>
@@ -56,22 +56,22 @@ private theorem copies_digits {word : List ℕ} (h : ∀ a ∈ word, a < 10) (t 
     · exact h _ ha
     · exact ih _ ha
 
-private theorem value_copies {word : List ℕ} {n : ℕ}
-    (h : 10 ^ word.length * Nat.ofDigits 10 word ≡ Nat.ofDigits 10 word [MOD n]) (t : ℕ) :
-    Nat.ofDigits 10 (copies word t) ≡ t * Nat.ofDigits 10 word [MOD n] := by
+private theorem value_copies {ae : List ℕ} {n : ℕ}
+    (h : 10 ^ ae.length * Nat.ofDigits 10 ae ≡ Nat.ofDigits 10 ae [MOD n]) (t : ℕ) :
+    Nat.ofDigits 10 (copies ae t) ≡ t * Nat.ofDigits 10 ae [MOD n] := by
   induction t with
   | zero => simp [copies, Nat.ModEq]
   | succ t ih =>
     rw [copies, Nat.ofDigits_append, Nat.succ_mul]
-    have hstep := (ih.mul_left (10 ^ word.length)).trans (by
+    have hstep := (ih.mul_left (10 ^ ae.length)).trans (by
       simpa only [mul_left_comm] using h.mul_left t)
-    simpa [add_comm] using (Nat.ModEq.refl (Nat.ofDigits 10 word)).add hstep
+    simpa [add_comm] using (Nat.ModEq.refl (Nat.ofDigits 10 ae)).add hstep
 
-private theorem last_nonzero_of_palindrome {word : List ℕ} {a : ℕ} {tail : List ℕ}
-    (hpal : word.reverse = word) (hfirst : word = a :: tail) (ha : a ≠ 0) :
-    ∀ h : word ≠ [], word.getLast h ≠ 0 := by
-  have hlast : word = tail.reverse ++ [a] := by
-    rw [← hpal, hfirst, List.reverse_cons]
+private theorem last_nonzero_of_palindrome {ae : List ℕ} {a : ℕ} {tail : List ℕ}
+    (hpal : ae.reverse = ae) (ah : ae = a :: tail) (ha : a ≠ 0) :
+    ∀ h : ae ≠ [], ae.getLast h ≠ 0 := by
+  have hlast : ae = tail.reverse ++ [a] := by
+    rw [← hpal, ah, List.reverse_cons]
   intro h
   simp [hlast, ha]
 
@@ -79,89 +79,89 @@ set_option maxHeartbeats 2000000 in
 private theorem exists_admissible (n : ℕ) (hn : 0 < n) (h10 : ¬ 10 ∣ n) :
     ∃ m, admissible n m := by
   obtain ⟨k, d, hd, hperiod⟩ := decimal_period n hn
-  let digits := Nat.digits 10 n
-  have hdigits : digits ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hn.ne'
+  let aa := Nat.digits 10 n
+  have hdigits : aa ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hn.ne'
   have hdigit : n % 10 ≠ 0 := fun h => h10 (Nat.dvd_of_mod_eq_zero h)
-  have hdr : digits = n % 10 :: Nat.digits 10 (n / 10) :=
+  have hdr : aa = n % 10 :: Nat.digits 10 (n / 10) :=
     Nat.digits_eq_cons_digits_div (by decide) hn.ne'
-  let left := digits ++ List.replicate k 0
-  let half := left ++ digits
-  let width := 2 * half.length
-  let pad := d * (width + 1) - width
-  let center := List.replicate pad 0
-  let word := half ++ center ++ half.reverse
-  have hlength : word.length = d * (width + 1) := by
-    have hw : width ≤ d * (width + 1) := by
-      have h := Nat.mul_le_mul_right (width + 1) (show 1 ≤ d by omega)
+  let af := aa ++ List.replicate k 0
+  let ak := af ++ aa
+  let ag := 2 * ak.length
+  let pad := d * (ag + 1) - ag
+  let aj := List.replicate pad 0
+  let ae := ak ++ aj ++ ak.reverse
+  have hlength : ae.length = d * (ag + 1) := by
+    have hw : ag ≤ d * (ag + 1) := by
+      have h := Nat.mul_le_mul_right (ag + 1) (show 1 ≤ d by omega)
       omega
-    have hp : width + pad = d * (width + 1) := Nat.add_sub_of_le hw
-    simpa [word, center, width, two_mul, add_assoc, add_left_comm, add_comm] using hp
-  have hpal : word.reverse = word := by
-    simp [word, center, List.append_assoc]
-  have hleft : left ≠ [] := by simp [left, hdigits]
-  have hhalf : half ≠ [] := by simp [half, hleft]
-  have hlow : Nat.ofDigits 10 left = n := by
-    simp [left, digits, Nat.ofDigits_append_replicate_zero, Nat.ofDigits_digits]
-  let rest := digits ++ center ++ half.reverse
-  have hword : word = left ++ rest := by simp [word, half, rest, List.append_assoc]
-  have hval : Nat.ofDigits 10 word =
-      n + 10 ^ k * (10 ^ digits.length * Nat.ofDigits 10 rest) := by
+    have hp : ag + pad = d * (ag + 1) := Nat.add_sub_of_le hw
+    simpa [ae, aj, ag, two_mul, add_assoc, add_left_comm, add_comm] using hp
+  have hpal : ae.reverse = ae := by
+    simp [ae, aj, List.append_assoc]
+  have hleft : af ≠ [] := by simp [af, hdigits]
+  have hhalf : ak ≠ [] := by simp [ak, hleft]
+  have hlow : Nat.ofDigits 10 af = n := by
+    simp [af, aa, Nat.ofDigits_append_replicate_zero, Nat.ofDigits_digits]
+  let rest := aa ++ aj ++ ak.reverse
+  have hword : ae = af ++ rest := by simp [ae, ak, rest, List.append_assoc]
+  have hval : Nat.ofDigits 10 ae =
+      n + 10 ^ k * (10 ^ aa.length * Nat.ofDigits 10 rest) := by
     rw [hword, Nat.ofDigits_append, hlow]
-    simp only [left, List.length_append, List.length_replicate, pow_add]
+    simp only [af, List.length_append, List.length_replicate, pow_add]
     ring
-  have hstable : 10 ^ word.length * Nat.ofDigits 10 word ≡ Nat.ofDigits 10 word [MOD n] := by
+  have hstable : 10 ^ ae.length * Nat.ofDigits 10 ae ≡ Nat.ofDigits 10 ae [MOD n] := by
     rw [hlength, hval, mul_add]
-    let B := (10 : ℕ) ^ (d * (width + 1))
-    let C := (10 : ℕ) ^ digits.length * Nat.ofDigits 10 rest
+    let B := (10 : ℕ) ^ (d * (ag + 1))
+    let C := (10 : ℕ) ^ aa.length * Nat.ofDigits 10 rest
     change B * n + B * (10 ^ k * C) ≡ n + 10 ^ k * C [MOD n]
     have hz : n ≡ 0 [MOD n] := by simp [Nat.ModEq]
-    have hp : 10 ^ k * B * C ≡ 10 ^ k * C [MOD n] := (hperiod (width + 1)).mul_right C
+    have hp : 10 ^ k * B * C ≡ 10 ^ k * C [MOD n] := (hperiod (ag + 1)).mul_right C
     rw [show B * (10 ^ k * C) = 10 ^ k * B * C by ac_rfl]
     exact ((hz.mul_left B).add hp).trans ((hz.add (Nat.ModEq.refl _)).symm)
-  have hvalid : ∀ a ∈ word, a < 10 := by
+  have hvalid : ∀ a ∈ ae, a < 10 := by
     intro a ha
-    have hh : a ∈ digits ∨ a = 0 := by
-      simp only [word, half, left, center, List.mem_append, List.mem_reverse, List.mem_replicate] at ha
+    have hh : a ∈ aa ∨ a = 0 := by
+      simp only [ae, ak, af, aj, List.mem_append, List.mem_reverse, List.mem_replicate] at ha
       tauto
     rcases hh with hh | rfl
     · exact Nat.digits_lt_base (by decide) hh
     · decide
-  let full := copies word n
-  have hfull : full = word ++ copies word (n - 1) := by
+  let full := copies ae n
+  have hfull : full = ae ++ copies ae (n - 1) := by
     conv_lhs => unfold full; rw [show n = (n - 1) + 1 by omega]
     rfl
-  have hfirst : ∃ tail, full = n % 10 :: tail := by
+  have ah : ∃ tail, full = n % 10 :: tail := by
     rw [hfull, hword]
-    simp only [left, hdr, List.cons_append]
+    simp only [af, hdr, List.cons_append]
     exact ⟨_, rfl⟩
-  obtain ⟨tail, hfirst⟩ := hfirst
+  obtain ⟨tail, ah⟩ := ah
   have hrev : full.reverse = full := copies_palindrome hpal _
   let m := Nat.ofDigits 10 full
   have hmDigits : Nat.digits 10 m = full :=
     Nat.digits_ofDigits _ (by decide) _ (copies_digits hvalid _)
-      (last_nonzero_of_palindrome hrev hfirst hdigit)
+      (last_nonzero_of_palindrome hrev ah hdigit)
   have hmPos : 0 < m := by
     by_contra! h
     have hz : m = 0 := by omega
-    rw [hz, Nat.digits_zero, hfirst] at hmDigits
+    rw [hz, Nat.digits_zero, ah] at hmDigits
     contradiction
   have hmMod : m ≡ 0 [MOD n] :=
     (value_copies hstable n).trans (by simp [Nat.ModEq])
   refine ⟨m, hmPos, Nat.dvd_of_mod_eq_zero hmMod, ?_, ?_⟩
   · rw [hmDigits, hrev]
-  · refine ⟨left, center ++ half.reverse ++ copies word (n - 1), hleft, ?_, ?_⟩
+  · refine ⟨af, aj ++ ak.reverse ++ copies ae (n - 1), hleft, ?_, ?_⟩
     · simp [hhalf]
     · rw [hmDigits, hfull]
-      simp [word, half, digits, List.append_assoc]
+      simp [ae, ak, aa, List.append_assoc]
 
 private theorem not_admissible_of_dvd {n m : ℕ} (h : 10 ∣ n) : ¬ admissible n m := by
   rintro ⟨hm, hnm, hpal, -⟩
   have hmd := Nat.mod_eq_zero_of_dvd (h.trans hnm)
-  have hfirst : Nat.digits 10 m = 0 :: Nat.digits 10 (m / 10) := by
+  have ah : Nat.digits 10 m = 0 :: Nat.digits 10 (m / 10) := by
     rw [Nat.digits_eq_cons_digits_div (by decide) hm.ne', hmd]
   have hnonzero := Nat.getLast_digit_ne_zero 10 hm.ne'
   have hz : Nat.digits 10 m = (Nat.digits 10 (m / 10)).reverse ++ [0] := by
-    conv_lhs => rw [← hpal, hfirst, List.reverse_cons]
+    conv_lhs => rw [← hpal, ah, List.reverse_cons]
   exact hnonzero (by simp [hz])
 
 end A084043Proof

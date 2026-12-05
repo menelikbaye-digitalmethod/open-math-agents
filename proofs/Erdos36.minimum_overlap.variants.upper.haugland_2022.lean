@@ -12,7 +12,7 @@ open scoped Topology BigOperators
 
 namespace OverlapLimit
 
-private def blocks (b : ℤ) (A : Finset ℤ) : Finset ℤ :=
+private def q23 (b : ℤ) (A : Finset ℤ) : Finset ℤ :=
   (A.product (Finset.Ico 0 b)).image fun p => 1 + b * p.1 + p.2
 
 private theorem block_div {b x r : ℤ} (hb : 0 < b) (hr : 0 ≤ r ∧ r < b) :
@@ -25,8 +25,8 @@ private theorem block_mod {b x r : ℤ} (hr : 0 ≤ r ∧ r < b) :
   rw [show 1 + b * x + r - 1 = r + b * x by omega,
     Int.add_mul_emod_self_left, Int.emod_eq_of_lt hr.1 hr.2]
 
-private theorem mem_blocks {b z : ℤ} (hb : 0 < b) {A : Finset ℤ} :
-    z ∈ blocks b A ↔ (z - 1) / b ∈ A := by
+private theorem q21 {b z : ℤ} (hb : 0 < b) {A : Finset ℤ} :
+    z ∈ q23 b A ↔ (z - 1) / b ∈ A := by
   constructor
   · intro hz
     obtain ⟨⟨x, r⟩, hp, rfl⟩ := Finset.mem_image.mp hz
@@ -42,8 +42,8 @@ private theorem mem_blocks {b z : ℤ} (hb : 0 < b) {A : Finset ℤ} :
       omega
 
 private theorem card_blocks {b : ℤ} (hb : 0 < b) (A : Finset ℤ) :
-    (blocks b A).card = A.card * b.toNat := by
-  unfold blocks
+    (q23 b A).card = A.card * b.toNat := by
+  unfold q23
   have hInj : Set.InjOn (fun p : ℤ × ℤ => 1 + b * p.1 + p.2)
       (↑(A.product (Finset.Ico 0 b)) : Set (ℤ × ℤ)) := by
     intro p hp q hq h
@@ -56,25 +56,25 @@ private theorem card_blocks {b : ℤ} (hb : 0 < b) (A : Finset ℤ) :
         (block_mod hq')))
   rw [Finset.card_image_of_injOn hInj, Finset.product_eq_sprod, Finset.card_product, Int.card_Ico, sub_zero]
 
-private theorem blocks_partition {b : ℤ} (hb : 0 < b) {ones zeros : Finset ℤ}
+private theorem q33 {b : ℤ} (hb : 0 < b) {ones zeros : Finset ℤ}
     {L : ℤ} (hdisj : Disjoint ones zeros) (hpartition : ones ∪ zeros = Finset.Ico 0 L) :
-    Disjoint (blocks b ones) (blocks b zeros) ∧
-    blocks b ones ∪ blocks b zeros = Finset.Icc 1 (L * b) := by
+    Disjoint (q23 b ones) (q23 b zeros) ∧
+    q23 b ones ∪ q23 b zeros = Finset.Icc 1 (L * b) := by
   constructor
   · rw [Finset.disjoint_left]
     intro z hz₁ hz₂
     exact Finset.disjoint_left.mp hdisj
-      ((mem_blocks hb).mp hz₁) ((mem_blocks hb).mp hz₂)
+      ((q21 hb).mp hz₁) ((q21 hb).mp hz₂)
   · ext z
-    rw [Finset.mem_union, mem_blocks hb, mem_blocks hb, ← Finset.mem_union,
+    rw [Finset.mem_union, q21 hb, q21 hb, ← Finset.mem_union,
       hpartition, Finset.mem_Ico, Finset.mem_Icc,
       Int.le_ediv_iff_mul_le hb, Int.ediv_lt_iff_lt_mul hb, zero_mul]
     omega
 
 private theorem blocks_overlap {b : ℤ} (hb : 0 < b) {ones zeros : Finset ℤ} {c : ℕ}
     (word_overlap : ∀ k : ℤ, Overlap ones zeros k ≤ c) (k : ℤ) :
-    Overlap (blocks b ones) (blocks b zeros) k ≤ c * b.toNat := by
-  let pairs := ((blocks b ones).product (blocks b zeros)).filter fun p => p.1 - p.2 = k
+    Overlap (q23 b ones) (q23 b zeros) k ≤ c * b.toNat := by
+  let pairs := ((q23 b ones).product (q23 b zeros)).filter fun p => p.1 - p.2 = k
   let residue := fun p : ℤ × ℤ => (p.1 - 1) % b
   let quotients := fun p : ℤ × ℤ => ((p.1 - 1) / b, (p.2 - 1) / b)
   change pairs.card ≤ c * b.toNat
@@ -94,7 +94,7 @@ private theorem blocks_overlap {b : ℤ} (hb : 0 < b) {ones zeros : Finset ℤ} 
           have ⟨hmem, hk⟩ := Finset.mem_filter.mp hp'
           have ⟨ha, hc⟩ := Finset.mem_product.mp hmem
           apply Finset.mem_filter.mpr
-          refine ⟨Finset.mem_product.mpr ⟨(mem_blocks hb).mp ha, (mem_blocks hb).mp hc⟩, ?_⟩
+          refine ⟨Finset.mem_product.mpr ⟨(q21 hb).mp ha, (q21 hb).mp hc⟩, ?_⟩
           have h := Int.emod_add_mul_ediv (p.1 - 1) b
           change (p.1 - 1) % b = r at hr
           have hRight : p.2 - 1 = (r - k) + b * ((p.1 - 1) / b) := by omega
@@ -117,7 +117,7 @@ private theorem blocks_overlap {b : ℤ} (hb : 0 < b) {ones zeros : Finset ℤ} 
       exact hCard.trans (word_overlap d)
     _ = c * b.toNat := by simp [Int.card_Ico, Nat.mul_comm]
 
-private theorem extended_overlap (A B C D : Finset ℤ) (k : ℤ) :
+private theorem q22 (A B C D : Finset ℤ) (k : ℤ) :
     Overlap (A ∪ C) (B ∪ D) k ≤ Overlap A B k + C.card + D.card := by
   let cut := fun X Y : Finset ℤ => (X.product Y).filter fun p => p.1 - p.2 = k
   have hsub : cut (A ∪ C) (B ∪ D) ⊆
@@ -174,9 +174,9 @@ private theorem finite_bound {m n c : ℕ} (hm : 0 < m) (hn : m ≤ n)
     exact_mod_cast (Nat.zero_le s)
   let L := (2 * (m : ℤ)) * B
   have hL : 2 * (n : ℤ) = L + 2 * S := by rw [hnZ]; dsimp [L]; ring
-  let A := blocks B ones
-  let C := blocks B zeros
-  -- Append the same number of positions to each side of the partition.
+  let A := q23 B ones
+  let C := q23 B zeros
+  -- Append the same number of q1 to each side of the partition.
   let P := Finset.Ioc (L) (L + S)
   let Q := Finset.Ioc (L + S) (L + 2 * S)
   have hcardP : P.card = s := by
@@ -187,7 +187,7 @@ private theorem finite_bound {m n c : ℕ} (hm : 0 < m) (hn : m ≤ n)
     simp [A, card_blocks hb, B]
   have hCc : C.card = ones.card * b := by
     simp [C, card_blocks hb, B, hsame]
-  have hU : A ∪ C = Finset.Icc 1 (L) := (blocks_partition hb hdisj hpartition).2
+  have hU : A ∪ C = Finset.Icc 1 (L) := (q33 hb hdisj hpartition).2
   have hA {z : ℤ} (hz : z ∈ A) : 1 ≤ z ∧ z ≤ L :=
     Finset.mem_Icc.mp (hU ▸ Finset.mem_union_left _ hz)
   have hC {z : ℤ} (hz : z ∈ C) : 1 ≤ z ∧ z ≤ L :=
@@ -205,7 +205,7 @@ private theorem finite_bound {m n c : ℕ} (hm : 0 < m) (hn : m ≤ n)
     intro z hz₁ hz₂
     rcases Finset.mem_union.mp hz₁ with ha | hp <;>
       rcases Finset.mem_union.mp hz₂ with hc | hq
-    · exact Finset.disjoint_left.mp (blocks_partition hb hdisj hpartition).1 ha hc
+    · exact Finset.disjoint_left.mp (q33 hb hdisj hpartition).1 ha hc
     · have := hA ha
       have := Finset.mem_Ioc.mp hq
       omega
@@ -230,14 +230,14 @@ private theorem finite_bound {m n c : ℕ} (hm : 0 < m) (hn : m ≤ n)
     apply ciSup_le
     intro k
     calc
-      _ ≤ Overlap A C k + P.card + Q.card := extended_overlap A C P Q k
+      _ ≤ Overlap A C k + P.card + Q.card := q22 A C P Q k
       _ ≤ _ := by
         rw [hcardP, hcardQ]
         exact Nat.add_le_add_right (Nat.add_le_add_right (by
           simpa [A, C, B] using blocks_overlap hb word_overlap k) s) s
   exact (hMin.trans hMax).trans_eq (by change c * b + s + s = c * b + 2 * s; omega)
 
-private theorem eventually_quotient_lt {m c : ℕ} (hm : 0 < m)
+private theorem q20 {m c : ℕ} (hm : 0 < m)
     {ones zeros : Finset ℤ} (hdisj : Disjoint ones zeros)
     (hpartition : ones ∪ zeros = Finset.Ico 0 (2 * m : ℤ)) (hsame : ones.card = zeros.card)
     (word_overlap : ∀ k : ℤ, Overlap ones zeros k ≤ c)
@@ -264,15 +264,15 @@ private theorem eventually_quotient_lt {m c : ℕ} (hm : 0 < m)
   linarith [show (n : ℝ) * (y - (c : ℝ) / m) =
     (n : ℝ) * y - (c : ℝ) / m * n by ring]
 
-private def shiftDown : ℤ ↪ ℤ where
+private def q32 : ℤ ↪ ℤ where
   toFun x := x - 1
   inj' := by
     intro x y he
     change x - 1 = y - 1 at he
     omega
 
-private theorem overlap_shiftDown (A B : Finset ℤ) (k : ℤ) :
-    Overlap (A.map shiftDown) (B.map shiftDown) k = Overlap A B k := by
+private theorem q46 (A B : Finset ℤ) (k : ℤ) :
+    Overlap (A.map q32) (B.map q32) k = Overlap A B k := by
   unfold Overlap
   refine Finset.card_bij'
     (fun p _ => (p.1 + 1, p.2 + 1)) (fun p _ => (p.1 - 1, p.2 - 1)) ?_ ?_ ?_ ?_
@@ -300,7 +300,7 @@ private theorem bdd_overlap (A B : Finset ℤ) : BddAbove (Set.range (Overlap A 
   rintro x ⟨k, rfl⟩
   exact Finset.card_filter_le _ _
 
-private theorem exists_min_partition (m : ℕ) :
+private theorem q37 (m : ℕ) :
     ∃ A B : Finset ℤ, Disjoint A B ∧ A ∪ B = Finset.Icc 1 (2 * m : ℤ) ∧
       A.card = B.card ∧ MaxOverlap A B = M m := by
   let T : Set ℕ := {MaxOverlap A B | (A : Finset ℤ) (B : Finset ℤ)
@@ -322,10 +322,10 @@ private theorem exists_min_partition (m : ℕ) :
   obtain ⟨A, B, hd, hu, hc, he⟩ := (show M m ∈ T from csInf_mem hT)
   exact ⟨A, B, hd, hu, hc, he⟩
 
-private theorem eventually_lt_of_value_lt {m : ℕ} (hm : 0 < m) {y : ℝ}
+private theorem q30 {m : ℕ} (hm : 0 < m) {y : ℝ}
     (hy : MinOverlapQuotient m < y) : ∀ᶠ n in atTop, MinOverlapQuotient n < y := by
-  obtain ⟨A, B, hdisj, hparts, hsame, hmin⟩ := exists_min_partition m
-  have hpartShift : A.map shiftDown ∪ B.map shiftDown = Finset.Ico 0 (2 * m : ℤ) := by
+  obtain ⟨A, B, hdisj, hparts, hsame, hmin⟩ := q37 m
+  have hpartShift : A.map q32 ∪ B.map q32 = Finset.Ico 0 (2 * m : ℤ) := by
     rw [← Finset.map_union, hparts]
     ext x
     simp only [Finset.mem_map, Finset.mem_Icc, Finset.mem_Ico]
@@ -335,15 +335,15 @@ private theorem eventually_lt_of_value_lt {m : ℕ} (hm : 0 < m) {y : ℝ}
       omega
     · intro hx
       exact ⟨x + 1, by omega, by change x + 1 - 1 = x; omega⟩
-  apply eventually_quotient_lt hm ((Finset.disjoint_map shiftDown).mpr hdisj) hpartShift
+  apply q20 hm ((Finset.disjoint_map q32).mpr hdisj) hpartShift
     (by simpa only [Finset.card_map] using hsame) (c := M m) _ hy
   intro k
-  rw [overlap_shiftDown, ← hmin]
+  rw [q46, ← hmin]
   exact le_ciSup (bdd_overlap A B) k
 
 noncomputable def limit : ℝ := sInf {y | ∃ n : ℕ, 0 < n ∧ MinOverlapQuotient n = y}
 
-private theorem limit_bounded :
+private theorem q31 :
     BddBelow {y | ∃ n : ℕ, 0 < n ∧ MinOverlapQuotient n = y} := by
   refine ⟨0, ?_⟩
   rintro y ⟨n, _, rfl⟩
@@ -355,12 +355,12 @@ theorem tendsto_limit : atTop.Tendsto MinOverlapQuotient (𝓝 limit) := by
   constructor
   · intro a ha
     filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
-    exact ha.trans_le (csInf_le limit_bounded ⟨n, hn, rfl⟩)
+    exact ha.trans_le (csInf_le q31 ⟨n, hn, rfl⟩)
   · intro b hb
     have hne : {y | ∃ n : ℕ, 0 < n ∧ MinOverlapQuotient n = y}.Nonempty :=
       ⟨_, 1, by decide, rfl⟩
-    obtain ⟨y, ⟨m, hm, hmy⟩, hyb⟩ := (csInf_lt_iff limit_bounded hne).mp hb
-    exact eventually_lt_of_value_lt hm (hmy ▸ hyb)
+    obtain ⟨y, ⟨m, hm, hmy⟩, hyb⟩ := (csInf_lt_iff q31 hne).mp hb
+    exact q30 hm (hmy ▸ hyb)
 
 theorem limit_le_word_bound {m c : ℕ} (hm : 0 < m)
     {ones zeros : Finset ℤ} (hdisj : Disjoint ones zeros)
@@ -369,10 +369,10 @@ theorem limit_le_word_bound {m c : ℕ} (hm : 0 < m)
     limit ≤ (c : ℝ) / m := by
   by_contra! hlt
   have hEventually : ∀ᶠ n in atTop, MinOverlapQuotient n < limit :=
-    eventually_quotient_lt hm hdisj hpartition hsame word_overlap hlt
+    q20 hm hdisj hpartition hsame word_overlap hlt
   obtain ⟨n, hn, hlow⟩ :=
     ((eventually_ge_atTop (1 : ℕ)).and hEventually).exists
-  exact (not_lt_of_ge (csInf_le limit_bounded ⟨n, hn, rfl⟩)) hlow
+  exact (not_lt_of_ge (csInf_le q31 ⟨n, hn, rfl⟩)) hlow
 
 end OverlapLimit
 
@@ -380,110 +380,110 @@ open Finset
 
 namespace OverlapProfile
 
-def pairStarts (L k : ℤ) : Finset ℤ := (Ico 0 L).filter fun x ↦ x - k ∈ Ico 0 L
+def q3 (L k : ℤ) : Finset ℤ := (Ico 0 L).filter fun x ↦ x - k ∈ Ico 0 L
 
 
 /-- The 102 numerators in increasing cell order, packed in 54-bit fields. -/
 private def packed : ℕ := 0xab0dc47f4c4002ac3711fd315498759962e0655261d6658b8196f7a3ca5216065bde8f294858197f300905c78a49fcc024171e292087f61715af57021fd85c56bd5c02b1c567576f600ac7159d5dbd86973a0ae68ead1a5ce82b9a3ab45b952bd40696e56e54af501a5b9326f55d4f6c870c9bd5753db21c7c859466e89519f216519ba25464d46fdd70333b5351bf75c0cced26147944fc4ec09851e513f13b0790fc6beef76bde43f1afbbddaf4a0e2156afcae12838855abf2b88e1bc9bf040002386f26fc100004e3f3ece01f50d38fcfb3807d438001e0b06cd2fe000782c1b34bf74f0ee1c65fb79d3c3b87197ede7e2f95a5ad1abdf8be5696b46af8461517b3759d6118545ecdd6758e1bc9bf040002386f26fc100008461517b3759d6118545ecdd6757e2f95a5ad1abdf8be5696b46af74f0ee1c65fb79d3c3b87197ede8001e0b06cd2fe000782c1b34bf4e3f3ece01f50d38fcfb3807d438e1bc9bf040002386f26fc100004a0e2156afcae12838855abf2b8790fc6beef76bde43f1afbbddaf26147944fc4ec09851e513f13b04d46fdd70333b5351bf75c0cced7c859466e89519f216519ba2546326f55d4f6c870c9bd5753db21c5b952bd40696e56e54af501a5b96973a0ae68ead1a5ce82b9a3ab402b1c567576f600ac7159d5dbd8087f61715af57021fd85c56bd5c7f300905c78a49fcc024171e2926f7a3ca5216065bde8f294858195498759962e0655261d6658b819000ab0dc47f4c4002ac3711fd31000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 
 private def den : ℕ := 10000000000000000
-private def weightN (i : ℤ) : ℕ := (packed >>> (54*i.toNat)) % 2^54
-noncomputable def weight (i : ℤ) : ℝ := weightN i / (den : ℝ)
+private def q13 (i : ℤ) : ℕ := (packed >>> (54*i.toNat)) % 2^54
+noncomputable def q5 (i : ℤ) : ℝ := q13 i / (den : ℝ)
 
-private theorem weightCapFin : ∀ i : Fin 102, weightN i ≤ den := by decide +kernel
+private theorem q44 : ∀ i : Fin 102, q13 i ≤ den := by decide +kernel
 
-lemma weightCap {i : ℤ} (hi : i ∈ Ico (0 : ℤ) 102) : weight i ∈ Set.Icc (0 : ℝ) 1 := by
+lemma weightCap {i : ℤ} (hi : i ∈ Ico (0 : ℤ) 102) : q5 i ∈ Set.Icc (0 : ℝ) 1 := by
   obtain ⟨h0,h1⟩ := Finset.mem_Ico.mp hi
-  have hh := weightCapFin ⟨i.toNat, by omega⟩
+  have hh := q44 ⟨i.toNat, by omega⟩
   have he : ((i.toNat : ℕ) : ℤ) = i := Int.toNat_of_nonneg h0
-  change weightN (↑i.toNat : ℤ) ≤ den at hh
+  change q13 (↑i.toNat : ℤ) ≤ den at hh
   rw [he] at hh
-  unfold weight
+  unfold q5
   refine ⟨div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _), (div_le_iff₀ (by norm_num [den])).mpr ?_⟩
-  simpa using (show (weightN i : ℝ) ≤ (den : ℝ) by exact_mod_cast hh)
+  simpa using (show (q13 i : ℝ) ≤ (den : ℝ) by exact_mod_cast hh)
 
-private theorem weightMassNat : ∑ i ∈ Ico (0 : ℤ) 102, weightN i = 51 * den := by
+private theorem weightMassNat : ∑ i ∈ Ico (0 : ℤ) 102, q13 i = 51 * den := by
   decide +kernel
 
-lemma weightMass : ∑ i ∈ Ico (0 : ℤ) 102, weight i = 51 := by
-  rw [show (∑ i ∈ Ico (0 : ℤ) 102, weight i) =
-    ((∑ i ∈ Ico (0 : ℤ) 102, weightN i : ℕ) : ℝ) / den by simp only [weight, Nat.cast_sum, Finset.sum_div]]
+lemma weightMass : ∑ i ∈ Ico (0 : ℤ) 102, q5 i = 51 := by
+  rw [show (∑ i ∈ Ico (0 : ℤ) 102, q5 i) =
+    ((∑ i ∈ Ico (0 : ℤ) 102, q13 i : ℕ) : ℝ) / den by simp only [q5, Nat.cast_sum, Finset.sum_div]]
   rw [weightMassNat]
   norm_num [den]
 
-private def numerator (k : ℤ) : ℕ :=
-  ∑ i ∈ pairStarts 102 k, weightN i * (den - weightN (i - k))
+private def q27 (k : ℤ) : ℕ :=
+  ∑ i ∈ q3 102 k, q13 i * (den - q13 (i - k))
 
 
-private def partialNum (k : ℤ) : ℕ → ℕ
+private def q17 (k : ℤ) : ℕ → ℕ
   | 0 => 0
-  | n+1 => partialNum k n +
-      if 0 ≤ (n : ℤ)-k ∧ (n : ℤ)-k < 102 then weightN n * (den-weightN ((n : ℤ)-k)) else 0
+  | n+1 => q17 k n +
+      if 0 ≤ (n : ℤ)-k ∧ (n : ℤ)-k < 102 then q13 n * (den-q13 ((n : ℤ)-k)) else 0
 
 private lemma partialNum_eq (k : ℤ) (n : ℕ) :
-    partialNum k n = ∑ i ∈ Ico (0 : ℤ) n,
-      if 0 ≤ i-k ∧ i-k < 102 then weightN i * (den-weightN (i-k)) else 0 := by
+    q17 k n = ∑ i ∈ Ico (0 : ℤ) n,
+      if 0 ≤ i-k ∧ i-k < 102 then q13 i * (den-q13 (i-k)) else 0 := by
   induction n with
-  | zero => simp [partialNum]
+  | zero => simp [q17]
   | succ n ih =>
     have hs : Ico (0 : ℤ) ((n : ℤ)+1) = insert (n : ℤ) (Ico 0 (n : ℤ)) := by
       ext z
       simp only [mem_Ico, mem_insert]
       omega
-    rw [Nat.cast_succ, hs, sum_insert (by simp), partialNum, ih, add_comm]
+    rw [Nat.cast_succ, hs, sum_insert (by simp), q17, ih, add_comm]
 
-private lemma partialNum102 (k : ℤ) : partialNum k 102 = numerator k := by
+private lemma partialNum102 (k : ℤ) : q17 k 102 = q27 k := by
   rw [partialNum_eq]
-  unfold numerator pairStarts
+  unfold q27 q3
   simp only [Finset.sum_filter, Finset.mem_Ico, Nat.cast_ofNat]
 
-private def allBounds (n : ℕ) : Bool :=
+private def q39 (n : ℕ) : Bool :=
   match n with
   | 0 => true
-  | t+1 => decide (partialNum ((t : ℤ)-101) 102 ≤ 1942726952508743600000000000000000) && allBounds t
+  | t+1 => decide (q17 ((t : ℤ)-101) 102 ≤ 1942726952508743600000000000000000) && q39 t
 
-private lemma allBounds_sound {n : ℕ} (h : allBounds n = true) {t : ℕ} (ht : t < n) :
-    partialNum ((t : ℤ)-101) 102 ≤ 1942726952508743600000000000000000 := by
+private lemma allBounds_sound {n : ℕ} (h : q39 n = true) {t : ℕ} (ht : t < n) :
+    q17 ((t : ℤ)-101) 102 ≤ 1942726952508743600000000000000000 := by
   induction n with
   | zero => omega
   | succ n ih =>
-    simp only [allBounds, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [q39, Bool.and_eq_true, decide_eq_true_eq] at h
     rcases Nat.lt_succ_iff_lt_or_eq.mp ht with hlt | rfl
     · exact ih h.2 hlt
     · exact h.1
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-private theorem checkedBounds : allBounds 203 = true := by decide +kernel
+private theorem checkedBounds : q39 203 = true := by decide +kernel
 
 private theorem profileCert (k : Fin 203) :
-    numerator ((k : ℤ) - 101) ≤ 1942726952508743600000000000000000 := by
+    q27 ((k : ℤ) - 101) ≤ 1942726952508743600000000000000000 := by
   rw [← partialNum102]
   exact allBounds_sound checkedBounds k.isLt
 lemma profileBound (k : ℤ) :
-    ∑ i ∈ pairStarts 102 k, weight i * (1 - weight (i - k)) ≤
+    ∑ i ∈ q3 102 k, q5 i * (1 - q5 (i - k)) ≤
       51 * (0.380926853433087 : ℝ) - 1 / 10^17 := by
   by_cases hk : -101 ≤ k ∧ k ≤ 101
   · have h := profileCert ⟨(k+101).toNat, by omega⟩
     have he : (↑(k+101).toNat : ℤ) - 101 = k := by omega
-    change numerator ((↑(k+101).toNat : ℤ) - 101) ≤ _ at h
+    change q27 ((↑(k+101).toNat : ℤ) - 101) ≤ _ at h
     rw [he] at h
-    have hn : (numerator k : ℝ) ≤ 1942726952508743600000000000000000 := by exact_mod_cast h
-    have hw (i : ℤ) (hi : i ∈ pairStarts 102 k) :
-        weight i * (1 - weight (i-k)) =
-          ((weightN i * (den - weightN (i-k)) : ℕ) : ℝ) / (den : ℝ)^2 := by
+    have hn : (q27 k : ℝ) ≤ 1942726952508743600000000000000000 := by exact_mod_cast h
+    have hw (i : ℤ) (hi : i ∈ q3 102 k) :
+        q5 i * (1 - q5 (i-k)) =
+          ((q13 i * (den - q13 (i-k)) : ℕ) : ℝ) / (den : ℝ)^2 := by
       have ha := Finset.mem_Ico.mp (Finset.mem_filter.mp hi).2
-      have hd := weightCapFin ⟨(i-k).toNat, by omega⟩
+      have hd := q44 ⟨(i-k).toNat, by omega⟩
       have he' : (↑(i-k).toNat : ℤ) = i-k := Int.toNat_of_nonneg ha.1
-      change weightN (↑(i-k).toNat : ℤ) ≤ den at hd
+      change q13 (↑(i-k).toNat : ℤ) ≤ den at hd
       rw [he'] at hd
-      simp only [weight, Nat.cast_mul, Nat.cast_sub hd]
+      simp only [q5, Nat.cast_mul, Nat.cast_sub hd]
       have hp : (den : ℝ) ≠ 0 := by norm_num [den]
       field_simp
     rw [Finset.sum_congr rfl hw, ← Finset.sum_div, ← Nat.cast_sum]
-    change (numerator k : ℝ) / _ ≤ _
+    change (q27 k : ℝ) / _ ≤ _
     exact (div_le_div_of_nonneg_right hn (sq_nonneg (den : ℝ))).trans (by norm_num [den])
-  · have hs : pairStarts 102 k = ∅ := by
+  · have hs : q3 102 k = ∅ := by
       apply Finset.eq_empty_iff_forall_notMem.mpr
       intro x h
       obtain ⟨h1,h2⟩ := Finset.mem_filter.mp h
@@ -493,15 +493,15 @@ lemma profileBound (k : ℤ) :
     rw [hs, Finset.sum_empty]
     norm_num
 
-private lemma div_mem_block {b x : ℤ} (hb : 0 < b) :
+private lemma q16 {b x : ℤ} (hb : 0 < b) :
     x / b ∈ Ico (0 : ℤ) 102 ↔ x ∈ Ico 0 (102*b) := by
   rw [Finset.mem_Ico, Finset.mem_Ico, Int.le_ediv_iff_mul_le hb,
     Int.ediv_lt_iff_lt_mul hb, zero_mul]
 
 lemma weighted_residue {b : ℤ} (hb : 0 < b) (k r : ℤ) (hr : r ∈ Ico 0 b)
     (F : ℤ → ℤ → ℝ) :
-    ∑ x ∈ (pairStarts (102*b) k).filter (fun x ↦ x % b = r), F (x/b) ((x-k)/b) =
-      ∑ i ∈ pairStarts 102 (-((r-k)/b)), F i (i-(-((r-k)/b))) := by
+    ∑ x ∈ (q3 (102*b) k).filter (fun x ↦ x % b = r), F (x/b) ((x-k)/b) =
+      ∑ i ∈ q3 102 (-((r-k)/b)), F i (i-(-((r-k)/b))) := by
   obtain ⟨hr0,hrb⟩ := Finset.mem_Ico.mp hr
   have divRight (x : ℤ) (hx : x % b = r) :
       (x-k)/b = x/b - (-((r-k)/b)) := by
@@ -515,7 +515,7 @@ lemma weighted_residue {b : ℤ} (hb : 0 < b) (k r : ℤ) (hr : r ∈ Ico 0 b)
     obtain ⟨hx,hres⟩ := Finset.mem_filter.mp hx
     obtain ⟨hx₁,hx₂⟩ := Finset.mem_filter.mp hx
     exact Finset.mem_filter.mpr
-      ⟨(div_mem_block hb).mpr hx₁, divRight x hres ▸ (div_mem_block hb).mpr hx₂⟩
+      ⟨(q16 hb).mpr hx₁, divRight x hres ▸ (q16 hb).mpr hx₂⟩
   · intro x hx y hy h
     have hxr := (Finset.mem_filter.mp hx).2
     have hyr := (Finset.mem_filter.mp hy).2
@@ -533,31 +533,31 @@ lemma weighted_residue {b : ℤ} (hb : 0 < b) (k r : ℤ) (hr : r ∈ Ico 0 b)
       simp [x, Int.add_mul_emod_self_left, Int.emod_eq_of_lt hr0 hrb]
     refine ⟨x, Finset.mem_filter.mpr ⟨?_,hmod⟩, hdiv⟩
     apply Finset.mem_filter.mpr
-    exact ⟨(div_mem_block hb).mp (hdiv.symm ▸ hi₁),
-      (div_mem_block hb).mp ((divRight x hmod).symm ▸ (hdiv.symm ▸ hi₂))⟩
+    exact ⟨(q16 hb).mp (hdiv.symm ▸ hi₁),
+      (q16 hb).mp ((divRight x hmod).symm ▸ (hdiv.symm ▸ hi₂))⟩
   · intro x hx
     rw [divRight x (Finset.mem_filter.mp hx).2]
 
-lemma weighted_sum {b : ℤ} (hb : 0 < b) (k : ℤ) (F : ℤ → ℤ → ℝ) :
-    ∑ x ∈ pairStarts (102*b) k, F (x/b) ((x-k)/b) =
-      ∑ r ∈ Ico 0 b, ∑ i ∈ pairStarts 102 (-((r-k)/b)), F i (i-(-((r-k)/b))) := by
+lemma q43 {b : ℤ} (hb : 0 < b) (k : ℤ) (F : ℤ → ℤ → ℝ) :
+    ∑ x ∈ q3 (102*b) k, F (x/b) ((x-k)/b) =
+      ∑ r ∈ Ico 0 b, ∑ i ∈ q3 102 (-((r-k)/b)), F i (i-(-((r-k)/b))) := by
   rw [← Finset.sum_fiberwise_of_maps_to (g := fun x : ℤ ↦ x%b)
     (t := Ico 0 b) (fun x _ ↦ Finset.mem_Ico.mpr ⟨Int.emod_nonneg x hb.ne',
       Int.emod_lt_of_pos x hb⟩) (fun x ↦ F (x/b) ((x-k)/b))]
   exact Finset.sum_congr rfl fun r hr ↦ weighted_residue hb k r hr F
 
 lemma scaledMass {b : ℤ} (hb : 0 < b) :
-    ∑ x ∈ Ico 0 (102*b), weight (x/b) = 51 * b := by
-  have h := weighted_sum hb 0 (fun x _ ↦ weight x)
-  rw [show pairStarts (102*b) 0 = Ico 0 (102*b) by simp [pairStarts]] at h
+    ∑ x ∈ Ico 0 (102*b), q5 (x/b) = 51 * b := by
+  have h := q43 hb 0 (fun x _ ↦ q5 x)
+  rw [show q3 (102*b) 0 = Ico 0 (102*b) by simp [q3]] at h
   rw [h]
-  have h' : ∑ r ∈ Ico (0 : ℤ) b, ∑ i ∈ pairStarts 102 (-((r-0)/b)), weight i =
+  have h' : ∑ r ∈ Ico (0 : ℤ) b, ∑ i ∈ q3 102 (-((r-0)/b)), q5 i =
       ∑ _r ∈ Ico (0 : ℤ) b, (51 : ℝ) := by
     apply Finset.sum_congr rfl
     intro r hr
     obtain ⟨h0,h1⟩ := Finset.mem_Ico.mp hr
     rw [sub_zero, Int.ediv_eq_zero_of_lt h0 h1, neg_zero,
-      show pairStarts 102 0 = Ico (0 : ℤ) 102 by unfold pairStarts; simp only [sub_zero, filter_mem_eq_inter, inter_self]]
+      show q3 102 0 = Ico (0 : ℤ) 102 by unfold q3; simp only [sub_zero, filter_mem_eq_inter, inter_self]]
     exact weightMass
   rw [h']
   simp only [Finset.sum_const, Int.card_Ico, sub_zero, nsmul_eq_mul]
@@ -565,9 +565,9 @@ lemma scaledMass {b : ℤ} (hb : 0 < b) :
   rw [hc, mul_comm]
 
 lemma scaledBound {b : ℤ} (hb : 0 < b) (k : ℤ) :
-    ∑ x ∈ pairStarts (102*b) k, weight (x/b) * (1 - weight ((x-k)/b)) ≤
+    ∑ x ∈ q3 (102*b) k, q5 (x/b) * (1 - q5 ((x-k)/b)) ≤
       b * (51 * (0.380926853433087 : ℝ) - 1 / 10^17) := by
-  rw [weighted_sum hb k (fun x y ↦ weight x * (1 - weight y))]
+  rw [q43 hb k (fun x y ↦ q5 x * (1 - q5 y))]
   calc
     _ ≤ ∑ _r ∈ Ico (0 : ℤ) b, (51 * (0.380926853433087 : ℝ) - 1 / 10^17) :=
       Finset.sum_le_sum fun r _ ↦ profileBound _
@@ -584,71 +584,71 @@ noncomputable section
 
 namespace OverlapSample
 
-def unitProb : Measure ℝ := volume.restrict (Set.Ico 0 1)
+def q15 : Measure ℝ := volume.restrict (Set.Ico 0 1)
 
-instance : IsProbabilityMeasure unitProb := by
+instance : IsProbabilityMeasure q15 := by
   constructor
-  simp [unitProb, Real.volume_Ico]
+  simp [q15, Real.volume_Ico]
 
-def sampleProb (ι : Type*) [Fintype ι] : Measure (ι → ℝ) :=
-  Measure.pi fun _ ↦ unitProb
+def q7 (ι : Type*) [Fintype ι] : Measure (ι → ℝ) :=
+  Measure.pi fun _ ↦ q15
 
-instance (ι : Type*) [Fintype ι] : IsProbabilityMeasure (sampleProb ι) :=
-  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : ι ↦ unitProb))
+instance (ι : Type*) [Fintype ι] : IsProbabilityMeasure (q7 ι) :=
+  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : ι ↦ q15))
 
 private lemma indepCoord {ι : Type*} [Fintype ι] :
-    iIndepFun (fun i (ω : ι → ℝ) ↦ ω i) (sampleProb ι) :=
+    iIndepFun (fun i (ω : ι → ℝ) ↦ ω i) (q7 ι) :=
   iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id
 
-def rectangle {ι : Type*} (s : Finset ι) (T : ι → Set ℝ) : Set (ι → ℝ) :=
+def q9 {ι : Type*} (s : Finset ι) (T : ι → Set ℝ) : Set (ι → ℝ) :=
   ⋂ i ∈ s, (fun ω : ι → ℝ ↦ ω i) ⁻¹' T i
 
-lemma measurable_rectangle {ι : Type*} (s : Finset ι) {T : ι → Set ℝ}
-    (hT : ∀ i, MeasurableSet (T i)) : MeasurableSet (rectangle s T) :=
+lemma q34 {ι : Type*} (s : Finset ι) {T : ι → Set ℝ}
+    (hT : ∀ i, MeasurableSet (T i)) : MeasurableSet (q9 s T) :=
   s.measurableSet_biInter fun i _ ↦ (measurable_pi_apply i) (hT i)
 
-lemma measure_rectangle {ι : Type*} [Fintype ι] (s : Finset ι) {T : ι → Set ℝ}
+lemma q19 {ι : Type*} [Fintype ι] (s : Finset ι) {T : ι → Set ℝ}
     (hT : ∀ i, MeasurableSet (T i)) :
-    sampleProb ι (rectangle s T) = ∏ i ∈ s, unitProb (T i) := by
-  rw [rectangle, indepCoord.measure_inter_preimage_eq_mul s fun i _ ↦ hT i]
+    q7 ι (q9 s T) = ∏ i ∈ s, q15 (T i) := by
+  rw [q9, indepCoord.measure_inter_preimage_eq_mul s fun i _ ↦ hT i]
   apply Finset.prod_congr rfl
   intro i hi
-  exact ((measurePreserving_eval (fun _ : ι ↦ unitProb) i).measure_preimage (hT i).nullMeasurableSet)
+  exact ((measurePreserving_eval (fun _ : ι ↦ q15) i).measure_preimage (hT i).nullMeasurableSet)
 
-lemma indepRectangle {ι κ : Type*} [Fintype ι] (D : κ → Finset ι)
+lemma q35 {ι κ : Type*} [Fintype ι] (D : κ → Finset ι)
     (hD : Pairwise fun i j ↦ Disjoint (D i) (D j)) {T : ι → Set ℝ}
     (hT : ∀ i, MeasurableSet (T i)) :
-    iIndepSet (fun i ↦ rectangle (D i) T) (sampleProb ι) := by
+    iIndepSet (fun i ↦ q9 (D i) T) (q7 ι) := by
   classical
-  rw [iIndepSet_iff_meas_biInter fun i ↦ measurable_rectangle _ hT]
+  rw [iIndepSet_iff_meas_biInter fun i ↦ q34 _ hT]
   intro s
-  have hset : (⋂ i ∈ s, rectangle (D i) T) = rectangle (s.biUnion D) T := by
+  have hset : (⋂ i ∈ s, q9 (D i) T) = q9 (s.biUnion D) T := by
     ext x
-    simp [rectangle]
-  rw [hset, measure_rectangle _ hT, Finset.prod_biUnion (fun i _ j _ hij ↦ hD hij)]
-  simp only [measure_rectangle _ hT]
+    simp [q9]
+  rw [hset, q19 _ hT, Finset.prod_biUnion (fun i _ j _ hij ↦ hD hij)]
+  simp only [q19 _ hT]
 
-def eventVal {Ω : Type*} (s : Set Ω) : Ω → ℝ := s.indicator fun _ ↦ 1
+def q4 {Ω : Type*} (s : Set Ω) : Ω → ℝ := s.indicator fun _ ↦ 1
 
 lemma integral_eventVal {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (s : Set Ω)
-    (hs : MeasurableSet s) : (∫ ω, eventVal s ω ∂μ) = μ.real s := by
-  rw [eventVal, integral_indicator_const _ hs, smul_eq_mul, mul_one]
+    (hs : MeasurableSet s) : (∫ ω, q4 s ω ∂μ) = μ.real s := by
+  rw [q4, integral_indicator_const _ hs, smul_eq_mul, mul_one]
 
-lemma subGaussian_events {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+lemma q28 {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {E : ι → Set Ω} (hE : ∀ i, MeasurableSet (E i))
     (hind : iIndepSet E μ) (s : Finset ι) :
     HasSubgaussianMGF
-      (fun ω ↦ ∑ i ∈ s, eventVal (E i) ω - ∑ i ∈ s, μ.real (E i))
+      (fun ω ↦ ∑ i ∈ s, q4 (E i) ω - ∑ i ∈ s, μ.real (E i))
       ((s.card : ℝ≥0) / 4) μ := by
-  have hind' : iIndepFun (fun i ω ↦ eventVal (E i) ω - μ.real (E i)) μ :=
+  have hind' : iIndepFun (fun i ω ↦ q4 (E i) ω - μ.real (E i)) μ :=
     (hind.iIndepFun_indicator).comp (fun (i : ι) (x : ℝ) ↦ x - μ.real (E i))
       (fun _ ↦ measurable_id.sub_const _)
   have hi (i : ι) : HasSubgaussianMGF
-      (fun ω ↦ eventVal (E i) ω - μ.real (E i)) ((1 : ℝ≥0) / 4) μ := by
-    have hm : Measurable (eventVal (E i)) := measurable_const.indicator (hE i)
-    have hI : ∀ ω, eventVal (E i) ω ∈ Set.Icc (0 : ℝ) 1 := by
+      (fun ω ↦ q4 (E i) ω - μ.real (E i)) ((1 : ℝ≥0) / 4) μ := by
+    have hm : Measurable (q4 (E i)) := measurable_const.indicator (hE i)
+    have hI : ∀ ω, q4 (E i) ω ∈ Set.Icc (0 : ℝ) 1 := by
       intro ω
-      by_cases h : ω ∈ E i <;> simp [eventVal, h]
+      by_cases h : ω ∈ E i <;> simp [q4, h]
     convert hasSubgaussianMGF_of_mem_Icc (μ := μ) hm.aemeasurable (Filter.Eventually.of_forall hI) using 2
     · simp [integral_eventVal _ _ (hE i)]
     · norm_num
@@ -657,22 +657,22 @@ lemma subGaussian_events {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     exact (Finset.sum_sub_distrib _ _).symm
   · simp [nsmul_eq_mul, div_eq_mul_inv]
 
-abbrev positions (L : ℤ) := ↥(Ico 0 L)
+abbrev q1 (L : ℤ) := ↥(Ico 0 L)
 
 
-def validStarts (L k : ℤ) : Finset ℤ := (Ico 0 L).filter fun x ↦ x - k ∈ Ico 0 L
+def q2 (L k : ℤ) : Finset ℤ := (Ico 0 L).filter fun x ↦ x - k ∈ Ico 0 L
 
-def stepClass (k x : ℤ) : ℤ := (x / k) % 2
+def q18 (k x : ℤ) : ℤ := (x / k) % 2
 
 private lemma stepClass_next (x : ℤ) {k : ℤ} (hk : k ≠ 0) :
-    stepClass k (x-k) ≠ stepClass k x := by
-  unfold stepClass
+    q18 k (x-k) ≠ q18 k x := by
+  unfold q18
   rw [show x-k = x+k*(-1) by ring, Int.add_mul_ediv_left _ _ hk]
   omega
 
-private lemma unitProb_iio {p : ℝ} (hp : p ∈ Set.Icc 0 1) :
-    unitProb (Set.Iio p) = ENNReal.ofReal p := by
-  rw [unitProb, Measure.restrict_apply measurableSet_Iio]
+private lemma q45 {p : ℝ} (hp : p ∈ Set.Icc 0 1) :
+    q15 (Set.Iio p) = ENNReal.ofReal p := by
+  rw [q15, Measure.restrict_apply measurableSet_Iio]
   rw [show Set.Iio p ∩ Set.Ico 0 1 = Set.Ico 0 p by
     ext x
     simp only [Set.mem_inter_iff, Set.mem_Iio, Set.mem_Ico]
@@ -682,8 +682,8 @@ private lemma unitProb_iio {p : ℝ} (hp : p ∈ Set.Icc 0 1) :
   simp [Real.volume_Ico]
 
 private lemma unitProb_ici {p : ℝ} (hp : p ∈ Set.Icc 0 1) :
-    unitProb (Set.Ici p) = ENNReal.ofReal (1-p) := by
-  rw [unitProb, Measure.restrict_apply measurableSet_Ici]
+    q15 (Set.Ici p) = ENNReal.ofReal (1-p) := by
+  rw [q15, Measure.restrict_apply measurableSet_Ici]
   rw [show Set.Ici p ∩ Set.Ico 0 1 = Set.Ico p 1 by
     ext x
     simp only [Set.mem_inter_iff, Set.mem_Ici, Set.mem_Ico]
@@ -692,108 +692,108 @@ private lemma unitProb_ici {p : ℝ} (hp : p ∈ Set.Icc 0 1) :
     · exact fun ⟨hpx,hx₁⟩ ↦ ⟨hpx,hp.1.trans hpx,hx₁⟩]
   exact Real.volume_Ico
 
-def chosen {L : ℤ} (w : positions L → ℝ) (i : positions L) : Set (positions L → ℝ) :=
+def q12 {L : ℤ} (w : q1 L → ℝ) (i : q1 L) : Set (q1 L → ℝ) :=
   (fun ω ↦ ω i) ⁻¹' Set.Iio (w i)
 
-lemma chosen_meas {L : ℤ} (w : positions L → ℝ) (i : positions L) :
-    MeasurableSet (chosen w i) := (measurable_pi_apply i) measurableSet_Iio
+lemma q38 {L : ℤ} (w : q1 L → ℝ) (i : q1 L) :
+    MeasurableSet (q12 w i) := (measurable_pi_apply i) measurableSet_Iio
 
-lemma chosen_mean {L : ℤ} {w : positions L → ℝ} (hw : ∀ i, w i ∈ Set.Icc (0 : ℝ) 1)
-    (i : positions L) : (sampleProb (positions L)).real (chosen w i) = w i := by
-  rw [measureReal_def, chosen, sampleProb, (measurePreserving_eval (fun _ : positions L ↦ unitProb)
-    i).measure_preimage measurableSet_Iio.nullMeasurableSet, unitProb_iio (hw i),
+lemma chosen_mean {L : ℤ} {w : q1 L → ℝ} (hw : ∀ i, w i ∈ Set.Icc (0 : ℝ) 1)
+    (i : q1 L) : (q7 (q1 L)).real (q12 w i) = w i := by
+  rw [measureReal_def, q12, q7, (measurePreserving_eval (fun _ : q1 L ↦ q15)
+    i).measure_preimage measurableSet_Iio.nullMeasurableSet, q45 (hw i),
     ENNReal.toReal_ofReal (hw i).1]
 
-def leftEnd {L k : ℤ} (x : ↥(validStarts L k)) : positions L :=
+def q10 {L k : ℤ} (x : ↥(q2 L k)) : q1 L :=
   ⟨x.1, (Finset.mem_filter.mp x.2).1⟩
 
-def rightEnd {L k : ℤ} (x : ↥(validStarts L k)) : positions L :=
+def q6 {L k : ℤ} (x : ↥(q2 L k)) : q1 L :=
   ⟨x.1-k, (Finset.mem_filter.mp x.2).2⟩
 
-def edgeEvent {L k : ℤ} (w : positions L → ℝ) (x : ↥(validStarts L k)) :
-    Set (positions L → ℝ) := chosen w (leftEnd x) ∩ (chosen w (rightEnd x))ᶜ
+def q14 {L k : ℤ} (w : q1 L → ℝ) (x : ↥(q2 L k)) :
+    Set (q1 L → ℝ) := q12 w (q10 x) ∩ (q12 w (q6 x))ᶜ
 
-lemma edge_mean {L k : ℤ} (hk : k ≠ 0) {w : positions L → ℝ}
-    (hw : ∀ i, w i ∈ Set.Icc (0 : ℝ) 1) (x : ↥(validStarts L k)) :
-    (sampleProb (positions L)).real (edgeEvent w x) =
-      w (leftEnd x) * (1-w (rightEnd x)) := by
+lemma edge_mean {L k : ℤ} (hk : k ≠ 0) {w : q1 L → ℝ}
+    (hw : ∀ i, w i ∈ Set.Icc (0 : ℝ) 1) (x : ↥(q2 L k)) :
+    (q7 (q1 L)).real (q14 w x) =
+      w (q10 x) * (1-w (q6 x)) := by
   classical
-  let i := leftEnd x
-  let j := rightEnd x
+  let i := q10 x
+  let j := q6 x
   have hij : i ≠ j := by
     intro h
     have h' := congrArg Subtype.val h
     change x.1 = x.1-k at h'
     omega
-  let T := fun y : positions L ↦ if y = i then Set.Iio (w y) else Set.Ici (w y)
-  have hT (y : positions L) : MeasurableSet (T y) := by
+  let T := fun y : q1 L ↦ if y = i then Set.Iio (w y) else Set.Ici (w y)
+  have hT (y : q1 L) : MeasurableSet (T y) := by
     simp only [T]
     split_ifs <;> first | exact measurableSet_Iio | exact measurableSet_Ici
-  have he : edgeEvent w x = rectangle {i,j} T := by
+  have he : q14 w x = q9 {i,j} T := by
     ext ω
-    change (ω ∈ chosen w i ∩ (chosen w j)ᶜ) ↔ ω ∈ rectangle {i,j} T
-    simp [chosen, rectangle, T, Finset.mem_insert, Finset.mem_singleton, hij.symm]
-  rw [measureReal_def, he, measure_rectangle _ hT, Finset.prod_insert (by simp [hij]),
+    change (ω ∈ q12 w i ∩ (q12 w j)ᶜ) ↔ ω ∈ q9 {i,j} T
+    simp [q12, q9, T, Finset.mem_insert, Finset.mem_singleton, hij.symm]
+  rw [measureReal_def, he, q19 _ hT, Finset.prod_insert (by simp [hij]),
     Finset.prod_singleton]
   simp only [T, if_pos rfl, if_neg hij.symm]
-  rw [unitProb_iio (hw _), unitProb_ici (hw _), ENNReal.toReal_mul,
+  rw [q45 (hw _), unitProb_ici (hw _), ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (hw _).1, ENNReal.toReal_ofReal (sub_nonneg.mpr (hw _).2)]
 
-lemma chosen_indep {L : ℤ} (w : positions L → ℝ) :
-    iIndepSet (chosen w) (sampleProb (positions L)) := by
+lemma chosen_indep {L : ℤ} (w : q1 L → ℝ) :
+    iIndepSet (q12 w) (q7 (q1 L)) := by
   classical
-  have h := indepRectangle (fun i : positions L ↦ {i}) (by
+  have h := q35 (fun i : q1 L ↦ {i}) (by
     intro i j hij
     simpa using hij) (T := fun i ↦ Set.Iio (w i)) fun _ ↦ measurableSet_Iio
   convert h using 1
   funext i
   ext ω
-  simp [chosen, rectangle]
+  simp [q12, q9]
 
-def matching (L k c : ℤ) : Finset ↥(validStarts L k) :=
-  (validStarts L k).attach.filter fun x ↦ stepClass k x.1 = c
+def q29 (L k c : ℤ) : Finset ↥(q2 L k) :=
+  (q2 L k).attach.filter fun x ↦ q18 k x.1 = c
 
-lemma matching_indep {L k c : ℤ} (hk : k ≠ 0) (w : positions L → ℝ) :
-    iIndepSet (fun x : ↥(matching L k c) ↦ edgeEvent w x.1)
-      (sampleProb (positions L)) := by
+lemma matching_indep {L k c : ℤ} (hk : k ≠ 0) (w : q1 L → ℝ) :
+    iIndepSet (fun x : ↥(q29 L k c) ↦ q14 w x.1)
+      (q7 (q1 L)) := by
   classical
-  let D (x : ↥(matching L k c)) : Finset (positions L) := {leftEnd x.1,rightEnd x.1}
-  let T (i : positions L) := if stepClass k i.1 = c then Set.Iio (w i) else Set.Ici (w i)
-  have hT (i : positions L) : MeasurableSet (T i) := by
+  let D (x : ↥(q29 L k c)) : Finset (q1 L) := {q10 x.1,q6 x.1}
+  let T (i : q1 L) := if q18 k i.1 = c then Set.Iio (w i) else Set.Ici (w i)
+  have hT (i : q1 L) : MeasurableSet (T i) := by
     simp only [T]
     split_ifs <;> first | exact measurableSet_Iio | exact measurableSet_Ici
-  have hleft (x : ↥(matching L k c)) : stepClass k (leftEnd x.1).1 = c :=
+  have hleft (x : ↥(q29 L k c)) : q18 k (q10 x.1).1 = c :=
     (Finset.mem_filter.mp x.2).2
-  have hright (x : ↥(matching L k c)) : stepClass k (rightEnd x.1).1 ≠ c := by
+  have hright (x : ↥(q29 L k c)) : q18 k (q6 x.1).1 ≠ c := by
     intro h
     exact stepClass_next x.1.1 hk (h.trans (hleft x).symm)
   have hD : Pairwise fun x y ↦ Disjoint (D x) (D y) := by
     intro x y hxy
-    have h₁ : leftEnd x.1 ≠ leftEnd y.1 := by
+    have h₁ : q10 x.1 ≠ q10 y.1 := by
       intro h
       apply hxy
       apply Subtype.ext
-      exact Subtype.ext (congrArg (fun v : positions L ↦ (v : ℤ)) h)
-    have h₂ : leftEnd x.1 ≠ rightEnd y.1 := by
+      exact Subtype.ext (congrArg (fun v : q1 L ↦ (v : ℤ)) h)
+    have h₂ : q10 x.1 ≠ q6 y.1 := by
       intro h
       exact hright y (h ▸ hleft x)
-    have h₃ : rightEnd x.1 ≠ leftEnd y.1 := by
+    have h₃ : q6 x.1 ≠ q10 y.1 := by
       intro h
       exact hright x (h.symm ▸ hleft y)
-    have h₄ : rightEnd x.1 ≠ rightEnd y.1 := by
+    have h₄ : q6 x.1 ≠ q6 y.1 := by
       intro h
       apply hxy
       have he := congrArg Subtype.val h
       change x.1.1-k = y.1.1-k at he
       exact Subtype.ext (Subtype.ext (by omega))
     simp [D, h₁.symm, h₂.symm, h₃.symm, h₄.symm]
-  have he : (fun x : ↥(matching L k c) ↦ edgeEvent w x.1) =
-      fun x ↦ rectangle (D x) T := by
+  have he : (fun x : ↥(q29 L k c) ↦ q14 w x.1) =
+      fun x ↦ q9 (D x) T := by
     funext x
     ext ω
-    simp [edgeEvent, chosen, rectangle, D, T, hleft, hright, Finset.mem_insert, Finset.mem_singleton]
+    simp [q14, q12, q9, D, T, hleft, hright, Finset.mem_insert, Finset.mem_singleton]
   rw [he]
-  exact indepRectangle D hD hT
+  exact q35 D hD hT
 
 private lemma subG_mono {Ω : Type*} [MeasurableSpace Ω] {X : Ω → ℝ}
     {μ : Measure Ω} {c d : ℝ≥0} (h : HasSubgaussianMGF X c μ)
@@ -801,44 +801,44 @@ private lemma subG_mono {Ω : Type*} [MeasurableSpace Ω] {X : Ω → ℝ}
   integrable_exp_mul := h.integrable_exp_mul
   mgf_le t := (h.mgf_le t).trans (Real.exp_le_exp.mpr (by gcongr))
 
-def countCentered {L : ℤ} (w : positions L → ℝ) (ω : positions L → ℝ) : ℝ :=
-  (∑ i, eventVal (chosen w i) ω) - ∑ i, w i
+def q11 {L : ℤ} (w : q1 L → ℝ) (ω : q1 L → ℝ) : ℝ :=
+  (∑ i, q4 (q12 w i) ω) - ∑ i, w i
 
-def edgeCentered {L : ℤ} (w : positions L → ℝ) (k : ℤ) (ω : positions L → ℝ) : ℝ :=
-  (∑ x : ↥(validStarts L k), eventVal (edgeEvent w x) ω) -
-    ∑ x : ↥(validStarts L k), w (leftEnd x) * (1-w (rightEnd x))
+def q26 {L : ℤ} (w : q1 L → ℝ) (k : ℤ) (ω : q1 L → ℝ) : ℝ :=
+  (∑ x : ↥(q2 L k), q4 (q14 w x) ω) -
+    ∑ x : ↥(q2 L k), w (q10 x) * (1-w (q6 x))
 
-lemma count_concentration {L : ℤ} {w : positions L → ℝ}
+lemma q25 {L : ℤ} {w : q1 L → ℝ}
     (hw : ∀ i, w i ∈ Set.Icc (0 : ℝ) 1) :
-    HasSubgaussianMGF (countCentered w) (L.toNat : ℝ≥0) (sampleProb (positions L)) := by
-  have h := subGaussian_events (chosen_meas w) (chosen_indep w) univ
+    HasSubgaussianMGF (q11 w) (L.toNat : ℝ≥0) (q7 (q1 L)) := by
+  have h := q28 (q38 w) (chosen_indep w) univ
   simp_rw [chosen_mean hw] at h
-  have hc : (univ : Finset (positions L)).card = L.toNat := by
-    simp [positions, Int.card_Ico]
+  have hc : (univ : Finset (q1 L)).card = L.toNat := by
+    simp [q1, Int.card_Ico]
   rw [hc] at h
   exact subG_mono h (div_le_self zero_le (by norm_num))
 
-lemma edge_concentration {L k : ℤ} {w : positions L → ℝ} (hk : k ≠ 0)
+lemma q42 {L k : ℤ} {w : q1 L → ℝ} (hk : k ≠ 0)
     (hw : ∀ i, w i ∈ Set.Icc (0 : ℝ) 1) :
-    HasSubgaussianMGF (edgeCentered w k) (L.toNat : ℝ≥0) (sampleProb (positions L)) := by
+    HasSubgaussianMGF (q26 w k) (L.toNat : ℝ≥0) (q7 (q1 L)) := by
   classical
-  let μ := sampleProb (positions L)
-  let S (c : ℤ) := matching L k c
-  let E (x : ↥(validStarts L k)) := edgeEvent w x
-  let X (c : ℤ) (ω : positions L → ℝ) :=
-    (∑ x ∈ S c, eventVal (E x) ω) - ∑ x ∈ S c, μ.real (E x)
+  let μ := q7 (q1 L)
+  let S (c : ℤ) := q29 L k c
+  let E (x : ↥(q2 L k)) := q14 w x
+  let X (c : ℤ) (ω : q1 L → ℝ) :=
+    (∑ x ∈ S c, q4 (E x) ω) - ∑ x ∈ S c, μ.real (E x)
   have hG (c : ℤ) : HasSubgaussianMGF (X c) (((S c).card : ℝ≥0) / 4) μ := by
     have hm (x : ↥(S c)) : MeasurableSet (E x.1) :=
-      (chosen_meas w (leftEnd x.1)).inter (chosen_meas w (rightEnd x.1)).compl
-    have h := subGaussian_events hm (matching_indep hk w) univ
+      (q38 w (q10 x.1)).inter (q38 w (q6 x.1)).compl
+    have h := q28 hm (matching_indep hk w) univ
     unfold X
-    have h₁ (ω : positions L → ℝ) := Finset.sum_attach (S c) (fun x ↦ eventVal (E x) ω)
+    have h₁ (ω : q1 L → ℝ) := Finset.sum_attach (S c) (fun x ↦ q4 (E x) ω)
     have h₂ := Finset.sum_attach (S c) (fun x ↦ μ.real (E x))
     simp_rw [← h₁, ← h₂]
     simpa only [Fintype.card_coe, Finset.card_univ, Finset.univ_eq_attach, Finset.card_attach, μ] using h
   have hc (c : ℤ) : (S c).card ≤ L.toNat := by
     calc
-      _ ≤ (validStarts L k).attach.card := Finset.card_filter_le _ _
+      _ ≤ (q2 L k).attach.card := Finset.card_filter_le _ _
       _ ≤ (Ico 0 L).card := by
         rw [Finset.card_attach]
         exact Finset.card_filter_le _ _
@@ -853,7 +853,7 @@ lemma edge_concentration {L k : ℤ} {w : positions L → ℝ} (hk : k ≠ 0)
       _ = 4 * C.sqrt^2 := by ring
       _ = _ := by rw [NNReal.sq_sqrt]; dsimp [C]; ring
   rw [hC] at h
-  have hg (f : ↥(validStarts L k) → ℝ) :
+  have hg (f : ↥(q2 L k) → ℝ) :
       ∑ x ∈ S 0, f x + ∑ x ∈ S 1, f x = ∑ x, f x := by
     rw [← Finset.sum_union (by
       rw [Finset.disjoint_left]
@@ -863,16 +863,16 @@ lemma edge_concentration {L k : ℤ} {w : positions L → ℝ} (hk : k ≠ 0)
       omega)]
     congr 1
     ext x
-    simp only [S, matching, Finset.mem_union, Finset.mem_filter, Finset.mem_attach, true_and,
+    simp only [S, q29, Finset.mem_union, Finset.mem_filter, Finset.mem_attach, true_and,
       Finset.mem_univ, iff_true]
-    unfold stepClass
+    unfold q18
     omega
   convert h using 1
   ext ω
-  change (∑ x, eventVal (E x) ω) - ∑ x, w (leftEnd x) * (1-w (rightEnd x)) = _
+  change (∑ x, q4 (E x) ω) - ∑ x, w (q10 x) * (1-w (q6 x)) = _
   unfold X
-  simp_rw [show ∀ x, μ.real (E x) = w (leftEnd x) * (1-w (rightEnd x)) from edge_mean hk hw]
-  rw [← hg fun x ↦ eventVal (E x) ω, ← hg fun x ↦ w (leftEnd x) * (1-w (rightEnd x))]
+  simp_rw [show ∀ x, μ.real (E x) = w (q10 x) * (1-w (q6 x)) from edge_mean hk hw]
+  rw [← hg fun x ↦ q4 (E x) ω, ← hg fun x ↦ w (q10 x) * (1-w (q6 x))]
   dsimp [E]
   ring
 
@@ -880,26 +880,26 @@ end OverlapSample
 
 namespace OverlapSample
 
-lemma exists_good_sample {L : ℤ} {ε : ℝ} (hL : 0 < L) (hε : 0 ≤ ε)
+lemma q41 {L : ℤ} {ε : ℝ} (hL : 0 < L) (hε : 0 ≤ ε)
     (hεL : (2 * (L : ℝ) + 3) * Real.exp (-ε^2/(2*(L : ℝ))) < 1)
-    {w : positions L → ℝ} (hw : ∀ i, w i ∈ Set.Icc (0 : ℝ) 1) :
-    ∃ ω, abs (countCentered w ω) < ε ∧
-      ∀ k : ℤ, -L ≤ k → k ≤ L → k ≠ 0 → edgeCentered w k ω < ε := by
+    {w : q1 L → ℝ} (hw : ∀ i, w i ∈ Set.Icc (0 : ℝ) 1) :
+    ∃ ω, abs (q11 w ω) < ε ∧
+      ∀ k : ℤ, -L ≤ k → k ≤ L → k ≠ 0 → q26 w k ω < ε := by
   classical
-  let μ := sampleProb (positions L)
+  let μ := q7 (q1 L)
   let c := Real.exp (-ε^2/(2*(L : ℝ)))
-  let E₀ : Set (positions L → ℝ) := {ω | ε ≤ countCentered w ω}
-  let E₁ : Set (positions L → ℝ) := {ω | ε ≤ -countCentered w ω}
-  let E (k : ℤ) : Set (positions L → ℝ) := {ω | ε ≤ edgeCentered w k ω}
+  let E₀ : Set (q1 L → ℝ) := {ω | ε ≤ q11 w ω}
+  let E₁ : Set (q1 L → ℝ) := {ω | ε ≤ -q11 w ω}
+  let E (k : ℤ) : Set (q1 L → ℝ) := {ω | ε ≤ q26 w k ω}
   let S := (Icc (-L) L).filter (· ≠ 0)
   have hcast : (L.toNat : ℝ) = L := by exact_mod_cast (Int.toNat_of_nonneg hL.le)
   have h₀ : μ.real E₀ ≤ c := by
-    simpa [μ, E₀, c, hcast] using (count_concentration hw).measure_ge_le hε
+    simpa [μ, E₀, c, hcast] using (q25 hw).measure_ge_le hε
   have h₁ : μ.real E₁ ≤ c := by
-    simpa [μ, E₁, c, hcast] using (count_concentration hw).neg.measure_ge_le hε
+    simpa [μ, E₁, c, hcast] using (q25 hw).neg.measure_ge_le hε
   have hE (k : ℤ) (hk : k ∈ S) : μ.real (E k) ≤ c := by
     have hk' := (Finset.mem_filter.mp hk).2
-    simpa [μ, E, c, hcast] using (edge_concentration hk' hw).measure_ge_le hε
+    simpa [μ, E, c, hcast] using (q42 hk' hw).measure_ge_le hε
   have hS : (S.card : ℝ) ≤ 2 * (L : ℝ) + 1 := by
     have hc : ((Icc (-L) L).card : ℤ) = 2*L+1 := by
       rw [Int.card_Icc, Int.toNat_of_nonneg (by omega)]
@@ -930,8 +930,8 @@ lemma exists_good_sample {L : ℤ} {ε : ℝ} (hL : 0 < L) (hε : 0 ≤ ε)
   · apply abs_lt.mpr
     have hω₀ : ω ∉ E₀ := fun h ↦ hω (Or.inl (Or.inl h))
     have hω₁ : ω ∉ E₁ := fun h ↦ hω (Or.inl (Or.inr h))
-    change ¬ ε ≤ countCentered w ω at hω₀
-    change ¬ ε ≤ -countCentered w ω at hω₁
+    change ¬ ε ≤ q11 w ω at hω₀
+    change ¬ ε ≤ -q11 w ω at hω₁
     exact ⟨by linarith, lt_of_not_ge hω₀⟩
   · intro k hk₀ hk₁ hk₂
     apply lt_of_not_ge
@@ -939,46 +939,46 @@ lemma exists_good_sample {L : ℤ} {ε : ℝ} (hL : 0 < L) (hε : 0 ≤ ε)
     exact hω (Or.inr (Set.mem_iUnion₂.mpr
       ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hk₀,hk₁⟩,hk₂⟩, h⟩))
 
-def chosenFinset {L : ℤ} (w : positions L → ℝ) (ω : positions L → ℝ) : Finset ℤ :=
-  (univ.filter fun i : positions L ↦ ω i < w i).image Subtype.val
+def q8 {L : ℤ} (w : q1 L → ℝ) (ω : q1 L → ℝ) : Finset ℤ :=
+  (univ.filter fun i : q1 L ↦ ω i < w i).image Subtype.val
 
-lemma chosen_subset {L : ℤ} (w : positions L → ℝ) (ω : positions L → ℝ) :
-    chosenFinset w ω ⊆ Ico 0 L := by
+lemma q40 {L : ℤ} (w : q1 L → ℝ) (ω : q1 L → ℝ) :
+    q8 w ω ⊆ Ico 0 L := by
   intro i hi
   obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hi
   exact j.2
 
-lemma end_in_chosen {L : ℤ} (w : positions L → ℝ) (ω : positions L → ℝ)
-    (i : positions L) : (i : ℤ) ∈ chosenFinset w ω ↔ ω ∈ chosen w i := by
-  simp only [chosenFinset, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
-    chosen, Set.mem_preimage, Set.mem_Iio]
+lemma q24 {L : ℤ} (w : q1 L → ℝ) (ω : q1 L → ℝ)
+    (i : q1 L) : (i : ℤ) ∈ q8 w ω ↔ ω ∈ q12 w i := by
+  simp only [q8, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
+    q12, Set.mem_preimage, Set.mem_Iio]
   constructor
   · rintro ⟨j,hj,hji⟩
     exact Subtype.ext hji ▸ hj
   · exact fun h ↦ ⟨i,h,rfl⟩
 
-lemma count_eq {L : ℤ} (w : positions L → ℝ) (ω : positions L → ℝ) :
-    (∑ i, eventVal (chosen w i) ω) = ((chosenFinset w ω).card : ℝ) := by
+lemma count_eq {L : ℤ} (w : q1 L → ℝ) (ω : q1 L → ℝ) :
+    (∑ i, q4 (q12 w i) ω) = ((q8 w ω).card : ℝ) := by
   classical
-  rw [chosenFinset, Finset.card_image_of_injective _ Subtype.val_injective]
-  simp only [eventVal, chosen, Set.indicator_apply, Set.mem_preimage, Set.mem_Iio, Finset.sum_boole]
+  rw [q8, Finset.card_image_of_injective _ Subtype.val_injective]
+  simp only [q4, q12, Set.indicator_apply, Set.mem_preimage, Set.mem_Iio, Finset.sum_boole]
 
-lemma edge_count_eq {L k : ℤ} (w : positions L → ℝ) (ω : positions L → ℝ) :
-    (∑ x : ↥(validStarts L k), eventVal (edgeEvent w x) ω) =
-      (Erdos36.Overlap (chosenFinset w ω) (Ico 0 L \ chosenFinset w ω) k : ℝ) := by
+lemma edge_count_eq {L k : ℤ} (w : q1 L → ℝ) (ω : q1 L → ℝ) :
+    (∑ x : ↥(q2 L k), q4 (q14 w x) ω) =
+      (Erdos36.Overlap (q8 w ω) (Ico 0 L \ q8 w ω) k : ℝ) := by
   classical
-  let S := (univ : Finset ↥(validStarts L k)).filter fun x ↦ ω ∈ edgeEvent w x
-  have hs : (∑ x : ↥(validStarts L k), eventVal (edgeEvent w x) ω) = (S.card : ℝ) := by
-    simp only [S, eventVal, Set.indicator_apply, Finset.sum_boole]
+  let S := (univ : Finset ↥(q2 L k)).filter fun x ↦ ω ∈ q14 w x
+  have hs : (∑ x : ↥(q2 L k), q4 (q14 w x) ω) = (S.card : ℝ) := by
+    simp only [S, q4, Set.indicator_apply, Finset.sum_boole]
   rw [hs]
   congr 1
   refine Finset.card_bij (fun x _ ↦ (x.1,x.1-k)) ?_ ?_ ?_
   · intro x hx
     have h := (Finset.mem_filter.mp hx).2
-    change ω ∈ chosen w (leftEnd x) ∧ ω ∉ chosen w (rightEnd x) at h
+    change ω ∈ q12 w (q10 x) ∧ ω ∉ q12 w (q6 x) at h
     apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_product.mpr ⟨(end_in_chosen w ω _).mpr h.1,
-      Finset.mem_sdiff.mpr ⟨(rightEnd x).2,fun hz ↦ h.2 ((end_in_chosen w ω _).mp hz)⟩⟩, ?_⟩
+    refine ⟨Finset.mem_product.mpr ⟨(q24 w ω _).mpr h.1,
+      Finset.mem_sdiff.mpr ⟨(q6 x).2,fun hz ↦ h.2 ((q24 w ω _).mp hz)⟩⟩, ?_⟩
     change x.1-(x.1-k)=k
     omega
   · intro x hx y hy h
@@ -988,11 +988,11 @@ lemma edge_count_eq {L k : ℤ} (w : positions L → ℝ) (ω : positions L → 
     obtain ⟨ha,hb⟩ := Finset.mem_product.mp hp
     obtain ⟨hb₁,hb₂⟩ := Finset.mem_sdiff.mp hb
     have hEq : p.1-k = p.2 := by omega
-    let x : ↥(validStarts L k) := ⟨p.1, Finset.mem_filter.mpr ⟨chosen_subset w ω ha,hEq.symm ▸ hb₁⟩⟩
+    let x : ↥(q2 L k) := ⟨p.1, Finset.mem_filter.mpr ⟨q40 w ω ha,hEq.symm ▸ hb₁⟩⟩
     refine ⟨x,Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩, Prod.ext rfl hEq⟩
-    change ω ∈ chosen w (leftEnd x) ∧ ω ∉ chosen w (rightEnd x)
-    exact ⟨(end_in_chosen w ω _).mp ha,
-      fun h ↦ hb₂ (hEq ▸ (end_in_chosen w ω _).mpr h)⟩
+    change ω ∈ q12 w (q10 x) ∧ ω ∉ q12 w (q6 x)
+    exact ⟨(q24 w ω _).mp ha,
+      fun h ↦ hb₂ (hEq ▸ (q24 w ω _).mpr h)⟩
 
 end OverlapSample
 
@@ -1038,7 +1038,7 @@ lemma balance {S A : Finset ℤ} {m : ℕ} (hS : S.card = 2*m) (hA : A ⊆ S) :
       omega
     · intro k
       rw [hb]
-      have h := extended_overlap A (S \ A) ∅ (A \ A') k
+      have h := q22 A (S \ A) ∅ (A \ A') k
       simp only [Finset.union_empty,Finset.card_empty,add_zero] at h
       rw [Finset.card_sdiff_of_subset hA', hA'c] at h
       have hh := (overlap_mono hA' rfl.subset k).trans h
@@ -1069,7 +1069,7 @@ lemma balance {S A : Finset ℤ} {m : ℕ} (hS : S.card = 2*m) (hA : A ⊆ S) :
       omega
     · intro k
       rw [ha]
-      have h := extended_overlap A (S \ A) ((S \ A) \ B') ∅ k
+      have h := q22 A (S \ A) ((S \ A) \ B') ∅ k
       simp only [Finset.union_empty,Finset.card_empty,add_zero] at h
       rw [Finset.card_sdiff_of_subset hB', hB'c] at h
       have hh := (overlap_mono rfl.subset hB' k).trans h
@@ -1085,7 +1085,7 @@ end OverlapLimit
 
 open OverlapSample OverlapProfile Erdos36 Finset
 
-private theorem hauglandUpperAtScale {b : ℕ} (hbNat : 0 < b)
+private theorem q36 {b : ℕ} (hbNat : 0 < b)
     (hsmall : (2 * ((102*(b : ℤ) : ℤ) : ℝ) + 3) *
       Real.exp (-((b : ℝ)/10^18)^2 / (2*((102*(b : ℤ) : ℤ) : ℝ))) < 1) :
     Filter.atTop.limsup Erdos36.MinOverlapQuotient ≤ 0.3809268534330870 := by
@@ -1099,34 +1099,34 @@ private theorem hauglandUpperAtScale {b : ℕ} (hbNat : 0 < b)
   have hε : 0 ≤ ε := by positivity
   have hm : 0 < m := by dsimp [m]; positivity
   have hL' : L = 2*(m : ℤ) := by simp [L,m]; ring
-  let w (i : positions L) := weight ((i : ℤ)/(b : ℤ))
-  have hw (i : positions L) : w i ∈ Set.Icc (0 : ℝ) 1 :=
-    weightCap ((div_mem_block hb).mpr i.2)
-  have hwm : (∑ i : positions L, w i) = (m : ℝ) := by
+  let w (i : q1 L) := q5 ((i : ℤ)/(b : ℤ))
+  have hw (i : q1 L) : w i ∈ Set.Icc (0 : ℝ) 1 :=
+    weightCap ((q16 hb).mpr i.2)
+  have hwm : (∑ i : q1 L, w i) = (m : ℝ) := by
     calc
-      _ = ∑ x ∈ Ico 0 L, weight (x/(b : ℤ)) :=
-        Finset.sum_coe_sort (Ico 0 L) (fun x : ℤ ↦ weight (x/(b : ℤ)))
+      _ = ∑ x ∈ Ico 0 L, q5 (x/(b : ℤ)) :=
+        Finset.sum_coe_sort (Ico 0 L) (fun x : ℤ ↦ q5 (x/(b : ℤ)))
       _ = _ := by rw [show L = 102*(b : ℤ) by rfl, scaledMass hb]; simp [m]
-  obtain ⟨ω,hcount,hedge⟩ := exists_good_sample hL hε hsmall hw
-  rw [countCentered, count_eq, hwm] at hcount
+  obtain ⟨ω,hcount,hedge⟩ := q41 hL hε hsmall hw
+  rw [q11, count_eq, hwm] at hcount
   have hScard : (Ico 0 L).card = 2*m := by
     have he : ((2*m : ℕ) : ℤ) = 2*(m : ℤ) := by push_cast; rfl
     rw [Int.card_Ico, sub_zero, hL', ← he, Int.toNat_natCast]
   obtain ⟨A,B,hd,hunion,hcard,hbalanced⟩ :=
-    OverlapLimit.balance hScard (chosen_subset w ω)
+    OverlapLimit.balance hScard (q40 w ω)
   have hA : A ⊆ Ico 0 L := hunion ▸ Finset.subset_union_left
   have hB : B ⊆ Ico 0 L := hunion ▸ Finset.subset_union_right
   have hAB (k : ℤ) : (Overlap A B k : ℝ) ≤ α * (m : ℝ) := by
     by_cases hk : -L ≤ k ∧ k ≤ L ∧ k ≠ 0
     · have h := hedge k hk.1 hk.2.1 hk.2.2
-      rw [edgeCentered, edge_count_eq] at h
-      have hsum : (∑ x : ↥(validStarts L k), w (leftEnd x) * (1-w (rightEnd x))) =
-          ∑ x ∈ pairStarts (102*(b : ℤ)) k, weight (x/(b : ℤ)) *
-            (1-weight ((x-k)/(b : ℤ))) := by
-        change (∑ x : ↥(validStarts L k), weight ((x : ℤ)/(b : ℤ)) *
-            (1-weight (((x : ℤ)-k)/(b : ℤ)))) = _
-        exact Finset.sum_coe_sort (validStarts L k) (fun x : ℤ ↦
-          weight (x/(b : ℤ)) * (1-weight ((x-k)/(b : ℤ))))
+      rw [q26, edge_count_eq] at h
+      have hsum : (∑ x : ↥(q2 L k), w (q10 x) * (1-w (q6 x))) =
+          ∑ x ∈ q3 (102*(b : ℤ)) k, q5 (x/(b : ℤ)) *
+            (1-q5 ((x-k)/(b : ℤ))) := by
+        change (∑ x : ↥(q2 L k), q5 ((x : ℤ)/(b : ℤ)) *
+            (1-q5 (((x : ℤ)-k)/(b : ℤ)))) = _
+        exact Finset.sum_coe_sort (q2 L k) (fun x : ℤ ↦
+          q5 (x/(b : ℤ)) * (1-q5 ((x-k)/(b : ℤ))))
       rw [hsum] at h
       have hwBound := scaledBound hb k
       have hmargin : 2*ε ≤ (b : ℝ)*(1/10^17) := by
@@ -1136,14 +1136,14 @@ private theorem hauglandUpperAtScale {b : ℕ} (hbNat : 0 < b)
         linarith only [hbR]
       have hbal := hbalanced k
       change (Overlap A B k : ℝ) ≤
-        (Overlap (chosenFinset w ω) (Ico 0 L \ chosenFinset w ω) k : ℝ) +
-          abs (((chosenFinset w ω).card : ℝ) - m) at hbal
+        (Overlap (q8 w ω) (Ico 0 L \ q8 w ω) k : ℝ) +
+          abs (((q8 w ω).card : ℝ) - m) at hbal
       have heq : α*(m : ℝ) = (b : ℝ)*(51*α) := by simp [m]; ring
       rw [heq]
       rw [mul_sub, show ((b : ℤ) : ℝ) = (b : ℝ) by norm_cast] at hwBound
       change _ ≤ (b : ℝ)*(51*α) - (b : ℝ)*(1/10^17) at hwBound
-      let W := ∑ x ∈ pairStarts (102*(b : ℤ)) k, weight (x/(b : ℤ)) *
-        (1-weight ((x-k)/(b : ℤ)))
+      let W := ∑ x ∈ q3 (102*(b : ℤ)) k, q5 (x/(b : ℤ)) *
+        (1-q5 ((x-k)/(b : ℤ)))
       let C := (b : ℝ)*(51*α)
       let D := (b : ℝ)*(1/10^17)
       have hfirst : (Overlap A B k : ℝ) ≤ (W + ε) + ε :=
@@ -1181,7 +1181,7 @@ private theorem hauglandUpperAtScale {b : ℕ} (hbNat : 0 < b)
 
 theorem OMA.solution : type_of% @Erdos36.minimum_overlap.variants.upper.haugland_2022 := by
   let b : ℕ := 10^100
-  apply hauglandUpperAtScale (b := b) (by norm_num [b])
+  apply q36 (b := b) (by norm_num [b])
   let L : ℝ := ((102 * (b : ℤ) : ℤ) : ℝ)
   let ε : ℝ := (b : ℝ) / 10^18
   let t := ε^2/(2*L)

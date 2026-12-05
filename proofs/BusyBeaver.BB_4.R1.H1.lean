@@ -4,7 +4,6 @@ import OMAReductions.R_BusyBeaver_BB_4_R1
 -- Credit: @steveDOTdigital
 
 open Turing Turing.BusyBeaver BusyBeaver
-namespace OMA.BB4Witness
 private def champion : Machine (Fin 2) (Fin 4) := fun q s =>
   match q.val,s.val with
   | 0,0 => some (some 1, ⟨1,.right⟩)
@@ -31,6 +30,5 @@ theorem witness : OMA.R_BusyBeaver_BB_4_R1.H1 := by
       M_isHalting := (Machine.isHalting_iff_exists_haltsAt champion).mpr ⟨107,stop⟩ }
   refine ⟨C,?_⟩
   exact Machine.haltingNumber_def champion 107 (Option.isSome_iff_exists.mp live) stop
-end OMA.BB4Witness
 
-theorem OMA.solution : OMA.R_BusyBeaver_BB_4_R1.H1 := OMA.BB4Witness.witness
+theorem OMA.solution : OMA.R_BusyBeaver_BB_4_R1.H1 := witness

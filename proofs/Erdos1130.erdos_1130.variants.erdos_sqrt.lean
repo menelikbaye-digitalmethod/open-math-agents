@@ -10,6 +10,9 @@ import FormalConjectures.ErdosProblems.«1130»
 -- the divided difference of S - 1 over the 2n - 1 interleaved points would be <= 0, a contradiction.
 -- On a gap with S < 1, Cauchy-Schwarz gives sum of |l_k| < sqrt n.
 
+/-! Original formalization by @koolkao. This shortening simplifies node evaluations,
+parity arithmetic, and the sign-product induction. -/
+
 namespace OMA.E1130
 
 open Erdos1129 Finset Polynomial
@@ -27,11 +30,7 @@ lemma sign_prod (v : ℕ → ℝ) (hv : StrictMono v) (i m : ℕ) (hm : i + 1 �
     rw [range_add_one, erase_insert_of_ne hne, prod_insert (by simp),
       show m + 1 - 1 - i = (m - 1 - i) + 1 by omega, pow_succ]
     have hd : v i - v m < 0 := sub_neg.mpr (hv (by omega))
-    have e : (-1 : ℝ) ^ (m - 1 - i) * (-1) * ((v i - v m) * ∏ j ∈ (range m).erase i, (v i - v j))
-        = ((-1 : ℝ) ^ (m - 1 - i) * ∏ j ∈ (range m).erase i, (v i - v j)) * (-(v i - v m)) := by
-      ring
-    rw [e]
-    exact mul_pos ih (by linarith)
+    nlinarith [mul_pos ih (neg_pos.mpr hd)]
 
 /-- The polynomial `S = ∑ l_k ^ 2`. -/
 noncomputable def Spoly {n : ℕ} (x : Fin n → ℝ) : ℝ[X] :=
@@ -45,16 +44,11 @@ lemma eval_basis_node {n : ℕ} (x : Fin n → ℝ) (hx : Function.Injective x) 
 
 lemma eval_Spoly_node {n : ℕ} (x : Fin n → ℝ) (hx : Function.Injective x) (j : Fin n) :
     (Spoly x).eval (x j) = 1 := by
-  rw [Spoly, eval_finsetSum]
-  simp only [eval_pow, eval_basis_node x hx]
-  rw [sum_eq_single j (fun b _ hb => by rw [if_neg hb]; norm_num) (by simp)]
-  simp
+  simp [Spoly, eval_finsetSum, eval_basis_node x hx]
 
 lemma lebesgue_node {n : ℕ} (x : Fin n → ℝ) (hx : Function.Injective x) (j : Fin n) :
     lebesgueFunction x (x j) = 1 := by
-  simp only [lebesgueFunction, eval_basis_node x hx]
-  rw [sum_eq_single j (fun b _ hb => by rw [if_neg hb]; norm_num) (by simp)]
-  simp
+  simp [lebesgueFunction, eval_basis_node x hx, apply_ite]
 
 lemma natDegree_basis' {n : ℕ} (x : Fin n → ℝ) (hx : Function.Injective x) (k : Fin n) :
     (Lagrange.basis univ x k).natDegree = n - 1 := by
@@ -115,12 +109,8 @@ lemma good_gap (n : ℕ) (hn : 2 ≤ n) (x : Fin n → ℝ) (hx : StrictMono x) 
   have hvmono : StrictMono v := by
     refine strictMono_nat_of_lt_succ fun j => ?_
     rcases Nat.even_or_odd' j with ⟨k, rfl | rfl⟩
-    · simp only [hv, show 2 * k % 2 = 0 by omega, show (2 * k + 1) % 2 = 1 by omega,
-        show 2 * k / 2 = k by omega, show (2 * k + 1) / 2 = k by omega]
-      simpa using hY1 k
-    · simp only [hv, show (2 * k + 1) % 2 = 1 by omega, show (2 * k + 1 + 1) % 2 = 0 by omega,
-        show (2 * k + 1) / 2 = k by omega, show (2 * k + 1 + 1) / 2 = k + 1 by omega]
-      simpa using hY2 k
+    · simpa [hv, Nat.mul_add_div] using hY1 k
+    · simpa [hv, Nat.add_assoc, Nat.mul_add_div] using hY2 k
   have hdeg : (Spoly x - 1).degree < #(range (2 * n - 1)) := by
     rw [card_range]
     refine (degree_le_of_natDegree_le (natDegree_P x hx.injective)).trans_lt ?_

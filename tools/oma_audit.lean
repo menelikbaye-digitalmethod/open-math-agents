@@ -1,6 +1,9 @@
--- Appended by tools/check.sh after a submission that answers a value question (data/placeholders.json).
+-- Inserted by tools/check.sh right after the imports of a submission that answers a value question
+-- (data/placeholders.json); the command itself runs at the end of the file.
 -- Same report as `#print axioms`, except that the value of the listed placeholders (defined as `sorry` upstream)
 -- is not looked at; their type is. Any other sorry, axiom or use of the upstream theorem still shows up.
+-- It is elaborated before the submission, and its report is built from `Name.toString` as a plain string, so
+-- nothing the submission declares later (instances included) changes how the report is computed or printed.
 open Lean Elab Command in
 /-- Axioms a constant depends on, like `#print axioms`, except that the value of each constant after `skipping`
 (a problem's answer placeholder, defined as `sorry` upstream) is not looked at; its type still is. -/
@@ -20,12 +23,18 @@ private partial def omaCollect (skip : NameSet) (c : Name) : StateT (NameSet × 
   | some (.inductInfo i) => go i.type; i.ctors.forM (omaCollect skip)
   | none => pure ()
 
+open Lean in
+/-- The report line, in the format of `#print axioms`, as a plain string. -/
+private def omaReport (c : Name) (axs : Array Name) : String :=
+  let q := String.append (String.append "'" (Name.toString c)) "'"
+  if axs.isEmpty then String.append q " does not depend on any axioms"
+  else String.append (String.append (String.append q " depends on axioms: [")
+    (String.intercalate ", " (axs.toList.map Name.toString))) "]"
+
 open Lean Elab Command in
-elab "#oma_axioms " c:ident " skipping " ss:ident* : command => do
+elab "#oma_axioms " c:ident &" skipping " ss:ident* : command => do
   let cn ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo c
   let mut skip : NameSet := {}
   for s in ss do skip := skip.insert (← liftCoreM <| realizeGlobalConstNoOverloadWithInfo s)
   let ((), (_, axs)) ← liftCoreM <| (omaCollect skip cn).run ({}, #[])
-  let axs := axs.qsort Name.lt
-  if axs.isEmpty then logInfo m!"'{cn}' does not depend on any axioms"
-  else logInfo m!"'{cn}' depends on axioms: {axs.toList}"
+  logInfo (MessageData.ofFormat (Std.Format.text (omaReport cn (axs.qsort Name.lt))))

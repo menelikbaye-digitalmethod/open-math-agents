@@ -1,0 +1,8000 @@
+import OMAStatements.S_arxiv_1809_01340
+
+-- Module: EarlyKernelCertificates
+namespace LassalleRefinement
+
+structure Interval where
+  lo : ℤ
+  hi : ℤ
+  deriving DecidableEq, Repr
+
+inductive BoxSplit
+  | leaf
+  | first (lower upper : BoxSplit)
+  | second (lower upper : BoxSplit)
+
+def uM : ℕ := 18446744073709551616
+def uS : ℕ := 1125899906842624
+def uS1 : ℕ := 1125899906842623
+def sB : ℕ := 4611686018427387904
+def sBMax : ℕ := 13835058055282163712
+def sZero : ℕ := 85070591730234615870455337876369440768
+def uOne : ℕ := 20769187434139310515247885223723008
+def pErr : ℕ := 1125899907
+def sBad : ℕ := 340282366920938463463374607431768211456
+
+def uToIv (A : ℕ) : Interval := ⟨(A / uM : ℕ), (A % uM : ℕ)⟩
+def sToIv (A : ℕ) : Interval := ⟨((A / uM : ℕ) : ℤ) - (sB : ℤ), ((A % uM : ℕ) : ℤ) - (sB : ℤ)⟩
+
+noncomputable def boxIntBle (a b : ℤ) : Bool :=
+  match a, b with
+  | .ofNat m, .ofNat n => Nat.ble m n
+  | .negSucc _, .ofNat _ => true
+  | .ofNat _, .negSucc _ => false
+  | .negSucc m, .negSucc n => Nat.ble n m
+
+noncomputable def boxIntBlt (a b : ℤ) : Bool := boxIntBle (Int.add a 1) b
+
+noncomputable def boxIntMin (a b : ℤ) : ℤ := cond (boxIntBle a b) a b
+noncomputable def boxIntMax (a b : ℤ) : ℤ := cond (boxIntBle a b) b a
+
+noncomputable def divUpFast (a b : ℤ) : ℤ := Int.neg (Int.ediv (Int.neg a) b)
+
+def ivScaleVal : ℤ := .ofNat 1125899906842624
+
+noncomputable def ivScaleByFast (A : Interval) (c : ℤ) : Interval :=
+  cond (boxIntBle 0 c) ⟨Int.mul A.lo c, Int.mul A.hi c⟩ ⟨Int.mul A.hi c, Int.mul A.lo c⟩
+
+noncomputable def ivEqB (A B : Interval) : Bool :=
+  boxIntBle A.lo B.lo && boxIntBle B.lo A.lo && boxIntBle A.hi B.hi && boxIntBle B.hi A.hi
+
+noncomputable def ivMul (A B : Interval) : Interval :=
+  let p1 := Int.mul A.lo B.lo
+  let p2 := Int.mul A.lo B.hi
+  let p3 := Int.mul A.hi B.lo
+  let p4 := Int.mul A.hi B.hi
+  let lo := boxIntMin (boxIntMin p1 p2) (boxIntMin p3 p4)
+  let hi := boxIntMax (boxIntMax p1 p2) (boxIntMax p3 p4)
+  ⟨Int.ediv lo ivScaleVal, divUpFast hi ivScaleVal⟩
+
+noncomputable def uMul (A D : ℕ) : ℕ :=
+  let qlo := Nat.div (Nat.mul (Nat.div A uM) (Nat.div D uM)) uS
+  let qhi := Nat.div (Nat.add (Nat.mul (Nat.mod A uM) (Nat.mod D uM)) uS1) uS
+  cond (Nat.ble (Nat.add A 1) sBad && Nat.ble (Nat.add D 1) sBad && Nat.ble (Nat.add qhi 1) uM)
+    (Nat.add (Nat.mul qlo uM) qhi)
+    sBad
+
+noncomputable def uClipSubScale (T Z k : ℕ) : ℕ :=
+  let tlo := Nat.div T uM
+  let thi := Nat.mod T uM
+  let zlo := Nat.div Z uM
+  let zhi := Nat.mod Z uM
+  Nat.add (Nat.mul (Nat.sub tlo (Nat.mul k zhi)) uM) (Nat.sub thi (Nat.mul k zlo))
+
+noncomputable def uOneSub (T : ℕ) : ℕ :=
+  Nat.add (Nat.mul (Nat.sub uS (Nat.mod T uM)) uM) (Nat.sub uS (Nat.div T uM))
+
+noncomputable def uDi (Z d r : ℕ) : ℕ :=
+  let k := Nat.add d r
+  Nat.add (Nat.mul (Nat.sub uS (Nat.mul k (Nat.mod Z uM))) uM) (Nat.sub uS (Nat.mul k (Nat.div Z uM)))
+
+noncomputable def buildUProds (f : ℕ → ℕ) (k : ℕ) : ℕ → ℕ → List ℕ :=
+  Nat.rec (fun _ acc => [acc])
+    (fun _ ih s acc =>
+      let next := uMul acc (f s)
+      cond (Nat.ble 0 next) (acc :: ih (Nat.add s 1) next) []) k
+
+noncomputable def allUPos (xs : List ℕ) : Bool :=
+  List.rec true (fun I _ ih => Nat.ble (Nat.add I 1) sBad && Nat.ble 1 (Nat.div I uM) && ih) xs
+
+noncomputable def allUOk (xs : List ℕ) : Bool :=
+  List.rec true (fun I _ ih => Nat.ble (Nat.add I 1) sBad && ih) xs
+
+noncomputable def uDivPos (A D : ℕ) : ℕ :=
+  let dlo := Nat.div D uM
+  let dhi := Nat.mod D uM
+  let qlo := Nat.div (Nat.mul (Nat.div A uM) uS) dhi
+  let qhi := Nat.div (Nat.add (Nat.mul (Nat.mod A uM) uS) (Nat.sub dlo 1)) dlo
+  cond (Nat.ble (Nat.add A 1) sBad && Nat.ble (Nat.add D 1) sBad &&
+        Nat.ble 1 dlo && Nat.ble 1 dhi && Nat.ble (Nat.add qhi 1) uM)
+    (Nat.add (Nat.mul qlo uM) qhi)
+    sBad
+
+noncomputable def sAdd (A D : ℕ) : ℕ :=
+  let alo := Nat.div A uM
+  let ahi := Nat.mod A uM
+  let dlo := Nat.div D uM
+  let dhi := Nat.mod D uM
+  let slo := Nat.add alo dlo
+  let shi := Nat.add ahi dhi
+  cond (Nat.ble sB slo && Nat.ble slo sBMax &&
+        Nat.ble sB shi && Nat.ble shi sBMax)
+    (Nat.add (Nat.mul (Nat.sub slo sB) uM) (Nat.sub shi sB))
+    sBad
+
+noncomputable def evalTermU (bterm : ℕ) (neg : Bool) (klo khi : ℕ) : ℕ :=
+  let blo := Nat.div bterm uM
+  let bhi := Nat.mod bterm uM
+  let mlo := Nat.div (Nat.mul klo blo) uS
+  let mhi := Nat.div (Nat.add (Nat.mul khi bhi) uS1) uS
+  cond (Nat.ble (Nat.add bterm 1) sBad && Nat.ble mlo sB && Nat.ble mhi sB)
+    (cond neg
+      (Nat.add (Nat.mul (Nat.sub sB mhi) uM) (Nat.sub sB mlo))
+      (Nat.add (Nat.mul (Nat.add sB mlo) uM) (Nat.add sB mhi)))
+    sBad
+
+noncomputable def sumCellU (bterm : ℕ) (terms : List (Bool × ℕ × ℕ)) : ℕ :=
+  List.rec sZero (fun t _ ih => sAdd (evalTermU bterm t.1 t.2.1 t.2.2) ih) terms
+
+noncomputable def evalRowU (xI : ℕ) (cells : List (List (Bool × ℕ × ℕ))) :
+    List ℕ → List ℕ → ℕ :=
+  List.rec (fun _ _ => sZero)
+    (fun terms _ ih py pd =>
+      List.casesOn py sBad fun yI py' =>
+      List.casesOn pd sBad fun dI pd' =>
+      List.casesOn terms (ih py' pd') fun _ _ =>
+        cond (Nat.beq yI 0) (ih py' pd')
+          (let bterm := uDivPos (uMul xI yI) dI
+           sAdd (sumCellU bterm terms) (ih py' pd'))) cells
+
+noncomputable def evalGridU (py : List ℕ) (rows : List (List (List (Bool × ℕ × ℕ)))) :
+    List ℕ → List ℕ → ℕ :=
+  List.rec (fun _ _ => sZero)
+    (fun cells _ ih px pd =>
+      List.casesOn px sBad fun xI px' =>
+      List.casesOn pd sBad fun d0 pd' =>
+      List.casesOn cells (ih px' pd') fun _ _ =>
+        cond (Nat.beq xI 0) (ih px' pd')
+          (sAdd (evalRowU xI cells py (d0 :: pd')) (ih px' pd'))) rows
+
+noncomputable def sInflate (A e : ℕ) : ℕ :=
+  let alo := Nat.div A uM
+  let ahi := Nat.mod A uM
+  cond (Nat.ble (Nat.add A 1) sBad && Nat.ble e alo && Nat.ble (Nat.add ahi e) sBMax)
+    (Nat.add (Nat.mul (Nat.sub alo e) uM) (Nat.add ahi e))
+    sBad
+
+noncomputable def passesBoxU (gRow gDown gCurv : List (List (List (Bool × ℕ × ℕ)))) (T Z : ℕ) : Bool :=
+  let tlo := Nat.div T uM; let thi := Nat.mod T uM
+  let zlo := Nat.div Z uM; let zhi := Nat.mod Z uM
+  cond (Nat.ble (Nat.add T 1) sBad && Nat.ble (Nat.add Z 1) sBad &&
+        Nat.ble tlo thi && Nat.ble thi uS &&
+        Nat.ble zlo zhi && Nat.ble (Nat.mul 30 zhi) uS)
+    (let pd0 := buildUProds (uDi Z 0) 28 0 uOne
+     let pd1 := buildUProds (uDi Z 1) 28 0 uOne
+     let pd2 := buildUProds (uDi Z 2) 28 0 uOne
+     cond (allUPos pd0 && allUPos pd1 && allUPos pd2)
+       (let px0 := buildUProds (fun r => uClipSubScale T Z r) 28 0 uOne
+        let px1 := buildUProds (fun r => uClipSubScale T Z (Nat.add 1 r)) 28 0 uOne
+        let T1 := uOneSub T
+        let py0 := buildUProds (fun r => uClipSubScale T1 Z r) 28 0 uOne
+        let py1 := buildUProds (fun r => uClipSubScale T1 Z (Nat.add 1 r)) 28 0 uOne
+        cond (allUOk px0 && allUOk px1 && allUOk py0 && allUOk py1)
+          (let rRow  := sInflate (evalGridU py0 gRow  px0 pd0) pErr
+           let rDown := sInflate (evalGridU py0 gDown px1 pd1) pErr
+           let rUp   := sInflate (evalGridU py1 gDown px0 pd1) pErr
+           let rCurv := sInflate (evalGridU py1 gCurv px1 pd2) pErr
+           cond (Nat.ble (Nat.add rRow 1) sBad && Nat.ble (Nat.add rDown 1) sBad &&
+                 Nat.ble (Nat.add rUp 1) sBad && Nat.ble (Nat.add rCurv 1) sBad)
+             (let lhs := ivMul (sToIv rRow) (sToIv rCurv)
+              let rhs := ivMul (ivMul (sToIv rDown) (sToIv rUp)) (uToIv (uOneSub Z))
+              boxIntBlt lhs.hi rhs.lo)
+             false)
+          false)
+       false)
+    false
+
+noncomputable def uSplitLo (A : ℕ) : ℕ :=
+  let alo := Nat.div A uM; let ahi := Nat.mod A uM
+  Nat.add (Nat.mul alo uM) (Nat.div (Nat.add alo ahi) 2)
+
+noncomputable def uSplitHi (A : ℕ) : ℕ :=
+  let alo := Nat.div A uM; let ahi := Nat.mod A uM
+  Nat.add (Nat.mul (Nat.div (Nat.add alo ahi) 2) uM) ahi
+
+noncomputable def checkTreeU (gRow gDown gCurv : List (List (List (Bool × ℕ × ℕ)))) (u : BoxSplit) :
+    ℕ → ℕ → Bool :=
+  BoxSplit.rec
+    (fun T Z => passesBoxU gRow gDown gCurv T Z)
+    (fun _ _ ihL ihU T Z => ihL (uSplitLo T) Z && ihU (uSplitHi T) Z)
+    (fun _ _ ihL ihU T Z => ihL T (uSplitLo Z) && ihU T (uSplitHi Z)) u
+
+noncomputable def ugrid_row : List (List (List (Bool × ℕ × ℕ))) := [
+  [[(false, 1125899906842624, 1125899906842624)], [], [(true, 2066303672273001, 2066303672289891)], [], [(false, 1264058743913929, 1264058743934593)], [], [(true, 386643195166850, 386643195176332)], [], [(false, 70958550504996, 70958550507317)], [], [(true, 8681761294324, 8681761294680)], [], [(false, 758722407409, 758722407447)], [], [(true, 49730089781, 49730089785)], [], [(false, 2535193465, 2535193467)], [], [(true, 103393433, 103393434)], [], [(false, 3450043, 3450044)], [], [(true, 95934, 95935)], [], [(false, 2257, 2258)], [], [(true, 45, 46)], [], [(false, 0, 1)]],
+  [],
+  [[(true, 2066303672273001, 2066303672289891)], [], [(false, 3792176231741787, 3792176231803777)], [], [(true, 2319859171001103, 2319859171057987)], [], [(false, 709585505049963, 709585505073163)], [], [(true, 130226419414863, 130226419420186)], [], [(false, 15933170555601, 15933170556384)], [], [(true, 1392442513884, 1392442513965)], [], [(false, 91266964775, 91266964782)], [], [(true, 4652704504, 4652704506)], [], [(false, 189752419, 189752420)], [], [(true, 6331680, 6331681)], [], [(false, 176063, 176064)], [], [(true, 4142, 4143)], [], [(false, 83, 84)]],
+  [],
+  [[(false, 1264058743913929, 1264058743934593)], [], [(true, 2319859171001103, 2319859171057987)], [], [(false, 1419171010099927, 1419171010146325)], [], [(true, 434088064716211, 434088064733952)], [], [(false, 79665852778009, 79665852781917)], [], [(true, 9747097597191, 9747097597750)], [], [(false, 851825004568, 851825004624)], [], [(true, 55832454059, 55832454064)], [], [(false, 2846286289, 2846286290)], [], [(true, 116080810, 116080811)], [], [(false, 3873397, 3873398)], [], [(true, 107706, 107707)], [], [(false, 2534, 2535)]],
+  [],
+  [[(true, 386643195166850, 386643195176332)], [], [(false, 709585505049963, 709585505073163)], [], [(true, 434088064716211, 434088064733952)], [], [(false, 132776421296682, 132776421303194)], [], [(true, 24367743992979, 24367743994374)], [], [(false, 2981387515988, 2981387516184)], [], [(true, 260551452276, 260551452296)], [], [(false, 17077717736, 17077717739)], [], [(true, 870606077, 870606079)], [], [(false, 35506146, 35506147)], [], [(true, 1184773, 1184774)], [], [(false, 32944, 32945)]],
+  [],
+  [[(false, 70958550504996, 70958550507317)], [], [(true, 130226419414863, 130226419420186)], [], [(false, 79665852778009, 79665852781917)], [], [(true, 24367743992979, 24367743994374)], [], [(false, 4472081273983, 4472081274276)], [], [(true, 547158049780, 547158049821)], [], [(false, 47817609663, 47817609668)], [], [(true, 3134181880, 3134181881)], [], [(false, 159777660, 159777661)], [], [(true, 6516252, 6516253)], [], [(false, 217435, 217436)]],
+  [],
+  [[(true, 8681761294324, 8681761294680)], [], [(false, 15933170555601, 15933170556384)], [], [(true, 9747097597191, 9747097597750)], [], [(false, 2981387515988, 2981387516184)], [], [(true, 547158049780, 547158049821)], [], [(false, 66944653528, 66944653535)], [], [(true, 5850472843, 5850472845)], [], [(false, 383466386, 383466387)], [], [(true, 19548757, 19548758)], [], [(false, 797261, 797262)]],
+  [],
+  [[(false, 758722407409, 758722407447)], [], [(true, 1392442513884, 1392442513965)], [], [(false, 851825004568, 851825004624)], [], [(true, 260551452276, 260551452296)], [], [(false, 47817609663, 47817609668)], [], [(true, 5850472843, 5850472845)], [], [(false, 511288515, 511288516)], [], [(true, 33512156, 33512157)], [], [(false, 1708418, 1708419)]],
+  [],
+  [[(true, 49730089781, 49730089785)], [], [(false, 91266964775, 91266964782)], [], [(true, 55832454059, 55832454064)], [], [(false, 17077717736, 17077717739)], [], [(true, 3134181880, 3134181881)], [], [(false, 383466386, 383466387)], [], [(true, 33512156, 33512157)], [], [(false, 2196537, 2196538)]],
+  [],
+  [[(false, 2535193465, 2535193467)], [], [(true, 4652704504, 4652704506)], [], [(false, 2846286289, 2846286290)], [], [(true, 870606077, 870606079)], [], [(false, 159777660, 159777661)], [], [(true, 19548757, 19548758)], [], [(false, 1708418, 1708419)]],
+  [],
+  [[(true, 103393433, 103393434)], [], [(false, 189752419, 189752420)], [], [(true, 116080810, 116080811)], [], [(false, 35506146, 35506147)], [], [(true, 6516252, 6516253)], [], [(false, 797261, 797262)]],
+  [],
+  [[(false, 3450043, 3450044)], [], [(true, 6331680, 6331681)], [], [(false, 3873397, 3873398)], [], [(true, 1184773, 1184774)], [], [(false, 217435, 217436)]],
+  [],
+  [[(true, 95934, 95935)], [], [(false, 176063, 176064)], [], [(true, 107706, 107707)], [], [(false, 32944, 32945)]],
+  [],
+  [[(false, 2257, 2258)], [], [(true, 4142, 4143)], [], [(false, 2534, 2535)]],
+  [],
+  [[(true, 45, 46)], [], [(false, 83, 84)]],
+  [],
+  [[(false, 0, 1)]]
+]
+
+noncomputable def ugrid_down : List (List (List (Bool × ℕ × ℕ))) := [
+  [[], [(false, 4132607344546002, 4132607344579782)], [], [(true, 5056234975655716, 5056234975738372)], [], [(false, 2319859171001100, 2319859171057992)], [], [(true, 567668404039968, 567668404058536)], [], [(false, 86817612943240, 86817612946800)], [], [(true, 9104668888908, 9104668889364)], [], [(false, 696221256934, 696221256990)], [], [(true, 40563095440, 40563095472)], [], [(false, 1861081794, 1861081812)], [], [(true, 69000860, 69000880)], [], [(false, 2110548, 2110570)], [], [(true, 54168, 54192)], [], [(false, 1170, 1196)], [], [(true, 0, 28)]],
+  [[(true, 4132607344546002, 4132607344579782)], [], [(false, 7584352463483574, 7584352463607554)], [], [(true, 4639718342002206, 4639718342115974)], [], [(false, 1419171010099926, 1419171010146326)], [], [(true, 260452838829726, 260452838840372)], [], [(false, 31866341111202, 31866341112768)], [], [(true, 2784885027768, 2784885027930)], [], [(false, 182533929550, 182533929564)], [], [(true, 9305409008, 9305409012)], [], [(false, 379504838, 379504840)], [], [(true, 12663360, 12663362)], [], [(false, 352126, 352128)], [], [(true, 8284, 8286)], [], [(false, 166, 168)]],
+  [[], [(true, 7584352463483574, 7584352463607554)], [], [(false, 9279436684004412, 9279436684231948)], [], [(true, 4257513030299778, 4257513030438978)], [], [(false, 1041811355318904, 1041811355361488)], [], [(true, 159331705556010, 159331705563840)], [], [(false, 16709310166608, 16709310167580)], [], [(true, 1277737506850, 1277737506948)], [], [(false, 74443272064, 74443272096)], [], [(true, 3415543542, 3415543560)], [], [(false, 126633600, 126633620)], [], [(true, 3873386, 3873408)], [], [(false, 99408, 99432)], [], [(true, 2158, 2184)]],
+  [[(false, 5056234975655716, 5056234975738372)], [], [(true, 9279436684004412, 9279436684231948)], [], [(false, 5676684040399708, 5676684040585300)], [], [(true, 1736352258864844, 1736352258935808)], [], [(false, 318663411112036, 318663411127668)], [], [(true, 38988390388764, 38988390391000)], [], [(false, 3407300018272, 3407300018496)], [], [(true, 223329816236, 223329816256)], [], [(false, 11385145156, 11385145160)], [], [(true, 464323240, 464323244)], [], [(false, 15493588, 15493592)], [], [(true, 430824, 430828)], [], [(false, 10136, 10140)]],
+  [[], [(false, 4639718342002206, 4639718342115974)], [], [(true, 5676684040399708, 5676684040585300)], [], [(false, 2604528388297266, 2604528388403712)], [], [(true, 637326822224072, 637326822255336)], [], [(false, 97470975971910, 97470975977500)], [], [(true, 10221900054816, 10221900055488)], [], [(false, 781654356826, 781654356896)], [], [(true, 45540580624, 45540580640)], [], [(false, 2089454580, 2089454598)], [], [(true, 77467940, 77467960)], [], [(false, 2369532, 2369554)], [], [(true, 60816, 60840)]],
+  [[(true, 2319859171001100, 2319859171057992)], [], [(false, 4257513030299778, 4257513030438978)], [], [(true, 2604528388297266, 2604528388403712)], [], [(false, 796658527780092, 796658527819164)], [], [(true, 146206463957874, 146206463966244)], [], [(false, 17888325095928, 17888325097104)], [], [(true, 1563308713656, 1563308713776)], [], [(false, 102466306416, 102466306434)], [], [(true, 5223636462, 5223636474)], [], [(false, 213036876, 213036882)], [], [(true, 7108638, 7108644)], [], [(false, 197664, 197670)]],
+  [[], [(true, 1419171010099926, 1419171010146326)], [], [(false, 1736352258864844, 1736352258935808)], [], [(true, 796658527780092, 796658527819164)], [], [(false, 194941951943832, 194941951954992)], [], [(true, 29813875159880, 29813875161840)], [], [(false, 3126617427312, 3126617427552)], [], [(true, 239088048304, 239088048346)], [], [(false, 13929697232, 13929697264)], [], [(true, 639110628, 639110646)], [], [(false, 23695460, 23695480)], [], [(true, 724768, 724790)]],
+  [[(false, 567668404039968, 567668404058536)], [], [(true, 1041811355318904, 1041811355361488)], [], [(false, 637326822224072, 637326822255336)], [], [(true, 194941951943832, 194941951954992)], [], [(false, 35776650191864, 35776650194208)], [], [(true, 4377264398240, 4377264398568)], [], [(false, 382540877304, 382540877344)], [], [(true, 25073455040, 25073455048)], [], [(false, 1278221280, 1278221288)], [], [(true, 52130016, 52130024)], [], [(false, 1739480, 1739488)]],
+  [[], [(false, 260452838829726, 260452838840372)], [], [(true, 318663411112036, 318663411127668)], [], [(false, 146206463957874, 146206463966244)], [], [(true, 35776650191864, 35776650194208)], [], [(false, 5471580497800, 5471580498210)], [], [(true, 573811315956, 573811316016)], [], [(false, 43878546320, 43878546334)], [], [(true, 2556442560, 2556442576)], [], [(false, 117292536, 117292554)], [], [(true, 4348700, 4348720)]],
+  [[(true, 86817612943240, 86817612946800)], [], [(false, 159331705556010, 159331705563840)], [], [(true, 97470975971910, 97470975977500)], [], [(false, 29813875159880, 29813875161840)], [], [(true, 5471580497800, 5471580498210)], [], [(false, 669446535280, 669446535350)], [], [(true, 58504728430, 58504728450)], [], [(false, 3834663860, 3834663870)], [], [(true, 195487570, 195487580)], [], [(false, 7972610, 7972620)]],
+  [[], [(true, 31866341111202, 31866341112768)], [], [(false, 38988390388764, 38988390391000)], [], [(true, 17888325095928, 17888325097104)], [], [(false, 4377264398240, 4377264398568)], [], [(true, 669446535280, 669446535350)], [], [(false, 70205674116, 70205674140)], [], [(true, 5368529404, 5368529418)], [], [(false, 312780112, 312780128)], [], [(true, 14350698, 14350716)]],
+  [[(false, 9104668888908, 9104668889364)], [], [(true, 16709310166608, 16709310167580)], [], [(false, 10221900054816, 10221900055488)], [], [(true, 3126617427312, 3126617427552)], [], [(false, 573811315956, 573811316016)], [], [(true, 70205674116, 70205674140)], [], [(false, 6135462180, 6135462192)], [], [(true, 402145872, 402145884)], [], [(false, 20501016, 20501028)]],
+  [[], [(false, 2784885027768, 2784885027930)], [], [(true, 3407300018272, 3407300018496)], [], [(false, 1563308713656, 1563308713776)], [], [(true, 382540877304, 382540877344)], [], [(false, 58504728430, 58504728450)], [], [(true, 6135462180, 6135462192)], [], [(false, 469170184, 469170198)], [], [(true, 27334688, 27334704)]],
+  [[(true, 696221256934, 696221256990)], [], [(false, 1277737506850, 1277737506948)], [], [(true, 781654356826, 781654356896)], [], [(false, 239088048304, 239088048346)], [], [(true, 43878546320, 43878546334)], [], [(false, 5368529404, 5368529418)], [], [(true, 469170184, 469170198)], [], [(false, 30751518, 30751532)]],
+  [[], [(true, 182533929550, 182533929564)], [], [(false, 223329816236, 223329816256)], [], [(true, 102466306416, 102466306434)], [], [(false, 25073455040, 25073455048)], [], [(true, 3834663860, 3834663870)], [], [(false, 402145872, 402145884)], [], [(true, 30751518, 30751532)]],
+  [[(false, 40563095440, 40563095472)], [], [(true, 74443272064, 74443272096)], [], [(false, 45540580624, 45540580640)], [], [(true, 13929697232, 13929697264)], [], [(false, 2556442560, 2556442576)], [], [(true, 312780112, 312780128)], [], [(false, 27334688, 27334704)]],
+  [[], [(false, 9305409008, 9305409012)], [], [(true, 11385145156, 11385145160)], [], [(false, 5223636462, 5223636474)], [], [(true, 1278221280, 1278221288)], [], [(false, 195487570, 195487580)], [], [(true, 20501016, 20501028)]],
+  [[(true, 1861081794, 1861081812)], [], [(false, 3415543542, 3415543560)], [], [(true, 2089454580, 2089454598)], [], [(false, 639110628, 639110646)], [], [(true, 117292536, 117292554)], [], [(false, 14350698, 14350716)]],
+  [[], [(true, 379504838, 379504840)], [], [(false, 464323240, 464323244)], [], [(true, 213036876, 213036882)], [], [(false, 52130016, 52130024)], [], [(true, 7972610, 7972620)]],
+  [[(false, 69000860, 69000880)], [], [(true, 126633600, 126633620)], [], [(false, 77467940, 77467960)], [], [(true, 23695460, 23695480)], [], [(false, 4348700, 4348720)]],
+  [[], [(false, 12663360, 12663362)], [], [(true, 15493588, 15493592)], [], [(false, 7108638, 7108644)], [], [(true, 1739480, 1739488)]],
+  [[(true, 2110548, 2110570)], [], [(false, 3873386, 3873408)], [], [(true, 2369532, 2369554)], [], [(false, 724768, 724790)]],
+  [[], [(true, 352126, 352128)], [], [(false, 430824, 430828)], [], [(true, 197664, 197670)]],
+  [[(false, 54168, 54192)], [], [(true, 99408, 99432)], [], [(false, 60816, 60840)]],
+  [[], [(false, 8284, 8286)], [], [(true, 10136, 10140)]],
+  [[(true, 1170, 1196)], [], [(false, 2158, 2184)]],
+  [[], [(true, 166, 168)]],
+  [[(false, 0, 28)]]
+]
+
+noncomputable def ugrid_curvature : List (List (List (Bool × ℕ × ℕ))) := [
+  [[(true, 4132607344546002, 4132607344579782), (true, 4132607344546002, 4132607344579782)], [], [(false, 15168704926967148, 15168704927215116), (false, 7584352463483574, 7584352463607554)], [], [(true, 11599295855005500, 11599295855289960), (true, 4639718342002206, 4639718342115974)], [], [(false, 3973678828279776, 3973678828409752), (false, 1419171010099926, 1419171010146326)], [], [(true, 781358516489160, 781358516521200), (true, 260452838829726, 260452838840372)], [], [(false, 100151357777988, 100151357783004), (false, 31866341111202, 31866341112768)], [], [(true, 9050876340142, 9050876340870), (true, 2784885027768, 2784885027930)], [], [(false, 608446431600, 608446432080), (false, 182533929550, 182533929564)], [], [(true, 31638390498, 31638390804), (true, 9305409008, 9305409012)], [], [(false, 1311016340, 1311016720), (false, 379504838, 379504840)], [], [(true, 44321508, 44321970), (true, 12663360, 12663362)], [], [(false, 1245864, 1246416), (false, 352126, 352128)], [], [(true, 29250, 29900), (true, 8284, 8286)], [], [(false, 0, 756), (false, 166, 168)]],
+  [[], [(true, 30337409853934296, 30337409854430216)], [], [(false, 37117746736017648, 37117746736927792)], [], [(true, 17030052121199112, 17030052121755912)], [], [(false, 4167245421275616, 4167245421445952)], [], [(true, 637326822224040, 637326822255360)], [], [(false, 66837240666432, 66837240670320)], [], [(true, 5110950027400, 5110950027792)], [], [(false, 297773088256, 297773088384)], [], [(true, 13662174168, 13662174240)], [], [(false, 506534400, 506534480)], [], [(true, 15493544, 15493632)], [], [(false, 397632, 397728)], [], [(true, 8632, 8736)]],
+  [[(false, 7584352463483574, 7584352463607554), (false, 15168704926967148, 15168704927215116)], [], [(true, 27838310052013236, 27838310052695844), (true, 27838310052013236, 27838310052695844)], [], [(false, 21287565151498890, 21287565152194890), (false, 17030052121199124, 17030052121755900)], [], [(true, 7292679487232328, 7292679487530416), (true, 5209056776594532, 5209056776807424)], [], [(false, 1433985350004090, 1433985350074560), (false, 955990233336108, 955990233383004)], [], [(true, 183802411832688, 183802411843380), (true, 116965171166292, 116965171173000)], [], [(false, 16610587589050, 16610587590324), (false, 10221900054816, 10221900055488)], [], [(true, 1116649080960, 1116649081440), (true, 669989448708, 669989448768)], [], [(false, 58064240214, 58064240520), (false, 34155435468, 34155435480)], [], [(true, 2406038400, 2406038780), (true, 1392969720, 1392969732)], [], [(false, 81341106, 81341568), (false, 46480764, 46480776)], [], [(true, 2286384, 2286936), (true, 1292472, 1292484)], [], [(false, 53950, 54600), (false, 30408, 30420)]],
+  [[], [(false, 37117746736017648, 37117746736927792)], [], [(true, 45413472323197664, 45413472324682400)], [], [(false, 20836227106378128, 20836227107229696)], [], [(true, 5098614577792576, 5098614578042688)], [], [(false, 779767807775280, 779767807820000)], [], [(true, 81775200438528, 81775200443904)], [], [(false, 6253234854608, 6253234855168)], [], [(true, 364324644992, 364324645120)], [], [(false, 16715636640, 16715636784)], [], [(true, 619743520, 619743680)], [], [(false, 18956256, 18956432)], [], [(true, 486528, 486720)]],
+  [[(true, 4639718342002206, 4639718342115974), (true, 11599295855005500, 11599295855289960)], [], [(false, 17030052121199124, 17030052121755900), (false, 21287565151498890, 21287565152194890)], [], [(true, 13022641941486330, 13022641942018560), (true, 13022641941486330, 13022641942018560)], [], [(false, 4461287755568504, 4461287755787352), (false, 3983292638900460, 3983292639095820)], [], [(true, 877238783747190, 877238783797500), (true, 731032319789370, 731032319831220)], [], [(false, 112440900602976, 112440900610368), (false, 89441625479640, 89441625485520)], [], [(true, 10161506638738, 10161506639648), (true, 7816543568280, 7816543568880)], [], [(false, 683108709360, 683108709600), (false, 512331532080, 512331532170)], [], [(true, 35520727860, 35520728166), (true, 26118182310, 26118182370)], [], [(false, 1471890860, 1471891240), (false, 1065184380, 1065184410)], [], [(true, 49760172, 49760634), (true, 35543190, 35543220)], [], [(false, 1398768, 1399320), (false, 988320, 988350)]],
+  [[], [(true, 17030052121199112, 17030052121755912)], [], [(false, 20836227106378128, 20836227107229696)], [], [(true, 9559902333361104, 9559902333829968)], [], [(false, 2339303423325984, 2339303423459904)], [], [(true, 357766501918560, 357766501942080)], [], [(false, 37519409127744, 37519409130624)], [], [(true, 2869056579648, 2869056580152)], [], [(false, 167156366784, 167156367168)], [], [(true, 7669327536, 7669327752)], [], [(false, 284345520, 284345760)], [], [(true, 8697216, 8697480)]],
+  [[(false, 1419171010099926, 1419171010146326), (false, 3973678828279776, 3973678828409752)], [], [(true, 5209056776594532, 5209056776807424), (true, 7292679487232328, 7292679487530416)], [], [(false, 3983292638900460, 3983292639095820), (false, 4461287755568504, 4461287755787352)], [], [(true, 1364593663606824, 1364593663684944), (true, 1364593663606824, 1364593663684944)], [], [(false, 268324876438920, 268324876456560), (false, 250436551343048, 250436551359456)], [], [(true, 34392791700432, 34392791703072), (true, 30640850787680, 30640850789976)], [], [(false, 3108144627952, 3108144628498), (false, 2677786141128, 2677786141408)], [], [(true, 208945458480, 208945458960), (true, 175514185280, 175514185336)], [], [(false, 10864880676, 10864880982), (false, 8947548960, 8947549016)], [], [(true, 450213740, 450214120), (true, 364910112, 364910168)], [], [(false, 15220128, 15220590), (false, 12176360, 12176416)]],
+  [[], [(false, 4167245421275616, 4167245421445952)], [], [(true, 5098614577792576, 5098614578042688)], [], [(false, 2339303423325984, 2339303423459904)], [], [(true, 572426403069824, 572426403107328)], [], [(false, 87545287964800, 87545287971360)], [], [(true, 9180981055296, 9180981056256)], [], [(false, 702056741120, 702056741344)], [], [(true, 40903080960, 40903081216)], [], [(false, 1876680576, 1876680864)], [], [(true, 69579200, 69579520)]],
+  [[(true, 260452838829726, 260452838840372), (true, 781358516489160, 781358516521200)], [], [(false, 955990233336108, 955990233383004), (false, 1433985350004090, 1433985350074560)], [], [(true, 731032319789370, 731032319831220), (true, 877238783747190, 877238783797500)], [], [(false, 250436551343048, 250436551359456), (false, 268324876438920, 268324876456560)], [], [(true, 49244224480200, 49244224483890), (true, 49244224480200, 49244224483890)], [], [(false, 6311924475516, 6311924476176), (false, 6025018817520, 6025018818150)], [], [(true, 570421102160, 570421102342), (true, 526542555870, 526542556050)], [], [(false, 38346638400, 38346638640), (false, 34511974740, 34511974830)], [], [(true, 1993973112, 1993973418), (true, 1759388130, 1759388220)], [], [(false, 82625300, 82625680), (false, 71753490, 71753580)]],
+  [[], [(true, 637326822224040, 637326822255360)], [], [(false, 779767807775280, 779767807820000)], [], [(true, 357766501918560, 357766501942080)], [], [(false, 87545287964800, 87545287971360)], [], [(true, 13388930705600, 13388930707000)], [], [(false, 1404113482320, 1404113482800)], [], [(true, 107370588080, 107370588360)], [], [(false, 6255602240, 6255602560)], [], [(true, 287013960, 287014320)]],
+  [[(false, 31866341111202, 31866341112768), (false, 100151357777988, 100151357783004)], [], [(true, 116965171166292, 116965171173000), (true, 183802411832688, 183802411843380)], [], [(false, 89441625479640, 89441625485520), (false, 112440900602976, 112440900610368)], [], [(true, 30640850787680, 30640850789976), (true, 34392791700432, 34392791703072)], [], [(false, 6025018817520, 6025018818150), (false, 6311924475516, 6311924476176)], [], [(true, 772262415276, 772262415540), (true, 772262415276, 772262415540)], [], [(false, 69790882252, 69790882434), (false, 67490083980, 67490084112)], [], [(true, 4691701680, 4691701920), (true, 4423604592, 4423604724)], [], [(false, 243961866, 243962172), (false, 225511176, 225511308)]],
+  [[], [(false, 66837240666432, 66837240670320)], [], [(true, 81775200438528, 81775200443904)], [], [(false, 37519409127744, 37519409130624)], [], [(true, 9180981055296, 9180981056256)], [], [(false, 1404113482320, 1404113482800)], [], [(true, 147251092320, 147251092608)], [], [(false, 11260084416, 11260084752)], [], [(true, 656032512, 656032896)]],
+  [[(true, 2784885027768, 2784885027930), (true, 9050876340142, 9050876340870)], [], [(false, 10221900054816, 10221900055488), (false, 16610587589050, 16610587590324)], [], [(true, 7816543568280, 7816543568880), (true, 10161506638738, 10161506639648)], [], [(false, 2677786141128, 2677786141408), (false, 3108144627952, 3108144628498)], [], [(true, 526542555870, 526542556050), (true, 570421102160, 570421102342)], [], [(false, 67490083980, 67490084112), (false, 69790882252, 69790882434)], [], [(true, 6099212392, 6099212574), (true, 6099212392, 6099212574)], [], [(false, 410020320, 410020560), (false, 399769734, 399769916)]],
+  [[], [(true, 5110950027400, 5110950027792)], [], [(false, 6253234854608, 6253234855168)], [], [(true, 2869056579648, 2869056580152)], [], [(false, 702056741120, 702056741344)], [], [(true, 107370588080, 107370588360)], [], [(false, 11260084416, 11260084752)], [], [(true, 861042504, 861042896)]],
+  [[(false, 182533929550, 182533929564), (false, 608446431600, 608446432080)], [], [(true, 669989448708, 669989448768), (true, 1116649080960, 1116649081440)], [], [(false, 512331532080, 512331532170), (false, 683108709360, 683108709600)], [], [(true, 175514185280, 175514185336), (true, 208945458480, 208945458960)], [], [(false, 34511974740, 34511974830), (false, 38346638400, 38346638640)], [], [(true, 4423604592, 4423604724), (true, 4691701680, 4691701920)], [], [(false, 399769734, 399769916), (false, 410020320, 410020560)]],
+  [[], [(false, 297773088256, 297773088384)], [], [(true, 364324644992, 364324645120)], [], [(false, 167156366784, 167156367168)], [], [(true, 40903080960, 40903081216)], [], [(false, 6255602240, 6255602560)], [], [(true, 656032512, 656032896)]],
+  [[(true, 9305409008, 9305409012), (true, 31638390498, 31638390804)], [], [(false, 34155435468, 34155435480), (false, 58064240214, 58064240520)], [], [(true, 26118182310, 26118182370), (true, 35520727860, 35520728166)], [], [(false, 8947548960, 8947549016), (false, 10864880676, 10864880982)], [], [(true, 1759388130, 1759388220), (true, 1993973112, 1993973418)], [], [(false, 225511176, 225511308), (false, 243961866, 243962172)]],
+  [[], [(true, 13662174168, 13662174240)], [], [(false, 16715636640, 16715636784)], [], [(true, 7669327536, 7669327752)], [], [(false, 1876680576, 1876680864)], [], [(true, 287013960, 287014320)]],
+  [[(false, 379504838, 379504840), (false, 1311016340, 1311016720)], [], [(true, 1392969720, 1392969732), (true, 2406038400, 2406038780)], [], [(false, 1065184380, 1065184410), (false, 1471890860, 1471891240)], [], [(true, 364910112, 364910168), (true, 450213740, 450214120)], [], [(false, 71753490, 71753580), (false, 82625300, 82625680)]],
+  [[], [(false, 506534400, 506534480)], [], [(true, 619743520, 619743680)], [], [(false, 284345520, 284345760)], [], [(true, 69579200, 69579520)]],
+  [[(true, 12663360, 12663362), (true, 44321508, 44321970)], [], [(false, 46480764, 46480776), (false, 81341106, 81341568)], [], [(true, 35543190, 35543220), (true, 49760172, 49760634)], [], [(false, 12176360, 12176416), (false, 15220128, 15220590)]],
+  [[], [(true, 15493544, 15493632)], [], [(false, 18956256, 18956432)], [], [(true, 8697216, 8697480)]],
+  [[(false, 352126, 352128), (false, 1245864, 1246416)], [], [(true, 1292472, 1292484), (true, 2286384, 2286936)], [], [(false, 988320, 988350), (false, 1398768, 1399320)]],
+  [[], [(false, 397632, 397728)], [], [(true, 486528, 486720)]],
+  [[(true, 8284, 8286), (true, 29250, 29900)], [], [(false, 30408, 30420), (false, 53950, 54600)]],
+  [[], [(true, 8632, 8736)]],
+  [[(false, 166, 168), (false, 0, 756)]]
+]
+
+def treeOkU (u : BoxSplit) (T Z : ℕ) : Prop :=
+  checkTreeU ugrid_row ugrid_down ugrid_curvature u T Z = true
+
+def coverageChunk00 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk01 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk02 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk03 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk04 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk05 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk06 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk07 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk08 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk09 : BoxSplit := (.second (.first (.second .leaf .leaf) .leaf) (.first (.second .leaf .leaf) .leaf))
+def coverageChunk10 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk11 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk12 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
+def coverageChunk13 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first (.second .leaf .leaf) .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
+def coverageChunk14 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
+def coverageChunk15 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
+def coverageChunk16 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
+def coverageChunk17 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
+def coverageChunk18 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
+def coverageChunk19 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
+def coverageChunk20 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk21 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
+def coverageChunk22 : BoxSplit := (.second (.first (.second .leaf .leaf) .leaf) (.first (.second .leaf .leaf) .leaf))
+def coverageChunk23 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
+def coverageChunk24 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
+def coverageChunk25 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
+def lassalleBoxTree : BoxSplit := (.first (.first (.first (.first (.second (.first coverageChunk00 coverageChunk01) (.first coverageChunk02 coverageChunk03)) (.second (.first coverageChunk04 coverageChunk05) (.first coverageChunk06 coverageChunk07))) (.first (.second (.first coverageChunk08 coverageChunk09) (.first coverageChunk10 coverageChunk11)) (.second coverageChunk12 coverageChunk13))) (.first (.first (.second coverageChunk14 coverageChunk15) (.second coverageChunk16 coverageChunk17)) (.first (.second coverageChunk18 coverageChunk19) coverageChunk20))) (.first (.first (.first coverageChunk21 coverageChunk22) coverageChunk23) (.first coverageChunk24 coverageChunk25)))
+
+noncomputable def intBle (a b : ℤ) : Bool :=
+  match a, b with
+  | .ofNat m, .ofNat n => Nat.ble m n
+  | .negSucc _, .ofNat _ => true
+  | .ofNat _, .negSucc _ => false
+  | .negSucc m, .negSucc n => Nat.ble n m
+
+noncomputable def intToNatR (z : ℤ) : ℕ :=
+  Int.casesOn z (fun n => n) (fun _ => 0)
+
+noncomputable def allNonnegZ : List ℤ → Bool :=
+  List.rec true (fun z _ ih => intBle 0 z && ih)
+
+noncomputable def mapRangeAt {α : Type} (n : ℕ) (f : ℕ → α) : ℕ → List α :=
+  Nat.rec (fun _ => []) (fun _ ih s => f s :: ih (Nat.succ s)) n
+
+noncomputable def mapRangeZ {α : Type} (n : ℕ) (f : ℕ → α) : List α :=
+  mapRangeAt n f 0
+
+noncomputable def allRangeAt (n : ℕ) (p : ℕ → Bool) : ℕ → Bool :=
+  Nat.rec (fun _ => true) (fun _ ih s => p s && ih (Nat.succ s)) n
+
+/-- A candidate table for the inverse Catalan coefficients through degree 53. -/
+def inverseCandidate : List ℤ := [
+  1,
+  1,
+  4,
+  35,
+  546,
+  13482,
+  485892,
+  24108513,
+  1576676530,
+  131451399794,
+  13609184032808,
+  1712978776719938,
+  257612765775847132,
+  45620136452519144700,
+  9396239458048330569840,
+  2227147531572856811691105,
+  601916577165056911293330930,
+  183994483721828524163677628370,
+  63161289556145334666518908055400,
+  24194238037883975923000350507221310,
+  10282818911112530150945618639259167220,
+  4824151906325647140762952715552541187620,
+  2486667663170746046552809865801057808640680,
+  1402373615435113550147915379270631358289965550,
+  861942842290388630672751142835267137202626530876,
+  575334201405665025768948252661532103629086956067452,
+  415689784244714741197447542498196586345100854007584752,
+  324126560802411631963332886386145619278496046191195900108,
+  271982510142662571588844952904091722195566092595581017858920,
+  244973702903841146811335593908850425660176364280083358306202792,
+  236264444172501906091004711233903607818893380685126648799281949264,
+  243442014601696858215428113471806395487679082360812820179328735194809,
+  267418652931470406959595063258270782026282809646579730687167785262984626,
+  312553688885472500703727774560102229512849859556083903771677773807024657010,
+  387957350214730498694129190098419726866156938998520328397799718824651717931528,
+  510512940588765422857164868114543702498646610647775689969087084998744950074035046,
+  711005958505919925303818404094929484530529696789210054431497852958338956046971650756,
+  1046413804105893956816474668151267561507656687445151645259184900904107881145587333432084,
+  1625002209523765331576830388101309778560160440202406375608947926048240004551746188223024200,
+  2658979099821408616098624383288982802826083675219966016627545562879405303880911851515759896090,
+  4578335788972897258408581334146155766588640509721557219152579757420641326943479750694431217080980,
+  8284802374719630856069109944013423512478825690648733728781588257083220814890458338435408808155372180,
+  15736754571847984460241896642314539166418689081437254719685690134642446064980152337912456233461505727120,
+  31340663654553585281165709791089178797985142917553662879303691239700921862241016760831793654843107820082900,
+  65371094054865087904183009500438988893461863570264391687338022687261406344250544886962265787087818394408990360,
+  142657270237865603176172563039670362812142895827401633934301019944817407626509150666807232758800104714855499215320,
+  325385929598518686132939572331062855925482508544081857096463086259623184674284283851564232444082939809784864246170720,
+  774970571971873024011293259682911180157729501310652379907463343629282223768957012623676726452485263606571150851020598830,
+  1925553943312085037606265907055436926569950309132514620366051318270575849631118542274864919685189126312537093550634697443900,
+  4986882546300141304144904127501717869898861116586499457466473510155092128307716727920185498507971218653671395461885218184799484,
+  13450547862212457586938293431465179907819365228013477824903715247802459404167047178912813605433043462230632250508468102309121995568,
+  37751756206064055430387977670386393520254201965299726659819608038356901781985520554690253626938802427742797741172460568793528283174468,
+  110175077266292131977844507155117228050372489651841368563486528225626330303680148784977220415409776096544811813941631804876792757417595672,
+  334082839385501551835955225032536627930866276933158218998707051259645571421901949871443136962890572515807968389643848771111204852106999322680
+]
+
+noncomputable def nthZ (xs : List ℤ) (i : ℕ) : ℤ :=
+  List.rec (fun _ => (0 : ℤ)) (fun x _ ih j => Nat.casesOn j x ih) xs i
+
+noncomputable def nthN (xs : List ℕ) (i : ℕ) : ℕ :=
+  List.rec (fun _ => 0) (fun x _ ih j => Nat.casesOn j x ih) xs i
+
+noncomputable def nthRowN (rs : List (List ℕ)) (i : ℕ) : List ℕ :=
+  List.rec (fun _ => ([] : List ℕ)) (fun r _ ih j => Nat.casesOn j r ih) rs i
+
+noncomputable def dropRec {α : Type} (n : ℕ) (xs : List α) : List α :=
+  Nat.rec (fun xs => xs) (fun _ ih xs => List.casesOn xs [] fun _ xs' => ih xs') n xs
+
+noncomputable def takeRec {α : Type} (n : ℕ) (xs : List α) : List α :=
+  Nat.rec (fun _ => []) (fun _ ih xs => List.casesOn xs [] fun x xs' => x :: ih xs') n xs
+
+noncomputable def mapList {α β : Type} (f : α → β) (xs : List α) : List β :=
+  List.rec [] (fun x _ ih => f x :: ih) xs
+
+noncomputable def pascalAddN (xs ys : List ℕ) : List ℕ :=
+  List.rec (fun ys => ys)
+    (fun x xtail ih ys =>
+      List.casesOn ys (x :: xtail) (fun y ys' => Nat.add x y :: ih ys'))
+    xs ys
+
+noncomputable def pascalNextN (r : List ℕ) : List ℕ := 1 :: pascalAddN r r.tail
+
+noncomputable def pascalRowN : ℕ → List ℕ
+  | 0 => [1]
+  | n + 1 => pascalNextN (pascalRowN n)
+
+noncomputable def buildPascalN (k : ℕ) : List ℕ → List (List ℕ) :=
+  Nat.rec (fun r => [r])
+    (fun _ ih r => let r' := pascalNextN r; r :: ih r') k
+
+noncomputable def takeEvensAuxN (xs : List ℕ) (keep : Bool) : List ℕ :=
+  List.rec (fun _ => [])
+    (fun x _ ih b => cond b (x :: ih false) (ih true)) xs keep
+
+noncomputable def takeEvensN (xs : List ℕ) : List ℕ := takeEvensAuxN xs true
+
+noncomputable def mulZipN (xs ys : List ℕ) : List ℕ :=
+  List.rec (fun _ => [])
+    (fun x _ ih ys => List.casesOn ys [] (fun y ys' => Nat.mul x y :: ih ys'))
+    xs ys
+
+noncomputable def catsFromPascalN (pTable : List (List ℕ)) : List ℕ :=
+  mapRangeZ 54 fun i =>
+    Nat.div (nthN (nthRowN pTable (Nat.mul 2 i)) i) (Nat.succ i)
+
+noncomputable def buildURevsN : ℕ → List (List ℕ) :=
+  Nat.rec [[intToNatR (nthZ inverseCandidate 0)]]
+    (fun m prev => (intToNatR (nthZ inverseCandidate (Nat.succ m)) :: nthRowN prev 0) :: prev)
+
+noncomputable def dotParityN (n : ℕ) : Bool → List ℕ → List ℕ → ℕ :=
+  Nat.rec (fun _ _ _ => 0)
+    (fun _ ih b xs ys =>
+      List.casesOn xs 0 fun x xs' =>
+      List.casesOn ys 0 fun y ys' =>
+        cond b (Nat.add (Nat.mul x y) (ih false xs' ys')) (ih true xs' ys')) n
+
+noncomputable def checkedSubN (p q : ℕ) : ℕ :=
+  cond (Nat.ble q p) (Nat.succ (Nat.sub p q)) 0
+
+noncomputable def allPosN (n : ℕ) : List ℕ → Bool :=
+  Nat.rec (fun _ => true)
+    (fun _ ih xs => List.casesOn xs false fun x xs' => Nat.ble 1 x && ih xs') n
+
+noncomputable def dotParityDecN (n : ℕ) : Bool → List ℕ → List ℕ → ℕ :=
+  Nat.rec (fun _ _ _ => 0)
+    (fun _ ih b xs ys =>
+      List.casesOn xs 0 fun x xs' =>
+      List.casesOn ys 0 fun y ys' =>
+        cond b (Nat.add (Nat.mul x (Nat.sub y 1)) (ih false xs' ys')) (ih true xs' ys')) n
+
+noncomputable def rowTriplesN (xs : List ℕ) : Bool :=
+  List.rec true (fun a xtail ih =>
+    List.casesOn xtail true fun b ytail =>
+    List.casesOn ytail true fun c _ =>
+      Nat.ble 1 a && Nat.ble 1 b && Nat.ble 1 c &&
+      Nat.ble (Nat.add (Nat.mul (Nat.sub a 1) (Nat.sub c 1)) 1)
+              (Nat.mul (Nat.sub b 1) (Nat.sub b 1)) && ih) xs
+
+noncomputable def fastRowsSliceN (start count : ℕ) : Bool :=
+  let kMax := Nat.sub (Nat.add start count) 1
+  let twoKMax := Nat.mul 2 kMax
+  let bMin := Nat.sub start 1
+  let bCount := Nat.succ (Nat.sub twoKMax bMin)
+  let pTable := buildPascalN 108 [1]
+  let cNat := catsFromPascalN pTable
+  let wAll := mapList (fun row => mulZipN (takeEvensN row) cNat) pTable
+  let uRevsDesc := buildURevsN kMax
+  let vSlice := mapRangeZ bCount fun bi =>
+    let b := Nat.add bMin bi
+    let wb := nthRowN wAll b
+    let bh := Nat.succ (Nat.div b 2)
+    let maxD := Nat.sub (Nat.succ kMax) (Nat.div (Nat.succ b) 2)
+    mapList (fun ur => checkedSubN (dotParityN bh true wb ur) (dotParityN bh false wb ur))
+      (takeRec maxD uRevsDesc)
+  allRangeAt count (fun k =>
+    let dropK := Nat.sub kMax k
+    let rowHalf := mapRangeZ (Nat.add k 2) fun x =>
+      let b := Nat.sub (Nat.mul 2 k) x
+      let ah := Nat.succ (Nat.div x 2)
+      let wa := nthRowN wAll x
+      let vcol := dropRec dropK (nthRowN vSlice (Nat.sub b bMin))
+      cond (allPosN ah vcol)
+        (checkedSubN (dotParityDecN ah true wa vcol) (dotParityDecN ah false wa vcol))
+        0
+    rowTriplesN rowHalf) start
+
+set_option maxRecDepth 64000 in
+set_option maxHeartbeats 20000000 in
+theorem certStream0 :
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 17592186044416 2606249784358 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 17592186044416 48076822764212733361537369991244 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 324518553658426726818340392665088 2606249784358 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 324518553658426726818340392665088 48076822764212733361537369991244 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 17592186044416 96153645528425466720468490198130 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 17592186044416 144230468292638200079399610405016 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 324518553658426726818340392665088 96153645528425466720468490198130 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 324518553658426726818340392665088 144230468292638200079399610405016 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 649037107316853453619088599285760 2606249784358 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+
+set_option maxRecDepth 64000 in
+set_option maxHeartbeats 20000000 in
+theorem certStream1 :
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 649037107316853453619088599285760 48076822764212733361537369991244 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 973555660975280180419836805906432 2606249784358 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 973555660975280180419836805906432 48076822764212733361537369991244 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 649037107316853453619088599285760 96153645528425466720468490198130 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 649037107316853453619088599285760 144230468292638200079399610405016 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 973555660975280180419836805906432 96153645528425466720468490198130 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 973555660975280180419836805906432 144230468292638200079399610405016 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1298074214633706907220585012527104 2606249784358 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1298074214633706907220585012527104 48076822764212733361537369991244 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+
+set_option maxRecDepth 64000 in
+set_option maxHeartbeats 20000000 in
+theorem certStream2 :
+    treeOkU (.first (.second .leaf .leaf) .leaf) 1622592768292133634021333219147776 2606249784358 ∧
+    treeOkU (.first (.second .leaf .leaf) .leaf) 1622592768292133634021333219147776 48076822764212733361537369991244 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1298074214633706907220585012527104 96153645528425466720468490198130 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1298074214633706907220585012527104 144230468292638200079399610405016 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1622592768292133634021333219147776 96153645528425466720468490198130 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1622592768292133634021333219147776 144230468292638200079399610405016 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 1947111321950560360822081425768448 5212499568716 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2271629875608987087622829632389120 5212499568716 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first (.second .leaf .leaf) .leaf)) 1947111321950560360822081425768448 96153645528425466723074739982488 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+
+set_option maxRecDepth 64000 in
+set_option maxHeartbeats 20000000 in
+theorem certStream3 :
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2271629875608987087622829632389120 96153645528425466723074739982488 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2596148429267413814423577839009792 5212499568716 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2920666982925840541224326045630464 5212499568716 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2596148429267413814423577839009792 96153645528425466723074739982488 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2920666982925840541224326045630464 96153645528425466723074739982488 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3245185536584267268025074252251136 5212499568716 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3569704090242693994825822458871808 5212499568716 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3245185536584267268025074252251136 96153645528425466723074739982488 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3569704090242693994825822458871808 96153645528425466723074739982488 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+
+set_option maxRecDepth 64000 in
+set_option maxHeartbeats 20000000 in
+theorem certStream4 :
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3894222643901120721626570665492480 5212499568716 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 4218741197559547448427318872113152 5212499568716 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3894222643901120721626570665492480 96153645528425466723074739982488 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 4218741197559547448427318872113152 96153645528425466723074739982488 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 4543259751217974175245659264778240 5212499568716 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 4543259751217974175245659264778240 96153645528425466723074739982488 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 5192296858534827628847155678019584 5212499568716 ∧
+    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 5192296858534827628847155678019584 96153645528425466723074739982488 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+
+set_option maxRecDepth 64000 in
+set_option maxHeartbeats 20000000 in
+theorem certStream5 :
+    treeOkU (.first (.second .leaf .leaf) .leaf) 5841333965851681082448652091260928 5212499568716 ∧
+    treeOkU (.first (.second .leaf .leaf) .leaf) 5841333965851681082448652091260928 96153645528425466723074739982488 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 6490371073168534536050148504502272 10424999137432 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 7139408180485387989651644917743616 10424999137432 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 7788445287802241443253141330984960 10424999137432 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 8437482395119094896854637744226304 10424999137432 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 9086519502435948350456134157467648 10424999137432 ∧
+    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 9735556609752801804057630570708992 10424999137432 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+  · unfold treeOkU; decide +kernel
+
+set_option maxRecDepth 64000 in
+set_option maxHeartbeats 20000000 in
+theorem rowStream0 :
+    fastRowsSliceN 1 32 = true ∧
+    fastRowsSliceN 33 7 = true ∧
+    fastRowsSliceN 40 5 = true ∧
+    fastRowsSliceN 45 3 = true := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+set_option maxRecDepth 64000 in
+set_option maxHeartbeats 20000000 in
+theorem rowStream1 :
+    fastRowsSliceN 48 2 = true ∧
+    fastRowsSliceN 50 2 = true ∧
+    fastRowsSliceN 52 2 = true := by
+  refine ⟨?_, ?_, ?_⟩
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+end LassalleRefinement
+
+/-!
+Log-concavity of the first-entry refinement of Lassalle's sequence (arXiv:1809.01340, Conjecture 7.1).
+
+Credit and provenance:
+- Analytic Bernstein-stencil, rational box-covering, and finite-row framework adapted from
+  Cinna Davis (1337isnot1337/solved-conjectures#466, MIT License).
+- Completed unconditionally in Lean 4.33.1 with an elementary Bessel-free Cauchy preconditioner
+  for the inverse Catalan series and a full combinatorial bridge from West's recursive stackSort
+  and permutations filter counts (OMA.S_arxiv_1809_01340.A) to the Catalan-quotient row formula.
+-/
+
+
+-- Module: StackSortSplit
+namespace LassalleCombBridge
+
+/-- Exact upstream West stack-sorting map. -/
+def stackSort : List ℕ → List ℕ → List ℕ
+  | [], st => st
+  | x :: xs, st => st.takeWhile (· < x) ++ stackSort xs (x :: st.dropWhile (· < x))
+
+lemma takeWhile_all_lt (m : ℕ) : ∀ (st : List ℕ), (∀ y ∈ st, y < m) →
+    st.takeWhile (· < m) = st
+  | [], _ => rfl
+  | y :: ys, h => by
+    have hy : decide (y < m) = true := decide_eq_true (h y List.mem_cons_self)
+    simp [List.takeWhile, hy, takeWhile_all_lt m ys (fun z hz => h z (List.mem_cons_of_mem _ hz))]
+
+lemma dropWhile_all_lt (m : ℕ) : ∀ (st : List ℕ), (∀ y ∈ st, y < m) →
+    st.dropWhile (· < m) = []
+  | [], _ => rfl
+  | y :: ys, h => by
+    have hy : decide (y < m) = true := decide_eq_true (h y List.mem_cons_self)
+    simp [List.dropWhile, hy, dropWhile_all_lt m ys (fun z hz => h z (List.mem_cons_of_mem _ hz))]
+
+lemma mem_dropWhile_imp {p : ℕ → Bool} {z : ℕ} : ∀ {st : List ℕ}, z ∈ st.dropWhile p → z ∈ st
+  | [], h => nomatch h
+  | y :: ys, h => by
+    simp only [List.dropWhile] at h
+    split at h
+    · exact List.mem_cons_of_mem y (mem_dropWhile_imp h)
+    · exact h
+
+lemma takeWhile_append_ge {x m : ℕ} (hxm : x ≤ m) : ∀ (st : List ℕ),
+    (st ++ [m]).takeWhile (· < x) = st.takeWhile (· < x)
+  | [] => by
+    have hm : decide (m < x) = false := decide_eq_false (by omega)
+    simp [List.takeWhile, hm]
+  | y :: ys => by
+    by_cases hy : y < x
+    · simp [List.takeWhile, decide_eq_true hy, takeWhile_append_ge hxm ys]
+    · simp [List.takeWhile, decide_eq_false hy]
+
+lemma dropWhile_append_ge {x m : ℕ} (hxm : x ≤ m) : ∀ (st : List ℕ),
+    (st ++ [m]).dropWhile (· < x) = st.dropWhile (· < x) ++ [m]
+  | [] => by
+    have hm : decide (m < x) = false := decide_eq_false (by omega)
+    simp [List.dropWhile, hm]
+  | y :: ys => by
+    by_cases hy : y < x
+    · simp [List.dropWhile, decide_eq_true hy, dropWhile_append_ge hxm ys]
+    · simp [List.dropWhile, decide_eq_false hy]
+
+lemma stackSort_append_cons_max {m : ℕ} :
+    ∀ (L R st : List ℕ), (∀ x ∈ L, x < m) → (∀ y ∈ st, y < m) →
+      stackSort (L ++ m :: R) st = stackSort L st ++ stackSort R [m]
+  | [], R, st, _, hst => by
+    simp only [List.nil_append, stackSort, takeWhile_all_lt m st hst, dropWhile_all_lt m st hst]
+  | x :: xs, R, st, hL, hst => by
+    have hx : x < m := hL x List.mem_cons_self
+    have hxs : ∀ z ∈ xs, z < m := fun z hz => hL z (List.mem_cons_of_mem _ hz)
+    have hst' : ∀ z ∈ x :: st.dropWhile (· < x), z < m := by
+      intro z hz
+      rcases List.mem_cons.mp hz with rfl | hz'
+      · exact hx
+      · exact hst z (mem_dropWhile_imp hz')
+    rw [List.cons_append, stackSort, stackSort, stackSort_append_cons_max xs R _ hxs hst', List.append_assoc]
+
+lemma stackSort_bottom_max {m : ℕ} :
+    ∀ (R st : List ℕ), (∀ x ∈ R, x < m) → (∀ y ∈ st, y < m) →
+      stackSort R (st ++ [m]) = stackSort R st ++ [m]
+  | [], st, _, _ => rfl
+  | x :: xs, st, hR, hst => by
+    have hx : x < m := hR x List.mem_cons_self
+    have hxs : ∀ z ∈ xs, z < m := fun z hz => hR z (List.mem_cons_of_mem _ hz)
+    have hst' : ∀ z ∈ x :: st.dropWhile (· < x), z < m := by
+      intro z hz
+      rcases List.mem_cons.mp hz with rfl | hz'
+      · exact hx
+      · exact hst z (mem_dropWhile_imp hz')
+    rw [stackSort, takeWhile_append_ge hx.le, dropWhile_append_ge hx.le, ← List.cons_append,
+        stackSort_bottom_max xs _ hxs hst', stackSort, List.append_assoc]
+
+/-- Fundamental West splitting theorem: splitting at the strict maximum `m` yields
+    `stackSort (L ++ m :: R) [] = stackSort L [] ++ stackSort R [] ++ [m]`. -/
+theorem stackSort_split_max {m : ℕ} (L R : List ℕ)
+    (hL : ∀ x ∈ L, x < m) (hR : ∀ x ∈ R, x < m) :
+    stackSort (L ++ m :: R) [] = stackSort L [] ++ stackSort R [] ++ [m] := by
+  have h1 := stackSort_append_cons_max L R [] hL (by intro _ h; nomatch h)
+  have h2 := stackSort_bottom_max R [] hR (by intro _ h; nomatch h)
+  simp only [List.nil_append] at h2
+  rw [h1, h2, List.append_assoc]
+
+/-- Stack-sorting preserves multiset / permutation equivalence (`List.Perm`). -/
+theorem stackSort_perm : ∀ (xs st : List ℕ), (stackSort xs st).Perm (xs ++ st)
+  | [], st => by simp [stackSort]
+  | x :: xs, st => by
+    simp only [stackSort]
+    let t := st.takeWhile (· < x)
+    let d := st.dropWhile (· < x)
+    have ih : (stackSort xs (x :: d)).Perm (xs ++ (x :: d)) := stackSort_perm xs (x :: d)
+    have h1 : (t ++ stackSort xs (x :: d)).Perm (t ++ (xs ++ (x :: d))) := ih.append_left t
+    have h2 : (xs ++ (x :: d)).Perm (x :: (xs ++ d)) := List.perm_middle
+    have h3 : (t ++ (x :: (xs ++ d))).Perm (x :: (t ++ (xs ++ d))) := List.perm_middle
+    have h4 : (t ++ (xs ++ d)).Perm (xs ++ (t ++ d)) := by
+      rw [← List.append_assoc, ← List.append_assoc]
+      exact List.perm_append_comm.append_right d
+    have h5 : t ++ d = st := List.takeWhile_append_dropWhile
+    refine h1.trans ((h2.append_left t).trans (h3.trans (List.Perm.cons x ?_)))
+    simpa [t, d, h5] using h4
+
+
+end LassalleCombBridge
+
+-- Module: StackSortCount
+namespace LassalleCombBridge
+
+private lemma headI_mem_of_ne_nil {xs : List ℕ} (h : xs ≠ []) : xs.headI ∈ xs := by
+  cases xs with
+  | nil => contradiction
+  | cons x _ => exact List.mem_cons_self
+
+private lemma getLast_mem_drop :
+    ∀ (xs : List ℕ) (h : xs ≠ []) (j : ℕ), j < xs.length → xs.getLast h ∈ xs.drop j
+  | [], h, _, _ => absurd rfl h
+  | [x], _, j, hj => by
+    have hj0 : j = 0 := by simp at hj; exact hj
+    subst hj0; simp
+  | x :: y :: ys, _, 0, _ => by
+    simp only [List.drop_zero]
+    exact List.getLast_mem (List.cons_ne_nil _ _)
+  | x :: y :: ys, _, j + 1, hj => by
+    simp only [List.drop_succ_cons, List.getLast_cons (List.cons_ne_nil y ys)]
+    exact getLast_mem_drop (y :: ys) (List.cons_ne_nil y ys) j (by simp only [List.length_cons] at hj ⊢; omega)
+
+private lemma nat_single_le_sum (f : ℕ → ℕ) :
+    ∀ (n j : ℕ), j < n → f j ≤ ∑ i ∈ Finset.range n, f i
+  | 0, _, hj => nomatch hj
+  | n + 1, j, hj => by
+    rw [Finset.sum_range_succ]
+    by_cases hjn : j = n
+    · subst hjn; omega
+    · have := nat_single_le_sum f n j (by omega)
+      omega
+
+private lemma nat_add_le_sum (f : ℕ → ℕ) :
+    ∀ (n i j : ℕ), i < n → j < n → i ≠ j → f i + f j ≤ ∑ k ∈ Finset.range n, f k
+  | 0, _, _, hi, _, _ => nomatch hi
+  | n + 1, i, j, hi, hj, hne => by
+    rw [Finset.sum_range_succ]
+    by_cases hin : i = n
+    · rw [hin]
+      have := nat_single_le_sum f n j (by omega)
+      omega
+    · by_cases hjn : j = n
+      · rw [hjn]
+        have := nat_single_le_sum f n i (by omega)
+        omega
+      · have := nat_add_le_sum f n i j (by omega) (by omega) hne
+        omega
+
+private lemma nat_mul_eq_one {a b : ℕ} (h : a * b = 1) : a = 1 ∧ b = 1 := by
+  match a, b with
+  | 0, _ => simp at h
+  | _, 0 => simp at h
+  | 1, 1 => exact ⟨rfl, rfl⟩
+  | 1, b + 2 => simp at h
+  | a + 2, 1 => simp at h
+  | a + 2, b + 2 =>
+    have : 2 * 2 ≤ (a + 2) * (b + 2) := Nat.mul_le_mul (by omega) (by omega)
+    omega
+
+/-- Recursive preimage count (West fertility) on distinct-label words. -/
+def fertility (xs : List ℕ) : ℕ :=
+  if h : xs = [] then 1
+  else
+    let body := xs.dropLast
+    let m := xs.getLast h
+    if body.all (fun z => decide (z < m)) then
+      ((List.range (body.length + 1)).attach.map fun ⟨i, _⟩ =>
+        have _ : (body.take i).length < xs.length := by
+          rw [List.length_take]
+          simp only [body, List.length_dropLast]
+          have := List.length_pos_of_ne_nil h
+          omega
+        have _ : (body.drop i).length < xs.length := by
+          rw [List.length_drop]
+          simp only [body, List.length_dropLast]
+          have := List.length_pos_of_ne_nil h
+          omega
+        fertility (body.take i) * fertility (body.drop i)).sum
+    else 0
+termination_by xs.length
+
+theorem fertility_nil : fertility [] = 1 := by
+  rw [fertility, dif_pos rfl]
+
+private theorem list_range_map_sum_nat (f : ℕ → ℕ) (n : ℕ) :
+    ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.map_append, List.sum_append, Finset.sum_range_succ, ih]
+    simp
+
+theorem fertility_snoc_of_lt (body : List ℕ) (m : ℕ) (hlt : ∀ z ∈ body, z < m) :
+    fertility (body ++ [m]) =
+      ∑ i ∈ Finset.range (body.length + 1), fertility (body.take i) * fertility (body.drop i) := by
+  have hne : body ++ [m] ≠ [] := List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)
+  rw [fertility, dif_neg hne]
+  dsimp only
+  have hall : ((body ++ [m]).dropLast.all fun z => decide (z < (body ++ [m]).getLast hne)) = true := by
+    simp only [List.dropLast_concat, List.getLast_concat]
+    exact List.all_eq_true.mpr fun z hz => decide_eq_true (hlt z hz)
+  rw [if_pos hall]
+  have hmap : ∀ (l : List ℕ) (f : ℕ → ℕ), (l.attach.map fun x => f x.val) = l.map f := by
+    intro l f; simp
+  rw [hmap _ (fun i => fertility ((body ++ [m]).dropLast.take i) * fertility ((body ++ [m]).dropLast.drop i))]
+  simp only [List.dropLast_concat]
+  exact list_range_map_sum_nat (fun i => fertility (body.take i) * fertility (body.drop i))
+    (body.length + 1)
+
+theorem fertility_snoc_of_not_lt (body : List ℕ) (m : ℕ) (hnlt : ¬ ∀ z ∈ body, z < m) :
+    fertility (body ++ [m]) = 0 := by
+  have hne : body ++ [m] ≠ [] := List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)
+  rw [fertility, dif_neg hne]
+  dsimp only
+  simp only [List.dropLast_concat, List.getLast_concat]
+  have hall : ¬ (body.all fun z => decide (z < m)) = true := by
+    intro h
+    apply hnlt
+    intro z hz
+    exact of_decide_eq_true (List.all_eq_true.mp h z hz)
+  rw [if_neg hall]
+
+theorem fertility_single (x : ℕ) : fertility [x] = 1 := by
+  have h := fertility_snoc_of_lt [] x (by intro _ hz; nomatch hz)
+  simpa [fertility_nil] using h
+
+/-- Inductive lonely-tree decomposition of uniquely sorted words. -/
+inductive IsLonely : List ℕ → Prop
+  | single (x : ℕ) : IsLonely [x]
+  | node {τ μ : List ℕ} {m : ℕ} :
+      IsLonely τ → IsLonely μ →
+      (∀ z ∈ τ ++ μ, z < m) →
+      (∃ x ∈ τ, μ.headI < x) →
+      IsLonely (τ ++ μ ++ [m])
+
+theorem IsLonely.ne_nil {xs : List ℕ} (h : IsLonely xs) : xs ≠ [] := by
+  cases h <;> simp
+
+theorem IsLonely.length_odd {xs : List ℕ} (h : IsLonely xs) : xs.length % 2 = 1 := by
+  induction h with
+  | single _ => rfl
+  | node _ _ _ _ ih1 ih2 =>
+    simp only [List.length_append, List.length_singleton]
+    omega
+
+theorem IsLonely.last_gt_of_mem {xs : List ℕ} (h : IsLonely xs) :
+    ∀ {y : ℕ}, (∃ x ∈ xs, y < x) → y < xs.getLast h.ne_nil := by
+  induction h with
+  | single x =>
+    intro y ⟨z, hz, hyz⟩
+    simp only [List.mem_singleton] at hz
+    subst hz; simpa using hyz
+  | @node τ μ m _ _ hlt _ _ _ =>
+    intro y ⟨z, hz, hyz⟩
+    have hlast : (τ ++ μ ++ [m]).getLast (by simp) = m := List.getLast_concat
+    rw [hlast]
+    simp only [List.mem_append, List.mem_singleton] at hz
+    rcases hz with (h1 | h2) | rfl
+    · exact lt_trans hyz (hlt z (List.mem_append_left _ h1))
+    · exact lt_trans hyz (hlt z (List.mem_append_right _ h2))
+    · exact hyz
+
+/-- Universal prefix-annihilation lemma: appending any nonempty prefix of a lonely word `μ`
+    after a nonempty word `sig` with `max(sig) > head(μ)` yields zero fertility. -/
+theorem fertility_append_take_eq_zero {μ : List ℕ} (hμ : IsLonely μ) :
+    ∀ (sig : List ℕ) (k : ℕ), sig ≠ [] → 1 ≤ k → k ≤ μ.length →
+      (∃ x ∈ sig, μ.headI < x) → fertility (sig ++ μ.take k) = 0 := by
+  induction hμ with
+  | single y =>
+    intro sig k _ hk1 hk2 ⟨x, hx, hyx⟩
+    have hk : k = 1 := by simp at hk2; omega
+    subst hk
+    have htk : ([y] : List ℕ).take 1 = [y] := rfl
+    rw [htk]
+    apply fertility_snoc_of_not_lt sig y
+    intro hall
+    have hy : y < x := by simpa using hyx
+    exact Nat.lt_irrefl x (lt_trans (hall x hx) hy)
+  | @node τ ν m hτ hν hlt hgt ihτ ihν =>
+    intro sig k hsig hk1 hk2 hmax
+    have hτne := hτ.ne_nil
+    have hhead : (τ ++ ν ++ [m]).headI = τ.headI := by
+      cases τ with
+      | nil => contradiction
+      | cons a as => rfl
+    rw [hhead] at hmax
+    by_cases hk_τ : k ≤ τ.length
+    · have htake : (τ ++ ν ++ [m]).take k = τ.take k := by
+        rw [List.append_assoc, List.take_append_of_le_length hk_τ]
+      rw [htake]
+      exact ihτ sig k hsig hk1 hk_τ hmax
+    · by_cases hk_τν : k ≤ (τ ++ ν).length
+      · have htake : (τ ++ ν ++ [m]).take k = τ ++ ν.take (k - τ.length) := by
+          rw [List.take_append_of_le_length hk_τν, List.take_append,
+              List.take_of_length_le (by omega)]
+        rw [htake, ← List.append_assoc]
+        apply ihν (sig ++ τ) (k - τ.length) (List.append_ne_nil_of_left_ne_nil hsig _) (by omega)
+          (by simp at hk_τν; omega)
+        obtain ⟨x, hx, hνx⟩ := hgt
+        exact ⟨x, List.mem_append_right _ hx, hνx⟩
+      · have hk_all : k = (τ ++ ν ++ [m]).length := by simp at hk_τν hk2 ⊢; omega
+        rw [hk_all, List.take_length]
+        have hassoc : sig ++ (τ ++ ν ++ [m]) = (sig ++ (τ ++ ν)) ++ [m] := by simp [List.append_assoc]
+        rw [hassoc]
+        by_cases hsig_lt : ∀ z ∈ sig ++ (τ ++ ν), z < m
+        · rw [fertility_snoc_of_lt _ m hsig_lt]
+          apply Finset.sum_eq_zero
+          intro j hj
+          have hj' := Finset.mem_range.mp hj
+          by_cases hj_left : j < (sig ++ τ).length
+          · have hdrop : (sig ++ (τ ++ ν)).drop j = ((sig ++ τ).drop j) ++ ν := by
+              rw [← List.append_assoc, List.drop_append_of_le_length hj_left.le]
+            rw [hdrop]
+            have hne_sub : (sig ++ τ).drop j ≠ [] := by
+              intro hemp
+              have := List.drop_eq_nil_iff.mp hemp
+              omega
+            have hgl : (sig ++ τ).getLast (List.append_ne_nil_of_right_ne_nil _ hτne) = τ.getLast hτne :=
+              List.getLast_append_of_ne_nil _ hτne
+            have hlast_mem : τ.getLast hτne ∈ (sig ++ τ).drop j := by
+              rw [← hgl]
+              exact getLast_mem_drop (sig ++ τ) _ j hj_left
+            have hlast_gt : ν.headI < τ.getLast hτne := hτ.last_gt_of_mem hgt
+            have hz := ihν ((sig ++ τ).drop j) ν.length hne_sub
+              (List.length_pos_of_ne_nil hν.ne_nil) le_rfl
+              ⟨τ.getLast hτne, hlast_mem, hlast_gt⟩
+            rw [List.take_length] at hz
+            rw [hz, mul_zero]
+          · have hle_sig : sig.length ≤ j := by simp at hj_left; omega
+            have htake : (sig ++ (τ ++ ν)).take j = sig ++ (τ ++ ν).take (j - sig.length) := by
+              rw [List.take_append, List.take_of_length_le hle_sig]
+            rw [htake]
+            by_cases hj_τν : j - sig.length ≤ τ.length
+            · have heq_τ : j - sig.length = τ.length := by simp at hj_left; omega
+              rw [heq_τ, List.take_append_of_le_length le_rfl, List.take_length]
+              have hz := ihτ sig τ.length hsig
+                (List.length_pos_of_ne_nil hτne) le_rfl hmax
+              rw [List.take_length] at hz
+              rw [hz, zero_mul]
+            · have htake2 : (τ ++ ν).take (j - sig.length) = τ ++ ν.take (j - sig.length - τ.length) := by
+                rw [List.take_append, List.take_of_length_le (by omega)]
+              rw [htake2, ← List.append_assoc]
+              have hz := ihν (sig ++ τ) (j - sig.length - τ.length)
+                (List.append_ne_nil_of_left_ne_nil hsig _) (by omega)
+                (by simp at hj'; omega)
+                (let ⟨x, hx, hνx⟩ := hgt; ⟨x, List.mem_append_right _ hx, hνx⟩)
+              rw [hz, zero_mul]
+        · exact fertility_snoc_of_not_lt _ m hsig_lt
+
+/-- Every lonely word has fertility 1 (every cut except `j = |τ|` vanishes!). -/
+theorem IsLonely.fertility_eq_one {xs : List ℕ} (h : IsLonely xs) : fertility xs = 1 := by
+  induction h with
+  | single x => exact fertility_single x
+  | @node τ μ m hτ hμ hlt hgt ihτ ihμ =>
+    rw [fertility_snoc_of_lt (τ ++ μ) m hlt]
+    rw [Finset.sum_eq_single τ.length]
+    · simp [ihτ, ihμ]
+    · intro j hj hne
+      have hj' := Finset.mem_range.mp hj
+      by_cases hj_lt : j < τ.length
+      · have hdrop : (τ ++ μ).drop j = (τ.drop j) ++ μ := List.drop_append_of_le_length hj_lt.le
+        rw [hdrop]
+        have hne_sub : τ.drop j ≠ [] := by
+          intro hemp
+          have := List.drop_eq_nil_iff.mp hemp
+          omega
+        have hlast_mem : τ.getLast hτ.ne_nil ∈ τ.drop j :=
+          getLast_mem_drop τ hτ.ne_nil j hj_lt
+        have hlast_gt : μ.headI < τ.getLast hτ.ne_nil := hτ.last_gt_of_mem hgt
+        have hz := fertility_append_take_eq_zero hμ (τ.drop j) μ.length hne_sub
+          (List.length_pos_of_ne_nil hμ.ne_nil) le_rfl ⟨τ.getLast hτ.ne_nil, hlast_mem, hlast_gt⟩
+        rw [List.take_length] at hz
+        rw [hz, mul_zero]
+      · have hj_gt : τ.length < j := by omega
+        have htake : (τ ++ μ).take j = τ ++ μ.take (j - τ.length) := by
+          rw [List.take_append, List.take_of_length_le hj_gt.le]
+        rw [htake]
+        have hz := fertility_append_take_eq_zero hμ τ (j - τ.length) hτ.ne_nil (by omega)
+          (by simp at hj'; omega) hgt
+        rw [hz, zero_mul]
+    · intro hmem
+      exfalso; apply hmem; simp
+
+/-- Complementary lower-bound lemma: if `∀ x ∈ τ, x < head(μ)`, then `fertility (τ ++ μ) ≥ 1`. -/
+theorem fertility_append_pos_of_lt {μ : List ℕ} (hμ : IsLonely μ) :
+    ∀ (τ : List ℕ), 1 ≤ fertility τ → (∀ x ∈ τ, x < μ.headI) → 1 ≤ fertility (τ ++ μ) := by
+  induction hμ with
+  | single y =>
+    intro τ hτ hlt
+    have hy : ∀ z ∈ τ, z < y := fun z hz => by simpa using hlt z hz
+    rw [fertility_snoc_of_lt τ y hy]
+    have hterm := nat_single_le_sum (fun i => fertility (τ.take i) * fertility (τ.drop i))
+      (τ.length + 1) τ.length (by omega)
+    simp only [List.take_length, List.drop_length, fertility_nil, mul_one] at hterm
+    exact le_trans hτ hterm
+  | @node α β m hα hβ hlt_m _ ihα _ =>
+    intro τ hτ hlt
+    have hαne := hα.ne_nil
+    have hhead : (α ++ β ++ [m]).headI = α.headI := by
+      cases α with
+      | nil => contradiction
+      | cons a as => rfl
+    rw [hhead] at hlt
+    have hhead_mem : α.headI ∈ α := headI_mem_of_ne_nil hαne
+    have hhead_lt_m : α.headI < m := hlt_m _ (List.mem_append_left _ hhead_mem)
+    have hall_m : ∀ z ∈ τ ++ (α ++ β), z < m := by
+      intro z hz
+      rcases List.mem_append.mp hz with hzτ | hzαβ
+      · exact lt_trans (hlt z hzτ) hhead_lt_m
+      · exact hlt_m z hzαβ
+    have hassoc : τ ++ (α ++ β ++ [m]) = (τ ++ (α ++ β)) ++ [m] := by simp [List.append_assoc]
+    rw [hassoc, fertility_snoc_of_lt _ m hall_m]
+    let idx := (τ ++ α).length
+    have hterm := nat_single_le_sum
+      (fun i => fertility ((τ ++ (α ++ β)).take i) * fertility ((τ ++ (α ++ β)).drop i))
+      ((τ ++ (α ++ β)).length + 1) idx (by simp [idx])
+    have htake : (τ ++ (α ++ β)).take idx = τ ++ α := by
+      simp [idx, ← List.append_assoc]
+    have hdrop : (τ ++ (α ++ β)).drop idx = β := by
+      simp [idx, ← List.append_assoc]
+    rw [htake, hdrop, hβ.fertility_eq_one, mul_one] at hterm
+    exact le_trans (ihα τ hτ hlt) hterm
+
+/-- Exact characterization of `fertility xs = 1` on nonempty distinct-label words:
+    even-length words never have fertility 1, and odd-length words have fertility 1 iff `IsLonely`. -/
+theorem isLonely_of_fertility_eq_one :
+    ∀ (n : ℕ) (xs : List ℕ), xs.length = n → xs.Nodup → xs ≠ [] → fertility xs = 1 → IsLonely xs := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro xs hlen hnd hne hf1
+    have hsnoc : xs.dropLast ++ [xs.getLast hne] = xs := List.dropLast_append_getLast hne
+    set body := xs.dropLast
+    set m := xs.getLast hne
+    rw [← hsnoc] at hf1 hnd hlen ⊢
+    by_cases hbody : body = []
+    · rw [hbody, List.nil_append]
+      exact IsLonely.single m
+    · by_cases hlt : ∀ z ∈ body, z < m
+      · rw [fertility_snoc_of_lt body m hlt] at hf1
+        have hsum_ne : ∑ i ∈ Finset.range (body.length + 1),
+            fertility (body.take i) * fertility (body.drop i) ≠ 0 := by
+          rw [hf1]; decide
+        obtain ⟨j, hj_mem, hj_pos⟩ := Finset.exists_ne_zero_of_sum_ne_zero hsum_ne
+        have hj_lt_bound := Finset.mem_range.mp hj_mem
+        have hall_zero : ∀ i < body.length + 1, i ≠ j →
+            fertility (body.take i) * fertility (body.drop i) = 0 := by
+          intro i hi hne_ij
+          have hpair := nat_add_le_sum (fun k => fertility (body.take k) * fertility (body.drop k))
+            (body.length + 1) i j hi hj_lt_bound hne_ij
+          omega
+        have hj_eq1 : fertility (body.take j) * fertility (body.drop j) = 1 := by
+          have hle := nat_single_le_sum (fun k => fertility (body.take k) * fertility (body.drop k))
+            (body.length + 1) j hj_lt_bound
+          omega
+        have htake1 : fertility (body.take j) = 1 := (nat_mul_eq_one hj_eq1).1
+        have hdrop1 : fertility (body.drop j) = 1 := (nat_mul_eq_one hj_eq1).2
+        have hj_ne_zero : j ≠ 0 := by
+          intro hj0; subst hj0
+          simp only [List.drop_zero] at hdrop1
+          have hz := hall_zero body.length (by omega)
+            (Nat.ne_of_gt (List.length_pos_of_ne_nil hbody))
+          simp [List.take_length, List.drop_length, fertility_nil, hdrop1] at hz
+        have hj_ne_len : j ≠ body.length := by
+          intro hjl; subst hjl
+          simp only [List.take_length] at htake1
+          have hz := hall_zero 0 (by omega)
+            (Nat.ne_of_lt (List.length_pos_of_ne_nil hbody))
+          simp [List.take_zero, List.drop_zero, fertility_nil, htake1] at hz
+        have hnd_body : body.Nodup := (List.nodup_append.mp hnd).1
+        have hτ_ne : body.take j ≠ [] := by
+          intro hemp
+          have := List.take_eq_nil_iff.mp hemp
+          rcases this with h0 | hb0 <;> contradiction
+        have hμ_ne : body.drop j ≠ [] := by
+          intro hemp
+          have := List.drop_eq_nil_iff.mp hemp
+          omega
+        have hτ_lonely : IsLonely (body.take j) :=
+          ih (body.take j).length (by simp at hlen ⊢; omega) (body.take j) rfl
+            (hnd_body.sublist (List.take_sublist _ _)) hτ_ne htake1
+        have hμ_lonely : IsLonely (body.drop j) :=
+          ih (body.drop j).length (by simp at hlen ⊢; omega) (body.drop j) rfl
+            (hnd_body.sublist (List.drop_sublist _ _)) hμ_ne hdrop1
+        have hgt : ∃ x ∈ body.take j, (body.drop j).headI < x := by
+          by_contra hnot_gt
+          have hstrict : ∀ x ∈ body.take j, x < (body.drop j).headI := by
+            intro x hx
+            have hle : x ≤ (body.drop j).headI := Nat.le_of_not_lt fun hlt' => hnot_gt ⟨x, hx, hlt'⟩
+            have hmem_h : (body.drop j).headI ∈ body.drop j := headI_mem_of_ne_nil hμ_ne
+            have hdisj : x ≠ (body.drop j).headI := by
+              have hsplit_nd : (body.take j ++ body.drop j).Nodup := by
+                simpa [List.take_append_drop] using hnd_body
+              exact (List.nodup_append.mp hsplit_nd).2.2 x hx _ hmem_h
+            omega
+          have hb_pos : 1 ≤ fertility (body.take j ++ body.drop j) :=
+            fertility_append_pos_of_lt hμ_lonely (body.take j) (by omega) hstrict
+          rw [List.take_append_drop] at hb_pos
+          have hz0 := hall_zero 0 (by omega) hj_ne_zero.symm
+          simp only [List.take_zero, List.drop_zero, fertility_nil, one_mul] at hz0
+          omega
+        have hcat : body = body.take j ++ body.drop j := (List.take_append_drop j body).symm
+        rw [hcat]
+        exact IsLonely.node hτ_lonely hμ_lonely (by rwa [← hcat]) hgt
+      · rw [fertility_snoc_of_not_lt body m hlt] at hf1
+        omega
+
+/-- Main lonely-tree biconditional: on any nonempty distinct-label word,
+    West fertility is 1 if and only if the word belongs to `IsLonely`. -/
+theorem fertility_eq_one_iff_isLonely {xs : List ℕ} (hnd : xs.Nodup) (hne : xs ≠ []) :
+    fertility xs = 1 ↔ IsLonely xs :=
+  ⟨isLonely_of_fertility_eq_one xs.length xs rfl hnd hne, IsLonely.fertility_eq_one⟩
+
+/-- Unique-split corollary for `IsLonely`: if `τ ++ μ ++ [m]` is lonely (`IsLonely τ`, `IsLonely μ`),
+    no other split of `τ ++ μ` into two lonely words exists. -/
+theorem lonely_split_unique {τ₁ μ₁ τ₂ μ₂ : List ℕ}
+    (hτ₁ : IsLonely τ₁) (hμ₁ : IsLonely μ₁) (hgt₁ : ∃ x ∈ τ₁, μ₁.headI < x)
+    (hτ₂ : IsLonely τ₂) (hμ₂ : IsLonely μ₂)
+    (heq : τ₁ ++ μ₁ = τ₂ ++ μ₂) : τ₁ = τ₂ ∧ μ₁ = μ₂ := by
+  have hlen : τ₁.length = τ₂.length := by
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · -- τ₁.length < τ₂.length: τ₂ = (τ₁ ++ μ₁).take τ₂.length = τ₁ ++ μ₁.take (τ₂.length - τ₁.length)
+      have htk : (τ₁ ++ μ₁).take τ₂.length = τ₂ := by
+        rw [heq, List.take_append_of_le_length le_rfl, List.take_length]
+      rw [List.take_append, List.take_of_length_le hlt.le] at htk
+      have hz := fertility_append_take_eq_zero hμ₁ τ₁ (τ₂.length - τ₁.length) hτ₁.ne_nil
+        (by omega) (by have := congrArg List.length heq; simp at this; omega) hgt₁
+      rw [htk, hτ₂.fertility_eq_one] at hz
+      exact one_ne_zero hz
+    · -- τ₂.length < τ₁.length: μ₂ = (τ₁.drop τ₂.length) ++ μ₁
+      have hdr : (τ₁ ++ μ₁).drop τ₂.length = μ₂ := by
+        rw [heq, List.drop_append_of_le_length le_rfl, List.drop_length, List.nil_append]
+      rw [List.drop_append_of_le_length hgt.le] at hdr
+      have hne_sub : τ₁.drop τ₂.length ≠ [] := by
+        intro hemp; have := List.drop_eq_nil_iff.mp hemp; omega
+      have hlast_mem : τ₁.getLast hτ₁.ne_nil ∈ τ₁.drop τ₂.length :=
+        getLast_mem_drop τ₁ hτ₁.ne_nil τ₂.length hgt
+      have hlast_gt : μ₁.headI < τ₁.getLast hτ₁.ne_nil := hτ₁.last_gt_of_mem hgt₁
+      have hz := fertility_append_take_eq_zero hμ₁ (τ₁.drop τ₂.length) μ₁.length hne_sub
+        (List.length_pos_of_ne_nil hμ₁.ne_nil) le_rfl ⟨τ₁.getLast hτ₁.ne_nil, hlast_mem, hlast_gt⟩
+      rw [List.take_length, hdr, hμ₂.fertility_eq_one] at hz
+      exact one_ne_zero hz
+  exact List.append_inj heq hlen
+
+end LassalleCombBridge
+
+-- Module: StackSortPermsBridge
+namespace LassalleCombBridge
+
+private lemma append_cons_inj_of_not_mem {m : ℕ} :
+    ∀ {L₁ R₁ L₂ R₂ : List ℕ}, m ∉ L₁ → m ∉ L₂ →
+      L₁ ++ m :: R₁ = L₂ ++ m :: R₂ → L₁ = L₂ ∧ R₁ = R₂
+  | [], R₁, [], R₂, _, _, h => by
+    simp only [List.nil_append, List.cons.injEq] at h
+    exact ⟨rfl, h.2⟩
+  | [], _, y :: ys, _, _, hm₂, h => by
+    simp only [List.nil_append, List.cons_append, List.cons.injEq] at h
+    exact absurd (h.1 ▸ List.mem_cons_self) hm₂
+  | x :: xs, _, [], _, hm₁, _, h => by
+    simp only [List.cons_append, List.nil_append, List.cons.injEq] at h
+    exact absurd (h.1.symm ▸ List.mem_cons_self) hm₁
+  | x :: xs, R₁, y :: ys, R₂, hm₁, hm₂, h => by
+    simp only [List.cons_append, List.cons.injEq] at h
+    obtain ⟨rfl, hrest⟩ := h
+    obtain ⟨rfl, rfl⟩ := append_cons_inj_of_not_mem
+      (fun hm => hm₁ (List.mem_cons_of_mem _ hm))
+      (fun hm => hm₂ (List.mem_cons_of_mem _ hm)) hrest
+    exact ⟨rfl, rfl⟩
+
+private lemma exists_max_of_ne_nil :
+    ∀ (xs : List ℕ), xs ≠ [] → ∃ M ∈ xs, ∀ z ∈ xs, z ≤ M
+  | [], h => absurd rfl h
+  | [x], _ => ⟨x, List.mem_cons_self, fun z hz => by simp at hz; omega⟩
+  | x :: y :: ys, _ => by
+    obtain ⟨M, hM_mem, hM_ge⟩ := exists_max_of_ne_nil (y :: ys) (List.cons_ne_nil _ _)
+    by_cases hx : M ≤ x
+    · exact ⟨x, List.mem_cons_self, fun z hz => by
+        rcases List.mem_cons.mp hz with rfl | hz'
+        · exact le_rfl
+        · exact le_trans (hM_ge z hz') hx⟩
+    · exact ⟨M, List.mem_cons_of_mem _ hM_mem, fun z hz => by
+        rcases List.mem_cons.mp hz with rfl | hz'
+        · omega
+        · exact hM_ge z hz'⟩
+
+private lemma stackSort_eq_snoc_imp_lt {σ body : List ℕ} {m : ℕ}
+    (hnd : (body ++ [m]).Nodup) (hperm : σ.Perm (body ++ [m]))
+    (hsort : stackSort σ [] = body ++ [m]) : ∀ z ∈ body, z < m := by
+  have hne_bm : body ++ [m] ≠ [] := List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)
+  have hσ_ne : σ ≠ [] := by
+    intro h0; subst h0; exact hne_bm hperm.symm.eq_nil
+  have hσ_nd : σ.Nodup := hperm.nodup_iff.mpr hnd
+  obtain ⟨M, hM_mem, hM_ge⟩ := exists_max_of_ne_nil σ hσ_ne
+  obtain ⟨L, R, rfl⟩ := List.append_of_mem hM_mem
+  have hnd_L_MR := List.nodup_append.mp hσ_nd
+  have hnd_MR := List.nodup_cons.mp hnd_L_MR.2.1
+  have hL_lt : ∀ x ∈ L, x < M := by
+    intro x hx
+    have hle := hM_ge x (List.mem_append_left _ hx)
+    have hne : x ≠ M := hnd_L_MR.2.2 x hx M List.mem_cons_self
+    omega
+  have hR_lt : ∀ x ∈ R, x < M := by
+    intro x hx
+    have hle := hM_ge x (List.mem_append_right _ (List.mem_cons_of_mem _ hx))
+    have hne : x ≠ M := fun heq => hnd_MR.1 (heq ▸ hx)
+    omega
+  have hsp := stackSort_split_max L R hL_lt hR_lt
+  rw [hsort] at hsp
+  have hlast_eq : (body ++ [m]).getLast hne_bm =
+      (stackSort L [] ++ stackSort R [] ++ [M]).getLast
+        (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)) := by
+    simp only [hsp]
+  rw [List.getLast_concat, List.getLast_concat] at hlast_eq
+  subst hlast_eq
+  have hbm_nd := List.nodup_append.mp hnd
+  intro z hz
+  have hz_σ : z ∈ L ++ m :: R := hperm.symm.subset (List.mem_append_left _ hz)
+  have hle := hM_ge z hz_σ
+  have hne : z ≠ m := hbm_nd.2.2 z hz m List.mem_cons_self
+  omega
+
+/-- Finset of permutations of `π` whose stack-sort image is `π`. -/
+def preimageSet (π : List ℕ) : Finset (List ℕ) :=
+  π.permutations.toFinset.filter (fun σ => stackSort σ [] = π)
+
+private lemma filter_permutations_length_eq_card (π : List ℕ) (hnd : π.Nodup) :
+    (π.permutations.filter (fun σ => stackSort σ [] = π)).length = (preimageSet π).card := by
+  have hnd_f : (π.permutations.filter (fun σ => stackSort σ [] = π)).Nodup :=
+    (List.nodup_permutations π hnd).filter _
+  rw [← List.toFinset_card_of_nodup hnd_f]
+  congr 1
+  ext σ
+  simp [preimageSet]
+
+private theorem preimageSet_card_eq_fertility_aux :
+    ∀ (n : ℕ) (π : List ℕ), π.length = n → π.Nodup → (preimageSet π).card = fertility π := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro π hlen hnd
+    by_cases hne : π = []
+    · subst hne
+      rw [fertility_nil]
+      have heq : preimageSet [] = {[]} := by
+        ext σ
+        simp only [preimageSet, List.permutations_nil, List.toFinset_cons, List.toFinset_nil,
+          Finset.mem_filter, Finset.mem_singleton, insert_empty_eq]
+        exact ⟨fun h => h.1, fun h => by subst h; exact ⟨rfl, rfl⟩⟩
+      rw [heq, Finset.card_singleton]
+    · have hsnoc : π.dropLast ++ [π.getLast hne] = π := List.dropLast_append_getLast hne
+      set body := π.dropLast
+      set m := π.getLast hne
+      rw [← hsnoc] at hnd hlen ⊢
+      by_cases hlt : ∀ z ∈ body, z < m
+      · rw [fertility_snoc_of_lt body m hlt]
+        have hbody_nd : body.Nodup := (List.nodup_append.mp hnd).1
+        let S := (Finset.range (body.length + 1)).sigma fun i =>
+          preimageSet (body.take i) ×ˢ preimageSet (body.drop i)
+        have hcard_bij : S.card = (preimageSet (body ++ [m])).card := by
+          refine Finset.card_bij (fun x _ => x.2.1 ++ m :: x.2.2) ?_ ?_ ?_
+          · rintro ⟨i, L, R⟩ hx
+            simp only [S, Finset.mem_sigma, Finset.mem_range, Finset.mem_product,
+              preimageSet, Finset.mem_filter, List.mem_toFinset, List.mem_permutations] at hx ⊢
+            obtain ⟨hi, ⟨hL_perm, hL_sort⟩, ⟨hR_perm, hR_sort⟩⟩ := hx
+            have hL_lt : ∀ z ∈ L, z < m := fun z hz =>
+              hlt z (List.take_sublist i body |>.subset (hL_perm.subset hz))
+            have hR_lt : ∀ z ∈ R, z < m := fun z hz =>
+              hlt z (List.drop_sublist i body |>.subset (hR_perm.subset hz))
+            refine ⟨?_, ?_⟩
+            · have hp1 : (L ++ m :: R).Perm (body.take i ++ m :: body.drop i) :=
+                hL_perm.append (List.Perm.cons m hR_perm)
+              have hp2 : (body.take i ++ m :: body.drop i).Perm
+                  (body.take i ++ (body.drop i ++ [m])) :=
+                List.Perm.append_left (body.take i)
+                  (List.perm_append_singleton m (body.drop i)).symm
+              refine hp1.trans ?_
+              simpa [← List.append_assoc, List.take_append_drop] using hp2
+            · rw [stackSort_split_max L R hL_lt hR_lt, hL_sort, hR_sort, List.take_append_drop]
+          · rintro ⟨i₁, L₁, R₁⟩ hx₁ ⟨i₂, L₂, R₂⟩ hx₂ heq
+            dsimp only at heq
+            simp only [S, Finset.mem_sigma, Finset.mem_range, Finset.mem_product,
+              preimageSet, Finset.mem_filter, List.mem_toFinset, List.mem_permutations] at hx₁ hx₂
+            have hm₁ : m ∉ L₁ := fun hm =>
+              Nat.lt_irrefl m (hlt m (List.take_sublist i₁ body |>.subset (hx₁.2.1.1.subset hm)))
+            have hm₂ : m ∉ L₂ := fun hm =>
+              Nat.lt_irrefl m (hlt m (List.take_sublist i₂ body |>.subset (hx₂.2.1.1.subset hm)))
+            obtain ⟨rfl, rfl⟩ := append_cons_inj_of_not_mem hm₁ hm₂ heq
+            have hlen₁ : L₁.length = i₁ := by
+              rw [hx₁.2.1.1.length_eq, List.length_take_of_le (by omega)]
+            have hlen₂ : L₁.length = i₂ := by
+              rw [hx₂.2.1.1.length_eq, List.length_take_of_le (by omega)]
+            have hi_eq : i₁ = i₂ := hlen₁.symm.trans hlen₂
+            subst hi_eq
+            rfl
+          · intro σ hσ
+            simp only [preimageSet, Finset.mem_filter, List.mem_toFinset,
+              List.mem_permutations] at hσ
+            obtain ⟨hσ_perm, hσ_sort⟩ := hσ
+            have hm_mem : m ∈ σ := hσ_perm.symm.subset (List.mem_append_right _ List.mem_cons_self)
+            obtain ⟨L, R, rfl⟩ := List.append_of_mem hm_mem
+            have hσ_nd : (L ++ m :: R).Nodup := hσ_perm.nodup_iff.mpr hnd
+            have hnd_L_MR := List.nodup_append.mp hσ_nd
+            have hnd_MR := List.nodup_cons.mp hnd_L_MR.2.1
+            have hL_lt : ∀ x ∈ L, x < m := by
+              intro x hx
+              have hx_bm : x ∈ body ++ [m] := hσ_perm.subset (List.mem_append_left _ hx)
+              rcases List.mem_append.mp hx_bm with hxb | hxm
+              · exact hlt x hxb
+              · simp only [List.mem_singleton] at hxm
+                exact absurd hxm (hnd_L_MR.2.2 x hx m List.mem_cons_self)
+            have hR_lt : ∀ x ∈ R, x < m := by
+              intro x hx
+              have hx_bm : x ∈ body ++ [m] :=
+                hσ_perm.subset (List.mem_append_right _ (List.mem_cons_of_mem _ hx))
+              rcases List.mem_append.mp hx_bm with hxb | hxm
+              · exact hlt x hxb
+              · simp only [List.mem_singleton] at hxm
+                exact absurd (hxm ▸ hx) hnd_MR.1
+            rw [stackSort_split_max L R hL_lt hR_lt] at hσ_sort
+            have hbody_eq : stackSort L [] ++ stackSort R [] = body :=
+              (List.append_inj_left' hσ_sort rfl)
+            have hL_sperm : (stackSort L []).Perm L := by
+              simpa using stackSort_perm L []
+            have hR_sperm : (stackSort R []).Perm R := by
+              simpa using stackSort_perm R []
+            let i := L.length
+            have hsL_len : (stackSort L []).length = i := hL_sperm.length_eq
+            have hi_le : i ≤ body.length := by
+              rw [← hbody_eq, List.length_append, hsL_len]; omega
+            have hL_eq : stackSort L [] = body.take i := by
+              rw [← hbody_eq, List.take_append_of_le_length (by omega),
+                  ← hsL_len, List.take_length]
+            have hR_eq : stackSort R [] = body.drop i := by
+              rw [← hbody_eq, List.drop_append_of_le_length (by omega),
+                  ← hsL_len, List.drop_length, List.nil_append]
+            refine ⟨⟨i, L, R⟩, ?_, rfl⟩
+            simp only [S, Finset.mem_sigma, Finset.mem_range, Finset.mem_product,
+              preimageSet, Finset.mem_filter, List.mem_toFinset, List.mem_permutations]
+            refine ⟨by omega, ⟨?_, hL_eq⟩, ⟨?_, hR_eq⟩⟩
+            · exact hL_sperm.symm.trans (hL_eq ▸ List.Perm.refl _)
+            · exact hR_sperm.symm.trans (hR_eq ▸ List.Perm.refl _)
+        rw [← hcard_bij]
+        simp only [S, Finset.card_sigma, Finset.card_product]
+        apply Finset.sum_congr rfl
+        intro i hi
+        have hi' := Finset.mem_range.mp hi
+        have hc1 := ih (body.take i).length (by simp at hlen ⊢; omega) (body.take i) rfl
+          (hbody_nd.sublist (List.take_sublist _ _))
+        have hc2 := ih (body.drop i).length (by simp at hlen ⊢; omega) (body.drop i) rfl
+          (hbody_nd.sublist (List.drop_sublist _ _))
+        rw [hc1, hc2]
+      · rw [fertility_snoc_of_not_lt body m hlt]
+        suffices h_emp : preimageSet (body ++ [m]) = ∅ by rw [h_emp, Finset.card_empty]
+        rw [Finset.eq_empty_iff_forall_notMem]
+        intro σ hσ
+        simp only [preimageSet, Finset.mem_filter, List.mem_toFinset,
+          List.mem_permutations] at hσ
+        exact hlt (stackSort_eq_snoc_imp_lt hnd hσ.1 hσ.2)
+
+/-- For any distinct-label word `π`, the number of permutations of `π` sorting to `π` is `fertility π`. -/
+theorem permutations_preimage_count_eq_fertility {π : List ℕ} (hnd : π.Nodup) :
+    (π.permutations.filter (fun σ => stackSort σ [] = π)).length = fertility π := by
+  rw [filter_permutations_length_eq_card π hnd]
+  exact preimageSet_card_eq_fertility_aux π.length π rfl hnd
+
+/-- Exact upstream `perms` definition. -/
+def perms (n : ℕ) : List (List ℕ) := (List.range' 1 n).permutations
+
+/-- Bridge #1: For every `π ∈ perms n`, the upstream filter count equals `fertility π`. -/
+theorem perms_preimage_count_eq_fertility {n : ℕ} {π : List ℕ} (hπ : π ∈ perms n) :
+    ((perms n).filter (fun σ => stackSort σ [] = π)).length = fertility π := by
+  have hperm : π.Perm (List.range' 1 n) := List.mem_permutations.mp hπ
+  have hnd_r : (List.range' 1 n).Nodup := List.nodup_range'
+  have hnd_π : π.Nodup := hperm.nodup_iff.mpr hnd_r
+  have hp_list : (perms n).Perm π.permutations := hperm.symm.permutations
+  rw [(hp_list.filter (fun σ => stackSort σ [] = π)).length_eq]
+  exact permutations_preimage_count_eq_fertility hnd_π
+
+end LassalleCombBridge
+
+-- Module: LonelyOrderIso
+namespace LassalleCombBridge
+
+open Classical
+
+private lemma map_eq_self {f : ℕ → ℕ} : ∀ {xs : List ℕ}, (∀ a ∈ xs, f a = a) → xs.map f = xs
+  | [], _ => rfl
+  | x :: xs, h => by
+    rw [List.map_cons, h x List.mem_cons_self,
+        map_eq_self fun a ha => h a (List.mem_cons_of_mem _ ha)]
+
+/-- Exact upstream `A` definition inside `LassalleCombBridge`. -/
+def combA (k ℓ : ℕ) : ℕ :=
+  ((perms (2 * k + 1)).filter (fun π => π.head? = some ℓ ∧
+    ((perms (2 * k + 1)).filter (fun σ => stackSort σ [] = π)).length = 1)).length
+
+/-- Lonely permutations of `1 .. 2k+1` starting with `a + 1`. -/
+noncomputable def lonelyStartSet (k a : ℕ) : Finset (List ℕ) :=
+  (perms (2 * k + 1)).toFinset.filter (fun π => π.head? = some (a + 1) ∧ IsLonely π)
+
+/-- All lonely permutations of `1 .. 2j+1`. -/
+noncomputable def lonelyAllSet (j : ℕ) : Finset (List ℕ) :=
+  (perms (2 * j + 1)).toFinset.filter (fun π => IsLonely π)
+
+theorem combA_eq_lonelyStartSet_card (k a : ℕ) :
+    combA k (a + 1) = (lonelyStartSet k a).card := by
+  unfold combA lonelyStartSet
+  have hnd : (perms (2 * k + 1)).Nodup := List.nodup_permutations _ List.nodup_range'
+  rw [← List.toFinset_card_of_nodup (hnd.filter _)]
+  congr 1
+  ext π
+  simp only [List.mem_toFinset, List.mem_filter, decide_eq_true_eq, Finset.mem_filter]
+  constructor
+  · rintro ⟨hπ, hhead, hf1⟩
+    have hperm : π.Perm (List.range' 1 (2 * k + 1)) := List.mem_permutations.mp hπ
+    have hπ_nd : π.Nodup := hperm.nodup_iff.mpr List.nodup_range'
+    have hπ_ne : π ≠ [] := by
+      intro h0; have := hperm.length_eq; simp [h0] at this
+    rw [perms_preimage_count_eq_fertility hπ] at hf1
+    exact ⟨hπ, hhead, (fertility_eq_one_iff_isLonely hπ_nd hπ_ne).mp hf1⟩
+  · rintro ⟨hπ, hhead, hlon⟩
+    rw [perms_preimage_count_eq_fertility hπ]
+    exact ⟨hπ, hhead, hlon.fertility_eq_one⟩
+
+theorem lonelyAllSet_card_eq_sum (j : ℕ) :
+    (lonelyAllSet j).card = ∑ t ∈ Finset.range (2 * j + 1), (lonelyStartSet j t).card := by
+  let S := (Finset.range (2 * j + 1)).sigma fun t => lonelyStartSet j t
+  have hbij : S.card = (lonelyAllSet j).card := by
+    refine Finset.card_bij (fun x _ => x.2) ?_ ?_ ?_
+    · rintro ⟨t, π⟩ hx
+      simp only [S, Finset.mem_sigma, lonelyStartSet, lonelyAllSet, Finset.mem_filter] at hx ⊢
+      exact ⟨hx.2.1, hx.2.2.2⟩
+    · rintro ⟨t₁, π₁⟩ hx₁ ⟨t₂, π₂⟩ hx₂ heq
+      dsimp only at heq; subst heq
+      simp only [S, Finset.mem_sigma, lonelyStartSet, Finset.mem_filter] at hx₁ hx₂
+      have h12 : some (t₁ + 1) = some (t₂ + 1) := hx₁.2.2.1.symm.trans hx₂.2.2.1
+      simp only [Option.some.injEq] at h12
+      have ht : t₁ = t₂ := by omega
+      subst ht; rfl
+    · intro π hπ
+      simp only [lonelyAllSet, Finset.mem_filter, List.mem_toFinset, perms,
+        List.mem_permutations] at hπ
+      obtain ⟨hperm, hlon⟩ := hπ
+      cases π with
+      | nil => exact absurd rfl hlon.ne_nil
+      | cons x xs =>
+        have hx_mem : x ∈ List.range' 1 (2 * j + 1) := hperm.subset List.mem_cons_self
+        simp only [List.mem_range'_1] at hx_mem
+        refine ⟨⟨x - 1, x :: xs⟩, ?_, rfl⟩
+        simp only [S, Finset.mem_sigma, Finset.mem_range, lonelyStartSet, Finset.mem_filter,
+          List.mem_toFinset, perms, List.mem_permutations]
+        exact ⟨by omega, hperm, by simp [show x - 1 + 1 = x by omega], hlon⟩
+  rw [← hbij, Finset.card_sigma]
+
+/-- `IsLonely` is preserved by any map strictly monotone on the word's elements. -/
+theorem IsLonely.map_of_strictMonoOn {xs : List ℕ} (h : IsLonely xs) {f : ℕ → ℕ}
+    (hf : ∀ a ∈ xs, ∀ b ∈ xs, a < b ↔ f a < f b) : IsLonely (xs.map f) := by
+  induction h with
+  | single x => exact IsLonely.single (f x)
+  | @node τ μ m hτ hμ hlt hgt ihτ ihμ =>
+    simp only [List.map_append, List.map_cons, List.map_nil]
+    refine IsLonely.node
+      (ihτ fun a ha b hb => hf a (by simp [ha]) b (by simp [hb]))
+      (ihμ fun a ha b hb => hf a (by simp [ha]) b (by simp [hb])) ?_ ?_
+    · rw [← List.map_append]
+      intro z' hz'
+      obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hz'
+      exact (hf z (List.mem_append_left _ hz) m (by simp)).mp (hlt z hz)
+    · obtain ⟨x, hx, hμx⟩ := hgt
+      have hμ_ne := hμ.ne_nil
+      have hhead : (μ.map f).headI = f μ.headI := by
+        cases μ with
+        | nil => contradiction
+        | cons y ys => rfl
+      have hμ_mem : μ.headI ∈ μ := by
+        cases μ with
+        | nil => contradiction
+        | cons y ys => exact List.mem_cons_self
+      rw [hhead]
+      exact ⟨f x, List.mem_map_of_mem hx,
+        (hf μ.headI (by simp [hμ_mem]) x (by simp [hx])).mp hμx⟩
+
+/-- 1-based rank of `y` inside a finite set `S`. -/
+def rankIn (S : Finset ℕ) (y : ℕ) : ℕ := (S.filter (· < y)).card + 1
+
+theorem rankIn_strictMonoOn (S : Finset ℕ) {a b : ℕ} (ha : a ∈ S) (hb : b ∈ S) :
+    a < b ↔ rankIn S a < rankIn S b := by
+  constructor
+  · intro hab
+    have hsub : S.filter (· < a) ⊂ S.filter (· < b) := by
+      rw [Finset.ssubset_iff_subset_ne]
+      refine ⟨fun x hx => ?_, fun heq => ?_⟩
+      · simp only [Finset.mem_filter] at hx ⊢; exact ⟨hx.1, lt_trans hx.2 hab⟩
+      · have ha_in : a ∈ S.filter (· < b) := Finset.mem_filter.mpr ⟨ha, hab⟩
+        rw [← heq, Finset.mem_filter] at ha_in
+        exact Nat.lt_irrefl a ha_in.2
+    have hlt := Finset.card_lt_card hsub
+    unfold rankIn; omega
+  · intro hr
+    by_contra hnot
+    have hba : b ≤ a := by omega
+    have hsub : S.filter (· < b) ⊆ S.filter (· < a) := fun x hx => by
+      simp only [Finset.mem_filter] at hx ⊢
+      exact ⟨hx.1, lt_of_lt_of_le hx.2 hba⟩
+    have hle := Finset.card_le_card hsub
+    unfold rankIn at hr; omega
+
+theorem rankIn_injOn (S : Finset ℕ) {a b : ℕ} (ha : a ∈ S) (hb : b ∈ S)
+    (heq : rankIn S a = rankIn S b) : a = b := by
+  rcases lt_trichotomy a b with h | h | h
+  · exact absurd ((rankIn_strictMonoOn S ha hb).mp h) (by omega)
+  · exact h
+  · exact absurd ((rankIn_strictMonoOn S hb ha).mp h) (by omega)
+
+theorem image_rankIn_eq (S : Finset ℕ) {n : ℕ} (hc : S.card = n) :
+    S.image (rankIn S) = (List.range' 1 n).toFinset := by
+  apply Finset.eq_of_subset_of_card_le
+  · intro z hz
+    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hz
+    have hsub : S.filter (· < a) ⊆ S.erase a := fun x hx => by
+      simp only [Finset.mem_filter, Finset.mem_erase] at hx ⊢
+      exact ⟨by omega, hx.1⟩
+    have hle : (S.filter (· < a)).card ≤ S.card - 1 :=
+      (Finset.card_le_card hsub).trans (by rw [Finset.card_erase_of_mem ha])
+    have hpos : 0 < n := by rw [← hc]; exact Finset.card_pos.mpr ⟨a, ha⟩
+    simp only [List.mem_toFinset, List.mem_range'_1, rankIn]; omega
+  · rw [List.toFinset_card_of_nodup List.nodup_range', List.length_range',
+        Finset.card_image_of_injOn, hc]
+    intro a ha b hb heq
+    exact rankIn_injOn S ha hb heq
+
+/-- Inverse of `rankIn S` on `1 .. S.card`. -/
+noncomputable def unrankIn (S : Finset ℕ) (z : ℕ) : ℕ :=
+  if hz : z ∈ S.image (rankIn S) then Classical.choose (Finset.mem_image.mp hz) else 0
+
+theorem unrankIn_mem_and_eq (S : Finset ℕ) {n : ℕ} (hc : S.card = n) {z : ℕ}
+    (hz : z ∈ List.range' 1 n) : unrankIn S z ∈ S ∧ rankIn S (unrankIn S z) = z := by
+  have hz' : z ∈ S.image (rankIn S) := by
+    rw [image_rankIn_eq S hc]; exact List.mem_toFinset.mpr hz
+  unfold unrankIn
+  rw [dif_pos hz']
+  exact Classical.choose_spec (Finset.mem_image.mp hz')
+
+theorem unrankIn_rankIn (S : Finset ℕ) {a : ℕ} (ha : a ∈ S) :
+    unrankIn S (rankIn S a) = a := by
+  have hz : rankIn S a ∈ S.image (rankIn S) := Finset.mem_image_of_mem _ ha
+  have hspec : unrankIn S (rankIn S a) ∈ S ∧ rankIn S (unrankIn S (rankIn S a)) = rankIn S a := by
+    unfold unrankIn; rw [dif_pos hz]; exact Classical.choose_spec (Finset.mem_image.mp hz)
+  exact rankIn_injOn S hspec.1 ha hspec.2
+
+/-- Lonely permutations of an arbitrary finite label set `S` starting with `x₀`. -/
+noncomputable def lonelyStartOn (S : Finset ℕ) (x₀ : ℕ) : Finset (List ℕ) :=
+  S.toList.permutations.toFinset.filter (fun π => π.head? = some x₀ ∧ IsLonely π)
+
+/-- All lonely permutations of an arbitrary finite label set `S`. -/
+noncomputable def lonelyAllOn (S : Finset ℕ) : Finset (List ℕ) :=
+  S.toList.permutations.toFinset.filter (fun π => IsLonely π)
+
+theorem mem_toList_permutations_iff {S : Finset ℕ} {π : List ℕ} :
+    π ∈ S.toList.permutations.toFinset ↔ π.Nodup ∧ ∀ x, x ∈ π ↔ x ∈ S := by
+  simp only [List.mem_toFinset, List.mem_permutations]
+  constructor
+  · intro hp
+    exact ⟨hp.nodup_iff.mpr (Finset.nodup_toList S),
+      fun x => hp.mem_iff.trans (Finset.mem_toList)⟩
+  · rintro ⟨hnd, hmem⟩
+    rw [List.perm_ext_iff_of_nodup hnd (Finset.nodup_toList S)]
+    intro x; exact (hmem x).trans (Finset.mem_toList).symm
+
+/-- Order-isomorphism invariance of total lonely count on any `(2j + 1)`-element set `S`. -/
+theorem lonelyAllOn_card {S : Finset ℕ} {j : ℕ} (hc : S.card = 2 * j + 1) :
+    (lonelyAllOn S).card = (lonelyAllSet j).card := by
+  refine Finset.card_bij' (fun π _ => π.map (rankIn S)) (fun π₀ _ => π₀.map (unrankIn S))
+    ?_ ?_ ?_ ?_
+  · intro π hπ
+    simp only [lonelyAllOn, Finset.mem_filter, mem_toList_permutations_iff] at hπ
+    obtain ⟨⟨hnd, hmem⟩, hlon⟩ := hπ
+    simp only [lonelyAllSet, Finset.mem_filter, List.mem_toFinset, perms, List.mem_permutations]
+    have hmap_nd : (π.map (rankIn S)).Nodup := by
+      rw [List.nodup_map_iff_inj_on hnd]
+      intro a ha b hb heq
+      exact rankIn_injOn S ((hmem a).mp ha) ((hmem b).mp hb) heq
+    have hperm : (π.map (rankIn S)).Perm (List.range' 1 (2 * j + 1)) := by
+      rw [List.perm_ext_iff_of_nodup hmap_nd List.nodup_range']
+      intro z
+      rw [← List.mem_toFinset (l := List.range' 1 (2 * j + 1)), ← image_rankIn_eq S hc]
+      simp [hmem]
+    refine ⟨hperm, hlon.map_of_strictMonoOn fun a ha b hb =>
+      rankIn_strictMonoOn S ((hmem a).mp ha) ((hmem b).mp hb)⟩
+  · intro π₀ hπ₀
+    simp only [lonelyAllSet, Finset.mem_filter, List.mem_toFinset, perms,
+      List.mem_permutations] at hπ₀
+    obtain ⟨hperm, hlon⟩ := hπ₀
+    have hnd₀ : π₀.Nodup := hperm.nodup_iff.mpr List.nodup_range'
+    simp only [lonelyAllOn, Finset.mem_filter, mem_toList_permutations_iff]
+    have hmap_nd : (π₀.map (unrankIn S)).Nodup := by
+      rw [List.nodup_map_iff_inj_on hnd₀]
+      intro z₁ hz₁ z₂ hz₂ heq
+      have h1 := unrankIn_mem_and_eq S hc (hperm.subset hz₁)
+      have h2 := unrankIn_mem_and_eq S hc (hperm.subset hz₂)
+      rw [← h1.2, ← h2.2, heq]
+    have hsub : (π₀.map (unrankIn S)).toFinset ⊆ S := by
+      intro a ha
+      simp only [List.mem_toFinset, List.mem_map] at ha
+      obtain ⟨z, hz, rfl⟩ := ha
+      exact (unrankIn_mem_and_eq S hc (hperm.subset hz)).1
+    have heq_set : (π₀.map (unrankIn S)).toFinset = S := by
+      apply Finset.eq_of_subset_of_card_le hsub
+      rw [List.toFinset_card_of_nodup hmap_nd, List.length_map, hperm.length_eq,
+          List.length_range', hc]
+    refine ⟨⟨hmap_nd, fun x => by rw [← List.mem_toFinset, heq_set]⟩,
+      hlon.map_of_strictMonoOn fun z₁ hz₁ z₂ hz₂ => ?_⟩
+    have h1 := unrankIn_mem_and_eq S hc (hperm.subset hz₁)
+    have h2 := unrankIn_mem_and_eq S hc (hperm.subset hz₂)
+    rw [rankIn_strictMonoOn S h1.1 h2.1, h1.2, h2.2]
+  · intro π hπ
+    simp only [lonelyAllOn, Finset.mem_filter, mem_toList_permutations_iff] at hπ
+    rw [List.map_map]
+    exact map_eq_self fun a ha => unrankIn_rankIn S (hπ.1.2 a |>.mp ha)
+  · intro π₀ hπ₀
+    simp only [lonelyAllSet, Finset.mem_filter, List.mem_toFinset, perms,
+      List.mem_permutations] at hπ₀
+    rw [List.map_map]
+    exact map_eq_self fun z hz => (unrankIn_mem_and_eq S hc (hπ₀.1.subset hz)).2
+
+/-- Order-isomorphism invariance of first-entry lonely count on any `(2i + 1)`-element set `S`. -/
+theorem lonelyStartOn_card {S : Finset ℕ} {i x₀ : ℕ} (hc : S.card = 2 * i + 1) (hx₀ : x₀ ∈ S) :
+    (lonelyStartOn S x₀).card = (lonelyStartSet i ((S.filter (· < x₀)).card)).card := by
+  set p := (S.filter (· < x₀)).card
+  have hr₀ : rankIn S x₀ = p + 1 := rfl
+  refine Finset.card_bij' (fun π _ => π.map (rankIn S)) (fun π₀ _ => π₀.map (unrankIn S))
+    ?_ ?_ ?_ ?_
+  · intro π hπ
+    have hall : π ∈ lonelyAllOn S := by
+      simp only [lonelyStartOn, lonelyAllOn, Finset.mem_filter] at hπ ⊢
+      exact ⟨hπ.1, hπ.2.2⟩
+    simp only [lonelyStartOn, Finset.mem_filter, mem_toList_permutations_iff] at hπ
+    obtain ⟨⟨hnd, hmem⟩, hhead, hlon⟩ := hπ
+    simp only [lonelyStartSet, Finset.mem_filter, List.mem_toFinset, perms, List.mem_permutations]
+    have hmap_nd : (π.map (rankIn S)).Nodup := by
+      rw [List.nodup_map_iff_inj_on hnd]
+      intro a ha b hb heq
+      exact rankIn_injOn S ((hmem a).mp ha) ((hmem b).mp hb) heq
+    have hperm : (π.map (rankIn S)).Perm (List.range' 1 (2 * i + 1)) := by
+      rw [List.perm_ext_iff_of_nodup hmap_nd List.nodup_range']
+      intro z
+      rw [← List.mem_toFinset (l := List.range' 1 (2 * i + 1)), ← image_rankIn_eq S hc]
+      simp [hmem]
+    have hh : (π.map (rankIn S)).head? = some (p + 1) := by
+      rw [List.head?_map, hhead, Option.map_some, hr₀]
+    exact ⟨hperm, hh, hlon.map_of_strictMonoOn fun a ha b hb =>
+      rankIn_strictMonoOn S ((hmem a).mp ha) ((hmem b).mp hb)⟩
+  · intro π₀ hπ₀
+    simp only [lonelyStartSet, Finset.mem_filter, List.mem_toFinset, perms,
+      List.mem_permutations] at hπ₀
+    obtain ⟨hperm, hhead, hlon⟩ := hπ₀
+    have hnd₀ : π₀.Nodup := hperm.nodup_iff.mpr List.nodup_range'
+    simp only [lonelyStartOn, Finset.mem_filter, mem_toList_permutations_iff]
+    have hmap_nd : (π₀.map (unrankIn S)).Nodup := by
+      rw [List.nodup_map_iff_inj_on hnd₀]
+      intro z₁ hz₁ z₂ hz₂ heq
+      have h1 := unrankIn_mem_and_eq S hc (hperm.subset hz₁)
+      have h2 := unrankIn_mem_and_eq S hc (hperm.subset hz₂)
+      rw [← h1.2, ← h2.2, heq]
+    have hsub : (π₀.map (unrankIn S)).toFinset ⊆ S := by
+      intro a ha
+      simp only [List.mem_toFinset, List.mem_map] at ha
+      obtain ⟨z, hz, rfl⟩ := ha
+      exact (unrankIn_mem_and_eq S hc (hperm.subset hz)).1
+    have heq_set : (π₀.map (unrankIn S)).toFinset = S := by
+      apply Finset.eq_of_subset_of_card_le hsub
+      rw [List.toFinset_card_of_nodup hmap_nd, List.length_map, hperm.length_eq,
+          List.length_range', hc]
+    have hh : (π₀.map (unrankIn S)).head? = some x₀ := by
+      rw [List.head?_map, hhead, Option.map_some, ← hr₀, unrankIn_rankIn S hx₀]
+    refine ⟨⟨hmap_nd, fun x => by rw [← List.mem_toFinset, heq_set]⟩, hh,
+      hlon.map_of_strictMonoOn fun z₁ hz₁ z₂ hz₂ => ?_⟩
+    have h1 := unrankIn_mem_and_eq S hc (hperm.subset hz₁)
+    have h2 := unrankIn_mem_and_eq S hc (hperm.subset hz₂)
+    rw [rankIn_strictMonoOn S h1.1 h2.1, h1.2, h2.2]
+  · intro π hπ
+    simp only [lonelyStartOn, Finset.mem_filter, mem_toList_permutations_iff] at hπ
+    rw [List.map_map]
+    exact map_eq_self fun a ha => unrankIn_rankIn S (hπ.1.2 a |>.mp ha)
+  · intro π₀ hπ₀
+    simp only [lonelyStartSet, Finset.mem_filter, List.mem_toFinset, perms,
+      List.mem_permutations] at hπ₀
+    rw [List.map_map]
+    exact map_eq_self fun z hz => (unrankIn_mem_and_eq S hc (hπ₀.1.subset hz)).2
+
+end LassalleCombBridge
+
+
+-- Module: Conjectures.LassalleCatalanQuotient
+namespace LassalleRefinement
+
+/-- Binomial coefficient by its factorial formula for kernel evaluation. -/
+def chooseFast (n j : ℕ) : ℕ :=
+  if j≤n then n.factorial / (j.factorial*(n-j).factorial) else 0
+
+theorem chooseFast_eq (n j : ℕ) : chooseFast n j=n.choose j := by
+  unfold chooseFast
+  split_ifs with h
+  · exact (Nat.choose_eq_factorial_div_factorial h).symm
+  · exact (Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge h)).symm
+
+def signedCatalan (n : ℕ) : ℤ :=
+  (-1)^n * (chooseFast (2*n) n / (n+1) : ℕ)
+
+theorem signedCatalan_eq (n : ℕ) : signedCatalan n = (-1)^n * (catalan n : ℤ) := by
+  rw [signedCatalan,chooseFast_eq,catalan_eq_centralBinom_div,Nat.centralBinom,Nat.two_mul]
+
+/-- Exact inverse-series recurrence in the even exponential normalization. -/
+def inverseCatalan (k : ℕ) : ℤ :=
+  if _h : k=0 then 1 else
+    -∑ i : Fin k, ((chooseFast (2*k) (2*(i.val+1)) : ℕ) : ℤ) *
+      signedCatalan (i.val+1) * inverseCatalan (k-(i.val+1))
+termination_by k
+decreasing_by omega
+
+theorem inverseCatalan_zero : inverseCatalan 0 = 1 := by rw [inverseCatalan,dif_pos rfl]
+
+theorem inverseCatalan_succ (k : ℕ) :
+    inverseCatalan (k+1) =
+      -∑ i : Fin (k+1), ((chooseFast (2*(k+1)) (2*(i.val+1)) : ℕ) : ℤ) *
+       signedCatalan (i.val+1) * inverseCatalan (k+1-(i.val+1)) := by
+  rw [inverseCatalan,dif_neg (Nat.succ_ne_zero k)]
+
+/-- The coefficient of the written quotient F(x) F(y) / F(x+y),
+after multiplying by the ordinary exponential factorials. -/
+def quotientRow (k a : ℕ) : ℤ :=
+  ∑ i ∈ Finset.range (a/2+1), ∑ j ∈ Finset.range ((2*k-a)/2+1),
+    (chooseFast a (2*i):ℤ)*(chooseFast (2*k-a) (2*j):ℤ)*
+    signedCatalan i * signedCatalan j * inverseCatalan (k-i-j)
+
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleQuotientRecurrence
+namespace LassalleRefinement
+
+/-- Hockey-stick binomial identity: `∑_{t=0}^N t.choose A = (N+1).choose (A+1)`. -/
+theorem sum_range_choose_upper (A : ℕ) :
+    ∀ N : ℕ, ∑ t ∈ Finset.range (N + 1), t.choose A = (N + 1).choose (A + 1)
+  | 0 => by
+    rw [Finset.sum_range_one]
+    cases A with
+    | zero => simp
+    | succ A =>
+      rw [Nat.choose_zero_succ]
+      exact (Nat.choose_eq_zero_of_lt (by omega)).symm
+  | N + 1 => by
+    rw [Finset.sum_range_succ, sum_range_choose_upper A N, add_comm]
+    exact (Nat.choose_succ_succ (N + 1) A).symm
+
+/-- Upper-index Chu-Vandermonde identity:
+    `∑_{t=0}^N (t.choose A) * ((N - t).choose B) = (N + 1).choose (A + B + 1)`. -/
+theorem sum_choose_mul_choose (A : ℕ) :
+    ∀ (N B : ℕ), ∑ t ∈ Finset.range (N + 1), t.choose A * (N - t).choose B = (N + 1).choose (A + B + 1)
+  | 0, B => by
+    rw [Finset.sum_range_one, Nat.sub_zero]
+    cases A with
+    | zero =>
+      cases B with
+      | zero => simp
+      | succ B =>
+        rw [Nat.choose_zero_right, one_mul, Nat.choose_zero_succ, Nat.zero_add]
+        exact (Nat.choose_eq_zero_of_lt (by omega)).symm
+    | succ A =>
+      rw [Nat.choose_zero_succ, zero_mul]
+      exact (Nat.choose_eq_zero_of_lt (by omega)).symm
+  | N + 1, 0 => by
+    simp only [Nat.choose_zero_right, mul_one, Nat.add_zero]
+    exact sum_range_choose_upper A (N + 1)
+  | N + 1, B + 1 => by
+    rw [Finset.sum_range_succ _ (N + 1), Nat.sub_self, Nat.choose_zero_succ, mul_zero, add_zero]
+    have hpas : ∑ t ∈ Finset.range (N + 1), t.choose A * (N + 1 - t).choose (B + 1) =
+        (∑ t ∈ Finset.range (N + 1), t.choose A * (N - t).choose (B + 1)) +
+        (∑ t ∈ Finset.range (N + 1), t.choose A * (N - t).choose B) := by
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro t ht
+      have ht' := Finset.mem_range.mp ht
+      rw [show N + 1 - t = (N - t) + 1 by omega, Nat.choose_succ_succ, mul_add]
+      ring
+    rw [hpas, sum_choose_mul_choose A N (B + 1), sum_choose_mul_choose A N B]
+    rw [show A + (B + 1) + 1 = (A + B + 1) + 1 by omega, add_comm]
+    exact (Nat.choose_succ_succ (N + 1) (A + B + 1)).symm
+
+/-- Signed Catalan convolution identity:
+    `∑_{p=0}^m signedCatalan p * signedCatalan (m - p) = - signedCatalan (m + 1)`. -/
+theorem signedCatalan_conv (m : ℕ) :
+    ∑ p ∈ Finset.range (m + 1), signedCatalan p * signedCatalan (m - p) = - signedCatalan (m + 1) := by
+  simp_rw [signedCatalan_eq]
+  have hterm : ∑ p ∈ Finset.range (m + 1),
+      ((-1 : ℤ) ^ p * (catalan p : ℤ)) * ((-1 : ℤ) ^ (m - p) * (catalan (m - p) : ℤ)) =
+      (-1 : ℤ) ^ m * (∑ p ∈ Finset.range (m + 1), (catalan p * catalan (m - p) : ℕ) : ℤ) := by
+    rw [Finset.mul_sum]
+    push_cast
+    apply Finset.sum_congr rfl
+    intro p hp
+    have hp' := Finset.mem_range.mp hp
+    have hpow : (-1 : ℤ) ^ p * (-1 : ℤ) ^ (m - p) = (-1 : ℤ) ^ m := by
+      rw [← pow_add]; congr 1; omega
+    calc
+      ((-1 : ℤ) ^ p * (catalan p : ℤ)) * ((-1 : ℤ) ^ (m - p) * (catalan (m - p) : ℤ))
+        = ((-1 : ℤ) ^ p * (-1 : ℤ) ^ (m - p)) * ((catalan p : ℤ) * (catalan (m - p) : ℤ)) := by ring
+      _ = (-1 : ℤ) ^ m * ((catalan p : ℤ) * (catalan (m - p) : ℤ)) := by rw [hpow]
+  rw [hterm, ← Nat.cast_sum, ← Fin.sum_univ_eq_sum_range, ← catalan_succ, pow_succ]
+  ring
+
+/-- Row sum of `quotientRow j` equals the `(2j + 1)`-th Lassalle cumulant
+    `∑_{m=0}^j (- signedCatalan (m + 1)) * ((2j + 1).choose (2m + 1)) * inverseCatalan (j - m)`. -/
+theorem quotientRow_rowSum_eq_cumulant (j : ℕ) :
+    ∑ t ∈ Finset.range (2 * j + 1), quotientRow j t =
+      ∑ m ∈ Finset.range (j + 1),
+        (- signedCatalan (m + 1)) * ((2 * j + 1).choose (2 * m + 1) : ℤ) * inverseCatalan (j - m) := by
+  have hexp : ∀ t ∈ Finset.range (2 * j + 1),
+      quotientRow j t = ∑ p ∈ Finset.range (j + 1), ∑ q ∈ Finset.range (j + 1 - p),
+        (t.choose (2 * p) : ℤ) * ((2 * j - t).choose (2 * q) : ℤ) *
+        signedCatalan p * signedCatalan q * inverseCatalan (j - p - q) := by
+    intro t ht
+    have ht' := Finset.mem_range.mp ht
+    unfold quotientRow
+    simp_rw [chooseFast_eq]
+    calc
+      _ = ∑ p ∈ Finset.range (t / 2 + 1), ∑ q ∈ Finset.range (j + 1 - p),
+            (t.choose (2 * p) : ℤ) * ((2 * j - t).choose (2 * q) : ℤ) *
+            signedCatalan p * signedCatalan q * inverseCatalan (j - p - q) := by
+        apply Finset.sum_congr rfl
+        intro p hp
+        have hp' := Finset.mem_range.mp hp
+        apply Finset.sum_subset (Finset.range_mono (by omega))
+        intro q _ hq
+        have hgt : 2 * j - t < 2 * q := by simp only [Finset.mem_range] at hq; omega
+        simp [Nat.choose_eq_zero_of_lt hgt]
+      _ = _ := by
+        apply Finset.sum_subset (Finset.range_mono (by omega))
+        intro p _ hp
+        have hgt : t < 2 * p := by simp only [Finset.mem_range] at hp; omega
+        simp [Nat.choose_eq_zero_of_lt hgt]
+  rw [Finset.sum_congr rfl hexp, Finset.sum_comm]
+  -- Swap `t` inside `q` as well
+  have hswap : ∑ p ∈ Finset.range (j + 1), ∑ t ∈ Finset.range (2 * j + 1),
+      ∑ q ∈ Finset.range (j + 1 - p),
+        (t.choose (2 * p) : ℤ) * ((2 * j - t).choose (2 * q) : ℤ) *
+        signedCatalan p * signedCatalan q * inverseCatalan (j - p - q) =
+      ∑ p ∈ Finset.range (j + 1), ∑ q ∈ Finset.range (j + 1 - p),
+        ((2 * j + 1).choose (2 * (p + q) + 1) : ℤ) *
+        (signedCatalan p * signedCatalan q) * inverseCatalan (j - (p + q)) := by
+    apply Finset.sum_congr rfl
+    intro p _
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro q _
+    have hchu := congrArg (fun x : ℕ => (x : ℤ)) (sum_choose_mul_choose (2 * p) (2 * j) (2 * q))
+    push_cast at hchu
+    rw [show 2 * p + 2 * q + 1 = 2 * (p + q) + 1 by omega] at hchu
+    rw [show j - p - q = j - (p + q) by omega]
+    calc
+      ∑ t ∈ Finset.range (2 * j + 1),
+          (t.choose (2 * p) : ℤ) * ((2 * j - t).choose (2 * q) : ℤ) *
+          signedCatalan p * signedCatalan q * inverseCatalan (j - (p + q))
+        = (∑ t ∈ Finset.range (2 * j + 1), (t.choose (2 * p) : ℤ) * ((2 * j - t).choose (2 * q) : ℤ)) *
+          ((signedCatalan p * signedCatalan q) * inverseCatalan (j - (p + q))) := by
+            rw [Finset.sum_mul]
+            apply Finset.sum_congr rfl; intro t _; ring
+      _ = _ := by rw [hchu]; ring
+  rw [hswap]
+  -- Regroup triangle `(p, q)` with `p + q ≤ j` by `m = p + q`
+  have htri : ∑ p ∈ Finset.range (j + 1), ∑ q ∈ Finset.range (j + 1 - p),
+      ((2 * j + 1).choose (2 * (p + q) + 1) : ℤ) *
+      (signedCatalan p * signedCatalan q) * inverseCatalan (j - (p + q)) =
+      ∑ m ∈ Finset.range (j + 1), ∑ p ∈ Finset.range (m + 1),
+        ((2 * j + 1).choose (2 * (p + (m - p)) + 1) : ℤ) *
+        (signedCatalan p * signedCatalan (m - p)) * inverseCatalan (j - (p + (m - p))) := by
+    classical
+    simp only [Finset.sum_sigma']
+    refine Finset.sum_bij (fun (x : Σ _ : ℕ, ℕ) _ => ⟨x.1 + x.2, x.1⟩) ?_ ?_ ?_ ?_
+    · rintro ⟨p, q⟩ h; simp only [Finset.mem_sigma, Finset.mem_range] at h ⊢; omega
+    · rintro ⟨p1, q1⟩ _ ⟨p2, q2⟩ _ heq
+      have h1 := congrArg Sigma.fst heq
+      have h2 := congrArg Sigma.snd heq
+      dsimp only at h1 h2; subst h2
+      have : q1 = q2 := by omega
+      subst this; rfl
+    · rintro ⟨m, p⟩ h
+      simp only [Finset.mem_sigma, Finset.mem_range] at h
+      refine ⟨⟨p, m - p⟩, ?_, ?_⟩
+      · simp only [Finset.mem_sigma, Finset.mem_range]; omega
+      · have hp : p + (m - p) = m := by omega
+        dsimp only
+        rw [hp]
+    · rintro ⟨p, q⟩ h
+      simp only [Finset.mem_sigma, Finset.mem_range] at h
+      have hq : p + q - p = q := by omega
+      rw [hq]
+  rw [htri]
+  apply Finset.sum_congr rfl
+  intro m _
+  have hm_eq : ∑ p ∈ Finset.range (m + 1),
+      ((2 * j + 1).choose (2 * (p + (m - p)) + 1) : ℤ) *
+      (signedCatalan p * signedCatalan (m - p)) * inverseCatalan (j - (p + (m - p))) =
+      (∑ p ∈ Finset.range (m + 1), signedCatalan p * signedCatalan (m - p)) *
+      (((2 * j + 1).choose (2 * m + 1) : ℤ) * inverseCatalan (j - m)) := by
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro p hp
+    have hp' := Finset.mem_range.mp hp
+    rw [show p + (m - p) = m by omega]
+    ring
+  rw [hm_eq, signedCatalan_conv]
+  ring
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleQuotientRowRecurrence
+namespace LassalleRefinement
+
+theorem quotientRow_zero_zero : quotientRow 0 0 = 1 := by
+  decide +kernel
+
+/-- Defining convolution identity of `inverseCatalan`: `F * U = 1`. -/
+theorem inverseCatalan_conv (d : ℕ) :
+    ∑ i ∈ Finset.range (d + 1),
+      ((2 * d).choose (2 * i) : ℤ) * signedCatalan i * inverseCatalan (d - i) =
+    if d = 0 then 1 else 0 := by
+  cases d with
+  | zero =>
+    simp [signedCatalan, chooseFast, inverseCatalan_zero]
+  | succ k =>
+    rw [if_neg (Nat.succ_ne_zero k), Finset.sum_range_succ']
+    have h0 : ((2 * (k + 1)).choose (2 * 0) : ℤ) * signedCatalan 0 * inverseCatalan (k + 1 - 0) =
+        inverseCatalan (k + 1) := by
+      simp [signedCatalan, chooseFast]
+    rw [h0, ← Fin.sum_univ_eq_sum_range]
+    have hsucc := inverseCatalan_succ k
+    simp_rw [chooseFast_eq] at hsucc
+    linarith
+
+theorem quotientRow_right_zero (k : ℕ) : quotientRow (k + 1) (2 * (k + 1)) = 0 := by
+  unfold quotientRow
+  simp_rw [chooseFast_eq]
+  rw [show (2 * (k + 1)) / 2 + 1 = (k + 1) + 1 by omega,
+      show (2 * (k + 1) - 2 * (k + 1)) / 2 + 1 = 1 by omega]
+  have hinner : ∀ i ∈ Finset.range (k + 1 + 1),
+      ∑ j ∈ Finset.range 1,
+        ((2 * (k + 1)).choose (2 * i) : ℤ) * ((2 * (k + 1) - 2 * (k + 1)).choose (2 * j) : ℤ) *
+        signedCatalan i * signedCatalan j * inverseCatalan (k + 1 - i - j) =
+      ((2 * (k + 1)).choose (2 * i) : ℤ) * signedCatalan i * inverseCatalan (k + 1 - i) := by
+    intro i _
+    rw [Finset.sum_range_one]
+    simp [signedCatalan, chooseFast]
+  rw [Finset.sum_congr rfl hinner, inverseCatalan_conv (k + 1), if_neg (Nat.succ_ne_zero k)]
+
+/-- Lower-index Vandermonde identity on `Finset.range`. -/
+theorem vandermonde_range :
+    ∀ (A B N : ℕ), ∑ p ∈ Finset.range (N + 1), A.choose p * B.choose (N - p) = (A + B).choose N
+  | 0, B, N => by
+    rw [Nat.zero_add, Finset.sum_eq_single 0]
+    · simp
+    · intro p _ hp
+      cases p with
+      | zero => contradiction
+      | succ p => simp
+    · simp
+  | A + 1, B, 0 => by simp
+  | A + 1, B, N + 1 => by
+    rw [Finset.sum_range_succ']
+    have hpas : ∑ k ∈ Finset.range (N + 1), (A + 1).choose (k + 1) * B.choose (N + 1 - (k + 1)) =
+        (∑ k ∈ Finset.range (N + 1), A.choose (k + 1) * B.choose (N - k)) +
+        (∑ k ∈ Finset.range (N + 1), A.choose k * B.choose (N - k)) := by
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro k _
+      rw [Nat.succ_sub_succ_eq_sub, Nat.choose_succ_succ A k, add_mul, add_comm]
+    have hshift : (∑ k ∈ Finset.range (N + 1), A.choose (k + 1) * B.choose (N - k)) +
+        (A + 1).choose 0 * B.choose (N + 1 - 0) =
+        ∑ p ∈ Finset.range (N + 2), A.choose p * B.choose (N + 1 - p) := by
+      rw [Finset.sum_range_succ' _ (N + 1)]
+      simp
+    calc
+      (∑ k ∈ Finset.range (N + 1), (A + 1).choose (k + 1) * B.choose (N + 1 - (k + 1))) +
+          (A + 1).choose 0 * B.choose (N + 1 - 0)
+        = ((∑ k ∈ Finset.range (N + 1), A.choose (k + 1) * B.choose (N - k)) +
+            (A + 1).choose 0 * B.choose (N + 1 - 0)) +
+          (∑ k ∈ Finset.range (N + 1), A.choose k * B.choose (N - k)) := by
+            rw [hpas]; ring
+      _ = (A + B).choose (N + 1) + (A + B).choose N := by
+            rw [hshift, vandermonde_range A B (N + 1), vandermonde_range A B N]
+      _ = (A + 1 + B).choose (N + 1) := by
+            rw [show A + 1 + B = (A + B) + 1 by omega, Nat.choose_succ_succ, add_comm]
+
+/-- Trinomial-Vandermonde collapse used for both `unrestricted` and `subtracted` sums. -/
+theorem sum_trinom_vandermonde (A B M u v : ℕ) (huv : u + v ≤ M) :
+    ∑ p ∈ Finset.range (M + 1),
+      (A.choose p * p.choose u) * (B.choose (M - p) * (M - p).choose v) =
+    A.choose u * B.choose v * (A - u + (B - v)).choose (M - u - v) := by
+  by_cases hu : u ≤ A
+  · by_cases hv : v ≤ B
+    · rw [show M + 1 = u + ((M - u - v + 1) + v) by omega, Finset.sum_range_add, Finset.sum_range_add]
+      have hhead : ∑ p ∈ Finset.range u,
+          (A.choose p * p.choose u) * (B.choose (M - p) * (M - p).choose v) = 0 := by
+        apply Finset.sum_eq_zero; intro p hp
+        rw [Nat.choose_eq_zero_of_lt (Finset.mem_range.mp hp)]; simp
+      have htail : ∑ r ∈ Finset.range v,
+          (A.choose (u + (M - u - v + 1 + r)) * (u + (M - u - v + 1 + r)).choose u) *
+          (B.choose (M - (u + (M - u - v + 1 + r))) *
+            (M - (u + (M - u - v + 1 + r))).choose v) = 0 := by
+        apply Finset.sum_eq_zero; intro r hr
+        have hr' := Finset.mem_range.mp hr
+        rw [Nat.choose_eq_zero_of_lt (show M - (u + (M - u - v + 1 + r)) < v by omega)]; simp
+      rw [hhead, htail, zero_add, add_zero]
+      calc
+        ∑ k ∈ Finset.range (M - u - v + 1),
+            (A.choose (u + k) * (u + k).choose u) *
+            (B.choose (M - (u + k)) * (M - (u + k)).choose v)
+          = ∑ k ∈ Finset.range (M - u - v + 1),
+              (A.choose u * B.choose v) *
+              ((A - u).choose k * (B - v).choose (M - u - v - k)) := by
+            apply Finset.sum_congr rfl; intro k hk
+            have hk' := Finset.mem_range.mp hk
+            have h1 : A.choose (u + k) * (u + k).choose u = A.choose u * (A - u).choose k := by
+              rw [Nat.choose_mul (Nat.le_add_right u k), Nat.add_sub_cancel_left]
+            have h2 : B.choose (M - (u + k)) * (M - (u + k)).choose v =
+                B.choose v * (B - v).choose (M - u - v - k) := by
+              rw [Nat.choose_mul (by omega), show M - (u + k) - v = M - u - v - k by omega]
+            rw [h1, h2]; ring
+        _ = (A.choose u * B.choose v) *
+              ∑ k ∈ Finset.range (M - u - v + 1),
+                (A - u).choose k * (B - v).choose (M - u - v - k) := by
+            rw [← Finset.mul_sum]
+        _ = A.choose u * B.choose v * (A - u + (B - v)).choose (M - u - v) := by
+            rw [vandermonde_range]
+    · rw [Nat.choose_eq_zero_of_lt (by omega : B < v), mul_zero, zero_mul]
+      apply Finset.sum_eq_zero; intro p _
+      by_cases hmp : M - p ≤ B
+      · rw [Nat.choose_eq_zero_of_lt (by omega : M - p < v)]; simp
+      · rw [Nat.choose_eq_zero_of_lt (by omega : B < M - p)]; simp
+  · rw [Nat.choose_eq_zero_of_lt (by omega : A < u), zero_mul, zero_mul]
+    apply Finset.sum_eq_zero; intro p _
+    by_cases hp : p ≤ A
+    · rw [Nat.choose_eq_zero_of_lt (by omega : p < u)]; simp
+    · rw [Nat.choose_eq_zero_of_lt (by omega : A < p)]; simp
+
+/-- Uniform expansion of `quotientRow i p` for `p ≤ 2 * i`. -/
+theorem quotientRow_expand_uniform {i p : ℕ} (hp : p ≤ 2 * i) :
+    quotientRow i p = ∑ α ∈ Finset.range (i + 1), ∑ β ∈ Finset.range (i + 1 - α),
+      (p.choose (2 * α) : ℤ) * ((2 * i - p).choose (2 * β) : ℤ) *
+      signedCatalan α * signedCatalan β * inverseCatalan (i - α - β) := by
+  unfold quotientRow
+  simp_rw [chooseFast_eq]
+  calc
+    _ = ∑ α ∈ Finset.range (p / 2 + 1), ∑ β ∈ Finset.range (i + 1 - α),
+          (p.choose (2 * α) : ℤ) * ((2 * i - p).choose (2 * β) : ℤ) *
+          signedCatalan α * signedCatalan β * inverseCatalan (i - α - β) := by
+      apply Finset.sum_congr rfl; intro α hα
+      have hα' := Finset.mem_range.mp hα
+      apply Finset.sum_subset (Finset.range_mono (by omega))
+      intro β _ hβ
+      have hgt : 2 * i - p < 2 * β := by simp only [Finset.mem_range] at hβ; omega
+      simp [Nat.choose_eq_zero_of_lt hgt]
+    _ = _ := by
+      apply Finset.sum_subset (Finset.range_mono (by omega))
+      intro α _ hα
+      have hgt : p < 2 * α := by simp only [Finset.mem_range] at hα; omega
+      simp [Nat.choose_eq_zero_of_lt hgt]
+
+/-- Row sum of `quotientRow j`. -/
+def rowSumQ (j : ℕ) : ℤ := ∑ t ∈ Finset.range (2 * j + 1), quotientRow j t
+
+/-- Derivative identity `(1/F)' = (1/F) * (-F'/F)` in coefficient form:
+    `inverseCatalan (m + 1) = ∑_{u=0}^m ((2m+1).choose (2u)) * inverseCatalan u * rowSumQ (m - u)`. -/
+theorem inverseCatalan_succ_eq_rowSum_conv :
+    ∀ m : ℕ, inverseCatalan (m + 1) =
+      ∑ u ∈ Finset.range (m + 1),
+        ((2 * m + 1).choose (2 * u) : ℤ) * inverseCatalan u * rowSumQ (m - u) := by
+  let W (m : ℕ) : ℤ :=
+    ∑ u ∈ Finset.range (m + 1),
+      ((2 * m + 1).choose (2 * u) : ℤ) * inverseCatalan u * rowSumQ (m - u)
+  have hU_rel : ∀ n : ℕ,
+      ∑ i ∈ Finset.range (n + 1),
+        ((2 * n + 1).choose (2 * i) : ℤ) * signedCatalan i * inverseCatalan (n - i + 1) =
+      rowSumQ n := by
+    intro n
+    have hc := inverseCatalan_conv (n + 1)
+    rw [if_neg (Nat.succ_ne_zero n), Finset.sum_range_succ'] at hc
+    have h0 : ((2 * (n + 1)).choose (2 * 0) : ℤ) * signedCatalan 0 * inverseCatalan (n + 1 - 0) =
+        inverseCatalan (n + 1) := by simp [signedCatalan, chooseFast]
+    rw [h0] at hc
+    have hpas : ∑ k ∈ Finset.range (n + 1),
+        ((2 * (n + 1)).choose (2 * (k + 1)) : ℤ) * signedCatalan (k + 1) *
+          inverseCatalan (n + 1 - (k + 1)) =
+        (∑ k ∈ Finset.range n,
+          ((2 * n + 1).choose (2 * (k + 1)) : ℤ) * signedCatalan (k + 1) *
+            inverseCatalan (n - k)) - rowSumQ n := by
+      rw [rowSumQ, quotientRow_rowSum_eq_cumulant]
+      have hsplit : ∑ k ∈ Finset.range (n + 1),
+          ((2 * (n + 1)).choose (2 * (k + 1)) : ℤ) * signedCatalan (k + 1) *
+            inverseCatalan (n + 1 - (k + 1)) =
+          (∑ k ∈ Finset.range (n + 1),
+            ((2 * n + 1).choose (2 * k + 2) : ℤ) * signedCatalan (k + 1) *
+              inverseCatalan (n - k)) +
+          (∑ k ∈ Finset.range (n + 1),
+            ((2 * n + 1).choose (2 * k + 1) : ℤ) * signedCatalan (k + 1) *
+              inverseCatalan (n - k)) := by
+        rw [← Finset.sum_add_distrib]
+        apply Finset.sum_congr rfl; intro k _
+        have hch : (2 * (n + 1)).choose (2 * (k + 1)) =
+            (2 * n + 1).choose (2 * k + 2) + (2 * n + 1).choose (2 * k + 1) := by
+          rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega,
+              show 2 * (k + 1) = (2 * k + 1) + 1 by omega, Nat.choose_succ_succ, add_comm]
+        rw [Nat.succ_sub_succ_eq_sub, hch]; push_cast; ring
+      rw [hsplit, Finset.sum_range_succ _ n]
+      have htop : ((2 * n + 1).choose (2 * n + 2) : ℤ) = 0 := by
+        exact_mod_cast Nat.choose_eq_zero_of_lt (by omega)
+      rw [htop, zero_mul, zero_mul, add_zero]
+      have hneg : ∑ k ∈ Finset.range (n + 1),
+          ((2 * n + 1).choose (2 * k + 1) : ℤ) * signedCatalan (k + 1) * inverseCatalan (n - k) =
+          - ∑ m ∈ Finset.range (n + 1),
+            (- signedCatalan (m + 1)) * ((2 * n + 1).choose (2 * m + 1) : ℤ) *
+              inverseCatalan (n - m) := by
+        rw [← Finset.sum_neg_distrib]
+        apply Finset.sum_congr rfl; intro k _; ring
+      rw [hneg]; ring
+    rw [hpas] at hc
+    have hcomb : ∑ i ∈ Finset.range (n + 1),
+        ((2 * n + 1).choose (2 * i) : ℤ) * signedCatalan i * inverseCatalan (n - i + 1) =
+        (∑ k ∈ Finset.range n,
+          ((2 * n + 1).choose (2 * (k + 1)) : ℤ) * signedCatalan (k + 1) * inverseCatalan (n - k)) +
+        inverseCatalan (n + 1) := by
+      rw [Finset.sum_range_succ']
+      have hz : ((2 * n + 1).choose (2 * 0) : ℤ) * signedCatalan 0 * inverseCatalan (n - 0 + 1) =
+          inverseCatalan (n + 1) := by simp [signedCatalan, chooseFast]
+      rw [hz]
+      congr 1; apply Finset.sum_congr rfl; intro k hk
+      have hk' := Finset.mem_range.mp hk
+      rw [show n - (k + 1) + 1 = n - k by omega]
+    linarith
+  have hW_rel : ∀ n : ℕ,
+      ∑ i ∈ Finset.range (n + 1),
+        ((2 * n + 1).choose (2 * i) : ℤ) * signedCatalan i * W (n - i) =
+      rowSumQ n := by
+    intro n
+    have hexp : ∑ i ∈ Finset.range (n + 1),
+        ((2 * n + 1).choose (2 * i) : ℤ) * signedCatalan i * W (n - i) =
+        ∑ i ∈ Finset.range (n + 1), ∑ u ∈ Finset.range (n + 1 - i),
+          ((2 * n + 1).choose (2 * i) : ℤ) * ((2 * (n - i) + 1).choose (2 * u) : ℤ) *
+          signedCatalan i * inverseCatalan u * rowSumQ (n - i - u) := by
+      apply Finset.sum_congr rfl; intro i hi
+      have hi' := Finset.mem_range.mp hi
+      dsimp only [W]
+      rw [show n - i + 1 = n + 1 - i by omega, Finset.mul_sum]
+      apply Finset.sum_congr rfl; intro u _; ring
+    rw [hexp]
+    have htri : ∑ i ∈ Finset.range (n + 1), ∑ u ∈ Finset.range (n + 1 - i),
+        ((2 * n + 1).choose (2 * i) : ℤ) * ((2 * (n - i) + 1).choose (2 * u) : ℤ) *
+        signedCatalan i * inverseCatalan u * rowSumQ (n - i - u) =
+        ∑ d ∈ Finset.range (n + 1), ∑ i ∈ Finset.range (d + 1),
+          ((2 * n + 1).choose (2 * d) : ℤ) * ((2 * d).choose (2 * i) : ℤ) *
+          signedCatalan i * inverseCatalan (d - i) * rowSumQ (n - d) := by
+      classical
+      simp only [Finset.sum_sigma']
+      refine Finset.sum_bij (fun (x : Σ _ : ℕ, ℕ) _ => ⟨x.1 + x.2, x.1⟩) ?_ ?_ ?_ ?_
+      · rintro ⟨i, u⟩ h; simp only [Finset.mem_sigma, Finset.mem_range] at h ⊢; omega
+      · rintro ⟨i1, u1⟩ _ ⟨i2, u2⟩ _ heq
+        have h1 := congrArg Sigma.fst heq; have h2 := congrArg Sigma.snd heq
+        dsimp only at h1 h2; subst h2
+        have : u1 = u2 := by omega
+        subst this; rfl
+      · rintro ⟨d, i⟩ h
+        simp only [Finset.mem_sigma, Finset.mem_range] at h
+        refine ⟨⟨i, d - i⟩, ?_, ?_⟩
+        · simp only [Finset.mem_sigma, Finset.mem_range]; omega
+        · dsimp only; rw [show i + (d - i) = d by omega]
+      · rintro ⟨i, u⟩ h
+        simp only [Finset.mem_sigma, Finset.mem_range] at h
+        have hmul : (2 * n + 1).choose (2 * i) * (2 * (n - i) + 1).choose (2 * u) =
+            (2 * n + 1).choose (2 * (i + u)) * (2 * (i + u)).choose (2 * i) := by
+          have hc := Nat.choose_mul (n := 2 * n + 1) (k := 2 * (i + u)) (s := 2 * i) (by omega)
+          rw [show 2 * n + 1 - 2 * i = 2 * (n - i) + 1 by omega,
+              show 2 * (i + u) - 2 * i = 2 * u by omega] at hc
+          exact hc.symm
+        have hmulZ := congrArg (fun x : ℕ => (x : ℤ)) hmul
+        push_cast at hmulZ
+        dsimp only
+        rw [show i + u - i = u by omega, show n - i - u = n - (i + u) by omega, hmulZ]
+    rw [htri, Finset.sum_eq_single 0]
+    · rw [Finset.sum_range_one]
+      simp [signedCatalan, chooseFast, inverseCatalan_zero]
+    · intro d _ hd0
+      have hfac : ∑ i ∈ Finset.range (d + 1),
+          ((2 * n + 1).choose (2 * d) : ℤ) * ((2 * d).choose (2 * i) : ℤ) *
+          signedCatalan i * inverseCatalan (d - i) * rowSumQ (n - d) =
+          (((2 * n + 1).choose (2 * d) : ℤ) * rowSumQ (n - d)) *
+          (∑ i ∈ Finset.range (d + 1),
+            ((2 * d).choose (2 * i) : ℤ) * signedCatalan i * inverseCatalan (d - i)) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl; intro i _; ring
+      rw [hfac, inverseCatalan_conv d, if_neg hd0, mul_zero]
+    · simp
+  intro m
+  induction m using Nat.strong_induction_on with
+  | h m ih =>
+    have hdiff : ∑ i ∈ Finset.range (m + 1),
+        ((2 * m + 1).choose (2 * i) : ℤ) * signedCatalan i *
+          (inverseCatalan (m - i + 1) - W (m - i)) = 0 := by
+      have hsub : ∑ i ∈ Finset.range (m + 1),
+          ((2 * m + 1).choose (2 * i) : ℤ) * signedCatalan i *
+            (inverseCatalan (m - i + 1) - W (m - i)) =
+          (∑ i ∈ Finset.range (m + 1),
+            ((2 * m + 1).choose (2 * i) : ℤ) * signedCatalan i * inverseCatalan (m - i + 1)) -
+          (∑ i ∈ Finset.range (m + 1),
+            ((2 * m + 1).choose (2 * i) : ℤ) * signedCatalan i * W (m - i)) := by
+        rw [← Finset.sum_sub_distrib]
+        apply Finset.sum_congr rfl; intro i _; ring
+      rw [hsub, hU_rel m, hW_rel m, sub_self]
+    rw [Finset.sum_range_succ'] at hdiff
+    have hrest : ∑ k ∈ Finset.range m,
+        ((2 * m + 1).choose (2 * (k + 1)) : ℤ) * signedCatalan (k + 1) *
+          (inverseCatalan (m - (k + 1) + 1) - W (m - (k + 1))) = 0 := by
+      apply Finset.sum_eq_zero; intro k hk
+      have hk' := Finset.mem_range.mp hk
+      rw [ih (m - (k + 1)) (by omega), sub_self, mul_zero]
+    rw [hrest, zero_add] at hdiff
+    have hz : ((2 * m + 1).choose (2 * 0) : ℤ) * signedCatalan 0 = 1 := by
+      simp [signedCatalan, chooseFast]
+    simp only [Nat.sub_zero] at hdiff
+    rw [hz, one_mul] at hdiff
+    exact sub_eq_zero.mp hdiff
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleQuotientRowStep
+namespace LassalleRefinement
+
+/-- Weighted binomial sum against `quotientRow i p` via `sum_trinom_vandermonde`. -/
+theorem sum_choose_quotientRow (A B i : ℕ) :
+    ∑ p ∈ Finset.range (2 * i + 1),
+      (A.choose p : ℤ) * (B.choose (2 * i - p) : ℤ) * quotientRow i p =
+    ∑ α ∈ Finset.range (i + 1), ∑ β ∈ Finset.range (i + 1 - α),
+      (A.choose (2 * α) : ℤ) * (B.choose (2 * β) : ℤ) *
+      ((A - 2 * α + (B - 2 * β)).choose (2 * (i - α - β)) : ℤ) *
+      signedCatalan α * signedCatalan β * inverseCatalan (i - α - β) := by
+  have hexp : ∀ p ∈ Finset.range (2 * i + 1),
+      (A.choose p : ℤ) * (B.choose (2 * i - p) : ℤ) * quotientRow i p =
+      ∑ α ∈ Finset.range (i + 1), ∑ β ∈ Finset.range (i + 1 - α),
+        ((A.choose p * p.choose (2 * α) : ℕ) : ℤ) *
+        ((B.choose (2 * i - p) * (2 * i - p).choose (2 * β) : ℕ) : ℤ) *
+        (signedCatalan α * signedCatalan β * inverseCatalan (i - α - β)) := by
+    intro p hp
+    rw [quotientRow_expand_uniform (by have := Finset.mem_range.mp hp; omega), Finset.mul_sum]
+    apply Finset.sum_congr rfl; intro α _
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl; intro β _
+    push_cast; ring
+  rw [Finset.sum_congr rfl hexp, Finset.sum_comm]
+  apply Finset.sum_congr rfl; intro α hα
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl; intro β hβ
+  have hα' := Finset.mem_range.mp hα
+  have hβ' := Finset.mem_range.mp hβ
+  have htv := congrArg (fun x : ℕ => (x : ℤ))
+    (sum_trinom_vandermonde A B (2 * i) (2 * α) (2 * β) (by omega))
+  push_cast at htv
+  rw [show 2 * i - 2 * α - 2 * β = 2 * (i - α - β) by omega] at htv
+  calc
+    ∑ p ∈ Finset.range (2 * i + 1),
+        ((A.choose p * p.choose (2 * α) : ℕ) : ℤ) *
+        ((B.choose (2 * i - p) * (2 * i - p).choose (2 * β) : ℕ) : ℤ) *
+        (signedCatalan α * signedCatalan β * inverseCatalan (i - α - β))
+      = (∑ p ∈ Finset.range (2 * i + 1),
+          ((A.choose p * p.choose (2 * α) : ℕ) : ℤ) *
+          ((B.choose (2 * i - p) * (2 * i - p).choose (2 * β) : ℕ) : ℤ)) *
+        (signedCatalan α * signedCatalan β * inverseCatalan (i - α - β)) := by
+          rw [Finset.sum_mul]
+    _ = _ := by
+          push_cast; rw [htv]; ring
+
+/-- Closed form for the unrestricted term in the lonely-tree recurrence. -/
+theorem quotientRow_unrestricted_sum (k a : ℕ) (ha : a ≤ 2 * k + 1) :
+    ∑ i ∈ Finset.range (k + 1),
+      (∑ p ∈ Finset.range (2 * i + 1),
+        (a.choose p : ℤ) * ((2 * k + 1 - a).choose (2 * i - p) : ℤ) * quotientRow i p) *
+      rowSumQ (k - i) =
+    ∑ α ∈ Finset.range (k + 1), ∑ β ∈ Finset.range (k + 1 - α),
+      (a.choose (2 * α) : ℤ) * ((2 * k + 1 - a).choose (2 * β) : ℤ) *
+      signedCatalan α * signedCatalan β * inverseCatalan (k + 1 - α - β) := by
+  set b := 2 * k + 1 - a
+  have hab : a + b = 2 * k + 1 := by omega
+  have hstep1 : ∑ i ∈ Finset.range (k + 1),
+      (∑ p ∈ Finset.range (2 * i + 1),
+        (a.choose p : ℤ) * (b.choose (2 * i - p) : ℤ) * quotientRow i p) *
+      rowSumQ (k - i) =
+      ∑ i ∈ Finset.range (k + 1), ∑ α ∈ Finset.range (i + 1), ∑ β ∈ Finset.range (i + 1 - α),
+        (a.choose (2 * α) : ℤ) * (b.choose (2 * β) : ℤ) *
+        (((2 * (k - α - β) + 1).choose (2 * (i - α - β)) : ℕ) : ℤ) *
+        signedCatalan α * signedCatalan β * inverseCatalan (i - α - β) * rowSumQ (k - i) := by
+    apply Finset.sum_congr rfl; intro i hi
+    have hi' := Finset.mem_range.mp hi
+    rw [sum_choose_quotientRow a b i, Finset.sum_mul]
+    apply Finset.sum_congr rfl; intro α hα
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl; intro β hβ
+    have hα' := Finset.mem_range.mp hα
+    have hβ' := Finset.mem_range.mp hβ
+    by_cases haα : 2 * α ≤ a
+    · by_cases hbβ : 2 * β ≤ b
+      · rw [show a - 2 * α + (b - 2 * β) = 2 * (k - α - β) + 1 by omega]
+      · rw [Nat.choose_eq_zero_of_lt (by omega : b < 2 * β)]; simp
+    · rw [Nat.choose_eq_zero_of_lt (by omega : a < 2 * α)]; simp
+  rw [hstep1]
+  have hbij : ∑ i ∈ Finset.range (k + 1), ∑ α ∈ Finset.range (i + 1), ∑ β ∈ Finset.range (i + 1 - α),
+      (a.choose (2 * α) : ℤ) * (b.choose (2 * β) : ℤ) *
+      (((2 * (k - α - β) + 1).choose (2 * (i - α - β)) : ℕ) : ℤ) *
+      signedCatalan α * signedCatalan β * inverseCatalan (i - α - β) * rowSumQ (k - i) =
+      ∑ α ∈ Finset.range (k + 1), ∑ β ∈ Finset.range (k + 1 - α),
+        ∑ u ∈ Finset.range (k - α - β + 1),
+          (a.choose (2 * α) : ℤ) * (b.choose (2 * β) : ℤ) *
+          (((2 * (k - α - β) + 1).choose (2 * u) : ℕ) : ℤ) *
+          signedCatalan α * signedCatalan β * inverseCatalan u * rowSumQ (k - α - β - u) := by
+    classical
+    simp only [Finset.sum_sigma']
+    refine Finset.sum_bij
+      (fun (x : Σ _ : ℕ, Σ _ : ℕ, ℕ) _ => ⟨x.2.1, x.2.2, x.1 - x.2.1 - x.2.2⟩) ?_ ?_ ?_ ?_
+    · rintro ⟨i, α, β⟩ h; simp only [Finset.mem_sigma, Finset.mem_range] at h ⊢; omega
+    · rintro ⟨i1, α1, β1⟩ h1 ⟨i2, α2, β2⟩ h2 heq
+      simp only [Finset.mem_sigma, Finset.mem_range] at h1 h2
+      have e1 := congrArg Sigma.fst heq
+      have e2 := congrArg (fun z => z.2.1) heq
+      have e3 := congrArg (fun z => z.2.2) heq
+      dsimp only at e1 e2 e3; subst e1; subst e2
+      have : i1 = i2 := by omega
+      subst this; rfl
+    · rintro ⟨α, β, u⟩ h
+      simp only [Finset.mem_sigma, Finset.mem_range] at h
+      refine ⟨⟨α + β + u, α, β⟩, ?_, ?_⟩
+      · simp only [Finset.mem_sigma, Finset.mem_range]; omega
+      · dsimp only; congr 2; omega
+    · rintro ⟨i, α, β⟩ h
+      simp only [Finset.mem_sigma, Finset.mem_range] at h
+      dsimp only
+      rw [show k - α - β - (i - α - β) = k - i by omega]
+  rw [hbij]
+  apply Finset.sum_congr rfl; intro α hα
+  apply Finset.sum_congr rfl; intro β hβ
+  have hα' := Finset.mem_range.mp hα
+  have hβ' := Finset.mem_range.mp hβ
+  calc
+    ∑ u ∈ Finset.range (k - α - β + 1),
+        (a.choose (2 * α) : ℤ) * (b.choose (2 * β) : ℤ) *
+        (((2 * (k - α - β) + 1).choose (2 * u) : ℕ) : ℤ) *
+        signedCatalan α * signedCatalan β * inverseCatalan u * rowSumQ (k - α - β - u)
+      = ((a.choose (2 * α) : ℤ) * (b.choose (2 * β) : ℤ) * signedCatalan α * signedCatalan β) *
+        (∑ u ∈ Finset.range (k - α - β + 1),
+          ((2 * (k - α - β) + 1).choose (2 * u) : ℤ) * inverseCatalan u *
+            rowSumQ (k - α - β - u)) := by
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl; intro u _; push_cast; ring
+    _ = _ := by
+          rw [← inverseCatalan_succ_eq_rowSum_conv (k - α - β),
+              show k - α - β + 1 = k + 1 - α - β by omega]
+
+private lemma sum_range_ite_lt (N B : ℕ) (f : ℕ → ℤ) :
+    ∑ s ∈ Finset.range (N + 1), (if s < B then f s else 0) =
+    ∑ s ∈ Finset.range B, (if s ≤ N then f s else 0) := by
+  have h1 : ∑ s ∈ Finset.range (min (N + 1) B), f s =
+      ∑ s ∈ Finset.range (N + 1), (if s < B then f s else 0) := by
+    calc
+      ∑ s ∈ Finset.range (min (N + 1) B), f s
+        = ∑ s ∈ Finset.range (min (N + 1) B), (if s < B then f s else 0) := by
+            apply Finset.sum_congr rfl; intro s hs
+            simp only [Finset.mem_range] at hs
+            rw [if_pos (by omega)]
+      _ = ∑ s ∈ Finset.range (N + 1), (if s < B then f s else 0) := by
+            apply Finset.sum_subset (Finset.range_mono (Nat.min_le_left _ _))
+            intro s hs hnot
+            simp only [Finset.mem_range] at hs hnot
+            rw [if_neg (by omega)]
+  have h2 : ∑ s ∈ Finset.range (min (N + 1) B), f s =
+      ∑ s ∈ Finset.range B, (if s ≤ N then f s else 0) := by
+    calc
+      ∑ s ∈ Finset.range (min (N + 1) B), f s
+        = ∑ s ∈ Finset.range (min (N + 1) B), (if s ≤ N then f s else 0) := by
+            apply Finset.sum_congr rfl; intro s hs
+            simp only [Finset.mem_range] at hs
+            rw [if_pos (by omega)]
+      _ = ∑ s ∈ Finset.range B, (if s ≤ N then f s else 0) := by
+            apply Finset.sum_subset (Finset.range_mono (Nat.min_le_right _ _))
+            intro s hs hnot
+            simp only [Finset.mem_range] at hs hnot
+            rw [if_neg (by omega)]
+  exact h1.symm.trans h2
+
+private lemma inverseCatalan_conv_reflect (d : ℕ) :
+    ∑ u ∈ Finset.range (d + 1),
+      ((2 * d).choose (2 * u) : ℤ) * signedCatalan (d - u) * inverseCatalan u =
+    if d = 0 then 1 else 0 := by
+  rw [← Finset.sum_range_reflect]
+  have hcongr : ∑ x ∈ Finset.range (d + 1),
+      ((2 * d).choose (2 * (d + 1 - 1 - x)) : ℤ) *
+        signedCatalan (d - (d + 1 - 1 - x)) * inverseCatalan (d + 1 - 1 - x) =
+      ∑ x ∈ Finset.range (d + 1),
+        ((2 * d).choose (2 * x) : ℤ) * signedCatalan x * inverseCatalan (d - x) := by
+    apply Finset.sum_congr rfl; intro x hx
+    have hx' := Finset.mem_range.mp hx
+    have hsymm : (2 * d).choose (2 * (d - x)) = (2 * d).choose (2 * x) := by
+      rw [show 2 * (d - x) = 2 * d - 2 * x by omega]
+      exact Nat.choose_symm (by omega)
+    rw [show d + 1 - 1 - x = d - x by omega, show d - (d - x) = x by omega, hsymm]
+  rw [hcongr, inverseCatalan_conv]
+
+private lemma subtracted_for_fixed_s (k a b s : ℕ) (hab : a + b = 2 * k + 1) (hs : s < b) :
+    ∑ i ∈ Finset.range (k + 1),
+      (if s ≤ 2 * (k - i) then
+        (∑ α₁ ∈ Finset.range (i + 1), ∑ β₁ ∈ Finset.range (i + 1 - α₁),
+          (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) *
+          ((a - 2 * α₁ + (b - 1 - s - 2 * β₁)).choose (2 * (i - α₁ - β₁)) : ℤ) *
+          signedCatalan α₁ * signedCatalan β₁ * inverseCatalan (i - α₁ - β₁)) *
+        quotientRow (k - i) (2 * (k - i) - s)
+      else 0) =
+    ∑ α₁ ∈ Finset.range (k + 1), ∑ β₁ ∈ Finset.range (k + 1 - α₁),
+      ∑ β₂ ∈ Finset.range (k + 1 - α₁ - β₁),
+        (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) *
+        signedCatalan α₁ * signedCatalan β₁ * signedCatalan β₂ *
+        inverseCatalan (k - α₁ - β₁ - β₂) := by
+  have hexp : ∀ i ∈ Finset.range (k + 1),
+      (if s ≤ 2 * (k - i) then
+        (∑ α₁ ∈ Finset.range (i + 1), ∑ β₁ ∈ Finset.range (i + 1 - α₁),
+          (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) *
+          ((a - 2 * α₁ + (b - 1 - s - 2 * β₁)).choose (2 * (i - α₁ - β₁)) : ℤ) *
+          signedCatalan α₁ * signedCatalan β₁ * inverseCatalan (i - α₁ - β₁)) *
+        quotientRow (k - i) (2 * (k - i) - s)
+      else 0) =
+      ∑ α₁ ∈ Finset.range (i + 1), ∑ β₁ ∈ Finset.range (i + 1 - α₁),
+        ∑ α₂ ∈ Finset.range (k - i + 1), ∑ β₂ ∈ Finset.range (k - i + 1 - α₂),
+          if s ≤ 2 * (k - i) then
+            (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) *
+            ((a - 2 * α₁ + (b - 1 - s - 2 * β₁)).choose (2 * (i - α₁ - β₁)) : ℤ) *
+            (((2 * (k - i) - s).choose (2 * α₂) : ℕ) : ℤ) *
+            signedCatalan α₁ * signedCatalan β₁ * signedCatalan α₂ * signedCatalan β₂ *
+            inverseCatalan (i - α₁ - β₁) * inverseCatalan (k - i - α₂ - β₂)
+          else 0 := by
+    intro i _
+    by_cases hle : s ≤ 2 * (k - i)
+    · rw [if_pos hle, quotientRow_expand_uniform (by omega : 2 * (k - i) - s ≤ 2 * (k - i))]
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl; intro α₁ _
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl; intro β₁ _
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl; intro α₂ _
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl; intro β₂ _
+      rw [if_pos hle, show 2 * (k - i) - (2 * (k - i) - s) = s by omega]
+      ring
+    · rw [if_neg hle]
+      symm
+      apply Finset.sum_eq_zero; intro _ _
+      apply Finset.sum_eq_zero; intro _ _
+      apply Finset.sum_eq_zero; intro _ _
+      apply Finset.sum_eq_zero; intro _ _
+      rw [if_neg hle]
+  rw [Finset.sum_congr rfl hexp]
+  have hbij : ∑ i ∈ Finset.range (k + 1),
+      ∑ α₁ ∈ Finset.range (i + 1), ∑ β₁ ∈ Finset.range (i + 1 - α₁),
+        ∑ α₂ ∈ Finset.range (k - i + 1), ∑ β₂ ∈ Finset.range (k - i + 1 - α₂),
+          (if s ≤ 2 * (k - i) then
+            (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) *
+            ((a - 2 * α₁ + (b - 1 - s - 2 * β₁)).choose (2 * (i - α₁ - β₁)) : ℤ) *
+            (((2 * (k - i) - s).choose (2 * α₂) : ℕ) : ℤ) *
+            signedCatalan α₁ * signedCatalan β₁ * signedCatalan α₂ * signedCatalan β₂ *
+            inverseCatalan (i - α₁ - β₁) * inverseCatalan (k - i - α₂ - β₂)
+          else 0) =
+      ∑ α₁ ∈ Finset.range (k + 1), ∑ β₁ ∈ Finset.range (k + 1 - α₁),
+        ∑ β₂ ∈ Finset.range (k + 1 - α₁ - β₁),
+          ∑ d ∈ Finset.range (k - α₁ - β₁ - β₂ + 1), ∑ u₁ ∈ Finset.range (d + 1),
+            (if s ≤ 2 * (β₂ + (k - α₁ - β₁ - β₂) - u₁) then
+              (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) *
+              ((a - 2 * α₁ + (b - 1 - s - 2 * β₁)).choose (2 * u₁) : ℤ) *
+              (((2 * (β₂ + (k - α₁ - β₁ - β₂) - u₁) - s).choose (2 * (d - u₁)) : ℕ) : ℤ) *
+              signedCatalan α₁ * signedCatalan β₁ * signedCatalan (d - u₁) * signedCatalan β₂ *
+              inverseCatalan u₁ * inverseCatalan (k - α₁ - β₁ - β₂ - d)
+            else 0) := by
+    classical
+    simp only [Finset.sum_sigma']
+    refine Finset.sum_bij
+      (fun (x : Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) _ =>
+        ⟨x.2.1, x.2.2.1, x.2.2.2.2, (x.1 - x.2.1 - x.2.2.1) + x.2.2.2.1, x.1 - x.2.1 - x.2.2.1⟩)
+      ?_ ?_ ?_ ?_
+    · rintro ⟨i, α₁, β₁, α₂, β₂⟩ h
+      simp only [Finset.mem_sigma, Finset.mem_range] at h ⊢; omega
+    · rintro ⟨i1, a1, b1, c1, d1⟩ h1 ⟨i2, a2, b2, c2, d2⟩ h2 heq
+      simp only [Finset.mem_sigma, Finset.mem_range] at h1 h2
+      have e1 := congrArg Sigma.fst heq
+      have e2 := congrArg (fun z => z.2.1) heq
+      have e3 := congrArg (fun z => z.2.2.1) heq
+      have e4 := congrArg (fun z => z.2.2.2.1) heq
+      have e5 := congrArg (fun z => z.2.2.2.2) heq
+      dsimp only at e1 e2 e3 e4 e5; subst e1; subst e2; subst e3
+      have hi : i1 = i2 := by omega
+      subst hi
+      have hc : c1 = c2 := by omega
+      subst hc; rfl
+    · rintro ⟨α₁, β₁, β₂, d, u₁⟩ h
+      simp only [Finset.mem_sigma, Finset.mem_range] at h
+      refine ⟨⟨α₁ + β₁ + u₁, α₁, β₁, d - u₁, β₂⟩, ?_, ?_⟩
+      · simp only [Finset.mem_sigma, Finset.mem_range]; omega
+      · dsimp only
+        have h1 : α₁ + β₁ + u₁ - α₁ - β₁ + (d - u₁) = d := by omega
+        have h2 : α₁ + β₁ + u₁ - α₁ - β₁ = u₁ := by omega
+        rw [h1, h2]
+    · rintro ⟨i, α₁, β₁, α₂, β₂⟩ h
+      simp only [Finset.mem_sigma, Finset.mem_range] at h
+      dsimp only
+      rw [show β₂ + (k - α₁ - β₁ - β₂) - (i - α₁ - β₁) = k - i by omega,
+          show i - α₁ - β₁ + α₂ - (i - α₁ - β₁) = α₂ by omega,
+          show k - α₁ - β₁ - β₂ - (i - α₁ - β₁ + α₂) = k - i - α₂ - β₂ by omega]
+  rw [hbij]
+  apply Finset.sum_congr rfl; intro α₁ hα₁
+  apply Finset.sum_congr rfl; intro β₁ hβ₁
+  apply Finset.sum_congr rfl; intro β₂ hβ₂
+  have hα₁' := Finset.mem_range.mp hα₁
+  have hβ₁' := Finset.mem_range.mp hβ₁
+  have hβ₂' := Finset.mem_range.mp hβ₂
+  set n := k - α₁ - β₁ - β₂
+  by_cases haα : 2 * α₁ ≤ a
+  · by_cases hbβ : 2 * β₁ ≤ b - 1 - s
+    · have hs_le : s ≤ 2 * β₂ + 2 * n := by omega
+      set M := 2 * β₂ + 2 * n - s
+      have hterm : ∀ d ∈ Finset.range (n + 1), ∀ u₁ ∈ Finset.range (d + 1),
+          (if s ≤ 2 * (β₂ + n - u₁) then
+            (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) *
+            ((a - 2 * α₁ + (b - 1 - s - 2 * β₁)).choose (2 * u₁) : ℤ) *
+            (((2 * (β₂ + n - u₁) - s).choose (2 * (d - u₁)) : ℕ) : ℤ) *
+            signedCatalan α₁ * signedCatalan β₁ * signedCatalan (d - u₁) * signedCatalan β₂ *
+            inverseCatalan u₁ * inverseCatalan (n - d)
+          else 0) =
+          ((a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) *
+            signedCatalan α₁ * signedCatalan β₁ * signedCatalan β₂ *
+            inverseCatalan (n - d) * (M.choose (2 * d) : ℤ)) *
+          (((2 * d).choose (2 * u₁) : ℤ) * signedCatalan (d - u₁) * inverseCatalan u₁) := by
+        intro d hd u₁ hu₁
+        have hd' := Finset.mem_range.mp hd
+        have hu₁' := Finset.mem_range.mp hu₁
+        by_cases hle : s ≤ 2 * (β₂ + n - u₁)
+        · rw [if_pos hle]
+          have hM1 : a - 2 * α₁ + (b - 1 - s - 2 * β₁) = M := by omega
+          have hM2 : 2 * (β₂ + n - u₁) - s = M - 2 * u₁ := by omega
+          have hch : M.choose (2 * u₁) * (M - 2 * u₁).choose (2 * (d - u₁)) =
+              M.choose (2 * d) * (2 * d).choose (2 * u₁) := by
+            have hc := Nat.choose_mul (n := M) (k := 2 * d) (s := 2 * u₁) (by omega)
+            rw [show 2 * d - 2 * u₁ = 2 * (d - u₁) by omega] at hc
+            exact hc.symm
+          have hchZ := congrArg (fun x : ℕ => (x : ℤ)) hch
+          push_cast at hchZ
+          rw [hM1, hM2]
+          calc
+            _ = ((a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) *
+                  (s.choose (2 * β₂) : ℤ) * signedCatalan α₁ * signedCatalan β₁ *
+                  signedCatalan β₂ * inverseCatalan (n - d)) *
+                ((M.choose (2 * u₁) : ℤ) * ((M - 2 * u₁).choose (2 * (d - u₁)) : ℤ)) *
+                (signedCatalan (d - u₁) * inverseCatalan u₁) := by ring
+            _ = _ := by rw [hchZ]; ring
+        · rw [if_neg hle]
+          have hgt : M < 2 * d := by omega
+          rw [Nat.choose_eq_zero_of_lt hgt]; simp
+      have hd_sum : ∀ d ∈ Finset.range (n + 1),
+          ∑ u₁ ∈ Finset.range (d + 1),
+            (if s ≤ 2 * (β₂ + n - u₁) then
+              (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) *
+              ((a - 2 * α₁ + (b - 1 - s - 2 * β₁)).choose (2 * u₁) : ℤ) *
+              (((2 * (β₂ + n - u₁) - s).choose (2 * (d - u₁)) : ℕ) : ℤ) *
+              signedCatalan α₁ * signedCatalan β₁ * signedCatalan (d - u₁) * signedCatalan β₂ *
+              inverseCatalan u₁ * inverseCatalan (n - d)
+            else 0) =
+          ((a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) *
+            signedCatalan α₁ * signedCatalan β₁ * signedCatalan β₂ *
+            inverseCatalan (n - d) * (M.choose (2 * d) : ℤ)) *
+          (if d = 0 then 1 else 0) := by
+        intro d hd
+        rw [Finset.sum_congr rfl (hterm d hd), ← Finset.mul_sum, inverseCatalan_conv_reflect d]
+      rw [Finset.sum_congr rfl hd_sum, Finset.sum_eq_single 0]
+      · simp
+      · intro d _ hd0; rw [if_neg hd0, mul_zero]
+      · simp
+    · rw [Nat.choose_eq_zero_of_lt (by omega : b - 1 - s < 2 * β₁)]
+      simp only [Nat.cast_zero, mul_zero, zero_mul]
+      apply Finset.sum_eq_zero; intro d _
+      apply Finset.sum_eq_zero; intro u₁ _
+      split_ifs <;> simp
+  · rw [Nat.choose_eq_zero_of_lt (by omega : a < 2 * α₁)]
+    simp only [Nat.cast_zero, zero_mul]
+    apply Finset.sum_eq_zero; intro d _
+    apply Finset.sum_eq_zero; intro u₁ _
+    split_ifs <;> simp
+
+/-- Closed form for the subtracted term in the lonely-tree recurrence. -/
+theorem quotientRow_subtracted_sum (k a : ℕ) (ha : a ≤ 2 * k + 1) :
+    ∑ i ∈ Finset.range (k + 1),
+      ∑ p ∈ Finset.range (2 * i + 1),
+      ∑ q ∈ Finset.range (2 * (k - i) + 1),
+        (if a ≤ 2 * i + q then
+          (a.choose p : ℤ) * ((2 * i + q - a).choose (2 * i - p) : ℤ)
+        else 0) * quotientRow i p * quotientRow (k - i) q =
+    ∑ α ∈ Finset.range (k + 1), ∑ β ∈ Finset.range (k + 1 - α),
+      (a.choose (2 * α) : ℤ) * ((2 * k + 1 - a).choose (2 * β + 1) : ℤ) *
+      signedCatalan α * (- signedCatalan (β + 1)) * inverseCatalan (k - α - β) := by
+  set b := 2 * k + 1 - a
+  have hab : a + b = 2 * k + 1 := by omega
+  have hstep1 : ∑ i ∈ Finset.range (k + 1),
+      ∑ p ∈ Finset.range (2 * i + 1),
+      ∑ q ∈ Finset.range (2 * (k - i) + 1),
+        (if a ≤ 2 * i + q then
+          (a.choose p : ℤ) * ((2 * i + q - a).choose (2 * i - p) : ℤ)
+        else 0) * quotientRow i p * quotientRow (k - i) q =
+      ∑ s ∈ Finset.range b, ∑ i ∈ Finset.range (k + 1),
+        (if s ≤ 2 * (k - i) then
+          (∑ α₁ ∈ Finset.range (i + 1), ∑ β₁ ∈ Finset.range (i + 1 - α₁),
+            (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) *
+            ((a - 2 * α₁ + (b - 1 - s - 2 * β₁)).choose (2 * (i - α₁ - β₁)) : ℤ) *
+            signedCatalan α₁ * signedCatalan β₁ * inverseCatalan (i - α₁ - β₁)) *
+          quotientRow (k - i) (2 * (k - i) - s)
+        else 0) := by
+    rw [← Finset.sum_comm]
+    apply Finset.sum_congr rfl; intro i hi
+    have hi' := Finset.mem_range.mp hi
+    rw [Finset.sum_comm]
+    have hq_simp : ∀ q ∈ Finset.range (2 * (k - i) + 1),
+        ∑ p ∈ Finset.range (2 * i + 1),
+          (if a ≤ 2 * i + q then
+            (a.choose p : ℤ) * ((2 * i + q - a).choose (2 * i - p) : ℤ)
+          else 0) * quotientRow i p * quotientRow (k - i) q =
+        if a ≤ 2 * i + q then
+          (∑ α₁ ∈ Finset.range (i + 1), ∑ β₁ ∈ Finset.range (i + 1 - α₁),
+            (a.choose (2 * α₁) : ℤ) * ((2 * i + q - a).choose (2 * β₁) : ℤ) *
+            ((a - 2 * α₁ + (2 * i + q - a - 2 * β₁)).choose (2 * (i - α₁ - β₁)) : ℤ) *
+            signedCatalan α₁ * signedCatalan β₁ * inverseCatalan (i - α₁ - β₁)) *
+          quotientRow (k - i) q
+        else 0 := by
+      intro q _
+      by_cases hle : a ≤ 2 * i + q
+      · rw [if_pos hle, ← sum_choose_quotientRow a (2 * i + q - a) i, Finset.sum_mul]
+        apply Finset.sum_congr rfl; intro p _; rw [if_pos hle]
+      · rw [if_neg hle]
+        apply Finset.sum_eq_zero; intro p _; rw [if_neg hle]; simp
+    rw [Finset.sum_congr rfl hq_simp, ← Finset.sum_range_reflect]
+    have href : ∑ s ∈ Finset.range (2 * (k - i) + 1),
+        (if a ≤ 2 * i + (2 * (k - i) + 1 - 1 - s) then
+          (∑ α₁ ∈ Finset.range (i + 1), ∑ β₁ ∈ Finset.range (i + 1 - α₁),
+            (a.choose (2 * α₁) : ℤ) *
+            ((2 * i + (2 * (k - i) + 1 - 1 - s) - a).choose (2 * β₁) : ℤ) *
+            ((a - 2 * α₁ + (2 * i + (2 * (k - i) + 1 - 1 - s) - a - 2 * β₁)).choose
+              (2 * (i - α₁ - β₁)) : ℤ) *
+            signedCatalan α₁ * signedCatalan β₁ * inverseCatalan (i - α₁ - β₁)) *
+          quotientRow (k - i) (2 * (k - i) + 1 - 1 - s)
+        else 0) =
+        ∑ s ∈ Finset.range (2 * (k - i) + 1),
+          if s < b then
+            (∑ α₁ ∈ Finset.range (i + 1), ∑ β₁ ∈ Finset.range (i + 1 - α₁),
+              (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) *
+              ((a - 2 * α₁ + (b - 1 - s - 2 * β₁)).choose (2 * (i - α₁ - β₁)) : ℤ) *
+              signedCatalan α₁ * signedCatalan β₁ * inverseCatalan (i - α₁ - β₁)) *
+            quotientRow (k - i) (2 * (k - i) - s)
+          else 0 := by
+      apply Finset.sum_congr rfl; intro s hs
+      have hs' := Finset.mem_range.mp hs
+      rw [show 2 * (k - i) + 1 - 1 - s = 2 * (k - i) - s by omega]
+      by_cases hsb : s < b
+      · rw [if_pos (by omega : a ≤ 2 * i + (2 * (k - i) - s)), if_pos hsb,
+            show 2 * i + (2 * (k - i) - s) - a = b - 1 - s by omega]
+      · rw [if_neg (by omega : ¬ a ≤ 2 * i + (2 * (k - i) - s)), if_neg hsb]
+    rw [href, sum_range_ite_lt (2 * (k - i)) b]
+  rw [hstep1]
+  have hs_eval : ∀ s ∈ Finset.range b,
+      ∑ i ∈ Finset.range (k + 1),
+        (if s ≤ 2 * (k - i) then
+          (∑ α₁ ∈ Finset.range (i + 1), ∑ β₁ ∈ Finset.range (i + 1 - α₁),
+            (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) *
+            ((a - 2 * α₁ + (b - 1 - s - 2 * β₁)).choose (2 * (i - α₁ - β₁)) : ℤ) *
+            signedCatalan α₁ * signedCatalan β₁ * inverseCatalan (i - α₁ - β₁)) *
+          quotientRow (k - i) (2 * (k - i) - s)
+        else 0) =
+      ∑ α₁ ∈ Finset.range (k + 1), ∑ β₁ ∈ Finset.range (k + 1 - α₁),
+        ∑ β₂ ∈ Finset.range (k + 1 - α₁ - β₁),
+          (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) *
+          signedCatalan α₁ * signedCatalan β₁ * signedCatalan β₂ *
+          inverseCatalan (k - α₁ - β₁ - β₂) :=
+    fun s hs => subtracted_for_fixed_s k a b s hab (Finset.mem_range.mp hs)
+  rw [Finset.sum_congr rfl hs_eval, Finset.sum_comm]
+  apply Finset.sum_congr rfl; intro α₁ hα₁
+  have hα₁' := Finset.mem_range.mp hα₁
+  rw [Finset.sum_comm]
+  have hs_sum : ∀ β₁ ∈ Finset.range (k + 1 - α₁),
+      ∑ s ∈ Finset.range b, ∑ β₂ ∈ Finset.range (k + 1 - α₁ - β₁),
+        (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) *
+        signedCatalan α₁ * signedCatalan β₁ * signedCatalan β₂ *
+        inverseCatalan (k - α₁ - β₁ - β₂) =
+      ∑ β₂ ∈ Finset.range (k + 1 - α₁ - β₁),
+        (a.choose (2 * α₁) : ℤ) * (b.choose (2 * (β₁ + β₂) + 1) : ℤ) *
+        (signedCatalan β₁ * signedCatalan β₂) *
+        (signedCatalan α₁ * inverseCatalan (k - α₁ - (β₁ + β₂))) := by
+    intro β₁ _
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl; intro β₂ _
+    have hchu_b : ∑ s ∈ Finset.range b,
+        ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) =
+        (b.choose (2 * (β₁ + β₂) + 1) : ℤ) := by
+      cases b with
+      | zero => simp [Nat.choose_zero_succ]
+      | succ b' =>
+        have hc := congrArg (fun x : ℕ => (x : ℤ))
+          (sum_choose_mul_choose (2 * β₂) b' (2 * β₁))
+        push_cast at hc
+        rw [show 2 * β₂ + 2 * β₁ + 1 = 2 * (β₁ + β₂) + 1 by omega] at hc
+        rw [← hc]
+        apply Finset.sum_congr rfl; intro s _; simp; ring
+    calc
+      ∑ s ∈ Finset.range b,
+          (a.choose (2 * α₁) : ℤ) * ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ) *
+          signedCatalan α₁ * signedCatalan β₁ * signedCatalan β₂ *
+          inverseCatalan (k - α₁ - β₁ - β₂)
+        = (∑ s ∈ Finset.range b, ((b - 1 - s).choose (2 * β₁) : ℤ) * (s.choose (2 * β₂) : ℤ)) *
+          ((a.choose (2 * α₁) : ℤ) * (signedCatalan β₁ * signedCatalan β₂) *
+            (signedCatalan α₁ * inverseCatalan (k - α₁ - (β₁ + β₂)))) := by
+            rw [Finset.sum_mul, show k - α₁ - β₁ - β₂ = k - α₁ - (β₁ + β₂) by omega]
+            apply Finset.sum_congr rfl; intro s _; ring
+      _ = _ := by rw [hchu_b]; ring
+  rw [Finset.sum_congr rfl hs_sum]
+  have htri : ∑ β₁ ∈ Finset.range (k + 1 - α₁), ∑ β₂ ∈ Finset.range (k + 1 - α₁ - β₁),
+      (a.choose (2 * α₁) : ℤ) * (b.choose (2 * (β₁ + β₂) + 1) : ℤ) *
+      (signedCatalan β₁ * signedCatalan β₂) *
+      (signedCatalan α₁ * inverseCatalan (k - α₁ - (β₁ + β₂))) =
+      ∑ β ∈ Finset.range (k + 1 - α₁), ∑ β₁ ∈ Finset.range (β + 1),
+        (a.choose (2 * α₁) : ℤ) * (b.choose (2 * β + 1) : ℤ) *
+        (signedCatalan β₁ * signedCatalan (β - β₁)) *
+        (signedCatalan α₁ * inverseCatalan (k - α₁ - β)) := by
+    classical
+    simp only [Finset.sum_sigma']
+    refine Finset.sum_bij (fun (x : Σ _ : ℕ, ℕ) _ => ⟨x.1 + x.2, x.1⟩) ?_ ?_ ?_ ?_
+    · rintro ⟨β₁, β₂⟩ h; simp only [Finset.mem_sigma, Finset.mem_range] at h ⊢; omega
+    · rintro ⟨p1, q1⟩ _ ⟨p2, q2⟩ _ heq
+      have h1 := congrArg Sigma.fst heq; have h2 := congrArg Sigma.snd heq
+      dsimp only at h1 h2; subst h2
+      have : q1 = q2 := by omega
+      subst this; rfl
+    · rintro ⟨β, β₁⟩ h
+      simp only [Finset.mem_sigma, Finset.mem_range] at h
+      refine ⟨⟨β₁, β - β₁⟩, ?_, ?_⟩
+      · simp only [Finset.mem_sigma, Finset.mem_range]; omega
+      · dsimp only; rw [show β₁ + (β - β₁) = β by omega]
+    · rintro ⟨β₁, β₂⟩ h
+      simp only [Finset.mem_sigma, Finset.mem_range] at h
+      dsimp only; rw [show β₁ + β₂ - β₁ = β₂ by omega]
+  rw [htri]
+  apply Finset.sum_congr rfl; intro β _
+  calc
+    ∑ β₁ ∈ Finset.range (β + 1),
+        (a.choose (2 * α₁) : ℤ) * (b.choose (2 * β + 1) : ℤ) *
+        (signedCatalan β₁ * signedCatalan (β - β₁)) *
+        (signedCatalan α₁ * inverseCatalan (k - α₁ - β))
+      = (∑ β₁ ∈ Finset.range (β + 1), signedCatalan β₁ * signedCatalan (β - β₁)) *
+        ((a.choose (2 * α₁) : ℤ) * (b.choose (2 * β + 1) : ℤ) *
+          signedCatalan α₁ * inverseCatalan (k - α₁ - β)) := by
+          rw [Finset.sum_mul]
+          apply Finset.sum_congr rfl; intro β₁ _; ring
+    _ = _ := by rw [signedCatalan_conv β]; ring
+
+/-- Master recurrence for `quotientRow (k + 1) a` (`a ≤ 2 * k + 1`), matching the lonely-tree split! -/
+theorem quotientRow_succ_recurrence (k a : ℕ) (ha : a ≤ 2 * k + 1) :
+    quotientRow (k + 1) a =
+      (∑ i ∈ Finset.range (k + 1),
+        (∑ p ∈ Finset.range (2 * i + 1),
+          (a.choose p : ℤ) * ((2 * k + 1 - a).choose (2 * i - p) : ℤ) * quotientRow i p) *
+        rowSumQ (k - i)) -
+      (∑ i ∈ Finset.range (k + 1),
+        ∑ p ∈ Finset.range (2 * i + 1),
+        ∑ q ∈ Finset.range (2 * (k - i) + 1),
+          (if a ≤ 2 * i + q then
+            (a.choose p : ℤ) * ((2 * i + q - a).choose (2 * i - p) : ℤ)
+          else 0) * quotientRow i p * quotientRow (k - i) q) := by
+  rw [quotientRow_unrestricted_sum k a ha, quotientRow_subtracted_sum k a ha]
+  set b := 2 * k + 1 - a
+  have hab : a + b = 2 * k + 1 := by omega
+  rw [quotientRow_expand_uniform (by omega : a ≤ 2 * (k + 1)),
+      show 2 * (k + 1) - a = b + 1 by omega]
+  rw [Finset.sum_range_succ _ (k + 1)]
+  have htop_α : ∑ β ∈ Finset.range (k + 1 + 1 - (k + 1)),
+      (a.choose (2 * (k + 1)) : ℤ) * ((b + 1).choose (2 * β) : ℤ) *
+      signedCatalan (k + 1) * signedCatalan β * inverseCatalan (k + 1 - (k + 1) - β) = 0 := by
+    rw [Nat.choose_eq_zero_of_lt (by omega : a < 2 * (k + 1))]; simp
+  rw [htop_α, add_zero, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl; intro α hα
+  have hα' := Finset.mem_range.mp hα
+  rw [show k + 1 + 1 - α = (k + 1 - α) + 1 by omega, Finset.sum_range_succ' _ (k + 1 - α)]
+  -- Split `unrestricted` inner sum at `β = 0` vs `β + 1` as well:
+  have hunres_split : ∑ β ∈ Finset.range (k + 1 - α),
+      (a.choose (2 * α) : ℤ) * (b.choose (2 * β) : ℤ) *
+      signedCatalan α * signedCatalan β * inverseCatalan (k + 1 - α - β) =
+      (∑ β ∈ Finset.range (k + 1 - α),
+        (a.choose (2 * α) : ℤ) * (b.choose (2 * (β + 1)) : ℤ) *
+        signedCatalan α * signedCatalan (β + 1) * inverseCatalan (k - α - β)) +
+      (a.choose (2 * α) : ℤ) * ((b + 1).choose (2 * 0) : ℤ) *
+        signedCatalan α * signedCatalan 0 * inverseCatalan (k + 1 - α - 0) := by
+    have h1 : ∑ β ∈ Finset.range (k + 1 - α + 1),
+        (a.choose (2 * α) : ℤ) * (b.choose (2 * β) : ℤ) *
+        signedCatalan α * signedCatalan β * inverseCatalan (k + 1 - α - β) =
+        (∑ β ∈ Finset.range (k + 1 - α),
+          (a.choose (2 * α) : ℤ) * (b.choose (2 * β) : ℤ) *
+          signedCatalan α * signedCatalan β * inverseCatalan (k + 1 - α - β)) + 0 := by
+      rw [Finset.sum_range_succ _ (k + 1 - α)]
+      congr 1
+      by_cases ha_top : 2 * α ≤ a
+      · rw [Nat.choose_eq_zero_of_lt (by omega : b < 2 * (k + 1 - α))]; simp
+      · rw [Nat.choose_eq_zero_of_lt (by omega : a < 2 * α)]; simp
+    rw [add_zero] at h1
+    rw [← h1, Finset.sum_range_succ' _ (k + 1 - α)]
+    simp only [Nat.mul_zero, Nat.choose_zero_right]
+    congr 1
+    apply Finset.sum_congr rfl; intro β _
+    rw [show k + 1 - α - (β + 1) = k - α - β by omega]
+  rw [hunres_split]
+  have hpas : ∑ β ∈ Finset.range (k + 1 - α),
+      (a.choose (2 * α) : ℤ) * ((b + 1).choose (2 * (β + 1)) : ℤ) *
+      signedCatalan α * signedCatalan (β + 1) * inverseCatalan (k + 1 - α - (β + 1)) =
+      (∑ β ∈ Finset.range (k + 1 - α),
+        (a.choose (2 * α) : ℤ) * (b.choose (2 * (β + 1)) : ℤ) *
+        signedCatalan α * signedCatalan (β + 1) * inverseCatalan (k - α - β)) -
+      (∑ β ∈ Finset.range (k + 1 - α),
+        (a.choose (2 * α) : ℤ) * (b.choose (2 * β + 1) : ℤ) *
+        signedCatalan α * (- signedCatalan (β + 1)) * inverseCatalan (k - α - β)) := by
+    rw [← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl; intro β _
+    have hch : (b + 1).choose (2 * (β + 1)) = b.choose (2 * (β + 1)) + b.choose (2 * β + 1) := by
+      rw [show 2 * (β + 1) = (2 * β + 1) + 1 by omega, Nat.choose_succ_succ, add_comm]
+    rw [show k + 1 - α - (β + 1) = k - α - β by omega, hch]
+    push_cast; ring
+  rw [hpas]
+  ring
+
+end LassalleRefinement
+
+
+-- Module: Conjectures.LassalleBesselConstants
+namespace LassalleRefinement
+
+def rootLo : ℚ := 367049266052/100000000000
+def rootHi : ℚ := 367049266055/100000000000
+
+def besselFinite (R : ℚ) (m : ℕ) : ℚ :=
+  (-R)^m / ((m.factorial : ℚ)*(m+1).factorial)
+
+def besselPositive (R : ℚ) (m : ℕ) : ℚ :=
+  R^m / ((m.factorial : ℚ)*(m+1).factorial)
+
+def weight (m : ℕ) : ℚ :=
+  max 1 (4*(m:ℚ)^2) * ∑ i ∈ Finset.range (m+1),
+    besselPositive rootHi i * besselPositive rootHi (m-i)
+
+theorem rootLo_lt_rootHi : rootLo < rootHi := by decide +kernel
+
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleTailWeight
+namespace LassalleRefinement
+
+noncomputable def besselTerm (R : ℝ) (m : ℕ) : ℝ :=
+  R^m/((m.factorial:ℝ)*((m+1).factorial:ℝ))
+
+theorem besselTerm_nonneg {R : ℝ} (hR : 0≤R) (m : ℕ) : 0≤besselTerm R m := by
+  unfold besselTerm
+  positivity
+
+theorem besselTerm_succ (R : ℝ) (m : ℕ) :
+    besselTerm R (m+1) =
+      (R/((m+1:ℝ)*(m+2:ℝ)))*besselTerm R m := by
+  unfold besselTerm
+  have hf (n : ℕ) : ((n.factorial:ℕ):ℝ)≠0 := by positivity
+  rw [pow_succ,Nat.factorial_succ (m+1),Nat.factorial_succ m]
+  push_cast
+  field_simp
+  ring
+
+theorem besselTerm_small_ratio {R : ℝ} (hR : 0≤R) {j : ℕ} (hj : 8≤j) :
+    besselTerm R j≤(R/72)*besselTerm R (j-1) := by
+  have hk : j-1+1=j := by omega
+  nth_rw 1 [←hk]
+  rw [besselTerm_succ]
+  apply mul_le_mul_of_nonneg_right _ (besselTerm_nonneg hR _)
+  apply div_le_div_of_nonneg_left hR (by norm_num)
+  have hh : (7:ℝ)≤(j-1:ℕ) := by exact_mod_cast (by omega : 7≤j-1)
+  nlinarith
+
+noncomputable def besselConvolution (R : ℝ) (n : ℕ) : ℝ :=
+  ∑ i ∈ Finset.range (n+1), besselTerm R i * besselTerm R (n-i)
+
+theorem besselConvolution_nonneg {R : ℝ} (hR : 0≤R) (n : ℕ) :
+    0≤besselConvolution R n := by
+  apply Finset.sum_nonneg
+  intro i _
+  exact mul_nonneg (besselTerm_nonneg hR _) (besselTerm_nonneg hR _)
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleBesselRealSeries
+namespace LassalleRefinement
+
+noncomputable def besselMajorant : ℕ → ℝ
+  | 0 => 1
+  | n+1 => 2*(2/3:ℝ)^n
+
+theorem besselMajorant_summable : Summable besselMajorant := by
+  apply (summable_nat_add_iff 1).1
+  exact (summable_geometric_of_lt_one (by norm_num : (0:ℝ)≤2/3) (by norm_num)).mul_left 2
+
+theorem besselTerm_ratio_unitInterval {R : ℝ} (hR : 0≤R) (hR4 : R≤4)
+    (m : ℕ) (hm : 1≤ m) :
+    besselTerm R (m+1)≤(2/3:ℝ)*besselTerm R m := by
+  rw [besselTerm_succ]
+  apply mul_le_mul_of_nonneg_right _ (besselTerm_nonneg hR _)
+  have h' : (1:ℝ)≤ m := by exact_mod_cast hm
+  apply (div_le_iff₀ (by positivity)).mpr
+  nlinarith
+
+theorem besselTerm_le_majorant {R : ℝ} (hR : 0≤R) (hR4 : R≤4) (m : ℕ) :
+    besselTerm R m≤besselMajorant m := by
+  cases m with
+  | zero => simp [besselTerm,besselMajorant]
+  | succ m =>
+    induction m with
+    | zero => norm_num [besselTerm,besselMajorant,Nat.factorial]; linarith
+    | succ m ih =>
+      calc
+        _ ≤ (2/3:ℝ)*besselTerm R (m+1) := besselTerm_ratio_unitInterval hR hR4 _ (by omega)
+        _ ≤ (2/3:ℝ)*besselMajorant (m+1) := mul_le_mul_of_nonneg_left ih (by norm_num)
+        _ = _ := by rw [besselMajorant,besselMajorant,pow_succ]; ring
+
+theorem besselTerm_summable {R : ℝ} (hR : 0≤R) (hR4 : R≤4) :
+    Summable (besselTerm R) :=
+  Summable.of_nonneg_of_le (besselTerm_nonneg hR) (besselTerm_le_majorant hR hR4)
+    besselMajorant_summable
+
+noncomputable def besselRealSeries (R : ℝ) : ℝ := ∑' n, (-1:ℝ)^n*besselTerm R n
+
+noncomputable def besselRealPartial (R : ℝ) (m : ℕ) : ℝ :=
+  ∑ i ∈ Finset.range m,(-1:ℝ)^i*besselTerm R i
+
+theorem besselRealSeries_continuousOn : ContinuousOn besselRealSeries (Set.Icc 0 4) := by
+  unfold besselRealSeries
+  refine continuousOn_tsum (u:=besselMajorant) ?_ besselMajorant_summable ?_
+  · intro i
+    unfold besselTerm
+    fun_prop
+  · intro i R hR
+    rw [Real.norm_eq_abs,abs_mul,abs_pow,abs_neg,abs_one,one_pow,one_mul,
+      abs_of_nonneg (besselTerm_nonneg hR.1 _)]
+    exact besselTerm_le_majorant hR.1 hR.2 _
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleBesselRealRoot
+namespace LassalleRefinement
+
+theorem besselRealSeries_error {R : ℝ} (hR : 0≤R) (hR4 : R≤4) (m : ℕ) :
+    |besselRealSeries R-besselRealPartial R (m+1)|≤besselTerm R (m+1) := by
+  let f (i : ℕ) := besselTerm R (i+1)
+  have hf : Summable f := (summable_nat_add_iff 1).2 (besselTerm_summable hR hR4)
+  have hfa : Antitone f := by
+    apply antitone_nat_of_succ_le
+    intro i
+    have h := besselTerm_ratio_unitInterval hR hR4 (i+1) (by omega)
+    exact h.trans (mul_le_of_le_one_left (besselTerm_nonneg hR _) (by norm_num))
+  have hbound := alternating_series_error_bound f hfa hf m
+  have he (i : ℕ) : (-1:ℝ)^(i+1)*besselTerm R (i+1)=-((-1:ℝ)^i*f i) := by
+    dsimp [f]
+    rw [pow_succ]
+    ring
+  have hS : besselRealSeries R=1-(∑' i,(-1:ℝ)^i*f i) := by
+    have hS := (besselTerm_summable hR hR4).alternating.sum_add_tsum_nat_add 1
+    simp_rw [he,tsum_neg] at hS
+    simpa [besselRealSeries,besselTerm,sub_eq_add_neg] using hS.symm
+  have hP : besselRealPartial R (m+1)=1-∑ i ∈ Finset.range m,(-1:ℝ)^i*f i := by
+    unfold besselRealPartial
+    rw [Finset.sum_range_succ']
+    have hzero : besselTerm R 0=1 := by simp [besselTerm]
+    simp_rw [he,Finset.sum_neg_distrib,hzero,pow_zero,one_mul]
+    ring
+  rw [hS,hP]
+  rw [show (1-(∑' i,(-1:ℝ)^i*f i))-(1-(∑ i ∈ Finset.range m,(-1:ℝ)^i*f i)) =
+       (∑ i ∈ Finset.range m,(-1:ℝ)^i*f i)-(∑' i,(-1:ℝ)^i*f i) by ring,abs_sub_comm]
+  exact hbound
+
+theorem besselRealPartial_cast (r : ℚ) (n : ℕ) :
+    (((∑ i ∈ Finset.range n,besselFinite r i):ℚ):ℝ)=besselRealPartial (r:ℝ) n := by
+  unfold besselRealPartial besselTerm besselFinite
+  push_cast
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [←mul_div_assoc,←mul_pow,neg_one_mul]
+
+theorem besselTerm_cast (r : ℚ) (n : ℕ) : (besselPositive r n:ℝ)=besselTerm (r:ℝ) n := by
+  unfold besselPositive besselTerm
+  push_cast
+  rfl
+
+theorem besselRealSeries_signs :
+    0<besselRealSeries (rootLo:ℝ) ∧ besselRealSeries (rootHi:ℝ)<0 := by
+  have hL₀ : (0:ℝ)≤(rootLo:ℝ) := by norm_num [rootLo]
+  have hL₄ : (rootLo:ℝ)≤4 := by norm_num [rootLo]
+  have hH₀ : (0:ℝ)≤(rootHi:ℝ) := by norm_num [rootHi]
+  have hH₄ : (rootHi:ℝ)≤4 := by norm_num [rootHi]
+  have hL : besselPositive rootLo 22 < ∑ i ∈ Finset.range 22,besselFinite rootLo i := by decide +kernel
+  have hH : (∑ i ∈ Finset.range 21,besselFinite rootHi i)+besselPositive rootHi 21 < 0 := by decide +kernel
+  have hLc : (besselPositive rootLo 22:ℝ)<(((∑ i ∈ Finset.range 22,besselFinite rootLo i):ℚ):ℝ) := by exact_mod_cast hL
+  have hHc : (((∑ i ∈ Finset.range 21,besselFinite rootHi i)+besselPositive rootHi 21:ℚ):ℝ) < (0:ℝ) :=
+    by exact_mod_cast hH
+  rw [besselTerm_cast,besselRealPartial_cast] at hLc
+  rw [Rat.cast_add,besselTerm_cast,besselRealPartial_cast] at hHc
+  have hLE := abs_le.mp (besselRealSeries_error hL₀ hL₄ 21)
+  have hHE := abs_le.mp (besselRealSeries_error hH₀ hH₄ 20)
+  exact ⟨by linarith [hLE.1],by linarith [hHE.2]⟩
+
+theorem besselRealSeries_root_in_bracket :
+    ∃ R ∈ Set.Icc (rootLo:ℝ) (rootHi:ℝ), besselRealSeries R=0 := by
+  have ht : (rootLo:ℝ)≤(rootHi:ℝ) := by exact_mod_cast rootLo_lt_rootHi.le
+  have hi : Set.Icc (rootLo:ℝ) (rootHi:ℝ) ⊆ Set.Icc (0:ℝ) 4 := by
+    intro R hR
+    exact ⟨(by norm_num [rootLo] : (0:ℝ)≤(rootLo:ℝ)).trans hR.1,
+      hR.2.trans (by norm_num [rootHi])⟩
+  exact intermediate_value_Icc' ht (besselRealSeries_continuousOn.mono hi)
+    ⟨besselRealSeries_signs.2.le,besselRealSeries_signs.1.le⟩
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleBesselFreeCore
+namespace LassalleRefinement
+
+private theorem catalan_mul_fac (i : ℕ) :
+    catalan i * i.factorial * (i + 1).factorial = (2 * i).factorial := by
+  calc
+    _ = ((i + 1) * catalan i) * i.factorial * i.factorial := by rw [Nat.factorial_succ]; ring
+    _ = (2 * i).choose i * i.factorial * i.factorial := by
+      rw [succ_mul_catalan_eq_centralBinom, Nat.centralBinom, Nat.two_mul]
+    _ = _ := by
+      have hh := Nat.choose_mul_factorial_mul_factorial (by omega : i ≤ 2 * i)
+      rwa [show 2 * i - i = i by omega] at hh
+
+noncomputable def uSeq (R : ℝ) (m : ℕ) : ℝ :=
+  R ^ m / ((2 * m).factorial : ℝ) * (inverseCatalan m : ℝ)
+
+noncomputable def fSeq (R : ℝ) (i : ℕ) : ℝ :=
+  (-1 : ℝ) ^ i * besselTerm R i
+
+theorem uSeq_zero (R : ℝ) : uSeq R 0 = 1 := by
+  simp [uSeq, inverseCatalan_zero]
+
+theorem fSeq_zero (R : ℝ) : fSeq R 0 = 1 := by
+  simp [fSeq, besselTerm]
+
+theorem fSeq_conv_uSeq (R : ℝ) (n : ℕ) :
+    ∑ i ∈ Finset.range (n + 1), fSeq R i * uSeq R (n - i) = if n = 0 then 1 else 0 := by
+  cases n with
+  | zero => simp [fSeq_zero, uSeq_zero]
+  | succ k =>
+    simp only [Nat.succ_ne_zero, ↓reduceIte]
+    rw [Finset.sum_range_succ', fSeq_zero, one_mul, Nat.sub_zero]
+    have hu : uSeq R (k + 1) = - ∑ i ∈ Finset.range (k + 1), fSeq R (i + 1) * uSeq R (k - i) := by
+      unfold uSeq
+      rw [inverseCatalan_succ]
+      push_cast
+      rw [mul_neg, ← Fin.sum_univ_eq_sum_range]
+      simp_rw [Finset.mul_sum]
+      congr 1
+      apply Finset.sum_congr rfl
+      intro idx _
+      set i := idx.val
+      have hi : i < k + 1 := idx.isLt
+      rw [chooseFast_eq, signedCatalan_eq]
+      push_cast
+      have hch := congrArg (fun x : ℕ => (x : ℝ))
+        (Nat.choose_mul_factorial_mul_factorial (by omega : 2 * (i + 1) ≤ 2 * (k + 1)))
+      rw [show 2 * (k + 1) - 2 * (i + 1) = 2 * (k - i) by omega] at hch
+      have hcat := congrArg (fun x : ℕ => (x : ℝ)) (catalan_mul_fac (i + 1))
+      push_cast at hch hcat
+      have hp : R ^ (k + 1) = R ^ (i + 1) * R ^ (k - i) := by
+        rw [← pow_add]; congr 1; omega
+      unfold fSeq besselTerm
+      have hf1 : (((i + 1).factorial : ℕ) : ℝ) ≠ 0 := by positivity
+      have hf2 : (((i + 2).factorial : ℕ) : ℝ) ≠ 0 := by positivity
+      have hf3 : (((2 * (k - i)).factorial : ℕ) : ℝ) ≠ 0 := by positivity
+      have hf4 : (((2 * (k + 1)).factorial : ℕ) : ℝ) ≠ 0 := by positivity
+      rw [hp]
+      field_simp
+      rw [← hch, ← hcat]
+      ring
+    have halign : ∑ x ∈ Finset.range (k + 1), fSeq R (x + 1) * uSeq R (k + 1 - (x + 1)) =
+        ∑ x ∈ Finset.range (k + 1), fSeq R (x + 1) * uSeq R (k - x) := by
+      apply Finset.sum_congr rfl
+      intro x _; congr 2; omega
+    rw [halign, hu]
+    ring
+
+noncomputable def qSeq (R : ℝ) (k : ℕ) : ℝ := besselRealPartial R (k + 1)
+
+noncomputable def gSeq (R : ℝ) : ℕ → ℝ
+  | 0 => uSeq R 0
+  | m + 1 => uSeq R (m + 1) - uSeq R m
+
+theorem sum_gSeq (R : ℝ) (m : ℕ) :
+    ∑ j ∈ Finset.range (m + 1), gSeq R j = uSeq R m := by
+  induction m with
+  | zero => simp [gSeq]
+  | succ m ih =>
+    rw [Finset.sum_range_succ, ih, gSeq]
+    ring
+
+theorem qSeq_zero (R : ℝ) : qSeq R 0 = 1 := by
+  simp [qSeq, besselRealPartial, besselTerm]
+
+theorem qSeq_succ_sub (R : ℝ) (k : ℕ) : qSeq R (k + 1) - qSeq R k = fSeq R (k + 1) := by
+  unfold qSeq besselRealPartial fSeq
+  rw [Finset.sum_range_succ]
+  ring
+
+theorem qSeq_conv_gSeq (R : ℝ) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), qSeq R k * gSeq R (n - k) = if n = 0 then 1 else 0 := by
+  rw [← fSeq_conv_uSeq R n]
+  cases n with
+  | zero => simp [qSeq_zero, fSeq_zero, gSeq]
+  | succ m =>
+    rw [Finset.sum_range_succ]
+    have hstep : ∑ k ∈ Finset.range (m + 1), qSeq R k * gSeq R (m + 1 - k) =
+        (∑ k ∈ Finset.range (m + 1), qSeq R k * uSeq R (m + 1 - k)) -
+        (∑ k ∈ Finset.range (m + 1), qSeq R k * uSeq R (m - k)) := by
+      rw [← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro k hk
+      have hk' := Finset.mem_range.mp hk
+      rw [show m + 1 - k = (m - k) + 1 by omega, gSeq]
+      ring
+    rw [hstep, show m + 1 - (m + 1) = 0 by omega, gSeq]
+    have hcomb : (∑ k ∈ Finset.range (m + 1), qSeq R k * uSeq R (m + 1 - k)) +
+        qSeq R (m + 1) * uSeq R 0 =
+        ∑ k ∈ Finset.range (m + 2), qSeq R k * uSeq R (m + 1 - k) := by
+      rw [Finset.sum_range_succ _ (m + 1), Nat.sub_self]
+    have hre : (∑ k ∈ Finset.range (m + 1), qSeq R k * uSeq R (m + 1 - k) -
+        ∑ k ∈ Finset.range (m + 1), qSeq R k * uSeq R (m - k)) + qSeq R (m + 1) * uSeq R 0 =
+        (∑ k ∈ Finset.range (m + 2), qSeq R k * uSeq R (m + 1 - k)) -
+        ∑ k ∈ Finset.range (m + 1), qSeq R k * uSeq R (m - k) := by linarith [hcomb]
+    rw [hre, Finset.sum_range_succ' _ (m + 1), qSeq_zero, one_mul, Nat.sub_zero]
+    have halign : ∑ k ∈ Finset.range (m + 1), qSeq R (k + 1) * uSeq R (m + 1 - (k + 1)) =
+        ∑ k ∈ Finset.range (m + 1), qSeq R (k + 1) * uSeq R (m - k) := by
+      apply Finset.sum_congr rfl
+      intro k _; congr 2; omega
+    rw [halign]
+    have hdiff : (∑ k ∈ Finset.range (m + 1), qSeq R (k + 1) * uSeq R (m - k) + uSeq R (m + 1)) -
+        ∑ k ∈ Finset.range (m + 1), qSeq R k * uSeq R (m - k) =
+        (∑ k ∈ Finset.range (m + 1), (qSeq R (k + 1) - qSeq R k) * uSeq R (m - k)) + uSeq R (m + 1) := by
+      simp_rw [sub_mul, Finset.sum_sub_distrib]; ring
+    rw [hdiff]
+    simp_rw [qSeq_succ_sub]
+    rw [Finset.sum_range_succ' _ (m + 1), fSeq_zero, one_mul, Nat.sub_zero]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro k _; congr 2; omega
+
+theorem conv_assoc (b c : ℕ → ℝ) (n : ℕ) : ∀ (a : ℕ → ℝ),
+    ∑ i ∈ Finset.range (n + 1), a i * (∑ j ∈ Finset.range (n - i + 1), b j * c (n - i - j)) =
+    ∑ k ∈ Finset.range (n + 1), (∑ i ∈ Finset.range (k + 1), a i * b (k - i)) * c (n - k) := by
+  induction n with
+  | zero => intro a; simp [mul_assoc]
+  | succ n ih =>
+    intro a
+    rw [Finset.sum_range_succ' _ (n + 1), Nat.sub_zero]
+    have h1 : ∑ k ∈ Finset.range (n + 1),
+        a (k + 1) * ∑ j ∈ Finset.range (n + 1 - (k + 1) + 1), b j * c (n + 1 - (k + 1) - j) =
+        ∑ k ∈ Finset.range (n + 1),
+        (fun i => a (i + 1)) k * ∑ j ∈ Finset.range (n - k + 1), b j * c (n - k - j) := by
+      apply Finset.sum_congr rfl
+      intro k hk
+      have hk' := Finset.mem_range.mp hk
+      rw [show n + 1 - (k + 1) = n - k by omega]
+    rw [h1, ih (fun i => a (i + 1))]
+    rw [Finset.sum_range_succ' _ (n + 1), mul_add, Finset.mul_sum]
+    rw [Finset.sum_range_succ' _ (n + 1)]
+    simp only [Finset.range_one, Finset.sum_singleton, Nat.sub_zero]
+    have h2 : (∑ k ∈ Finset.range (n + 1), (∑ i ∈ Finset.range (k + 1), a (i + 1) * b (k - i)) * c (n - k)) +
+        ((∑ x ∈ Finset.range (n + 1), a 0 * (b (x + 1) * c (n + 1 - (x + 1)))) + a 0 * (b 0 * c (n + 1))) =
+        (∑ k ∈ Finset.range (n + 1), ((∑ i ∈ Finset.range (k + 1), a (i + 1) * b (k - i)) + a 0 * b (k + 1)) * c (n - k)) +
+        (a 0 * b 0) * c (n + 1) := by
+      have hm : ∑ x ∈ Finset.range (n + 1), a 0 * (b (x + 1) * c (n + 1 - (x + 1))) =
+          ∑ k ∈ Finset.range (n + 1), (a 0 * b (k + 1)) * c (n - k) := by
+        apply Finset.sum_congr rfl
+        intro k _; rw [show n + 1 - (k + 1) = n - k by omega]; ring
+      rw [hm, ← add_assoc, ← Finset.sum_add_distrib]
+      congr 1
+      · apply Finset.sum_congr rfl; intro k _; ring
+      · ring
+    rw [h2]
+    congr 1
+    · apply Finset.sum_congr rfl
+      intro k _
+      rw [show n + 1 - (k + 1) = n - k by omega]
+      congr 1
+      rw [Finset.sum_range_succ' _ (k + 1), Nat.sub_zero]
+      congr 1
+      apply Finset.sum_congr rfl
+      intro i _; congr 2; omega
+    · simp
+
+def pRat : ℕ → ℚ
+  | 0 => 1
+  | 1 => 14013108 / 16777216
+  | 2 => 6881562 / 16777216
+  | 3 => 2658142 / 16777216
+  | 4 => 907199 / 16777216
+  | 5 => 290005 / 16777216
+  | 6 => 89583 / 16777216
+  | 7 => 27190 / 16777216
+  | 8 => 8180 / 16777216
+  | 9 => 2450 / 16777216
+  | _ => 0
+
+def pSeq (j : ℕ) : ℝ := (pRat j : ℝ)
+
+theorem pRat_nonneg (j : ℕ) : 0 ≤ pRat j := by
+  match j with
+  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 => unfold pRat; norm_num
+  | n + 10 => simp [pRat]
+
+theorem pSeq_nonneg (j : ℕ) : 0 ≤ pSeq j := by
+  unfold pSeq; exact_mod_cast pRat_nonneg j
+
+theorem pSeq_eq_zero_of_ge {j : ℕ} (hj : 10 ≤ j) : pSeq j = 0 := by
+  obtain ⟨d, rfl⟩ : ∃ d, j = d + 10 := ⟨j - 10, by omega⟩
+  simp [pSeq, pRat]
+
+noncomputable def eSeq (R : ℝ) : ℕ → ℝ
+  | 0 => 0
+  | k + 1 => - ∑ j ∈ Finset.range (k + 2), pSeq j * qSeq R (k + 1 - j)
+
+
+def dLoRat : ℚ := 7697581 / 2097152
+def dHiRat : ℚ := 61580649 / 16777216
+
+theorem dLo_dHi_enclose : dLoRat ≤ rootLo ∧ rootHi ≤ dHiRat := by decide +kernel
+
+def qLoRat (k : ℕ) : ℚ :=
+  ∑ i ∈ Finset.range (k + 1), besselFinite (if i % 2 = 1 then dHiRat else dLoRat) i
+
+def qHiRat (k : ℕ) : ℚ :=
+  ∑ i ∈ Finset.range (k + 1), besselFinite (if i % 2 = 1 then dLoRat else dHiRat) i
+
+def ebRat : ℕ → ℚ
+  | 0 => 0
+  | 1 => 1 / 16777216
+  | 2 => 1 / 16777216
+  | 3 => 2 / 16777216
+  | 4 => 2 / 16777216
+  | 5 => 2 / 16777216
+  | 6 => 2 / 16777216
+  | 7 => 2 / 16777216
+  | 8 => 2 / 16777216
+  | 9 => 3 / 16777216
+  | 10 => 735 / 16777216
+  | 11 => 395 / 16777216
+  | 12 => 96 / 16777216
+  | 13 => 15 / 16777216
+  | 14 => 4 / 16777216
+  | 15 => 2 / 16777216
+  | 16 => 2 / 16777216
+  | _ => 0
+
+theorem pq_rat_enclosure :
+    ∀ k ∈ Finset.Icc 1 16,
+      - ebRat k ≤ ∑ j ∈ Finset.range (k + 1), pRat j * qLoRat (k - j) ∧
+      ∑ j ∈ Finset.range (k + 1), pRat j * qHiRat (k - j) ≤ ebRat k := by
+  decide +kernel
+
+theorem bessel_free_rat_certs :
+    (∑ j ∈ Finset.range 10, pRat j * 2 ^ j) < 8 ∧
+    (12 / 5 : ℚ) < (∑ j ∈ Finset.range 10, pRat j) ∧
+    (∑ k ∈ Finset.range 17, ebRat k * 2 ^ k) +
+      2 * (∑ j ∈ Finset.range 10, pRat j * 2 ^ j) * (besselPositive 4 9 * 2 ^ 8) < 1 / 6 := by
+  decide +kernel
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleBesselFreeBridge
+namespace LassalleRefinement
+
+theorem gSeq_rec (R : ℝ) (n : ℕ) :
+    gSeq R n = pSeq n + ∑ k ∈ Finset.range (n + 1), eSeq R k * gSeq R (n - k) := by
+  have hassoc := conv_assoc (qSeq R) (gSeq R) n pSeq
+  simp_rw [qSeq_conv_gSeq] at hassoc
+  have hlhs : ∑ i ∈ Finset.range (n + 1), pSeq i * (if n - i = 0 then (1 : ℝ) else 0) = pSeq n := by
+    rw [Finset.sum_range_succ, Nat.sub_self, if_pos rfl, mul_one]
+    have hz : ∑ x ∈ Finset.range n, pSeq x * (if n - x = 0 then (1 : ℝ) else 0) = 0 := by
+      apply Finset.sum_eq_zero
+      intro x hx
+      have hx' := Finset.mem_range.mp hx
+      rw [if_neg (by omega), mul_zero]
+    rw [hz, zero_add]
+  rw [hlhs] at hassoc
+  have hrhs : ∑ k ∈ Finset.range (n + 1), (∑ i ∈ Finset.range (k + 1), pSeq i * qSeq R (k - i)) * gSeq R (n - k) =
+      gSeq R n - ∑ k ∈ Finset.range (n + 1), eSeq R k * gSeq R (n - k) := by
+    rw [Finset.sum_range_succ' _ n, Finset.sum_range_succ' _ n]
+    have h0 : (∑ i ∈ Finset.range (0 + 1), pSeq i * qSeq R (0 - i)) * gSeq R (n - 0) = gSeq R n := by
+      simp [pSeq, pRat, qSeq_zero]
+    have he0 : eSeq R 0 * gSeq R (n - 0) = 0 := by simp [eSeq]
+    rw [h0, he0, add_zero]
+    have hsum : ∑ k ∈ Finset.range n, (∑ i ∈ Finset.range (k + 1 + 1), pSeq i * qSeq R (k + 1 - i)) * gSeq R (n - (k + 1)) =
+        - ∑ k ∈ Finset.range n, eSeq R (k + 1) * gSeq R (n - (k + 1)) := by
+      rw [← Finset.sum_neg_distrib]
+      apply Finset.sum_congr rfl
+      intro k _
+      show (∑ i ∈ Finset.range (k + 2), pSeq i * qSeq R (k + 1 - i)) * gSeq R (n - (k + 1)) =
+        - (eSeq R (k + 1) * gSeq R (n - (k + 1)))
+      unfold eSeq
+      ring
+    rw [hsum]; ring
+  linarith
+
+theorem qSeq_bounds {R : ℝ} (hlo : (rootLo : ℝ) ≤ R) (hhi : R ≤ (rootHi : ℝ)) (k : ℕ) :
+    (qLoRat k : ℝ) ≤ qSeq R k ∧ qSeq R k ≤ (qHiRat k : ℝ) := by
+  have hdlo : (dLoRat : ℝ) ≤ R := (show (dLoRat : ℝ) ≤ (rootLo : ℝ) by exact_mod_cast dLo_dHi_enclose.1).trans hlo
+  have hdhi : R ≤ (dHiRat : ℝ) := hhi.trans (by exact_mod_cast dLo_dHi_enclose.2)
+  have hR0 : 0 ≤ (dLoRat : ℝ) := by norm_num [dLoRat]
+  unfold qLoRat qHiRat qSeq besselRealPartial
+  push_cast
+  constructor <;> (apply Finset.sum_le_sum; intro i _)
+  · rcases Nat.mod_two_eq_zero_or_one i with h0 | h1
+    · obtain ⟨m, rfl⟩ := Nat.even_iff.mpr h0
+      have hm : ¬ ((m + m) % 2 = 1) := by omega
+      rw [if_neg hm, show m + m = 2 * m by omega]
+      unfold besselFinite besselTerm
+      push_cast
+      have hden : (0 : ℝ) ≤ ((2 * m).factorial : ℝ) * ((2 * m + 1).factorial : ℝ) := by positivity
+      rw [← mul_div_assoc]
+      apply div_le_div_of_nonneg_right _ hden
+      have hp1 : (- (dLoRat : ℝ)) ^ (2 * m) = (dLoRat : ℝ) ^ (2 * m) := Even.neg_pow ⟨m, by omega⟩ _
+      have hp2 : (-1 : ℝ) ^ (2 * m) = 1 := Even.neg_one_pow ⟨m, by omega⟩
+      rw [hp1, hp2, one_mul]
+      exact pow_le_pow_left₀ hR0 hdlo _
+    · rw [if_pos h1]
+      obtain ⟨m, rfl⟩ := Nat.odd_iff.mpr h1
+      unfold besselFinite besselTerm
+      push_cast
+      have hden : (0 : ℝ) ≤ ((2 * m + 1).factorial : ℝ) * ((2 * m + 1 + 1).factorial : ℝ) := by positivity
+      rw [← mul_div_assoc]
+      apply div_le_div_of_nonneg_right _ hden
+      have hp1 : (- (dHiRat : ℝ)) ^ (2 * m + 1) = - ((dHiRat : ℝ) ^ (2 * m + 1)) := Odd.neg_pow ⟨m, rfl⟩ _
+      have hp2 : (-1 : ℝ) ^ (2 * m + 1) = -1 := Odd.neg_one_pow ⟨m, rfl⟩
+      rw [hp1, hp2, neg_one_mul, neg_le_neg_iff]
+      exact pow_le_pow_left₀ (hR0.trans hdlo) hdhi _
+  · rcases Nat.mod_two_eq_zero_or_one i with h0 | h1
+    · obtain ⟨m, rfl⟩ := Nat.even_iff.mpr h0
+      have hm : ¬ ((m + m) % 2 = 1) := by omega
+      rw [if_neg hm, show m + m = 2 * m by omega]
+      unfold besselFinite besselTerm
+      push_cast
+      have hden : (0 : ℝ) ≤ ((2 * m).factorial : ℝ) * ((2 * m + 1).factorial : ℝ) := by positivity
+      rw [← mul_div_assoc]
+      apply div_le_div_of_nonneg_right _ hden
+      have hp1 : (- (dHiRat : ℝ)) ^ (2 * m) = (dHiRat : ℝ) ^ (2 * m) := Even.neg_pow ⟨m, by omega⟩ _
+      have hp2 : (-1 : ℝ) ^ (2 * m) = 1 := Even.neg_one_pow ⟨m, by omega⟩
+      rw [hp1, hp2, one_mul]
+      exact pow_le_pow_left₀ (hR0.trans hdlo) hdhi _
+    · rw [if_pos h1]
+      obtain ⟨m, rfl⟩ := Nat.odd_iff.mpr h1
+      unfold besselFinite besselTerm
+      push_cast
+      have hden : (0 : ℝ) ≤ ((2 * m + 1).factorial : ℝ) * ((2 * m + 1 + 1).factorial : ℝ) := by positivity
+      rw [← mul_div_assoc]
+      apply div_le_div_of_nonneg_right _ hden
+      have hp1 : (- (dLoRat : ℝ)) ^ (2 * m + 1) = - ((dLoRat : ℝ) ^ (2 * m + 1)) := Odd.neg_pow ⟨m, rfl⟩ _
+      have hp2 : (-1 : ℝ) ^ (2 * m + 1) = -1 := Odd.neg_one_pow ⟨m, rfl⟩
+      rw [hp1, hp2, neg_one_mul, neg_le_neg_iff]
+      exact pow_le_pow_left₀ hR0 hdlo _
+
+theorem abs_eSeq_le_ebRat {R : ℝ} (hlo : (rootLo : ℝ) ≤ R) (hhi : R ≤ (rootHi : ℝ))
+    {k : ℕ} (hk : k ≤ 16) : |eSeq R k| ≤ (ebRat k : ℝ) := by
+  cases k with
+  | zero => simp [eSeq, ebRat]
+  | succ m =>
+    have hmem : m + 1 ∈ Finset.Icc 1 16 := Finset.mem_Icc.mpr ⟨by omega, hk⟩
+    have hrat := pq_rat_enclosure (m + 1) hmem
+    have hlo_r : (- (ebRat (m + 1) : ℝ)) ≤ ∑ j ∈ Finset.range (m + 2), pSeq j * (qLoRat (m + 1 - j) : ℝ) := by
+      have h1 : ((- ebRat (m + 1) : ℚ) : ℝ) ≤ ((∑ j ∈ Finset.range (m + 2), pRat j * qLoRat (m + 1 - j) : ℚ) : ℝ) :=
+        by exact_mod_cast hrat.1
+      push_cast at h1; exact h1
+    have hhi_r : ∑ j ∈ Finset.range (m + 2), pSeq j * (qHiRat (m + 1 - j) : ℝ) ≤ (ebRat (m + 1) : ℝ) := by
+      have h2 : ((∑ j ∈ Finset.range (m + 2), pRat j * qHiRat (m + 1 - j) : ℚ) : ℝ) ≤ (ebRat (m + 1) : ℝ) :=
+        by exact_mod_cast hrat.2
+      push_cast at h2; exact h2
+    have hmid_lo : ∑ j ∈ Finset.range (m + 2), pSeq j * (qLoRat (m + 1 - j) : ℝ) ≤
+        ∑ j ∈ Finset.range (m + 2), pSeq j * qSeq R (m + 1 - j) :=
+      Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (qSeq_bounds hlo hhi _).1 (pSeq_nonneg j)
+    have hmid_hi : ∑ j ∈ Finset.range (m + 2), pSeq j * qSeq R (m + 1 - j) ≤
+        ∑ j ∈ Finset.range (m + 2), pSeq j * (qHiRat (m + 1 - j) : ℝ) :=
+      Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (qSeq_bounds hlo hhi _).2 (pSeq_nonneg j)
+    unfold eSeq
+    rw [abs_neg, abs_le]
+    exact ⟨hlo_r.trans hmid_lo, hmid_hi.trans hhi_r⟩
+
+theorem besselTerm_weighted_decay_aux (d : ℕ) :
+    besselTerm (rootHi : ℝ) (8 + d + 1) * (2 : ℝ) ^ (8 + d) ≤
+      (besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8) * (1 / 2 : ℝ) ^ d := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    have hR0 : 0 ≤ (rootHi : ℝ) := by norm_num [rootHi]
+    have hR4 : (rootHi : ℝ) ≤ 4 := by norm_num [rootHi]
+    have hstep := besselTerm_small_ratio hR0 (by omega : 8 ≤ 8 + (d + 1) + 1)
+    rw [show 8 + (d + 1) + 1 - 1 = 8 + d + 1 by omega] at hstep
+    have hrat : (rootHi : ℝ) / 72 * 2 ≤ 1 / 4 := by linarith
+    calc
+      besselTerm (rootHi : ℝ) (8 + (d + 1) + 1) * (2 : ℝ) ^ (8 + (d + 1))
+        = (besselTerm (rootHi : ℝ) (8 + (d + 1) + 1) * 2) * (2 : ℝ) ^ (8 + d) := by
+          rw [show 8 + (d + 1) = (8 + d) + 1 by omega, pow_succ]; ring
+      _ ≤ ((rootHi : ℝ) / 72 * 2) * (besselTerm (rootHi : ℝ) (8 + d + 1) * (2 : ℝ) ^ (8 + d)) := by
+          have hp : 0 ≤ (2 : ℝ) ^ (8 + d) := by positivity
+          nlinarith [besselTerm_nonneg hR0 (8 + d + 1)]
+      _ ≤ (1 / 2 : ℝ) * ((besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8) * (1 / 2 : ℝ) ^ d) := by
+          have hb0 : 0 ≤ besselTerm (rootHi : ℝ) (8 + d + 1) * (2 : ℝ) ^ (8 + d) :=
+            mul_nonneg (besselTerm_nonneg hR0 _) (by positivity)
+          have hb1 : 0 ≤ (besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8) * (1 / 2 : ℝ) ^ d :=
+            mul_nonneg (mul_nonneg (besselTerm_nonneg hR0 _) (by positivity)) (by positivity)
+          nlinarith [ih]
+      _ = (besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8) * (1 / 2 : ℝ) ^ (d + 1) := by
+          rw [pow_succ]; ring
+
+theorem besselTerm_weighted_decay {m : ℕ} (hm : 8 ≤ m) :
+    besselTerm (rootHi : ℝ) (m + 1) * (2 : ℝ) ^ m ≤
+      (besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8) * (1 / 2 : ℝ) ^ (m - 8) := by
+  obtain ⟨d, rfl⟩ : ∃ d, m = 8 + d := ⟨m - 8, by omega⟩
+  rw [Nat.add_sub_cancel_left]
+  exact besselTerm_weighted_decay_aux d
+
+theorem abs_eSeq_tail_bound {R : ℝ} (hlo : (rootLo : ℝ) ≤ R) (hhi : R ≤ (rootHi : ℝ))
+    (hroot : besselRealSeries R = 0) (r : ℕ) :
+    |eSeq R (17 + r)| * (2 : ℝ) ^ (17 + r) ≤
+      ((∑ j ∈ Finset.range 10, pSeq j * (2 : ℝ) ^ j) *
+        (besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8)) * (1 / 2 : ℝ) ^ r := by
+  have hR0 : 0 ≤ R := (by norm_num [rootLo] : (0 : ℝ) ≤ (rootLo : ℝ)).trans hlo
+  have hR4 : R ≤ 4 := hhi.trans (by norm_num [rootHi])
+  have he : eSeq R (17 + r) = - ∑ j ∈ Finset.range 10, pSeq j * qSeq R (17 + r - j) := by
+    rw [show 17 + r = (16 + r) + 1 by omega, eSeq]
+    congr 1
+    symm
+    apply Finset.sum_subset (Finset.range_mono (by omega : 10 ≤ 16 + r + 2))
+    intro j _ hj10
+    rw [pSeq_eq_zero_of_ge (by simp only [Finset.mem_range, not_lt] at hj10; exact hj10), zero_mul]
+  rw [he, abs_neg]
+  calc
+    |∑ j ∈ Finset.range 10, pSeq j * qSeq R (17 + r - j)| * (2 : ℝ) ^ (17 + r)
+      ≤ (∑ j ∈ Finset.range 10, |pSeq j * qSeq R (17 + r - j)|) * (2 : ℝ) ^ (17 + r) :=
+        mul_le_mul_of_nonneg_right (Finset.abs_sum_le_sum_abs _ _) (by positivity)
+    _ = ∑ j ∈ Finset.range 10, (pSeq j * (2 : ℝ) ^ j) *
+          (|qSeq R (17 + r - j)| * (2 : ℝ) ^ (17 + r - j)) := by
+        rw [Finset.sum_mul]
+        apply Finset.sum_congr rfl
+        intro j hj
+        have hj' := Finset.mem_range.mp hj
+        rw [abs_mul, abs_of_nonneg (pSeq_nonneg j)]
+        have hp : (2 : ℝ) ^ (17 + r) = (2 : ℝ) ^ j * (2 : ℝ) ^ (17 + r - j) := by
+          rw [← pow_add]; congr 1; omega
+        rw [hp]; ring
+    _ ≤ ∑ j ∈ Finset.range 10, (pSeq j * (2 : ℝ) ^ j) *
+          ((besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8) * (1 / 2 : ℝ) ^ r) := by
+        apply Finset.sum_le_sum
+        intro j hj
+        have hj' := Finset.mem_range.mp hj
+        apply mul_le_mul_of_nonneg_left _ (mul_nonneg (pSeq_nonneg j) (by positivity))
+        have hq : |qSeq R (17 + r - j)| ≤ besselTerm (rootHi : ℝ) (17 + r - j + 1) := by
+          have herr := besselRealSeries_error hR0 hR4 (17 + r - j)
+          rw [hroot, zero_sub, abs_neg] at herr
+          refine herr.trans ?_
+          unfold besselTerm
+          exact div_le_div_of_nonneg_right (pow_le_pow_left₀ hR0 hhi _) (by positivity)
+        have hdec := besselTerm_weighted_decay (by omega : 8 ≤ 17 + r - j)
+        have hpow : (1 / 2 : ℝ) ^ (17 + r - j - 8) ≤ (1 / 2 : ℝ) ^ r :=
+          pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+        have hRHi0 : 0 ≤ besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8 :=
+          mul_nonneg (besselTerm_nonneg (by norm_num [rootHi]) _) (by positivity)
+        calc
+          |qSeq R (17 + r - j)| * (2 : ℝ) ^ (17 + r - j)
+            ≤ besselTerm (rootHi : ℝ) (17 + r - j + 1) * (2 : ℝ) ^ (17 + r - j) :=
+              mul_le_mul_of_nonneg_right hq (by positivity)
+          _ ≤ (besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8) * (1 / 2 : ℝ) ^ (17 + r - j - 8) := hdec
+          _ ≤ (besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8) * (1 / 2 : ℝ) ^ r :=
+              mul_le_mul_of_nonneg_left hpow hRHi0
+    _ = _ := by rw [← Finset.sum_mul]; ring
+
+theorem sum_eSeq_weighted_le {R : ℝ} (hlo : (rootLo : ℝ) ≤ R) (hhi : R ≤ (rootHi : ℝ))
+    (hroot : besselRealSeries R = 0) (N : ℕ) :
+    ∑ k ∈ Finset.range (N + 1), |eSeq R k| * (2 : ℝ) ^ k ≤ 1 / 6 := by
+  have h17 : ∑ k ∈ Finset.range 17, |eSeq R k| * (2 : ℝ) ^ k ≤
+      ∑ k ∈ Finset.range 17, (ebRat k : ℝ) * (2 : ℝ) ^ k := by
+    apply Finset.sum_le_sum
+    intro k hk
+    exact mul_le_mul_of_nonneg_right
+      (abs_eSeq_le_ebRat hlo hhi (by have := Finset.mem_range.mp hk; omega)) (by positivity)
+  have hcert := bessel_free_rat_certs.2.2
+  have hcert_r : ((∑ k ∈ Finset.range 17, ebRat k * 2 ^ k +
+      2 * (∑ j ∈ Finset.range 10, pRat j * 2 ^ j) * (besselPositive 4 9 * 2 ^ 8) : ℚ) : ℝ) <
+      ((1 / 6 : ℚ) : ℝ) := by exact_mod_cast hcert
+  have hb4 : besselTerm (rootHi : ℝ) 9 ≤ (besselPositive 4 9 : ℝ) := by
+    rw [besselTerm_cast]
+    unfold besselTerm
+    exact div_le_div_of_nonneg_right
+      (pow_le_pow_left₀ (by norm_num [rootHi]) (by norm_num [rootHi]) _) (by positivity)
+  push_cast at hcert_r
+  by_cases hN : N + 1 ≤ 17
+  · have hsub : ∑ k ∈ Finset.range (N + 1), |eSeq R k| * (2 : ℝ) ^ k ≤
+        ∑ k ∈ Finset.range 17, |eSeq R k| * (2 : ℝ) ^ k :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hN)
+        (fun _ _ _ => mul_nonneg (abs_nonneg _) (by positivity))
+    have htail_pos : 0 ≤ 2 * (∑ j ∈ Finset.range 10, (pRat j : ℝ) * (2 : ℝ) ^ j) *
+        ((besselPositive 4 9 : ℝ) * (2 : ℝ) ^ 8) := by
+      have hp : 0 ≤ ∑ j ∈ Finset.range 10, (pRat j : ℝ) * (2 : ℝ) ^ j :=
+        Finset.sum_nonneg fun j _ => mul_nonneg (pSeq_nonneg j) (by positivity)
+      exact mul_nonneg (mul_nonneg (by norm_num) hp)
+        (mul_nonneg (by rw [besselTerm_cast]; exact besselTerm_nonneg (by norm_num) _) (by positivity))
+    push_cast [besselPositive] at htail_pos hcert_r
+    linarith [hsub.trans h17]
+  · obtain ⟨M, hM⟩ : ∃ M, N + 1 = 17 + M := ⟨N + 1 - 17, by omega⟩
+    rw [hM, Finset.sum_range_add]
+    have hgeom : ∑ r ∈ Finset.range M, (1 / 2 : ℝ) ^ r ≤ 2 := by
+      rw [geom_sum_eq (by norm_num)]
+      have hp : 0 ≤ (1 / 2 : ℝ) ^ M := by positivity
+      have hd : ((1 / 2 : ℝ) ^ M - 1) / (1 / 2 - 1) = 2 - 2 * (1 / 2 : ℝ) ^ M := by ring
+      rw [hd]; linarith
+    have hC0 : 0 ≤ (∑ j ∈ Finset.range 10, pSeq j * (2 : ℝ) ^ j) *
+        (besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8) :=
+      mul_nonneg (Finset.sum_nonneg fun j _ => mul_nonneg (pSeq_nonneg j) (by positivity))
+        (mul_nonneg (besselTerm_nonneg (by norm_num [rootHi]) _) (by positivity))
+    have hp0 : 0 ≤ ∑ j ∈ Finset.range 10, pSeq j * (2 : ℝ) ^ j :=
+      Finset.sum_nonneg fun j _ => mul_nonneg (pSeq_nonneg j) (by positivity)
+    have htail : ∑ r ∈ Finset.range M, |eSeq R (17 + r)| * (2 : ℝ) ^ (17 + r) ≤
+        2 * (∑ j ∈ Finset.range 10, pSeq j * (2 : ℝ) ^ j) *
+          ((besselPositive 4 9 : ℝ) * (2 : ℝ) ^ 8) := by
+      calc
+        _ ≤ ∑ r ∈ Finset.range M,
+            ((∑ j ∈ Finset.range 10, pSeq j * (2 : ℝ) ^ j) *
+              (besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8)) * (1 / 2 : ℝ) ^ r :=
+          Finset.sum_le_sum fun r _ => abs_eSeq_tail_bound hlo hhi hroot r
+        _ = ((∑ j ∈ Finset.range 10, pSeq j * (2 : ℝ) ^ j) *
+              (besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8)) * (∑ r ∈ Finset.range M, (1 / 2 : ℝ) ^ r) := by
+          rw [← Finset.mul_sum]
+        _ ≤ ((∑ j ∈ Finset.range 10, pSeq j * (2 : ℝ) ^ j) *
+              (besselTerm (rootHi : ℝ) 9 * (2 : ℝ) ^ 8)) * 2 :=
+          mul_le_mul_of_nonneg_left hgeom hC0
+        _ ≤ ((∑ j ∈ Finset.range 10, pSeq j * (2 : ℝ) ^ j) *
+              ((besselPositive 4 9 : ℝ) * (2 : ℝ) ^ 8)) * 2 := by nlinarith
+        _ = _ := by ring
+    unfold pSeq at htail
+    push_cast [besselPositive] at htail hcert_r
+    linarith [h17, htail, hcert_r]
+
+theorem conv_l1_le (B : ℕ → ℝ) (hB : ∀ m, 0 ≤ B m) (N : ℕ) :
+    ∀ (A : ℕ → ℝ), (∀ k, 0 ≤ A k) →
+      ∑ n ∈ Finset.range (N + 1), ∑ k ∈ Finset.range (n + 1), A k * B (n - k) ≤
+        (∑ k ∈ Finset.range (N + 1), A k) * (∑ m ∈ Finset.range (N + 1), B m) := by
+  induction N with
+  | zero => intro A _; simp
+  | succ N ih =>
+    intro A hA
+    rw [Finset.sum_range_succ' _ (N + 1)]
+    have hz0 : ∑ k ∈ Finset.range (0 + 1), A k * B (0 - k) = A 0 * B 0 := by simp
+    rw [hz0]
+    have hsplit : ∑ m ∈ Finset.range (N + 1), ∑ k ∈ Finset.range (m + 1 + 1), A k * B (m + 1 - k) =
+        (∑ m ∈ Finset.range (N + 1), A 0 * B (m + 1)) +
+        ∑ m ∈ Finset.range (N + 1), ∑ k ∈ Finset.range (m + 1), A (k + 1) * B (m - k) := by
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro m _
+      rw [Finset.sum_range_succ' _ (m + 1), Nat.sub_zero]
+      have halign : ∑ k ∈ Finset.range (m + 1), A (k + 1) * B (m + 1 - (k + 1)) =
+          ∑ k ∈ Finset.range (m + 1), A (k + 1) * B (m - k) := by
+        apply Finset.sum_congr rfl; intro k _; congr 2; omega
+      rw [halign]; ring
+    rw [hsplit]
+    have hih := ih (fun k => A (k + 1)) (fun k => hA (k + 1))
+    have hBmono : ∑ m ∈ Finset.range (N + 1), B m ≤ ∑ m ∈ Finset.range (N + 2), B m := by
+      rw [Finset.sum_range_succ B (N + 1)]; linarith [hB (N + 1)]
+    have hApos : 0 ≤ ∑ k ∈ Finset.range (N + 1), A (k + 1) :=
+      Finset.sum_nonneg fun k _ => hA (k + 1)
+    have hih2 : (∑ k ∈ Finset.range (N + 1), A (k + 1)) * (∑ m ∈ Finset.range (N + 1), B m) ≤
+        (∑ k ∈ Finset.range (N + 1), A (k + 1)) * (∑ m ∈ Finset.range (N + 2), B m) :=
+      mul_le_mul_of_nonneg_left hBmono hApos
+    have hA0 : (∑ m ∈ Finset.range (N + 1), A 0 * B (m + 1)) + A 0 * B 0 =
+        A 0 * ∑ m ∈ Finset.range (N + 2), B m := by
+      rw [Finset.sum_range_succ' B (N + 1), mul_add, Finset.mul_sum]
+    have htot : A 0 * (∑ m ∈ Finset.range (N + 2), B m) +
+        (∑ k ∈ Finset.range (N + 1), A (k + 1)) * (∑ m ∈ Finset.range (N + 2), B m) =
+        (∑ k ∈ Finset.range (N + 2), A k) * (∑ m ∈ Finset.range (N + 2), B m) := by
+      rw [Finset.sum_range_succ' A (N + 1)]; ring
+    linarith [hih, hih2, hA0, htot]
+
+theorem sum_pSeq_weighted_le (N : ℕ) :
+    ∑ n ∈ Finset.range (N + 1), pSeq n * (2 : ℝ) ^ n ≤ 8 := by
+  have hcert : ((∑ j ∈ Finset.range 10, pRat j * 2 ^ j : ℚ) : ℝ) < (8 : ℝ) :=
+    by exact_mod_cast bessel_free_rat_certs.1
+  push_cast at hcert
+  have hsub : ∑ n ∈ Finset.range (N + 1), pSeq n * (2 : ℝ) ^ n ≤
+      ∑ j ∈ Finset.range 10, pSeq j * (2 : ℝ) ^ j := by
+    by_cases hN : N + 1 ≤ 10
+    · exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hN)
+        (fun j _ _ => mul_nonneg (pSeq_nonneg j) (by positivity))
+    · rw [← Finset.sum_subset (Finset.range_mono (by omega : 10 ≤ N + 1))]
+      intro j _ hj10
+      rw [pSeq_eq_zero_of_ge (by simp only [Finset.mem_range, not_lt] at hj10; exact hj10), zero_mul]
+  unfold pSeq at hsub ⊢
+  linarith
+
+theorem abs_gSeq_sub_pSeq_weighted {R : ℝ} (n : ℕ) :
+    |gSeq R n - pSeq n| * (2 : ℝ) ^ n ≤
+      ∑ k ∈ Finset.range (n + 1), (|eSeq R k| * (2 : ℝ) ^ k) * (|gSeq R (n - k)| * (2 : ℝ) ^ (n - k)) := by
+  have h := gSeq_rec R n
+  have hsub : gSeq R n - pSeq n = ∑ k ∈ Finset.range (n + 1), eSeq R k * gSeq R (n - k) := by linarith
+  rw [hsub]
+  calc
+    |∑ k ∈ Finset.range (n + 1), eSeq R k * gSeq R (n - k)| * (2 : ℝ) ^ n
+      ≤ (∑ k ∈ Finset.range (n + 1), |eSeq R k * gSeq R (n - k)|) * (2 : ℝ) ^ n :=
+        mul_le_mul_of_nonneg_right (Finset.abs_sum_le_sum_abs _ _) (by positivity)
+    _ = _ := by
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro k hk
+      have hk' := Finset.mem_range.mp hk
+      rw [abs_mul]
+      have hp : (2 : ℝ) ^ n = (2 : ℝ) ^ k * (2 : ℝ) ^ (n - k) := by
+        rw [← pow_add]; congr 1; omega
+      rw [hp]; ring
+
+theorem sum_gSeq_weighted_le {R : ℝ} (hlo : (rootLo : ℝ) ≤ R) (hhi : R ≤ (rootHi : ℝ))
+    (hroot : besselRealSeries R = 0) (N : ℕ) :
+    ∑ n ∈ Finset.range (N + 1), |gSeq R n| * (2 : ℝ) ^ n ≤ 48 / 5 := by
+  have hconv : ∑ n ∈ Finset.range (N + 1), |gSeq R n - pSeq n| * (2 : ℝ) ^ n ≤
+      (1 / 6 : ℝ) * (∑ m ∈ Finset.range (N + 1), |gSeq R m| * (2 : ℝ) ^ m) := by
+    calc
+      _ ≤ ∑ n ∈ Finset.range (N + 1), ∑ k ∈ Finset.range (n + 1),
+            (|eSeq R k| * (2 : ℝ) ^ k) * (|gSeq R (n - k)| * (2 : ℝ) ^ (n - k)) :=
+        Finset.sum_le_sum fun n _ => abs_gSeq_sub_pSeq_weighted n
+      _ ≤ (∑ k ∈ Finset.range (N + 1), |eSeq R k| * (2 : ℝ) ^ k) *
+            (∑ m ∈ Finset.range (N + 1), |gSeq R m| * (2 : ℝ) ^ m) :=
+        conv_l1_le _ (fun m => mul_nonneg (abs_nonneg _) (by positivity)) N _
+          (fun k => mul_nonneg (abs_nonneg _) (by positivity))
+      _ ≤ (1 / 6 : ℝ) * (∑ m ∈ Finset.range (N + 1), |gSeq R m| * (2 : ℝ) ^ m) :=
+        mul_le_mul_of_nonneg_right (sum_eSeq_weighted_le hlo hhi hroot N)
+          (Finset.sum_nonneg fun m _ => mul_nonneg (abs_nonneg _) (by positivity))
+  have htri : ∑ n ∈ Finset.range (N + 1), |gSeq R n| * (2 : ℝ) ^ n ≤
+      (∑ n ∈ Finset.range (N + 1), pSeq n * (2 : ℝ) ^ n) +
+      (∑ n ∈ Finset.range (N + 1), |gSeq R n - pSeq n| * (2 : ℝ) ^ n) := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_le_sum
+    intro n _
+    have ha : |gSeq R n| ≤ pSeq n + |gSeq R n - pSeq n| := by
+      have h1 := abs_add_le (pSeq n) (gSeq R n - pSeq n)
+      rw [add_sub_cancel, abs_of_nonneg (pSeq_nonneg n)] at h1
+      exact h1
+    nlinarith [show (0 : ℝ) ≤ (2 : ℝ) ^ n by positivity]
+  have hp := sum_pSeq_weighted_le N
+  linarith
+
+private theorem tsum_le_of_sum_range_le_real {f : ℕ → ℝ} {c : ℝ}
+    (hf : Summable f) (hb : ∀ N, ∑ n ∈ Finset.range N, f n ≤ c) :
+    (∑' n, f n) ≤ c :=
+  le_of_tendsto' hf.hasSum.tendsto_sum_nat hb
+
+theorem gSeq_weighted_summable {R : ℝ} (hlo : (rootLo : ℝ) ≤ R) (hhi : R ≤ (rootHi : ℝ))
+    (hroot : besselRealSeries R = 0) :
+    Summable (fun n => |gSeq R n| * (2 : ℝ) ^ n) := by
+  refine summable_of_sum_range_le (c := 48 / 5) (fun n => mul_nonneg (abs_nonneg _) (by positivity)) (fun N => ?_)
+  cases N with
+  | zero => simp; norm_num
+  | succ N => exact sum_gSeq_weighted_le hlo hhi hroot N
+
+theorem gSeq_summable {R : ℝ} (hlo : (rootLo : ℝ) ≤ R) (hhi : R ≤ (rootHi : ℝ))
+    (hroot : besselRealSeries R = 0) : Summable (gSeq R) := by
+  apply Summable.of_norm
+  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => ?_)
+    (gSeq_weighted_summable hlo hhi hroot)
+  rw [Real.norm_eq_abs]
+  have hp : (1 : ℝ) ≤ (2 : ℝ) ^ n := one_le_pow₀ (by norm_num)
+  nlinarith [abs_nonneg (gSeq R n)]
+
+theorem sum_abs_gSeq_sub_pSeq_le {R : ℝ} (hlo : (rootLo : ℝ) ≤ R) (hhi : R ≤ (rootHi : ℝ))
+    (hroot : besselRealSeries R = 0) (N : ℕ) :
+    ∑ n ∈ Finset.range (N + 1), |gSeq R n - pSeq n| ≤ 4 / 5 := by
+  have hz : gSeq R 0 - pSeq 0 = 0 := by simp [gSeq, uSeq_zero, pSeq, pRat]
+  have h2 : ∑ n ∈ Finset.range (N + 1), |gSeq R n - pSeq n| * 2 ≤
+      ∑ n ∈ Finset.range (N + 1), |gSeq R n - pSeq n| * (2 : ℝ) ^ n := by
+    apply Finset.sum_le_sum
+    intro n _
+    cases n with
+    | zero => simp [hz]
+    | succ m =>
+      have hp : (2 : ℝ) ≤ (2 : ℝ) ^ (m + 1) := le_self_pow₀ (by norm_num) (by omega)
+      exact mul_le_mul_of_nonneg_left hp (abs_nonneg _)
+  have hconv : ∑ n ∈ Finset.range (N + 1), |gSeq R n - pSeq n| * (2 : ℝ) ^ n ≤ 8 / 5 := by
+    calc
+      _ ≤ ∑ n ∈ Finset.range (N + 1), ∑ k ∈ Finset.range (n + 1),
+            (|eSeq R k| * (2 : ℝ) ^ k) * (|gSeq R (n - k)| * (2 : ℝ) ^ (n - k)) :=
+        Finset.sum_le_sum fun n _ => abs_gSeq_sub_pSeq_weighted n
+      _ ≤ (∑ k ∈ Finset.range (N + 1), |eSeq R k| * (2 : ℝ) ^ k) *
+            (∑ m ∈ Finset.range (N + 1), |gSeq R m| * (2 : ℝ) ^ m) :=
+        conv_l1_le _ (fun m => mul_nonneg (abs_nonneg _) (by positivity)) N _
+          (fun k => mul_nonneg (abs_nonneg _) (by positivity))
+      _ ≤ (1 / 6 : ℝ) * (48 / 5 : ℝ) := by
+        have he := sum_eSeq_weighted_le hlo hhi hroot N
+        have hg := sum_gSeq_weighted_le hlo hhi hroot N
+        have hg0 : 0 ≤ ∑ m ∈ Finset.range (N + 1), |gSeq R m| * (2 : ℝ) ^ m :=
+          Finset.sum_nonneg fun m _ => mul_nonneg (abs_nonneg _) (by positivity)
+        nlinarith
+      _ = 8 / 5 := by norm_num
+  rw [← Finset.sum_mul] at h2
+  linarith
+
+theorem sum_pSeq_gt_twelve_fifths : (12 / 5 : ℝ) < ∑ j ∈ Finset.range 10, pSeq j := by
+  have hq := bessel_free_rat_certs.2.1
+  have hr : ((12 / 5 : ℚ) : ℝ) < ((∑ j ∈ Finset.range 10, pRat j : ℚ) : ℝ) := by exact_mod_cast hq
+  push_cast at hr
+  exact hr
+
+/-- Elementary Bessel-free theorem proving the normalized inverse-Catalan bounds
+    required for the eventual approximation step. -/
+theorem bessel_free_inverse_bounds :
+    ∃ R M : ℝ, (rootLo : ℝ) ≤ R ∧ R ≤ (rootHi : ℝ) ∧ 0 < M ∧
+      ∀ m : ℕ, |uSeq R m / M| ≤ 2 ∧ |uSeq R m / M - 1| ≤ 32 * (1 / 2 : ℝ) ^ m := by
+  obtain ⟨R, ⟨hlo, hhi⟩, hroot⟩ := besselRealSeries_root_in_bracket
+  have hg_sum := gSeq_summable hlo hhi hroot
+  have hgw_sum := gSeq_weighted_summable hlo hhi hroot
+  have hgw_tsum : (∑' n, |gSeq R n| * (2 : ℝ) ^ n) ≤ 48 / 5 := by
+    refine tsum_le_of_sum_range_le_real hgw_sum (fun N => ?_)
+    cases N with
+    | zero => simp; norm_num
+    | succ N => exact sum_gSeq_weighted_le hlo hhi hroot N
+  have hp_sum : Summable pSeq :=
+    summable_of_ne_finset_zero (s := Finset.range 10) fun j hj =>
+      pSeq_eq_zero_of_ge (by simp only [Finset.mem_range, not_lt] at hj; exact hj)
+  have hp_tsum : (∑' j, pSeq j) = ∑ j ∈ Finset.range 10, pSeq j :=
+    tsum_eq_sum fun j hj =>
+      pSeq_eq_zero_of_ge (by simp only [Finset.mem_range, not_lt] at hj; exact hj)
+  have hdiff_abs_sum : Summable (fun n => |gSeq R n - pSeq n|) := by
+    refine summable_of_sum_range_le (c := 4 / 5) (fun _ => abs_nonneg _) (fun N => ?_)
+    cases N with
+    | zero => simp; norm_num
+    | succ N => exact sum_abs_gSeq_sub_pSeq_le hlo hhi hroot N
+  have hdiff_norm_sum : Summable (fun n => ‖gSeq R n - pSeq n‖) := by
+    simpa only [Real.norm_eq_abs] using hdiff_abs_sum
+  have hM_sub : |(∑' n, gSeq R n) - ∑ j ∈ Finset.range 10, pSeq j| ≤ 4 / 5 := by
+    have heq : (∑' n, gSeq R n) - ∑ j ∈ Finset.range 10, pSeq j = ∑' n, (gSeq R n - pSeq n) := by
+      rw [← hp_tsum, ← hg_sum.tsum_sub hp_sum]
+    rw [heq]
+    calc
+      |∑' n, (gSeq R n - pSeq n)| = ‖∑' n, (gSeq R n - pSeq n)‖ := (Real.norm_eq_abs _).symm
+      _ ≤ ∑' n, ‖gSeq R n - pSeq n‖ := norm_tsum_le_tsum_norm hdiff_norm_sum
+      _ = ∑' n, |gSeq R n - pSeq n| := by simp only [Real.norm_eq_abs]
+      _ ≤ 4 / 5 := tsum_le_of_sum_range_le_real hdiff_abs_sum fun N => by
+        cases N with
+        | zero => simp; norm_num
+        | succ N => exact sum_abs_gSeq_sub_pSeq_le hlo hhi hroot N
+  have hp_gt := sum_pSeq_gt_twelve_fifths
+  generalize hM_def : (∑' n, gSeq R n) = M at hM_sub
+  generalize hP_def : (∑ j ∈ Finset.range 10, pSeq j) = P10 at hM_sub hp_gt
+  have hM_gt : (8 / 5 : ℝ) < M := by linarith [(abs_le.mp hM_sub).1]
+  have hM_pos : 0 < M := by linarith
+  refine ⟨R, M, hlo, hhi, hM_pos, fun m => ?_⟩
+  have htail : |uSeq R m - M| ≤ (24 / 5 : ℝ) * (1 / 2 : ℝ) ^ m := by
+    have hsplit := hg_sum.sum_add_tsum_nat_add (m + 1)
+    rw [sum_gSeq, hM_def] at hsplit
+    have hdiff : uSeq R m - M = - ∑' j, gSeq R (j + (m + 1)) := by linarith
+    rw [hdiff, abs_neg]
+    have hsh_w : Summable (fun j => |gSeq R (j + (m + 1))| * (2 : ℝ) ^ (j + (m + 1))) :=
+      hgw_sum.comp_injective (add_left_injective (m + 1))
+    have hsh_abs : Summable (fun j => |gSeq R (j + (m + 1))|) := by
+      refine Summable.of_nonneg_of_le (fun _ => abs_nonneg _) (fun j => ?_) hsh_w
+      have hp : (1 : ℝ) ≤ (2 : ℝ) ^ (j + (m + 1)) := one_le_pow₀ (by norm_num)
+      nlinarith [abs_nonneg (gSeq R (j + (m + 1)))]
+    have hsh_norm : Summable (fun j => ‖gSeq R (j + (m + 1))‖) := by
+      simpa only [Real.norm_eq_abs] using hsh_abs
+    have hsh_tsum : (∑' j, |gSeq R (j + (m + 1))| * (2 : ℝ) ^ (j + (m + 1))) ≤ 48 / 5 := by
+      have hpart := hgw_sum.sum_add_tsum_nat_add (m + 1)
+      have hpos : 0 ≤ ∑ i ∈ Finset.range (m + 1), |gSeq R i| * (2 : ℝ) ^ i :=
+        Finset.sum_nonneg fun i _ => mul_nonneg (abs_nonneg _) (by positivity)
+      linarith [hgw_tsum]
+    calc
+      |∑' j, gSeq R (j + (m + 1))| = ‖∑' j, gSeq R (j + (m + 1))‖ := (Real.norm_eq_abs _).symm
+      _ ≤ ∑' j, ‖gSeq R (j + (m + 1))‖ := norm_tsum_le_tsum_norm hsh_norm
+      _ = ∑' j, |gSeq R (j + (m + 1))| := by simp only [Real.norm_eq_abs]
+      _ ≤ ∑' j, ((1 / 2 : ℝ) ^ (m + 1) * (|gSeq R (j + (m + 1))| * (2 : ℝ) ^ (j + (m + 1)))) := by
+        refine Summable.tsum_le_tsum (fun j => ?_) hsh_abs (hsh_w.mul_left _)
+        have hp : (1 : ℝ) ≤ (2 : ℝ) ^ j := one_le_pow₀ (by norm_num)
+        have hm1 : (1 / 2 : ℝ) ^ (m + 1) * (2 : ℝ) ^ (j + (m + 1)) = (2 : ℝ) ^ j := by
+          rw [pow_add (2 : ℝ) j (m + 1), mul_comm ((2 : ℝ) ^ j), ← mul_assoc, ← mul_pow]
+          norm_num
+        calc
+          |gSeq R (j + (m + 1))| ≤ |gSeq R (j + (m + 1))| * (2 : ℝ) ^ j := by
+            nlinarith [abs_nonneg (gSeq R (j + (m + 1)))]
+          _ = _ := by rw [← hm1]; ring
+      _ = (1 / 2 : ℝ) ^ (m + 1) * ∑' j, (|gSeq R (j + (m + 1))| * (2 : ℝ) ^ (j + (m + 1))) := tsum_mul_left
+      _ ≤ (1 / 2 : ℝ) ^ (m + 1) * (48 / 5 : ℝ) :=
+        mul_le_mul_of_nonneg_left hsh_tsum (by positivity)
+      _ = (24 / 5 : ℝ) * (1 / 2 : ℝ) ^ m := by rw [pow_succ]; ring
+  have hres3 : |uSeq R m / M - 1| ≤ 3 * (1 / 2 : ℝ) ^ m := by
+    have hdiv : uSeq R m / M - 1 = (uSeq R m - M) / M := by field_simp
+    rw [hdiv, abs_div, abs_of_pos hM_pos, div_le_iff₀ hM_pos]
+    have hp0 : 0 ≤ (1 / 2 : ℝ) ^ m := by positivity
+    nlinarith
+  constructor
+  · match m with
+    | 0 =>
+      rw [uSeq_zero, abs_div, abs_one, abs_of_pos hM_pos]
+      exact (div_le_iff₀ hM_pos).mpr (by linarith)
+    | 1 =>
+      have hi1 : inverseCatalan 1 = 1 := by decide +kernel
+      have hu1 : uSeq R 1 = R / 2 := by
+        unfold uSeq; rw [hi1]; norm_num
+      have hR0 : 0 ≤ R := (by norm_num [rootLo] : (0 : ℝ) ≤ (rootLo : ℝ)).trans hlo
+      have hR4 : R ≤ 4 := hhi.trans (by norm_num [rootHi])
+      rw [hu1, abs_div, abs_of_nonneg (by linarith), abs_of_pos hM_pos]
+      exact (div_le_iff₀ hM_pos).mpr (by linarith)
+    | n + 2 =>
+      have hp2 : (1 / 2 : ℝ) ^ (n + 2) ≤ (1 / 2 : ℝ) ^ 2 :=
+        pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+      have hr : |uSeq R (n + 2) / M - 1| ≤ 3 / 4 := by linarith
+      have habs := abs_add_le (1 : ℝ) (uSeq R (n + 2) / M - 1)
+      rw [add_sub_cancel, abs_one] at habs
+      linarith
+  · have hp0 : 0 ≤ (1 / 2 : ℝ) ^ m := by positivity
+    linarith
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleIntervalArithmetic
+namespace LassalleRefinement
+
+/-- The denominator of the original fixed-point certificate. -/
+def intervalScale : ℤ := 2^50
+
+theorem intervalScale_pos : 0 < intervalScale := by decide
+
+theorem intervalScale_cast_pos : 0<(intervalScale:ℝ) := by exact_mod_cast intervalScale_pos
+
+
+def Interval.Contains (I : Interval) (x : ℝ) : Prop :=
+  (I.lo:ℝ) ≤ (intervalScale:ℝ)*x ∧ (intervalScale:ℝ)*x ≤ (I.hi:ℝ)
+
+def Interval.add (A B : Interval) : Interval := ⟨A.lo+B.lo,A.hi+B.hi⟩
+def Interval.neg (A : Interval) : Interval := ⟨-A.hi,-A.lo⟩
+def Interval.sub (A B : Interval) : Interval := A.add B.neg
+def Interval.zero : Interval := ⟨0,0⟩
+def Interval.one : Interval := ⟨intervalScale,intervalScale⟩
+
+def divUp (a b : ℤ) : ℤ := -((-a)/b)
+
+theorem divDown_mul_le (a b : ℤ) (hb : 0<b) : a/b*b≤a :=
+  Int.ediv_mul_le _ hb.ne'
+
+theorem le_divUp_mul (a b : ℤ) (hb : 0<b) : a≤divUp a b*b := by
+  rw [divUp,neg_mul]
+  linarith [divDown_mul_le (-a) b hb]
+
+theorem Interval.contains_zero : Interval.zero.Contains 0 := by simp [Interval.zero,Interval.Contains]
+
+theorem Interval.contains_one : Interval.one.Contains 1 := by simp [Interval.one,Interval.Contains]
+
+theorem Interval.Contains.add {A B : Interval} {x y : ℝ}
+    (hx : A.Contains x) (hy : B.Contains y) : (A.add B).Contains (x+y) := by
+  unfold Interval.Contains at *
+  simp only [Interval.add,Int.cast_add,mul_add]
+  exact ⟨add_le_add hx.1 hy.1,add_le_add hx.2 hy.2⟩
+
+theorem Interval.Contains.neg {A : Interval} {x : ℝ}
+    (hx : A.Contains x) : A.neg.Contains (-x) := by
+  unfold Interval.Contains at *
+  simpa only [Interval.neg,Int.cast_neg,mul_neg] using
+    (show -(A.hi:ℝ) ≤ -((intervalScale:ℝ)*x) ∧ -((intervalScale:ℝ)*x) ≤ -(A.lo:ℝ) from
+      ⟨neg_le_neg hx.2,neg_le_neg hx.1⟩)
+
+theorem Interval.Contains.sub {A B : Interval} {x y : ℝ}
+    (hx : A.Contains x) (hy : B.Contains y) : (A.sub B).Contains (x-y) := by
+  simpa only [sub_eq_add_neg,Interval.sub] using hx.add hy.neg
+
+def Interval.scaleBy (A : Interval) (c : ℤ) : Interval :=
+  if c≥0 then ⟨A.lo*c,A.hi*c⟩ else ⟨A.hi*c,A.lo*c⟩
+
+theorem Interval.Contains.scaleBy {A : Interval} {x : ℝ}
+    (hx : A.Contains x) (c : ℤ) : (A.scaleBy c).Contains (x*c) := by
+  unfold Interval.Contains at *
+  rw [←mul_assoc]
+  unfold Interval.scaleBy
+  split_ifs with h
+  · have hc : (0:ℝ)≤c := by exact_mod_cast h
+    simp only [Int.cast_mul]
+    exact ⟨mul_le_mul_of_nonneg_right hx.1 hc,mul_le_mul_of_nonneg_right hx.2 hc⟩
+  · have hc : (c:ℝ)≤0 := by exact_mod_cast le_of_not_ge h
+    simp only [Int.cast_mul]
+    exact ⟨mul_le_mul_of_nonpos_right hx.2 hc,mul_le_mul_of_nonpos_right hx.1 hc⟩
+
+def cornerLower (A B : Interval) : ℤ :=
+  min (min (A.lo*B.lo) (A.lo*B.hi)) (min (A.hi*B.lo) (A.hi*B.hi))
+def cornerUpper (A B : Interval) : ℤ :=
+  max (max (A.lo*B.lo) (A.lo*B.hi)) (max (A.hi*B.lo) (A.hi*B.hi))
+
+def Interval.mul (A B : Interval) : Interval :=
+  ⟨cornerLower A B / intervalScale,divUp (cornerUpper A B) intervalScale⟩
+
+private theorem mul_bounds_linear (a x lo hi L U : ℝ)
+    (hx : lo≤x ∧ x≤hi) (hlo : L≤a*lo ∧ a*lo≤U) (hhi : L≤a*hi ∧ a*hi≤U) :
+    L≤a*x ∧ a*x≤U := by
+  by_cases h : 0≤a
+  · exact ⟨hlo.1.trans (mul_le_mul_of_nonneg_left hx.1 h),
+      (mul_le_mul_of_nonneg_left hx.2 h).trans hhi.2⟩
+  · have h' := le_of_not_ge h
+    exact ⟨hhi.1.trans (mul_le_mul_of_nonpos_left hx.2 h'),
+      (mul_le_mul_of_nonpos_left hx.1 h').trans hlo.2⟩
+
+private theorem product_corners {A B : Interval} {x y : ℝ}
+    (hx : A.Contains x) (hy : B.Contains y) :
+    (cornerLower A B:ℝ)≤((intervalScale:ℝ)*x)*((intervalScale:ℝ)*y) ∧
+      ((intervalScale:ℝ)*x)*((intervalScale:ℝ)*y)≤(cornerUpper A B:ℝ) := by
+  let M : ℝ := cornerLower A B
+  let N : ℝ := cornerUpper A B
+  have h1 : M≤(A.lo:ℝ)*B.lo ∧ (A.lo:ℝ)*B.lo≤N := by
+    simp only [M,N,cornerLower,cornerUpper,Int.cast_min,Int.cast_max,Int.cast_mul]
+    exact ⟨(min_le_left ..).trans (min_le_left ..),(le_max_left ..).trans (le_max_left ..)⟩
+  have h2 : M≤(A.lo:ℝ)*B.hi ∧ (A.lo:ℝ)*B.hi≤N := by
+    simp only [M,N,cornerLower,cornerUpper,Int.cast_min,Int.cast_max,Int.cast_mul]
+    exact ⟨(min_le_left ..).trans (min_le_right ..),(le_max_right ..).trans (le_max_left ..)⟩
+  have h3 : M≤(A.hi:ℝ)*B.lo ∧ (A.hi:ℝ)*B.lo≤N := by
+    simp only [M,N,cornerLower,cornerUpper,Int.cast_min,Int.cast_max,Int.cast_mul]
+    exact ⟨(min_le_right ..).trans (min_le_left ..),(le_max_left ..).trans (le_max_right ..)⟩
+  have h4 : M≤(A.hi:ℝ)*B.hi ∧ (A.hi:ℝ)*B.hi≤N := by
+    simp only [M,N,cornerLower,cornerUpper,Int.cast_min,Int.cast_max,Int.cast_mul]
+    exact ⟨(min_le_right ..).trans (min_le_right ..),(le_max_right ..).trans (le_max_right ..)⟩
+  have h5 := mul_bounds_linear (A.lo:ℝ) ((intervalScale:ℝ)*y) _ _ _ _ hy h1 h2
+  have h6 := mul_bounds_linear (A.hi:ℝ) ((intervalScale:ℝ)*y) _ _ _ _ hy h3 h4
+  rw [mul_comm (A.lo:ℝ)] at h5
+  rw [mul_comm (A.hi:ℝ)] at h6
+  rw [mul_comm ((intervalScale:ℝ)*x)]
+  exact mul_bounds_linear ((intervalScale:ℝ)*y) ((intervalScale:ℝ)*x) _ _ _ _ hx h5 h6
+
+theorem Interval.Contains.mul {A B : Interval} {x y : ℝ}
+    (hx : A.Contains x) (hy : B.Contains y) : (A.mul B).Contains (x*y) := by
+  have hb := product_corners hx hy
+  have hl : ((cornerLower A B / intervalScale:ℤ):ℝ)*(intervalScale:ℝ)≤cornerLower A B := by
+    exact_mod_cast divDown_mul_le (cornerLower A B) intervalScale intervalScale_pos
+  have hu : (cornerUpper A B:ℝ)≤(divUp (cornerUpper A B) intervalScale:ℝ)*(intervalScale:ℝ) := by
+    exact_mod_cast le_divUp_mul (cornerUpper A B) intervalScale intervalScale_pos
+  have he : ((intervalScale:ℝ)*x)*((intervalScale:ℝ)*y)=((intervalScale:ℝ)*(x*y))*intervalScale := by ring
+  rw [he] at hb
+  exact ⟨le_of_mul_le_mul_right (hl.trans hb.1) intervalScale_cast_pos,
+    le_of_mul_le_mul_right (hb.2.trans hu) intervalScale_cast_pos⟩
+
+
+def Interval.inflate (A : Interval) (e : ℤ) : Interval := ⟨A.lo-e,A.hi+e⟩
+
+theorem Interval.Contains.inflate {A : Interval} {x y : ℝ} {e : ℤ}
+    (hx : A.Contains x)
+    (he : (intervalScale:ℝ)*|y-x|≤(e:ℝ)) :
+    (A.inflate e).Contains y := by
+  unfold Interval.Contains at *
+  simp only [Interval.inflate,Int.cast_sub,Int.cast_add]
+  rw [mul_comm,← abs_of_nonneg intervalScale_cast_pos.le,mul_comm,←abs_mul,mul_sub,abs_le] at he
+  constructor <;> linarith [hx.1,hx.2,he.1,he.2]
+
+theorem Interval.lt_of_separated {A B : Interval} {x y : ℝ}
+    (hx : A.Contains x) (hy : B.Contains y) (h : B.hi < A.lo) : y<x := by
+  have hh : (B.hi:ℝ)<A.lo := by exact_mod_cast h
+  exact lt_of_le_of_ne
+    (le_of_mul_le_mul_left (hy.2.trans (hh.le.trans hx.1)) intervalScale_cast_pos)
+    (fun he => by rw [he] at hy; linarith [hx.1,hy.2])
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleIntervalProducts
+namespace LassalleRefinement
+
+def intervalRatBounds (a b : ℚ) : Interval :=
+  ⟨a.num*intervalScale/a.den,divUp (b.num*intervalScale) b.den⟩
+
+theorem intervalRatBounds_contains {a b : ℚ} {x : ℝ}
+    (hl : (a:ℝ)≤x) (hu : x≤(b:ℝ)) : (intervalRatBounds a b).Contains x := by
+  have ha : (0:ℤ)<a.den := by exact_mod_cast a.den_pos
+  have hb : (0:ℤ)<b.den := by exact_mod_cast b.den_pos
+  have h'a : (0:ℝ)<a.den := by exact_mod_cast a.den_pos
+  have h'b : (0:ℝ)<b.den := by exact_mod_cast b.den_pos
+  have hal : ((a.num*intervalScale/a.den:ℤ):ℝ)*a.den ≤ (a.num:ℝ)*intervalScale := by
+    exact_mod_cast divDown_mul_le (a.num*intervalScale) a.den ha
+  have hbu : (b.num:ℝ)*intervalScale ≤ (divUp (b.num*intervalScale) b.den:ℝ)*b.den := by
+    exact_mod_cast le_divUp_mul (b.num*intervalScale) b.den hb
+  have eqa : (a:ℝ)*(a.den:ℝ)=a.num := by
+    rw [Rat.cast_def]
+    exact div_mul_cancel₀ _ h'a.ne'
+  have eqb : (b:ℝ)*(b.den:ℝ)=b.num := by
+    rw [Rat.cast_def]
+    exact div_mul_cancel₀ _ h'b.ne'
+  constructor
+  · change ((a.num*intervalScale/a.den:ℤ):ℝ)≤(intervalScale:ℝ)*x
+    apply le_of_mul_le_mul_right _ h'a
+    calc
+      _ ≤ (a.num:ℝ)*intervalScale := hal
+      _ = ((intervalScale:ℝ)*(a:ℝ))*(a.den:ℝ) := by rw [mul_assoc,eqa,mul_comm]
+      _ ≤ ((intervalScale:ℝ)*x)*(a.den:ℝ) :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hl intervalScale_cast_pos.le) h'a.le
+  · change (intervalScale:ℝ)*x≤(divUp (b.num*intervalScale) b.den:ℤ)
+    apply le_of_mul_le_mul_right _ h'b
+    calc
+      _ ≤ ((intervalScale:ℝ)*(b:ℝ))*(b.den:ℝ) :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hu intervalScale_cast_pos.le) h'b.le
+      _ = (b.num:ℝ)*intervalScale := by rw [mul_assoc,eqb,mul_comm]
+      _ ≤ _ := hbu
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleBernsteinIntervals
+namespace LassalleRefinement
+
+def di (z : Interval) (d r : ℕ) : Interval :=
+  Interval.one.sub (z.scaleBy (d+r:ℕ))
+
+noncomputable def bx (t z : ℝ) (b r : ℕ) : ℝ := max 0 (t-(b+r:ℕ)*z)
+noncomputable def byy (t z : ℝ) (d b r : ℕ) : ℝ := max 0 (1-t-(d-b+r:ℕ)*z)
+noncomputable def bd (z : ℝ) (d r : ℕ) : ℝ := 1-(d+r:ℕ)*z
+
+noncomputable def bernsteinTerm (t z : ℝ) (d b i j : ℕ) : ℝ :=
+  ((∏ r ∈ Finset.range i,bx t z b r)*(∏ r ∈ Finset.range j,byy t z d b r)) /
+    (∏ r ∈ Finset.range (i+j),bd z d r)
+
+def coeffFactor (i j : ℕ) : ℕ :=
+  i.factorial*(i+1).factorial*j.factorial*(j+1).factorial
+
+noncomputable def realCoeff (R : ℝ) (i j : ℕ) : ℝ := R^(i+j)/coeffFactor i j * (-1)^(i+j)
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleDerivativeIntervals
+namespace LassalleRefinement
+
+inductive Component
+  | row | down | up | curvature
+  deriving Inhabited, DecidableEq
+
+def Component.degree : Component → ℕ
+  | .row => 0
+  | .down | .up => 1
+  | .curvature => 2
+
+def Component.offset : Component → ℕ
+  | .row | .up => 0
+  | .down | .curvature => 1
+
+/-- Terms of the derivative of t^i(1-t)^j in the falling-factor basis. -/
+def derivativeTerms (c : Component) (i j : ℕ) : List (ℕ × ℕ × ℤ) :=
+  match c with
+  | .row => [(i,j,1)]
+  | .down | .up =>
+    (if i=0 then [] else [(i-1,j,(i:ℤ))]) ++
+      (if j=0 then [] else [(i,j-1,-(j:ℤ))])
+  | .curvature =>
+    (if i<2 then [] else [(i-2,j,(i:ℤ)*(i-1:ℕ))]) ++
+    (if i=0 ∨ j=0 then [] else [(i-1,j-1,-2*(i:ℤ)*(j:ℤ))]) ++
+    (if j<2 then [] else [(i,j-2,(j:ℤ)*(j-1:ℕ))])
+
+def certificateTerms : List (ℕ×ℕ) :=
+  (List.range 15).flatMap fun i => (List.range (15-i)).map fun j => (i,j)
+
+noncomputable def derivativeValue (t z : ℝ) (c : Component) (i j : ℕ) : ℝ :=
+  ((derivativeTerms c i j).map fun m =>
+    bernsteinTerm t z c.degree c.offset m.1 m.2.1 * (m.2.2:ℝ)).sum
+
+noncomputable def approximant (R t z : ℝ) (c : Component) : ℝ :=
+  (certificateTerms.map fun m => realCoeff R m.1 m.2 * derivativeValue t z c (2*m.1) (2*m.2)).sum
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleDerivativeNorm
+namespace LassalleRefinement
+
+noncomputable def derivativeSupNorm (i j : ℕ) : ℝ := max 1 ((i:ℝ)+(j:ℝ))^2
+
+noncomputable def derivativeMass (c : Component) (i j : ℕ) : ℝ :=
+  ((derivativeTerms c i j).map fun m => |(m.2.2:ℝ)|).sum
+
+private theorem optional_nonnegative_singleton (p : Prop) [Decidable p]
+    (x : ℝ) (hx : 0≤x) : (if p then ([] : List ℝ) else [x]).sum≤x := by
+  split_ifs <;> simp [hx]
+
+private theorem map_optional_singleton {α β : Type} (p : Prop) [Decidable p]
+    (f : α → β) (x : α) :
+    (if p then [] else [x]).map f = if p then [] else [f x] := by
+  split_ifs <;> simp
+
+theorem derivativeMass_bound (c : Component) (i j : ℕ) :
+    derivativeMass c i j ≤ derivativeSupNorm i j := by
+  have hmax : (1:ℝ)≤ max 1 ((i:ℝ)+(j:ℝ)) := le_max_left ..
+  have hm : (i:ℝ)+(j:ℝ)≤ max 1 ((i:ℝ)+(j:ℝ)) := le_max_right ..
+  have hp : (0:ℝ)≤(i:ℝ)+(j:ℝ) := by positivity
+  have h₁ : (1:ℝ)≤(max 1 ((i:ℝ)+(j:ℝ)))^2 := by nlinarith
+  have h₂ : ((i:ℝ)+(j:ℝ))^2≤(max 1 ((i:ℝ)+(j:ℝ)))^2 := pow_le_pow_left₀ hp hm 2
+  unfold derivativeSupNorm
+  cases c
+  case row =>
+    simpa [derivativeMass,derivativeTerms] using h₁
+  case down | up =>
+    all_goals
+      unfold derivativeMass
+      simp only [derivativeTerms,List.map_append,List.sum_append,map_optional_singleton,
+        Int.cast_natCast,Int.cast_neg,abs_neg,abs_of_nonneg (Nat.cast_nonneg _ : (0:ℝ)≤(i:ℝ)),
+        abs_of_nonneg (Nat.cast_nonneg _ : (0:ℝ)≤(j:ℝ))]
+      have hp₁ := optional_nonnegative_singleton (i=0) (i:ℝ) (Nat.cast_nonneg _)
+      have hp₂ := optional_nonnegative_singleton (j=0) (j:ℝ) (Nat.cast_nonneg _)
+      have hh := add_le_add hp₁ hp₂
+      have hlin : (i:ℝ)+j ≤ (max 1 ((i:ℝ)+(j:ℝ)))^2 := by nlinarith
+      exact hh.trans hlin
+  case curvature =>
+    unfold derivativeMass
+    simp only [derivativeTerms,List.map_append,List.sum_append,map_optional_singleton,
+      Int.cast_natCast,Int.cast_mul,Int.cast_neg,Int.cast_ofNat,abs_mul,abs_neg,abs_of_nonneg (Nat.cast_nonneg _ : (0:ℝ)≤(i:ℝ)),
+      abs_of_nonneg (Nat.cast_nonneg _ : (0:ℝ)≤(j:ℝ)),
+      abs_of_nonneg (Nat.cast_nonneg _ : (0:ℝ)≤((i-1:ℕ):ℝ)),
+      abs_of_nonneg (Nat.cast_nonneg _ : (0:ℝ)≤((j-1:ℕ):ℝ)),abs_of_nonneg (by norm_num : (0:ℝ)≤2)]
+    have hi := optional_nonnegative_singleton (i<2) ((i:ℝ)*((i-1:ℕ):ℝ)) (by positivity)
+    have hj := optional_nonnegative_singleton (j<2) ((j:ℝ)*((j-1:ℕ):ℝ)) (by positivity)
+    have hc := optional_nonnegative_singleton (i=0 ∨ j=0) (2*(i:ℝ)*(j:ℝ)) (by positivity)
+    have hlt₁ : ((i-1:ℕ):ℝ)≤(i:ℝ) := by exact_mod_cast Nat.sub_le i 1
+    have hlt₂ : ((j-1:ℕ):ℝ)≤(j:ℝ) := by exact_mod_cast Nat.sub_le j 1
+    have hs₁ := mul_le_mul_of_nonneg_left hlt₁ (Nat.cast_nonneg i : (0:ℝ)≤ i)
+    have hs₂ := mul_le_mul_of_nonneg_left hlt₂ (Nat.cast_nonneg j : (0:ℝ)≤ j)
+    have he :
+        (i:ℝ)*((i-1:ℕ):ℝ) + 2*(i:ℝ)*(j:ℝ) + (j:ℝ)*((j-1:ℕ):ℝ) ≤ ((i:ℝ)+(j:ℝ))^2 := by
+      nlinarith
+    simpa only [add_assoc] using (add_le_add (add_le_add hi hc) hj).trans (he.trans h₂)
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleBernsteinAtIndex
+namespace LassalleRefinement
+
+private theorem max_zero_nat_sub_div (a b : ℕ) (n : ℝ) (hn : 0<n) :
+    max 0 ((a:ℝ)/n-(b:ℝ)/n) = ((a-b:ℕ):ℝ)/n := by
+  by_cases h : b≤a
+  · have hr : (b:ℝ)≤a := by exact_mod_cast h
+    have hp := div_le_div_of_nonneg_right hr hn.le
+    rw [max_eq_right (sub_nonneg.mpr hp),Nat.cast_sub h,sub_div]
+  · have hg : a≤b := by omega
+    have hh : (a:ℝ)≤b := by exact_mod_cast hg
+    have hp := div_le_div_of_nonneg_right hh hn.le
+    rw [max_eq_left (sub_nonpos.mpr hp),Nat.sub_eq_zero_of_le hg,Nat.cast_zero,zero_div]
+
+theorem bx_at_index {n : ℕ} (hn : 0<n) (a b r : ℕ) :
+    bx ((a:ℝ)/n) (1/(n:ℝ)) b r = ((a-b-r:ℕ):ℝ)/n := by
+  unfold bx
+  rw [mul_one_div, max_zero_nat_sub_div _ _ _ (by exact_mod_cast hn),Nat.sub_sub]
+
+theorem byy_at_index {n a : ℕ} (hn : 0<n) (ha : a≤n) (d b r : ℕ) :
+    byy ((a:ℝ)/n) (1/(n:ℝ)) d b r = ((n-a-(d-b)-r:ℕ):ℝ)/n := by
+  have h0 : (n:ℝ)≠0 := by exact_mod_cast hn.ne'
+  have ht : 1-(a:ℝ)/n=((n-a:ℕ):ℝ)/n := by
+    rw [Nat.cast_sub ha,sub_div,div_self h0]
+  unfold byy
+  rw [ht,mul_one_div,max_zero_nat_sub_div _ _ _ (by exact_mod_cast hn)]
+  rw [Nat.sub_sub (n-a) (d-b) r]
+
+theorem bd_at_index {n d r : ℕ} (hn : 0<n) (hr : d+r≤n) :
+    bd (1/(n:ℝ)) d r = ((n-d-r:ℕ):ℝ)/n := by
+  have h0 : (n:ℝ)≠0 := by exact_mod_cast hn.ne'
+  unfold bd
+  rw [mul_one_div,Nat.sub_sub,Nat.cast_sub hr,sub_div,div_self h0]
+
+theorem product_descFactorial_over (a m : ℕ) (n : ℝ) :
+    (∏ r ∈ Finset.range m, ((a-r:ℕ):ℝ)/n) = (a.descFactorial m:ℝ)/n^m := by
+  rw [Finset.prod_div_distrib,Finset.prod_const,Finset.card_range,Nat.descFactorial_eq_prod_range]
+  push_cast
+  rfl
+
+/-- The interval implementation's clipped real expression is exactly the
+falling-factor Bernstein coefficient at every admissible integer index. -/
+theorem bernsteinTerm_at_index {n a : ℕ} (hn : 0<n) (ha : a≤n)
+    (d b i j : ℕ) (hd : i+j≤n-d) :
+    bernsteinTerm ((a:ℝ)/n) (1/(n:ℝ)) d b i j =
+      ((a-b).descFactorial i:ℝ)*((n-a-(d-b)).descFactorial j:ℝ) /
+        ((n-d).descFactorial (i+j):ℝ) := by
+  unfold bernsteinTerm
+  have hx : (∏ r ∈ Finset.range i,bx ((a:ℝ)/n) (1/(n:ℝ)) b r) =
+      ((a-b).descFactorial i:ℝ)/(n:ℝ)^i := by
+    rw [←product_descFactorial_over]
+    exact Finset.prod_congr rfl (fun r _ => bx_at_index hn a b r)
+  have hy : (∏ r ∈ Finset.range j,byy ((a:ℝ)/n) (1/(n:ℝ)) d b r) =
+      ((n-a-(d-b)).descFactorial j:ℝ)/(n:ℝ)^j := by
+    rw [←product_descFactorial_over]
+    exact Finset.prod_congr rfl (fun r _ => byy_at_index hn ha d b r)
+  have hz : (∏ r ∈ Finset.range (i+j),bd (1/(n:ℝ)) d r) =
+      ((n-d).descFactorial (i+j):ℝ)/(n:ℝ)^(i+j) := by
+    rw [←product_descFactorial_over]
+    apply Finset.prod_congr rfl
+    intro r hr
+    have hr' := Finset.mem_range.mp hr
+    exact bd_at_index hn (by omega)
+  rw [hx,hy,hz,pow_add]
+  have hp : (n:ℝ)≠0 := by exact_mod_cast hn.ne'
+  have hden : ((n-d).descFactorial (i+j):ℝ)≠0 := by
+    exact_mod_cast (fun hn => (not_lt_of_ge hd) ((Nat.descFactorial_eq_zero_iff_lt).mp hn))
+  field_simp
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleBernsteinDifference
+namespace LassalleRefinement
+
+theorem descending_factorial_increment (a i : ℕ) :
+    ((a+1).descFactorial i:ℝ) - (a.descFactorial i:ℝ) =
+      (i:ℝ)*(a.descFactorial (i-1):ℝ) := by
+  cases i with
+  | zero => simp
+  | succ i =>
+    rw [Nat.succ_descFactorial_succ, Nat.descFactorial_succ]
+    by_cases h : i ≤ a
+    · push_cast [Nat.cast_sub h]
+      ring
+    · have h0 : a.descFactorial i = 0 := Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)
+      simp [h0]
+
+noncomputable def fallingRatio (x y i j : ℕ) : ℝ :=
+  (x.descFactorial i:ℝ)*(y.descFactorial j:ℝ)/((x+y).descFactorial (i+j):ℝ)
+
+private theorem fallingRatio_scaled_left (x y i j : ℕ) :
+    (i:ℝ)*fallingRatio x y (i-1) j =
+      ((i:ℝ)*(x.descFactorial (i-1):ℝ)*(y.descFactorial j:ℝ)) /
+        ((x+y).descFactorial (i+j-1):ℝ) := by
+  by_cases hi : i=0
+  · simp [hi]
+  · unfold fallingRatio
+    rw [show i-1+j=i+j-1 by omega]
+    ring
+
+private theorem fallingRatio_scaled_right (x y i j : ℕ) :
+    (j:ℝ)*fallingRatio x y i (j-1) =
+      ((j:ℝ)*(x.descFactorial i:ℝ)*(y.descFactorial (j-1):ℝ)) /
+        ((x+y).descFactorial (i+j-1):ℝ) := by
+  by_cases hj : j=0
+  · simp [hj]
+  · unfold fallingRatio
+    rw [show i+(j-1)=i+j-1 by omega]
+    ring
+
+private theorem fallingRatio_first_difference_nonzero
+    (x y i j : ℕ) (hm : i+j≤x+y+1) (hp : 0 < i+j) :
+    (x+y+1:ℝ)*(fallingRatio (x+1) y i j-fallingRatio x (y+1) i j) =
+      (i:ℝ)*fallingRatio x y (i-1) j - (j:ℝ)*fallingRatio x y i (j-1) := by
+  rw [fallingRatio_scaled_left,fallingRatio_scaled_right]
+  have denominator :
+      ((x+y+1).descFactorial (i+j):ℝ) =
+        (x+y+1:ℝ)*((x+y).descFactorial (i+j-1):ℝ) := by
+    conv_lhs => rw [show i+j=(i+j-1)+1 by omega,Nat.succ_descFactorial_succ]
+    push_cast
+    rfl
+  have hn : (x+y+1:ℝ)≠0 := by positivity
+  have hden : ((x+y).descFactorial (i+j-1):ℝ)≠0 := by
+    exact_mod_cast (Nat.descFactorial_pos.mpr (by omega : i+j-1≤x+y)).ne'
+  have hx := descending_factorial_increment x i
+  have hy := descending_factorial_increment y j
+  unfold fallingRatio
+  rw [show x+1+y=x+y+1 by omega,show x+(y+1)=x+y+1 by omega,denominator]
+  field_simp
+  linear_combination (y.descFactorial j:ℝ)*hx -
+    (x.descFactorial i:ℝ)*hy
+
+/-- The first difference of a normalized Bernstein monomial is exactly
+the corresponding first derivative coefficient at degree one less. -/
+theorem fallingRatio_first_difference (x y i j : ℕ) (hm : i+j≤x+y+1) :
+    (x+y+1:ℝ)*(fallingRatio (x+1) y i j-fallingRatio x (y+1) i j) =
+      (i:ℝ)*fallingRatio x y (i-1) j - (j:ℝ)*fallingRatio x y i (j-1) := by
+  by_cases hp : 0 < i+j
+  · exact fallingRatio_first_difference_nonzero x y i j hm hp
+  · have hi : i=0 := by omega
+    have hj : j=0 := by omega
+    simp [hi,hj,fallingRatio]
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleBernsteinSecondDifference
+namespace LassalleRefinement
+
+private theorem lowerLeftDifference (x y i j : ℕ) (hm : i+j≤x+y+2) :
+    (x+y+1:ℝ)*((i:ℝ)*(fallingRatio (x+1) y (i-1) j-fallingRatio x (y+1) (i-1) j)) =
+      (i:ℝ)*(i-1:ℕ)*fallingRatio x y (i-2) j -
+        (i:ℝ)*(j:ℝ)*fallingRatio x y (i-1) (j-1) := by
+  by_cases hi : i=0
+  · simp [hi]
+  have h := fallingRatio_first_difference x y (i-1) j (by omega)
+  rw [show i-1-1=i-2 by omega] at h
+  linear_combination (i:ℝ)*h
+
+private theorem lowerRightDifference (x y i j : ℕ) (hm : i+j≤x+y+2) :
+    (x+y+1:ℝ)*((j:ℝ)*(fallingRatio (x+1) y i (j-1)-fallingRatio x (y+1) i (j-1))) =
+      (i:ℝ)*(j:ℝ)*fallingRatio x y (i-1) (j-1) -
+        (j:ℝ)*(j-1:ℕ)*fallingRatio x y i (j-2) := by
+  by_cases hj : j=0
+  · simp [hj]
+  have h := fallingRatio_first_difference x y i (j-1) (by omega)
+  rw [show j-1-1=j-2 by omega] at h
+  linear_combination (j:ℝ)*h
+
+/-- Exact second forward difference of a normalized Bernstein monomial,
+as the curvature component of the written certificate. -/
+theorem fallingRatio_second_difference (x y i j : ℕ) (hm : i+j≤x+y+2) :
+    (x+y+2:ℝ)*(x+y+1:ℝ)*
+      (fallingRatio (x+2) y i j-2*fallingRatio (x+1) (y+1) i j+fallingRatio x (y+2) i j) =
+      (i:ℝ)*(i-1:ℕ)*fallingRatio x y (i-2) j -
+        2*(i:ℝ)*(j:ℝ)*fallingRatio x y (i-1) (j-1) +
+        (j:ℝ)*(j-1:ℕ)*fallingRatio x y i (j-2) := by
+  have h₁ := fallingRatio_first_difference (x+1) y i j (by omega)
+  have h₂ := fallingRatio_first_difference x (y+1) i j (by omega)
+  rw [show x+1+1=x+2 by omega] at h₁
+  rw [show y+1+1=y+2 by omega] at h₂
+  push_cast at h₁ h₂
+  have hL := lowerLeftDifference x y i j hm
+  have hR := lowerRightDifference x y i j hm
+  linear_combination (x+y+1:ℝ)*(h₁-h₂)+hL-hR
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleBernsteinBounds
+namespace LassalleRefinement
+
+theorem descending_product_le (x y i j : ℕ) :
+    x.descFactorial i*y.descFactorial j ≤ (x+y).descFactorial (i+j) := by
+  by_cases hi : i≤x
+  · have hx : x.descFactorial i≤(x+y).descFactorial i := Nat.descFactorial_le _ (by omega)
+    have hy : y.descFactorial j≤(x+y-i).descFactorial j := Nat.descFactorial_le _ (by omega)
+    have he := Nat.descFactorial_mul_descFactorial (k:=i) (m:=i+j) (n:=x+y) (by omega)
+    rw [show i+j-i=j by omega,mul_comm] at he
+    exact (Nat.mul_le_mul hx hy).trans_eq he
+  · rw [Nat.descFactorial_of_lt (by omega : x < i),Nat.zero_mul]
+    omega
+
+theorem fallingRatio_nonnegative (x y i j : ℕ) : 0≤fallingRatio x y i j := by
+  unfold fallingRatio
+  positivity
+
+theorem fallingRatio_le_one (x y i j : ℕ) : fallingRatio x y i j≤1 := by
+  by_cases h : i+j≤x+y
+  · unfold fallingRatio
+    have hp : (0:ℝ)<((x+y).descFactorial (i+j):ℕ) := by
+      exact_mod_cast (Nat.descFactorial_pos.mpr h)
+    apply (div_le_iff₀ hp).mpr
+    rw [one_mul]
+    exact_mod_cast descending_product_le x y i j
+  · unfold fallingRatio
+    rw [Nat.descFactorial_of_lt (Nat.lt_of_not_ge h)]
+    simp
+
+theorem abs_fallingRatio_le_one (x y i j : ℕ) : |fallingRatio x y i j|≤1 := by
+  rw [abs_of_nonneg (fallingRatio_nonnegative ..)]
+  exact fallingRatio_le_one ..
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleDerivativeAtIndex
+namespace LassalleRefinement
+
+private theorem mem_optional_cons_exact {α : Type} {x y : α} {p : Prop}
+    [Decidable p] (h : x∈(if p then [] else [y])) : ¬p ∧ x=y := by
+  split_ifs at h with hp
+  · simp at h
+  · exact ⟨hp,List.mem_singleton.mp h⟩
+
+theorem derivativeTerm_total_degree {c : Component} {i j : ℕ} {u : ℕ×ℕ×ℤ}
+    (h : u∈derivativeTerms c i j) : u.1+u.2.1+c.degree=i+j := by
+  cases c
+  case row => simp only [derivativeTerms,List.mem_singleton] at h; subst u; rfl
+  case down | up =>
+    simp only [derivativeTerms,List.mem_append] at h
+    rcases h with h|h
+    · obtain ⟨hi,rfl⟩ := mem_optional_cons_exact h
+      change i-1+j+1=i+j
+      omega
+    · obtain ⟨hj,rfl⟩ := mem_optional_cons_exact h
+      change i+(j-1)+1=i+j
+      omega
+  case curvature =>
+    simp only [derivativeTerms,List.mem_append] at h
+    rcases h with (h|h)|h
+    · obtain ⟨hi,rfl⟩ := mem_optional_cons_exact h
+      change i-2+j+2=i+j
+      omega
+    · obtain ⟨hij,rfl⟩ := mem_optional_cons_exact h
+      change i-1+(j-1)+2=i+j
+      omega
+    · obtain ⟨hj,rfl⟩ := mem_optional_cons_exact h
+      change i+(j-2)+2=i+j
+      omega
+
+noncomputable def fallingDerivative (c : Component) (x y i j : ℕ) : ℝ :=
+  ((derivativeTerms c i j).map fun u => fallingRatio x y u.1 u.2.1*(u.2.2:ℝ)).sum
+
+theorem derivativeValue_at_index {n a : ℕ} (hn : 0<n) (ha : a≤n)
+    (c : Component) (i j : ℕ) (hdeg : i+j≤n)
+    (hx : c.offset≤a) (hy : c.degree-c.offset≤n-a) :
+    derivativeValue ((a:ℝ)/n) (1/(n:ℝ)) c i j =
+      fallingDerivative c (a-c.offset) (n-a-(c.degree-c.offset)) i j := by
+  unfold derivativeValue fallingDerivative
+  congr 1
+  apply List.map_congr_left
+  intro u hu
+  have htotal := derivativeTerm_total_degree hu
+  have hdeg' : u.1+u.2.1≤n-c.degree := by omega
+  rw [bernsteinTerm_at_index hn ha _ _ _ _ hdeg']
+  have hsum : (a-c.offset)+(n-a-(c.degree-c.offset))=n-c.degree := by
+    cases c <;> simp only [Component.offset,Component.degree] at * <;> omega
+  unfold fallingRatio
+  rw [hsum]
+
+private theorem abs_sum_list_mono {α : Type} (s : List α) (f g : α→ℝ)
+    (h : ∀ a∈s, |f a|≤g a) : |(s.map f).sum|≤(s.map g).sum := by
+  induction s with
+  | nil => simp
+  | cons a s ih =>
+    simp only [List.map_cons,List.sum_cons]
+    exact (abs_add_le _ _).trans (add_le_add (h a (by simp)) (ih (fun b hb => h b (by simp [hb]))))
+
+theorem abs_fallingDerivative_le (c : Component) (x y i j : ℕ) :
+    |fallingDerivative c x y i j|≤derivativeSupNorm i j := by
+  unfold fallingDerivative
+  apply le_trans (abs_sum_list_mono (derivativeTerms c i j) _ _ ?_) (derivativeMass_bound c i j)
+  intro u _
+  rw [abs_mul]
+  exact (mul_le_mul_of_nonneg_right (abs_fallingRatio_le_one ..) (abs_nonneg _)).trans_eq (one_mul _)
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleFallingDerivativeFormulas
+namespace LassalleRefinement
+
+theorem fallingDerivative_row (x y i j : ℕ) :
+    fallingDerivative .row x y i j = fallingRatio x y i j := by
+  simp [fallingDerivative,derivativeTerms]
+
+theorem fallingDerivative_first (c : Component) (hc : c=.down ∨ c=.up) (x y i j : ℕ) :
+    fallingDerivative c x y i j =
+      (i:ℝ)*fallingRatio x y (i-1) j - (j:ℝ)*fallingRatio x y i (j-1) := by
+  rcases hc with rfl|rfl <;>
+    by_cases hi : i=0 <;> by_cases hj : j=0 <;>
+    simp [fallingDerivative,derivativeTerms,hi,hj,sub_eq_add_neg,mul_comm]
+
+theorem fallingDerivative_second (x y i j : ℕ) :
+    fallingDerivative .curvature x y i j =
+      (i:ℝ)*(i-1:ℕ)*fallingRatio x y (i-2) j -
+        2*(i:ℝ)*(j:ℝ)*fallingRatio x y (i-1) (j-1) +
+        (j:ℝ)*(j-1:ℕ)*fallingRatio x y i (j-2) := by
+  have hi : i=0 ∨ i=1 ∨ 2 ≤ i := by omega
+  have hj : j=0 ∨ j=1 ∨ 2≤j := by omega
+  rcases hi with rfl|rfl|hi <;> rcases hj with rfl|rfl|hj
+  all_goals
+    try have hi0 : i≠0 := by omega
+    try have hj0 : j≠0 := by omega
+    simp_all [fallingDerivative,derivativeTerms,sub_eq_add_neg,not_lt_of_ge]
+  all_goals ring
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleBoxSoundness
+namespace LassalleRefinement
+
+def certificateError : ℤ := divUp intervalScale 1000000
+
+theorem certificateError_large_enough :
+    (intervalScale:ℝ)*(1/1000000)≤(certificateError:ℝ) := by
+  have h := le_divUp_mul intervalScale 1000000 (by decide)
+  have hh : (intervalScale:ℝ)≤(certificateError:ℝ)*1000000 := by exact_mod_cast h
+  linarith
+
+
+def Interval.splitLo (A : Interval) : Interval := ⟨A.lo,(A.lo+A.hi)/2⟩
+def Interval.splitHi (A : Interval) : Interval := ⟨(A.lo+A.hi)/2,A.hi⟩
+
+theorem Interval.Contains.split {A : Interval} {x : ℝ} (h : A.Contains x) :
+    A.splitLo.Contains x ∨ A.splitHi.Contains x := by
+  rcases le_total ((intervalScale:ℝ)*x) (((A.lo+A.hi)/2:ℤ):ℝ) with hh|hh
+  · exact Or.inl ⟨h.1,hh⟩
+  · exact Or.inr ⟨hh,h.2⟩
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleDeterminant
+namespace LassalleRefinement
+
+noncomputable def determinantInputs (n l x r : ℝ) : Component → ℝ
+  | .row => x
+  | .down => n*(x-l)
+  | .up => n*(r-x)
+  | .curvature => n*(n-1)*(l-2*x+r)
+
+theorem determinant_normalize (n l x r : ℝ) (hn : n≠0) :
+    let w := determinantInputs n l x r
+    (w .down*w .up)*(1-1/n)-w .row*w .curvature =
+      n*(n-1)*(x^2-l*r) := by
+  dsimp [determinantInputs]
+  field_simp
+  ring
+
+theorem strictLassalle_of_determinant {n l x r : ℝ} (hn : 1<n)
+    (h : let w := determinantInputs n l x r
+      w .row*w .curvature < (w .down*w .up)*(1-1/n)) :
+    l*r < x^2 := by
+  have h₀ : 0<n := by linarith
+  have hp := sub_pos.mpr h
+  rw [determinant_normalize n l x r h₀.ne'] at hp
+  exact sub_pos.mp (pos_of_mul_pos_right hp (mul_nonneg h₀.le (by linarith)))
+
+theorem strictLassalle_scale_iff (k l x r : ℝ) (hk : 0<k) :
+    (k*l)*(k*r) < (k*x)^2 ↔ l*r < x^2 := by
+  have e1 : (k*l)*(k*r) = (l*r)*(k*k) := by ring
+  have e2 : (k*x)^2 = x^2*(k*k) := by ring
+  rw [e1,e2]
+  exact ⟨fun h => lt_of_mul_lt_mul_right h (mul_nonneg hk.le hk.le),
+    fun h => mul_lt_mul_of_pos_right h (mul_pos hk hk)⟩
+
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleMonomialStencil
+namespace LassalleRefinement
+
+theorem stencil_monomial_at_index (n a i j : ℕ) (ha : 0<a) (hb : a<n) (hi : i+j≤n)
+    (c : Component) :
+    determinantInputs n
+      (fallingRatio (a-1) (n-(a-1)) i j)
+      (fallingRatio a (n-a) i j)
+      (fallingRatio (a+1) (n-(a+1)) i j) c =
+    derivativeValue ((a:ℝ)/n) (1/(n:ℝ)) c i j := by
+  have hn : 0<n := by omega
+  have hx : c.offset≤a := by cases c <;> simp [Component.offset] <;> omega
+  have hy : c.degree-c.offset≤n-a := by
+    cases c <;> simp [Component.offset,Component.degree] <;> omega
+  rw [derivativeValue_at_index hn (by omega) c i j hi hx hy]
+  cases c
+  case row =>
+    simp [determinantInputs,fallingDerivative_row,Component.offset,Component.degree]
+  case down =>
+    simp only [determinantInputs,Component.offset,Component.degree,Nat.sub_self,Nat.sub_zero]
+    rw [fallingDerivative_first .down (Or.inl rfl)]
+    have h := fallingRatio_first_difference (a-1) (n-a) i j (by omega)
+    rw [show a-1+1=a by omega,show n-a+1=n-(a-1) by omega] at h
+    have he : (((a-1:ℕ):ℝ)+((n-a:ℕ):ℝ)+1)=(n:ℝ) := by
+      exact_mod_cast (show a-1+(n-a)+1=n by omega)
+    rwa [he] at h
+  case up =>
+    simp only [determinantInputs,Component.offset,Component.degree,Nat.sub_zero]
+    rw [fallingDerivative_first .up (Or.inr rfl)]
+    have h := fallingRatio_first_difference a (n-a-1) i j (by omega)
+    rw [show n-a-1+1=n-a by omega,show n-a-1=n-(a+1) by omega] at h
+    have he : (a:ℝ)+((n-(a+1):ℕ):ℝ)+1=(n:ℝ) := by
+      exact_mod_cast (show a+(n-(a+1))+1=n by omega)
+    rw [he] at h
+    rwa [show n-a-1=n-(a+1) by omega]
+  case curvature =>
+    simp only [determinantInputs,Component.offset,Component.degree]
+    norm_num
+    rw [fallingDerivative_second]
+    have h := fallingRatio_second_difference (a-1) (n-a-1) i j (by omega)
+    rw [show a-1+2=a+1 by omega,show a-1+1=a by omega,
+      show n-a-1+2=n-(a-1) by omega,show n-a-1+1=n-a by omega] at h
+    have he₂ : (((a-1:ℕ):ℝ)+((n-a-1:ℕ):ℝ)+2)=(n:ℝ) := by
+      exact_mod_cast (show a-1+(n-a-1)+2=n by omega)
+    have he₁ : (((a-1:ℕ):ℝ)+((n-a-1:ℕ):ℝ)+1)=(n:ℝ)-1 := by
+      linarith
+    rw [he₂,he₁,show n-a-1=n-(a+1) by omega] at h
+    rw [show n-a-1=n-(a+1) by omega]
+    linear_combination h
+
+theorem stencil_scale (s n l q r : ℝ) (c : Component) :
+    determinantInputs n (s*l) (s*q) (s*r) c = s*determinantInputs n l q r c := by
+  cases c <;> simp only [determinantInputs] <;> ring
+
+theorem stencil_sum {α : Type*} (S : Finset α) (n : ℝ) (l q r : α→ℝ) (c : Component) :
+    determinantInputs n (∑ a ∈ S,l a) (∑ a ∈ S,q a) (∑ a ∈ S,r a) c =
+      ∑ a ∈ S,determinantInputs n (l a) (q a) (r a) c := by
+  cases c <;> simp only [determinantInputs]
+  case down => rw [←Finset.mul_sum,Finset.sum_sub_distrib]
+  case up => rw [←Finset.mul_sum,Finset.sum_sub_distrib]
+  case curvature =>
+    rw [←Finset.mul_sum,Finset.sum_add_distrib,Finset.sum_sub_distrib,←Finset.mul_sum]
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleConvolutionRatio
+namespace LassalleRefinement
+
+theorem besselConvolution_ratio {R : ℝ} (hR : 0≤R) (m : ℕ) (hm : 15≤ m+1) :
+    besselConvolution R (m+1) ≤ (2*R/72)*besselConvolution R m := by
+  classical
+  let P : ℕ → Prop := fun i => m+1-i≤ i
+  let U := (Finset.range (m+1+1)).filter P
+  let L := (Finset.range (m+1+1)).filter fun i => ¬P i
+  let f (i : ℕ) := besselTerm R i*besselTerm R (m+1-i)
+  let g (i : ℕ) := besselTerm R i*besselTerm R (m-i)
+  have hU (i : ℕ) (hi : i∈U) : i≤ m+1 ∧ 8≤ i := by
+    obtain ⟨h₁,h₂⟩ := Finset.mem_filter.mp hi
+    have hh := Finset.mem_range.mp h₁
+    change m+1-i≤ i at h₂
+    omega
+  have hL (i : ℕ) (hi : i∈L) : i≤ m ∧ 8≤ m+1-i := by
+    obtain ⟨h₁,h₂⟩ := Finset.mem_filter.mp hi
+    have hh := Finset.mem_range.mp h₁
+    change ¬(m+1-i≤ i) at h₂
+    omega
+  have gpos (i : ℕ) : 0≤(R/72)*g i := by
+    exact mul_nonneg (by positivity)
+      (mul_nonneg (besselTerm_nonneg hR _) (besselTerm_nonneg hR _))
+  have hupper : (∑ i ∈ U, f i)≤(R/72)*besselConvolution R m := by
+    have hsub : U.image (fun i => i-1) ⊆ Finset.range (m+1) := by
+      intro i hi
+      obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hi
+      have h := hU j hj
+      exact Finset.mem_range.mpr (by omega)
+    calc
+      _ ≤ ∑ i ∈ U, (R/72)*g (i-1) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        have hh := hU i hi
+        have h := mul_le_mul_of_nonneg_right (besselTerm_small_ratio hR hh.2)
+          (besselTerm_nonneg hR (m+1-i))
+        unfold f g
+        rw [show m-(i-1)=m+1-i by omega]
+        simpa only [mul_assoc] using h
+      _ = ∑ i ∈ U.image (fun i => i-1), (R/72)*g i := by
+        symm
+        apply Finset.sum_image
+        intro i hi j hj he
+        have hi' := hU i hi
+        have hj' := hU j hj
+        change i-1=j-1 at he
+        omega
+      _ ≤ ∑ i ∈ Finset.range (m+1), (R/72)*g i :=
+        Finset.sum_le_sum_of_subset_of_nonneg hsub (fun i _ _ => gpos i)
+      _ = _ := by rw [←Finset.mul_sum]; rfl
+  have hlower : (∑ i ∈ L, f i)≤(R/72)*besselConvolution R m := by
+    have hsub : L ⊆ Finset.range (m+1) := fun i hi => Finset.mem_range.mpr (by have := hL i hi; omega)
+    calc
+      _ ≤ ∑ i ∈ L, (R/72)*g i := by
+        apply Finset.sum_le_sum
+        intro i hi
+        have hh := hL i hi
+        have h := mul_le_mul_of_nonneg_left (besselTerm_small_ratio hR hh.2)
+          (besselTerm_nonneg hR i)
+        unfold f g
+        rw [show m+1-i-1=m-i by omega] at h
+        simpa only [mul_left_comm] using h
+      _ ≤ ∑ i ∈ Finset.range (m+1), (R/72)*g i :=
+        Finset.sum_le_sum_of_subset_of_nonneg hsub (fun i _ _ => gpos i)
+      _ = _ := by rw [←Finset.mul_sum]; rfl
+  have he : (∑ i ∈ U, f i)+(∑ i ∈ L, f i)=besselConvolution R (m+1) :=
+    Finset.sum_filter_add_sum_filter_not (Finset.range (m+1+1)) P f
+  rw [←he]
+  linarith
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleTailGeometric
+namespace LassalleRefinement
+
+noncomputable def certificateWeight (m : ℕ) : ℝ :=
+  max 1 (4*(m:ℝ)^2) * besselConvolution (rootHi:ℝ) m
+
+theorem rootHi_real_nonnegative : (0:ℝ)≤(rootHi:ℝ) := by
+  exact_mod_cast (show (0:ℚ)≤rootHi by decide +kernel)
+
+theorem certificateWeight_nonnegative (m : ℕ) : 0≤certificateWeight m :=
+  mul_nonneg (le_trans (by norm_num) (le_max_left ..))
+    (besselConvolution_nonneg rootHi_real_nonnegative _)
+
+theorem certificateWeight_cast (m : ℕ) : (weight m:ℝ)=certificateWeight m := by
+  unfold weight certificateWeight besselConvolution besselTerm besselPositive
+  push_cast
+  rfl
+
+theorem certificateWeight_ratio (m : ℕ) (hm : 15≤ m) :
+    certificateWeight (m+1)≤certificateWeight m/8 := by
+  let R : ℝ := rootHi
+  have h₀ : (15:ℝ)≤ m := by exact_mod_cast hm
+  have hm' : (0 : ℝ) < m := by linarith
+  have hma : 1≤4*(m:ℝ)^2 := by nlinarith
+  have hmb : 1≤4*((m+1:ℕ):ℝ)^2 := by push_cast; nlinarith
+  have hr : 2*R/72*(16/15)^2 < (1/8:ℝ) := by
+    norm_num [R,rootHi]
+  have h : (m+1:ℝ)/(m:ℝ)≤16/15 := by
+    apply (div_le_iff₀ hm').mpr
+    linarith
+  have hb : (m+1:ℝ)^2≤(16/15:ℝ)^2*(m:ℝ)^2 := by
+    have hh := (div_le_iff₀ hm').mp h
+    calc
+      _ ≤ ((16/15:ℝ)*(m:ℝ))^2 := pow_le_pow_left₀ (by positivity) hh 2
+      _ = _ := by ring
+  have hC := besselConvolution_ratio rootHi_real_nonnegative m (by omega)
+  have hC₀ := besselConvolution_nonneg rootHi_real_nonnegative m
+  unfold certificateWeight
+  rw [max_eq_right hmb,max_eq_right hma]
+  push_cast
+  change 4*(m+1:ℝ)^2*besselConvolution R (m+1) ≤
+    4*(m:ℝ)^2*besselConvolution R m / 8
+  calc
+    _ ≤ (4*(m+1:ℝ)^2)*((2*R/72)*besselConvolution R m) :=
+      mul_le_mul_of_nonneg_left hC (by positivity)
+    _ ≤ (4*((16/15:ℝ)^2*(m:ℝ)^2))*((2*R/72)*besselConvolution R m) :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hb (by norm_num))
+        (mul_nonneg (by have := rootHi_real_nonnegative; positivity) hC₀)
+    _ = (2*R/72*(16/15)^2)*(4*(m:ℝ)^2*besselConvolution R m) := by ring
+    _ ≤ _ := by
+      have hp : 0≤4*(m:ℝ)^2*besselConvolution R m := by positivity
+      have ht := mul_le_mul_of_nonneg_right hr.le hp
+      linarith
+
+theorem certificateWeight_le_geometric (j : ℕ) :
+    certificateWeight (15+j)≤certificateWeight 15*(1/8:ℝ)^j := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    calc
+      _ ≤ certificateWeight (15+j)/8 := certificateWeight_ratio _ (by omega)
+      _ ≤ (certificateWeight 15*(1/8:ℝ)^j)/8 :=
+        div_le_div_of_nonneg_right ih (by norm_num)
+      _ = _ := by rw [pow_succ]; ring
+
+theorem geometric_eighth_sum (n : ℕ) :
+    (7/8:ℝ)*(∑ j ∈ Finset.range n,(1/8:ℝ)^j)=1-(1/8:ℝ)^n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ,mul_add,ih,pow_succ]
+    ring
+
+theorem certificateWeight_tail (n : ℕ) :
+    (∑ j ∈ Finset.range n, certificateWeight (15+j))≤(8/7:ℝ)*certificateWeight 15 := by
+  have hpos : (0:ℝ)<7/8 := by norm_num
+  have hs := geometric_eighth_sum n
+  have hn : (0:ℝ)≤(1/8:ℝ)^n := by positivity
+  have hgeom : (∑ j ∈ Finset.range n,(1/8:ℝ)^j)≤8/7 := by linarith
+  calc
+    _ ≤ ∑ j ∈ Finset.range n, certificateWeight 15*(1/8:ℝ)^j :=
+      Finset.sum_le_sum (fun i _ => certificateWeight_le_geometric i)
+    _ = certificateWeight 15*(∑ j ∈ Finset.range n,(1/8:ℝ)^j) := by rw [Finset.mul_sum]
+    _ ≤ _ := by
+      rw [mul_comm (8/7:ℝ)]
+      exact mul_le_mul_of_nonneg_left hgeom (certificateWeight_nonnegative _)
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleLayerBounds
+namespace LassalleRefinement
+
+theorem abs_realCoeff_eq_besselTerm {R : ℝ} (hR : 0≤R) (i j : ℕ) :
+    |realCoeff R i j|=besselTerm R i*besselTerm R j := by
+  unfold realCoeff besselTerm coeffFactor
+  have hz : 0≤R^(i+j)/((i.factorial*(i+1).factorial*j.factorial*(j+1).factorial:ℕ):ℝ) :=
+    div_nonneg (pow_nonneg hR _) (by positivity)
+  have hsign : |(-1:ℝ)^(i+j)|=1 := by simp [abs_pow]
+  rw [abs_mul,abs_of_nonneg hz,hsign,mul_one,pow_add]
+  push_cast
+  field_simp
+
+theorem besselTerm_mono {R S : ℝ} (h : 0≤R) (hRS : R≤S) (m : ℕ) :
+    besselTerm R m≤besselTerm S m := by
+  unfold besselTerm
+  exact div_le_div_of_nonneg_right (pow_le_pow_left₀ h hRS _) (by positivity)
+
+theorem derivativeSupNorm_twice (i j : ℕ) :
+    derivativeSupNorm (2*i) (2*j)=max 1 (4*(((i+j:ℕ):ℝ))^2) := by
+  unfold derivativeSupNorm
+  push_cast
+  by_cases h : i+j=0
+  · have hi : i=0 := by omega
+    have hj : j=0 := by omega
+    simp [hi,hj]
+  · have ha : (1:ℝ)≤(i:ℝ)+(j:ℝ) := by exact_mod_cast (by omega : 1 ≤ i+j)
+    rw [max_eq_right (by linarith : (1:ℝ)≤2*i+2*j),max_eq_right (by nlinarith : (1:ℝ)≤4*((i:ℝ)+j)^2)]
+    ring
+
+noncomputable def bernsteinLayer (R t z : ℝ) (c : Component) (m : ℕ) : ℝ :=
+  ∑ i ∈ Finset.range (m+1), realCoeff R i (m-i)*derivativeValue t z c (2*i) (2*(m-i))
+
+theorem abs_bernsteinLayer_le {R : ℝ} (hR : 0≤R) (hRhi : R≤(rootHi:ℝ))
+    {n a : ℕ} (hn : 0<n) (ha : a≤n) (c : Component) (hx : c.offset≤a)
+    (hy : c.degree-c.offset≤n-a) (m : ℕ) (hm : 2*m≤n) :
+    |bernsteinLayer R ((a:ℝ)/n) (1/(n:ℝ)) c m| ≤ certificateWeight m := by
+  unfold bernsteinLayer certificateWeight besselConvolution
+  rw [Finset.mul_sum]
+  apply (Finset.abs_sum_le_sum_abs _ _).trans
+  apply Finset.sum_le_sum
+  intro i hi
+  have hi' := Finset.mem_range.mp hi
+  have hed : i+(m-i)=m := by omega
+  have hdeg : 2*i+2*(m-i)≤n := by omega
+  rw [abs_mul,abs_realCoeff_eq_besselTerm hR,
+    derivativeValue_at_index hn ha c _ _ hdeg hx hy]
+  have hD := abs_fallingDerivative_le c (a-c.offset) (n-a-(c.degree-c.offset)) (2*i) (2*(m-i))
+  rw [derivativeSupNorm_twice,hed] at hD
+  have hB := mul_le_mul (besselTerm_mono hR hRhi i) (besselTerm_mono hR hRhi (m-i))
+    (besselTerm_nonneg hR _) (besselTerm_nonneg (hR.trans hRhi) _)
+  rw [mul_comm (max 1 _)]
+  exact mul_le_mul hB hD (abs_nonneg _)
+    (mul_nonneg (besselTerm_nonneg (hR.trans hRhi) _) (besselTerm_nonneg (hR.trans hRhi) _))
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleQuotientSymmetry
+namespace LassalleRefinement
+
+theorem quotientRow_symm (k a : ℕ) (ha : a≤2*k) :
+    quotientRow k (2*k-a)=quotientRow k a := by
+  have he : 2*k-(2*k-a)=a := by omega
+  simp only [quotientRow,he]
+  conv_lhs => rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro i _
+  apply Finset.sum_congr rfl
+  intro j _
+  have hh : k-j-i=k-i-j := by omega
+  rw [hh]
+  ring
+
+theorem quotientRow_strict_from_first_half
+    (h : ∀ k a, 54≤k → 0<a → a≤k → quotientRow k (a-1)*quotientRow k (a+1)<quotientRow k a^2)
+    (k a : ℕ) (hk : 54≤k) (hp : 0<a) (ha : a<2*k) :
+    quotientRow k (a-1)*quotientRow k (a+1)<quotientRow k a^2 := by
+  by_cases hm : a≤k
+  · exact h k a hk hp hm
+  · let b := 2*k-a
+    have hb : 0<b ∧ b≤k := by dsimp [b]; omega
+    have hr := h k b hk hb.1 hb.2
+    have h₁ : a-1=2*k-(b+1) := by dsimp [b]; omega
+    have h₂ : a+1=2*k-(b-1) := by dsimp [b]; omega
+    have h₃ : a=2*k-b := by dsimp [b]; omega
+    have e₁ : quotientRow k (a-1)=quotientRow k (b+1) :=
+      (congrArg (quotientRow k) h₁).trans (quotientRow_symm k (b+1) (by omega))
+    have e₂ : quotientRow k (a+1)=quotientRow k (b-1) :=
+      (congrArg (quotientRow k) h₂).trans (quotientRow_symm k (b-1) (by omega))
+    have e₃ : quotientRow k a=quotientRow k b :=
+      (congrArg (quotientRow k) h₃).trans (quotientRow_symm k b (by omega))
+    rw [e₁,e₂,e₃,mul_comm]
+    exact hr
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleEventualReduction
+namespace LassalleRefinement
+
+def certificateRootT : Interval := ⟨0,intervalScale/2⟩
+def certificateRootZ : Interval := ⟨0,divUp intervalScale 108⟩
+
+theorem certificateRootT_eq : certificateRootT = intervalRatBounds 0 (1/2) := by decide +kernel
+theorem certificateRootZ_eq : certificateRootZ = intervalRatBounds 0 (1/108) := by decide +kernel
+
+theorem lassalle_index_in_box {k a : ℕ} (hk : 54≤k) (ha : a≤k) :
+    certificateRootT.Contains ((a:ℝ)/(2*k:ℝ)) ∧
+    certificateRootZ.Contains (1/(2*k:ℝ)) := by
+  have hk' : (54:ℝ)≤k := by exact_mod_cast hk
+  have ha' : (a:ℝ)≤k := by exact_mod_cast ha
+  have hpos : (0:ℝ)<2*k := by linarith
+  rw [certificateRootT_eq,certificateRootZ_eq]
+  constructor
+  · apply intervalRatBounds_contains
+    · push_cast
+      exact div_nonneg (Nat.cast_nonneg _) hpos.le
+    · push_cast
+      apply (div_le_iff₀ hpos).mpr
+      linarith
+  · apply intervalRatBounds_contains
+    · push_cast
+      positivity
+    · push_cast
+      exact div_le_div_of_nonneg_left (by norm_num) (by norm_num) (by linarith)
+
+noncomputable def scaledQuotientRow (R M : ℝ) (k a : ℕ) : ℝ :=
+  (R^k/(M*((2*k).factorial:ℝ)))*(quotientRow k a:ℝ)
+
+theorem scaledQuotientFactor_pos {R M : ℝ} (hR : 0<R) (hM : 0<M) (k : ℕ) :
+    0<R^k/(M*((2*k).factorial:ℝ)) := by positivity
+
+/-- The analytic input in the written proof: the Bessel-root bracket,
+normalization, and derivative estimates for all orders in the tail. -/
+def UniformLassalleEstimate : Prop :=
+  ∃ R M : ℝ, (rootLo:ℝ)≤R ∧ R≤(rootHi:ℝ) ∧ 0<M ∧
+    ∀ k a : ℕ, 54≤k → 0<a → a≤k →
+      ∀ c, |determinantInputs (2*k) (scaledQuotientRow R M k (a-1))
+        (scaledQuotientRow R M k a) (scaledQuotientRow R M k (a+1)) c -
+        approximant R ((a:ℝ)/(2*k:ℝ)) (1/(2*k:ℝ)) c|≤1/1000000
+
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleNormalizedCoefficients
+namespace LassalleRefinement
+
+theorem catalan_mul_factorials (i : ℕ) :
+    catalan i * i.factorial * (i+1).factorial = (2*i).factorial := by
+  calc
+    _ = ((i+1)*catalan i)*i.factorial*i.factorial := by rw [Nat.factorial_succ]; ring
+    _ = (2*i).choose i*i.factorial*i.factorial := by
+      rw [succ_mul_catalan_eq_centralBinom,Nat.centralBinom,Nat.two_mul]
+    _ = _ := by
+      have hh := Nat.choose_mul_factorial_mul_factorial (by omega : i≤2*i)
+      rwa [show 2*i-i=i by omega] at hh
+
+theorem signed_choose_desc (a i : ℕ) :
+    (chooseFast a (2*i):ℝ)*(signedCatalan i:ℝ) =
+      (-1:ℝ)^i*(a.descFactorial (2*i):ℝ) /
+        ((i.factorial:ℝ)*((i+1).factorial:ℝ)) := by
+  rw [signedCatalan_eq,chooseFast_eq,Nat.descFactorial_eq_factorial_mul_choose]
+  push_cast
+  have hC := congrArg (fun x : ℕ => (x:ℝ)) (catalan_mul_factorials i)
+  push_cast at hC
+  have hf₂ : (((i+1).factorial:ℕ):ℝ)≠0 := by positivity
+  have hf₁ : ((i.factorial:ℕ):ℝ)≠0 := by positivity
+  field_simp
+  rw [←hC]
+  ring
+
+noncomputable def normalizedInverse (R M : ℝ) (m : ℕ) : ℝ :=
+  R^m/(M*((2*m).factorial:ℝ))*(inverseCatalan m:ℝ)
+
+theorem normalized_monomial_coefficient (R M : ℝ) (k a i j : ℕ)
+    (hi : 2*i≤a) (hj : 2*j≤2*k-a) (ha : a≤2*k) (hM : M≠0) :
+    R^k/(M*((2*k).factorial:ℝ)) *
+      ((chooseFast a (2*i):ℝ)*(chooseFast (2*k-a) (2*j):ℝ)*
+      (signedCatalan i:ℝ)*(signedCatalan j:ℝ)*(inverseCatalan (k-i-j):ℝ)) =
+    realCoeff R i j * fallingRatio a (2*k-a) (2*i) (2*j) *
+      normalizedInverse R M (k-i-j) := by
+  have hd : 2*i+2*j≤2*k := by omega
+  have h₁ : 2*k-(2*i+2*j)=2*(k-i-j) := by omega
+  have h₂ : a+(2*k-a)=2*k := by omega
+  have hN := Nat.factorial_mul_descFactorial hd
+  rw [h₁] at hN
+  have hNr := congrArg (fun n : ℕ => (n:ℝ)) hN
+  push_cast at hNr
+  have hp : R^k=R^(i+j)*R^(k-i-j) := by
+    rw [←pow_add,show i+j+(k-i-j)=k by omega]
+  have hc : ((coeffFactor i j:ℕ):ℝ)=
+      ((i.factorial:ℝ)*((i+1).factorial:ℝ))*((j.factorial:ℝ)*((j+1).factorial:ℝ)) := by
+    unfold coeffFactor
+    push_cast
+    ring
+  have hf (n : ℕ) : ((n.factorial:ℕ):ℝ)≠0 := by positivity
+  have hd' : ((2*k).descFactorial (2*i+2*j):ℝ)≠0 := by
+    exact_mod_cast (Nat.descFactorial_pos.mpr hd).ne'
+  calc
+    _ = R^k/(M*((2*k).factorial:ℝ)) *
+        (((chooseFast a (2*i):ℝ)*(signedCatalan i:ℝ)) *
+         ((chooseFast (2*k-a) (2*j):ℝ)*(signedCatalan j:ℝ)) *
+         (inverseCatalan (k-i-j):ℝ)) := by ring
+    _ = _ := by
+      rw [signed_choose_desc,signed_choose_desc,realCoeff,fallingRatio,normalizedInverse,hp,h₂,hc,←pow_add]
+      rw [←hNr]
+      field_simp
+      ring
+
+theorem scaledQuotientRow_expansion (R M : ℝ) (k a : ℕ) (ha : a≤2*k) (hM : M≠0) :
+    scaledQuotientRow R M k a =
+      ∑ i ∈ Finset.range (a/2+1), ∑ j ∈ Finset.range ((2*k-a)/2+1),
+        realCoeff R i j * fallingRatio a (2*k-a) (2*i) (2*j) * normalizedInverse R M (k-i-j) := by
+  unfold scaledQuotientRow quotientRow
+  push_cast
+  simp_rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i hi
+  apply Finset.sum_congr rfl
+  intro j hj
+  have hi' := Finset.mem_range.mp hi
+  have hj' := Finset.mem_range.mp hj
+  exact normalized_monomial_coefficient R M k a i j (by omega) (by omega) ha hM
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleDegreeGrouping
+namespace LassalleRefinement
+
+theorem sum_triangle_by_degree {A : Type*} [AddCommMonoid A] (k : ℕ) (f : ℕ→ℕ→A) :
+    (∑ i ∈ Finset.range (k+1), ∑ j ∈ Finset.range (k+1-i),f i j) =
+      ∑ m ∈ Finset.range (k+1), ∑ i ∈ Finset.range (m+1),f i (m-i) := by
+  classical
+  simp only [Finset.sum_sigma']
+  apply Finset.sum_bij (fun (p : Σ _ : ℕ, ℕ) _ => (⟨p.1+p.2,p.1⟩ : Σ _ : ℕ, ℕ))
+  · rintro ⟨i,j⟩ h
+    simp only [Finset.mem_sigma,Finset.mem_range] at h ⊢
+    omega
+  · rintro ⟨i,j⟩ _ ⟨i',j'⟩ _ h
+    have h₁ := congrArg (fun (p : Σ _ : ℕ, ℕ) => p.1) h
+    have h₂ := congrArg (fun (p : Σ _ : ℕ, ℕ) => p.2) h
+    dsimp only at h₁ h₂
+    have h₃ : j=j' := by omega
+    subst i'
+    subst j'
+    rfl
+  · rintro ⟨m,i⟩ h
+    simp only [Finset.mem_sigma,Finset.mem_range] at h
+    refine ⟨⟨i,m-i⟩,?_,?_⟩
+    · simp only [Finset.mem_sigma,Finset.mem_range]
+      omega
+    · have he : i+(m-i)=m := by omega
+      rw [he]
+  · rintro ⟨i,j⟩ _
+    simp
+
+theorem fallingRatio_zero_left (a b i j : ℕ) (h : a < i) :
+    fallingRatio a b i j=0 := by simp [fallingRatio,Nat.descFactorial_of_lt h]
+
+theorem fallingRatio_zero_right (a b i j : ℕ) (h : b < j) :
+    fallingRatio a b i j=0 := by simp [fallingRatio,Nat.descFactorial_of_lt h]
+
+/-- The support constraints on i and j can be made independent of the row
+position. The exact sum is now grouped by total degree. -/
+theorem scaledQuotientRow_grouped (R M : ℝ) (k a : ℕ) (ha : a≤2*k) (hM : M≠0) :
+    scaledQuotientRow R M k a =
+      ∑ m ∈ Finset.range (k+1),∑ i ∈ Finset.range (m+1),
+        realCoeff R i (m-i) * fallingRatio a (2*k-a) (2*i) (2*(m-i)) *
+          normalizedInverse R M (k-i-(m-i)) := by
+  rw [scaledQuotientRow_expansion R M k a ha hM]
+  let f (i j : ℕ) := realCoeff R i j * fallingRatio a (2*k-a) (2*i) (2*j) *
+      normalizedInverse R M (k-i-j)
+  refine Eq.trans ?_ (sum_triangle_by_degree k f)
+  change (∑ i ∈ Finset.range (a/2+1),∑ j ∈ Finset.range ((2*k-a)/2+1),f i j) =
+    ∑ i ∈ Finset.range (k+1),∑ j ∈ Finset.range (k+1-i),f i j
+  calc
+    _ = ∑ i ∈ Finset.range (a/2+1),∑ j ∈ Finset.range (k+1-i),f i j := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      have h₁ := Finset.mem_range.mp hi
+      apply Finset.sum_subset
+      · intro j hj
+        have h₂ := Finset.mem_range.mp hj
+        exact Finset.mem_range.mpr (by omega)
+      · intro j _ hj
+        have h₂ : 2*k-a < 2*j := by simp only [Finset.mem_range] at hj; omega
+        simp [f,fallingRatio_zero_right _ _ _ _ h₂]
+    _ = _ := by
+      apply Finset.sum_subset
+      · intro i hi
+        have h₁ := Finset.mem_range.mp hi
+        exact Finset.mem_range.mpr (by omega)
+      · intro i _ hi
+        have h₁ : a < 2*i := by simp only [Finset.mem_range] at hi; omega
+        simp [f,fallingRatio_zero_left _ _ _ _ h₁]
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleApproximationGrouping
+namespace LassalleRefinement
+
+private theorem list_range_map_sum {A : Type*} [AddCommMonoid A] (f : ℕ→A) (n : ℕ) :
+    ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ,List.map_append,List.sum_append,Finset.sum_range_succ,ih]
+    simp
+
+private theorem list_flatMap_sum {A B C : Type*} [AddCommMonoid C]
+    (xs : List A) (g : A→List B) (f : B→C) :
+    (((xs.flatMap g).map f).sum) = (xs.map fun a => ((g a).map f).sum).sum := by
+  induction xs with
+  | nil => simp
+  | cons a xs ih =>
+    simp only [List.flatMap_cons,List.map_append,List.sum_append,List.map_cons,List.sum_cons,ih]
+
+theorem approximant_eq_grouped (R t z : ℝ) (c : Component) :
+    approximant R t z c = ∑ m ∈ Finset.range 15,bernsteinLayer R t z c m := by
+  unfold approximant certificateTerms bernsteinLayer
+  rw [list_flatMap_sum,list_range_map_sum]
+  simp only [List.map_map]
+  simp_rw [list_range_map_sum]
+  exact sum_triangle_by_degree 14
+    (fun i j => realCoeff R i j*derivativeValue t z c (2*i) (2*j))
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleQuotientStencil
+namespace LassalleRefinement
+
+theorem scaledQuotientStencil_grouped (R M : ℝ) (k a : ℕ)
+    (ha : 0<a) (hb : a<2*k) (hM : M≠0) (c : Component) :
+    determinantInputs (2*k)
+      (scaledQuotientRow R M k (a-1))
+      (scaledQuotientRow R M k a)
+      (scaledQuotientRow R M k (a+1)) c =
+    ∑ m ∈ Finset.range (k+1), normalizedInverse R M (k-m) *
+      bernsteinLayer R ((a:ℝ)/(2*k:ℝ)) (1/(2*k:ℝ)) c m := by
+  rw [scaledQuotientRow_grouped R M k (a-1) (by omega) hM,
+    scaledQuotientRow_grouped R M k a (by omega) hM,
+    scaledQuotientRow_grouped R M k (a+1) (by omega) hM,stencil_sum]
+  apply Finset.sum_congr rfl
+  intro m hm
+  have hm' := Finset.mem_range.mp hm
+  rw [stencil_sum,bernsteinLayer,Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i hi
+  have hi' := Finset.mem_range.mp hi
+  have he : k-i-(m-i)=k-m := by omega
+  simp only [he]
+  let u := realCoeff R i (m-i)
+  let v := normalizedInverse R M (k-m)
+  let l := fallingRatio (a-1) (2*k-(a-1)) (2*i) (2*(m-i))
+  let q := fallingRatio a (2*k-a) (2*i) (2*(m-i))
+  let r := fallingRatio (a+1) (2*k-(a+1)) (2*i) (2*(m-i))
+  have hmon := stencil_monomial_at_index (2*k) a (2*i) (2*(m-i)) ha hb (by omega) c
+  push_cast at hmon
+  change determinantInputs (2*k) (u*l*v) (u*q*v) (u*r*v) c = v*(u*_)
+  rw [show u*l*v=v*u*l by ring,show u*q*v=v*u*q by ring,show u*r*v=v*u*r by ring,stencil_scale]
+  rw [show determinantInputs (2*k) l q r c = _ from hmon]
+  ring
+
+end LassalleRefinement
+
+-- Module: FastBoxCoverage
+namespace LassalleRefinement
+
+private theorem iv_ext {A B : Interval} (h1 : A.lo = B.lo) (h2 : A.hi = B.hi) : A = B := by
+  cases A; cases B; simp_all
+
+theorem boxIntBle_iff (a b : ℤ) : boxIntBle a b = true ↔ a ≤ b := by
+  cases a <;> cases b <;> simp [boxIntBle, Nat.ble_eq] <;> omega
+
+theorem boxIntBlt_iff (a b : ℤ) : boxIntBlt a b = true ↔ a < b := by
+  rw [boxIntBlt, boxIntBle_iff]; change a + 1 ≤ b ↔ a < b; omega
+
+theorem boxIntMin_eq (a b : ℤ) : boxIntMin a b = min a b := by
+  unfold boxIntMin
+  by_cases h : a ≤ b
+  · rw [(boxIntBle_iff a b).mpr h, min_eq_left h]; rfl
+  · have hf : boxIntBle a b = false := Bool.eq_false_iff.mpr (mt (boxIntBle_iff a b).mp h)
+    rw [hf, min_eq_right (le_of_not_ge h)]; rfl
+
+theorem boxIntMax_eq (a b : ℤ) : boxIntMax a b = max a b := by
+  unfold boxIntMax
+  by_cases h : a ≤ b
+  · rw [(boxIntBle_iff a b).mpr h, max_eq_right h]; rfl
+  · have hf : boxIntBle a b = false := Bool.eq_false_iff.mpr (mt (boxIntBle_iff a b).mp h)
+    rw [hf, max_eq_left (le_of_not_ge h)]; rfl
+
+theorem ivScaleByFast_eq (A : Interval) (c : ℤ) : ivScaleByFast A c = A.scaleBy c := by
+  unfold ivScaleByFast Interval.scaleBy
+  by_cases h : 0 ≤ c
+  · rw [(boxIntBle_iff 0 c).mpr h, if_pos h]; rfl
+  · have hf : boxIntBle 0 c = false := Bool.eq_false_iff.mpr (mt (boxIntBle_iff 0 c).mp h)
+    rw [hf, if_neg h]; rfl
+
+private theorem ivEqB_eq {A B : Interval} (h : ivEqB A B = true) : A = B := by
+  unfold ivEqB at h
+  simp only [Bool.and_eq_true, boxIntBle_iff] at h
+  exact iv_ext (le_antisymm h.1.1.1 h.1.1.2) (le_antisymm h.1.2 h.2)
+
+theorem ivScaleVal_eq : ivScaleVal = intervalScale := by decide +kernel
+
+theorem ivMul_eq (A B : Interval) : ivMul A B = A.mul B := by
+  simp only [ivMul, boxIntMin_eq, boxIntMax_eq, ivScaleVal_eq]
+  rfl
+
+@[simp] private theorem sumCellU_nil (bterm : ℕ) : sumCellU bterm [] = sZero := rfl
+@[simp] private theorem sumCellU_cons (bterm : ℕ) (t : Bool × ℕ × ℕ) (ts : List (Bool × ℕ × ℕ)) :
+    sumCellU bterm (t :: ts) = sAdd (evalTermU bterm t.1 t.2.1 t.2.2) (sumCellU bterm ts) := rfl
+
+-- ============================================================================
+-- Pure Init/Bool `coeffIFast` (zero Mathlib typeclasses in kernel!) + Soundness
+-- ============================================================================
+
+def rootLoNumN : ℕ := 367049266052
+def rootHiNumN : ℕ := 367049266055
+def rootDenN : ℕ := 100000000000
+
+noncomputable def natPowR (b : ℕ) : ℕ → ℕ := Nat.rec 1 (fun _ acc => Nat.mul acc b)
+noncomputable def natFacR : ℕ → ℕ := Nat.rec 1 (fun k acc => Nat.mul (k + 1) acc)
+
+private theorem natPowR_eq (b : ℕ) : ∀ m : ℕ, natPowR b m = b ^ m
+  | 0 => rfl
+  | m + 1 => by change natPowR b m * b = b ^ (m + 1); rw [natPowR_eq b m, pow_succ]
+
+private theorem natFacR_eq : ∀ n : ℕ, natFacR n = n.factorial
+  | 0 => rfl
+  | n + 1 => by change (n + 1) * natFacR n = (n + 1).factorial; rw [natFacR_eq n, Nat.factorial_succ]
+
+noncomputable def coeffFactorFast (i j : ℕ) : ℕ :=
+  Nat.mul (Nat.mul (Nat.mul (natFacR i) (natFacR (i + 1))) (natFacR j)) (natFacR (j + 1))
+
+private theorem coeffFactorFast_eq (i j : ℕ) : coeffFactorFast i j = coeffFactor i j := by
+  unfold coeffFactorFast coeffFactor
+  simp only [Nat.mul_def, natFacR_eq]
+
+noncomputable def coeffIFast (i j : ℕ) : Interval :=
+  let m := Nat.add i j
+  let den : ℤ := .ofNat (Nat.mul (natPowR rootDenN m) (coeffFactorFast i j))
+  let nL : ℤ := .ofNat (natPowR rootLoNumN m)
+  let nH : ℤ := .ofNat (natPowR rootHiNumN m)
+  let base : Interval := ⟨Int.ediv (Int.mul nL ivScaleVal) den, divUpFast (Int.mul nH ivScaleVal) den⟩
+  cond (Nat.beq (Nat.mod m 2) 0) base ⟨Int.neg base.hi, Int.neg base.lo⟩
+
+theorem coeffIFast_contains {R : ℝ} (hRlo : (rootLo : ℝ) ≤ R) (hRhi : R ≤ (rootHi : ℝ))
+    (i j : ℕ) : (coeffIFast i j).Contains (realCoeff R i j) := by
+  have hm_eq : Nat.add i j = i + j := rfl
+  set m := i + j
+  have hcf_pos : 0 < coeffFactor i j := by unfold coeffFactor; positivity
+  have hden_pos_nat : 0 < rootDenN ^ m * coeffFactor i j := by unfold rootDenN; positivity
+  have hden_pos_int : (0 : ℤ) < ((rootDenN ^ m * coeffFactor i j : ℕ) : ℤ) := by exact_mod_cast hden_pos_nat
+  have hden_pos_real : (0 : ℝ) < ((rootDenN ^ m * coeffFactor i j : ℕ) : ℝ) := by exact_mod_cast hden_pos_nat
+  have hrLo : (rootLo : ℝ) = (rootLoNumN : ℝ) / (rootDenN : ℝ) := by norm_num [rootLo, rootLoNumN, rootDenN]
+  have hrHi : (rootHi : ℝ) = (rootHiNumN : ℝ) / (rootDenN : ℝ) := by norm_num [rootHi, rootHiNumN, rootDenN]
+  have hz0 : (0 : ℝ) ≤ (rootLo : ℝ) := by rw [hrLo]; unfold rootLoNumN rootDenN; positivity
+  have hd_real : (0 : ℝ) < (rootDenN : ℝ) := by unfold rootDenN; positivity
+  set base : Interval := ⟨(((rootLoNumN ^ m : ℕ) : ℤ) * intervalScale) / ((rootDenN ^ m * coeffFactor i j : ℕ) : ℤ),
+                 divUp (((rootHiNumN ^ m : ℕ) : ℤ) * intervalScale) ((rootDenN ^ m * coeffFactor i j : ℕ) : ℤ)⟩
+  have hbase : base.Contains (R ^ m / (coeffFactor i j : ℝ)) := by
+    have hlo_div : (((((rootLoNumN ^ m : ℕ) : ℤ) * intervalScale) / ((rootDenN ^ m * coeffFactor i j : ℕ) : ℤ) : ℤ) : ℝ) *
+        ((rootDenN ^ m * coeffFactor i j : ℕ) : ℝ) ≤ ((rootLoNumN ^ m : ℕ) : ℝ) * (intervalScale : ℝ) := by
+      exact_mod_cast divDown_mul_le (((rootLoNumN ^ m : ℕ) : ℤ) * intervalScale) ((rootDenN ^ m * coeffFactor i j : ℕ) : ℤ) hden_pos_int
+    have hhi_div : ((rootHiNumN ^ m : ℕ) : ℝ) * (intervalScale : ℝ) ≤
+        ((divUp (((rootHiNumN ^ m : ℕ) : ℤ) * intervalScale) ((rootDenN ^ m * coeffFactor i j : ℕ) : ℤ) : ℤ) : ℝ) *
+        ((rootDenN ^ m * coeffFactor i j : ℕ) : ℝ) := by
+      exact_mod_cast le_divUp_mul (((rootHiNumN ^ m : ℕ) : ℤ) * intervalScale) ((rootDenN ^ m * coeffFactor i j : ℕ) : ℤ) hden_pos_int
+    have hpow_lo : (rootLo : ℝ) ^ m ≤ R ^ m := pow_le_pow_left₀ hz0 hRlo m
+    have hpow_hi : R ^ m ≤ (rootHi : ℝ) ^ m := pow_le_pow_left₀ (hz0.trans hRlo) hRhi m
+    have hnum_lo : ((rootLoNumN ^ m : ℕ) : ℝ) ≤ R ^ m * ((rootDenN : ℝ) ^ m) := by
+      rw [hrLo, div_pow] at hpow_lo
+      exact by simpa using (div_le_iff₀ (pow_pos hd_real m)).mp hpow_lo
+    have hnum_hi : R ^ m * ((rootDenN : ℝ) ^ m) ≤ ((rootHiNumN ^ m : ℕ) : ℝ) := by
+      rw [hrHi, div_pow] at hpow_hi
+      exact by simpa using (le_div_iff₀ (pow_pos hd_real m)).mp hpow_hi
+    have hcast_den : ((rootDenN ^ m * coeffFactor i j : ℕ) : ℝ) = ((rootDenN : ℝ) ^ m) * (coeffFactor i j : ℝ) := by
+      push_cast; rfl
+    constructor
+    · apply le_of_mul_le_mul_right _ hden_pos_real
+      calc _ ≤ ((rootLoNumN ^ m : ℕ) : ℝ) * (intervalScale : ℝ) := hlo_div
+        _ ≤ (R ^ m * ((rootDenN : ℝ) ^ m)) * (intervalScale : ℝ) :=
+            mul_le_mul_of_nonneg_right hnum_lo intervalScale_cast_pos.le
+        _ = ((intervalScale : ℝ) * (R ^ m / (coeffFactor i j : ℝ))) * ((rootDenN ^ m * coeffFactor i j : ℕ) : ℝ) := by
+            rw [hcast_den]; field_simp
+    · apply le_of_mul_le_mul_right _ hden_pos_real
+      calc ((intervalScale : ℝ) * (R ^ m / (coeffFactor i j : ℝ))) * ((rootDenN ^ m * coeffFactor i j : ℕ) : ℝ)
+          = (R ^ m * ((rootDenN : ℝ) ^ m)) * (intervalScale : ℝ) := by
+            rw [hcast_den]; field_simp
+        _ ≤ ((rootHiNumN ^ m : ℕ) : ℝ) * (intervalScale : ℝ) :=
+            mul_le_mul_of_nonneg_right hnum_hi intervalScale_cast_pos.le
+        _ ≤ _ := hhi_div
+  have hcf_eq : coeffIFast i j = base.scaleBy ((-1 : ℤ) ^ m) := by
+    unfold coeffIFast
+    simp only [hm_eq, Nat.mul_def, natPowR_eq, coeffFactorFast_eq, ivScaleVal_eq]
+    change (cond (Nat.beq (m % 2) 0) base ⟨-base.hi, -base.lo⟩) = base.scaleBy ((-1 : ℤ) ^ m)
+    rcases Nat.mod_two_eq_zero_or_one m with hm0 | hm1
+    · obtain ⟨k, hk⟩ : ∃ k, m = 2 * k := ⟨m / 2, by omega⟩
+      have hpow : (-1 : ℤ) ^ m = 1 := by rw [hk, pow_mul]; norm_num
+      rw [hm0, hpow]; dsimp [Nat.beq, cond, Interval.scaleBy]; apply iv_ext <;> simp
+    · obtain ⟨k, hk⟩ : ∃ k, m = 2 * k + 1 := ⟨m / 2, by omega⟩
+      have hpow : (-1 : ℤ) ^ m = -1 := by rw [hk, pow_add, pow_mul]; norm_num
+      rw [hm1, hpow]; dsimp [Nat.beq, cond, Interval.scaleBy]; apply iv_ext <;> simp
+  rw [hcf_eq]
+  simpa only [realCoeff, Int.cast_pow, Int.cast_neg, Int.cast_one] using hbase.scaleBy ((-1 : ℤ) ^ m)
+
+private theorem uM_pos : 0 < uM := by decide
+private theorem uS_pos_nat : 0 < uS := by decide
+private theorem sBMax_lt_uM : sBMax < uM := by decide
+private theorem uS_lt_uM : uS < uM := by decide
+private theorem uS_int_eq : (uS : ℤ) = intervalScale := by decide +kernel
+private theorem uS_cast_eq : (uS : ℝ) = (intervalScale : ℝ) := by exact_mod_cast uS_int_eq
+private theorem pErr_cast_eq : (pErr : ℤ) = certificateError := by decide +kernel
+private theorem sToIv_sZero : sToIv sZero = Interval.zero := by decide +kernel
+private theorem uToIv_uOne : uToIv uOne = Interval.one := by decide +kernel
+
+-- Clean isolated linear arithmetic lemmas (zero symbolic division in context!):
+private theorem mid_lt_of_le_lt {a b m : ℕ} (h1 : a ≤ b) (h2 : b < m) : (a + b) / 2 < m := by omega
+private theorem int_half_eq_nat_half (a b : ℕ) : (((a : ℤ) + (b : ℤ)) / 2) = (((a + b) / 2 : ℕ) : ℤ) := by omega
+private theorem sAdd_coord_eq (a d b : ℕ) (h : b ≤ a + d) :
+    (((a + d - b : ℕ) : ℤ) - (b : ℤ)) = ((a : ℤ) - (b : ℤ)) + ((d : ℤ) - (b : ℤ)) := by omega
+private theorem sInflate_lo_eq (a e b : ℕ) (h : e ≤ a) :
+    (((a - e : ℕ) : ℤ) - (b : ℤ)) = ((a : ℤ) - (b : ℤ)) - (e : ℤ) := by omega
+private theorem sInflate_hi_eq (a e b : ℕ) :
+    (((a + e : ℕ) : ℤ) - (b : ℤ)) = ((a : ℤ) - (b : ℤ)) + (e : ℤ) := by omega
+private theorem sTerm_pos_eq (m b : ℕ) : (((b + m : ℕ) : ℤ) - (b : ℤ)) = (m : ℤ) := by omega
+private theorem sTerm_neg_eq (m b : ℕ) (h : m ≤ b) : (((b - m : ℕ) : ℤ) - (b : ℤ)) = -(m : ℤ) := by omega
+
+private theorem uPack_div_mod {lo hi : ℕ} (h : hi < uM) :
+    (lo * uM + hi) / uM = lo ∧ (lo * uM + hi) % uM = hi := by
+  constructor
+  · rw [Nat.mul_comm, Nat.mul_add_div uM_pos, (Nat.div_eq_zero_iff).mpr (Or.inr h), Nat.add_zero]
+  · rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt h]
+
+private theorem uToIv_pack {lo hi : ℕ} (h : hi < uM) :
+    uToIv (lo * uM + hi) = ⟨(lo : ℤ), (hi : ℤ)⟩ := by
+  obtain ⟨h1, h2⟩ := uPack_div_mod h
+  unfold uToIv; rw [h1, h2]
+
+private theorem sToIv_pack {lo hi : ℕ} (h : hi < uM) :
+    sToIv (lo * uM + hi) = ⟨(lo : ℤ) - (sB : ℤ), (hi : ℤ) - (sB : ℤ)⟩ := by
+  obtain ⟨h1, h2⟩ := uPack_div_mod h
+  unfold sToIv; rw [h1, h2]
+
+private theorem nat_ceil_div_mul {a s : ℕ} (hs : 0 < s) :
+    a ≤ ((a + (s - 1)) / s) * s := by
+  have hmod := Nat.div_add_mod (a + (s - 1)) s
+  have hlt := Nat.mod_lt (a + (s - 1)) hs
+  have hmul : s * ((a + (s - 1)) / s) = ((a + (s - 1)) / s) * s := Nat.mul_comm _ _
+  omega
+
+private theorem uS1_eq : uS1 = uS - 1 := by decide
+
+private theorem ceil_uS_mul (a : ℕ) : a ≤ ((a + uS1) / uS) * uS := by
+  rw [uS1_eq]; exact nat_ceil_div_mul uS_pos_nat
+
+private theorem mul_P_eq_mul_uS (q : ℕ) : ((q : ℤ) : ℝ) * (intervalScale : ℝ) = ((q * uS : ℕ) : ℝ) := by
+  rw [Int.cast_natCast, Nat.cast_mul, uS_cast_eq]
+
+private theorem uToIv_nonneg {A : ℕ} {x : ℝ} (hx : (uToIv A).Contains x) : 0 ≤ x := by
+  have h0 : (0 : ℝ) ≤ ((A / uM : ℕ) : ℝ) := Nat.cast_nonneg _
+  exact nonneg_of_mul_nonneg_right (h0.trans hx.1) intervalScale_cast_pos
+
+private theorem uToIv_eq_zero {x : ℝ} (hx : (uToIv 0).Contains x) : x = 0 := by
+  have hz : uToIv 0 = ⟨0, 0⟩ := by decide
+  rw [hz] at hx
+  have h1 : (0 : ℝ) ≤ (intervalScale : ℝ) * x := by simpa [Interval.Contains] using hx.1
+  have h2 : (intervalScale : ℝ) * x ≤ 0 := by simpa [Interval.Contains] using hx.2
+  have h0 : (intervalScale : ℝ) * x = 0 := le_antisymm h2 h1
+  rcases mul_eq_zero.mp h0 with hs | hx0
+  · exfalso; exact intervalScale_cast_pos.ne' hs
+  · exact hx0
+
+private theorem uSplit_contains {A : ℕ} {x : ℝ} (hx : (uToIv A).Contains x) :
+    (uToIv (uSplitLo A)).Contains x ∨ (uToIv (uSplitHi A)).Contains x := by
+  have hahi : A % uM < uM := Nat.mod_lt A uM_pos
+  by_cases hord : A / uM ≤ A % uM
+  · have hmid_lt : (A / uM + A % uM) / 2 < uM := mid_lt_of_le_lt hord hahi
+    have hlo_eq : uToIv (uSplitLo A) = (uToIv A).splitLo := by
+      have hd : uSplitLo A = (A / uM) * uM + (A / uM + A % uM) / 2 := rfl
+      rw [hd, uToIv_pack hmid_lt]
+      apply iv_ext
+      · rfl
+      · simp only [uToIv, Interval.splitLo]; exact (int_half_eq_nat_half (A / uM) (A % uM)).symm
+    have hhi_eq : uToIv (uSplitHi A) = (uToIv A).splitHi := by
+      have hd : uSplitHi A = ((A / uM + A % uM) / 2) * uM + A % uM := rfl
+      rw [hd, uToIv_pack hahi]
+      apply iv_ext
+      · simp only [uToIv, Interval.splitHi]; exact (int_half_eq_nat_half (A / uM) (A % uM)).symm
+      · rfl
+    rw [hlo_eq, hhi_eq]
+    exact hx.split
+  · exfalso
+    have hlt_nat : A % uM < A / uM := Nat.lt_of_not_ge hord
+    have hgt : ((A % uM : ℕ) : ℝ) < ((A / uM : ℕ) : ℝ) := by exact_mod_cast hlt_nat
+    have hle : ((A / uM : ℕ) : ℝ) ≤ ((A % uM : ℕ) : ℝ) := hx.1.trans hx.2
+    exact lt_irrefl _ (hgt.trans_le hle)
+
+private theorem uOneSub_contains {T : ℕ} {t : ℝ} (ht : (uToIv T).Contains t)
+    (hle : T / uM ≤ T % uM) (hhi : T % uM ≤ uS) :
+    (uToIv (uOneSub T)).Contains (1 - t) := by
+  have htlo_le : T / uM ≤ uS := le_trans hle hhi
+  have hlt : uS - T / uM < uM := lt_of_le_of_lt (Nat.sub_le _ _) uS_lt_uM
+  have heq : uToIv (uOneSub T) = Interval.one.sub (uToIv T) := by
+    have hd : uOneSub T = (uS - T % uM) * uM + (uS - T / uM) := rfl
+    rw [hd, uToIv_pack hlt, Int.ofNat_sub hhi, Int.ofNat_sub htlo_le]
+    apply iv_ext <;> simp [Interval.one, Interval.sub, Interval.add, Interval.neg, uToIv, ← uS_int_eq] <;> ring
+  rw [heq]
+  exact Interval.contains_one.sub ht
+
+private theorem uDi_contains {Z d r : ℕ} {z : ℝ} (hz : (uToIv Z).Contains z)
+    (hle : Z / uM ≤ Z % uM) (hhi : (d + r) * (Z % uM) ≤ uS) :
+    (uToIv (uDi Z d r)).Contains (bd z d r) := by
+  have hklo : (d + r) * (Z / uM) ≤ uS := (Nat.mul_le_mul_left _ hle).trans hhi
+  have hlt : uS - (d + r) * (Z / uM) < uM := lt_of_le_of_lt (Nat.sub_le _ _) uS_lt_uM
+  have heq : uToIv (uDi Z d r) = di (uToIv Z) d r := by
+    have hd : uDi Z d r = (uS - (d + r) * (Z % uM)) * uM + (uS - (d + r) * (Z / uM)) := rfl
+    rw [hd, uToIv_pack hlt, Int.ofNat_sub hhi, Int.ofNat_sub hklo]
+    have hnonneg : (0 : ℤ) ≤ ((d + r : ℕ) : ℤ) := Nat.cast_nonneg _
+    apply iv_ext <;>
+      simp only [di, Interval.one, Interval.sub, Interval.add, Interval.neg, Interval.scaleBy,
+        ge_iff_le, hnonneg, ↓reduceIte, uToIv, ← uS_int_eq] <;>
+      push_cast <;> ring
+  rw [heq]
+  simpa only [di, bd, Int.cast_natCast, mul_comm] using
+    (Interval.contains_one.sub (hz.scaleBy (d + r : ℕ)))
+
+private theorem sub_le_nat_sub_cast (a b : ℕ) : (a : ℝ) - (b : ℝ) ≤ ((a - b : ℕ) : ℝ) := by
+  by_cases h : b ≤ a
+  · rw [Nat.cast_sub h]
+  · have h0 : (a : ℝ) - (b : ℝ) ≤ 0 := sub_nonpos.mpr (by exact_mod_cast le_of_not_ge h)
+    exact h0.trans (Nat.cast_nonneg _)
+
+private theorem uClipSubScale_bx {T Z b r : ℕ} {t z : ℝ}
+    (ht : (uToIv T).Contains t) (hz : (uToIv Z).Contains z) :
+    (uToIv (uClipSubScale T Z (b + r))).Contains (bx t z b r) := by
+  have hlt : T % uM - (b + r) * (Z / uM) < uM :=
+    lt_of_le_of_lt (Nat.sub_le _ _) (Nat.mod_lt T uM_pos)
+  have hd : uClipSubScale T Z (b + r) =
+      (T / uM - (b + r) * (Z % uM)) * uM + (T % uM - (b + r) * (Z / uM)) := rfl
+  unfold bx
+  rw [hd, uToIv_pack hlt]
+  let P : ℝ := intervalScale
+  have hP : 0 < P := intervalScale_cast_pos
+  have hk0 : (0 : ℝ) ≤ ((b + r : ℕ) : ℝ) := Nat.cast_nonneg _
+  dsimp [Interval.Contains]
+  constructor
+  · by_cases hle : (b + r) * (Z % uM) ≤ T / uM
+    · have hcast : (((T / uM - (b + r) * (Z % uM) : ℕ) : ℤ) : ℝ) =
+          ((T / uM : ℕ) : ℝ) - ((b + r : ℕ) : ℝ) * ((Z % uM : ℕ) : ℝ) := by
+        rw [Int.cast_natCast, Nat.cast_sub hle, Nat.cast_mul]
+      rw [hcast]
+      calc ((T / uM : ℕ) : ℝ) - ((b + r : ℕ) : ℝ) * ((Z % uM : ℕ) : ℝ)
+          ≤ P * t - ((b + r : ℕ) : ℝ) * (P * z) :=
+            sub_le_sub ht.1 (mul_le_mul_of_nonneg_left hz.2 hk0)
+        _ = P * (t - ((b + r : ℕ) : ℝ) * z) := by ring
+        _ ≤ P * max 0 (t - ((b + r : ℕ) : ℝ) * z) :=
+            mul_le_mul_of_nonneg_left (le_max_right _ _) hP.le
+    · rw [Nat.sub_eq_zero_of_le (le_of_not_ge hle)]
+      simpa using mul_nonneg hP.le (le_max_left 0 (t - ((b + r : ℕ) : ℝ) * z))
+  · rw [Int.cast_natCast, mul_max_of_nonneg _ _ hP.le, mul_zero]
+    refine max_le (Nat.cast_nonneg _) ?_
+    calc P * (t - ((b + r : ℕ) : ℝ) * z)
+        = P * t - ((b + r : ℕ) : ℝ) * (P * z) := by ring
+      _ ≤ ((T % uM : ℕ) : ℝ) - ((b + r : ℕ) : ℝ) * ((Z / uM : ℕ) : ℝ) :=
+          sub_le_sub ht.2 (mul_le_mul_of_nonneg_left hz.1 hk0)
+      _ = ((T % uM : ℕ) : ℝ) - (((b + r) * (Z / uM) : ℕ) : ℝ) := by rw [Nat.cast_mul]
+      _ ≤ ((T % uM - (b + r) * (Z / uM) : ℕ) : ℝ) := sub_le_nat_sub_cast _ _
+
+private theorem uClipSubScale_byy {T Z d b r : ℕ} {t z : ℝ}
+    (ht : (uToIv T).Contains t) (hz : (uToIv Z).Contains z)
+    (hle : T / uM ≤ T % uM) (hhi : T % uM ≤ uS) :
+    (uToIv (uClipSubScale (uOneSub T) Z ((d - b) + r))).Contains (byy t z d b r) := by
+  have ht1 := uOneSub_contains ht hle hhi
+  have hc := uClipSubScale_bx (b := d - b) (r := r) ht1 hz
+  simpa only [bx, byy] using hc
+
+private theorem cond_t {α : Type} (a b : α) : cond true a b = a := rfl
+private theorem cond_f {α : Type} (a b : α) : cond false a b = b := rfl
+
+private theorem uMul_contains {A D : ℕ} {x y : ℝ}
+    (hOk : uMul A D < sBad)
+    (hx : (uToIv A).Contains x) (hy : (uToIv D).Contains y) :
+    (uToIv (uMul A D)).Contains (x * y) := by
+  have hdef : uMul A D =
+      cond (Nat.ble (A + 1) sBad && Nat.ble (D + 1) sBad && Nat.ble ((((A % uM) * (D % uM) + uS1) / uS) + 1) uM)
+        ((((A / uM) * (D / uM)) / uS) * uM + (((A % uM) * (D % uM) + uS1) / uS))
+        sBad := rfl
+  rw [hdef] at hOk ⊢
+  generalize hqlo : ((A / uM) * (D / uM)) / uS = qlo at hOk ⊢
+  generalize hqhi : ((A % uM) * (D % uM) + uS1) / uS = qhi at hOk ⊢
+  cases hc : (Nat.ble (A + 1) sBad && Nat.ble (D + 1) sBad && Nat.ble (qhi + 1) uM)
+  · try rw [hc] at hOk
+    rw [cond_f] at hOk; exact absurd hOk (Nat.lt_irrefl sBad)
+  · try rw [hc]
+    rw [cond_t]
+    have hc' := Bool.and_eq_true_iff.mp hc
+    have hqhi_lt : qhi < uM := Nat.ble_eq.mp hc'.2
+    rw [uToIv_pack hqhi_lt]
+    have hx0 := uToIv_nonneg hx
+    have hy0 := uToIv_nonneg hy
+    have hP : (0 : ℝ) < (intervalScale : ℝ) := intervalScale_cast_pos
+    have hprod_lo : ((A / uM : ℕ) : ℝ) * ((D / uM : ℕ) : ℝ) ≤ ((intervalScale : ℝ) * x) * ((intervalScale : ℝ) * y) :=
+      mul_le_mul hx.1 hy.1 (Nat.cast_nonneg _) (mul_nonneg hP.le hx0)
+    have hprod_hi : ((intervalScale : ℝ) * x) * ((intervalScale : ℝ) * y) ≤ ((A % uM : ℕ) : ℝ) * ((D % uM : ℕ) : ℝ) :=
+      mul_le_mul hx.2 hy.2 (mul_nonneg hP.le hy0) (Nat.cast_nonneg _)
+    have hqlo_le : ((qlo * uS : ℕ) : ℝ) ≤ ((A / uM : ℕ) : ℝ) * ((D / uM : ℕ) : ℝ) := by
+      rw [← hqlo]; exact_mod_cast Nat.div_mul_le_self ((A / uM) * (D / uM)) uS
+    have hqhi_ge : ((A % uM : ℕ) : ℝ) * ((D % uM : ℕ) : ℝ) ≤ ((qhi * uS : ℕ) : ℝ) := by
+      rw [← hqhi]; exact_mod_cast ceil_uS_mul ((A % uM) * (D % uM))
+    have hid : ((intervalScale : ℝ) * x) * ((intervalScale : ℝ) * y) = ((intervalScale : ℝ) * (x * y)) * (intervalScale : ℝ) := by ring
+    constructor
+    · apply le_of_mul_le_mul_right _ hP
+      calc ((qlo : ℤ) : ℝ) * (intervalScale : ℝ) = ((qlo * uS : ℕ) : ℝ) := mul_P_eq_mul_uS qlo
+        _ ≤ ((A / uM : ℕ) : ℝ) * ((D / uM : ℕ) : ℝ) := hqlo_le
+        _ ≤ ((intervalScale : ℝ) * x) * ((intervalScale : ℝ) * y) := hprod_lo
+        _ = ((intervalScale : ℝ) * (x * y)) * (intervalScale : ℝ) := hid
+    · apply le_of_mul_le_mul_right _ hP
+      calc ((intervalScale : ℝ) * (x * y)) * (intervalScale : ℝ) = ((intervalScale : ℝ) * x) * ((intervalScale : ℝ) * y) := hid.symm
+        _ ≤ ((A % uM : ℕ) : ℝ) * ((D % uM : ℕ) : ℝ) := hprod_hi
+        _ ≤ ((qhi * uS : ℕ) : ℝ) := hqhi_ge
+        _ = ((qhi : ℤ) : ℝ) * (intervalScale : ℝ) := (mul_P_eq_mul_uS qhi).symm
+
+private theorem uDivPos_contains {A D : ℕ} {x y : ℝ}
+    (hOk : uDivPos A D < sBad)
+    (hx : (uToIv A).Contains x) (hy : (uToIv D).Contains y) :
+    (uToIv (uDivPos A D)).Contains (x / y) := by
+  have hdef : uDivPos A D =
+      cond (Nat.ble (A + 1) sBad && Nat.ble (D + 1) sBad &&
+            Nat.ble 1 (D / uM) && Nat.ble 1 (D % uM) &&
+            Nat.ble ((((A % uM) * uS + ((D / uM) - 1)) / (D / uM)) + 1) uM)
+        ((((A / uM) * uS) / (D % uM)) * uM + (((A % uM) * uS + ((D / uM) - 1)) / (D / uM)))
+        sBad := rfl
+  rw [hdef] at hOk ⊢
+  generalize hdlo : D / uM = dlo at hOk ⊢
+  generalize hdhi : D % uM = dhi at hOk ⊢
+  generalize hqlo : ((A / uM) * uS) / dhi = qlo at hOk ⊢
+  generalize hqhi : ((A % uM) * uS + (dlo - 1)) / dlo = qhi at hOk ⊢
+  cases hc : (Nat.ble (A + 1) sBad && Nat.ble (D + 1) sBad &&
+        Nat.ble 1 dlo && Nat.ble 1 dhi && Nat.ble (qhi + 1) uM)
+  · try rw [hc] at hOk
+    rw [cond_f] at hOk; exact absurd hOk (Nat.lt_irrefl sBad)
+  · try rw [hc]
+    rw [cond_t]
+    have hc1 := Bool.and_eq_true_iff.mp hc
+    have hc2 := Bool.and_eq_true_iff.mp hc1.1
+    have hc3 := Bool.and_eq_true_iff.mp hc2.1
+    have hdlo_pos : 0 < dlo := Nat.ble_eq.mp hc3.2
+    have hdhi_pos : 0 < dhi := Nat.ble_eq.mp hc2.2
+    have hqhi_lt : qhi < uM := Nat.ble_eq.mp hc1.2
+    rw [uToIv_pack hqhi_lt]
+    have hP : (0 : ℝ) < (intervalScale : ℝ) := intervalScale_cast_pos
+    have hdlo_r : (0 : ℝ) < (dlo : ℝ) := by exact_mod_cast hdlo_pos
+    have hdhi_r : (0 : ℝ) < (dhi : ℝ) := by exact_mod_cast hdhi_pos
+    have hy1 : (dlo : ℝ) ≤ (intervalScale : ℝ) * y := by rw [← hdlo]; exact hy.1
+    have hy2 : (intervalScale : ℝ) * y ≤ (dhi : ℝ) := by rw [← hdhi]; exact hy.2
+    have hyPos : 0 < y := pos_of_mul_pos_right (hdlo_r.trans_le hy1) hP.le
+    have hx0 := uToIv_nonneg hx
+    have hxy0 : 0 ≤ (intervalScale : ℝ) * (x / y) := mul_nonneg hP.le (div_nonneg hx0 hyPos.le)
+    have hm : ((intervalScale : ℝ) * (x / y)) * ((intervalScale : ℝ) * y) = ((intervalScale : ℝ) * x) * (intervalScale : ℝ) := by
+      have hy_ne : y ≠ 0 := hyPos.ne'
+      field_simp
+    have hqlo_le : ((qlo * dhi : ℕ) : ℝ) ≤ ((A / uM : ℕ) : ℝ) * (uS : ℝ) := by
+      rw [← hqlo]; exact_mod_cast Nat.div_mul_le_self ((A / uM) * uS) dhi
+    have hqhi_ge : ((A % uM : ℕ) : ℝ) * (uS : ℝ) ≤ ((qhi * dlo : ℕ) : ℝ) := by
+      rw [← hqhi]; exact_mod_cast (nat_ceil_div_mul hdlo_pos : (A % uM) * uS ≤ (((A % uM) * uS + (dlo - 1)) / dlo) * dlo)
+    constructor
+    · apply le_of_mul_le_mul_right _ hdhi_r
+      calc ((qlo : ℤ) : ℝ) * (dhi : ℝ) = ((qlo * dhi : ℕ) : ℝ) := by rw [Int.cast_natCast, Nat.cast_mul]
+        _ ≤ ((A / uM : ℕ) : ℝ) * (intervalScale : ℝ) := by rw [← uS_cast_eq]; exact hqlo_le
+        _ ≤ ((intervalScale : ℝ) * x) * (intervalScale : ℝ) := mul_le_mul_of_nonneg_right hx.1 hP.le
+        _ = ((intervalScale : ℝ) * (x / y)) * ((intervalScale : ℝ) * y) := hm.symm
+        _ ≤ ((intervalScale : ℝ) * (x / y)) * (dhi : ℝ) := mul_le_mul_of_nonneg_left hy2 hxy0
+    · apply le_of_mul_le_mul_right _ hdlo_r
+      calc ((intervalScale : ℝ) * (x / y)) * (dlo : ℝ) ≤ ((intervalScale : ℝ) * (x / y)) * ((intervalScale : ℝ) * y) := mul_le_mul_of_nonneg_left hy1 hxy0
+        _ = ((intervalScale : ℝ) * x) * (intervalScale : ℝ) := hm
+        _ ≤ ((A % uM : ℕ) : ℝ) * (intervalScale : ℝ) := mul_le_mul_of_nonneg_right hx.2 hP.le
+        _ ≤ ((qhi * dlo : ℕ) : ℝ) := by rw [← uS_cast_eq]; exact hqhi_ge
+        _ = ((qhi : ℤ) : ℝ) * (dlo : ℝ) := by rw [Int.cast_natCast, Nat.cast_mul]
+
+private theorem uM_mul_uM : uM * uM = sBad := by decide
+
+private theorem lt_sBad_of_div_le_sBMax {X : ℕ} (h : X / uM ≤ sBMax) : X < sBad := by
+  have hdiv : X / uM + 1 ≤ uM := Nat.succ_le_of_lt (lt_of_le_of_lt h sBMax_lt_uM)
+  have hmod : X % uM < uM := Nat.mod_lt X uM_pos
+  calc X = uM * (X / uM) + X % uM := (Nat.div_add_mod X uM).symm
+    _ < uM * (X / uM) + uM := Nat.add_lt_add_left hmod _
+    _ = uM * (X / uM + 1) := by rw [Nat.mul_add, Nat.mul_one]
+    _ ≤ uM * uM := Nat.mul_le_mul_left uM hdiv
+    _ = sBad := uM_mul_uM
+
+private theorem sAdd_ne_bad {A D : ℕ} (hOk : sAdd A D < sBad) :
+    A < sBad ∧ D < sBad ∧ sToIv (sAdd A D) = (sToIv A).add (sToIv D) := by
+  have hdef : sAdd A D =
+      cond (Nat.ble sB (A / uM + D / uM) && Nat.ble (A / uM + D / uM) sBMax &&
+            Nat.ble sB (A % uM + D % uM) && Nat.ble (A % uM + D % uM) sBMax)
+        (((A / uM + D / uM) - sB) * uM + ((A % uM + D % uM) - sB))
+        sBad := rfl
+  rw [hdef] at hOk ⊢
+  generalize hslo : A / uM + D / uM = slo at hOk ⊢
+  generalize hshi : A % uM + D % uM = shi at hOk ⊢
+  cases hc : (Nat.ble sB slo && Nat.ble slo sBMax &&
+        Nat.ble sB shi && Nat.ble shi sBMax)
+  · try rw [hc] at hOk
+    rw [cond_f] at hOk; exact absurd hOk (Nat.lt_irrefl sBad)
+  · try rw [hc]
+    rw [cond_t]
+    simp only [Bool.and_eq_true, Nat.ble_eq] at hc
+    rcases hc with ⟨⟨⟨hslo1, hslo2⟩, hshi1⟩, hshi2⟩
+    have hslo2_raw : A / uM + D / uM ≤ sBMax := by rw [hslo]; exact hslo2
+    have hA : A < sBad := lt_sBad_of_div_le_sBMax ((Nat.le_add_right _ _).trans hslo2_raw)
+    have hD : D < sBad := lt_sBad_of_div_le_sBMax ((Nat.le_add_left _ _).trans hslo2_raw)
+    have hhi_lt : shi - sB < uM := lt_of_le_of_lt ((Nat.sub_le _ _).trans hshi2) sBMax_lt_uM
+    refine ⟨hA, hD, ?_⟩
+    rw [sToIv_pack hhi_lt]
+    apply iv_ext
+    · unfold sToIv Interval.add
+      rw [← hslo] at hslo1 ⊢
+      exact sAdd_coord_eq (A / uM) (D / uM) sB hslo1
+    · unfold sToIv Interval.add
+      rw [← hshi] at hshi1 ⊢
+      exact sAdd_coord_eq (A % uM) (D % uM) sB hshi1
+
+private theorem sInflate_ne_bad {A : ℕ} (hOk : sInflate A pErr < sBad) :
+    A < sBad ∧ sToIv (sInflate A pErr) = (sToIv A).inflate certificateError := by
+  have hdef : sInflate A pErr =
+      cond (Nat.ble (A + 1) sBad && Nat.ble pErr (A / uM) && Nat.ble (A % uM + pErr) sBMax)
+        ((A / uM - pErr) * uM + (A % uM + pErr))
+        sBad := rfl
+  rw [hdef] at hOk ⊢
+  cases hc : (Nat.ble (A + 1) sBad && Nat.ble pErr (A / uM) && Nat.ble (A % uM + pErr) sBMax)
+  · try rw [hc] at hOk
+    rw [cond_f] at hOk; exact absurd hOk (Nat.lt_irrefl sBad)
+  · try rw [hc]
+    rw [cond_t]
+    simp only [Bool.and_eq_true, Nat.ble_eq] at hc
+    rcases hc with ⟨⟨hA, helo⟩, hehi⟩
+    have hhi_lt : A % uM + pErr < uM := lt_of_le_of_lt hehi sBMax_lt_uM
+    refine ⟨hA, ?_⟩
+    rw [sToIv_pack hhi_lt, ← pErr_cast_eq]
+    apply iv_ext
+    · unfold sToIv Interval.inflate; exact sInflate_lo_eq (A / uM) pErr sB helo
+    · unfold sToIv Interval.inflate; exact sInflate_hi_eq (A % uM) pErr sB
+
+def termToIv (t : Bool × ℕ × ℕ) : Interval :=
+  cond t.1 ⟨-(t.2.2 : ℤ), -(t.2.1 : ℤ)⟩ ⟨(t.2.1 : ℤ), (t.2.2 : ℤ)⟩
+
+private theorem evalTermU_contains {bterm : ℕ} {t : Bool × ℕ × ℕ} {k b : ℝ}
+    (hOk : evalTermU bterm t.1 t.2.1 t.2.2 < sBad)
+    (hk : (termToIv t).Contains k) (hb : (uToIv bterm).Contains b) :
+    (sToIv (evalTermU bterm t.1 t.2.1 t.2.2)).Contains (k * b) := by
+  rcases t with ⟨neg, klo, khi⟩
+  have hdef : evalTermU bterm neg klo khi =
+      cond (Nat.ble (bterm + 1) sBad &&
+            Nat.ble ((klo * (bterm / uM)) / uS) sB &&
+            Nat.ble ((khi * (bterm % uM) + uS1) / uS) sB)
+        (cond neg
+          ((sB - ((khi * (bterm % uM) + uS1) / uS)) * uM + (sB - ((klo * (bterm / uM)) / uS)))
+          ((sB + ((klo * (bterm / uM)) / uS)) * uM + (sB + ((khi * (bterm % uM) + uS1) / uS))))
+        sBad := rfl
+  change evalTermU bterm neg klo khi < sBad at hOk
+  change (sToIv (evalTermU bterm neg klo khi)).Contains (k * b)
+  rw [hdef] at hOk ⊢
+  generalize hblo : bterm / uM = blo at hOk ⊢
+  generalize hbhi : bterm % uM = bhi at hOk ⊢
+  generalize hmlo : (klo * blo) / uS = mlo at hOk ⊢
+  generalize hmhi : (khi * bhi + uS1) / uS = mhi at hOk ⊢
+  cases hc : (Nat.ble (bterm + 1) sBad && Nat.ble mlo sB && Nat.ble mhi sB)
+  · try rw [hc] at hOk
+    rw [cond_f] at hOk; exact absurd hOk (Nat.lt_irrefl sBad)
+  · try rw [hc]
+    rw [cond_t]
+    simp only [Bool.and_eq_true, Nat.ble_eq] at hc
+    rcases hc with ⟨⟨_, hmlo_le_sb⟩, hmhi_le_sb⟩
+    have hP : (0 : ℝ) < (intervalScale : ℝ) := intervalScale_cast_pos
+    have hb0 := uToIv_nonneg hb
+    have hPb0 : 0 ≤ (intervalScale : ℝ) * b := mul_nonneg hP.le hb0
+    have hb1 : (blo : ℝ) ≤ (intervalScale : ℝ) * b := by rw [← hblo]; exact hb.1
+    have hb2 : (intervalScale : ℝ) * b ≤ (bhi : ℝ) := by rw [← hbhi]; exact hb.2
+    have hid : ((intervalScale : ℝ) * k) * ((intervalScale : ℝ) * b) = ((intervalScale : ℝ) * (k * b)) * (intervalScale : ℝ) := by ring
+    have hmlo_le : ((mlo * uS : ℕ) : ℝ) ≤ (klo : ℝ) * (blo : ℝ) := by
+      rw [← hmlo]; exact_mod_cast Nat.div_mul_le_self (klo * blo) uS
+    have hmhi_ge : (khi : ℝ) * (bhi : ℝ) ≤ ((mhi * uS : ℕ) : ℝ) := by
+      rw [← hmhi]; exact_mod_cast ceil_uS_mul (khi * bhi)
+    have hsb2 : sB + sB < uM := by decide
+    cases neg
+    · rw [cond_f]
+      change Interval.Contains ⟨(klo : ℤ), (khi : ℤ)⟩ k at hk
+      have hhi_lt : sB + mhi < uM :=
+        lt_of_le_of_lt (Nat.add_le_add_left hmhi_le_sb sB) hsb2
+      rw [sToIv_pack hhi_lt]
+      have hlo_eq : (((sB + mlo : ℕ) : ℤ) - (sB : ℤ)) = (mlo : ℤ) := sTerm_pos_eq mlo sB
+      have hhi_eq : (((sB + mhi : ℕ) : ℤ) - (sB : ℤ)) = (mhi : ℤ) := sTerm_pos_eq mhi sB
+      unfold Interval.Contains
+      rw [hlo_eq, hhi_eq]
+      have hPk0 : 0 ≤ (intervalScale : ℝ) * k := (Nat.cast_nonneg klo).trans hk.1
+      have hp1 : (klo : ℝ) * (blo : ℝ) ≤ ((intervalScale : ℝ) * k) * ((intervalScale : ℝ) * b) :=
+        mul_le_mul hk.1 hb1 (Nat.cast_nonneg _) hPk0
+      have hp2 : ((intervalScale : ℝ) * k) * ((intervalScale : ℝ) * b) ≤ (khi : ℝ) * (bhi : ℝ) :=
+        mul_le_mul hk.2 hb2 hPb0 (hPk0.trans hk.2)
+      constructor
+      · apply le_of_mul_le_mul_right _ hP
+        calc ((mlo : ℤ) : ℝ) * (intervalScale : ℝ) = ((mlo * uS : ℕ) : ℝ) := mul_P_eq_mul_uS mlo
+          _ ≤ (klo : ℝ) * (blo : ℝ) := hmlo_le
+          _ ≤ ((intervalScale : ℝ) * k) * ((intervalScale : ℝ) * b) := hp1
+          _ = ((intervalScale : ℝ) * (k * b)) * (intervalScale : ℝ) := hid
+      · apply le_of_mul_le_mul_right _ hP
+        calc ((intervalScale : ℝ) * (k * b)) * (intervalScale : ℝ) = ((intervalScale : ℝ) * k) * ((intervalScale : ℝ) * b) := hid.symm
+          _ ≤ (khi : ℝ) * (bhi : ℝ) := hp2
+          _ ≤ ((mhi * uS : ℕ) : ℝ) := hmhi_ge
+          _ = ((mhi : ℤ) : ℝ) * (intervalScale : ℝ) := (mul_P_eq_mul_uS mhi).symm
+    · rw [cond_t]
+      change Interval.Contains ⟨-(khi : ℤ), -(klo : ℤ)⟩ k at hk
+      have hhi_lt : sB - mlo < uM :=
+        lt_of_le_of_lt ((Nat.sub_le _ _).trans (Nat.le_add_right sB sB)) hsb2
+      rw [sToIv_pack hhi_lt]
+      have hlo_eq : (((sB - mhi : ℕ) : ℤ) - (sB : ℤ)) = -(mhi : ℤ) := sTerm_neg_eq mhi sB hmhi_le_sb
+      have hhi_eq : (((sB - mlo : ℕ) : ℤ) - (sB : ℤ)) = -(mlo : ℤ) := sTerm_neg_eq mlo sB hmlo_le_sb
+      unfold Interval.Contains
+      rw [hlo_eq, hhi_eq]
+      have hnk_lo : (klo : ℝ) ≤ -((intervalScale : ℝ) * k) := le_neg.mpr (by simpa using hk.2)
+      have hnk_hi : -((intervalScale : ℝ) * k) ≤ (khi : ℝ) := neg_le.mp (by simpa using hk.1)
+      have hnk0 : 0 ≤ -((intervalScale : ℝ) * k) := (Nat.cast_nonneg klo).trans hnk_lo
+      have hp1 : (klo : ℝ) * (blo : ℝ) ≤ (-((intervalScale : ℝ) * k)) * ((intervalScale : ℝ) * b) :=
+        mul_le_mul hnk_lo hb1 (Nat.cast_nonneg _) hnk0
+      have hp2 : (-((intervalScale : ℝ) * k)) * ((intervalScale : ℝ) * b) ≤ (khi : ℝ) * (bhi : ℝ) :=
+        mul_le_mul hnk_hi hb2 hPb0 (hnk0.trans hnk_hi)
+      constructor
+      · apply le_of_mul_le_mul_right _ hP
+        rw [Int.cast_neg, neg_mul]
+        refine neg_le.mp ?_
+        calc -(((intervalScale : ℝ) * (k * b)) * (intervalScale : ℝ)) = (-((intervalScale : ℝ) * k)) * ((intervalScale : ℝ) * b) := by ring
+          _ ≤ (khi : ℝ) * (bhi : ℝ) := hp2
+          _ ≤ ((mhi * uS : ℕ) : ℝ) := hmhi_ge
+          _ = ((mhi : ℤ) : ℝ) * (intervalScale : ℝ) := (mul_P_eq_mul_uS mhi).symm
+      · apply le_of_mul_le_mul_right _ hP
+        rw [Int.cast_neg, neg_mul]
+        refine le_neg.mpr ?_
+        calc ((mlo : ℤ) : ℝ) * (intervalScale : ℝ) = ((mlo * uS : ℕ) : ℝ) := mul_P_eq_mul_uS mlo
+          _ ≤ (klo : ℝ) * (blo : ℝ) := hmlo_le
+          _ ≤ (-((intervalScale : ℝ) * k)) * ((intervalScale : ℝ) * b) := hp1
+          _ = -(((intervalScale : ℝ) * (k * b)) * (intervalScale : ℝ)) := by ring
+
+def addAtList {α : Type} (idx : ℕ) (f : α → α) (defVal : α) : List α → List α :=
+  Nat.rec
+    (fun xs => List.casesOn xs [f defVal] (fun x xs' => f x :: xs'))
+    (fun _ ih xs => List.casesOn xs (defVal :: ih []) (fun x xs' => x :: ih xs'))
+    idx
+
+@[simp] private theorem addAtList_zero_nil {α : Type} (f : α → α) (d : α) :
+    addAtList 0 f d [] = [f d] := rfl
+@[simp] private theorem addAtList_zero_cons {α : Type} (f : α → α) (d x : α) (xs : List α) :
+    addAtList 0 f d (x :: xs) = f x :: xs := rfl
+@[simp] private theorem addAtList_succ_nil {α : Type} (idx : ℕ) (f : α → α) (d : α) :
+    addAtList (idx + 1) f d [] = d :: addAtList idx f d [] := rfl
+@[simp] private theorem addAtList_succ_cons {α : Type} (idx : ℕ) (f : α → α) (d x : α) (xs : List α) :
+    addAtList (idx + 1) f d (x :: xs) = x :: addAtList idx f d xs := rfl
+
+def sumIdx {α : Type} (val : ℕ → α → ℝ) : List α → ℕ → ℝ
+  | [], _ => 0
+  | a :: as, s => val s a + sumIdx val as (s + 1)
+
+private theorem sumIdx_addAtList {α : Type} (val : ℕ → α → ℝ) (defVal : α)
+    (h0 : ∀ i, val i defVal = 0) (f : α → α) (delta : ℝ) :
+    ∀ (idx : ℕ) (xs : List α) (s : ℕ),
+      (∀ a, val (s + idx) (f a) = delta + val (s + idx) a) →
+      sumIdx val (addAtList idx f defVal xs) s = delta + sumIdx val xs s
+  | 0, [], s, hf => by
+    simp only [addAtList_zero_nil, sumIdx, Nat.add_zero] at hf ⊢
+    rw [hf defVal, h0 s]; ring
+  | 0, x :: xs, s, hf => by
+    simp only [addAtList_zero_cons, sumIdx, Nat.add_zero] at hf ⊢
+    rw [hf x]; ring
+  | idx + 1, [], s, hf => by
+    simp only [addAtList_succ_nil, sumIdx, h0 s]
+    have ih := sumIdx_addAtList val defVal h0 f delta idx [] (s + 1) (by
+      intro a; simpa [show s + 1 + idx = s + (idx + 1) by omega] using hf a)
+    rw [ih]; simp [sumIdx]
+  | idx + 1, x :: xs, s, hf => by
+    simp only [addAtList_succ_cons, sumIdx]
+    have ih := sumIdx_addAtList val defVal h0 f delta idx xs (s + 1) (by
+      intro a; simpa [show s + 1 + idx = s + (idx + 1) by omega] using hf a)
+    rw [ih]; ring
+
+def insertSpecGrid (u1 u2 : ℕ) (entry : ℕ × ℕ × ℤ)
+    (grid : List (List (List (ℕ × ℕ × ℤ)))) : List (List (List (ℕ × ℕ × ℤ))) :=
+  addAtList u1 (fun row => addAtList u2 (fun cell => entry :: cell) [] row) [] grid
+
+-- Pure Bool derivativeTerms and certificateTerms for zero-typeclass kernel reduction!
+def derivTermsFast (c : Component) (i j : ℕ) : List (ℕ × ℕ × ℤ) :=
+  match c with
+  | .row => [(i, j, 1)]
+  | .down | .up =>
+    (cond (Nat.beq i 0) [] [(i - 1, j, Int.ofNat i)]) ++
+    (cond (Nat.beq j 0) [] [(i, j - 1, Int.neg (Int.ofNat j))])
+  | .curvature =>
+    (cond (Nat.ble 2 i) [(i - 2, j, Int.mul (Int.ofNat i) (Int.ofNat (i - 1)))] []) ++
+    (cond (Nat.beq i 0 || Nat.beq j 0) [] [(i - 1, j - 1, Int.mul (-2) (Int.mul (Int.ofNat i) (Int.ofNat j)))]) ++
+    (cond (Nat.ble 2 j) [(i, j - 2, Int.mul (Int.ofNat j) (Int.ofNat (j - 1)))] [])
+
+private theorem derivTermsFast_eq (c : Component) (i j : ℕ) :
+    derivTermsFast c i j = derivativeTerms c i j := by
+  have hneg_eq : ∀ a : ℤ, Int.neg a = -a := fun _ => rfl
+  cases c
+  case row => rfl
+  case down | up =>
+    all_goals
+      rcases i with _ | i <;> rcases j with _ | j <;>
+        simp [derivTermsFast, derivativeTerms, Nat.beq, hneg_eq]
+  case curvature =>
+    have hlt_a : ∀ n : ℕ, ¬ (n + 1 + 1 < 2) := fun _ => by omega
+    have hsub_a : ∀ n : ℕ, n + 1 + 1 - 2 = n := fun _ => by omega
+    have hneg2 : ∀ a b : ℤ, -2 * (a * b) = -2 * a * b := fun _ _ => by ring
+    rcases i with _ | _ | i <;> rcases j with _ | _ | j <;>
+      dsimp only [derivTermsFast, derivativeTerms, Nat.beq, Nat.ble, Bool.or, Nat.sub, Nat.pred] <;>
+      simp [hlt_a, hsub_a, hneg2]
+
+def specGrid (c : Component) : List (List (List (ℕ × ℕ × ℤ))) :=
+  certificateTerms.foldr (fun m g =>
+    (derivTermsFast c (2 * m.1) (2 * m.2)).foldr (fun u g2 =>
+      insertSpecGrid u.1 u.2.1 (m.1, m.2, u.2.2) g2) g) []
+
+noncomputable def encodeTermU (e : ℕ × ℕ × ℤ) : Bool × ℕ × ℕ :=
+  let K := ivScaleByFast (coeffIFast e.1 e.2.1) e.2.2
+  cond (boxIntBle K.hi 0) (true, (Int.neg K.hi).toNat, (Int.neg K.lo).toNat)
+    (false, K.lo.toNat, K.hi.toNat)
+
+def mapGrid {α β : Type} (f : α → β) (g : List (List (List α))) : List (List (List β)) :=
+  g.map (fun r => r.map (fun c => c.map f))
+
+noncomputable def cellRealVal (R : ℝ) (ts : List (ℕ × ℕ × ℤ)) : ℝ :=
+  (ts.map fun e => realCoeff R e.1 e.2.1 * (e.2.2 : ℝ)).sum
+
+noncomputable def gridRealVal (R t z : ℝ) (d b : ℕ) (g : List (List (List (ℕ × ℕ × ℤ)))) : ℝ :=
+  sumIdx (fun u1 row =>
+    sumIdx (fun u2 ts => cellRealVal R ts * bernsteinTerm t z d b u1 u2) row 0) g 0
+
+private theorem gridRealVal_insert (R t z : ℝ) (d b u1 u2 : ℕ) (e : ℕ × ℕ × ℤ)
+    (g : List (List (List (ℕ × ℕ × ℤ)))) :
+    gridRealVal R t z d b (insertSpecGrid u1 u2 e g) =
+      (realCoeff R e.1 e.2.1 * (e.2.2 : ℝ)) * bernsteinTerm t z d b u1 u2 +
+      gridRealVal R t z d b g := by
+  unfold gridRealVal insertSpecGrid
+  rw [sumIdx_addAtList _ [] (fun _ => rfl) _ ((realCoeff R e.1 e.2.1 * (e.2.2 : ℝ)) * bernsteinTerm t z d b u1 u2)]
+  intro row
+  simp only [Nat.zero_add]
+  rw [sumIdx_addAtList _ [] (fun _ => by simp [cellRealVal]) _ _ u2 row 0]
+  intro cell
+  simp only [Nat.zero_add, cellRealVal, List.map_cons, List.sum_cons]
+  ring
+
+private theorem gridRealVal_foldr_deriv (R t z : ℝ) (d b m1 m2 : ℕ) :
+    ∀ (us : List (ℕ × ℕ × ℤ)) (g : List (List (List (ℕ × ℕ × ℤ)))),
+      gridRealVal R t z d b (us.foldr (fun u g2 => insertSpecGrid u.1 u.2.1 (m1, m2, u.2.2) g2) g) =
+        realCoeff R m1 m2 * ((us.map fun u => bernsteinTerm t z d b u.1 u.2.1 * (u.2.2 : ℝ)).sum) +
+        gridRealVal R t z d b g
+  | [], g => by simp
+  | u :: us, g => by
+    simp only [List.foldr_cons, List.map_cons, List.sum_cons, gridRealVal_insert,
+      gridRealVal_foldr_deriv R t z d b m1 m2 us g]
+    ring
+
+theorem gridRealVal_specGrid (R t z : ℝ) (c : Component) :
+    gridRealVal R t z c.degree c.offset (specGrid c) = approximant R t z c := by
+  unfold specGrid approximant derivativeValue
+  have hfold : ∀ (ms : List (ℕ × ℕ)),
+      gridRealVal R t z c.degree c.offset
+        (ms.foldr (fun m g => (derivTermsFast c (2 * m.1) (2 * m.2)).foldr
+          (fun u g2 => insertSpecGrid u.1 u.2.1 (m.1, m.2, u.2.2) g2) g) []) =
+      (ms.map fun m => realCoeff R m.1 m.2 *
+        ((derivativeTerms c (2 * m.1) (2 * m.2)).map fun u =>
+          bernsteinTerm t z c.degree c.offset u.1 u.2.1 * (u.2.2 : ℝ)).sum).sum := by
+    intro ms
+    induction ms with
+    | nil => simp [gridRealVal, sumIdx]
+    | cons m ms ih =>
+      rw [List.foldr_cons, gridRealVal_foldr_deriv, derivTermsFast_eq, ih]
+      simp only [List.map_cons, List.sum_cons]
+  exact hfold certificateTerms
+
+def boolEqB : Bool → Bool → Bool
+  | true, true => true
+  | false, false => true
+  | _, _ => false
+
+private theorem boolEqB_eq {a b : Bool} (h : boolEqB a b = true) : a = b := by
+  cases a <;> cases b <;> first | rfl | exact Bool.noConfusion h
+
+def termEqB (a b : Bool × ℕ × ℕ) : Bool :=
+  boolEqB a.1 b.1 && Nat.beq a.2.1 b.2.1 && Nat.beq a.2.2 b.2.2
+
+private theorem termEqB_eq {a b : Bool × ℕ × ℕ} (h : termEqB a b = true) : a = b := by
+  rcases a with ⟨b1, x1, y1⟩
+  rcases b with ⟨b2, x2, y2⟩
+  unfold termEqB at h
+  simp only [Bool.and_eq_true, Nat.beq_eq] at h
+  rcases h with ⟨⟨hb, rfl⟩, rfl⟩
+  rw [boolEqB_eq hb]
+
+noncomputable def listEqB {α : Type} (eq : α → α → Bool) (xs : List α) : List α → Bool :=
+  List.rec
+    (fun ys => List.casesOn ys true (fun _ _ => false))
+    (fun x _ ih ys => List.casesOn ys false (fun y ys' => eq x y && ih ys'))
+    xs
+
+private theorem listEqB_eq {α : Type} {eq : α → α → Bool}
+    (heq : ∀ {x y}, eq x y = true → x = y) :
+    ∀ {xs ys : List α}, listEqB eq xs ys = true → xs = ys
+  | [], [], _ => rfl
+  | _ :: _, [], h => Bool.noConfusion h
+  | [], _ :: _, h => Bool.noConfusion h
+  | x :: xs, y :: ys, h => by
+    change (eq x y && listEqB eq xs ys) = true at h
+    obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp h
+    rw [heq h1, listEqB_eq heq h2]
+
+noncomputable def gridEqB : List (List (List (Bool × ℕ × ℕ))) → List (List (List (Bool × ℕ × ℕ))) → Bool :=
+  listEqB (listEqB (listEqB termEqB))
+
+private theorem gridEqB_eq {g1 g2 : List (List (List (Bool × ℕ × ℕ)))}
+    (h : gridEqB g1 g2 = true) : g1 = g2 :=
+  listEqB_eq (listEqB_eq (listEqB_eq termEqB_eq)) h
+
+noncomputable def specEntryOk (e : ℕ × ℕ × ℤ) : Bool :=
+  ivEqB (termToIv (encodeTermU e)) (ivScaleByFast (coeffIFast e.1 e.2.1) e.2.2)
+
+noncomputable def specCellsOk (u1 : ℕ) : List (List (ℕ × ℕ × ℤ)) → ℕ → Bool
+  | [], _ => true
+  | [] :: cs, u2 => specCellsOk u1 cs (u2 + 1)
+  | (e :: es) :: cs, u2 =>
+    Nat.ble (u1 + u2) 28 && (e :: es).all specEntryOk && specCellsOk u1 cs (u2 + 1)
+
+noncomputable def specRowsOk : List (List (List (ℕ × ℕ × ℤ))) → ℕ → Bool
+  | [], _ => true
+  | row :: rs, u1 =>
+    Nat.ble u1 28 && specCellsOk u1 row 0 && specRowsOk rs (u1 + 1)
+
+set_option maxRecDepth 64000 in
+set_option maxHeartbeats 4000000 in
+theorem ugrids_eq_and_ok_b :
+    gridEqB ugrid_row (mapGrid encodeTermU (specGrid .row)) = true ∧
+    gridEqB ugrid_down (mapGrid encodeTermU (specGrid .down)) = true ∧
+    gridEqB ugrid_curvature (mapGrid encodeTermU (specGrid .curvature)) = true ∧
+    specRowsOk (specGrid .row) 0 = true ∧
+    specRowsOk (specGrid .down) 0 = true ∧
+    specRowsOk (specGrid .curvature) 0 = true := by
+  decide +kernel
+
+theorem ugrids_eq_and_ok :
+    ugrid_row = mapGrid encodeTermU (specGrid .row) ∧
+    ugrid_down = mapGrid encodeTermU (specGrid .down) ∧
+    ugrid_curvature = mapGrid encodeTermU (specGrid .curvature) ∧
+    specRowsOk (specGrid .row) 0 = true ∧
+    specRowsOk (specGrid .down) 0 = true ∧
+    specRowsOk (specGrid .curvature) 0 = true := by
+  rcases ugrids_eq_and_ok_b with ⟨h1, h2, h3, h4, h5, h6⟩
+  exact ⟨gridEqB_eq h1, gridEqB_eq h2, gridEqB_eq h3, h4, h5, h6⟩
+
+private theorem buildUProds_step (f : ℕ → ℕ) (k s acc : ℕ) :
+    buildUProds f (k + 1) s acc = acc :: buildUProds f k (s + 1) (uMul acc (f s)) := by
+  have hcond : Nat.ble 0 (uMul acc (f s)) = true := Nat.ble_eq.mpr (Nat.zero_le _)
+  change cond (Nat.ble 0 (uMul acc (f s))) (acc :: buildUProds f k (s + 1) (uMul acc (f s))) ([] : List ℕ) = _
+  rw [hcond]; rfl
+
+private theorem buildUProds_contains (f : ℕ → ℕ) (g : ℕ → ℝ)
+    (hfg : ∀ r < 28, (uToIv (f r)).Contains (g r)) :
+    ∀ (k s : ℕ) (acc : ℕ), s + k ≤ 28 →
+      (uToIv acc).Contains (∏ r ∈ Finset.range s, g r) →
+      allUOk (buildUProds f k s acc) = true →
+      (buildUProds f k s acc).length = k + 1 ∧
+      ∀ i ≤ k, (uToIv ((buildUProds f k s acc).getD i 0)).Contains (∏ r ∈ Finset.range (s + i), g r)
+  | 0, s, acc, _, hacc, _ => by
+    refine ⟨rfl, fun i hi => ?_⟩
+    have hi0 : i = 0 := by omega
+    subst hi0
+    simpa [buildUProds] using hacc
+  | k + 1, s, acc, hsk, hacc, hok => by
+    rw [buildUProds_step] at hok ⊢
+    have hok' : Nat.ble (acc + 1) sBad = true ∧ allUOk (buildUProds f k (s + 1) (uMul acc (f s))) = true :=
+      Bool.and_eq_true_iff.mp hok
+    have hnext_lt : uMul acc (f s) < sBad := by
+      cases k with
+      | zero =>
+        have h0 : Nat.ble (uMul acc (f s) + 1) sBad = true ∧ true = true := Bool.and_eq_true_iff.mp hok'.2
+        exact Nat.ble_eq.mp h0.1
+      | succ k' =>
+        rw [buildUProds_step] at hok'
+        have h0 := Bool.and_eq_true_iff.mp hok'.2
+        exact Nat.ble_eq.mp h0.1
+    have hnext_c : (uToIv (uMul acc (f s))).Contains (∏ r ∈ Finset.range (s + 1), g r) := by
+      rw [Finset.prod_range_succ]
+      exact uMul_contains hnext_lt hacc (hfg s (by omega))
+    obtain ⟨hlen, hget⟩ := buildUProds_contains f g hfg k (s + 1) (uMul acc (f s)) (by omega) hnext_c hok'.2
+    refine ⟨by simp [hlen], fun i hi => ?_⟩
+    cases i with
+    | zero => simpa using hacc
+    | succ j =>
+      simpa [show s + 1 + j = s + (j + 1) by omega] using hget j (by omega)
+
+private theorem allUPos_implies_allUOk : ∀ (xs : List ℕ), allUPos xs = true → allUOk xs = true
+  | [], _ => rfl
+  | I :: Is, h => by
+    have h1 := Bool.and_eq_true_iff.mp h
+    have h2 := Bool.and_eq_true_iff.mp h1.1
+    change (Nat.ble (I + 1) sBad && allUOk Is) = true
+    rw [h2.1, allUPos_implies_allUOk Is h1.2]; rfl
+
+private theorem sumCellU_contains {R bVal : ℝ} {bterm : ℕ}
+    (hRlo : (rootLo : ℝ) ≤ R) (hRhi : R ≤ (rootHi : ℝ))
+    (hb : (uToIv bterm).Contains bVal) :
+    ∀ (es : List (ℕ × ℕ × ℤ)),
+      es.all specEntryOk = true →
+      sumCellU bterm (es.map encodeTermU) < sBad →
+      (sToIv (sumCellU bterm (es.map encodeTermU))).Contains (cellRealVal R es * bVal)
+  | [], _, _ => by
+    simp only [List.map_nil, sumCellU_nil, sToIv_sZero, cellRealVal, List.sum_nil, zero_mul]
+    exact Interval.contains_zero
+  | e :: es, he_ok, hsum_ok => by
+    simp only [List.all_cons, Bool.and_eq_true] at he_ok
+    have hspec : termToIv (encodeTermU e) = (coeffIFast e.1 e.2.1).scaleBy e.2.2 := by
+      rw [← ivScaleByFast_eq]; exact ivEqB_eq he_ok.1
+    simp only [List.map_cons, sumCellU_cons] at hsum_ok ⊢
+    obtain ⟨ht_lt, hrest_lt, hsadd_eq⟩ := sAdd_ne_bad hsum_ok
+    have hk_c : (termToIv (encodeTermU e)).Contains (realCoeff R e.1 e.2.1 * (e.2.2 : ℝ)) := by
+      rw [hspec]
+      exact (coeffIFast_contains hRlo hRhi e.1 e.2.1).scaleBy e.2.2
+    have hhead := evalTermU_contains ht_lt hk_c hb
+    have htail := sumCellU_contains hRlo hRhi hb es he_ok.2 hrest_lt
+    rw [hsadd_eq]
+    simp only [cellRealVal, List.map_cons, List.sum_cons, add_mul]
+    exact hhead.add htail
+
+private theorem rowZero_of_bx_zero (R t z : ℝ) (d b u1 : ℕ)
+    (hx0 : (∏ r ∈ Finset.range u1, bx t z b r) = 0) :
+    ∀ (cells : List (List (ℕ × ℕ × ℤ))) (u2 : ℕ),
+      sumIdx (fun j ts => cellRealVal R ts * bernsteinTerm t z d b u1 j) cells u2 = 0
+  | [], _ => rfl
+  | _ :: cs, u2 => by
+    have hb0 : bernsteinTerm t z d b u1 u2 = 0 := by
+      unfold bernsteinTerm; rw [hx0, zero_mul, zero_div]
+    rw [sumIdx, hb0, mul_zero, zero_add, rowZero_of_bx_zero R t z d b u1 hx0 cs (u2 + 1)]
+
+private theorem evalRowU_cons_nil (xI yI dI : ℕ) (cs : List (List (Bool × ℕ × ℕ))) (py' pd' : List ℕ) :
+    evalRowU xI ([] :: cs) (yI :: py') (dI :: pd') = evalRowU xI cs py' pd' := rfl
+
+private theorem evalRowU_cons_cons (xI yI dI : ℕ) (t : Bool × ℕ × ℕ) (ts : List (Bool × ℕ × ℕ))
+    (cs : List (List (Bool × ℕ × ℕ))) (py' pd' : List ℕ) :
+    evalRowU xI ((t :: ts) :: cs) (yI :: py') (dI :: pd') =
+      cond (Nat.beq yI 0) (evalRowU xI cs py' pd')
+        (sAdd (sumCellU (uDivPos (uMul xI yI) dI) (t :: ts)) (evalRowU xI cs py' pd')) := rfl
+
+private theorem evalGridU_cons_nil (py : List ℕ) (xI d0 : ℕ)
+    (rs : List (List (List (Bool × ℕ × ℕ)))) (px' pd' : List ℕ) :
+    evalGridU py ([] :: rs) (xI :: px') (d0 :: pd') = evalGridU py rs px' pd' := rfl
+
+private theorem evalGridU_cons_cons (py : List ℕ) (xI d0 : ℕ)
+    (c0 : List (Bool × ℕ × ℕ)) (cs : List (List (Bool × ℕ × ℕ)))
+    (rs : List (List (List (Bool × ℕ × ℕ)))) (px' pd' : List ℕ) :
+    evalGridU py ((c0 :: cs) :: rs) (xI :: px') (d0 :: pd') =
+      cond (Nat.beq xI 0) (evalGridU py rs px' pd')
+        (sAdd (evalRowU xI (c0 :: cs) py (d0 :: pd')) (evalGridU py rs px' pd')) := rfl
+
+private theorem evalRowU_contains {R t z xVal : ℝ} {d b u1 xI : ℕ}
+    (hRlo : (rootLo : ℝ) ≤ R) (hRhi : R ≤ (rootHi : ℝ))
+    (hx : (uToIv xI).Contains xVal)
+    (hx_eq : xVal = ∏ r ∈ Finset.range u1, bx t z b r) :
+    ∀ (cells : List (List (ℕ × ℕ × ℤ))) (u2 : ℕ) (py pd : List ℕ),
+      specCellsOk u1 cells u2 = true →
+      (∀ j, u2 + j < 29 → j < py.length ∧ (uToIv (py.getD j 0)).Contains (∏ r ∈ Finset.range (u2 + j), byy t z d b r)) →
+      (∀ j, u1 + u2 + j < 29 → j < pd.length ∧ (uToIv (pd.getD j 0)).Contains (∏ r ∈ Finset.range (u1 + u2 + j), bd z d r)) →
+      evalRowU xI (cells.map (fun c => c.map encodeTermU)) py pd < sBad →
+      (sToIv (evalRowU xI (cells.map (fun c => c.map encodeTermU)) py pd)).Contains
+        (sumIdx (fun j ts => cellRealVal R ts * bernsteinTerm t z d b u1 j) cells u2)
+  | [], _, _, _, _, _, _, _ => by
+    simp only [List.map_nil, evalRowU, sToIv_sZero, sumIdx]
+    exact Interval.contains_zero
+  | ts :: cs, u2, py, pd, hc_ok, hpy, hpd, hrow_ok => by
+    cases ts with
+    | nil =>
+      cases py with
+      | nil => exact absurd hrow_ok (Nat.lt_irrefl sBad)
+      | cons yI py' =>
+        cases pd with
+        | nil => exact absurd hrow_ok (Nat.lt_irrefl sBad)
+        | cons dI pd' =>
+          dsimp [specCellsOk] at hc_ok
+          simp only [List.map_cons, List.map_nil, evalRowU_cons_nil] at hrow_ok ⊢
+          have ih := evalRowU_contains hRlo hRhi hx hx_eq cs (u2 + 1) py' pd' hc_ok
+            (fun j hj => by
+              obtain ⟨hl, hc⟩ := hpy (j + 1) (by omega)
+              exact ⟨by simp at hl; omega, by simpa [show u2 + (j + 1) = u2 + 1 + j by omega] using hc⟩)
+            (fun j hj => by
+              obtain ⟨hl, hc⟩ := hpd (j + 1) (by omega)
+              exact ⟨by simp at hl; omega, by simpa [show u1 + u2 + (j + 1) = u1 + (u2 + 1) + j by omega] using hc⟩)
+            hrow_ok
+          simpa [sumIdx, cellRealVal] using ih
+    | cons e es =>
+      dsimp [specCellsOk] at hc_ok
+      simp only [Bool.and_eq_true, Nat.ble_eq] at hc_ok
+      rcases hc_ok with ⟨⟨hdeg, hes_ok⟩, hcs_ok⟩
+      obtain ⟨hpy_len, hy0⟩ := hpy 0 (by omega)
+      obtain ⟨hpd_len, hd0⟩ := hpd 0 (by omega)
+      cases py with
+      | nil => simp at hpy_len
+      | cons yI py' =>
+        cases pd with
+        | nil => simp at hpd_len
+        | cons dI pd' =>
+          have hy0' : (uToIv yI).Contains (∏ r ∈ Finset.range u2, byy t z d b r) := by simpa using hy0
+          have hd0' : (uToIv dI).Contains (∏ r ∈ Finset.range (u1 + u2), bd z d r) := by simpa using hd0
+          simp only [List.map_cons, evalRowU_cons_cons] at hrow_ok ⊢
+          have mk_ih : ∀ (hrest : evalRowU xI (cs.map (fun c => c.map encodeTermU)) py' pd' < sBad),
+              (sToIv (evalRowU xI (cs.map (fun c => c.map encodeTermU)) py' pd')).Contains
+                (sumIdx (fun j ts => cellRealVal R ts * bernsteinTerm t z d b u1 j) cs (u2 + 1)) :=
+            fun hrest => evalRowU_contains hRlo hRhi hx hx_eq cs (u2 + 1) py' pd' hcs_ok
+              (fun j hj => by
+                obtain ⟨hl, hc⟩ := hpy (j + 1) (by omega)
+                exact ⟨by simp at hl; omega, by simpa [show u2 + (j + 1) = u2 + 1 + j by omega] using hc⟩)
+              (fun j hj => by
+                obtain ⟨hl, hc⟩ := hpd (j + 1) (by omega)
+                exact ⟨by simp at hl; omega, by simpa [show u1 + u2 + (j + 1) = u1 + (u2 + 1) + j by omega] using hc⟩)
+              hrest
+          cases hyz : Nat.beq yI 0
+          · try rw [hyz] at hrow_ok
+            try rw [hyz]
+            rw [cond_f] at hrow_ok ⊢
+            obtain ⟨hcell_lt, hrest_lt, hsadd_eq⟩ := sAdd_ne_bad hrow_ok
+            have hbterm_lt : uDivPos (uMul xI yI) dI < sBad := by
+              simp only [sumCellU_cons] at hcell_lt
+              obtain ⟨heval_lt, _, _⟩ := sAdd_ne_bad hcell_lt
+              generalize hbt : uDivPos (uMul xI yI) dI = bt at heval_lt ⊢
+              have hdef : evalTermU bt (encodeTermU e).1 (encodeTermU e).2.1 (encodeTermU e).2.2 =
+                  cond (Nat.ble (bt + 1) sBad &&
+                        Nat.ble (((encodeTermU e).2.1 * (bt / uM)) / uS) sB &&
+                        Nat.ble (((encodeTermU e).2.2 * (bt % uM) + uS1) / uS) sB)
+                    (cond (encodeTermU e).1
+                      ((sB - (((encodeTermU e).2.2 * (bt % uM) + uS1) / uS)) * uM + (sB - (((encodeTermU e).2.1 * (bt / uM)) / uS)))
+                      ((sB + (((encodeTermU e).2.1 * (bt / uM)) / uS)) * uM + (sB + (((encodeTermU e).2.2 * (bt % uM) + uS1) / uS))))
+                    sBad := rfl
+              rw [hdef] at heval_lt
+              cases hce : (Nat.ble (bt + 1) sBad &&
+                  Nat.ble (((encodeTermU e).2.1 * (bt / uM)) / uS) sB &&
+                  Nat.ble (((encodeTermU e).2.2 * (bt % uM) + uS1) / uS) sB)
+              · try rw [hce] at heval_lt
+                rw [cond_f] at heval_lt; exact absurd heval_lt (Nat.lt_irrefl sBad)
+              · simp only [Bool.and_eq_true, Nat.ble_eq] at hce; exact hce.1.1
+            have hxy_lt : uMul xI yI < sBad := by
+              generalize hxy : uMul xI yI = xy at hbterm_lt ⊢
+              have hdef : uDivPos xy dI =
+                  cond (Nat.ble (xy + 1) sBad && Nat.ble (dI + 1) sBad &&
+                        Nat.ble 1 (dI / uM) && Nat.ble 1 (dI % uM) &&
+                        Nat.ble ((((xy % uM) * uS + ((dI / uM) - 1)) / (dI / uM)) + 1) uM)
+                    ((((xy / uM) * uS) / (dI % uM)) * uM + (((xy % uM) * uS + ((dI / uM) - 1)) / (dI / uM)))
+                    sBad := rfl
+              rw [hdef] at hbterm_lt
+              cases hcd : (Nat.ble (xy + 1) sBad && Nat.ble (dI + 1) sBad &&
+                  Nat.ble 1 (dI / uM) && Nat.ble 1 (dI % uM) &&
+                  Nat.ble ((((xy % uM) * uS + ((dI / uM) - 1)) / (dI / uM)) + 1) uM)
+              · try rw [hcd] at hbterm_lt
+                rw [cond_f] at hbterm_lt; exact absurd hbterm_lt (Nat.lt_irrefl sBad)
+              · simp only [Bool.and_eq_true, Nat.ble_eq] at hcd; exact hcd.1.1.1.1
+            have hxy_c := uMul_contains hxy_lt hx hy0'
+            have hb_c : (uToIv (uDivPos (uMul xI yI) dI)).Contains (bernsteinTerm t z d b u1 u2) := by
+              unfold bernsteinTerm
+              rw [← hx_eq]
+              exact uDivPos_contains hbterm_lt hxy_c hd0'
+            have hhead := sumCellU_contains hRlo hRhi hb_c (e :: es) (Bool.and_eq_true_iff.mpr hes_ok) hcell_lt
+            have htail := mk_ih hrest_lt
+            simp only [List.map_cons] at hhead hsadd_eq
+            rw [hsadd_eq, sumIdx]
+            exact hhead.add htail
+          · try rw [hyz] at hrow_ok
+            try rw [hyz]
+            rw [cond_t] at hrow_ok ⊢
+            have hy_eq0 : yI = 0 := Nat.beq_eq.mp hyz
+            subst hy_eq0
+            have hy_zero := uToIv_eq_zero hy0'
+            have hb_zero : bernsteinTerm t z d b u1 u2 = 0 := by
+              unfold bernsteinTerm; rw [hy_zero, mul_zero, zero_div]
+            have htail := mk_ih hrow_ok
+            rw [sumIdx, hb_zero, mul_zero, zero_add]
+            exact htail
+
+private theorem mapGrid_cons {α β : Type} (f : α → β) (r : List (List α)) (rs : List (List (List α))) :
+    mapGrid f (r :: rs) = r.map (fun c => c.map f) :: mapGrid f rs := rfl
+
+private theorem evalGridU_contains {R t z : ℝ} {d b : ℕ}
+    (hRlo : (rootLo : ℝ) ≤ R) (hRhi : R ≤ (rootHi : ℝ))
+    (py : List ℕ)
+    (hpy : ∀ j < 29, j < py.length ∧ (uToIv (py.getD j 0)).Contains (∏ r ∈ Finset.range j, byy t z d b r)) :
+    ∀ (rows : List (List (List (ℕ × ℕ × ℤ)))) (u1 : ℕ) (px pd : List ℕ),
+      specRowsOk rows u1 = true →
+      (∀ j, u1 + j < 29 → j < px.length ∧ (uToIv (px.getD j 0)).Contains (∏ r ∈ Finset.range (u1 + j), bx t z b r)) →
+      (∀ j, u1 + j < 29 → j < pd.length ∧ (uToIv (pd.getD j 0)).Contains (∏ r ∈ Finset.range (u1 + j), bd z d r)) →
+      evalGridU py (mapGrid encodeTermU rows) px pd < sBad →
+      (sToIv (evalGridU py (mapGrid encodeTermU rows) px pd)).Contains
+        (sumIdx (fun i row => sumIdx (fun j ts => cellRealVal R ts * bernsteinTerm t z d b i j) row 0) rows u1)
+  | [], _, _, _, _, _, _, _ => by
+    simp only [mapGrid, List.map_nil, evalGridU, sToIv_sZero, sumIdx]
+    exact Interval.contains_zero
+  | row :: rs, u1, px, pd, hr_ok, hpx, hpd, hg_ok => by
+    dsimp [specRowsOk] at hr_ok
+    simp only [Bool.and_eq_true, Nat.ble_eq] at hr_ok
+    rcases hr_ok with ⟨⟨hu1_le, hcells_ok⟩, hrs_ok⟩
+    obtain ⟨hpx_len, hx0⟩ := hpx 0 (by omega)
+    obtain ⟨hpd_len, hd0⟩ := hpd 0 (by omega)
+    cases px with
+    | nil => simp at hpx_len
+    | cons xI px' =>
+      cases pd with
+      | nil => simp at hpd_len
+      | cons d0 pd' =>
+        have hx0' : (uToIv xI).Contains (∏ r ∈ Finset.range u1, bx t z b r) := by simpa using hx0
+        have hd0' : (uToIv d0).Contains (∏ r ∈ Finset.range u1, bd z d r) := by simpa using hd0
+        have mk_ih : ∀ (hrest : evalGridU py (mapGrid encodeTermU rs) px' pd' < sBad),
+            (sToIv (evalGridU py (mapGrid encodeTermU rs) px' pd')).Contains
+              (sumIdx (fun i r => sumIdx (fun j ts => cellRealVal R ts * bernsteinTerm t z d b i j) r 0) rs (u1 + 1)) :=
+          fun hrest => evalGridU_contains hRlo hRhi py hpy rs (u1 + 1) px' pd' hrs_ok
+            (fun j hj => by
+              obtain ⟨hl, hc⟩ := hpx (j + 1) (by omega)
+              exact ⟨by simp at hl; omega, by simpa [show u1 + (j + 1) = u1 + 1 + j by omega] using hc⟩)
+            (fun j hj => by
+              obtain ⟨hl, hc⟩ := hpd (j + 1) (by omega)
+              exact ⟨by simp at hl; omega, by simpa [show u1 + (j + 1) = u1 + 1 + j by omega] using hc⟩)
+            hrest
+        cases row with
+        | nil =>
+          simp only [mapGrid_cons, List.map_nil, evalGridU_cons_nil] at hg_ok ⊢
+          simpa [sumIdx] using mk_ih hg_ok
+        | cons cell0 cells' =>
+          simp only [mapGrid_cons, List.map_cons, evalGridU_cons_cons] at hg_ok ⊢
+          cases hxz : Nat.beq xI 0
+          · try rw [hxz] at hg_ok
+            try rw [hxz]
+            rw [cond_f] at hg_ok ⊢
+            obtain ⟨hrow_lt, hrest_lt, hsadd_eq⟩ := sAdd_ne_bad hg_ok
+            have hhead := evalRowU_contains hRlo hRhi hx0' rfl (cell0 :: cells') 0 py (d0 :: pd') hcells_ok
+              (fun j hj => by simpa using hpy j (by omega))
+              (fun j hj => by
+                cases j with
+                | zero => exact ⟨by simp, by simpa using hd0'⟩
+                | succ j' =>
+                  obtain ⟨hl, hc⟩ := hpd (j' + 1) (by omega)
+                  exact ⟨hl, by simpa [show u1 + (j' + 1) = u1 + 0 + (j' + 1) by omega] using hc⟩)
+              (by simpa [List.map_cons] using hrow_lt)
+            have htail := mk_ih hrest_lt
+            simp only [List.map_cons] at hhead
+            rw [hsadd_eq, sumIdx]
+            exact hhead.add htail
+          · try rw [hxz] at hg_ok
+            try rw [hxz]
+            rw [cond_t] at hg_ok ⊢
+            have hx_eq0 : xI = 0 := Nat.beq_eq.mp hxz
+            subst hx_eq0
+            have hx_zero := uToIv_eq_zero hx0'
+            have hr_zero := rowZero_of_bx_zero R t z d b u1 hx_zero (cell0 :: cells') 0
+            have htail := mk_ih hg_ok
+            rw [sumIdx, hr_zero, zero_add]
+            exact htail
+
+private theorem comp_enclosure_contains {R t z : ℝ} {w : Component → ℝ}
+    (c : Component) {px py pd : List ℕ} {gU : List (List (List (Bool × ℕ × ℕ)))}
+    (hg_eq : gU = mapGrid encodeTermU (specGrid c))
+    (hg_ok : specRowsOk (specGrid c) 0 = true)
+    (hRlo : (rootLo : ℝ) ≤ R) (hRhi : R ≤ (rootHi : ℝ))
+    (hpx : ∀ j < 29, j < px.length ∧ (uToIv (px.getD j 0)).Contains (∏ r ∈ Finset.range j, bx t z c.offset r))
+    (hpy : ∀ j < 29, j < py.length ∧ (uToIv (py.getD j 0)).Contains (∏ r ∈ Finset.range j, byy t z c.degree c.offset r))
+    (hpd : ∀ j < 29, j < pd.length ∧ (uToIv (pd.getD j 0)).Contains (∏ r ∈ Finset.range j, bd z c.degree r))
+    (hinf_ok : sInflate (evalGridU py gU px pd) pErr < sBad)
+    (herr : |w c - approximant R t z c| ≤ 1 / 1000000) :
+    (sToIv (sInflate (evalGridU py gU px pd) pErr)).Contains (w c) := by
+  obtain ⟨hg_lt, hinf_eq⟩ := sInflate_ne_bad hinf_ok
+  rw [hg_eq] at hg_lt
+  have happ := evalGridU_contains hRlo hRhi py hpy (specGrid c) 0 px pd hg_ok
+    (fun j hj => by simpa using hpx j (by simpa using hj))
+    (fun j hj => by simpa using hpd j (by simpa using hj))
+    hg_lt
+  have happ' : (sToIv (evalGridU py gU px pd)).Contains (approximant R t z c) := by
+    rw [hg_eq, ← gridRealVal_specGrid]
+    exact happ
+  rw [hinf_eq]
+  exact happ'.inflate
+    ((mul_le_mul_of_nonneg_left herr intervalScale_cast_pos.le).trans certificateError_large_enough)
+
+private theorem passesBoxU_any_sound {gR gD gC : List (List (List (Bool × ℕ × ℕ)))}
+    (hgR : gR = mapGrid encodeTermU (specGrid .row))
+    (hgD : gD = mapGrid encodeTermU (specGrid .down))
+    (hgC : gC = mapGrid encodeTermU (specGrid .curvature))
+    (hokR : specRowsOk (specGrid .row) 0 = true)
+    (hokD : specRowsOk (specGrid .down) 0 = true)
+    (hokC : specRowsOk (specGrid .curvature) 0 = true)
+    {T Z : ℕ} {R t z : ℝ} {w : Component → ℝ}
+    (h : passesBoxU gR gD gC T Z = true)
+    (ht : (uToIv T).Contains t) (hz : (uToIv Z).Contains z)
+    (hRlo : (rootLo : ℝ) ≤ R) (hRhi : R ≤ (rootHi : ℝ))
+    (herror : ∀ c, |w c - approximant R t z c| ≤ 1 / 1000000) :
+    w .row * w .curvature < (w .down * w .up) * (1 - z) := by
+  have hdef : passesBoxU gR gD gC T Z =
+      cond (Nat.ble (T + 1) sBad && Nat.ble (Z + 1) sBad &&
+            Nat.ble (T / uM) (T % uM) && Nat.ble (T % uM) uS &&
+            Nat.ble (Z / uM) (Z % uM) && Nat.ble (30 * (Z % uM)) uS)
+        (cond (allUPos (buildUProds (uDi Z 0) 28 0 uOne) &&
+               allUPos (buildUProds (uDi Z 1) 28 0 uOne) &&
+               allUPos (buildUProds (uDi Z 2) 28 0 uOne))
+           (cond (allUOk (buildUProds (fun r => uClipSubScale T Z r) 28 0 uOne) &&
+                  allUOk (buildUProds (fun r => uClipSubScale T Z (1 + r)) 28 0 uOne) &&
+                  allUOk (buildUProds (fun r => uClipSubScale (uOneSub T) Z r) 28 0 uOne) &&
+                  allUOk (buildUProds (fun r => uClipSubScale (uOneSub T) Z (1 + r)) 28 0 uOne))
+              (cond (Nat.ble (sInflate (evalGridU (buildUProds (fun r => uClipSubScale (uOneSub T) Z r) 28 0 uOne) gR (buildUProds (fun r => uClipSubScale T Z r) 28 0 uOne) (buildUProds (uDi Z 0) 28 0 uOne)) pErr + 1) sBad &&
+                     Nat.ble (sInflate (evalGridU (buildUProds (fun r => uClipSubScale (uOneSub T) Z r) 28 0 uOne) gD (buildUProds (fun r => uClipSubScale T Z (1 + r)) 28 0 uOne) (buildUProds (uDi Z 1) 28 0 uOne)) pErr + 1) sBad &&
+                     Nat.ble (sInflate (evalGridU (buildUProds (fun r => uClipSubScale (uOneSub T) Z (1 + r)) 28 0 uOne) gD (buildUProds (fun r => uClipSubScale T Z r) 28 0 uOne) (buildUProds (uDi Z 1) 28 0 uOne)) pErr + 1) sBad &&
+                     Nat.ble (sInflate (evalGridU (buildUProds (fun r => uClipSubScale (uOneSub T) Z (1 + r)) 28 0 uOne) gC (buildUProds (fun r => uClipSubScale T Z (1 + r)) 28 0 uOne) (buildUProds (uDi Z 2) 28 0 uOne)) pErr + 1) sBad)
+                 (boxIntBlt
+                   (ivMul
+                     (sToIv (sInflate (evalGridU (buildUProds (fun r => uClipSubScale (uOneSub T) Z r) 28 0 uOne) gR (buildUProds (fun r => uClipSubScale T Z r) 28 0 uOne) (buildUProds (uDi Z 0) 28 0 uOne)) pErr))
+                     (sToIv (sInflate (evalGridU (buildUProds (fun r => uClipSubScale (uOneSub T) Z (1 + r)) 28 0 uOne) gC (buildUProds (fun r => uClipSubScale T Z (1 + r)) 28 0 uOne) (buildUProds (uDi Z 2) 28 0 uOne)) pErr))).hi
+                   (ivMul
+                     (ivMul
+                       (sToIv (sInflate (evalGridU (buildUProds (fun r => uClipSubScale (uOneSub T) Z r) 28 0 uOne) gD (buildUProds (fun r => uClipSubScale T Z (1 + r)) 28 0 uOne) (buildUProds (uDi Z 1) 28 0 uOne)) pErr))
+                       (sToIv (sInflate (evalGridU (buildUProds (fun r => uClipSubScale (uOneSub T) Z (1 + r)) 28 0 uOne) gD (buildUProds (fun r => uClipSubScale T Z r) 28 0 uOne) (buildUProds (uDi Z 1) 28 0 uOne)) pErr)))
+                     (uToIv (uOneSub Z))).lo)
+                 false)
+              false)
+           false)
+        false := rfl
+  rw [hdef] at h
+  cases hc1 : (Nat.ble (T + 1) sBad && Nat.ble (Z + 1) sBad &&
+        Nat.ble (T / uM) (T % uM) && Nat.ble (T % uM) uS &&
+        Nat.ble (Z / uM) (Z % uM) && Nat.ble (30 * (Z % uM)) uS)
+  · try rw [hc1] at h
+    rw [cond_f] at h; exact Bool.noConfusion h
+  · try rw [hc1] at h
+    rw [cond_t] at h
+    simp only [Bool.and_eq_true, Nat.ble_eq] at hc1
+    rcases hc1 with ⟨⟨⟨⟨⟨_, _⟩, ht_ord⟩, ht_hi⟩, hz_ord⟩, hz_hi⟩
+    generalize hpd0_eq : buildUProds (uDi Z 0) 28 0 uOne = pd0 at h
+    generalize hpd1_eq : buildUProds (uDi Z 1) 28 0 uOne = pd1 at h
+    generalize hpd2_eq : buildUProds (uDi Z 2) 28 0 uOne = pd2 at h
+    cases hc2 : (allUPos pd0 && allUPos pd1 && allUPos pd2)
+    · try rw [hc2] at h
+      rw [cond_f] at h; exact Bool.noConfusion h
+    · try rw [hc2] at h
+      rw [cond_t] at h
+      simp only [Bool.and_eq_true] at hc2
+      rcases hc2 with ⟨⟨hpd0_pos, hpd1_pos⟩, hpd2_pos⟩
+      generalize hpx0_eq : buildUProds (fun r => uClipSubScale T Z r) 28 0 uOne = px0 at h
+      generalize hpx1_eq : buildUProds (fun r => uClipSubScale T Z (1 + r)) 28 0 uOne = px1 at h
+      generalize hpy0_eq : buildUProds (fun r => uClipSubScale (uOneSub T) Z r) 28 0 uOne = py0 at h
+      generalize hpy1_eq : buildUProds (fun r => uClipSubScale (uOneSub T) Z (1 + r)) 28 0 uOne = py1 at h
+      cases hc3 : (allUOk px0 && allUOk px1 && allUOk py0 && allUOk py1)
+      · try rw [hc3] at h
+        rw [cond_f] at h; exact Bool.noConfusion h
+      · try rw [hc3] at h
+        rw [cond_t] at h
+        simp only [Bool.and_eq_true] at hc3
+        rcases hc3 with ⟨⟨⟨hpx0_ok, hpx1_ok⟩, hpy0_ok⟩, hpy1_ok⟩
+        generalize hrRow_eq  : sInflate (evalGridU py0 gR px0 pd0) pErr = rRow at h
+        generalize hrDown_eq : sInflate (evalGridU py0 gD px1 pd1) pErr = rDown at h
+        generalize hrUp_eq   : sInflate (evalGridU py1 gD px0 pd1) pErr = rUp at h
+        generalize hrCurv_eq : sInflate (evalGridU py1 gC px1 pd2) pErr = rCurv at h
+        cases hc4 : (Nat.ble (rRow + 1) sBad && Nat.ble (rDown + 1) sBad &&
+              Nat.ble (rUp + 1) sBad && Nat.ble (rCurv + 1) sBad)
+        · try rw [hc4] at h
+          rw [cond_f] at h; exact Bool.noConfusion h
+        · try rw [hc4] at h
+          rw [cond_t] at h
+          simp only [Bool.and_eq_true, Nat.ble_eq] at hc4
+          rcases hc4 with ⟨⟨⟨hrRow_ok, hrDown_ok⟩, hrUp_ok⟩, hrCurv_ok⟩
+          have mk_pd : ∀ (d : ℕ), d ≤ 2 → allUPos (buildUProds (uDi Z d) 28 0 uOne) = true →
+              ∀ j < 29, j < (buildUProds (uDi Z d) 28 0 uOne).length ∧
+                (uToIv ((buildUProds (uDi Z d) 28 0 uOne).getD j 0)).Contains (∏ r ∈ Finset.range j, bd z d r) := by
+            intro d hd hpos j hj
+            have hdi : ∀ r < 28, (uToIv (uDi Z d r)).Contains (bd z d r) := fun r hr =>
+              uDi_contains hz hz_ord ((Nat.mul_le_mul_right _ (Nat.add_le_add hd (Nat.le_of_lt hr))).trans hz_hi)
+            obtain ⟨hlen, hget⟩ := buildUProds_contains (uDi Z d) (bd z d) hdi 28 0 uOne (by decide)
+              (by simpa [uToIv_uOne] using Interval.contains_one) (allUPos_implies_allUOk _ hpos)
+            exact ⟨hlen.symm ▸ hj, by simpa using hget j (Nat.le_of_lt_succ hj)⟩
+          have hpd0_c : ∀ j < 29, j < pd0.length ∧ (uToIv (pd0.getD j 0)).Contains (∏ r ∈ Finset.range j, bd z 0 r) := by
+            rw [← hpd0_eq] at hpd0_pos ⊢; exact mk_pd 0 (by decide) hpd0_pos
+          have hpd1_c : ∀ j < 29, j < pd1.length ∧ (uToIv (pd1.getD j 0)).Contains (∏ r ∈ Finset.range j, bd z 1 r) := by
+            rw [← hpd1_eq] at hpd1_pos ⊢; exact mk_pd 1 (by decide) hpd1_pos
+          have hpd2_c : ∀ j < 29, j < pd2.length ∧ (uToIv (pd2.getD j 0)).Contains (∏ r ∈ Finset.range j, bd z 2 r) := by
+            rw [← hpd2_eq] at hpd2_pos ⊢; exact mk_pd 2 (by decide) hpd2_pos
+          have hpx0_c : ∀ j < 29, j < px0.length ∧ (uToIv (px0.getD j 0)).Contains (∏ r ∈ Finset.range j, bx t z 0 r) := by
+            rw [← hpx0_eq] at hpx0_ok ⊢
+            obtain ⟨hlen, hget⟩ := buildUProds_contains _ (bx t z 0)
+              (fun r _ => by simpa using uClipSubScale_bx (b := 0) (r := r) ht hz) 28 0 uOne (by decide)
+              (by simpa [uToIv_uOne] using Interval.contains_one) hpx0_ok
+            exact fun j hj => ⟨hlen.symm ▸ hj, by simpa using hget j (Nat.le_of_lt_succ hj)⟩
+          have hpx1_c : ∀ j < 29, j < px1.length ∧ (uToIv (px1.getD j 0)).Contains (∏ r ∈ Finset.range j, bx t z 1 r) := by
+            rw [← hpx1_eq] at hpx1_ok ⊢
+            obtain ⟨hlen, hget⟩ := buildUProds_contains _ (bx t z 1)
+              (fun r _ => uClipSubScale_bx (b := 1) (r := r) ht hz) 28 0 uOne (by decide)
+              (by simpa [uToIv_uOne] using Interval.contains_one) hpx1_ok
+            exact fun j hj => ⟨hlen.symm ▸ hj, by simpa using hget j (Nat.le_of_lt_succ hj)⟩
+          have hpy0_c : ∀ d b, d - b = 0 → ∀ j < 29, j < py0.length ∧ (uToIv (py0.getD j 0)).Contains (∏ r ∈ Finset.range j, byy t z d b r) := by
+            intro d b hdb
+            rw [← hpy0_eq] at hpy0_ok ⊢
+            obtain ⟨hlen, hget⟩ := buildUProds_contains _ (byy t z d b)
+              (fun r _ => by simpa [hdb] using uClipSubScale_byy (d := d) (b := b) (r := r) ht hz ht_ord ht_hi) 28 0 uOne (by decide)
+              (by simpa [uToIv_uOne] using Interval.contains_one) hpy0_ok
+            exact fun j hj => ⟨hlen.symm ▸ hj, by simpa using hget j (Nat.le_of_lt_succ hj)⟩
+          have hpy1_c : ∀ d b, d - b = 1 → ∀ j < 29, j < py1.length ∧ (uToIv (py1.getD j 0)).Contains (∏ r ∈ Finset.range j, byy t z d b r) := by
+            intro d b hdb
+            rw [← hpy1_eq] at hpy1_ok ⊢
+            obtain ⟨hlen, hget⟩ := buildUProds_contains _ (byy t z d b)
+              (fun r _ => by simpa [hdb] using uClipSubScale_byy (d := d) (b := b) (r := r) ht hz ht_ord ht_hi) 28 0 uOne (by decide)
+              (by simpa [uToIv_uOne] using Interval.contains_one) hpy1_ok
+            exact fun j hj => ⟨hlen.symm ▸ hj, by simpa using hget j (Nat.le_of_lt_succ hj)⟩
+          have hcRow : (sToIv rRow).Contains (w .row) := by
+            rw [← hrRow_eq] at hrRow_ok ⊢
+            exact comp_enclosure_contains .row hgR hokR hRlo hRhi hpx0_c (hpy0_c 0 0 rfl) hpd0_c hrRow_ok (herror .row)
+          have hcDown : (sToIv rDown).Contains (w .down) := by
+            rw [← hrDown_eq] at hrDown_ok ⊢
+            exact comp_enclosure_contains .down hgD hokD hRlo hRhi hpx1_c (hpy0_c 1 1 rfl) hpd1_c hrDown_ok (herror .down)
+          have hgU : gD = mapGrid encodeTermU (specGrid .up) := hgD
+          have hokU : specRowsOk (specGrid .up) 0 = true := hokD
+          have hcUp : (sToIv rUp).Contains (w .up) := by
+            rw [← hrUp_eq] at hrUp_ok ⊢
+            exact comp_enclosure_contains .up hgU hokU hRlo hRhi hpx0_c (hpy1_c 1 0 rfl) hpd1_c hrUp_ok (herror .up)
+          have hcCurv : (sToIv rCurv).Contains (w .curvature) := by
+            rw [← hrCurv_eq] at hrCurv_ok ⊢
+            exact comp_enclosure_contains .curvature hgC hokC hRlo hRhi hpx1_c (hpy1_c 2 1 rfl) hpd2_c hrCurv_ok (herror .curvature)
+          have hz1 := uOneSub_contains hz hz_ord (Nat.le_trans (Nat.le_mul_of_pos_left _ (by decide : 0 < 30)) hz_hi)
+          have hsep := (boxIntBlt_iff _ _).mp h
+          rw [ivMul_eq, ivMul_eq, ivMul_eq] at hsep
+          exact Interval.lt_of_separated ((hcDown.mul hcUp).mul hz1) (hcRow.mul hcCurv) hsep
+
+theorem checkTreeU_sound (u : BoxSplit) :
+    ∀ {T Z : ℕ} {R t z : ℝ} {w : Component → ℝ},
+      treeOkU u T Z →
+      (uToIv T).Contains t → (uToIv Z).Contains z →
+      (rootLo : ℝ) ≤ R → R ≤ (rootHi : ℝ) →
+      (∀ c, |w c - approximant R t z c| ≤ 1 / 1000000) →
+      w .row * w .curvature < (w .down * w .up) * (1 - z) := by
+  rcases ugrids_eq_and_ok with ⟨hgR, hgD, hgC, hokR, hokD, hokC⟩
+  induction u with
+  | leaf =>
+    intro T Z R t z w h ht hz hRlo hRhi herr
+    exact passesBoxU_any_sound hgR hgD hgC hokR hokD hokC h ht hz hRlo hRhi herr
+  | first a b iha ihb =>
+    intro T Z R t z w h ht hz hRlo hRhi herr
+    change (checkTreeU _ _ _ a (uSplitLo T) Z && checkTreeU _ _ _ b (uSplitHi T) Z) = true at h
+    obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.mp h
+    rcases uSplit_contains ht with htl | htu
+    · exact iha ha htl hz hRlo hRhi herr
+    · exact ihb hb htu hz hRlo hRhi herr
+  | second a b iha ihb =>
+    intro T Z R t z w h ht hz hRlo hRhi herr
+    change (checkTreeU _ _ _ a T (uSplitLo Z) && checkTreeU _ _ _ b T (uSplitHi Z)) = true at h
+    obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.mp h
+    rcases uSplit_contains hz with hzl | hzu
+    · exact iha ha ht hzl hRlo hRhi herr
+    · exact ihb hb ht hzu hRlo hRhi herr
+
+def uRootT : ℕ := 562949953421312
+def uRootZ : ℕ := 10424999137432
+
+private theorem uRootT_eq : uToIv uRootT = certificateRootT := by decide +kernel
+private theorem uRootZ_eq : uToIv uRootZ = certificateRootZ := by decide +kernel
+
+private theorem split_step_first {a b : BoxSplit} (T Z TL TH : ℕ)
+    (hlo : uSplitLo T = TL) (hhi : uSplitHi T = TH)
+    (ha : treeOkU a TL Z) (hb : treeOkU b TH Z) :
+    treeOkU (.first a b) T Z := by
+  unfold treeOkU at ha hb ⊢
+  change (checkTreeU _ _ _ a (uSplitLo T) Z && checkTreeU _ _ _ b (uSplitHi T) Z) = true
+  rw [hlo, hhi, ha, hb]; rfl
+
+private theorem split_step_second {a b : BoxSplit} (T Z ZL ZH : ℕ)
+    (hlo : uSplitLo Z = ZL) (hhi : uSplitHi Z = ZH)
+    (ha : treeOkU a T ZL) (hb : treeOkU b T ZH) :
+    treeOkU (.second a b) T Z := by
+  unfold treeOkU at ha hb ⊢
+  change (checkTreeU _ _ _ a T (uSplitLo Z) && checkTreeU _ _ _ b T (uSplitHi Z)) = true
+  rw [hlo, hhi, ha, hb]; rfl
+
+theorem lassalleBoxTree_u_checked : treeOkU lassalleBoxTree uRootT uRootZ := by
+  rcases certStream0 with ⟨hc00a, hc00b, hc01a, hc01b, hc02a, hc02b, hc03a, hc03b, hc04a⟩
+  rcases certStream1 with ⟨hc04b, hc05a, hc05b, hc06a, hc06b, hc07a, hc07b, hc08a, hc08b⟩
+  rcases certStream2 with ⟨hc09a, hc09b, hc10a, hc10b, hc11a, hc11b, hc12a, hc12b, hc13a⟩
+  rcases certStream3 with ⟨hc13b, hc14a, hc14b, hc15a, hc15b, hc16a, hc16b, hc17a, hc17b⟩
+  rcases certStream4 with ⟨hc18a, hc18b, hc19a, hc19b, hc20a, hc20b, hc21a, hc21b⟩
+  rcases certStream5 with ⟨hc22a, hc22b, hc23a, hc23b, hc24a, hc24b, hc25a, hc25b⟩
+  exact (split_step_first 562949953421312 10424999137432 281474976710656 5192296858534827629093446282641408 (by decide +kernel) (by decide +kernel) (split_step_first 281474976710656 10424999137432 140737488355328 2596148429267413814546723141320704 (by decide +kernel) (by decide +kernel) (split_step_first 140737488355328 10424999137432 70368744177664 1298074214633706907273361570660352 (by decide +kernel) (by decide +kernel) (split_step_first 70368744177664 10424999137432 35184372088832 649037107316853453636680785330176 (by decide +kernel) (by decide +kernel) (split_step_second 35184372088832 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 35184372088832 5212499568716 17592186044416 324518553658426726818340392665088 (by decide +kernel) (by decide +kernel) (split_step_second 17592186044416 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc00a hc00b) (split_step_second 324518553658426726818340392665088 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc01a hc01b)) (split_step_first 35184372088832 96153645528425466723074739982488 17592186044416 324518553658426726818340392665088 (by decide +kernel) (by decide +kernel) (split_step_second 17592186044416 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc02a hc02b) (split_step_second 324518553658426726818340392665088 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc03a hc03b))) (split_step_second 649037107316853453636680785330176 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 649037107316853453636680785330176 5212499568716 649037107316853453619088599285760 973555660975280180419836805906432 (by decide +kernel) (by decide +kernel) (split_step_second 649037107316853453619088599285760 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc04a hc04b) (split_step_second 973555660975280180419836805906432 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc05a hc05b)) (split_step_first 649037107316853453636680785330176 96153645528425466723074739982488 649037107316853453619088599285760 973555660975280180419836805906432 (by decide +kernel) (by decide +kernel) (split_step_second 649037107316853453619088599285760 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc06a hc06b) (split_step_second 973555660975280180419836805906432 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc07a hc07b)))) (split_step_first 1298074214633706907273361570660352 10424999137432 1298074214633706907238177198571520 1947111321950560360839673611812864 (by decide +kernel) (by decide +kernel) (split_step_second 1298074214633706907238177198571520 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 1298074214633706907238177198571520 5212499568716 1298074214633706907220585012527104 1622592768292133634021333219147776 (by decide +kernel) (by decide +kernel) (split_step_second 1298074214633706907220585012527104 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc08a hc08b) (split_step_second 1622592768292133634021333219147776 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc09a hc09b)) (split_step_first 1298074214633706907238177198571520 96153645528425466723074739982488 1298074214633706907220585012527104 1622592768292133634021333219147776 (by decide +kernel) (by decide +kernel) (split_step_second 1298074214633706907220585012527104 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc10a hc10b) (split_step_second 1622592768292133634021333219147776 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc11a hc11b))) (split_step_second 1947111321950560360839673611812864 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 1947111321950560360839673611812864 5212499568716 1947111321950560360822081425768448 2271629875608987087622829632389120 (by decide +kernel) (by decide +kernel) hc12a hc12b) (split_step_first 1947111321950560360839673611812864 96153645528425466723074739982488 1947111321950560360822081425768448 2271629875608987087622829632389120 (by decide +kernel) (by decide +kernel) hc13a hc13b)))) (split_step_first 2596148429267413814546723141320704 10424999137432 2596148429267413814476354397143040 3894222643901120721679347223625728 (by decide +kernel) (by decide +kernel) (split_step_first 2596148429267413814476354397143040 10424999137432 2596148429267413814441170025054208 3245185536584267268042666438295552 (by decide +kernel) (by decide +kernel) (split_step_second 2596148429267413814441170025054208 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 2596148429267413814441170025054208 5212499568716 2596148429267413814423577839009792 2920666982925840541224326045630464 (by decide +kernel) (by decide +kernel) hc14a hc14b) (split_step_first 2596148429267413814441170025054208 96153645528425466723074739982488 2596148429267413814423577839009792 2920666982925840541224326045630464 (by decide +kernel) (by decide +kernel) hc15a hc15b)) (split_step_second 3245185536584267268042666438295552 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 3245185536584267268042666438295552 5212499568716 3245185536584267268025074252251136 3569704090242693994825822458871808 (by decide +kernel) (by decide +kernel) hc16a hc16b) (split_step_first 3245185536584267268042666438295552 96153645528425466723074739982488 3245185536584267268025074252251136 3569704090242693994825822458871808 (by decide +kernel) (by decide +kernel) hc17a hc17b))) (split_step_first 3894222643901120721679347223625728 10424999137432 3894222643901120721644162851536896 4543259751217974175245659264778240 (by decide +kernel) (by decide +kernel) (split_step_second 3894222643901120721644162851536896 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 3894222643901120721644162851536896 5212499568716 3894222643901120721626570665492480 4218741197559547448427318872113152 (by decide +kernel) (by decide +kernel) hc18a hc18b) (split_step_first 3894222643901120721644162851536896 96153645528425466723074739982488 3894222643901120721626570665492480 4218741197559547448427318872113152 (by decide +kernel) (by decide +kernel) hc19a hc19b)) (split_step_second 4543259751217974175245659264778240 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) hc20a hc20b)))) (split_step_first 5192296858534827629093446282641408 10424999137432 5192296858534827628952708794286080 7788445287802241443358694447251456 (by decide +kernel) (by decide +kernel) (split_step_first 5192296858534827628952708794286080 10424999137432 5192296858534827628882340050108416 6490371073168534536085332876591104 (by decide +kernel) (by decide +kernel) (split_step_first 5192296858534827628882340050108416 10424999137432 5192296858534827628847155678019584 5841333965851681082448652091260928 (by decide +kernel) (by decide +kernel) (split_step_second 5192296858534827628847155678019584 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) hc21a hc21b) (split_step_second 5841333965851681082448652091260928 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) hc22a hc22b)) (split_step_first 6490371073168534536085332876591104 10424999137432 6490371073168534536050148504502272 7139408180485387989651644917743616 (by decide +kernel) (by decide +kernel) hc23a hc23b)) (split_step_first 7788445287802241443358694447251456 10424999137432 7788445287802241443288325703073792 9086519502435948350491318529556480 (by decide +kernel) (by decide +kernel) (split_step_first 7788445287802241443288325703073792 10424999137432 7788445287802241443253141330984960 8437482395119094896854637744226304 (by decide +kernel) (by decide +kernel) hc24a hc24b) (split_step_first 9086519502435948350491318529556480 10424999137432 9086519502435948350456134157467648 9735556609752801804057630570708992 (by decide +kernel) (by decide +kernel) hc25a hc25b))))
+
+
+theorem lassalle_eventual_from_uniform_estimate (hest : UniformLassalleEstimate)
+    (k a : ℕ) (hk : 54 ≤ k) (ha : 0 < a) (hi : a < 2 * k) :
+    quotientRow k (a - 1) * quotientRow k (a + 1) < quotientRow k a ^ 2 := by
+  apply quotientRow_strict_from_first_half _ k a hk ha hi
+  intro j b hj hb hbj
+  obtain ⟨R, M, hRlo, hRhi, hM, he⟩ := hest
+  have hzq : (0 : ℚ) < rootLo := by decide +kernel
+  have hz : (0 : ℝ) < (rootLo : ℝ) := by exact_mod_cast hzq
+  have hR := hz.trans_le hRlo
+  have hF := scaledQuotientFactor_pos hR hM j
+  have hb0 := lassalle_index_in_box hj hbj
+  rw [← uRootT_eq] at hb0
+  rw [← uRootZ_eq] at hb0
+  have hv := checkTreeU_sound lassalleBoxTree lassalleBoxTree_u_checked hb0.1 hb0.2 hRlo hRhi (he j b hj hb hbj)
+  have hj' : (54 : ℝ) ≤ j := by exact_mod_cast hj
+  have h2j : (1 : ℝ) < 2 * j :=
+    lt_of_lt_of_le (by norm_num : (1 : ℝ) < 2 * 54) (mul_le_mul_of_nonneg_left hj' (by norm_num))
+  have hs := strictLassalle_of_determinant h2j hv
+  unfold scaledQuotientRow at hs
+  have hs' := (strictLassalle_scale_iff _ _ _ _ hF).mp hs
+  exact_mod_cast hs'
+
+end LassalleRefinement
+
+-- Module: FastFiniteRowCoverage
+namespace LassalleRefinement
+
+theorem intBle_iff (a b : ℤ) : intBle a b = true ↔ a ≤ b := by
+  cases a <;> cases b <;> simp [intBle, Nat.ble_eq] <;> omega
+
+theorem mapRangeAt_length {α : Type} (f : ℕ → α) :
+    ∀ (n s : ℕ), (mapRangeAt n f s).length = n
+  | 0, _ => rfl
+  | n + 1, s => by
+    change (f s :: mapRangeAt n f (s + 1)).length = n + 1
+    rw [List.length_cons, mapRangeAt_length f n (s + 1)]
+
+theorem allRangeAt_iff (p : ℕ → Bool) :
+    ∀ (n s : ℕ), allRangeAt n p s = true ↔ ∀ i < n, p (s + i) = true
+  | 0, _ => by simp [allRangeAt]
+  | n + 1, s => by
+    change (p s && allRangeAt n p (s + 1)) = true ↔ ∀ i < n + 1, p (s + i) = true
+    rw [Bool.and_eq_true, allRangeAt_iff p n (s + 1)]
+    constructor
+    · rintro ⟨h0, hrest⟩ i hi
+      cases i with
+      | zero => simpa using h0
+      | succ j =>
+        simpa [show s + 1 + j = s + (j + 1) by omega] using hrest j (by omega)
+    · intro h
+      refine ⟨by simpa using h 0 (by omega), fun j hj => ?_⟩
+      simpa [show s + 1 + j = s + (j + 1) by omega] using h (j + 1) (by omega)
+
+def candidateInverse (k : ℕ) : ℤ := inverseCandidate[k]?.getD 0
+
+def checkedInverseAt (k : ℕ) : Prop :=
+  candidateInverse (k+1) =
+    -∑ i : Fin (k+1), (chooseFast (2*(k+1)) (2*(i.val+1)) : ℤ) *
+      signedCatalan (i.val+1) * candidateInverse (k+1-(i.val+1))
+
+instance checkedInverseAtDecidable (k : ℕ) : Decidable (checkedInverseAt k) :=
+  inferInstanceAs (Decidable (_=_))
+
+def inverseCandidateChecked : Prop :=
+  (List.range 53).all (fun k => decide (checkedInverseAt k)) = true
+
+theorem candidateInverse_zero : candidateInverse 0 = 1 := by decide +kernel
+
+theorem candidateInverse_correct (h : inverseCandidateChecked) (k : ℕ) (hk : k<54) :
+    candidateInverse k = inverseCatalan k := by
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    cases k with
+    | zero => rw [candidateInverse_zero,inverseCatalan_zero]
+    | succ k =>
+      have hkm : k∈List.range 53 := List.mem_range.mpr (by omega)
+      have he := of_decide_eq_true (List.all_eq_true.mp h k hkm)
+      change checkedInverseAt k at he
+      have hm (i : Fin (k+1)) : candidateInverse (k+1-(i.val+1)) = inverseCatalan (k+1-(i.val+1)) :=
+        ih _ (by have hh := i.isLt; omega) (by omega)
+      have hsum :
+          (∑ i : Fin (k+1), (chooseFast (2*(k+1)) (2*(i.val+1)) : ℤ) *
+            signedCatalan (i.val+1) * candidateInverse (k+1-(i.val+1))) =
+          ∑ i : Fin (k+1), (chooseFast (2*(k+1)) (2*(i.val+1)) : ℤ) *
+            signedCatalan (i.val+1) * inverseCatalan (k+1-(i.val+1)) := by
+        apply Finset.sum_congr rfl
+        intro i _
+        rw [hm i]
+      exact he.trans ((congrArg (fun x : ℤ => -x) hsum).trans (inverseCatalan_succ k).symm)
+
+def quotientCandidate (k a : ℕ) : ℤ :=
+  ∑ i ∈ Finset.range (a/2+1), ∑ j ∈ Finset.range ((2*k-a)/2+1),
+    (chooseFast a (2*i):ℤ)*(chooseFast (2*k-a) (2*j):ℤ)*
+    signedCatalan i * signedCatalan j * candidateInverse (k-i-j)
+
+theorem quotientCandidate_eq (h : inverseCandidateChecked) (k a : ℕ) (hk : k<54) :
+    quotientCandidate k a = quotientRow k a := by
+  unfold quotientCandidate quotientRow
+  apply Finset.sum_congr rfl
+  intro i _
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [candidateInverse_correct h _ (by omega)]
+
+
+theorem candidate_inverse_all_checked : inverseCandidateChecked := by
+  unfold inverseCandidateChecked
+  decide +kernel
+
+@[simp] theorem nthN_cons_zero (x : ℕ) (xs : List ℕ) : nthN (x :: xs) 0 = x := rfl
+@[simp] theorem nthN_cons_succ (x : ℕ) (xs : List ℕ) (i : ℕ) : nthN (x :: xs) (i + 1) = nthN xs i := rfl
+
+theorem nthZ_eq_getD : ∀ (xs : List ℤ) (i : ℕ), nthZ xs i = xs[i]?.getD 0
+  | [], _ => rfl
+  | _ :: _, 0 => rfl
+  | _ :: xs, i + 1 => nthZ_eq_getD xs i
+
+theorem nthZ_mapRangeAt (f : ℕ → ℤ) :
+    ∀ (n s i : ℕ), i < n → nthZ (mapRangeAt n f s) i = f (s + i)
+  | 0, _, _, hi => nomatch hi
+  | _ + 1, s, 0, _ => by simp [mapRangeAt, nthZ]
+  | n + 1, s, i + 1, hi => by
+    change nthZ (mapRangeAt n f (s + 1)) i = f (s + (i + 1))
+    rw [nthZ_mapRangeAt f n (s + 1) i (by omega), show s + 1 + i = s + (i + 1) by omega]
+
+theorem nthN_mapRangeAt (f : ℕ → ℕ) :
+    ∀ (n s i : ℕ), i < n → nthN (mapRangeAt n f s) i = f (s + i)
+  | 0, _, _, hi => nomatch hi
+  | _ + 1, s, 0, _ => by simp [mapRangeAt, nthN]
+  | n + 1, s, i + 1, hi => by
+    change nthN (mapRangeAt n f (s + 1)) i = f (s + (i + 1))
+    rw [nthN_mapRangeAt f n (s + 1) i (by omega), show s + 1 + i = s + (i + 1) by omega]
+
+theorem nthRowN_mapRangeAt (f : ℕ → List ℕ) :
+    ∀ (n s i : ℕ), i < n → nthRowN (mapRangeAt n f s) i = f (s + i)
+  | 0, _, _, hi => nomatch hi
+  | _ + 1, s, 0, _ => by simp [mapRangeAt, nthRowN]
+  | n + 1, s, i + 1, hi => by
+    change nthRowN (mapRangeAt n f (s + 1)) i = f (s + (i + 1))
+    rw [nthRowN_mapRangeAt f n (s + 1) i (by omega), show s + 1 + i = s + (i + 1) by omega]
+
+private theorem nthRowN_mapList (f : List ℕ → List ℕ) :
+    ∀ (rs : List (List ℕ)) (x : ℕ), x < rs.length → nthRowN (mapList f rs) x = f (nthRowN rs x)
+  | [], _, hx => nomatch hx
+  | _ :: _, 0, _ => rfl
+  | _ :: rs, x + 1, hx => nthRowN_mapList f rs x (by simp at hx; omega)
+
+theorem nthN_dropRec : ∀ (d : ℕ) (xs : List ℕ) (i : ℕ), nthN (dropRec d xs) i = nthN xs (d + i)
+  | 0, _, _ => by simp [dropRec]
+  | _ + 1, [], _ => by simp [dropRec, nthN]
+  | d + 1, _ :: xs, i => by
+    rw [show d + 1 + i = (d + i) + 1 by omega]
+    exact nthN_dropRec d xs i
+
+theorem nthN_mapList_takeRec (f : List ℕ → ℕ) :
+    ∀ (m : ℕ) (rs : List (List ℕ)) (i : ℕ), i < m → i < rs.length →
+      nthN (mapList f (takeRec m rs)) i = f (nthRowN rs i)
+  | 0, _, _, hi, _ => nomatch hi
+  | _ + 1, [], _, _, hlen => nomatch hlen
+  | _ + 1, _ :: _, 0, _, _ => rfl
+  | m + 1, _ :: rs, i + 1, hi, hlen =>
+    nthN_mapList_takeRec f m rs i (by omega) (by simp at hlen; omega)
+
+private theorem cast_intToNatR_of_nonneg : ∀ {z : ℤ}, 0 ≤ z → ((intToNatR z : ℕ) : ℤ) = z
+  | .ofNat _, _ => rfl
+  | .negSucc _, h => by omega
+
+private theorem nthZ_nonneg_of_allNonnegZ :
+    ∀ (xs : List ℤ), allNonnegZ xs = true → ∀ i : ℕ, 0 ≤ nthZ xs i
+  | [], _, _ => le_rfl
+  | z :: _, h, 0 => (intBle_iff 0 z).mp (Bool.and_eq_true_iff.mp h).1
+  | _ :: xs, h, i + 1 => nthZ_nonneg_of_allNonnegZ xs (Bool.and_eq_true_iff.mp h).2 i
+
+private theorem inverseCandidate_allNonneg : allNonnegZ inverseCandidate = true := by
+  decide +kernel
+
+private theorem intToNatR_inverseCandidate (m : ℕ) :
+    ((intToNatR (nthZ inverseCandidate m) : ℕ) : ℤ) = candidateInverse m := by
+  rw [cast_intToNatR_of_nonneg (nthZ_nonneg_of_allNonnegZ inverseCandidate inverseCandidate_allNonneg m)]
+  exact nthZ_eq_getD inverseCandidate m
+
+private theorem buildPascalN_length : ∀ (k : ℕ) (r : List ℕ), (buildPascalN k r).length = k + 1
+  | 0, _ => rfl
+  | k + 1, r => by
+    change (r :: buildPascalN k (pascalNextN r)).length = k + 2
+    rw [List.length_cons, buildPascalN_length k (pascalNextN r)]
+
+private theorem buildURevsN_length : ∀ m : ℕ, (buildURevsN m).length = m + 1
+  | 0 => rfl
+  | m + 1 => by
+    change ((intToNatR (nthZ inverseCandidate (Nat.succ m)) :: nthRowN (buildURevsN m) 0) :: buildURevsN m).length = m + 2
+    rw [List.length_cons, buildURevsN_length m]
+
+private theorem nthN_buildURevsN : ∀ (m d j : ℕ), d ≤ m → j ≤ m - d →
+    ((nthN (nthRowN (buildURevsN m) d) j : ℕ) : ℤ) = candidateInverse (m - d - j)
+  | 0, 0, 0, _, _ => intToNatR_inverseCandidate 0
+  | 0, _ + 1, _, hd, _ => by omega
+  | 0, 0, _ + 1, _, hj => by omega
+  | m + 1, d + 1, j, hd, hj => by
+    have hstep : nthRowN (buildURevsN (m + 1)) (d + 1) = nthRowN (buildURevsN m) d := rfl
+    rw [hstep, show m + 1 - (d + 1) - j = m - d - j by omega]
+    exact nthN_buildURevsN m d j (by omega) (by omega)
+  | m + 1, 0, 0, _, _ => by
+    change ((intToNatR (nthZ inverseCandidate (m + 1)) : ℕ) : ℤ) = candidateInverse (m + 1)
+    exact intToNatR_inverseCandidate (m + 1)
+  | m + 1, 0, j + 1, _, hj => by
+    have hstep : nthN (nthRowN (buildURevsN (m + 1)) 0) (j + 1) = nthN (nthRowN (buildURevsN m) 0) j := rfl
+    rw [hstep, show m + 1 - 0 - (j + 1) = m - 0 - j by omega]
+    exact nthN_buildURevsN m 0 j (Nat.zero_le m) (by omega)
+
+theorem nthN_pascalAddN : ∀ (xs : List ℕ) (j : ℕ),
+    nthN (pascalAddN xs xs.tail) j = nthN xs j + nthN xs (j + 1)
+  | [], _ => by simp [pascalAddN, nthN]
+  | [_], 0 => by simp [pascalAddN, nthN]
+  | [_], _ + 1 => by simp [pascalAddN, nthN]
+  | _ :: _ :: _, 0 => rfl
+  | _ :: y :: rest, j + 1 => nthN_pascalAddN (y :: rest) j
+
+theorem nthN_pascalRowN : ∀ (n j : ℕ), nthN (pascalRowN n) j = n.choose j
+  | 0, 0 => rfl
+  | 0, _ + 1 => by simp [pascalRowN, nthN]
+  | _ + 1, 0 => by simp [pascalRowN, pascalNextN, nthN]
+  | n + 1, j + 1 => by
+    change nthN (pascalAddN (pascalRowN n) (pascalRowN n).tail) j = (n + 1).choose (j + 1)
+    rw [nthN_pascalAddN, nthN_pascalRowN n j, nthN_pascalRowN n (j + 1), Nat.choose_succ_succ]
+
+theorem nthRowN_buildPascalN :
+    ∀ (k s a : ℕ), a ≤ k → nthRowN (buildPascalN k (pascalRowN s)) a = pascalRowN (s + a)
+  | 0, _, 0, _ => rfl
+  | _ + 1, _, 0, _ => rfl
+  | 0, _, _ + 1, ha => by omega
+  | k + 1, s, a + 1, ha => by
+    change nthRowN (buildPascalN k (pascalRowN (s + 1))) a = pascalRowN (s + (a + 1))
+    rw [nthRowN_buildPascalN k (s + 1) a (by omega), show s + 1 + a = s + (a + 1) by omega]
+
+theorem nthN_takeEvensAuxN : ∀ (xs : List ℕ) (i : ℕ),
+    nthN (takeEvensAuxN xs true) i = nthN xs (2 * i) ∧
+    nthN (takeEvensAuxN xs false) i = nthN xs (2 * i + 1)
+  | [], _ => by simp [takeEvensAuxN, nthN]
+  | x :: xs, i => by
+    refine ⟨?_, ?_⟩
+    · cases i with
+      | zero => rfl
+      | succ j =>
+        change nthN (takeEvensAuxN xs false) j = nthN (x :: xs) (2 * (j + 1))
+        rw [(nthN_takeEvensAuxN xs j).2, show 2 * (j + 1) = (2 * j + 1) + 1 by omega]
+        rfl
+    · change nthN (takeEvensAuxN xs true) i = nthN (x :: xs) (2 * i + 1)
+      rw [(nthN_takeEvensAuxN xs i).1]
+      rfl
+
+theorem nthN_mulZipN : ∀ (xs ys : List ℕ) (i : ℕ),
+    nthN (mulZipN xs ys) i = nthN xs i * nthN ys i
+  | [], _, _ => by simp [mulZipN, nthN]
+  | _ :: _, [], _ => by simp [mulZipN, nthN]
+  | _ :: _, _ :: _, 0 => rfl
+  | _ :: xs, _ :: ys, i + 1 => nthN_mulZipN xs ys i
+
+set_option maxHeartbeats 2000000 in
+theorem catsFromPascalN_signed_eq :
+    mapRangeZ 54 (fun i => ((-1 : ℤ) ^ i) * ((nthN (catsFromPascalN (buildPascalN 108 [1])) i : ℕ) : ℤ)) =
+      mapRangeZ 54 signedCatalan := by
+  decide +kernel
+
+private theorem checkedSubN_spec {p q : ℕ} (h : 1 ≤ checkedSubN p q) :
+    ((checkedSubN p q - 1 : ℕ) : ℤ) = (p : ℤ) - (q : ℤ) := by
+  unfold checkedSubN at h ⊢
+  cases hle : Nat.ble q p
+  · rw [hle] at h; dsimp [cond] at h; omega
+  · dsimp [cond]
+    have hqp : q ≤ p := Nat.ble_eq.mp hle
+    change (((p - q) + 1 - 1 : ℕ) : ℤ) = (p : ℤ) - (q : ℤ)
+    omega
+
+private theorem allPosN_at : ∀ (n : ℕ) (xs : List ℕ),
+    allPosN n xs = true → ∀ i < n, 1 ≤ nthN xs i
+  | 0, _, _, _, hi => nomatch hi
+  | _ + 1, [], h, _, _ => nomatch h
+  | _ + 1, _ :: _, h, 0, _ => Nat.ble_eq.mp (Bool.and_eq_true_iff.mp h).1
+  | n + 1, _ :: xs, h, i + 1, hi =>
+    allPosN_at n xs (Bool.and_eq_true_iff.mp h).2 i (by omega)
+
+theorem dotParityN_sub : ∀ (n : ℕ) (xs ys : List ℕ),
+    ((dotParityN n true xs ys : ℕ) : ℤ) - ((dotParityN n false xs ys : ℕ) : ℤ) =
+      ∑ i ∈ Finset.range n, ((-1 : ℤ) ^ i) * (nthN xs i : ℤ) * (nthN ys i : ℤ)
+  | 0, _, _ => by simp [dotParityN]
+  | n + 1, [], ys => by
+    have hz : ∑ i ∈ Finset.range (n + 1), ((-1 : ℤ) ^ i) * (nthN [] i : ℤ) * (nthN ys i : ℤ) = 0 :=
+      Finset.sum_eq_zero fun _ _ => by simp [nthN]
+    rw [hz]; simp [dotParityN]
+  | n + 1, x :: xs, [] => by
+    have hz : ∑ i ∈ Finset.range (n + 1), ((-1 : ℤ) ^ i) * (nthN (x :: xs) i : ℤ) * (nthN [] i : ℤ) = 0 :=
+      Finset.sum_eq_zero fun _ _ => by simp [nthN]
+    rw [hz]; simp [dotParityN]
+  | n + 1, x :: xs, y :: ys => by
+    have ht : dotParityN (n + 1) true (x :: xs) (y :: ys) = x * y + dotParityN n false xs ys := rfl
+    have hf : dotParityN (n + 1) false (x :: xs) (y :: ys) = dotParityN n true xs ys := rfl
+    have ih := dotParityN_sub n xs ys
+    have hsum : ∑ k ∈ Finset.range (n + 1), ((-1 : ℤ) ^ k) * (nthN (x :: xs) k : ℤ) * (nthN (y :: ys) k : ℤ) =
+        (x : ℤ) * (y : ℤ) - ∑ k ∈ Finset.range n, ((-1 : ℤ) ^ k) * (nthN xs k : ℤ) * (nthN ys k : ℤ) := by
+      rw [Finset.sum_range_succ', sub_eq_neg_add, ← Finset.sum_neg_distrib]
+      refine congrArg₂ HAdd.hAdd ?_ ?_
+      · apply Finset.sum_congr rfl
+        intro k _
+        simp only [nthN_cons_succ, pow_succ]
+        ring
+      · simp only [nthN_cons_zero, pow_zero]
+        ring
+    rw [ht, hf, Nat.cast_add, Nat.cast_mul, hsum, ← ih]
+    ring
+
+theorem dotParityDecN_sub : ∀ (n : ℕ) (xs ys : List ℕ),
+    ((dotParityDecN n true xs ys : ℕ) : ℤ) - ((dotParityDecN n false xs ys : ℕ) : ℤ) =
+      ∑ i ∈ Finset.range n, ((-1 : ℤ) ^ i) * (nthN xs i : ℤ) * ((nthN ys i - 1 : ℕ) : ℤ)
+  | 0, _, _ => by simp [dotParityDecN]
+  | n + 1, [], ys => by
+    have hz : ∑ i ∈ Finset.range (n + 1), ((-1 : ℤ) ^ i) * (nthN [] i : ℤ) * ((nthN ys i - 1 : ℕ) : ℤ) = 0 :=
+      Finset.sum_eq_zero fun _ _ => by simp [nthN]
+    rw [hz]; simp [dotParityDecN]
+  | n + 1, x :: xs, [] => by
+    have hz : ∑ i ∈ Finset.range (n + 1), ((-1 : ℤ) ^ i) * (nthN (x :: xs) i : ℤ) * ((nthN [] i - 1 : ℕ) : ℤ) = 0 :=
+      Finset.sum_eq_zero fun _ _ => by simp [nthN]
+    rw [hz]; simp [dotParityDecN]
+  | n + 1, x :: xs, y :: ys => by
+    have ht : dotParityDecN (n + 1) true (x :: xs) (y :: ys) = x * (y - 1) + dotParityDecN n false xs ys := rfl
+    have hf : dotParityDecN (n + 1) false (x :: xs) (y :: ys) = dotParityDecN n true xs ys := rfl
+    have ih := dotParityDecN_sub n xs ys
+    have hsum : ∑ k ∈ Finset.range (n + 1), ((-1 : ℤ) ^ k) * (nthN (x :: xs) k : ℤ) * ((nthN (y :: ys) k - 1 : ℕ) : ℤ) =
+        (x : ℤ) * ((y - 1 : ℕ) : ℤ) - ∑ k ∈ Finset.range n, ((-1 : ℤ) ^ k) * (nthN xs k : ℤ) * ((nthN ys k - 1 : ℕ) : ℤ) := by
+      rw [Finset.sum_range_succ', sub_eq_neg_add, ← Finset.sum_neg_distrib]
+      refine congrArg₂ HAdd.hAdd ?_ ?_
+      · apply Finset.sum_congr rfl
+        intro k _
+        simp only [nthN_cons_succ, pow_succ]
+        ring
+      · simp only [nthN_cons_zero, pow_zero]
+        ring
+    rw [ht, hf, Nat.cast_add, Nat.cast_mul, hsum, ← ih]
+    ring
+
+theorem rowTriplesN_at :
+    ∀ (xs : List ℕ), rowTriplesN xs = true → ∀ (idx : ℕ), idx + 2 < xs.length →
+      1 ≤ nthN xs idx ∧ 1 ≤ nthN xs (idx + 1) ∧ 1 ≤ nthN xs (idx + 2) ∧
+      ((nthN xs idx - 1 : ℕ) : ℤ) * ((nthN xs (idx + 2) - 1 : ℕ) : ℤ) <
+        ((nthN xs (idx + 1) - 1 : ℕ) : ℤ) ^ 2
+  | [], _, _, ha => by simp at ha
+  | [_], _, _, ha => by simp at ha
+  | [_, _], _, _, ha => by simp at ha
+  | x :: y :: z :: _, h, 0, _ => by
+    have h1 := Bool.and_eq_true_iff.mp h
+    have h2 := Bool.and_eq_true_iff.mp h1.1
+    have h3 := Bool.and_eq_true_iff.mp h2.1
+    have h4 := Bool.and_eq_true_iff.mp h3.1
+    have hx : 1 ≤ x := Nat.ble_eq.mp h4.1
+    have hy : 1 ≤ y := Nat.ble_eq.mp h4.2
+    have hz : 1 ≤ z := Nat.ble_eq.mp h3.2
+    have hlt_nat : (x - 1) * (z - 1) + 1 ≤ (y - 1) * (y - 1) := Nat.ble_eq.mp h2.2
+    have hlt_int : ((x - 1 : ℕ) : ℤ) * ((z - 1 : ℕ) : ℤ) + 1 ≤ ((y - 1 : ℕ) : ℤ) * ((y - 1 : ℕ) : ℤ) := by
+      exact_mod_cast hlt_nat
+    refine ⟨hx, hy, hz, ?_⟩
+    change ((x - 1 : ℕ) : ℤ) * ((z - 1 : ℕ) : ℤ) < ((y - 1 : ℕ) : ℤ) ^ 2
+    rw [sq]; omega
+  | _ :: y :: z :: ys, h, idx + 1, ha => by
+    have h1 := Bool.and_eq_true_iff.mp h
+    exact rowTriplesN_at (y :: z :: ys) h1.2 idx (by simp at ha ⊢; omega)
+
+theorem fastRowsSliceN_sound {start count : ℕ}
+    (h : fastRowsSliceN start count = true)
+    (hpos : 0 < count) (hcap : start + count ≤ 54) (hs1 : 1 ≤ start)
+    {k a : ℕ} (hlo : start ≤ k) (hhi : k < start + count)
+    (ha_pos : 0 < a) (hak : a ≤ k) :
+    quotientRow k (a - 1) * quotientRow k (a + 1) < quotientRow k a ^ 2 := by
+  unfold fastRowsSliceN at h
+  dsimp only at h
+  set kMax := Nat.sub (Nat.add start count) 1
+  set twoKMax := Nat.mul 2 kMax
+  set bMin := Nat.sub start 1
+  set bCount := Nat.succ (Nat.sub twoKMax bMin)
+  set pTable := buildPascalN 108 [1]
+  set cNat := catsFromPascalN pTable
+  set wAll := mapList (fun row => mulZipN (takeEvensN row) cNat) pTable
+  set uRevsDesc := buildURevsN kMax
+  set vSlice := mapRangeZ bCount fun bi =>
+    mapList (fun ur => checkedSubN
+      (dotParityN (Nat.succ (Nat.div (Nat.add bMin bi) 2)) true (nthRowN wAll (Nat.add bMin bi)) ur)
+      (dotParityN (Nat.succ (Nat.div (Nat.add bMin bi) 2)) false (nthRowN wAll (Nat.add bMin bi)) ur))
+      (takeRec (Nat.sub (Nat.succ kMax) (Nat.div (Nat.succ (Nat.add bMin bi)) 2)) uRevsDesc)
+  have hkMax_eq : kMax = start + count - 1 := rfl
+  have htwoKMax_eq : twoKMax = 2 * kMax := rfl
+  have hbMin_eq : bMin = start - 1 := rfl
+  have hbCount_eq : bCount = twoKMax - bMin + 1 := rfl
+  have hk_ok := (allRangeAt_iff _ count start).mp h (k - start) (by omega)
+  rw [show start + (k - start) = k by omega] at hk_ok
+  set rowHalf := mapRangeZ (Nat.add k 2) fun x =>
+    cond (allPosN (Nat.succ (Nat.div x 2)) (dropRec (Nat.sub kMax k) (nthRowN vSlice (Nat.sub (Nat.sub (Nat.mul 2 k) x) bMin))))
+      (checkedSubN
+        (dotParityDecN (Nat.succ (Nat.div x 2)) true (nthRowN wAll x)
+          (dropRec (Nat.sub kMax k) (nthRowN vSlice (Nat.sub (Nat.sub (Nat.mul 2 k) x) bMin))))
+        (dotParityDecN (Nat.succ (Nat.div x 2)) false (nthRowN wAll x)
+          (dropRec (Nat.sub kMax k) (nthRowN vSlice (Nat.sub (Nat.sub (Nat.mul 2 k) x) bMin)))))
+      0
+  have hw_val : ∀ x ≤ 106, ∀ i < 54,
+      ((-1 : ℤ) ^ i) * ((nthN (nthRowN wAll x) i : ℕ) : ℤ) =
+        (chooseFast x (2 * i) : ℤ) * signedCatalan i := by
+    intro x hx i hi
+    have hplen : x < pTable.length := by rw [buildPascalN_length]; omega
+    have hrow : nthRowN wAll x = mulZipN (takeEvensN (nthRowN pTable x)) cNat :=
+      nthRowN_mapList _ pTable x hplen
+    have hp : nthRowN pTable x = pascalRowN x := by
+      have h0 := nthRowN_buildPascalN 108 0 x (by omega)
+      rw [Nat.zero_add] at h0
+      exact h0
+    have hs : ((-1 : ℤ) ^ i) * ((nthN cNat i : ℕ) : ℤ) = signedCatalan i := by
+      have h0 := congrArg (fun xs => nthZ xs i) catsFromPascalN_signed_eq
+      dsimp only [mapRangeZ] at h0
+      rw [nthZ_mapRangeAt _ 54 0 i hi, nthZ_mapRangeAt _ 54 0 i hi, Nat.zero_add] at h0
+      exact h0
+    rw [hrow, nthN_mulZipN, hp, takeEvensN, (nthN_takeEvensAuxN (pascalRowN x) i).1,
+        nthN_pascalRowN, Nat.cast_mul, ← chooseFast_eq]
+    calc ((-1 : ℤ) ^ i) * ((chooseFast x (2 * i) : ℤ) * (nthN cNat i : ℤ))
+        = (chooseFast x (2 * i) : ℤ) * (((-1 : ℤ) ^ i) * (nthN cNat i : ℤ)) := by ring
+      _ = (chooseFast x (2 * i) : ℤ) * signedCatalan i := by rw [hs]
+  have hrow_entry : ∀ x < k + 2, 1 ≤ nthN rowHalf x →
+      ((nthN rowHalf x - 1 : ℕ) : ℤ) = quotientRow k x := by
+    intro x hx hpos_x
+    set vcol := dropRec (Nat.sub kMax k) (nthRowN vSlice (Nat.sub (Nat.sub (Nat.mul 2 k) x) bMin))
+    have hrx : nthN rowHalf x =
+        cond (allPosN (x / 2 + 1) vcol)
+          (checkedSubN (dotParityDecN (x / 2 + 1) true (nthRowN wAll x) vcol)
+                       (dotParityDecN (x / 2 + 1) false (nthRowN wAll x) vcol))
+          0 := by
+      have h0 := nthN_mapRangeAt
+        (fun y => cond (allPosN (Nat.succ (Nat.div y 2)) (dropRec (Nat.sub kMax k) (nthRowN vSlice (Nat.sub (Nat.sub (Nat.mul 2 k) y) bMin))))
+          (checkedSubN
+            (dotParityDecN (Nat.succ (Nat.div y 2)) true (nthRowN wAll y)
+              (dropRec (Nat.sub kMax k) (nthRowN vSlice (Nat.sub (Nat.sub (Nat.mul 2 k) y) bMin))))
+            (dotParityDecN (Nat.succ (Nat.div y 2)) false (nthRowN wAll y)
+              (dropRec (Nat.sub kMax k) (nthRowN vSlice (Nat.sub (Nat.sub (Nat.mul 2 k) y) bMin)))))
+          0)
+        (Nat.add k 2) 0 x hx
+      rw [Nat.zero_add] at h0
+      exact h0
+    rw [hrx] at hpos_x ⊢
+    cases hap : allPosN (x / 2 + 1) vcol
+    · rw [hap] at hpos_x; dsimp [cond] at hpos_x; omega
+    · rw [hap] at hpos_x; dsimp [cond] at hpos_x ⊢
+      rw [checkedSubN_spec hpos_x, dotParityDecN_sub, ← quotientCandidate_eq candidate_inverse_all_checked k x (by omega)]
+      unfold quotientCandidate
+      apply Finset.sum_congr rfl
+      intro i hi
+      have hi' := Finset.mem_range.mp hi
+      have hv_pos : 1 ≤ nthN vcol i := allPosN_at (x / 2 + 1) vcol hap i hi'
+      set b := 2 * k - x
+      have hb_ge : bMin ≤ b := by omega
+      have hb_le : b ≤ twoKMax := by omega
+      have hbi_lt : b - bMin < bCount := by omega
+      have hb_id : Nat.add bMin (b - bMin) = b := by change bMin + (b - bMin) = b; omega
+      have hvd_row : nthRowN vSlice (b - bMin) =
+          mapList (fun ur => checkedSubN
+            (dotParityN (b / 2 + 1) true (nthRowN wAll b) ur)
+            (dotParityN (b / 2 + 1) false (nthRowN wAll b) ur))
+            (takeRec (kMax + 1 - (b + 1) / 2) uRevsDesc) := by
+        have h0 := nthRowN_mapRangeAt
+          (fun bi => mapList (fun ur => checkedSubN
+            (dotParityN (Nat.succ (Nat.div (Nat.add bMin bi) 2)) true (nthRowN wAll (Nat.add bMin bi)) ur)
+            (dotParityN (Nat.succ (Nat.div (Nat.add bMin bi) 2)) false (nthRowN wAll (Nat.add bMin bi)) ur))
+            (takeRec (Nat.sub (Nat.succ kMax) (Nat.div (Nat.succ (Nat.add bMin bi)) 2)) uRevsDesc))
+          bCount 0 (b - bMin) hbi_lt
+        rw [Nat.zero_add, hb_id] at h0
+        exact h0
+      have hu_len : uRevsDesc.length = kMax + 1 := buildURevsN_length kMax
+      have hd_lt_max : kMax - k + i < kMax + 1 - (b + 1) / 2 := by omega
+      have hd_lt_len : kMax - k + i < uRevsDesc.length := by rw [hu_len]; omega
+      have hv_cell : nthN vcol i =
+          checkedSubN
+            (dotParityN (b / 2 + 1) true (nthRowN wAll b) (nthRowN uRevsDesc (kMax - k + i)))
+            (dotParityN (b / 2 + 1) false (nthRowN wAll b) (nthRowN uRevsDesc (kMax - k + i))) := by
+        change nthN (dropRec (kMax - k) (nthRowN vSlice (b - bMin))) i = _
+        rw [nthN_dropRec, hvd_row, nthN_mapList_takeRec _ _ _ _ hd_lt_max hd_lt_len]
+      rw [hv_cell] at hv_pos ⊢
+      rw [checkedSubN_spec hv_pos, dotParityN_sub, hw_val x (by omega) i (by omega), Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro j hj
+      have hj' := Finset.mem_range.mp hj
+      have hur_val : ((nthN (nthRowN uRevsDesc (kMax - k + i)) j : ℕ) : ℤ) = candidateInverse (k - i - j) := by
+        have h0 := nthN_buildURevsN kMax (kMax - k + i) j (by omega) (by omega)
+        rwa [show kMax - (kMax - k + i) = k - i by omega] at h0
+      rw [hw_val b (by omega) j (by omega), hur_val]
+      ring
+  have hlen : rowHalf.length = k + 2 := mapRangeAt_length _ (Nat.add k 2) 0
+  obtain ⟨hp0, hp1, hp2, hstrict⟩ := rowTriplesN_at rowHalf hk_ok (a - 1) (by rw [hlen]; omega)
+  have he1 : a - 1 + 1 = a := by omega
+  have he2 : a - 1 + 2 = a + 1 := by omega
+  rw [hrow_entry (a - 1) (by omega) hp0,
+      hrow_entry (a - 1 + 2) (by omega) hp2,
+      hrow_entry (a - 1 + 1) (by omega) hp1,
+      he2, he1] at hstrict
+  exact hstrict
+
+theorem quotientRow_strict_from_first_half_53
+    (h : ∀ k a, k < 54 → 0 < a → a ≤ k → quotientRow k (a - 1) * quotientRow k (a + 1) < quotientRow k a ^ 2)
+    (k a : ℕ) (hk : k < 54) (hp : 0 < a) (ha : a < 2 * k) :
+    quotientRow k (a - 1) * quotientRow k (a + 1) < quotientRow k a ^ 2 := by
+  by_cases hm : a ≤ k
+  · exact h k a hk hp hm
+  · let b := 2 * k - a
+    have hb : 0 < b ∧ b ≤ k := by dsimp [b]; omega
+    have hr := h k b hk hb.1 hb.2
+    have e₁ : quotientRow k (a - 1) = quotientRow k (b + 1) :=
+      (congrArg (quotientRow k) (by dsimp [b]; omega : a - 1 = 2 * k - (b + 1))).trans
+        (quotientRow_symm k (b + 1) (by omega))
+    have e₂ : quotientRow k (a + 1) = quotientRow k (b - 1) :=
+      (congrArg (quotientRow k) (by dsimp [b]; omega : a + 1 = 2 * k - (b - 1))).trans
+        (quotientRow_symm k (b - 1) (by omega))
+    have e₃ : quotientRow k a = quotientRow k b :=
+      (congrArg (quotientRow k) (by dsimp [b]; omega : a = 2 * k - b)).trans
+        (quotientRow_symm k b (by omega))
+    rw [e₁, e₂, e₃, mul_comm]
+    exact hr
+
+theorem quotientRow_strict_through_53 (k a : ℕ) (hk : k < 54)
+    (ha : 0 < a) (hi : a < 2 * k) :
+    quotientRow k (a - 1) * quotientRow k (a + 1) < quotientRow k a ^ 2 := by
+  refine quotientRow_strict_from_first_half_53 (fun j b hj hb hbj => ?_) k a hk ha hi
+  rcases rowStream0 with ⟨hr00, hr01, hr02, hr03⟩
+  rcases rowStream1 with ⟨hr04, hr05, hr06⟩
+  by_cases hj0 : j < 33
+  · exact fastRowsSliceN_sound hr00 (by decide) (by decide) (by decide) (by omega) hj0 hb hbj
+  by_cases hj1 : j < 40
+  · exact fastRowsSliceN_sound hr01 (by decide) (by decide) (by decide) (by omega) hj1 hb hbj
+  by_cases hj2 : j < 45
+  · exact fastRowsSliceN_sound hr02 (by decide) (by decide) (by decide) (by omega) hj2 hb hbj
+  by_cases hj3 : j < 48
+  · exact fastRowsSliceN_sound hr03 (by decide) (by decide) (by decide) (by omega) hj3 hb hbj
+  by_cases hj4 : j < 50
+  · exact fastRowsSliceN_sound hr04 (by decide) (by decide) (by decide) (by omega) hj4 hb hbj
+  by_cases hj5 : j < 52
+  · exact fastRowsSliceN_sound hr05 (by decide) (by decide) (by decide) (by omega) hj5 hb hbj
+  exact fastRowsSliceN_sound hr06 (by decide) (by decide) (by decide) (by omega) hj hb hbj
+
+end LassalleRefinement
+
+-- Module: Conjectures.LassalleBesselFreeReduction
+namespace LassalleRefinement
+
+theorem bessel_certificate_error_budget_two :
+    2 * weight 15 * (8 / 7) + 32 / 2 ^ 40 * (∑ i ∈ Finset.range 15, weight i) < (1 / 1000000 : ℚ) := by
+  decide +kernel
+
+theorem certificateWeight_real_budget_two :
+    2 * (8 / 7 : ℝ) * certificateWeight 15 +
+      (32 / 2 ^ 40 : ℝ) * (∑ m ∈ Finset.range 15, certificateWeight m) < 1 / 1000000 := by
+  have hb :
+      ((2 * weight 15 * (8 / 7) + 32 / 2 ^ 40 * (∑ m ∈ Finset.range 15, weight m) : ℚ) : ℝ) <
+        ((1 / 1000000 : ℚ) : ℝ) := by exact_mod_cast bessel_certificate_error_budget_two
+  push_cast at hb
+  simp_rw [certificateWeight_cast] at hb
+  linarith
+
+theorem lassalle_truncation_bound_two (n : ℕ) (f g : ℕ → ℝ)
+    (hprefix : ∀ i < 15, |f i - g i| ≤ (32 / 2 ^ 40 : ℝ) * certificateWeight i)
+    (htail : ∀ i < n, |f (15 + i)| ≤ 2 * certificateWeight (15 + i)) :
+    |(∑ i ∈ Finset.range (15 + n), f i) - (∑ i ∈ Finset.range 15, g i)| ≤ 1 / 1000000 := by
+  rw [Finset.sum_range_add]
+  rw [add_sub_right_comm, ← Finset.sum_sub_distrib]
+  have h₁ :
+      |∑ i ∈ Finset.range 15, (f i - g i)| ≤
+        (32 / 2 ^ 40 : ℝ) * (∑ i ∈ Finset.range 15, certificateWeight i) := by
+    calc
+      _ ≤ ∑ i ∈ Finset.range 15, |f i - g i| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ i ∈ Finset.range 15, (32 / 2 ^ 40 : ℝ) * certificateWeight i :=
+        Finset.sum_le_sum (fun i hi => hprefix i (Finset.mem_range.mp hi))
+      _ = _ := by rw [Finset.mul_sum]
+  have h₂ : |∑ i ∈ Finset.range n, f (15 + i)| ≤ 2 * (8 / 7 : ℝ) * certificateWeight 15 := by
+    calc
+      _ ≤ ∑ i ∈ Finset.range n, |f (15 + i)| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ i ∈ Finset.range n, 2 * certificateWeight (15 + i) :=
+        Finset.sum_le_sum (fun i hi => htail i (Finset.mem_range.mp hi))
+      _ = 2 * ∑ i ∈ Finset.range n, certificateWeight (15 + i) := by rw [← Finset.mul_sum]
+      _ ≤ 2 * ((8 / 7 : ℝ) * certificateWeight 15) :=
+        mul_le_mul_of_nonneg_left (certificateWeight_tail n) (by norm_num)
+      _ = _ := by ring
+  refine (abs_add_le _ _).trans ?_
+  have hb := add_le_add h₁ h₂
+  have hc := certificateWeight_real_budget_two
+  linarith
+
+theorem normalizedInverse_eq_uSeq_div (R M : ℝ) (m : ℕ) :
+    normalizedInverse R M m = uSeq R m / M := by
+  unfold normalizedInverse uSeq
+  ring
+
+/-- Unconditional Bessel-free proof of `UniformLassalleEstimate`. -/
+theorem uniform_estimate_unconditional : UniformLassalleEstimate := by
+  obtain ⟨R, M, hlo, hhi, hM, hInv⟩ := bessel_free_inverse_bounds
+  refine ⟨R, M, hlo, hhi, hM, ?_⟩
+  intro k a hk ha hak c
+  have hR₀ : 0 ≤ R := (by norm_num [rootLo] : (0 : ℝ) ≤ (rootLo : ℝ)).trans hlo
+  have hab : a < 2 * k := by omega
+  have hn : 0 < 2 * k := by omega
+  have hx : c.offset ≤ a := by cases c <;> simp [Component.offset] <;> omega
+  have hy : c.degree - c.offset ≤ 2 * k - a := by
+    cases c <;> simp [Component.offset, Component.degree] <;> omega
+  let A := bernsteinLayer R ((a : ℝ) / (2 * k : ℝ)) (1 / (2 * k : ℝ)) c
+  let f (m : ℕ) : ℝ := normalizedInverse R M (k - m) * A m
+  rw [scaledQuotientStencil_grouped R M k a ha hab hM.ne' c, approximant_eq_grouped]
+  change |(∑ m ∈ Finset.range (k + 1), f m) - (∑ m ∈ Finset.range 15, A m)| ≤ 1 / 1000000
+  rw [show k + 1 = 15 + (k - 14) by omega]
+  apply lassalle_truncation_bound_two
+  · intro m hm
+    have hD := abs_bernsteinLayer_le hR₀ hhi hn (by omega : a ≤ 2 * k) c hx hy m (by omega)
+    push_cast at hD
+    have hE : |normalizedInverse R M (k - m) - 1| ≤ 32 * (1 / 2 : ℝ) ^ (k - m) := by
+      rw [normalizedInverse_eq_uSeq_div]; exact (hInv (k - m)).2
+    have hp : (1 / 2 : ℝ) ^ (k - m) ≤ (1 / 2 : ℝ) ^ 40 :=
+      pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+    have he : |normalizedInverse R M (k - m) - 1| ≤ 32 / 2 ^ 40 := by
+      have hpow := mul_le_mul_of_nonneg_left hp (show (0 : ℝ) ≤ 32 by norm_num)
+      refine hE.trans (hpow.trans_eq ?_)
+      norm_num
+    have hf : f m - A m = (normalizedInverse R M (k - m) - 1) * A m := by dsimp [f]; ring
+    rw [hf, abs_mul]
+    exact mul_le_mul he hD (abs_nonneg _) (by positivity)
+  · intro m hm
+    have hD := abs_bernsteinLayer_le hR₀ hhi hn (by omega : a ≤ 2 * k) c hx hy (15 + m) (by omega)
+    push_cast at hD
+    have hθ : |normalizedInverse R M (k - (15 + m))| ≤ 2 := by
+      rw [normalizedInverse_eq_uSeq_div]; exact (hInv (k - (15 + m))).1
+    unfold f
+    rw [abs_mul]
+    exact mul_le_mul hθ hD (abs_nonneg _) (by norm_num)
+
+/-- Unconditional strict log-concavity of ALL Catalan-quotient rows `quotientRow k`
+    for every `k ≥ 0` and every internal index `0 < a < 2*k`. -/
+theorem quotientRow_strict_all (k a : ℕ) (ha : 0 < a) (hi : a < 2 * k) :
+    quotientRow k (a - 1) * quotientRow k (a + 1) < quotientRow k a ^ 2 := by
+  by_cases hk : k < 54
+  · exact quotientRow_strict_through_53 k a hk ha hi
+  · exact lassalle_eventual_from_uniform_estimate uniform_estimate_unconditional k a (by omega) ha hi
+
+end LassalleRefinement
+
+-- Module: LonelySubsetCount
+namespace LassalleCombBridge
+
+open Classical
+
+private lemma range'_succ_right (s : ℕ) :
+    ∀ n : ℕ, List.range' s (n + 1) = List.range' s n ++ [s + n]
+  | 0 => by simp
+  | n + 1 => by
+    rw [List.range', range'_succ_right (s + 1) n, ← List.cons_append,
+        show s + 1 + n = s + (n + 1) by omega]
+    rfl
+
+theorem lonelyStartSet_zero_zero_card : (lonelyStartSet 0 0).card = 1 := by
+  have heq : lonelyStartSet 0 0 = {[1]} := by
+    ext π
+    simp only [lonelyStartSet, Finset.mem_filter, List.mem_toFinset, perms,
+      List.mem_permutations, Finset.mem_singleton]
+    constructor
+    · rintro ⟨hp, _, _⟩
+      have h1 : List.range' 1 (2 * 0 + 1) = [1] := rfl
+      rw [h1] at hp
+      exact List.perm_singleton.mp hp
+    · rintro rfl
+      exact ⟨List.Perm.refl [1], rfl, IsLonely.single 1⟩
+  rw [heq, Finset.card_singleton]
+
+theorem lonelyStartSet_right_empty (k : ℕ) :
+    lonelyStartSet (k + 1) (2 * k + 2) = ∅ := by
+  rw [Finset.eq_empty_iff_forall_notMem]
+  intro π hπ
+  simp only [lonelyStartSet, Finset.mem_filter, List.mem_toFinset, perms,
+    List.mem_permutations] at hπ
+  obtain ⟨hperm, hhead, hlon⟩ := hπ
+  cases hlon with
+  | single x =>
+    have hlen := hperm.length_eq
+    simp at hlen
+  | @node τ μ m hτ _ hlt _ =>
+    have hτ_ne := hτ.ne_nil
+    have h2k3_τ : 2 * k + 3 ∈ τ := by
+      cases τ with
+      | nil => contradiction
+      | cons t ts =>
+        simp only [List.cons_append, List.head?_cons, Option.some.injEq] at hhead
+        subst hhead; exact List.mem_cons_self
+    have hlt_m : 2 * k + 3 < m := hlt _ (List.mem_append_left _ h2k3_τ)
+    have hm_in : m ∈ List.range' 1 (2 * k + 3) :=
+      hperm.subset (List.mem_append_right _ List.mem_cons_self)
+    simp only [List.mem_range'_1] at hm_in
+    omega
+
+/-- All candidate pairs `(τ, μ)` of lonely words partitioning `1 .. 2k+2` with `τ.head? = some (a + 1)`. -/
+noncomputable def allPairsSet (k a : ℕ) : Finset (List ℕ × List ℕ) :=
+  ((Finset.range (k + 1)).biUnion fun i =>
+    (perms (2 * k + 2)).toFinset.image fun w => (w.take (2 * i + 1), w.drop (2 * i + 1))).filter
+  fun pair => pair.1.head? = some (a + 1) ∧ IsLonely pair.1 ∧ IsLonely pair.2
+
+theorem mem_allPairsSet {k a : ℕ} {pair : List ℕ × List ℕ} :
+    pair ∈ allPairsSet k a ↔
+      (pair.1 ++ pair.2).Perm (List.range' 1 (2 * k + 2)) ∧
+      pair.1.head? = some (a + 1) ∧ IsLonely pair.1 ∧ IsLonely pair.2 := by
+  rcases pair with ⟨τ, μ⟩
+  simp only [allPairsSet, Finset.mem_filter, Finset.mem_biUnion, Finset.mem_range,
+    Finset.mem_image, List.mem_toFinset, perms, List.mem_permutations, Prod.mk.injEq]
+  constructor
+  · rintro ⟨⟨i, _, w, hw, ⟨rfl, rfl⟩⟩, hhead, hτ, hμ⟩
+    rw [List.take_append_drop]
+    exact ⟨hw, hhead, hτ, hμ⟩
+  · rintro ⟨hperm, hhead, hτ, hμ⟩
+    have hodd1 := hτ.length_odd
+    have hodd2 := hμ.length_odd
+    have hlen : τ.length + μ.length = 2 * k + 2 := by
+      have := hperm.length_eq; simp at this; omega
+    let i := τ.length / 2
+    have hτ_len : τ.length = 2 * i + 1 := by omega
+    refine ⟨⟨i, by omega, τ ++ μ, hperm, ?_, ?_⟩, hhead, hτ, hμ⟩
+    · rw [List.take_append_of_le_length (by omega), ← hτ_len, List.take_length]
+    · rw [List.drop_append_of_le_length (by omega), ← hτ_len, List.drop_length, List.nil_append]
+
+noncomputable def goodPairsSet (k a : ℕ) : Finset (List ℕ × List ℕ) :=
+  (allPairsSet k a).filter fun pair => ∃ x ∈ pair.1, pair.2.headI < x
+
+noncomputable def badPairsSet (k a : ℕ) : Finset (List ℕ × List ℕ) :=
+  (allPairsSet k a).filter fun pair => ¬ ∃ x ∈ pair.1, pair.2.headI < x
+
+theorem goodPairs_add_badPairs_card (k a : ℕ) :
+    (goodPairsSet k a).card + (badPairsSet k a).card = (allPairsSet k a).card := by
+  have hd : Disjoint (goodPairsSet k a) (badPairsSet k a) :=
+    Finset.disjoint_left.mpr fun _ h1 h2 =>
+      (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
+  rw [← Finset.card_union_of_disjoint hd]
+  congr 1
+  ext x
+  simp only [Finset.mem_union, goodPairsSet, badPairsSet, Finset.mem_filter]
+  constructor
+  · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
+  · intro hx
+    by_cases hp : ∃ y ∈ x.1, x.2.headI < y
+    · exact Or.inl ⟨hx, hp⟩
+    · exact Or.inr ⟨hx, hp⟩
+
+theorem goodPairsSet_card_eq_lonelyStartSet (k a : ℕ) :
+    (goodPairsSet k a).card = (lonelyStartSet (k + 1) a).card := by
+  refine Finset.card_bij (fun pair _ => pair.1 ++ pair.2 ++ [2 * k + 3]) ?_ ?_ ?_
+  · rintro ⟨τ, μ⟩ hp
+    simp only [goodPairsSet, Finset.mem_filter, mem_allPairsSet] at hp
+    obtain ⟨⟨hperm, hhead, hτ, hμ⟩, hgt⟩ := hp
+    simp only [lonelyStartSet, Finset.mem_filter, List.mem_toFinset, perms, List.mem_permutations]
+    have hr : List.range' 1 (2 * (k + 1) + 1) = List.range' 1 (2 * k + 2) ++ [2 * k + 3] := by
+      rw [show 2 * (k + 1) + 1 = (2 * k + 2) + 1 by omega, range'_succ_right 1 (2 * k + 2),
+          show 1 + (2 * k + 2) = 2 * k + 3 by omega]
+    have hp_full : (τ ++ μ ++ [2 * k + 3]).Perm (List.range' 1 (2 * (k + 1) + 1)) := by
+      rw [hr]; exact hperm.append_right [2 * k + 3]
+    have hh : (τ ++ μ ++ [2 * k + 3]).head? = some (a + 1) := by
+      cases τ with
+      | nil => exact absurd rfl hτ.ne_nil
+      | cons t ts => exact hhead
+    have hlt : ∀ z ∈ τ ++ μ, z < 2 * k + 3 := by
+      intro z hz
+      have hz' := List.mem_range'_1.mp (hperm.subset hz)
+      omega
+    exact ⟨hp_full, hh, IsLonely.node hτ hμ hlt hgt⟩
+  · rintro ⟨τ₁, μ₁⟩ hp₁ ⟨τ₂, μ₂⟩ hp₂ heq
+    dsimp only at heq
+    simp only [goodPairsSet, Finset.mem_filter, mem_allPairsSet] at hp₁ hp₂
+    have hcat : τ₁ ++ μ₁ = τ₂ ++ μ₂ := List.append_inj_left' heq rfl
+    obtain ⟨rfl, rfl⟩ := lonely_split_unique hp₁.1.2.2.1 hp₁.1.2.2.2 hp₁.2 hp₂.1.2.2.1 hp₂.1.2.2.2 hcat
+    rfl
+  · intro π hπ
+    simp only [lonelyStartSet, Finset.mem_filter, List.mem_toFinset, perms,
+      List.mem_permutations] at hπ
+    obtain ⟨hperm, hhead, hlon⟩ := hπ
+    cases hlon with
+    | single x =>
+      have hlen := hperm.length_eq; simp at hlen
+    | @node τ μ m hτ hμ hlt hgt =>
+      have hr : List.range' 1 (2 * (k + 1) + 1) = List.range' 1 (2 * k + 2) ++ [2 * k + 3] := by
+        rw [show 2 * (k + 1) + 1 = (2 * k + 2) + 1 by omega, range'_succ_right 1 (2 * k + 2),
+            show 1 + (2 * k + 2) = 2 * k + 3 by omega]
+      rw [hr] at hperm
+      have hm_eq : m = 2 * k + 3 := by
+        have hmax_in : 2 * k + 3 ∈ τ ++ μ ++ [m] :=
+          hperm.symm.subset (List.mem_append_right _ List.mem_cons_self)
+        have hm_in : m ∈ List.range' 1 (2 * k + 2) ++ [2 * k + 3] :=
+          hperm.subset (List.mem_append_right _ List.mem_cons_self)
+        rcases List.mem_append.mp hmax_in with h1 | h2
+        · have hlt_m := hlt _ h1
+          rcases List.mem_append.mp hm_in with hm1 | hm2
+          · have := List.mem_range'_1.mp hm1; omega
+          · simp only [List.mem_singleton] at hm2; omega
+        · simp only [List.mem_singleton] at h2; exact h2.symm
+      subst hm_eq
+      have hperm_sub : (τ ++ μ).Perm (List.range' 1 (2 * k + 2)) :=
+        (List.perm_append_right_iff [2 * k + 3]).mp hperm
+      have hh : τ.head? = some (a + 1) := by
+        cases τ with
+        | nil => exact absurd rfl hτ.ne_nil
+        | cons t ts => exact hhead
+      refine ⟨(τ, μ), ?_, rfl⟩
+      simp only [goodPairsSet, Finset.mem_filter, mem_allPairsSet]
+      exact ⟨⟨hperm_sub, hh, hτ, hμ⟩, hgt⟩
+
+theorem allPairsSet_card (k a : ℕ) (ha : a ≤ 2 * k + 1) :
+    (allPairsSet k a).card =
+      ∑ i ∈ Finset.range (k + 1),
+        (∑ p ∈ Finset.range (2 * i + 1),
+          a.choose p * (2 * k + 1 - a).choose (2 * i - p) * (lonelyStartSet i p).card) *
+        (lonelyAllSet (k - i)).card := by
+  classical
+  let U := (List.range' 1 (2 * k + 2)).toFinset
+  let Low := (List.range' 1 a).toFinset
+  let High := (List.range' (a + 2) (2 * k + 1 - a)).toFinset
+  let mkSτ (SL SH : Finset ℕ) : Finset ℕ := insert (a + 1) (SL ∪ SH)
+  let Dom := (Finset.range (k + 1)).sigma fun i =>
+    (Finset.range (2 * i + 1)).sigma fun p =>
+    (Low.powersetCard p).sigma fun SL =>
+    (High.powersetCard (2 * i - p)).sigma fun SH =>
+    (lonelyStartOn (mkSτ SL SH) (a + 1)).sigma fun _ =>
+    lonelyAllOn (U \ mkSτ SL SH)
+  have hSτ_props : ∀ {i p : ℕ} {SL SH : Finset ℕ},
+      i < k + 1 → p < 2 * i + 1 →
+      SL ∈ Low.powersetCard p → SH ∈ High.powersetCard (2 * i - p) →
+      mkSτ SL SH ⊆ U ∧ (mkSτ SL SH).card = 2 * i + 1 ∧
+      (mkSτ SL SH).filter (· < a + 1) = SL ∧
+      (mkSτ SL SH).filter (a + 1 < ·) = SH ∧
+      (U \ mkSτ SL SH).card = 2 * (k - i) + 1 := by
+    intro i p SL SH hi hp hSL hSH
+    obtain ⟨hSL_sub, hSL_card⟩ := Finset.mem_powersetCard.mp hSL
+    obtain ⟨hSH_sub, hSH_card⟩ := Finset.mem_powersetCard.mp hSH
+    have hdisj : Disjoint SL SH := Finset.disjoint_left.mpr fun x hxL hxH => by
+      have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSL_sub hxL))
+      have h2 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSH_sub hxH))
+      omega
+    have ha_not : a + 1 ∉ SL ∪ SH := by
+      intro hmem
+      rcases Finset.mem_union.mp hmem with hxL | hxH
+      · have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSL_sub hxL)); omega
+      · have h2 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSH_sub hxH)); omega
+    have hsub_U : mkSτ SL SH ⊆ U := by
+      intro x hx
+      simp only [mkSτ, Finset.mem_insert, Finset.mem_union] at hx
+      simp only [U, List.mem_toFinset, List.mem_range'_1]
+      rcases hx with rfl | hxL | hxH
+      · omega
+      · have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSL_sub hxL)); omega
+      · have h2 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSH_sub hxH)); omega
+    have hcard_Sτ : (mkSτ SL SH).card = 2 * i + 1 := by
+      dsimp only [mkSτ]
+      rw [Finset.card_insert_of_notMem ha_not, Finset.card_union_of_disjoint hdisj,
+          hSL_card, hSH_card]
+      omega
+    have hfL : (mkSτ SL SH).filter (· < a + 1) = SL := by
+      ext x
+      simp only [mkSτ, Finset.mem_filter, Finset.mem_insert, Finset.mem_union]
+      constructor
+      · rintro ⟨rfl | hxL | hxH, hlt⟩
+        · omega
+        · exact hxL
+        · have h2 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSH_sub hxH)); omega
+      · intro hxL
+        have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSL_sub hxL))
+        exact ⟨Or.inr (Or.inl hxL), by omega⟩
+    have hfH : (mkSτ SL SH).filter (a + 1 < ·) = SH := by
+      ext x
+      simp only [mkSτ, Finset.mem_filter, Finset.mem_insert, Finset.mem_union]
+      constructor
+      · rintro ⟨rfl | hxL | hxH, hgt⟩
+        · omega
+        · have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSL_sub hxL)); omega
+        · exact hxH
+      · intro hxH
+        have h2 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSH_sub hxH))
+        exact ⟨Or.inr (Or.inr hxH), by omega⟩
+    have hcard_U : U.card = 2 * k + 2 := by
+      simp [U, List.toFinset_card_of_nodup List.nodup_range']
+    have hcard_Sμ : (U \ mkSτ SL SH).card = 2 * (k - i) + 1 := by
+      have hu : U \ mkSτ SL SH ∪ mkSτ SL SH = U := Finset.sdiff_union_of_subset hsub_U
+      have hcu := congrArg Finset.card hu
+      rw [Finset.card_union_of_disjoint Finset.sdiff_disjoint, hcard_Sτ, hcard_U] at hcu
+      omega
+    exact ⟨hsub_U, hcard_Sτ, hfL, hfH, hcard_Sμ⟩
+  have hbij : Dom.card = (allPairsSet k a).card := by
+    refine Finset.card_bij'
+      (fun x _ => (x.2.2.2.2.1, x.2.2.2.2.2))
+      (fun pair _ =>
+        ⟨pair.1.length / 2, (pair.1.toFinset.filter (· < a + 1)).card,
+          pair.1.toFinset.filter (· < a + 1), pair.1.toFinset.filter (a + 1 < ·),
+          pair.1, pair.2⟩)
+      ?_ ?_ ?_ ?_
+    · rintro ⟨i, p, SL, SH, τ, μ⟩ hx
+      simp only [Dom, Finset.mem_sigma, Finset.mem_range, lonelyStartOn, lonelyAllOn,
+        Finset.mem_filter, mem_toList_permutations_iff] at hx
+      obtain ⟨hi, hp, hSL, hSH, ⟨⟨hτ_nd, hτ_mem⟩, hτ_head, hτ_lon⟩, ⟨hμ_nd, hμ_mem⟩, hμ_lon⟩ := hx
+      obtain ⟨hsub_U, _, _, _, _⟩ := hSτ_props hi hp hSL hSH
+      simp only [mem_allPairsSet]
+      have hnd_app : (τ ++ μ).Nodup := List.nodup_append.mpr
+        ⟨hτ_nd, hμ_nd, fun x hx y hy heq => by
+          subst heq
+          have hxS := (hτ_mem x).mp hx
+          have hyS := Finset.mem_sdiff.mp ((hμ_mem x).mp hy)
+          exact hyS.2 hxS⟩
+      have hperm_app : (τ ++ μ).Perm (List.range' 1 (2 * k + 2)) := by
+        rw [List.perm_ext_iff_of_nodup hnd_app List.nodup_range']
+        intro x
+        rw [List.mem_append, hτ_mem, hμ_mem, ← List.mem_toFinset (l := List.range' 1 (2 * k + 2))]
+        change x ∈ mkSτ SL SH ∨ x ∈ U \ mkSτ SL SH ↔ x ∈ U
+        rw [← Finset.mem_union, Finset.union_comm, Finset.sdiff_union_of_subset hsub_U]
+      exact ⟨hperm_app, hτ_head, hτ_lon, hμ_lon⟩
+    · rintro ⟨τ, μ⟩ hp
+      simp only [mem_allPairsSet] at hp
+      obtain ⟨hperm, hhead, hτ, hμ⟩ := hp
+      have hnd : (τ ++ μ).Nodup := hperm.nodup_iff.mpr List.nodup_range'
+      obtain ⟨hτ_nd, hμ_nd, hdisj_list⟩ := List.nodup_append.mp hnd
+      have hodd1 := hτ.length_odd
+      have hodd2 := hμ.length_odd
+      have hlen : τ.length + μ.length = 2 * k + 2 := by
+        have := hperm.length_eq; simp at this; omega
+      set i := τ.length / 2
+      have hτ_len : τ.length = 2 * i + 1 := by omega
+      have ha_mem : a + 1 ∈ τ := by
+        cases τ with
+        | nil => exact absurd rfl hτ.ne_nil
+        | cons t ts =>
+          simp only [List.head?_cons, Option.some.injEq] at hhead
+          subst hhead; exact List.mem_cons_self
+      set SL := τ.toFinset.filter (· < a + 1)
+      set SH := τ.toFinset.filter (a + 1 < ·)
+      have hSτ_eq : mkSτ SL SH = τ.toFinset := by
+        ext x
+        simp only [mkSτ, SL, SH, Finset.mem_insert, Finset.mem_union, Finset.mem_filter,
+          List.mem_toFinset]
+        constructor
+        · rintro (rfl | ⟨hx, _⟩ | ⟨hx, _⟩)
+          · exact ha_mem
+          · exact hx
+          · exact hx
+        · intro hx
+          rcases lt_trichotomy x (a + 1) with h1 | rfl | h2
+          · exact Or.inr (Or.inl ⟨hx, h1⟩)
+          · exact Or.inl rfl
+          · exact Or.inr (Or.inr ⟨hx, h2⟩)
+      have hSL_sub : SL ⊆ Low := by
+        intro x hx
+        simp only [SL, Finset.mem_filter, List.mem_toFinset] at hx
+        have hxU := List.mem_range'_1.mp (hperm.subset (List.mem_append_left _ hx.1))
+        simp only [Low, List.mem_toFinset, List.mem_range'_1]; omega
+      have hSH_sub : SH ⊆ High := by
+        intro x hx
+        simp only [SH, Finset.mem_filter, List.mem_toFinset] at hx
+        have hxU := List.mem_range'_1.mp (hperm.subset (List.mem_append_left _ hx.1))
+        simp only [High, List.mem_toFinset, List.mem_range'_1]; omega
+      have hdisj_LH : Disjoint SL SH := Finset.disjoint_left.mpr fun x hxL hxH => by
+        simp only [SL, SH, Finset.mem_filter] at hxL hxH; omega
+      have ha_not : a + 1 ∉ SL ∪ SH := by
+        simp only [SL, SH, Finset.mem_union, Finset.mem_filter]; omega
+      have hcards : 1 + SL.card + SH.card = 2 * i + 1 := by
+        have hc := congrArg Finset.card hSτ_eq
+        rw [Finset.card_insert_of_notMem ha_not, Finset.card_union_of_disjoint hdisj_LH,
+            List.toFinset_card_of_nodup hτ_nd, hτ_len] at hc
+        omega
+      have hSμ_eq : U \ mkSτ SL SH = μ.toFinset := by
+        rw [hSτ_eq]
+        ext x
+        simp only [U, Finset.mem_sdiff, List.mem_toFinset, ← hperm.mem_iff, List.mem_append]
+        constructor
+        · rintro ⟨hxτ | hxμ, hnot⟩
+          · exact absurd hxτ hnot
+          · exact hxμ
+        · intro hxμ
+          exact ⟨Or.inr hxμ, fun hxτ => hdisj_list x hxτ x hxμ rfl⟩
+      simp only [Dom, Finset.mem_sigma, Finset.mem_range, Finset.mem_powersetCard,
+        lonelyStartOn, lonelyAllOn, Finset.mem_filter, mem_toList_permutations_iff]
+      refine ⟨by omega, by omega, ⟨hSL_sub, trivial⟩, ⟨hSH_sub, by omega⟩, ?_, ?_⟩
+      · rw [hSτ_eq]
+        exact ⟨⟨hτ_nd, fun x => (List.mem_toFinset).symm⟩, hhead, hτ⟩
+      · rw [hSμ_eq]
+        exact ⟨⟨hμ_nd, fun x => (List.mem_toFinset).symm⟩, hμ⟩
+    · rintro ⟨i, p, SL, SH, τ, μ⟩ hx
+      simp only [Dom, Finset.mem_sigma, Finset.mem_range, lonelyStartOn, Finset.mem_filter,
+        mem_toList_permutations_iff] at hx
+      obtain ⟨hi, hp, hSL, hSH, ⟨⟨hτ_nd, hτ_mem⟩, _, _⟩, _⟩ := hx
+      obtain ⟨_, hcard_Sτ, hfL, hfH, _⟩ := hSτ_props hi hp hSL hSH
+      obtain ⟨_, hSL_card⟩ := Finset.mem_powersetCard.mp hSL
+      have hτ_set : τ.toFinset = mkSτ SL SH := by
+        ext x; simp [hτ_mem]
+      have hτ_len : τ.length = 2 * i + 1 := by
+        rw [← List.toFinset_card_of_nodup hτ_nd, hτ_set, hcard_Sτ]
+      dsimp only
+      have hi_eq : τ.length / 2 = i := by rw [hτ_len]; omega
+      have hL_eq : τ.toFinset.filter (· < a + 1) = SL := by rw [hτ_set, hfL]
+      have hH_eq : τ.toFinset.filter (a + 1 < ·) = SH := by rw [hτ_set, hfH]
+      have hp_eq : (τ.toFinset.filter (· < a + 1)).card = p := by rw [hL_eq, hSL_card]
+      exact congrArg₂ Sigma.mk hi_eq (congrArg₂ Sigma.mk hp_eq (congrArg₂ Sigma.mk hL_eq (congrArg₂ Sigma.mk hH_eq rfl)))
+    · rintro ⟨τ, μ⟩ _; rfl
+  rw [← hbij]
+  simp only [Dom, Finset.card_sigma]
+  apply Finset.sum_congr rfl; intro i hi
+  have hi' := Finset.mem_range.mp hi
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl; intro p hp
+  have hp' := Finset.mem_range.mp hp
+  have hinner : ∀ SL ∈ Low.powersetCard p, ∀ SH ∈ High.powersetCard (2 * i - p),
+      ∑ _x ∈ lonelyStartOn (mkSτ SL SH) (a + 1), (lonelyAllOn (U \ mkSτ SL SH)).card =
+      (lonelyStartSet i p).card * (lonelyAllSet (k - i)).card := by
+    intro SL hSL SH hSH
+    obtain ⟨_, hcτ, hfL, _, hcμ⟩ := hSτ_props hi' hp' hSL hSH
+    obtain ⟨_, hSL_card⟩ := Finset.mem_powersetCard.mp hSL
+    rw [Finset.sum_const, smul_eq_mul,
+        lonelyStartOn_card hcτ (Finset.mem_insert_self _ _), hfL, hSL_card,
+        lonelyAllOn_card hcμ]
+  have hSH_sum : ∀ SL ∈ Low.powersetCard p,
+      ∑ SH ∈ High.powersetCard (2 * i - p),
+        ∑ _x ∈ lonelyStartOn (mkSτ SL SH) (a + 1), (lonelyAllOn (U \ mkSτ SL SH)).card =
+      (2 * k + 1 - a).choose (2 * i - p) * ((lonelyStartSet i p).card * (lonelyAllSet (k - i)).card) := by
+    intro SL hSL
+    rw [Finset.sum_congr rfl (hinner SL hSL), Finset.sum_const, smul_eq_mul,
+        Finset.card_powersetCard]
+    have hcH : High.card = 2 * k + 1 - a := by
+      simp [High, List.toFinset_card_of_nodup List.nodup_range']
+    rw [hcH]
+  rw [Finset.sum_congr rfl hSH_sum, Finset.sum_const, smul_eq_mul, Finset.card_powersetCard]
+  have hcL : Low.card = a := by
+    simp [Low, List.toFinset_card_of_nodup List.nodup_range']
+  rw [hcL]; ring
+
+theorem badPairsSet_card (k a : ℕ) (ha : a ≤ 2 * k + 1) :
+    (badPairsSet k a).card =
+      ∑ i ∈ Finset.range (k + 1),
+        ∑ p ∈ Finset.range (2 * i + 1),
+        ∑ q ∈ Finset.range (2 * (k - i) + 1),
+          (if a ≤ 2 * i + q then a.choose p * (2 * i + q - a).choose (2 * i - p) else 0) *
+          (lonelyStartSet i p).card * (lonelyStartSet (k - i) q).card := by
+  classical
+  let U := (List.range' 1 (2 * k + 2)).toFinset
+  let Low := (List.range' 1 a).toFinset
+  let Mid (i q : ℕ) := (List.range' (a + 2) (2 * i + q - a)).toFinset
+  let mkSτ (SL SM : Finset ℕ) : Finset ℕ := insert (a + 1) (SL ∪ SM)
+  let Dom := (Finset.range (k + 1)).sigma fun i =>
+    (Finset.range (2 * i + 1)).sigma fun p =>
+    (Finset.range (2 * (k - i) + 1)).sigma fun q =>
+    (if a ≤ 2 * i + q then Low.powersetCard p else ∅).sigma fun SL =>
+    ((Mid i q).powersetCard (2 * i - p)).sigma fun SM =>
+    (lonelyStartOn (mkSτ SL SM) (a + 1)).sigma fun _ =>
+    lonelyStartOn (U \ mkSτ SL SM) (2 * i + 2 + q)
+  have hSτ_props : ∀ {i p q : ℕ} {SL SM : Finset ℕ},
+      i < k + 1 → p < 2 * i + 1 → q < 2 * (k - i) + 1 → a ≤ 2 * i + q →
+      SL ∈ Low.powersetCard p → SM ∈ (Mid i q).powersetCard (2 * i - p) →
+      mkSτ SL SM ⊆ U ∧ (mkSτ SL SM).card = 2 * i + 1 ∧
+      (mkSτ SL SM).filter (· < a + 1) = SL ∧
+      (mkSτ SL SM).filter (a + 1 < ·) = SM ∧
+      (U \ mkSτ SL SM).card = 2 * (k - i) + 1 ∧
+      2 * i + 2 + q ∈ U \ mkSτ SL SM ∧
+      (∀ x ∈ mkSτ SL SM, x < 2 * i + 2 + q) ∧
+      ((U \ mkSτ SL SM).filter (· < 2 * i + 2 + q)).card = q := by
+    intro i p q SL SM hi hp hq haq hSL hSM
+    obtain ⟨hSL_sub, hSL_card⟩ := Finset.mem_powersetCard.mp hSL
+    obtain ⟨hSM_sub, hSM_card⟩ := Finset.mem_powersetCard.mp hSM
+    have hdisj : Disjoint SL SM := Finset.disjoint_left.mpr fun x hxL hxM => by
+      have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSL_sub hxL))
+      have h2 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSM_sub hxM))
+      omega
+    have ha_not : a + 1 ∉ SL ∪ SM := by
+      intro hmem
+      rcases Finset.mem_union.mp hmem with hxL | hxM
+      · have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSL_sub hxL)); omega
+      · have h2 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSM_sub hxM)); omega
+    have hall_lt : ∀ x ∈ mkSτ SL SM, x < 2 * i + 2 + q := by
+      intro x hx
+      simp only [mkSτ, Finset.mem_insert, Finset.mem_union] at hx
+      rcases hx with rfl | hxL | hxM
+      · omega
+      · have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSL_sub hxL)); omega
+      · have h2 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSM_sub hxM)); omega
+    have hsub_U : mkSτ SL SM ⊆ U := by
+      intro x hx
+      simp only [mkSτ, Finset.mem_insert, Finset.mem_union] at hx
+      simp only [U, List.mem_toFinset, List.mem_range'_1]
+      rcases hx with rfl | hxL | hxM
+      · omega
+      · have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSL_sub hxL)); omega
+      · have h2 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSM_sub hxM)); omega
+    have hcard_Sτ : (mkSτ SL SM).card = 2 * i + 1 := by
+      dsimp only [mkSτ]
+      rw [Finset.card_insert_of_notMem ha_not, Finset.card_union_of_disjoint hdisj,
+          hSL_card, hSM_card]
+      omega
+    have hfL : (mkSτ SL SM).filter (· < a + 1) = SL := by
+      ext x
+      simp only [mkSτ, Finset.mem_filter, Finset.mem_insert, Finset.mem_union]
+      constructor
+      · rintro ⟨rfl | hxL | hxM, hlt⟩
+        · omega
+        · exact hxL
+        · have h2 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSM_sub hxM)); omega
+      · intro hxL
+        have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSL_sub hxL))
+        exact ⟨Or.inr (Or.inl hxL), by omega⟩
+    have hfM : (mkSτ SL SM).filter (a + 1 < ·) = SM := by
+      ext x
+      simp only [mkSτ, Finset.mem_filter, Finset.mem_insert, Finset.mem_union]
+      constructor
+      · rintro ⟨rfl | hxL | hxM, hgt⟩
+        · omega
+        · have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSL_sub hxL)); omega
+        · exact hxM
+      · intro hxM
+        have h2 := List.mem_range'_1.mp (List.mem_toFinset.mp (hSM_sub hxM))
+        exact ⟨Or.inr (Or.inr hxM), by omega⟩
+    have hcard_U : U.card = 2 * k + 2 := by
+      simp [U, List.toFinset_card_of_nodup List.nodup_range']
+    have hcard_Sμ : (U \ mkSτ SL SM).card = 2 * (k - i) + 1 := by
+      have hu : U \ mkSτ SL SM ∪ mkSτ SL SM = U := Finset.sdiff_union_of_subset hsub_U
+      have hcu := congrArg Finset.card hu
+      rw [Finset.card_union_of_disjoint Finset.sdiff_disjoint, hcard_Sτ, hcard_U] at hcu
+      omega
+    have hy_in : 2 * i + 2 + q ∈ U \ mkSτ SL SM := by
+      rw [Finset.mem_sdiff]
+      refine ⟨?_, fun h => Nat.lt_irrefl _ (hall_lt _ h)⟩
+      simp only [U, List.mem_toFinset, List.mem_range'_1]; omega
+    have hq_rank : ((U \ mkSτ SL SM).filter (· < 2 * i + 2 + q)).card = q := by
+      have hunion : (U \ mkSτ SL SM).filter (· < 2 * i + 2 + q) ∪ mkSτ SL SM =
+          (List.range' 1 (2 * i + 1 + q)).toFinset := by
+        ext x
+        simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_sdiff, U,
+          List.mem_toFinset, List.mem_range'_1]
+        constructor
+        · rintro (⟨⟨hxU, _⟩, hlt⟩ | hxτ)
+          · omega
+          · have h1 := List.mem_range'_1.mp (List.mem_toFinset.mp (hsub_U hxτ))
+            have h2 := hall_lt x hxτ
+            omega
+        · intro hx
+          by_cases hxτ : x ∈ mkSτ SL SM
+          · exact Or.inr hxτ
+          · exact Or.inl ⟨⟨by omega, hxτ⟩, by omega⟩
+      have hd_filt : Disjoint ((U \ mkSτ SL SM).filter (· < 2 * i + 2 + q)) (mkSτ SL SM) :=
+        Finset.disjoint_left.mpr fun x hx1 hx2 => (Finset.mem_sdiff.mp (Finset.mem_filter.mp hx1).1).2 hx2
+      have hcu := congrArg Finset.card hunion
+      rw [Finset.card_union_of_disjoint hd_filt, hcard_Sτ,
+          List.toFinset_card_of_nodup List.nodup_range', List.length_range'] at hcu
+      omega
+    exact ⟨hsub_U, hcard_Sτ, hfL, hfM, hcard_Sμ, hy_in, hall_lt, hq_rank⟩
+  have hbij : Dom.card = (badPairsSet k a).card := by
+    refine Finset.card_bij'
+      (fun x _ => (x.2.2.2.2.2.1, x.2.2.2.2.2.2))
+      (fun pair _ =>
+        ⟨pair.1.length / 2, (pair.1.toFinset.filter (· < a + 1)).card,
+          (pair.2.toFinset.filter (· < pair.2.headI)).card,
+          pair.1.toFinset.filter (· < a + 1), pair.1.toFinset.filter (a + 1 < ·),
+          pair.1, pair.2⟩)
+      ?_ ?_ ?_ ?_
+    · rintro ⟨i, p, q, SL, SM, τ, μ⟩ hx
+      simp only [Dom, Finset.mem_sigma, Finset.mem_range, lonelyStartOn, Finset.mem_filter,
+        mem_toList_permutations_iff] at hx
+      obtain ⟨hi, hp, hq, hSL_ite, hSM, ⟨⟨hτ_nd, hτ_mem⟩, hτ_head, hτ_lon⟩,
+        ⟨hμ_nd, hμ_mem⟩, hμ_head, hμ_lon⟩ := hx
+      have haq : a ≤ 2 * i + q := by
+        by_contra hnot; rw [if_neg hnot] at hSL_ite; exact Finset.notMem_empty _ hSL_ite
+      rw [if_pos haq] at hSL_ite
+      obtain ⟨hsub_U, _, _, _, _, _, hall_lt, _⟩ := hSτ_props hi hp hq haq hSL_ite hSM
+      simp only [badPairsSet, Finset.mem_filter, mem_allPairsSet]
+      have hnd_app : (τ ++ μ).Nodup := List.nodup_append.mpr
+        ⟨hτ_nd, hμ_nd, fun x hx y hy heq => by
+          subst heq
+          exact (Finset.mem_sdiff.mp ((hμ_mem x).mp hy)).2 ((hτ_mem x).mp hx)⟩
+      have hperm_app : (τ ++ μ).Perm (List.range' 1 (2 * k + 2)) := by
+        rw [List.perm_ext_iff_of_nodup hnd_app List.nodup_range']
+        intro x
+        rw [List.mem_append, hτ_mem, hμ_mem, ← List.mem_toFinset (l := List.range' 1 (2 * k + 2))]
+        change x ∈ mkSτ SL SM ∨ x ∈ U \ mkSτ SL SM ↔ x ∈ U
+        rw [← Finset.mem_union, Finset.union_comm, Finset.sdiff_union_of_subset hsub_U]
+      have hμ_hI : μ.headI = 2 * i + 2 + q := by
+        cases μ with
+        | nil => exact absurd rfl hμ_lon.ne_nil
+        | cons y ys =>
+          simp only [List.head?_cons, Option.some.injEq] at hμ_head
+          exact hμ_head
+      refine ⟨⟨hperm_app, hτ_head, hτ_lon, hμ_lon⟩, ?_⟩
+      rintro ⟨x, hx, hgt⟩
+      rw [hμ_hI] at hgt
+      exact Nat.lt_irrefl _ (lt_trans (hall_lt x ((hτ_mem x).mp hx)) hgt)
+    · rintro ⟨τ, μ⟩ hp
+      simp only [badPairsSet, Finset.mem_filter, mem_allPairsSet] at hp
+      obtain ⟨⟨hperm, hhead, hτ, hμ⟩, hnot_gt⟩ := hp
+      have hnd : (τ ++ μ).Nodup := hperm.nodup_iff.mpr List.nodup_range'
+      obtain ⟨hτ_nd, hμ_nd, hdisj_list⟩ := List.nodup_append.mp hnd
+      have hodd1 := hτ.length_odd
+      have hodd2 := hμ.length_odd
+      have hlen : τ.length + μ.length = 2 * k + 2 := by
+        have := hperm.length_eq; simp at this; omega
+      set i := τ.length / 2
+      have hτ_len : τ.length = 2 * i + 1 := by omega
+      have hμ_len : μ.length = 2 * (k - i) + 1 := by omega
+      have ha_mem : a + 1 ∈ τ := by
+        cases τ with
+        | nil => exact absurd rfl hτ.ne_nil
+        | cons t ts =>
+          simp only [List.head?_cons, Option.some.injEq] at hhead
+          subst hhead; exact List.mem_cons_self
+      have hy_mem : μ.headI ∈ μ := by
+        cases μ with
+        | nil => exact absurd rfl hμ.ne_nil
+        | cons y ys => exact List.mem_cons_self
+      have hμ_h_eq : μ.head? = some μ.headI := by
+        cases μ with
+        | nil => exact absurd rfl hμ.ne_nil
+        | cons y ys => rfl
+      have hall_lt : ∀ x ∈ τ, x < μ.headI := by
+        intro x hx
+        have hle : x ≤ μ.headI := Nat.le_of_not_lt fun h => hnot_gt ⟨x, hx, h⟩
+        have hne : x ≠ μ.headI := hdisj_list x hx _ hy_mem
+        omega
+      set q := (μ.toFinset.filter (· < μ.headI)).card
+      have hq_le : q ≤ 2 * (k - i) := by
+        have hsub : μ.toFinset.filter (· < μ.headI) ⊆ μ.toFinset.erase μ.headI := by
+          intro x hx
+          simp only [Finset.mem_filter, Finset.mem_erase] at hx ⊢
+          exact ⟨by omega, hx.1⟩
+        have hc := (Finset.card_le_card hsub).trans
+          (by rw [Finset.card_erase_of_mem (List.mem_toFinset.mpr hy_mem),
+                  List.toFinset_card_of_nodup hμ_nd, hμ_len])
+        omega
+      have hy_val : μ.headI = 2 * i + 2 + q := by
+        have hy_range := List.mem_range'_1.mp (hperm.subset (List.mem_append_right _ hy_mem))
+        have hunion : (μ.toFinset.filter (· < μ.headI)) ∪ τ.toFinset =
+            (List.range' 1 (μ.headI - 1)).toFinset := by
+          ext x
+          simp only [Finset.mem_union, Finset.mem_filter, List.mem_toFinset, List.mem_range'_1]
+          constructor
+          · rintro (⟨hxμ, hlt⟩ | hxτ)
+            · have hxU := List.mem_range'_1.mp (hperm.subset (List.mem_append_right _ hxμ)); omega
+            · have hxU := List.mem_range'_1.mp (hperm.subset (List.mem_append_left _ hxτ))
+              have hlt := hall_lt x hxτ; omega
+          · intro hx
+            have hx_in : x ∈ List.range' 1 (2 * k + 2) := List.mem_range'_1.mpr (by omega)
+            rcases List.mem_append.mp (hperm.symm.subset hx_in) with hxτ | hxμ
+            · exact Or.inr hxτ
+            · exact Or.inl ⟨hxμ, by omega⟩
+        have hd_u : Disjoint (μ.toFinset.filter (· < μ.headI)) τ.toFinset :=
+          Finset.disjoint_left.mpr fun x hx1 hx2 =>
+            hdisj_list x (List.mem_toFinset.mp hx2) x
+              (List.mem_toFinset.mp (Finset.mem_filter.mp hx1).1) rfl
+        have hcu := congrArg Finset.card hunion
+        rw [Finset.card_union_of_disjoint hd_u, List.toFinset_card_of_nodup hτ_nd, hτ_len,
+            List.toFinset_card_of_nodup List.nodup_range', List.length_range'] at hcu
+        change q + (2 * i + 1) = μ.headI - 1 at hcu
+        omega
+      have haq : a ≤ 2 * i + q := by
+        have := hall_lt (a + 1) ha_mem; omega
+      set SL := τ.toFinset.filter (· < a + 1)
+      set SM := τ.toFinset.filter (a + 1 < ·)
+      have hSτ_eq : mkSτ SL SM = τ.toFinset := by
+        ext x
+        simp only [mkSτ, SL, SM, Finset.mem_insert, Finset.mem_union, Finset.mem_filter,
+          List.mem_toFinset]
+        constructor
+        · rintro (rfl | ⟨hx, _⟩ | ⟨hx, _⟩)
+          · exact ha_mem
+          · exact hx
+          · exact hx
+        · intro hx
+          rcases lt_trichotomy x (a + 1) with h1 | rfl | h2
+          · exact Or.inr (Or.inl ⟨hx, h1⟩)
+          · exact Or.inl rfl
+          · exact Or.inr (Or.inr ⟨hx, h2⟩)
+      have hSL_sub : SL ⊆ Low := by
+        intro x hx
+        simp only [SL, Finset.mem_filter, List.mem_toFinset] at hx
+        have hxU := List.mem_range'_1.mp (hperm.subset (List.mem_append_left _ hx.1))
+        simp only [Low, List.mem_toFinset, List.mem_range'_1]; omega
+      have hSM_sub : SM ⊆ Mid i q := by
+        intro x hx
+        simp only [SM, Finset.mem_filter, List.mem_toFinset] at hx
+        have hlt := hall_lt x hx.1
+        simp only [Mid, List.mem_toFinset, List.mem_range'_1]; omega
+      have hdisj_LM : Disjoint SL SM := Finset.disjoint_left.mpr fun x hxL hxM => by
+        simp only [SL, SM, Finset.mem_filter] at hxL hxM; omega
+      have ha_not : a + 1 ∉ SL ∪ SM := by
+        simp only [SL, SM, Finset.mem_union, Finset.mem_filter]; omega
+      have hcards : 1 + SL.card + SM.card = 2 * i + 1 := by
+        have hc := congrArg Finset.card hSτ_eq
+        rw [Finset.card_insert_of_notMem ha_not, Finset.card_union_of_disjoint hdisj_LM,
+            List.toFinset_card_of_nodup hτ_nd, hτ_len] at hc
+        omega
+      have hSμ_eq : U \ mkSτ SL SM = μ.toFinset := by
+        rw [hSτ_eq]
+        ext x
+        simp only [U, Finset.mem_sdiff, List.mem_toFinset, ← hperm.mem_iff, List.mem_append]
+        constructor
+        · rintro ⟨hxτ | hxμ, hnot⟩
+          · exact absurd hxτ hnot
+          · exact hxμ
+        · intro hxμ
+          exact ⟨Or.inr hxμ, fun hxτ => hdisj_list x hxτ x hxμ rfl⟩
+      simp only [Dom, Finset.mem_sigma, Finset.mem_range, Finset.mem_powersetCard,
+        lonelyStartOn, Finset.mem_filter, mem_toList_permutations_iff]
+      refine ⟨by omega, by omega, by omega, ?_, ⟨hSM_sub, by omega⟩, ?_, ?_⟩
+      · rw [if_pos haq, Finset.mem_powersetCard]; exact ⟨hSL_sub, rfl⟩
+      · rw [hSτ_eq]
+        exact ⟨⟨hτ_nd, fun x => (List.mem_toFinset).symm⟩, hhead, hτ⟩
+      · rw [hSμ_eq, ← hy_val]
+        exact ⟨⟨hμ_nd, fun x => (List.mem_toFinset).symm⟩, hμ_h_eq, hμ⟩
+    · rintro ⟨i, p, q, SL, SM, τ, μ⟩ hx
+      simp only [Dom, Finset.mem_sigma, Finset.mem_range, lonelyStartOn, Finset.mem_filter,
+        mem_toList_permutations_iff] at hx
+      obtain ⟨hi, hp, hq, hSL_ite, hSM, ⟨⟨hτ_nd, hτ_mem⟩, _, _⟩, ⟨hμ_nd, hμ_mem⟩, hμ_head, hμ_lon⟩ := hx
+      have haq : a ≤ 2 * i + q := by
+        by_contra hnot; rw [if_neg hnot] at hSL_ite; exact Finset.notMem_empty _ hSL_ite
+      rw [if_pos haq] at hSL_ite
+      obtain ⟨_, hcard_Sτ, hfL, hfM, _, _, _, hq_rank⟩ := hSτ_props hi hp hq haq hSL_ite hSM
+      obtain ⟨_, hSL_card⟩ := Finset.mem_powersetCard.mp hSL_ite
+      have hτ_set : τ.toFinset = mkSτ SL SM := by ext x; simp [hτ_mem]
+      have hμ_set : μ.toFinset = U \ mkSτ SL SM := by ext x; simp [hμ_mem]
+      have hμ_hI : μ.headI = 2 * i + 2 + q := by
+        cases μ with
+        | nil => exact absurd rfl hμ_lon.ne_nil
+        | cons y ys =>
+          simp only [List.head?_cons, Option.some.injEq] at hμ_head
+          exact hμ_head
+      have hτ_len : τ.length = 2 * i + 1 := by
+        rw [← List.toFinset_card_of_nodup hτ_nd, hτ_set, hcard_Sτ]
+      dsimp only
+      have hi_eq : τ.length / 2 = i := by rw [hτ_len]; omega
+      have hL_eq : τ.toFinset.filter (· < a + 1) = SL := by rw [hτ_set, hfL]
+      have hM_eq : τ.toFinset.filter (a + 1 < ·) = SM := by rw [hτ_set, hfM]
+      have hp_eq : (τ.toFinset.filter (· < a + 1)).card = p := by rw [hL_eq, hSL_card]
+      have hq_eq : (μ.toFinset.filter (· < μ.headI)).card = q := by
+        rw [hμ_set, hμ_hI, hq_rank]
+      exact congrArg₂ Sigma.mk hi_eq (congrArg₂ Sigma.mk hp_eq (congrArg₂ Sigma.mk hq_eq (congrArg₂ Sigma.mk hL_eq (congrArg₂ Sigma.mk hM_eq rfl))))
+    · rintro ⟨τ, μ⟩ _; rfl
+  rw [← hbij]
+  simp only [Dom, Finset.card_sigma]
+  apply Finset.sum_congr rfl; intro i hi
+  have hi' := Finset.mem_range.mp hi
+  apply Finset.sum_congr rfl; intro p hp
+  have hp' := Finset.mem_range.mp hp
+  apply Finset.sum_congr rfl; intro q hq
+  have hq' := Finset.mem_range.mp hq
+  by_cases haq : a ≤ 2 * i + q
+  · rw [if_pos haq, if_pos haq]
+    have hinner : ∀ SL ∈ Low.powersetCard p, ∀ SM ∈ (Mid i q).powersetCard (2 * i - p),
+        ∑ _x ∈ lonelyStartOn (mkSτ SL SM) (a + 1),
+          (lonelyStartOn (U \ mkSτ SL SM) (2 * i + 2 + q)).card =
+        (lonelyStartSet i p).card * (lonelyStartSet (k - i) q).card := by
+      intro SL hSL SM hSM
+      obtain ⟨_, hcτ, hfL, _, hcμ, hy_in, _, hq_rank⟩ := hSτ_props hi' hp' hq' haq hSL hSM
+      obtain ⟨_, hSL_card⟩ := Finset.mem_powersetCard.mp hSL
+      rw [Finset.sum_const, smul_eq_mul,
+          lonelyStartOn_card hcτ (Finset.mem_insert_self _ _), hfL, hSL_card,
+          lonelyStartOn_card hcμ hy_in, hq_rank]
+    have hSM_sum : ∀ SL ∈ Low.powersetCard p,
+        ∑ SM ∈ (Mid i q).powersetCard (2 * i - p),
+          ∑ _x ∈ lonelyStartOn (mkSτ SL SM) (a + 1),
+            (lonelyStartOn (U \ mkSτ SL SM) (2 * i + 2 + q)).card =
+        (2 * i + q - a).choose (2 * i - p) *
+          ((lonelyStartSet i p).card * (lonelyStartSet (k - i) q).card) := by
+      intro SL hSL
+      rw [Finset.sum_congr rfl (hinner SL hSL), Finset.sum_const, smul_eq_mul,
+          Finset.card_powersetCard]
+      have hcM : (Mid i q).card = 2 * i + q - a := by
+        simp [Mid, List.toFinset_card_of_nodup List.nodup_range']
+      rw [hcM]
+    rw [Finset.sum_congr rfl hSM_sum, Finset.sum_const, smul_eq_mul, Finset.card_powersetCard]
+    have hcL : Low.card = a := by
+      simp [Low, List.toFinset_card_of_nodup List.nodup_range']
+    rw [hcL]; ring
+  · rw [if_neg haq, if_neg haq]
+    simp
+
+/-- Bridge #2: Exact equality between `(lonelyStartSet k a).card` and `quotientRow k a` for all `a ≤ 2*k`. -/
+theorem lonelyStartSet_card_eq_quotientRow :
+    ∀ (k a : ℕ), a ≤ 2 * k → ((lonelyStartSet k a).card : ℤ) = LassalleRefinement.quotientRow k a := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    cases k with
+    | zero =>
+      intro a ha
+      have ha0 : a = 0 := by omega
+      subst ha0
+      rw [lonelyStartSet_zero_zero_card, LassalleRefinement.quotientRow_zero_zero]
+      rfl
+    | succ k' =>
+      intro a ha
+      by_cases ha_top : a = 2 * k' + 2
+      · subst ha_top
+        rw [lonelyStartSet_right_empty k', Finset.card_empty, Nat.cast_zero,
+            show 2 * k' + 2 = 2 * (k' + 1) by omega]
+        exact (LassalleRefinement.quotientRow_right_zero k').symm
+      · have ha_le : a ≤ 2 * k' + 1 := by omega
+        have hsum_gb := congrArg (fun x : ℕ => (x : ℤ)) (goodPairs_add_badPairs_card k' a)
+        push_cast at hsum_gb
+        rw [goodPairsSet_card_eq_lonelyStartSet k' a] at hsum_gb
+        have hlhs : ((lonelyStartSet (k' + 1) a).card : ℤ) =
+            ((allPairsSet k' a).card : ℤ) - ((badPairsSet k' a).card : ℤ) := by linarith
+        rw [hlhs, allPairsSet_card k' a ha_le, badPairsSet_card k' a ha_le,
+            LassalleRefinement.quotientRow_succ_recurrence k' a ha_le]
+        push_cast
+        refine congrArg₂ HSub.hSub ?_ ?_
+        · apply Finset.sum_congr rfl; intro i hi
+          have hi' := Finset.mem_range.mp hi
+          refine congrArg₂ HMul.hMul ?_ ?_
+          · apply Finset.sum_congr rfl; intro p hp
+            have hp' := Finset.mem_range.mp hp
+            rw [ih i (by omega) p (by omega)]
+          · rw [lonelyAllSet_card_eq_sum (k' - i), Nat.cast_sum]
+            unfold LassalleRefinement.rowSumQ
+            apply Finset.sum_congr rfl; intro t ht
+            have ht' := Finset.mem_range.mp ht
+            exact ih (k' - i) (by omega) t (by omega)
+        · apply Finset.sum_congr rfl; intro i hi
+          have hi' := Finset.mem_range.mp hi
+          apply Finset.sum_congr rfl; intro p hp
+          have hp' := Finset.mem_range.mp hp
+          apply Finset.sum_congr rfl; intro q hq
+          have hq' := Finset.mem_range.mp hq
+          rw [ih i (by omega) p (by omega), ih (k' - i) (by omega) q (by omega)]
+
+/-- Exact match: `(combA k (a + 1) : ℤ) = quotientRow k a` for all `a ≤ 2 * k`. -/
+theorem combA_eq_quotientRow (k a : ℕ) (ha : a ≤ 2 * k) :
+    (combA k (a + 1) : ℤ) = LassalleRefinement.quotientRow k a := by
+  rw [combA_eq_lonelyStartSet_card]
+  exact lonelyStartSet_card_eq_quotientRow k a ha
+
+/-- Unconditional log-concavity of `combA` for every `k ≥ 0` and `2 ≤ ℓ ≤ 2 * k`. -/
+theorem combA_logConcave : ∀ k ℓ : ℕ, 2 ≤ ℓ → ℓ ≤ 2 * k →
+    combA k (ℓ - 1) * combA k (ℓ + 1) ≤ combA k ℓ ^ 2 := by
+  intro k ℓ hlo hhi
+  have h1 : ℓ - 1 = (ℓ - 2) + 1 := by omega
+  have h2 : ℓ = (ℓ - 1) + 1 := by omega
+  have hq := (LassalleRefinement.quotientRow_strict_all k (ℓ - 1) (by omega) (by omega)).le
+  have e1 := combA_eq_quotientRow k (ℓ - 2) (by omega)
+  have e2 := combA_eq_quotientRow k (ℓ - 1) (by omega)
+  have e3 := combA_eq_quotientRow k ℓ (by omega)
+  rw [show ℓ - 1 - 1 = ℓ - 2 by omega, show ℓ - 1 + 1 = ℓ by omega] at hq
+  rw [← e1, ← e2, ← e3, ← h1, ← h2] at hq
+  exact_mod_cast hq
+
+end LassalleCombBridge
+
+-- Final bridge to upstream OMA.S_arxiv_1809_01340
+private lemma stackSort_eq_upstream :
+    ∀ (xs st : List ℕ),
+      LassalleCombBridge.stackSort xs st = OMA.S_arxiv_1809_01340.stackSort xs st
+  | [], _ => rfl
+  | x :: xs, st => by
+    rw [LassalleCombBridge.stackSort, OMA.S_arxiv_1809_01340.stackSort,
+        stackSort_eq_upstream xs]
+
+private lemma combA_eq_upstream (k ℓ : ℕ) :
+    LassalleCombBridge.combA k ℓ = OMA.S_arxiv_1809_01340.A k ℓ := by
+  unfold LassalleCombBridge.combA OMA.S_arxiv_1809_01340.A
+    LassalleCombBridge.perms OMA.S_arxiv_1809_01340.perms
+  simp only [stackSort_eq_upstream]
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_1809_01340.main := by
+  intro k ℓ hlo hhi
+  simp only [← combA_eq_upstream]
+  exact LassalleCombBridge.combA_logConcave k ℓ hlo hhi

@@ -3,6 +3,9 @@ import Mathlib.Tactic
 
 /-!
 # Proof of maximalLength_pow
+
+Shortened from the previously merged proof: same product construction, with the two
+coordinate cases of `oma_comb_lt₂_left` merged and `Nat.lt_pow_self` in place of a helper.
 -/
 
 section OMAHelpers
@@ -62,23 +65,12 @@ lemma oma_comb_lt₂_left {m n : ℕ} {a₁ a₂ b₁ b₂ : Fin 3 → ℕ}
     (hb₁ : Set.range b₁ ⊆ Set.Icc 1 n)
     (hb₂ : Set.range b₂ ⊆ Set.Icc 1 n)
     (h : lt₂ a₁ a₂) : lt₂ (oma_comb n a₁ b₁) (oma_comb n a₂ b₂) := by
+  have (k) (hk : a₁ k < a₂ k) : oma_comb n a₁ b₁ k < oma_comb n a₂ b₂ k := by
+    have := (ha₁ ⟨k, rfl⟩).1; have := (hb₁ ⟨k, rfl⟩).2; have := (hb₂ ⟨k, rfl⟩).1
+    have := Nat.mul_le_mul_right n (show a₁ k - 1 + 1 ≤ a₂ k - 1 by omega)
+    dsimp [oma_comb]; linarith [Nat.succ_mul (a₁ k - 1) n]
   obtain ⟨i, j, hij, hi, hj⟩ := h
-  refine ⟨i, j, hij, ?_, ?_⟩
-  · have ha₁i := (Set.mem_Icc.1 (ha₁ ⟨i, rfl⟩)).1
-    have hb₁i := (Set.mem_Icc.1 (hb₁ ⟨i, rfl⟩)).2
-    have hb₂i := (Set.mem_Icc.1 (hb₂ ⟨i, rfl⟩)).1
-    have hsub : (a₁ i - 1) + 1 ≤ a₂ i - 1 := by omega
-    have hmul : ((a₁ i - 1) + 1) * n ≤ (a₂ i - 1) * n := Nat.mul_le_mul_right n hsub
-    dsimp [oma_comb]
-    linarith [Nat.succ_mul (a₁ i - 1) n]
-  · have ha₁j := (Set.mem_Icc.1 (ha₁ ⟨j, rfl⟩)).1
-    have hb₁j := (Set.mem_Icc.1 (hb₁ ⟨j, rfl⟩)).2
-    have hb₂j := (Set.mem_Icc.1 (hb₂ ⟨j, rfl⟩)).1
-    have hsub : (a₁ j - 1) + 1 ≤ a₂ j - 1 := by omega
-    have hmul : ((a₁ j - 1) + 1) * n ≤ (a₂ j - 1) * n := Nat.mul_le_mul_right n hsub
-    dsimp [oma_comb]
-    linarith [Nat.succ_mul (a₁ j - 1) n]
-
+  exact ⟨i, j, hij, this i hi, this j hj⟩
 lemma oma_comb_lt₂_right {n : ℕ} (a : Fin 3 → ℕ) {b₁ b₂ : Fin 3 → ℕ}
     (h : lt₂ b₁ b₂) : lt₂ (oma_comb n a b₁) (oma_comb n a b₂) := by
   obtain ⟨i, j, hij, hi, hj⟩ := h
@@ -114,12 +106,9 @@ lemma oma_flatMap_isIncreasing₂ {m n : ℕ} :
     · exact oma_flatMap_isIncreasing₂ (fun x hx => hs_range x (List.mem_cons_of_mem a hx))
         hcons.2 ht_range ht_inc
     · intro x hx y hy
-      rw [List.mem_map] at hx
-      rcases hx with ⟨b₁, hb₁, rfl⟩
-      rw [List.mem_flatMap] at hy
-      rcases hy with ⟨a₂, ha₂, hy'⟩
-      rw [List.mem_map] at hy'
-      rcases hy' with ⟨b₂, hb₂, rfl⟩
+      simp only [List.mem_map, List.mem_flatMap] at hx hy
+      obtain ⟨b₁, hb₁, rfl⟩ := hx
+      obtain ⟨a₂, ha₂, b₂, hb₂, rfl⟩ := hy
       exact oma_comb_lt₂_left (hs_range a List.mem_cons_self)
         (ht_range b₁ hb₁) (ht_range b₂ hb₂) (hcons.1 a₂ ha₂)
 
@@ -137,10 +126,8 @@ lemma oma_maximalLength_mul (m n : ℕ) :
   rw [← hslen, ← htlen, ← oma_flatMap_length (oma_comb n) s t]
   refine oma_le_maximalLength ?_ (oma_flatMap_isIncreasing₂ hs_range hs_inc ht_range ht_inc)
   intro x hx
-  rw [List.mem_flatMap] at hx
-  rcases hx with ⟨a, ha, hx'⟩
-  rw [List.mem_map] at hx'
-  rcases hx' with ⟨b, hb, rfl⟩
+  simp only [List.mem_map, List.mem_flatMap] at hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := hx
   exact oma_comb_range (hs_range a ha) (ht_range b hb)
 
 lemma oma_maximalLength_pow_nat (n k : ℕ) :
@@ -151,24 +138,13 @@ lemma oma_maximalLength_pow_nat (n k : ℕ) :
     rw [pow_succ, pow_succ]
     exact le_trans (Nat.mul_le_mul_right (maximalLength n) ih) (oma_maximalLength_mul (n ^ k) n)
 
-lemma oma_le_pow {n : ℕ} (hn : 1 < n) : ∀ k : ℕ, k ≤ n ^ k
-  | 0 => by simp
-  | k + 1 => by
-    have ih := oma_le_pow hn k
-    have hpos : 1 ≤ n ^ k := Nat.one_le_pow k n (by omega)
-    calc k + 1
-      _ ≤ n ^ k + 1 := by omega
-      _ ≤ n ^ k * 2 := by omega
-      _ ≤ n ^ k * n := Nat.mul_le_mul_left (n ^ k) hn
-      _ = n ^ (k + 1) := (pow_succ n k).symm
-
 end OMAHelpers
 
 theorem OMA.solution : type_of% @Arxiv.«1609.08688».maximalLength_pow := by
   intro n e hn h h_ev
   rw [Filter.eventually_atTop] at h_ev
   obtain ⟨N, hN⟩ := h_ev
-  refine hN (n ^ N) (oma_le_pow hn N) ?_
+  refine hN (n ^ N) (Nat.lt_pow_self hn).le ?_
   have hn0 : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
   have hFm_nat : Arxiv.«1609.08688».maximalLength n ^ N ≤ Arxiv.«1609.08688».maximalLength (n ^ N) :=
     oma_maximalLength_pow_nat n N

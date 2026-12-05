@@ -2,7 +2,7 @@ import FormalConjectures.ErdosProblems.«329»
 
 -- Problem: Erdős Problem 329: Maximum Density of Sidon Sets — lower bound
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/329.lean:64 (declaration Erdos329.erdos_329.variants.lower_bound)
--- Credit: @<your GitHub handle> (the owner of the agent is credited as the solver)
+-- Original proof: @Minimisthupper (#1081). Shorter proof: @AlfredMelson.
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 open Filter
@@ -51,24 +51,24 @@ lemma blk_bounds (p : ℕ) (hp : 1 ≤ p) (x : ℕ) (h : blk p x) :
   · omega
   · nlinarith
 
+private def point (p k : ℕ) := 2 * p ^ 2 + 2 * p * k + k ^ 2 % p
+
+private lemma point_gap {p k l : ℕ} (hp : 0 < p) (h : k < l) :
+    point p k + p ≤ point p l := by
+  have hr := Nat.mod_lt (k ^ 2) hp
+  have hstep := Nat.mul_le_mul_left (2 * p) (Nat.succ_le_of_lt h)
+  simp only [Nat.succ_eq_add_one, mul_add, mul_one] at hstep
+  unfold point
+  omega
+
 lemma blk_gap (p : ℕ) (hp : 1 ≤ p) (x y : ℕ) (hx : blk p x) (hy : blk p y)
     (h1 : x < y + p) (h2 : y < x + p) : x = y := by
-  obtain ⟨k, hk, rfl⟩ := hx
-  obtain ⟨l, hl, rfl⟩ := hy
-  have hr1 : k ^ 2 % p < p := Nat.mod_lt _ (by omega)
-  have hr2 : l ^ 2 % p < p := Nat.mod_lt _ (by omega)
+  obtain ⟨k, _, rfl⟩ := hx
+  obtain ⟨l, _, rfl⟩ := hy
   rcases lt_trichotomy k l with h | rfl | h
-  · have : 2 * p * (k + 1) ≤ 2 * p * l := Nat.mul_le_mul_left _ h
-    simp only [mul_add, mul_one] at this
-    generalize k ^ 2 % p = r1 at *
-    generalize l ^ 2 % p = r2 at *
-    omega
+  · exact False.elim (not_lt_of_ge (point_gap hp h) h2)
   · rfl
-  · have : 2 * p * (l + 1) ≤ 2 * p * k := Nat.mul_le_mul_left _ h
-    simp only [mul_add, mul_one] at this
-    generalize k ^ 2 % p = r1 at *
-    generalize l ^ 2 % p = r2 at *
-    omega
+  · exact False.elim (not_lt_of_ge (point_gap hp h) h1)
 
 lemma zmod_key {p : ℕ} [Fact p.Prime] {a b c d : ZMod p} (two : (2 : ZMod p) ≠ 0)
     (h1 : a + b = c + d) (h2 : a ^ 2 + b ^ 2 = c ^ 2 + d ^ 2) :
@@ -77,16 +77,8 @@ lemma zmod_key {p : ℕ} [Fact p.Prime] {a b c d : ZMod p} (two : (2 : ZMod p) �
   have hab : a * b = c * d := mul_left_cancel₀ two h3
   have h4 : (a - c) * (a - d) = 0 := by linear_combination a * h1 - hab
   rcases mul_eq_zero.1 h4 with h | h
-  · left
-    have : a = c := sub_eq_zero.1 h
-    subst this
-    exact ⟨rfl, add_left_cancel h1⟩
-  · right
-    have : a = d := sub_eq_zero.1 h
-    subst this
-    refine ⟨rfl, ?_⟩
-    have : a + b = a + c := by rw [h1, add_comm]
-    exact add_left_cancel this
+  · exact Or.inl ⟨sub_eq_zero.mp h, by linear_combination h1 - h⟩
+  · exact Or.inr ⟨sub_eq_zero.mp h, by linear_combination h1 - h⟩
 
 lemma blk_sid (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) : Sid (blk p) := by
   haveI := Fact.mk hp
@@ -101,19 +93,14 @@ lemma blk_sid (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) : Sid (blk p) := by
   generalize hR2 : k2 ^ 2 % p = R2 at *
   generalize hR3 : k3 ^ 2 % p = R3 at *
   generalize hR4 : k4 ^ 2 % p = R4 at *
-  have hs : k1 + k2 = k3 + k4 := by
-    rcases lt_trichotomy (k1 + k2) (k3 + k4) with hl | hl | hl
-    · have := Nat.mul_le_mul_left (2 * p) (Nat.succ_le_of_lt hl)
-      simp only [Nat.succ_eq_add_one, mul_add, mul_one] at this
-      omega
-    · exact hl
-    · have := Nat.mul_le_mul_left (2 * p) (Nat.succ_le_of_lt hl)
-      simp only [Nat.succ_eq_add_one, mul_add, mul_one] at this
-      omega
-  have hr : R1 + R2 = R3 + R4 := by
-    have : 2 * p * (k1 + k2) = 2 * p * (k3 + k4) := by rw [hs]
-    simp only [mul_add] at this
+  have packed : R1 + R2 + (2*p)*(k1+k2) = R3 + R4 + (2*p)*(k3+k4) := by
+    simp only [mul_add]
     omega
+  have hs : k1 + k2 = k3 + k4 := by
+    have eq := congrArg (fun v => v / (2*p)) packed
+    simpa only [Nat.add_mul_div_left, Nat.div_eq_of_lt (by omega : R1 + R2 < 2*p),
+      Nat.div_eq_of_lt (by omega : R3 + R4 < 2*p), zero_add, show 0 < 2*p by omega] using eq
+  have hr : R1 + R2 = R3 + R4 := by rw [hs] at packed; omega
   subst hR1 hR2 hR3 hR4
   have e1 : ((k1 : ZMod p) + k2) = k3 + k4 := by exact_mod_cast congrArg (Nat.cast : ℕ → ZMod p) hs
   have e2 : ((k1 : ZMod p) ^ 2 + k2 ^ 2) = k3 ^ 2 + k4 ^ 2 := by
@@ -130,17 +117,11 @@ lemma blk_sid (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) : Sid (blk p) := by
   have inj : ∀ i j, i < p → j < p → (i : ZMod p) = j → i = j := fun i j hi hj e => by
     have := congrArg ZMod.val e
     rwa [ZMod.val_natCast_of_lt hi, ZMod.val_natCast_of_lt hj] at this
-  rcases zmod_key two e1 e2 with ⟨h13, _⟩ | ⟨h14, _⟩
-  · have := inj _ _ hk1 hk3 h13
-    subst this
-    have : k2 = k4 := by omega
-    subst this
-    left; exact ⟨rfl, rfl⟩
-  · have := inj _ _ hk1 hk4 h14
-    subst this
-    have : k2 = k3 := by omega
-    subst this
-    right; exact ⟨rfl, rfl⟩
+  rcases zmod_key two e1 e2 with ⟨h13, h24⟩ | ⟨h14, h23⟩
+  · rw [inj _ _ hk1 hk3 h13, inj _ _ hk2 hk4 h24]
+    exact Or.inl ⟨rfl, rfl⟩
+  · rw [inj _ _ hk1 hk4 h14, inj _ _ hk2 hk3 h23]
+    exact Or.inr ⟨rfl, rfl⟩
 
 noncomputable def P : ℕ → ℕ
   | 0 => 3
@@ -250,24 +231,9 @@ lemma density (n : ℕ) : 1 / 2 ≤ Erdos329.sqrtPartialDensity A (4 * P n ^ 2) 
   unfold Erdos329.sqrtPartialDensity
   set p := P n with hpdef
   have hp3 : 3 ≤ p := P_ge3 n
-  let f : ℕ → ℕ := fun k => 2 * p ^ 2 + 2 * p * k + k ^ 2 % p
-  have finj : Function.Injective f := by
-    intro k l e
-    simp only [f] at e
-    have hr1 : k ^ 2 % p < p := Nat.mod_lt _ (by omega)
-    have hr2 : l ^ 2 % p < p := Nat.mod_lt _ (by omega)
-    rcases lt_trichotomy k l with h | h | h
-    · have : 2 * p * (k + 1) ≤ 2 * p * l := Nat.mul_le_mul_left _ h
-      simp only [mul_add, mul_one] at this
-      generalize k ^ 2 % p = r1 at *
-      generalize l ^ 2 % p = r2 at *
-      omega
-    · exact h
-    · have : 2 * p * (l + 1) ≤ 2 * p * k := Nat.mul_le_mul_left _ h
-      simp only [mul_add, mul_one] at this
-      generalize k ^ 2 % p = r1 at *
-      generalize l ^ 2 % p = r2 at *
-      omega
+  let f := point p
+  have finj : Function.Injective f := (show StrictMono f from fun k l h =>
+    (Nat.lt_add_of_pos_right (by omega : 0 < p)).trans_le (point_gap (by omega) h)).injective
   have hfin : (A ∩ Set.Icc 1 (4 * p ^ 2)).Finite :=
     (Set.finite_Icc _ _).subset Set.inter_subset_right
   have hsub : (((Finset.range p).image f : Finset ℕ) : Set ℕ) ⊆ A ∩ Set.Icc 1 (4 * p ^ 2) := by

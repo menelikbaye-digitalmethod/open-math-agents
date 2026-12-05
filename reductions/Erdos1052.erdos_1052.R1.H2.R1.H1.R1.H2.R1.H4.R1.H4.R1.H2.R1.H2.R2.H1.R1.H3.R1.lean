@@ -1,0 +1,149 @@
+import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H2_R2_H1_R1
+
+/-!
+# Forced small primes in the `41`-kernel branch with `a = 2 mod 4`
+
+Write `n = 2 ^ a * 41 ^ e * (simple odd primes)` with `a = padicValNat 2 n = 2 mod 4`.
+Proved below from the balance equation `∏ (1 + q ^ v_q(n)) = 2 n` (no other input):
+* `5 ∣ 2 ^ a + 1`, hence `5 ∣ n`, and `1 + 5 = 6` gives `3 ∣ n`;
+* `3` and `5` are simple, and the factors `6` and `2 ^ a + 1` already use their single copies, so every other odd
+  prime `p ≠ 41` of `n` has `3 ∤ p + 1` and `5 ∤ p + 1`, i.e. `p % 3 = 1` and `p % 5 ≠ 4`;
+* if moreover `3 ∣ a` then `a = 6 mod 12`, so `13 ∣ 2 ^ a + 1`, `13 ∣ n`, and `1 + 13 = 14` gives `7 ∣ n`.
+The step is split by `3 ∣ a`; both halves keep every hypothesis of the step and add these facts.
+-/
+
+namespace OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H2_R2_H1_R1_H3_R1
+
+-- H1: 3 divides a, with the forced primes 3, 5, 7, 13 and the residue restriction.
+def H1 : Prop :=
+  ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
+    (∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 41) →
+    n.factorization 41 % 32 = 0 →
+    padicValNat 2 n % 20 ≠ 10 → padicValNat 2 n % 28 ≠ 14 →
+    padicValNat 2 n % 4 = 2 →
+    3 ∣ n → 5 ∣ n →
+    (∀ p ∈ n.primeFactors, p ≠ 2 → p ≠ 3 → p ≠ 5 → p ≠ 41 → p % 3 = 1 ∧ p % 5 ≠ 4) →
+    3 ∣ padicValNat 2 n → 7 ∣ n → 13 ∣ n →
+    padicValNat 2 n ≤ A
+
+-- H2: 3 does not divide a, with the forced primes 3, 5 and the residue restriction.
+def H2 : Prop :=
+  ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
+    (∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 41) →
+    n.factorization 41 % 32 = 0 →
+    padicValNat 2 n % 20 ≠ 10 → padicValNat 2 n % 28 ≠ 14 →
+    padicValNat 2 n % 4 = 2 →
+    3 ∣ n → 5 ∣ n →
+    (∀ p ∈ n.primeFactors, p ≠ 2 → p ≠ 3 → p ≠ 5 → p ≠ 41 → p % 3 = 1 ∧ p % 5 ≠ 4) →
+    ¬ 3 ∣ padicValNat 2 n →
+    padicValNat 2 n ≤ A
+
+theorem single_dvd {n q : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hq : q ∈ n.primeFactors) :
+    1 + q ^ n.factorization q ∣ 2 * n := by
+  rw [← OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul h]
+  exact Finset.dvd_prod_of_mem (fun p => 1 + p ^ n.factorization p) hq
+
+theorem pair_dvd {n q r : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hq : q ∈ n.primeFactors)
+    (hr : r ∈ n.primeFactors) (hqr : q ≠ r) :
+    (1 + q ^ n.factorization q) * (1 + r ^ n.factorization r) ∣ 2 * n := by
+  rw [← OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul h]
+  have hsub : ({q, r} : Finset ℕ) ⊆ n.primeFactors := by
+    intro x hx
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with rfl | rfl <;> assumption
+  have := Finset.prod_dvd_prod_of_subset _ _ (fun p => 1 + p ^ n.factorization p) hsub
+  rwa [Finset.prod_pair hqr] at this
+
+theorem fac_one {n p : ℕ} (hn : n ≠ 0) (hS : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 41)
+    (hp : p ∈ n.primeFactors) (h2 : p ≠ 2) (h41 : p ≠ 41) : n.factorization p = 1 := by
+  have hpr := Nat.prime_of_mem_primeFactors hp
+  have h1 : 1 ≤ n.factorization p :=
+    (hpr.dvd_iff_one_le_factorization hn).mp (Nat.dvd_of_mem_primeFactors hp)
+  by_contra hne
+  have h2le : 2 ≤ n.factorization p := by omega
+  have hsq : p ^ 2 ∣ n := (hpr.pow_dvd_iff_le_factorization hn).mpr h2le
+  exact h41 ((hS p).mp ⟨hpr, h2, hsq⟩)
+
+theorem odd_dvd {n x : ℕ} (hx : Nat.Coprime x 2) (h : x ∣ 2 * n) : x ∣ n :=
+  hx.dvd_of_dvd_mul_left h
+
+theorem five_dvd {a : ℕ} (h : a % 4 = 2) : 5 ∣ 1 + 2 ^ a := by
+  have hk : a = 4 * (a / 4) + 2 := by omega
+  rw [Nat.dvd_iff_mod_eq_zero, hk, pow_add, pow_mul]
+  simp [Nat.add_mod, Nat.mul_mod, Nat.pow_mod]
+
+theorem thirteen_dvd {a : ℕ} (h : a % 12 = 6) : 13 ∣ 1 + 2 ^ a := by
+  have hk : a = 12 * (a / 12) + 6 := by omega
+  rw [Nat.dvd_iff_mod_eq_zero, hk, pow_add, pow_mul]
+  simp [Nat.add_mod, Nat.mul_mod, Nat.pow_mod]
+
+theorem mem_pf {n p : ℕ} (hn : n ≠ 0) (hp : p.Prime) (h : p ∣ n) : p ∈ n.primeFactors :=
+  Nat.mem_primeFactors.mpr ⟨hp, h, hn⟩
+
+theorem main : H1 → H2 →
+    OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H2_R2_H1_R1.H3 := by
+  rintro ⟨A1, h1⟩ ⟨A2, h2⟩
+  refine ⟨max A1 A2, fun n h hS he h20 h28 h4 => ?_⟩
+  have hn : n ≠ 0 := h.2.ne'
+  have ha : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
+  have h2pf : 2 ∈ n.primeFactors :=
+    mem_pf hn Nat.prime_two ((Nat.prime_two.dvd_iff_one_le_factorization hn).mpr (by omega))
+  -- 5 divides n through the binary factor.
+  have hb := single_dvd h h2pf
+  rw [ha] at hb
+  have f5 : 5 ∣ n := odd_dvd (by norm_num) ((five_dvd h4).trans hb)
+  have h5pf := mem_pf hn (by norm_num) f5
+  have v5 : n.factorization 5 = 1 := fac_one hn hS h5pf (by norm_num) (by norm_num)
+  -- 3 divides n through 1 + 5 = 6.
+  have h6 : 6 ∣ 2 * n := by
+    have := single_dvd h h5pf
+    rwa [v5] at this
+  have f3 : 3 ∣ n := odd_dvd (by norm_num) ((by norm_num : 3 ∣ 6).trans h6)
+  have h3pf := mem_pf hn (by norm_num) f3
+  have v3 : n.factorization 3 = 1 := fac_one hn hS h3pf (by norm_num) (by norm_num)
+  have no9 : ¬ 9 ∣ n := by
+    intro h9
+    exact absurd ((hS 3).mp ⟨by norm_num, by norm_num, by simpa using h9⟩) (by norm_num)
+  have no25 : ¬ 25 ∣ n := by
+    intro h25
+    exact absurd ((hS 5).mp ⟨by norm_num, by norm_num, by simpa using h25⟩) (by norm_num)
+  -- Residues of the other simple primes.
+  have hres : ∀ p ∈ n.primeFactors, p ≠ 2 → p ≠ 3 → p ≠ 5 → p ≠ 41 →
+      p % 3 = 1 ∧ p % 5 ≠ 4 := by
+    intro p hp p2 p3 p5 p41
+    have hpr := Nat.prime_of_mem_primeFactors hp
+    have vp : n.factorization p = 1 := fac_one hn hS hp p2 p41
+    constructor
+    · have hp3 : p % 3 ≠ 0 := by
+        intro h0
+        have : 3 ∣ p := Nat.dvd_of_mod_eq_zero h0
+        exact p3 ((Nat.prime_dvd_prime_iff_eq (by norm_num) hpr).mp this).symm
+      by_contra hne
+      have hp2 : 3 ∣ p + 1 := by omega
+      have hpair := pair_dvd h h5pf hp (Ne.symm p5)
+      rw [v5, vp] at hpair
+      have h18 : 9 ∣ (1 + 5 ^ 1) * (1 + p ^ 1) := by
+        rw [pow_one, pow_one, show 1 + p = p + 1 by ring]
+        exact mul_dvd_mul (by norm_num : 3 ∣ 1 + 5) hp2 |>.trans (by norm_num [mul_comm])
+      exact no9 (odd_dvd (by norm_num) (h18.trans hpair))
+    · intro h54
+      have hp5 : 5 ∣ p + 1 := by omega
+      have hpair := pair_dvd h h2pf hp (Ne.symm p2)
+      rw [ha, vp] at hpair
+      have h25 : 25 ∣ (1 + 2 ^ padicValNat 2 n) * (1 + p ^ 1) := by
+        rw [pow_one, show 1 + p = p + 1 by ring]
+        exact (mul_dvd_mul (five_dvd h4) hp5 : 5 * 5 ∣ _)
+      exact no25 (odd_dvd (by norm_num) (h25.trans hpair))
+  by_cases h3a : 3 ∣ padicValNat 2 n
+  · have h12 : padicValNat 2 n % 12 = 6 := by omega
+    have f13 : 13 ∣ n := odd_dvd (by norm_num) ((thirteen_dvd h12).trans hb)
+    have h13pf := mem_pf hn (by norm_num) f13
+    have v13 : n.factorization 13 = 1 := fac_one hn hS h13pf (by norm_num) (by norm_num)
+    have h14 : 14 ∣ 2 * n := by
+      have := single_dvd h h13pf
+      rwa [v13] at this
+    have f7 : 7 ∣ n := odd_dvd (by norm_num) ((by norm_num : 7 ∣ 14).trans h14)
+    exact (h1 n h hS he h20 h28 h4 f3 f5 hres h3a f7 f13).trans (le_max_left _ _)
+  · exact (h2 n h hS he h20 h28 h4 f3 f5 hres h3a).trans (le_max_right _ _)
+
+end OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H2_R2_H1_R1_H3_R1

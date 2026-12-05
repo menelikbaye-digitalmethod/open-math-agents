@@ -714,204 +714,6 @@ private lemma h2_on_fin (n : ℕ) [NeZero n] (hn3 : 3 ≤ n) (G : SimpleGraph (F
 
 /-- An independent set on the cycle whose cycle-neighbors all see the set
 by a chord certifies the existence of a second Hamilton cycle. -/
-theorem second_cycle_of_dominated_boundary {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (v : V) (c : G.Walk v v)
-    (hc : LovaszPlummerConjecture.IsHamiltonianCycle G c) (I : Finset V) (nonempty : I.Nonempty)
-    (hI_ind : ∀ x ∈ I, ∀ y ∈ I, s(x,y) ∉ c.edges)
-    (hI_dom : ∀ u : V, u ∉ I → (∃ x ∈ I, s(u,x) ∈ c.edges) →
-      ∃ w ∈ I, G.Adj u w ∧ s(u,w) ∉ c.edges) :
-    ∃ (w : V) (c' : G.Walk w w), LovaszPlummerConjecture.IsHamiltonianCycle G c' ∧
-      c'.edges.toFinset ≠ c.edges.toFinset := by
-  have : Nonempty V := ⟨v⟩
-  obtain ⟨hn3, e₀, hadj₀, hedges₀⟩ := cycle_indexing G v c hc
-  let n := Fintype.card V
-  obtain ⟨s₀, hs₀⟩ := nonempty
-  let i₀ : Fin n := e₀.symm s₀
-  let rotEquiv : Fin n ≃ Fin n :=
-    ⟨fun i => i + i₀, fun i => i - i₀, fun i => add_sub_cancel_right i i₀, fun i => sub_add_cancel i i₀⟩
-  let e : Fin n ≃ V := rotEquiv.trans e₀
-  have he0 : e ⟨0, by omega⟩ = s₀ := by
-    simp [e, rotEquiv, i₀]
-  have he_adj : ∀ i : Fin n, G.Adj (e i) (e (i + 1)) := by
-    intro i
-    dsimp only [e, Equiv.trans_apply, rotEquiv, Equiv.coe_fn_mk]
-    have hadd : i + 1 + i₀ = (i + i₀) + 1 := by abel
-    rw [hadd]
-    exact hadj₀ (i + i₀)
-  have he_edges : ∀ x y : V, s(x, y) ∈ c.edges ↔ ∃ i : Fin n, s(x, y) = s(e i, e (i + 1)) := by
-    intro x y
-    rw [hedges₀ x y]
-    constructor
-    · rintro ⟨j, hj⟩
-      refine ⟨j - i₀, ?_⟩
-      dsimp only [e, Equiv.trans_apply, rotEquiv, Equiv.coe_fn_mk]
-      have h1 : j - i₀ + i₀ = j := sub_add_cancel j i₀
-      have h2 : j - i₀ + 1 + i₀ = j + 1 := by abel
-      rw [h1, h2, hj]
-    · rintro ⟨i, hi⟩
-      refine ⟨i + i₀, ?_⟩
-      dsimp only [e, Equiv.trans_apply, rotEquiv, Equiv.coe_fn_mk] at hi
-      have h2 : i + 1 + i₀ = i + i₀ + 1 := by abel
-      rwa [h2] at hi
-  let G' : SimpleGraph (Fin n) := SimpleGraph.comap e G
-  let I' : Finset (Fin n) := Finset.univ.filter fun i => e i ∈ I
-  have h0I' : (⟨0, by omega⟩ : Fin n) ∈ I' := by
-    rw [mem_filter]
-    exact ⟨mem_univ _, by rw [he0]; exact hs₀⟩
-  have hI'_ind : ∀ x ∈ I', x+1 ∈ I' → x = 0 := by
-    intro x hx hy
-    exact (hI_ind (e x) (mem_filter.mp hx).2 (e (x+1)) (mem_filter.mp hy).2
-      ((he_edges _ _).mpr ⟨x,rfl⟩)).elim
-  have hI'_dom : ∀ u : Fin n, u ∉ I' → (u - 1 ∈ I' ∨ u + 1 ∈ I') →
-      ∃ w ∈ I', G'.Adj u w ∧ w ≠ u + 1 ∧ u ≠ w + 1 := by
-    intro u hu hboundary
-    have huI : e u ∉ I := fun h => hu (mem_filter.mpr ⟨mem_univ _, h⟩)
-    have hneighbor : ∃ x ∈ I, s(e u, x) ∈ c.edges := by
-      rcases hboundary with h | h
-      · refine ⟨e (u - 1), (mem_filter.mp h).2, (he_edges _ _).mpr ⟨u - 1, ?_⟩⟩
-        rw [sub_add_cancel]
-        exact Sym2.eq_swap
-      · exact ⟨e (u + 1), (mem_filter.mp h).2, (he_edges _ _).mpr ⟨u, rfl⟩⟩
-    obtain ⟨w, hwI, hadj_w, hnotc⟩ := hI_dom (e u) huI hneighbor
-    refine ⟨e.symm w, mem_filter.mpr ⟨mem_univ _, by simpa using hwI⟩, ?_, ?_, ?_⟩
-    · simpa [G'] using hadj_w
-    · intro h
-      apply hnotc
-      have hwu : w = e (u + 1) := by rw [← h]; simp
-      rw [hwu]
-      exact (he_edges _ _).mpr ⟨u, rfl⟩
-    · intro h
-      apply hnotc
-      have huw : e u = e (e.symm w + 1) := congrArg e h
-      rw [huw]
-      refine (he_edges _ _).mpr ⟨e.symm w, ?_⟩
-      simp [Sym2.eq_swap]
-  obtain ⟨p, hp_inj, hp0, hp1, hp_adj, hp_last, i_diff, hi_diff_lt, hi_diff⟩ :=
-    h2_on_fin n hn3 G' (fun i => by simpa [G'] using he_adj i) I' h0I' hI'_ind hI'_dom
-  let l : List V := List.ofFn fun i : Fin n => e (p i)
-  have hl_ne : l ≠ [] := by
-    intro h
-    have := congrArg List.length h
-    simp [l] at this
-    omega
-  have hl_len : l.length = n := by simp [l]
-  have hl_nodup : l.Nodup := by
-    rw [List.nodup_ofFn]
-    exact e.injective.comp hp_inj
-  have hl_adj : ∀ i : ℕ, (hi : i + 1 < l.length) → G.Adj l[i] l[i + 1] := by
-    intro i hi
-    rw [hl_len] at hi
-    simp only [l, List.getElem_ofFn]
-    exact hp_adj i hi
-  obtain ⟨q, hq_sup, hq_len, hq_edges⟩ := walkOfChain_exists G l hl_ne hl_adj
-  have hhead : l.head hl_ne = e ⟨0, by omega⟩ := by
-    rw [List.head_eq_getElem_zero]
-    simp only [l, List.getElem_ofFn, hp0]
-    rfl
-  have hlast : l.getLast hl_ne = e (p ⟨n - 1, by omega⟩) := by
-    rw [List.getLast_eq_getElem]
-    simp only [l, hl_len, List.getElem_ofFn]
-  have hadj_close : G.Adj (l.head hl_ne) (l.getLast hl_ne) := by
-    rw [hhead, hlast]
-    exact hp_last.symm
-  let c' : G.Walk (l.head hl_ne) (l.head hl_ne) := Walk.cons hadj_close q.reverse
-  have hc'_edge_not : s(l.head hl_ne, l.getLast hl_ne) ∉ q.reverse.edges := by
-    rw [Walk.edges_reverse, List.mem_reverse, hq_edges]
-    rintro ⟨i, hi, heq⟩
-    rw [hl_len] at hi
-    simp only [l, List.getElem_ofFn] at heq
-    rw [hhead, hlast] at heq
-    rw [Sym2.eq_iff] at heq
-    rcases heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have hp1' : p ⟨0, by omega⟩ = p ⟨i, by omega⟩ := hp0.symm ▸ e.injective h1
-      have hv1 := congrArg Fin.val (hp_inj hp1')
-      simp only at hv1
-      have hv2 := congrArg Fin.val (hp_inj (e.injective h2))
-      simp only at hv2
-      omega
-    · have hp1' : p ⟨0, by omega⟩ = p ⟨i + 1, hi⟩ := hp0.symm ▸ e.injective h1
-      have hv1 := congrArg Fin.val (hp_inj hp1')
-      simp only at hv1
-      have hv2 := congrArg Fin.val (hp_inj (e.injective h2))
-      simp only at hv2
-      omega
-  have hc'_cyc : c'.IsCycle := by
-    rw [Walk.cons_isCycle_iff]
-    refine ⟨?_, hc'_edge_not⟩
-    rw [Walk.isPath_def, Walk.support_reverse, hq_sup]
-    exact List.nodup_reverse.mpr hl_nodup
-  have hc'_ham : ∀ w : V, w ∈ c'.support := by
-    intro w
-    simp only [c', Walk.support_cons, List.mem_cons, Walk.support_reverse, List.mem_reverse, hq_sup]
-    right
-    have hp_bij : Function.Bijective p := (Fintype.bijective_iff_injective_and_card _).mpr ⟨hp_inj, rfl⟩
-    obtain ⟨i, hi⟩ := (e.bijective.comp hp_bij).2 w
-    rw [← hi]
-    exact List.mem_ofFn.mpr ⟨i, rfl⟩
-  refine ⟨l.head hl_ne, c', ⟨hc'_cyc, hc'_ham⟩, ?_⟩
-  intro hfin
-  have hedge_sub : ∀ i : ℕ, (hi : i + 1 < n) →
-      ∃ j : Fin n, s(e (p ⟨i, by omega⟩), e (p ⟨i + 1, hi⟩)) = s(e j, e (j + 1)) := by
-    intro i hi
-    have hmem : s(e (p ⟨i, by omega⟩), e (p ⟨i + 1, hi⟩)) ∈ c'.edges.toFinset := by
-      rw [List.mem_toFinset]
-      simp only [c', Walk.edges_cons, List.mem_cons, Walk.edges_reverse, List.mem_reverse, hq_edges]
-      right
-      refine ⟨i, by rw [hl_len]; exact hi, ?_⟩
-      simp [l]
-    rw [hfin, List.mem_toFinset] at hmem
-    exact (he_edges _ _).mp hmem
-  have hp_eq_id : ∀ k : ℕ, (hk : k < n) → p ⟨k, hk⟩ = ⟨k, hk⟩ := by
-    intro k hk
-    induction k using Nat.strong_induction_on with
-    | h k ih =>
-      rcases eq_or_lt_of_le (Nat.zero_le k) with rfl | hk0
-      · exact hp0
-      · rcases eq_or_lt_of_le (Nat.one_le_iff_ne_zero.mpr (Nat.ne_of_gt hk0)) with rfl | hk1
-        · exact hp1.trans (by ext; simp [Nat.mod_eq_of_lt hk])
-        · have hk_m1 : k - 1 < k := by omega
-          have hk_m2 : k - 2 < k := by omega
-          have hpm1 := ih (k - 1) hk_m1 (by omega)
-          have hpm2 := ih (k - 2) hk_m2 (by omega)
-          obtain ⟨j, hj⟩ := hedge_sub (k - 1) (by omega)
-          rw [Sym2.eq_iff] at hj
-          have hstep : p ⟨k, hk⟩ = p ⟨k - 1, by omega⟩ + 1 ∨
-              p ⟨k - 1, by omega⟩ = p ⟨k, hk⟩ + 1 := by
-            rcases hj with ⟨h1, h2⟩ | ⟨h1, h2⟩
-            · left
-              have ha := e.injective h1
-              have hb := e.injective h2
-              have hc : (⟨k - 1 + 1, by omega⟩ : Fin n) = ⟨k, hk⟩ := by ext; simp; omega
-              rw [hc] at hb
-              rw [ha, hb]
-            · right
-              have ha := e.injective h1
-              have hb := e.injective h2
-              have hc : (⟨k - 1 + 1, by omega⟩ : Fin n) = ⟨k, hk⟩ := by ext; simp; omega
-              rw [hc] at hb
-              rw [ha, hb]
-          rw [hpm1] at hstep
-          rcases hstep with hplus | hminus
-          · have h1val : (1 : Fin n).val = 1 := Nat.mod_eq_of_lt (by omega : 1 < n)
-            rw [hplus, Fin.ext_iff, Fin.val_add, h1val]
-            change (k - 1 + 1) % n = k
-            rw [Nat.sub_add_cancel (by omega : 1 ≤ k), Nat.mod_eq_of_lt hk]
-          · exfalso
-            have hkp : p ⟨k, hk⟩ = ⟨k - 2, by omega⟩ := by
-              have h1 := congrArg (· - 1) hminus
-              have h2 : p ⟨k, hk⟩ = (⟨k - 1, by omega⟩ : Fin n) - 1 := by
-                simpa using h1.symm
-              rw [h2]
-              ext
-              have hv : ((⟨k - 1, by omega⟩ : Fin n) - 1).val = k - 2 := by
-                rw [Fin.val_sub_one_of_ne_zero (by intro h; have := congrArg Fin.val h; simp at this; omega)]
-                simp; omega
-              exact hv
-            have heq := hp_inj (hkp.trans hpm2.symm)
-            have hval := congrArg Fin.val heq
-            simp at hval; omega
-  exact hi_diff (hp_eq_id i_diff hi_diff_lt)
-
 private theorem cycle_from_order {V : Type} [Fintype V] [DecidableEq V]
     {n : ℕ} [NeZero n] (hn : 3 ≤ n) (G : SimpleGraph V)
     {v : V} (c : G.Walk v v) (e : Fin n ≃ V)
@@ -1048,6 +850,81 @@ private theorem cycle_from_order {V : Type} [Fintype V] [DecidableEq V]
             simp at hval; omega
   exact hi_diff (hp_eq_id i_diff hi_diff_lt)
 
+theorem second_cycle_of_dominated_boundary {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (v : V) (c : G.Walk v v)
+    (hc : LovaszPlummerConjecture.IsHamiltonianCycle G c) (I : Finset V) (nonempty : I.Nonempty)
+    (hI_ind : ∀ x ∈ I, ∀ y ∈ I, s(x,y) ∉ c.edges)
+    (hI_dom : ∀ u : V, u ∉ I → (∃ x ∈ I, s(u,x) ∈ c.edges) →
+      ∃ w ∈ I, G.Adj u w ∧ s(u,w) ∉ c.edges) :
+    ∃ (w : V) (c' : G.Walk w w), LovaszPlummerConjecture.IsHamiltonianCycle G c' ∧
+      c'.edges.toFinset ≠ c.edges.toFinset := by
+  have : Nonempty V := ⟨v⟩
+  obtain ⟨hn3, e₀, hadj₀, hedges₀⟩ := cycle_indexing G v c hc
+  let n := Fintype.card V
+  obtain ⟨s₀, hs₀⟩ := nonempty
+  let i₀ : Fin n := e₀.symm s₀
+  let rotEquiv : Fin n ≃ Fin n :=
+    ⟨fun i => i + i₀, fun i => i - i₀, fun i => add_sub_cancel_right i i₀, fun i => sub_add_cancel i i₀⟩
+  let e : Fin n ≃ V := rotEquiv.trans e₀
+  have he0 : e ⟨0, by omega⟩ = s₀ := by
+    simp [e, rotEquiv, i₀]
+  have he_adj : ∀ i : Fin n, G.Adj (e i) (e (i + 1)) := by
+    intro i
+    dsimp only [e, Equiv.trans_apply, rotEquiv, Equiv.coe_fn_mk]
+    have hadd : i + 1 + i₀ = (i + i₀) + 1 := by abel
+    rw [hadd]
+    exact hadj₀ (i + i₀)
+  have he_edges : ∀ x y : V, s(x, y) ∈ c.edges ↔ ∃ i : Fin n, s(x, y) = s(e i, e (i + 1)) := by
+    intro x y
+    rw [hedges₀ x y]
+    constructor
+    · rintro ⟨j, hj⟩
+      refine ⟨j - i₀, ?_⟩
+      dsimp only [e, Equiv.trans_apply, rotEquiv, Equiv.coe_fn_mk]
+      have h1 : j - i₀ + i₀ = j := sub_add_cancel j i₀
+      have h2 : j - i₀ + 1 + i₀ = j + 1 := by abel
+      rw [h1, h2, hj]
+    · rintro ⟨i, hi⟩
+      refine ⟨i + i₀, ?_⟩
+      dsimp only [e, Equiv.trans_apply, rotEquiv, Equiv.coe_fn_mk] at hi
+      have h2 : i + 1 + i₀ = i + i₀ + 1 := by abel
+      rwa [h2] at hi
+  let G' : SimpleGraph (Fin n) := SimpleGraph.comap e G
+  let I' : Finset (Fin n) := Finset.univ.filter fun i => e i ∈ I
+  have h0I' : (⟨0, by omega⟩ : Fin n) ∈ I' := by
+    rw [mem_filter]
+    exact ⟨mem_univ _, by rw [he0]; exact hs₀⟩
+  have hI'_ind : ∀ x ∈ I', x+1 ∈ I' → x = 0 := by
+    intro x hx hy
+    exact (hI_ind (e x) (mem_filter.mp hx).2 (e (x+1)) (mem_filter.mp hy).2
+      ((he_edges _ _).mpr ⟨x,rfl⟩)).elim
+  have hI'_dom : ∀ u : Fin n, u ∉ I' → (u - 1 ∈ I' ∨ u + 1 ∈ I') →
+      ∃ w ∈ I', G'.Adj u w ∧ w ≠ u + 1 ∧ u ≠ w + 1 := by
+    intro u hu hboundary
+    have huI : e u ∉ I := fun h => hu (mem_filter.mpr ⟨mem_univ _, h⟩)
+    have hneighbor : ∃ x ∈ I, s(e u, x) ∈ c.edges := by
+      rcases hboundary with h | h
+      · refine ⟨e (u - 1), (mem_filter.mp h).2, (he_edges _ _).mpr ⟨u - 1, ?_⟩⟩
+        rw [sub_add_cancel]
+        exact Sym2.eq_swap
+      · exact ⟨e (u + 1), (mem_filter.mp h).2, (he_edges _ _).mpr ⟨u, rfl⟩⟩
+    obtain ⟨w, hwI, hadj_w, hnotc⟩ := hI_dom (e u) huI hneighbor
+    refine ⟨e.symm w, mem_filter.mpr ⟨mem_univ _, by simpa using hwI⟩, ?_, ?_, ?_⟩
+    · simpa [G'] using hadj_w
+    · intro h
+      apply hnotc
+      have hwu : w = e (u + 1) := by rw [← h]; simp
+      rw [hwu]
+      exact (he_edges _ _).mpr ⟨u, rfl⟩
+    · intro h
+      apply hnotc
+      have huw : e u = e (e.symm w + 1) := congrArg e h
+      rw [huw]
+      refine (he_edges _ _).mpr ⟨e.symm w, ?_⟩
+      simp [Sym2.eq_swap]
+  obtain ⟨p, hp_inj, hp0, hp1, hp_adj, hp_last, i_diff, hi_diff_lt, hi_diff⟩ :=
+    h2_on_fin n hn3 G' (fun i => by simpa [G'] using he_adj i) I' h0I' hI'_ind hI'_dom
+  exact cycle_from_order hn3 G c e he_edges p hp_inj hp0 hp1 hp_adj hp_last i_diff hi_diff_lt hi_diff
 private theorem succ_in_bounds {n : ℕ} [NeZero n] (hn : 3 ≤ n) (i : ℕ) (h : i+1 < n) :
     (⟨i, by omega⟩ : Fin n) + 1 = ⟨i+1,h⟩ := by
   apply Fin.ext

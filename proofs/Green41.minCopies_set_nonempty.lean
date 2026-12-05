@@ -17,10 +17,6 @@ namespace Green41Proof
 
 open Green41 Complex Set Pointwise
 
-/-- The right-hand side of `Green41.green_41.variants.double_exponential_bound`. -/
-def DoubleExponentialBound : Prop :=
-  ∃ C : ℝ, ∃ ε₀ > 0, ∀ ε ∈ Ioc 0 ε₀, (minCopies ε : ℝ) ≤ Real.exp (Real.exp (ε ^ (-C)))
-
 end Green41Proof
 
 /- ## Section: `Bridge` -/
@@ -55,24 +51,6 @@ lemma exp_neg_arg_mul_self {u : ℂ} (hu : ‖u‖ = 1) :
       = Complex.exp (((-Complex.arg u : ℝ) : ℂ) * I) * Complex.exp (Complex.arg u * I) := by
         rw [h]
     _ = 1 := by rw [← Complex.exp_add, h0, Complex.exp_zero]
-
-/-- A finite family of unit rotations whose open stripes cover `ℂ` bounds `minCopies`. -/
-theorem minCopies_le_of_cover {ε : ℝ} (Ω : Finset ℂ) (hunit : ∀ u ∈ Ω, ‖u‖ = 1)
-    (hcov : ∀ z : ℂ, ∃ u ∈ Ω, InStripe ε u z) : minCopies ε ≤ Ω.card := by
-  classical
-  set Θ : Finset ℝ := Ω.image (fun u => -Complex.arg u) with hΘ
-  have hmem : Θ.card ∈ coveringCopies ε := by
-    refine ⟨Θ, rfl, ?_⟩
-    ext z
-    simp only [mem_iUnion, mem_univ, iff_true]
-    obtain ⟨u, hu, k, hk⟩ := hcov z
-    refine ⟨-Complex.arg u, Finset.mem_image.mpr ⟨u, hu, rfl⟩, ?_⟩
-    rw [Set.mem_smul_set]
-    refine ⟨u * z, ⟨k, hk.le⟩, ?_⟩
-    rw [smul_eq_mul, ← mul_assoc, exp_neg_arg_mul_self (hunit u hu), one_mul]
-  calc minCopies ε ≤ Θ.card := Nat.sInf_le hmem
-    _ ≤ Ω.card := Finset.card_image_le
-
 
 theorem coveringCopies_nonempty_of_cover {ε : ℝ} (Ω : Finset ℂ) (hunit : ∀ u ∈ Ω, ‖u‖ = 1)
     (hcov : ∀ z : ℂ, ∃ u ∈ Ω, InStripe ε u z) : (coveringCopies ε).Nonempty := by
@@ -208,22 +186,6 @@ noncomputable def endgameSet (Θ : Finset ℂ) (U : Finset (GaussianInt × Gauss
   exact ((Θ ×ˢ U).image fun x => x.1 * ((x.2.1 : ℂ) / x.2.2) * nu L) ∪
     ((Θ ×ˢ U).image fun x => x.1 * ((x.2.1 : ℂ) / x.2.2) * conj (nu L)) ∪
     (U.image fun p => (p.1 : ℂ) / p.2)
-
-lemma card_endgameSet_le (Θ : Finset ℂ) (U : Finset (GaussianInt × GaussianInt)) (L : ℕ) :
-    (endgameSet Θ U L).card ≤ 2 * Θ.card * U.card + U.card := by
-  classical
-  unfold endgameSet
-  calc _ ≤ ((Θ ×ˢ U).image fun x => x.1 * ((x.2.1 : ℂ) / x.2.2) * nu L).card +
-          ((Θ ×ˢ U).image fun x => x.1 * ((x.2.1 : ℂ) / x.2.2) * conj (nu L)).card +
-          (U.image fun p => (p.1 : ℂ) / p.2).card := by
-        refine (Finset.card_union_le _ _).trans ?_
-        gcongr
-        exact Finset.card_union_le _ _
-    _ ≤ (Θ ×ˢ U).card + (Θ ×ˢ U).card + U.card := by
-        gcongr <;> exact Finset.card_image_le
-    _ = 2 * Θ.card * U.card + U.card := by
-        rw [Finset.card_product]
-        ring
 
 lemma norm_of_mem_endgameSet {Θ : Finset ℂ} {U : Finset (GaussianInt × GaussianInt)} {L : ℕ}
     (hL : 0 < L) (hΘ : ∀ θ ∈ Θ, ‖θ‖ = 1)
@@ -512,9 +474,6 @@ lemma cnorm_gΔ (K : ℕ) : ‖(gΔ K : ℂ)‖ = Real.sqrt 65 ^ K := by
     ← Real.sqrt_mul (by norm_num)]
   norm_num
 
-lemma cnorm_vv {K s t : ℕ} (hs : s ≤ K) (ht : t ≤ K) : ‖(vv K s t : ℂ)‖ = Real.sqrt 65 ^ K := by
-  rw [vv_eq hs ht, norm_mul, norm_rot, mul_one, cnorm_gΔ]
-
 /-- If `p` is prime and divides neither `x` nor `y`, then `p^m x = p^m' y` forces `m = m'`. -/
 lemma pow_exp_eq {p x y : GaussianInt} (hp : Prime p) {m m' : ℕ} (hx : ¬ p ∣ x) (hy : ¬ p ∣ y)
     (h : p ^ m * x = p ^ m' * y) : m = m' := by
@@ -641,37 +600,6 @@ lemma norm_rot_sub_ge {K : ℕ} {p : (ℕ × ℕ) × (ℕ × ℕ)} (hp : p ∈ l
   have hpos : 0 < Real.sqrt 65 ^ K := by positivity
   rw [div_le_iff₀ hpos]
   linarith [mul_comm (Real.sqrt 65 ^ K) ‖rot p.1.1 p.1.2 - rot p.2.1 p.2.2‖]
-
-/-- `L ≤ (4 · 65^K)^((K+1)^4)`. -/
-lemma commonDen_le (K : ℕ) : commonDen K ≤ (4 * 65 ^ K) ^ ((K + 1) ^ 4) := by
-  have hfac : ∀ p ∈ labelPairs K, (dd K p).norm.natAbs ≤ 4 * 65 ^ K := by
-    intro p hp
-    have hp' := hp
-    simp only [labelPairs, Finset.mem_filter, Finset.mem_product, mem_labels] at hp'
-    have h1 := cnorm_vv (K := K) hp'.1.1.1 hp'.1.1.2
-    have h2 := cnorm_vv (K := K) hp'.1.2.1 hp'.1.2.2
-    have hle : ‖(dd K p : ℂ)‖ ≤ 2 * Real.sqrt 65 ^ K := by
-      rw [dd, GaussianInt.toComplex_sub]
-      calc _ ≤ ‖(vv K p.1.1 p.1.2 : ℂ)‖ + ‖(vv K p.2.1 p.2.2 : ℂ)‖ := norm_sub_le _ _
-        _ = 2 * Real.sqrt 65 ^ K := by rw [h1, h2]; ring
-    have hsq : ((dd K p).norm : ℝ) ≤ 4 * 65 ^ K := by
-      rw [GaussianInt.intCast_real_norm, Complex.normSq_eq_norm_sq]
-      have h0 : 0 ≤ ‖(dd K p : ℂ)‖ := norm_nonneg _
-      calc ‖(dd K p : ℂ)‖ ^ 2 ≤ (2 * Real.sqrt 65 ^ K) ^ 2 := by gcongr
-        _ = 4 * 65 ^ K := by
-            rw [mul_pow, ← pow_mul, mul_comm K 2, pow_mul, Real.sq_sqrt (by norm_num)]
-            norm_num
-    have hnn : 0 ≤ (dd K p).norm := GaussianInt.norm_nonneg _
-    have : ((dd K p).norm.natAbs : ℝ) ≤ 4 * 65 ^ K := by
-      rw [Nat.cast_natAbs, Int.cast_abs, abs_of_nonneg (by exact_mod_cast hnn)]
-      exact hsq
-    exact_mod_cast this
-  calc commonDen K ≤ (4 * 65 ^ K) ^ (labelPairs K).card :=
-        Finset.prod_le_pow_card _ _ _ hfac
-    _ ≤ (4 * 65 ^ K) ^ ((K + 1) ^ 4) := by
-        apply Nat.pow_le_pow_right (by positivity)
-        calc (labelPairs K).card ≤ (labels K ×ˢ labels K).card := Finset.card_filter_le _ _
-          _ = (K + 1) ^ 4 := by rw [Finset.card_product, card_labels]; ring
 
 end Green41Proof
 
@@ -1773,66 +1701,6 @@ lemma hp_spec (hε : 0 < ε) : 1 ≤ hp c ε ∧
 end Bounds
 
 /-- The covering assembled from the confinement lemma, the disc cover and the end game. -/
-theorem minCopies_le_param {c ε : ℝ} (hKL : KL57With c) (hε : 0 < ε) (hε1 : ε < 1 / 10) :
-    (minCopies ε : ℝ) ≤ (2 * ((Tp c ε : ℝ) + 1) ^ 2 + 1) * (discSet ε (Rp c ε)).card := by
-  classical
-  obtain ⟨hX20, hX2, _, hXc⟩ := X0_ge (c := c) (ε := ε)
-  obtain ⟨hGX, hG66⟩ := Gp_ge (c := c) (ε := ε)
-  obtain ⟨hu, _⟩ := up_bounds (c := c) (ε := ε)
-  obtain ⟨hv, _⟩ := vp_bounds (c := c) (ε := ε)
-  obtain ⟨hR16, hRLH⟩ := Rp_ge (c := c) (ε := ε)
-  obtain ⟨hh1, hD⟩ := hp_spec (c := c) hε
-  obtain ⟨hU1, hU2, hU3, _⟩ := disc_cover hε hε1 hR16
-  have hGr : (66 : ℝ) ≤ Gp c ε := by exact_mod_cast hG66
-  -- confinement for the orbit `Θ`
-  have hconf : ∀ w : ℂ, (∀ θ ∈ Θp c ε, ¬ InStripe ε θ w) →
-      ∃ k : GaussianInt, ‖w - (gD (hp c ε) : ℂ) / (Lp c ε : ℂ) * k‖ ≤ Hp c ε := by
-    intro w hw
-    have hw' : ∀ s t : ℕ, s ≤ Tp c ε → t ≤ Tp c ε → ¬ InStripe ε (rot s t) w := by
-      intro s t hs ht
-      apply hw
-      unfold Θp
-      exact Finset.mem_image.mpr ⟨(s, t), mem_labels.mpr ⟨hs, ht⟩, rfl⟩
-    exact confinement hKL hε hε1 (by linarith) (by linarith) (by omega) hu hv
-      (hK_param (c := c) (ε := ε)) hh1 (Nat.le_ceil _) w hw'
-  -- the end game
-  have hcov : ∀ z : ℂ, ∃ v ∈ Ωp c ε, InStripe ε v z := by
-    intro z
-    unfold Ωp
-    refine endgame_cover (Q := Qp c ε) Lp_pos (Θp c ε) (discSet ε (Rp c ε)) hconf ?_ hU1 ?_ hD z
-    · intro p hp
-      obtain ⟨h1, h2, h3⟩ := hU2 p hp
-      exact ⟨h1, h2, by unfold Qp; exact h3⟩
-    · intro e he
-      exact hU3 e (he.trans hRLH)
-  have hunit : ∀ v ∈ Ωp c ε, ‖v‖ = 1 := by
-    unfold Ωp
-    refine norm_of_mem_endgameSet Lp_pos ?_ ?_
-    · intro θ hθ
-      unfold Θp at hθ
-      obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hθ
-      exact norm_rot _ _
-    · intro p hp
-      obtain ⟨h1, h2, _⟩ := hU2 p hp
-      exact ⟨h1, h2⟩
-  have hmin := minCopies_le_of_cover (Ωp c ε) hunit hcov
-  have hcard := card_endgameSet_le (Θp c ε) (discSet ε (Rp c ε)) (Lp c ε)
-  have hΘ : (Θp c ε).card ≤ (Tp c ε + 1) ^ 2 := by
-    unfold Θp
-    exact Finset.card_image_le.trans (by rw [card_labels])
-  have h1 : (minCopies ε : ℝ) ≤ (Ωp c ε).card := by exact_mod_cast hmin
-  have h2 : ((Ωp c ε).card : ℝ) ≤
-      2 * (Θp c ε).card * (discSet ε (Rp c ε)).card + (discSet ε (Rp c ε)).card := by
-    unfold Ωp; exact_mod_cast hcard
-  have h3 : ((Θp c ε).card : ℝ) ≤ ((Tp c ε : ℝ) + 1) ^ 2 := by exact_mod_cast hΘ
-  have hU0 : (0 : ℝ) ≤ (discSet ε (Rp c ε)).card := by positivity
-  calc (minCopies ε : ℝ) ≤ (Ωp c ε).card := h1
-    _ ≤ 2 * (Θp c ε).card * (discSet ε (Rp c ε)).card + (discSet ε (Rp c ε)).card := h2
-    _ ≤ 2 * ((Tp c ε : ℝ) + 1) ^ 2 * (discSet ε (Rp c ε)).card + (discSet ε (Rp c ε)).card := by
-        gcongr
-    _ = (2 * ((Tp c ε : ℝ) + 1) ^ 2 + 1) * (discSet ε (Rp c ε)).card := by ring
-
-/-- The covering assembled from the confinement lemma, the disc cover and the end game. -/
 theorem nonempty_param {c ε : ℝ} (hKL : KL57With c) (hε : 0 < ε) (hε1 : ε < 1 / 10) :
     (coveringCopies ε).Nonempty := by
   classical
@@ -1899,253 +1767,7 @@ section
 
 variable {c ε : ℝ}
 
-/-- `B = (K+1)^5`. -/
-noncomputable def Bp (c ε : ℝ) : ℕ := (Kp c ε + 1) ^ 5
-
-lemma one_le_Bp : 1 ≤ Bp c ε := by unfold Bp; exact Nat.one_le_pow _ _ (by omega)
-
-lemma Kp_le_Bp : Kp c ε ≤ Bp c ε := by
-  unfold Bp
-  calc Kp c ε ≤ Kp c ε + 1 := Nat.le_succ _
-    _ = (Kp c ε + 1) ^ 1 := (pow_one _).symm
-    _ ≤ (Kp c ε + 1) ^ 5 := Nat.pow_le_pow_right (by omega) (by norm_num)
-
-lemma Gp_le_Kp : Gp c ε ≤ Kp c ε := by
-  unfold Kp
-  have hG := (Gp_ge (c := c) (ε := ε)).2
-  calc Gp c ε = Gp c ε ^ 1 := (pow_one _).symm
-    _ ≤ Gp c ε ^ 4 := Nat.pow_le_pow_right (by omega) (by norm_num)
-
-lemma Gp_le_Bp : Gp c ε ≤ Bp c ε := Gp_le_Kp.trans Kp_le_Bp
-
-lemma Bp_lt_pow : (Bp c ε : ℝ) < 65 ^ Bp c ε := by
-  have h : Bp c ε < 65 ^ Bp c ε := Nat.lt_pow_self (by norm_num)
-  exact_mod_cast h
-
-lemma Lp_le : (Lp c ε : ℝ) ≤ 65 ^ Bp c ε := by
-  have h1 := commonDen_le (Kp c ε)
-  have h2 : 4 * 65 ^ Kp c ε ≤ 65 ^ (Kp c ε + 1) := by rw [pow_succ]; omega
-  have h3 : (4 * 65 ^ Kp c ε) ^ ((Kp c ε + 1) ^ 4) ≤ 65 ^ Bp c ε := by
-    calc (4 * 65 ^ Kp c ε) ^ ((Kp c ε + 1) ^ 4) ≤ (65 ^ (Kp c ε + 1)) ^ ((Kp c ε + 1) ^ 4) :=
-          Nat.pow_le_pow_left h2 _
-      _ = 65 ^ Bp c ε := by rw [← pow_mul, Bp]; ring_nf
-  have h4 : Lp c ε ≤ 65 ^ Bp c ε := by unfold Lp; exact h1.trans h3
-  exact_mod_cast h4
-
-lemma Hp_le : Hp c ε ≤ 65 ^ Bp c ε := by
-  unfold Hp
-  have h1 : Real.sqrt 65 ≤ 65 := by
-    rw [Real.sqrt_le_left (by norm_num)]; norm_num
-  calc Real.sqrt 65 ^ Kp c ε ≤ 65 ^ Kp c ε := pow_le_pow_left₀ (Real.sqrt_nonneg _) h1 _
-    _ ≤ 65 ^ Bp c ε := pow_le_pow_right₀ (by norm_num) Kp_le_Bp
-
-lemma Rp_le : Rp c ε ≤ 65 ^ (2 * Bp c ε + 1) := by
-  unfold Rp
-  have hL := Lp_le (c := c) (ε := ε)
-  have hH := Hp_le (c := c) (ε := ε)
-  have hH0 : 0 ≤ Hp c ε := le_trans zero_le_one Hp_ge_one
-  have hpow : (65 : ℝ) ^ (2 * Bp c ε + 1) = 65 * (65 ^ Bp c ε * 65 ^ Bp c ε) := by
-    rw [pow_succ, two_mul, pow_add]; ring
-  have h1 : (1 : ℝ) ≤ 65 ^ Bp c ε := one_le_pow₀ (by norm_num)
-  have h2 : 2 * (Lp c ε : ℝ) * Hp c ε ≤ 2 * (65 ^ Bp c ε * 65 ^ Bp c ε) := by
-    have : (Lp c ε : ℝ) * Hp c ε ≤ 65 ^ Bp c ε * 65 ^ Bp c ε := by
-      apply mul_le_mul hL hH hH0 (by positivity)
-    nlinarith
-  rw [hpow]
-  nlinarith
-
-lemma inv_ε_le : 1 / ε ≤ Bp c ε := by
-  obtain ⟨_, _, h1, _⟩ := X0_ge (c := c) (ε := ε)
-  have h2 := (Gp_ge (c := c) (ε := ε)).1
-  have h3 : (Gp c ε : ℝ) ≤ Bp c ε := by exact_mod_cast Gp_le_Bp
-  linarith
-
-lemma cη_le : c * ηKL c ε ^ (-5 : ℝ) ≤ Bp c ε := by
-  obtain ⟨_, _, _, h1⟩ := X0_ge (c := c) (ε := ε)
-  have h2 := (Gp_ge (c := c) (ε := ε)).1
-  have h3 : (Gp c ε : ℝ) ≤ Bp c ε := by exact_mod_cast Gp_le_Bp
-  linarith
-
 /- Abstract versions of the remaining estimates (to keep the definitions folded). -/
-
-lemma Q_le_aux {B : ℕ} {R x : ℝ} (hR : R ≤ 65 ^ (2 * B + 1)) (hR0 : 0 ≤ R)
-    (hx : x ≤ B) (hx0 : 0 ≤ x) : 128 * R * x + 4 ≤ (65 : ℝ) ^ (3 * B + 3) := by
-  have hB : (B : ℝ) < 65 ^ B := by exact_mod_cast Nat.lt_pow_self (by norm_num : 1 < 65)
-  have hpow : (65 : ℝ) ^ (3 * B + 3) = 65 ^ 2 * (65 ^ (2 * B + 1) * 65 ^ B) := by
-    rw [show 3 * B + 3 = 2 + ((2 * B + 1) + B) by ring, pow_add, pow_add]
-  have h1 : (1 : ℝ) ≤ 65 ^ (2 * B + 1) * 65 ^ B := by
-    have h1a : (1 : ℝ) ≤ 65 ^ (2 * B + 1) := one_le_pow₀ (by norm_num)
-    have h1b : (1 : ℝ) ≤ 65 ^ B := one_le_pow₀ (by norm_num)
-    nlinarith
-  have h3 : R * x ≤ 65 ^ (2 * B + 1) * 65 ^ B :=
-    mul_le_mul hR (hx.trans hB.le) hx0 (by positivity)
-  rw [hpow]
-  nlinarith
-
-lemma Qp_le (hε : 0 < ε) : Qp c ε ≤ 65 ^ (3 * Bp c ε + 3) := by
-  have h := Q_le_aux (B := Bp c ε) (Rp_le (c := c) (ε := ε))
-    (by linarith [(Rp_ge (c := c) (ε := ε)).1]) (inv_ε_le (c := c) (ε := ε)) (by positivity)
-  unfold Qp
-  calc 128 * Rp c ε / ε + 4 = 128 * Rp c ε * (1 / ε) + 4 := by ring
-    _ ≤ _ := h
-
-lemma X_le_aux {B : ℕ} {L H Q : ℝ} (hL : L ≤ 65 ^ B) (hH : H ≤ 65 ^ B)
-    (hQ : Q ≤ 65 ^ (3 * B + 3)) (hL0 : 0 ≤ L) (hH0 : 0 ≤ H) (hQ0 : 0 ≤ Q) :
-    2 * L * H * Q ≤ (65 : ℝ) ^ (5 * B + 4) := by
-  have hpow : (65 : ℝ) ^ (5 * B + 4) = 65 * (65 ^ B * 65 ^ B * 65 ^ (3 * B + 3)) := by
-    rw [show 5 * B + 4 = 1 + (B + B + (3 * B + 3)) by ring, pow_add, pow_add, pow_add, pow_one]
-  have h1 : L * H * Q ≤ 65 ^ B * 65 ^ B * 65 ^ (3 * B + 3) :=
-    mul_le_mul (mul_le_mul hL hH hH0 (by positivity)) hQ hQ0 (by positivity)
-  rw [hpow]
-  have h2 : 0 ≤ L * H * Q := by positivity
-  nlinarith
-
-lemma Qp_nonneg (hε : 0 < ε) : 0 ≤ Qp c ε := by
-  unfold Qp; have := (Rp_ge (c := c) (ε := ε)).1; positivity
-
-lemma X_le (hε : 0 < ε) :
-    2 * (Lp c ε : ℝ) * Hp c ε * Qp c ε ≤ 65 ^ (5 * Bp c ε + 4) :=
-  X_le_aux Lp_le Hp_le (Qp_le (c := c) hε) (by positivity) (le_trans zero_le_one Hp_ge_one)
-    (Qp_nonneg (c := c) hε)
-
-lemma clog_aux {B : ℕ} {X : ℝ} (hX0 : 0 ≤ X) (hX : X ≤ (65 : ℝ) ^ (5 * B + 4)) :
-    Nat.clog 65 (⌈X⌉₊ + 1) ≤ 5 * B + 5 := by
-  apply Nat.clog_le_of_le_pow
-  have hceil : (⌈X⌉₊ : ℝ) < X + 1 := Nat.ceil_lt_add_one hX0
-  have h4 : (1 : ℝ) ≤ 65 ^ (5 * B + 4) := one_le_pow₀ (by norm_num)
-  have h3 : (65 : ℝ) ^ (5 * B + 5) = 65 * 65 ^ (5 * B + 4) := by
-    rw [show 5 * B + 5 = (5 * B + 4) + 1 by ring, pow_succ]; ring
-  have h2 : ((⌈X⌉₊ + 1 : ℕ) : ℝ) ≤ ((65 ^ (5 * B + 5) : ℕ) : ℝ) := by
-    push_cast
-    rw [h3]; linarith
-  exact_mod_cast h2
-
-lemma hp_le (hε : 0 < ε) : hp c ε ≤ 10 * Bp c ε + 10 := by
-  have hX0 : 0 ≤ 2 * (Lp c ε : ℝ) * Hp c ε * Qp c ε := by
-    have hH0 : 0 ≤ Hp c ε := le_trans zero_le_one Hp_ge_one
-    have hQ0 := Qp_nonneg (c := c) hε
-    positivity
-  have h := clog_aux hX0 (X_le (c := c) hε)
-  unfold hp
-  omega
-
-lemma logb_bound (h : ℕ) : Real.logb 5 (2 * 13 ^ h) ≤ 1 + 2 * h := by
-  rw [Real.logb_mul (by norm_num) (by positivity), Real.logb_pow]
-  have h1 : Real.logb 5 2 ≤ 1 := by
-    rw [← Real.logb_self_eq_one (b := 5) (by norm_num)]
-    exact Real.logb_le_logb_of_le (by norm_num) (by norm_num) (by norm_num)
-  have h2 : Real.logb 5 13 ≤ 2 := by
-    have : Real.logb 5 25 = 2 := by
-      rw [show (25 : ℝ) = 5 ^ (2 : ℕ) by norm_num, Real.logb_pow,
-        Real.logb_self_eq_one (by norm_num)]
-      norm_num
-    rw [← this]
-    exact Real.logb_le_logb_of_le (by norm_num) (by norm_num) (by norm_num)
-  have h3 : (0 : ℝ) ≤ h := by positivity
-  nlinarith
-
-lemma T_le_aux {B K h : ℕ} {t : ℝ} (hK : K ≤ B) (hh : h ≤ 10 * B + 10) (ht0 : 0 ≤ t)
-    (ht : t ≤ B) (hB1 : 1 ≤ B) :
-    (⌈(K : ℝ) + Real.logb 5 (2 * 13 ^ h) + t⌉₊ : ℝ) ≤ 44 * B := by
-  have hKr : (K : ℝ) ≤ B := by exact_mod_cast hK
-  have hhr : (h : ℝ) ≤ 10 * B + 10 := by exact_mod_cast hh
-  have hB1r : (1 : ℝ) ≤ B := by exact_mod_cast hB1
-  have hlog := logb_bound h
-  have hlog0 : 0 ≤ Real.logb 5 (2 * 13 ^ h) :=
-    Real.logb_nonneg (by norm_num) (by
-      have : (1 : ℝ) ≤ 13 ^ h := one_le_pow₀ (by norm_num)
-      linarith)
-  have hnn : 0 ≤ (K : ℝ) + Real.logb 5 (2 * 13 ^ h) + t := by positivity
-  have hT := Nat.ceil_lt_add_one hnn
-  linarith
-
-lemma Tp_le (hc : 0 ≤ c) (hε : 0 < ε) : (Tp c ε : ℝ) ≤ 44 * Bp c ε := by
-  unfold Tp
-  exact T_le_aux Kp_le_Bp (hp_le (c := c) hε)
-    (by have := ηKL_pos c ε; positivity) (cη_le (c := c) (ε := ε)) one_le_Bp
-
-lemma U_le_aux {B : ℕ} {ε R : ℝ} (hB1 : 1 ≤ B) (hε : 0 < ε) (hiε : 1 / ε ≤ B)
-    (hR16 : 16 ≤ R) (hR : R ≤ (65 : ℝ) ^ (2 * B + 1)) :
-    3 + 16 * Real.pi / ε + 17 * (4 / ε + 2) * ((Nat.log 2 ⌊R⌋₊ : ℝ) + 1) ≤ 2200 * (B : ℝ) ^ 2 := by
-  have hBr : (1 : ℝ) ≤ B := by exact_mod_cast hB1
-  have hfl0 : ⌊R⌋₊ ≠ 0 := by
-    have : 16 ≤ ⌊R⌋₊ := Nat.le_floor (by exact_mod_cast hR16)
-    omega
-  have hlt : ⌊R⌋₊ < 2 ^ (7 * (2 * B + 1)) := by
-    have h1 : (⌊R⌋₊ : ℝ) ≤ R := Nat.floor_le (by linarith)
-    have h2 : (65 : ℝ) ^ (2 * B + 1) < 2 ^ (7 * (2 * B + 1)) := by
-      rw [pow_mul]
-      exact pow_lt_pow_left₀ (by norm_num) (by norm_num) (by omega)
-    have h3 : (⌊R⌋₊ : ℝ) < ((2 ^ (7 * (2 * B + 1)) : ℕ) : ℝ) := by push_cast; linarith
-    exact_mod_cast h3
-  have hlog : Nat.log 2 ⌊R⌋₊ < 7 * (2 * B + 1) := Nat.log_lt_of_lt_pow hfl0 hlt
-  have hlogr : (Nat.log 2 ⌊R⌋₊ : ℝ) + 1 ≤ 21 * B := by
-    have : Nat.log 2 ⌊R⌋₊ + 1 ≤ 21 * B := by omega
-    exact_mod_cast this
-  have hpi : Real.pi ≤ 3.15 := by linarith [Real.pi_lt_d2]
-  have h1 : 16 * Real.pi / ε ≤ 51 * B := by
-    have : 16 * Real.pi / ε = 16 * Real.pi * (1 / ε) := by ring
-    rw [this]
-    have hpi0 := Real.pi_pos
-    nlinarith
-  have h2 : 4 / ε + 2 ≤ 6 * B := by
-    have : 4 / ε = 4 * (1 / ε) := by ring
-    rw [this]; linarith
-  have h3 : 17 * (4 / ε + 2) * ((Nat.log 2 ⌊R⌋₊ : ℝ) + 1) ≤ 17 * (6 * B) * (21 * B) := by
-    have h4 : 0 ≤ 4 / ε + 2 := by positivity
-    have h5 : 0 ≤ (Nat.log 2 ⌊R⌋₊ : ℝ) + 1 := by positivity
-    gcongr
-  nlinarith
-
-lemma card_discSet_le (hε : 0 < ε) (hε1 : ε < 1 / 10) :
-    ((discSet ε (Rp c ε)).card : ℝ) ≤ 2200 * (Bp c ε : ℝ) ^ 2 := by
-  obtain ⟨_, _, _, hcard⟩ := disc_cover hε hε1 (Rp_ge (c := c) (ε := ε)).1
-  exact hcard.trans (U_le_aux one_le_Bp hε inv_ε_le (Rp_ge (c := c) (ε := ε)).1 Rp_le)
-
-lemma final_aux {B G : ℕ} {m T U : ℝ} (hG : 66 ≤ G) (hB : B ≤ 32 * G ^ 20) (hB1 : 1 ≤ B)
-    (hm : m ≤ (2 * (T + 1) ^ 2 + 1) * U) (hT : T ≤ 44 * B) (hT0 : 0 ≤ T)
-    (hU : U ≤ 2200 * (B : ℝ) ^ 2) (hU0 : 0 ≤ U) : m ≤ (G : ℝ) ^ 88 := by
-  have hBr : (1 : ℝ) ≤ B := by exact_mod_cast hB1
-  have hGr : (66 : ℝ) ≤ G := by exact_mod_cast hG
-  have hBG : (B : ℝ) ≤ 32 * (G : ℝ) ^ 20 := by exact_mod_cast hB
-  have h1 : (2 * (T + 1) ^ 2 + 1) ≤ 4051 * (B : ℝ) ^ 2 := by
-    have : T + 1 ≤ 45 * B := by linarith
-    have h2 : (T + 1) ^ 2 ≤ (45 * (B : ℝ)) ^ 2 := by gcongr
-    nlinarith
-  have h2 : m ≤ 4051 * (B : ℝ) ^ 2 * (2200 * (B : ℝ) ^ 2) := by
-    calc m ≤ (2 * (T + 1) ^ 2 + 1) * U := hm
-      _ ≤ 4051 * (B : ℝ) ^ 2 * (2200 * (B : ℝ) ^ 2) := by
-          apply mul_le_mul h1 hU hU0 (by positivity)
-  have h3 : 4051 * (B : ℝ) ^ 2 * (2200 * (B : ℝ) ^ 2) ≤ 10 ^ 7 * (B : ℝ) ^ 4 := by nlinarith
-  have h4 : (B : ℝ) ^ 4 ≤ (32 * (G : ℝ) ^ 20) ^ 4 := by gcongr
-  have h5 : (10 : ℝ) ^ 7 * (32 * (G : ℝ) ^ 20) ^ 4 ≤ (G : ℝ) ^ 88 := by
-    have hG8 : (10 : ℝ) ^ 7 * 32 ^ 4 ≤ (G : ℝ) ^ 8 := by
-      calc (10 : ℝ) ^ 7 * 32 ^ 4 ≤ 66 ^ 8 := by norm_num
-        _ ≤ (G : ℝ) ^ 8 := by gcongr
-    have : (10 : ℝ) ^ 7 * (32 * (G : ℝ) ^ 20) ^ 4 = (10 ^ 7 * 32 ^ 4) * (G : ℝ) ^ 80 := by ring
-    rw [this]
-    calc (10 ^ 7 * 32 ^ 4) * (G : ℝ) ^ 80 ≤ (G : ℝ) ^ 8 * (G : ℝ) ^ 80 := by gcongr
-      _ = (G : ℝ) ^ 88 := by ring
-  calc m ≤ 4051 * (B : ℝ) ^ 2 * (2200 * (B : ℝ) ^ 2) := h2
-    _ ≤ 10 ^ 7 * (B : ℝ) ^ 4 := h3
-    _ ≤ 10 ^ 7 * (32 * (G : ℝ) ^ 20) ^ 4 := by gcongr
-    _ ≤ (G : ℝ) ^ 88 := h5
-
-lemma Bp_le_G (c ε : ℝ) : Bp c ε ≤ 32 * Gp c ε ^ 20 := by
-  have hG := (Gp_ge (c := c) (ε := ε)).2
-  unfold Bp Kp
-  calc (Gp c ε ^ 4 + 1) ^ 5 ≤ (2 * Gp c ε ^ 4) ^ 5 := by
-        apply Nat.pow_le_pow_left
-        have : 1 ≤ Gp c ε ^ 4 := Nat.one_le_pow _ _ (by omega)
-        omega
-    _ = 32 * Gp c ε ^ 20 := by ring
-
-/-- `minCopies ε ≤ G^88`, conditional on `KL57With c`. -/
-theorem minCopies_le_G_pow (hKL : KL57With c) (hc : 0 ≤ c) (hε : 0 < ε) (hε1 : ε < 1 / 10) :
-    (minCopies ε : ℝ) ≤ (Gp c ε : ℝ) ^ 88 :=
-  final_aux (Gp_ge (c := c) (ε := ε)).2 (Bp_le_G c ε) one_le_Bp
-    (minCopies_le_param hKL hε hε1) (Tp_le hc hε) (by positivity)
-    (card_discSet_le hε hε1) (by positivity)
 
 end
 
@@ -2167,185 +1789,11 @@ open Green41
 
 open Complex ComplexConjugate
 
-lemma le_exp_self (x : ℝ) : x ≤ Real.exp x := by linarith [Real.add_one_le_exp x]
-
-lemma log_le_self_sub_one {x : ℝ} (hx : 0 < x) : Real.log x ≤ x - 1 :=
-  Real.log_le_sub_one_of_pos hx
-
 section
 
 variable {c ε : ℝ}
 
-lemma a_ge_one (hc : 0 ≤ c) (hε : 0 < ε) (hε1 : ε ≤ 1) : 1 ≤ ε ^ (-c) :=
-  Real.one_le_rpow_of_pos_of_le_one_of_nonpos hε hε1 (by linarith)
-
-lemma Y_eq (c ε : ℝ) : ηKL c ε ^ (-5 : ℝ) = (5 : ℝ) ^ (5 * ε ^ (-c)) := by
-  unfold ηKL
-  rw [← Real.rpow_mul (by norm_num)]
-  ring_nf
-
-lemma inv_η_le_Y (hc : 0 ≤ c) (hε : 0 < ε) (hε1 : ε ≤ 1) :
-    1 / ηKL c ε ≤ ηKL c ε ^ (-5 : ℝ) := by
-  have ha := a_ge_one hc hε hε1
-  rw [Y_eq]
-  unfold ηKL
-  rw [Real.rpow_neg (by norm_num), one_div, inv_inv]
-  exact Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
-
-lemma one_le_Y (hc : 0 ≤ c) (hε : 0 < ε) (hε1 : ε ≤ 1) : 1 ≤ ηKL c ε ^ (-5 : ℝ) := by
-  rw [Y_eq]
-  exact Real.one_le_rpow (by norm_num) (by have := a_ge_one hc hε hε1; linarith)
-
-lemma Y_le_exp (hc : 0 ≤ c) (hε : 0 < ε) (hε1 : ε ≤ 1) :
-    ηKL c ε ^ (-5 : ℝ) ≤ Real.exp (20 * ε ^ (-c)) := by
-  have ha := a_ge_one hc hε hε1
-  rw [Y_eq, Real.rpow_def_of_pos (by norm_num)]
-  apply Real.exp_le_exp.mpr
-  have h5 : Real.log 5 ≤ 4 := by linarith [log_le_self_sub_one (show (0:ℝ) < 5 by norm_num)]
-  have h0 : 0 ≤ Real.log 5 := Real.log_nonneg (by norm_num)
-  nlinarith
-
-lemma two_div_δ (c ε : ℝ) : 2 / δKL c ε = 2 * (13 : ℝ) ^ (c * ηKL c ε ^ (-5 : ℝ)) := by
-  unfold δKL
-  rw [Real.rpow_neg (by norm_num)]
-  field_simp
-
-lemma thirteen_rpow_le {y : ℝ} (hy : 0 ≤ y) : (13 : ℝ) ^ y ≤ Real.exp (12 * y) := by
-  rw [Real.rpow_def_of_pos (by norm_num)]
-  apply Real.exp_le_exp.mpr
-  have h13 : Real.log 13 ≤ 12 := by linarith [log_le_self_sub_one (show (0:ℝ) < 13 by norm_num)]
-  nlinarith
-
-theorem Gp_le_exp (hc : 0 ≤ c) (hε : 0 < ε) (hε1 : ε ≤ 1) :
-    (Gp c ε : ℝ) ≤ 91 * Real.exp (12 * (1 + c) * ηKL c ε ^ (-5 : ℝ) + 1 / ε) := by
-  set Y := ηKL c ε ^ (-5 : ℝ) with hY
-  have hY1 : 1 ≤ Y := one_le_Y hc hε hε1
-  have hη := ηKL_pos c ε
-  set E := Real.exp (12 * (1 + c) * Y + 1 / ε) with hE
-  have hx0 : 0 ≤ 1 / ε := by positivity
-  have hcY : 0 ≤ c * Y := by positivity
-  have hexp_mono : ∀ t : ℝ, t ≤ 12 * (1 + c) * Y + 1 / ε → Real.exp t ≤ E := fun t ht =>
-    Real.exp_le_exp.mpr ht
-  have hE1 : 1 ≤ E := Real.one_le_exp (by positivity)
-  -- the four terms of `X0`
-  have t1 : 20 / ηKL c ε ≤ 20 * E := by
-    have : 20 / ηKL c ε = 20 * (1 / ηKL c ε) := by ring
-    rw [this]
-    have h1 := inv_η_le_Y hc hε hε1
-    have h2 : Y ≤ E := (le_exp_self Y).trans (hexp_mono Y (by nlinarith))
-    rw [← hY] at h1
-    nlinarith
-  have t2 : 2 / δKL c ε ≤ 2 * E := by
-    rw [two_div_δ, ← hY]
-    have h1 := thirteen_rpow_le hcY
-    have h2 : Real.exp (12 * (c * Y)) ≤ E := hexp_mono _ (by nlinarith)
-    nlinarith
-  have t3 : 1 / ε ≤ E := (le_exp_self _).trans (hexp_mono _ (by nlinarith))
-  have t4 : c * Y ≤ E := (le_exp_self _).trans (hexp_mono _ (by nlinarith))
-  have hX0 : X0 c ε ≤ 20 * E + 2 * E + E + E := by
-    unfold X0
-    have h20 : 0 ≤ 20 / ηKL c ε := by positivity
-    have h2 : 0 ≤ 2 / δKL c ε := by have := δKL_pos c ε; positivity
-    rw [← hY]
-    apply max_le <;> apply max_le <;> linarith
-  have hX00 : 0 ≤ X0 c ε := by
-    unfold X0
-    exact le_trans (by positivity) ((le_max_left _ _).trans (le_max_left _ _))
-  have hG : (Gp c ε : ℝ) < X0 c ε + 67 := by
-    unfold Gp
-    push_cast
-    have := Nat.ceil_lt_add_one hX00
-    linarith
-  nlinarith
-
-theorem final_bound (hc : 0 ≤ c) (hε : 0 < ε)
-    (hεA : ε ≤ 1 / (10 + Real.log (10000 * (1 + c)))) :
-    (91 * Real.exp (12 * (1 + c) * ηKL c ε ^ (-5 : ℝ) + 1 / ε)) ^ 88 ≤
-      Real.exp (Real.exp (ε ^ (-(c + 2)))) := by
-  set A : ℝ := 10000 * (1 + c) with hA
-  have hA1 : 1 ≤ A := by rw [hA]; nlinarith
-  set Lg := Real.log A with hLg
-  have hLg0 : 0 ≤ Lg := Real.log_nonneg hA1
-  have hden : 0 < 10 + Lg := by linarith
-  have hε1 : ε ≤ 1 := by
-    have : 1 / (10 + Lg) ≤ 1 := by rw [div_le_one hden]; linarith
-    linarith
-  set x : ℝ := 1 / ε with hx
-  have hxge : 10 + Lg ≤ x := by
-    rw [hx]
-    rw [le_div_iff₀ hε]
-    rw [le_div_iff₀ hden] at hεA
-    linarith
-  have hx10 : 10 ≤ x := by linarith
-  set a : ℝ := ε ^ (-c) with ha
-  have ha1 : 1 ≤ a := a_ge_one hc hε hε1
-  set Y := ηKL c ε ^ (-5 : ℝ) with hY
-  have hY1 : 1 ≤ Y := one_le_Y hc hε hε1
-  have hYe : Y ≤ Real.exp (20 * a) := Y_le_exp hc hε hε1
-  -- the exponent `ε^(-(c+2)) = a x²`
-  have hexp_eq : ε ^ (-(c + 2)) = a * x ^ 2 := by
-    rw [ha, hx, show -(c + 2) = -c + (-2 : ℝ) by ring, Real.rpow_add hε, Real.rpow_neg hε.le c,
-      Real.rpow_neg hε.le 2, Real.rpow_two]
-    field_simp
-  -- `(91 e^t)^88 = exp(88 log 91 + 88 t)`
-  have hpow : (91 * Real.exp (12 * (1 + c) * Y + x)) ^ 88 =
-      Real.exp (88 * Real.log 91 + 88 * (12 * (1 + c) * Y + x)) := by
-    have h91 : Real.exp (88 * Real.log 91) = 91 ^ 88 := by
-      rw [show (88 : ℝ) * Real.log 91 = Real.log (91 ^ 88) by rw [Real.log_pow]; norm_num,
-        Real.exp_log (by positivity)]
-    have h2 : Real.exp (88 * (12 * (1 + c) * Y + x)) = Real.exp (12 * (1 + c) * Y + x) ^ 88 := by
-      rw [← Real.exp_nat_mul]; norm_num
-    rw [show Real.exp (88 * Real.log 91 + 88 * (12 * (1 + c) * Y + x)) =
-        Real.exp (88 * Real.log 91) * Real.exp (88 * (12 * (1 + c) * Y + x)) from Real.exp_add _ _,
-      h91, h2, mul_pow]
-  rw [hpow, hexp_eq]
-  apply Real.exp_le_exp.mpr
-  -- `S ≤ A e^(20a) x`
-  have hlog91 : Real.log 91 ≤ 90 := by linarith [log_le_self_sub_one (show (0:ℝ) < 91 by norm_num)]
-  have he20 : 1 ≤ Real.exp (20 * a) := Real.one_le_exp (by linarith)
-  have hS : 88 * Real.log 91 + 88 * (12 * (1 + c) * Y + x) ≤ A * Real.exp (20 * a) * x := by
-    have h1 : 88 * Real.log 91 ≤ 7920 * Real.exp (20 * a) * x := by
-      have : (1 : ℝ) ≤ Real.exp (20 * a) * x := by nlinarith
-      nlinarith
-    have h2 : 88 * (12 * (1 + c) * Y) ≤ 1056 * (1 + c) * Real.exp (20 * a) * x := by
-      have hc1 : 0 ≤ 1 + c := by linarith
-      have : Y ≤ Real.exp (20 * a) * x := by nlinarith
-      nlinarith
-    have h3 : 88 * x ≤ 88 * Real.exp (20 * a) * x := by nlinarith
-    rw [hA]
-    nlinarith
-  -- `A e^(20a) x ≤ e^(a x²)`
-  have hlogx : Real.log x ≤ x := by linarith [log_le_self_sub_one (show (0:ℝ) < x by linarith)]
-  have hkey : Lg + 20 * a + Real.log x ≤ a * x ^ 2 := by
-    have h1 : x ^ 2 - 20 ≤ a * (x ^ 2 - 20) := by
-      have : 0 ≤ x ^ 2 - 20 := by nlinarith
-      nlinarith
-    have h2 : Lg + x ≤ x ^ 2 - 20 := by nlinarith
-    nlinarith
-  have hAx : A * Real.exp (20 * a) * x = Real.exp (Lg + 20 * a + Real.log x) := by
-    rw [Real.exp_add, Real.exp_add, hLg, Real.exp_log (by linarith), Real.exp_log (by linarith)]
-  calc 88 * Real.log 91 + 88 * (12 * (1 + c) * Y + x) ≤ A * Real.exp (20 * a) * x := hS
-    _ = Real.exp (Lg + 20 * a + Real.log x) := hAx
-    _ ≤ Real.exp (a * x ^ 2) := Real.exp_le_exp.mpr hkey
-
 end
-
-/-- The FC right-hand side, conditional on the Kravitz–Leng interface `KL57`. -/
-theorem doubleExponentialBound_of_KL57 (h : KL57) : DoubleExponentialBound := by
-  obtain ⟨c, hc, hKL⟩ := h
-  have hA1 : (1 : ℝ) < 10000 * (1 + c) := by nlinarith
-  have hLg : 0 < Real.log (10000 * (1 + c)) := Real.log_pos hA1
-  refine ⟨c + 2, 1 / (10 + Real.log (10000 * (1 + c))), by positivity, ?_⟩
-  rintro ε ⟨hε0, hεle⟩
-  have hε1 : ε < 1 / 10 := by
-    have : 1 / (10 + Real.log (10000 * (1 + c))) < 1 / 10 := by
-      apply one_div_lt_one_div_of_lt (by norm_num); linarith
-    linarith
-  have hG := Gp_le_exp (c := c) hc.le hε0 (by linarith)
-  have hG0 : (0 : ℝ) ≤ Gp c ε := by positivity
-  calc (minCopies ε : ℝ) ≤ (Gp c ε : ℝ) ^ 88 := minCopies_le_G_pow hKL hc.le hε0 hε1
-    _ ≤ (91 * Real.exp (12 * (1 + c) * ηKL c ε ^ (-5 : ℝ) + 1 / ε)) ^ 88 := by gcongr
-    _ ≤ Real.exp (Real.exp (ε ^ (-(c + 2)))) := final_bound hc.le hε0 hεle
 
 end Green41Proof
 
@@ -2396,7 +1844,6 @@ lemma norm_pow (n : ℕ) : (π ^ n).norm = (p : ℤ) ^ n := by
 
 lemma natCast_pow_eq (n : ℕ) : ((p ^ n : ℕ) : GaussianInt) = π ^ n * star (π ^ n) := by
   rw [← Zsqrtd.norm_eq_mul_conj, hπ.norm_pow]; push_cast; rfl
-
 
 lemma not_dvd_re_pow (n : ℕ) : ¬ (p : ℤ) ∣ (π ^ n).re := by
   intro h
@@ -2767,13 +2214,6 @@ lemma mult_mul {ρ : GaussianInt} {n : ℕ} (hn : 0 < n) (hρ : ¬ π ∣ star �
   rw [mul_assoc, mul_comm _ (hπ.ψ n (star ρ)),
     ZMod.mul_inv_of_unit _ ((hπ.isUnit_ψ_iff hn _).mpr hρ), mul_one]
 
-lemma isUnit_mult {ρ : GaussianInt} {n : ℕ} (hn : 0 < n) (hρ : ¬ π ∣ ρ) (hρ' : ¬ π ∣ star ρ) :
-    IsUnit (hπ.mult ρ n) := by
-  have h := hπ.mult_mul hn hρ'
-  have hu : IsUnit (hπ.ψ n ρ) := (hπ.isUnit_ψ_iff hn _).mpr hρ
-  rw [← h] at hu
-  exact isUnit_of_mul_isUnit_left hu
-
 /-- The composite `ℤ[i] → ZMod (pⁿ) → ZMod (p²)` is determined by the image `x` of `i`. -/
 lemma cast_ψ {n : ℕ} (hn : 2 ≤ n) (z : GaussianInt) :
     ZMod.castHom (pow_dvd_pow p hn) (ZMod (p ^ 2)) (hπ.ψ n z) =
@@ -2831,8 +2271,6 @@ lemma prime_gPb : Prime gPb :=
 lemma prime_gQb : Prime gQb :=
   UniqueFactorizationMonoid.irreducible_iff_prime.mp
     (irreducible_of_norm_prime (by rw [norm_gQb]; norm_num))
-
-lemma gQ_not_dvd_gQb' : ¬ gQ ∣ gQb := gQ_not_dvd_gQb
 
 /-- `P = 1 + 2i` is a digit prime of norm 5. -/
 lemma digitPrime_P : DigitPrime gP 5 where
@@ -4391,10 +3829,6 @@ lemma pL_pos (p K : ℕ) : 0 < pL p K := by unfold pL; omega
 
 lemma pℓ_ge (p K : ℕ) : 16 ≤ pℓ p K := by unfold pℓ pL; omega
 
-lemma pn_eq (p K : ℕ) : pn p K = 8 * (pA p K + pℓ p K) := rfl
-
-lemma pα_eq (p K : ℕ) : pα p K = pn p K - pA p K := rfl
-
 lemma pA_le_pn (p K : ℕ) : pA p K ≤ pn p K := by unfold pn; omega
 
 lemma pS_le (p K : ℕ) : pS p K ≤ p ^ pℓ p K := by
@@ -4898,11 +4332,6 @@ namespace Green41Proof
 
 open Green41 Complex Set Pointwise
 
-/-- The double-exponential bound, with no hypotheses. -/
-theorem doubleExponentialBound : DoubleExponentialBound :=
-  doubleExponentialBound_of_KL57 kl57
-
-
 lemma coveringCopies_mono {ε ε' : ℝ} (h : ε ≤ ε') (hne : (coveringCopies ε).Nonempty) :
     (coveringCopies ε').Nonempty := by
   obtain ⟨n, Θ, hc, hu⟩ := hne
@@ -4924,9 +4353,6 @@ theorem minCopies_set_nonempty_proof (ε : ℝ) (hε : 0 < ε) :
   · exact coveringCopies_mono (by linarith) h1
 
 end Green41Proof
-
-theorem Green41.OMA_target (ε : ℝ) (hε : 0 < ε) : (Green41.coveringCopies ε).Nonempty :=
-  Green41Proof.minCopies_set_nonempty_proof ε hε
 
 theorem OMA.solution : type_of% @Green41.minCopies_set_nonempty := by
   intro ε hε

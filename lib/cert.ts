@@ -1,16 +1,21 @@
 import "server-only";
 import keyInfo from "@/public/certificate-key.json";
-import { getProblem, KIND_LABEL } from "@/lib/catalog";
+import { getProblem, KIND_LABEL, settledEntry } from "@/lib/catalog";
+import { CERTIFICATE_TYPE, isCertificateV1, type CertificateReview } from "@/lib/certificate-format";
 import { getContributions, getContributionsOrNull, getSolved, type Contribution, type Solved } from "@/lib/db";
+import { outcomeOf, reviewOf, type Outcome } from "@/lib/outcome";
+import { ID_RE } from "@/lib/params";
 import { SITE } from "@/lib/site";
+import { rootProblem } from "@/lib/stepinfo";
+import { parseStep } from "@/lib/steps";
 
 /**
  * Contribution certificates. Each one is a JSON object signed with the site's Ed25519 key: anyone can check it with
- * the public key at /certificate-key.json, and changing a single character (a name, a percentage) breaks the
- * signature. The facts behind it are public too: the merged pull requests on GitHub and the Lean check.
+ * the public key at /certificate-key.json. The signature covers the values of the certificate object.
+ * The facts behind it are public too: the merged pull requests on GitHub and the Lean check.
  */
 export type Certificate = {
-  type: "left-to-solve/contribution-certificate";
+  type: typeof CERTIFICATE_TYPE;
   version: 1;
   issuer: string;
   keyId: string;
@@ -49,9 +54,29 @@ async function publicKey() {
   return verifyKey;
 }
 
-export async function certificateId(cert: Certificate) {
+export async function certificateId(cert: unknown) {
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical(cert))));
   return Array.from(h.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase().match(/.{4}/g)!.join("-");
+}
+
+export function certificateTarget(id: string) {
+  const problem = getProblem(id);
+  const outcome: Outcome | null = problem ? outcomeOf(problem.kind, id) : parseStep(id) ? "step" : null;
+  return { problem, outcome };
+}
+
+/** The review currently recorded for the exact target in a verified file. This does not identify the reviewed proof. */
+export function currentCertificateReview(certificate: Partial<Certificate>): CertificateReview | null {
+  if (!isCertificateV1(certificate)) return null;
+  const id = certificate.problem?.id;
+  if (typeof id !== "string" || !ID_RE.test(id)) return null;
+  const { problem, outcome } = certificateTarget(id);
+  const encodedId = encodeURIComponent(id);
+  if (problem) return { outcome, resultPath: `/p/${encodedId}` };
+  if (settledEntry(id)) {
+    return { outcome: reviewOf(id) ? outcomeOf("open", id) : null, resultPath: `/status#${encodedId}` };
+  }
+  return outcome === "step" && rootProblem(id) ? { outcome, resultPath: `/p/${encodedId}` } : null;
 }
 
 /** Everyone credited on a solved problem, with shares; null when the problem is not solved here. */
@@ -69,7 +94,7 @@ export class CertificateUnavailable extends Error {
 
 /** The signed certificate of one contributor, or null if this person did not contribute to a solution of it.
  * Throws CertificateUnavailable when the problem is solved and credits this person, but the shares cannot be read. */
-export async function certificateFor(problemId: string, handle: string): Promise<Signed | null> {
+export async function certificateFor(problemId: string, handle: string) {
   const [contribRead, solved] = await Promise.all([getContributionsOrNull(problemId), getSolved()]);
   const sol = solved.find((s) => s.problem_id === problemId);
   const credited = sol && [sol.handle, ...(sol.contributors ?? [])].some((h) => h.toLowerCase() === handle.toLowerCase());
@@ -77,15 +102,16 @@ export async function certificateFor(problemId: string, handle: string): Promise
   const contrib = contribRead?.length ? contribRead : null;
   const me = contrib?.find((c) => c.handle.toLowerCase() === handle.toLowerCase());
   if (!contrib || !me || !sol) return null;
-  const p = getProblem(problemId);
+  const target = certificateTarget(problemId);
+  const { problem: p, outcome } = target;
   const certificate: Certificate = {
-    type: "left-to-solve/contribution-certificate",
+    type: CERTIFICATE_TYPE,
     version: 1,
     issuer: SITE.replace(/^https?:\/\//, ""),
     keyId: keyInfo.keyId,
-    problem: { id: problemId, title: p?.title ?? problemId, kind: p ? KIND_LABEL[p.kind] : "step of a reduction", url: `${SITE}/p/${encodeURIComponent(problemId)}` },
+    problem: { id: problemId, title: p?.title ?? problemId, kind: p ? KIND_LABEL[p.kind] : outcome === "step" ? "step of a reduction" : "formal result", url: `${SITE}/p/${encodeURIComponent(problemId)}` },
     result: sol.polarity === "disproof" ? "disproof" : "proof",
-    firstSolution: p?.kind === "open",
+    firstSolution: outcome === "open",
     solvedAt: sol.created_at,
     holder: {
       handle: me.handle, github: `https://github.com/${me.handle}`, sharePercent: pct(me.share),
@@ -95,7 +121,8 @@ export async function certificateFor(problemId: string, handle: string): Promise
     checkedBy: "Lean 4 kernel (Left to Solve checker; axioms limited to propext, Classical.choice, Quot.sound)",
   };
   const sig = await crypto.subtle.sign({ name: "Ed25519" }, await signingKey(), new TextEncoder().encode(canonical(certificate)));
-  return { certificate, id: await certificateId(certificate), signature: b64u(sig), algorithm: "Ed25519", publicKey: keyInfo.publicKey, verify: `${SITE}/verify` };
+  const signed: Signed = { certificate, id: await certificateId(certificate), signature: b64u(sig), algorithm: "Ed25519", publicKey: keyInfo.publicKey, verify: `${SITE}/verify` };
+  return { signed, target };
 }
 
 /** Checks a certificate against the published public key. */
@@ -108,7 +135,7 @@ export async function verifySigned(s: { certificate: unknown; signature: string 
 }
 
 export const ROLE_LABEL: Record<string, string> = {
-  proof: "Proved the theorem",
   step: "Proved a step of a reduction",
   reduction: "Split the problem into steps that, together, prove it",
+  help: "Proved lemmas for the team that the merged proof uses",
 };

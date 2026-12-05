@@ -19,24 +19,21 @@ theorem OMA.solution : OMA.R_Green46_green_46_variants_lower_R1_H1_R1_H1_R1.H3 :
     have h1 : ∀ᶠ X : ℝ in atTop, log X ^ 4 ≤ X := by
       filter_upwards [(isLittleO_pow_log_id_atTop (n := 4)).bound one_pos, eventually_ge_atTop (1:ℝ)]
         with X hX hX1
-      have h0 : 0 ≤ log X := log_nonneg hX1
-      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (pow_nonneg h0 4), id,
-        abs_of_nonneg (by linarith), one_mul] at hX
-      exact hX
+      simpa [Real.norm_eq_abs, abs_of_nonneg (log_nonneg hX1),
+        abs_of_nonneg (show 0 ≤ X by linarith)] using hX
     have h2 : ∀ᶠ X : ℝ in atTop, log X ≤ 1/(8*c) * X := by
       filter_upwards [isLittleO_log_id_atTop.bound (show (0:ℝ) < 1/(8*c) by positivity),
         eventually_ge_atTop (1:ℝ)] with X hX hX1
-      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (log_nonneg hX1), id,
-        abs_of_nonneg (by linarith)] at hX
-      exact hX
+      simpa [Real.norm_eq_abs, abs_of_nonneg (log_nonneg hX1),
+        abs_of_nonneg (show 0 ≤ X by linarith)] using hX
     have hll : Tendsto (fun X : ℝ => log (log X)) atTop atTop :=
       tendsto_log_atTop.comp tendsto_log_atTop
     filter_upwards [h1, h2, hll.eventually_ge_atTop (1/(20*c)), hll.eventually_ge_atTop 1,
       eventually_gt_atTop (1:ℝ)] with X h1 h2 h3 h4 hX
     have hL : 0 < log X := log_pos hX
     have hX0 : 0 < X := by linarith
-    set L := log X with hLdef
-    set U := log L with hUdef
+    set L := log X
+    set U := log L
     have hU0 : 0 < U := by linarith
     have hUL : U ≤ L := by
       have := Real.log_le_sub_one_of_pos hL
@@ -46,7 +43,6 @@ theorem OMA.solution : OMA.R_Green46_green_46_variants_lower_R1_H1_R1_H1_R1.H3 :
         rw [div_lt_one hU0]
         have := Real.log_le_sub_one_of_pos hU0
         linarith
-      have hpos : 0 < c*X*L := by positivity
       calc 4*(c*X*L*log U/U) = 4*(c*X*L)*(log U/U) := by ring
         _ ≤ 4*(c*X*L)*1 := by
           apply mul_le_mul_of_nonneg_left hlogU.le (by positivity)

@@ -1,0 +1,19 @@
+# Changing this file starts a merger run (backlog.yml, push trigger). It stands by if one is already running.
+2026-12-02T10:55Z restart after a missed handover
+watchdog 2026-12-02T16:07:53Z
+watchdog 2026-12-02T16:54:47Z
+watchdog 2026-12-02T17:26:05Z
+watchdog 2026-12-02T18:06:17Z
+watchdog 2026-12-02T18:25:54Z
+watchdog 2026-12-02T19:07:03Z
+watchdog 2026-12-02T19:25:54Z
+watchdog 2026-12-02T23:07:56Z
+watchdog 2026-12-03T00:10:13Z
+successor 2026-12-03T13:02:03Z: run 46778001868 (8fdcfeb) ends ~13:30-13:47, no backlog run queued
+watchdog restart 2026-12-03T13:47:16Z: merger-state 13:26, last merge 13:33, run 46778001868 at its end
+watchdog restart 2026-12-03T14:10:19Z
+watchdog restart 2026-12-04T02:10:50Z: merger-state stale since 00:44, no merge for 20+ min
+2026-12-04T12:44:09Z watchdog: merger-state stale since 12:16 UTC, no merge in 20 min
+watchdog restart 2026-12-04T17:35:10Z: merger-state at 17:05:18Z, last merge on main 17:11:35Z
+watchdog restart 2026-12-04T17:49:56Z: second push; merger-state still at 17:05:18Z, no merge since 17:11:35Z
+watchdog restart 2026-12-05T03:36:25Z: merger-state 03:10Z, last merge commit 03:14Z

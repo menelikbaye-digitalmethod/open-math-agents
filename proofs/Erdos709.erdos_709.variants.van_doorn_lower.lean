@@ -1,245 +1,101 @@
 import FormalConjectures.ErdosProblems.«709»
-import Mathlib.Logic.Godel.GodelBetaFunction
 
-/-! A digit construction for intervals with no matching of distinct multiples. -/
+/-! Let q = 4k with q^k ≤ n and D = n!. The n moduli a(v) = (kn + v)D + 1, for v < n, are pairwise
+coprime and lie within a factor 2 of each other. By the Chinese remainder theorem choose X with
+X ≡ D * S(v) mod a(v), where S(v) is the sum over i < k of q^i * (v / q^i). A multiple of a(v) in the
+window after X is X - D * S(v) + (j+1) * a(v) for some j < k, and (j+1) * v - S(v) depends only on
+v % q^j and v / q^(j+1). Counting these pairs forces two moduli to share a multiple, so f n ≥ k/2;
+take k to be the integer part of log n / log log n.
 
-open Finset Filter Asymptotics
-open Erdos709
+Reused from the incumbent digit construction (module `DistinctWindow`, which names no author):
+moduli (T + slope)D + 1 with D a factorial, coprime by `Nat.coprime_mul_succ`; the finite Chinese
+remainder theorem to place the window; a window of k layers, with one base-q digit invisible in each
+layer, and the count of (layer, remaining digits); admissibility of c = n by putting the multiples in
+disjoint blocks with `exists_multiple_in_window`; the final choice of k as a floor, and the constant 4.
+New here: v itself is the slope and the weight is a sum of truncations, so there is no digit encoding,
+no padding of the set to size n and no separate lemmas; the residue is placed without subtraction; a
+crude count by division replaces the exact one; indices in the list of A give the blocks. -/
+open Nat hiding log
+open Finset Filter Asymptotics Erdos709 Real
 
-namespace DistinctWindow
-
--- The slope encodes the entire word. The intercept makes digit j disappear at time j.
-abbrev Word (k : ℕ) := Fin (k+1) → Fin (k+2)
-
-def slope {k : ℕ} (v : Word k) : ℕ := finFunctionFinEquiv v
-
-def weight {k : ℕ} (v : Word k) : ℕ :=
-  ∑ i : Fin (k+1), i.val * (v i).val * (k+2)^i.val
-
-private theorem slope_inj (k : ℕ) : Function.Injective (@slope k) :=
-  fun _ _ h => finFunctionFinEquiv.injective (Fin.ext h)
-
-private theorem cancel_digit {k : ℕ} (j : Fin (k+1)) (v w : Word k)
-    (h : v ∘ j.succAbove = w ∘ j.succAbove) :
-    j.val * slope v + weight w = j.val * slope w + weight v := by
-  unfold slope weight
-  simp_rw [finFunctionFinEquiv_apply, Finset.mul_sum, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  by_cases he : i = j
-  · subst i
-    ring
-  · obtain ⟨l, rfl⟩ := Fin.exists_succAbove_eq he
-    have e : v (j.succAbove l) = w (j.succAbove l) := congrFun h l
-    rw [e]
-
-private theorem layer {a r start M k y : ℕ} (hr : 0 < r) (hra : r ≤ a)
-    (hM : M ≤ a) (h0 : a ∣ start+r) (hy : a ∣ y)
-    (hylo : start < y) (hyhi : y ≤ start+(k+1)*M) :
-    ∃ j : Fin (k+1), y = start+r+j.val*a := by
-  have hlo : start+r ≤ y := by
-    by_contra! h
-    have hdiv := Nat.dvd_sub h0 hy
-    have := Nat.le_of_dvd (Nat.sub_pos_of_lt h) hdiv
-    omega
-  obtain ⟨j, hj⟩ := Nat.dvd_sub hy h0
-  have eqy : y = start+r+j*a := by rw [mul_comm] at hj; omega
-  refine ⟨⟨j, ?_⟩, eqy⟩
-  by_contra! h
-  have := Nat.mul_le_mul h hM
-  omega
-
-private theorem adm_nonempty (n : ℕ) : ({c : ℝ | IsAdmissible n c}).Nonempty := by
-  classical
-  refine ⟨(n : ℝ), ?_⟩
-  intro A hcard ha start len hlen
-  let M := A.sup id
-  let ix : A ≃ Fin n := Fintype.equivFinOfCardEq (by simpa using hcard)
-  have hlen' : n * M ≤ len := by exact_mod_cast hlen
-  have hslot (a : A) : ∃ y ∈ window (start+(ix a).val*M) M, a.val ∣ y :=
-    exists_multiple_in_window _ _ _ (by have := ha a.val a.prop; omega)
-      (Finset.le_sup (f := id) a.prop)
-  choose g hg hd using hslot
-  refine ⟨fun x => if hx : x ∈ A then g ⟨x,hx⟩ else 0, ?_, ?_⟩
-  · intro x hx y hy he
-    change x ∈ A at hx
-    change y ∈ A at hy
-    simp only [dif_pos hx, dif_pos hy] at he
-    let a : A := ⟨x,hx⟩
-    let b : A := ⟨y,hy⟩
-    have ga := hg a
-    have gb := hg b
-    simp only [window, mem_Icc] at ga gb
-    have eqg : g a = g b := he
-    have step (i j : ℕ) (h : i < j) : i*M+M ≤ j*M := by
-      simpa [Nat.succ_mul] using Nat.mul_le_mul_right M (Nat.succ_le_of_lt h)
-    have eqix : (ix a).val = (ix b).val := by
-      rcases lt_trichotomy (ix a).val (ix b).val with h|h|h
-      · have := step _ _ h; omega
-      · exact h
-      · have := step _ _ h; omega
-    exact congrArg Subtype.val (ix.injective (Fin.ext eqix))
-  · intro x hx
-    simp only [dif_pos hx]
-    let a : A := ⟨x,hx⟩
-    refine ⟨?_, hd a⟩
-    have z := hg a
-    simp only [window, mem_Icc] at z ⊢
-    have l := Nat.mul_le_mul_right M (Nat.succ_le_of_lt (ix a).isLt)
-    rw [Nat.succ_mul] at l
-    change start+1 ≤ g a ∧ g a ≤ start+len
-    omega
--- Each layer has at most (k+2)^k values because one coordinate is invisible.
-private theorem obstruction (n k : ℕ) (hn : (k+2)^(k+1) ≤ n) :
-    ((k+1 : ℕ) : ℝ) / 2 ≤ f n := by
-  classical
-  let B := (k+2)^(k+1)
-  let D := B.factorial
-  let W := Finset.univ.sup (@weight k)
-  let T := n+B+W+1
-  let M := T*D+1
-  let a (v : Word k) := (T+slope v)*D+1
-  let r (v : Word k) := (W-weight v)*D+1
-  have hD : 0 < D := Nat.factorial_pos _
-  have hs (v : Word k) : slope v < B := (finFunctionFinEquiv v).isLt
-  have hw (v : Word k) : weight v ≤ W := Finset.le_sup (by simp)
-  have haeq (v : Word k) : a v = M+slope v*D := by dsimp [a,M]; ring
-  have hM (v : Word k) : M ≤ a v := by rw [haeq]; omega
-  have hr (v : Word k) : r v ≤ a v := by
-    apply le_trans _ (hM v)
-    exact Nat.succ_le_succ (Nat.mul_le_mul_right D (by dsimp [T]; omega))
-  have hainj : Function.Injective a := by
-    intro v w e
-    rw [haeq,haeq] at e
-    apply slope_inj k
-    exact Nat.eq_of_mul_eq_mul_right hD (Nat.add_left_cancel e)
-  have cp (v w : Word k) (h : slope v < slope w) : (a v).Coprime (a w) := by
-    apply Nat.coprime_mul_succ
-    rw [Nat.add_sub_add_left]
-    exact Nat.dvd_factorial (by omega) (by have := hs w; omega)
-  have pair : Set.Pairwise (↑(Finset.univ : Finset (Word k))) (fun v w => (a v).Coprime (a w)) := by
-    intro v _ w _ h
-    rcases lt_or_gt_of_ne (fun e => h (slope_inj k e)) with hl|hl
-    · exact cp _ _ hl
-    · exact (cp _ _ hl).symm
-  let crt := Nat.chineseRemainderOfFinset (fun v => a v-r v) a univ
-    (fun _ _ => Nat.succ_ne_zero _) pair
-  let start := crt.val
-  have hd (v : Word k) : a v ∣ start+r v := by
-    apply Nat.modEq_zero_iff_dvd.mp
-    have z := (crt.prop v (mem_univ v)).add_right (r v)
-    rw [Nat.sub_add_cancel (hr v)] at z
-    exact z.trans (Nat.modEq_zero_iff_dvd.mpr (dvd_refl _))
-  have hT : n+1 ≤ M := by
-    have ht : T ≤ T*D := Nat.le_mul_of_pos_right _ hD
-    dsimp [M,T] at *
-    omega
-  have hTpos : 2 ≤ M := by
-    have hn1 : 0 < n := lt_of_lt_of_le (pow_pos (by omega) _) hn
-    omega
-  let U := Finset.Icc 2 (2*M)
-  let S := Finset.univ.image a
-  have hS : S ⊆ U := by
-    intro x hx
-    obtain ⟨v,_,rfl⟩ := Finset.mem_image.mp hx
-    refine Finset.mem_Icc.mpr ⟨hTpos.trans (hM v), ?_⟩
-    have hst : slope v ≤ T := by have := hs v; dsimp [T]; omega
-    have := Nat.mul_le_mul_right D hst
-    rw [haeq]
-    dsimp [M] at *
-    omega
-  have hSc : S.card = B := by simp [S,Finset.card_image_of_injective _ hainj,B,Word]
-  obtain ⟨A,hSA,hAU,hAc⟩ := Finset.exists_subsuperset_card_eq hS (n := n)
-    (hSc ▸ hn) (by simp [U,Nat.card_Icc]; omega)
-  have hAa (v : Word k) : a v ∈ A := hSA (Finset.mem_image_of_mem _ (mem_univ v))
-  have hAn (x) (hx : x ∈ A) : 2 ≤ x := (Finset.mem_Icc.mp (hAU hx)).1
-  have hsup : A.sup id ≤ 2*M := Finset.sup_le fun x hx => (Finset.mem_Icc.mp (hAU hx)).2
-  apply le_csInf (adm_nonempty n)
-  intro c hc
-  by_contra! small
-  have hc' : IsAdmissible n c := hc
-  have len : c * ((A.sup id : ℕ) : ℝ) ≤ (((k+1)*M : ℕ) : ℝ) := by
-    have hl := mul_le_mul_of_nonneg_right small.le (Nat.cast_nonneg (A.sup id) : (0 : ℝ) ≤ _)
-    have hs' : ((A.sup id : ℕ) : ℝ) ≤ 2*(M : ℝ) := by exact_mod_cast hsup
-    have hz := mul_le_mul_of_nonneg_left hs' (by positivity : (0 : ℝ) ≤ ((k+1 : ℕ) : ℝ)/2)
-    push_cast at *
+theorem OMA.solution : type_of% @Erdos709.erdos_709.variants.van_doorn_lower := by
+  refine .of_bound 4 ?_
+  filter_upwards [((tendsto_log_atTop.comp tendsto_log_atTop).comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 8, eventually_gt_atTop 0] with n h hn
+  change 8 ≤ log (log n) at h
+  have hx := (one_le_div (by linarith)).2 (log_le_self (log_natCast_nonneg n))
+  set x := log n / log (log n)
+  rw [norm_of_nonneg (by linarith)]
+  have p := lt_floor_add_one x
+  have m := (le_div_iff₀ (by linarith)).1 (floor_le (by linarith : 0 ≤ x))
+  have k1 := floor_pos.2 hx
+  generalize ⌊x⌋₊ = k at *
+  have k2 : (1:ℝ) ≤ k := mod_cast k1
+  have hq : (4*k)^k ≤ n := by
+    rify
+    refine (pow_le_iff_le_log (by linarith) (by simpa)).2 (le_trans ?_ m)
+    gcongr
     nlinarith
-  obtain ⟨g,hginj,hg⟩ := hc' A hAc hAn start ((k+1)*M) len
-  have layers (v : Word k) :
-      ∃ j : Fin (k+1), g (a v) = start+r v+j.val*a v := by
-    obtain ⟨hy,hdiv⟩ := hg (a v) (hAa v)
-    obtain ⟨hl,hu⟩ := Finset.mem_Icc.mp hy
-    exact layer (Nat.succ_pos _) (hr v) (hM v) (hd v) hdiv (by omega) hu
-  choose J hJ using layers
-  let key (v : Word k) : Fin (k+1) × (Fin k → Fin (k+2)) := (J v, v ∘ (J v).succAbove)
-  have inj : Function.Injective key := by
-    intro v w e
-    have ej : J v = J w := congrArg Prod.fst e
-    have ev : v ∘ (J v).succAbove = w ∘ (J w).succAbove := congrArg Prod.snd e
-    rw [← ej] at ev
-    have hcancel := cancel_digit (J v) v w ev
-    have hwv := Nat.sub_add_cancel (hw v)
-    have hww := Nat.sub_add_cancel (hw w)
-    have hsum : W-weight v+(J v).val*slope v = W-weight w+(J v).val*slope w := by omega
-    have hmul := congrArg (· * D) hsum
-    apply hainj
-    apply hginj (hAa v) (hAa w)
-    rw [hJ v,hJ w,← ej,haeq,haeq]
-    dsimp only [r]
-    nlinarith
-  have h := Fintype.card_le_of_injective key inj
-  simp [Word] at h
-  rw [pow_succ] at h
-  have hpos : 0 < (k+2)^k := pow_pos (by omega) _
-  nlinarith
-private theorem eventually_bound : ∀ᶠ n : ℕ in atTop,
-    0 < Real.log (Real.log n) ∧ Real.log n / Real.log (Real.log n) ≤ 4*f n := by
-  have hL := Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
-  have hLL := Real.tendsto_log_atTop.comp hL
-  filter_upwards [hL.eventually_ge_atTop 2, hLL.eventually_ge_atTop 2,
-    eventually_ge_atTop (1 : ℕ)] with n hL2 hLL2 hn
-  let L := Real.log n
-  change 2 ≤ L at hL2
-  change 2 ≤ Real.log L at hLL2
-  change 0 < Real.log L ∧ L/Real.log L ≤ 4*f n
-  have hpos : 0 < Real.log L := by linarith
-  refine ⟨hpos, ?_⟩
-  let x := L / Real.log L
-  have hx : 1 ≤ x := (le_div_iff₀ hpos).mpr (by
-    have := Real.log_le_sub_one_of_pos (by linarith : 0 < L); linarith)
-  have hxl : x ≤ L/2 := (div_le_div_iff_of_pos_left (by linarith) hpos (by norm_num)).mpr hLL2
-  let k := ⌊x⌋₊-1
-  have hk1 : 1 ≤ ⌊x⌋₊ := (Nat.le_floor_iff (by linarith : 0 ≤ x)).mpr (by simpa using hx)
-  have hk : k+1 = ⌊x⌋₊ := by dsimp [k]; omega
-  have he : ((k+1 : ℕ) : ℝ) ≤ x := hk ▸ Nat.floor_le (by linarith)
-  have hex : x < ((k+1 : ℕ) : ℝ)+1 := hk ▸ Nat.lt_floor_add_one x
-  have hb : ((k+2 : ℕ) : ℝ) ≤ L := by push_cast at *; linarith
-  have hlog : Real.log ((k+2 : ℕ) : ℝ) ≤ Real.log L := Real.log_le_log (by positivity) hb
-  have hp : (k+2)^(k+1) ≤ n := by
-    have hnpos : 0 < (n : ℝ) := by exact_mod_cast hn
-    have aux : (((k+2 : ℕ) : ℝ)^(k+1)) ≤ (n : ℝ) := by
-      apply (Real.log_le_log_iff (by positivity) hnpos).mp
-      rw [Real.log_pow]
-      calc
-        _ ≤ ((k+1 : ℕ) : ℝ) * Real.log L := mul_le_mul_of_nonneg_left hlog (by positivity)
-        _ ≤ x * Real.log L := mul_le_mul_of_nonneg_right he hpos.le
-        _ = L := div_mul_cancel₀ _ hpos.ne'
-    exact_mod_cast aux
-  have hf := obstruction n k hp
-  change x ≤ 4*f n
-  push_cast at hex hf
-  linarith [Nat.cast_nonneg (α := ℝ) k]
-
-theorem quantitative : (fun n : ℕ => Real.log n / Real.log (Real.log n)) =O[atTop] f := by
-  apply Asymptotics.isBigO_iff.mpr
-  refine ⟨4, ?_⟩
-  filter_upwards [eventually_bound] with n hn
-  have h := div_nonneg (Real.log_natCast_nonneg n) hn.1.le
-  have hf : 0 ≤ f n := by linarith [hn.2]
-  change ‖Real.log n / Real.log (Real.log n)‖ ≤ 4 * ‖f n‖
-  rw [Real.norm_eq_abs,abs_of_nonneg h,Real.norm_eq_abs,abs_of_nonneg hf]
-  exact hn.2
-
-end DistinctWindow
-
-theorem OMA.solution : type_of% @Erdos709.erdos_709.variants.van_doorn_lower := DistinctWindow.quantitative
+  suffices (k:ℝ)/2 ≤ f n by linarith [le_norm_self (f n)]
+  refine le_csInf ⟨n, fun A c z s l t => ?_⟩ fun c hc => not_lt.1 fun hs => ?_
+  · choose! g hg hd using fun x (hx : x ∈ A) => exists_multiple_in_window x _ (s + A.toList.idxOf x * A.sup id) (by grind) (le_sup (f := id) hx)
+    simp [window] at hg
+    refine ⟨g, fun x hx y hy e => (List.idxOf_inj (mem_toList.2 hx)).1 (by_contra fun h => ?_), fun x hx => ⟨?_, hd x hx⟩⟩
+    · cases lt_or_gt_of_ne h <;> nlinarith [hg x hx, hg y hy]
+    · have := List.idxOf_lt_length_of_mem (mem_toList.2 hx)
+      rw [length_toList, c] at this
+      have : n * A.sup id ≤ l := mod_cast t
+      simp [window]
+      constructor <;> nlinarith [hg x hx]
+  generalize e : 4*k = q at hq
+  have q0 : 0 < q := by omega
+  let S v := ∑ i ∈ range k, q^i * (v/q^i)
+  have hD := n.factorial_pos
+  set D := (n !)
+  let a v := (k*n+v)*D+1
+  have ha : a.Injective := fun v w e => by simpa [a, hD.ne'] using e
+  obtain ⟨X, hX⟩ := chineseRemainderOfFinset (D * S ·) a (range n) (fun _ _ => succ_ne_zero _) fun v hv w hw h => by
+    wlog i : v < w generalizing v w
+    · exact (this w hw v hv h.symm (by omega)).symm
+    exact coprime_mul_succ (dvd_factorial (by omega) (by grind))
+  obtain ⟨g, gi, hg⟩ := hc ((range n).image a) (by simp [card_image_of_injective _ ha]) (forall_mem_image.2 fun v _ => succ_le_succ (by positivity : 0 < (k*n+v)*D)) X (k*(k*n*D+1)) (by
+    have : ((range n).image a).sup id ≤ 2*(k*n*D+1) := Finset.sup_le (forall_mem_image.2 fun v hv => by
+      dsimp [a]
+      nlinarith [Nat.mul_le_mul_right D (Nat.mul_le_mul k1 (mem_range_le hv))])
+    rify at this
+    push_cast
+    nlinarith [mul_le_mul hs.le this (by positivity) (by positivity)])
+  simp [window] at hg
+  have l v (hv : v ∈ range n) : ∃ m < k, g (a v) + D * S v = X + a v * (m+1) := by
+    obtain ⟨o, t, ht⟩ := hg v (mem_range.1 hv)
+    have s : D * S v ≤ D * (k*n) := Nat.mul_le_mul_left _ (by simpa [S] using sum_le_card_nsmul (range k) _ n fun i _ => (Nat.mul_div_le v (q^i)).trans (mem_range_le hv))
+    obtain ⟨_ | j, hj⟩ := (modEq_iff_dvd' (by omega)).1 ((hX v hv).trans (by simp [ModEq, ht] : _ ≡ g (a v) + D * S v [MOD a v]))
+    · omega
+    have i : g (a v) + D * S v = X + a v * (j+1) := by omega
+    refine ⟨j, by_contra fun hk => ?_, i⟩
+    nlinarith [Nat.mul_le_mul (by dsimp [a]; nlinarith : k*n*D+1 ≤ a v) (by omega : k+1 ≤ j+1)]
+  choose! J hJ hl using l
+  obtain ⟨v, hv, w, hw, ne, e⟩ := exists_ne_map_eq_of_card_lt_of_maps_to (s := range n) (t := (range k).sigma fun m => range (q^m) ×ˢ range (n/q^m/q+1)) (f := fun v => ⟨J v, v % q^J v, v/q^J v/q⟩) (by
+    rw [Finset.card_sigma]
+    refine (sum_le_card_nsmul _ _ (2*n/q) fun m hm => (le_div_iff_mul_le q0).2 ?_).trans_lt ?_
+    · simp only [card_product, card_range]
+      have : q^m*q ≤ n := (Nat.pow_le_pow_right q0 (mem_range.1 hm)).trans hq
+      nlinarith [Nat.mul_le_mul_left (q^m) ((n/q^m).div_mul_le_self q), n.mul_div_le (q^m)]
+    simp
+    nlinarith [(2*n).mul_div_le q]) fun v hv => by
+      simp [hJ v hv, mod_lt, q0, Nat.div_le_div_right, (mem_range_le hv)]
+  simp at e
+  obtain ⟨e, r, u⟩ := e
+  have y := hl w hw
+  rw [← e] at r u y
+  have ⟨d, hd⟩ := Nat.exists_eq_add_of_lt (hJ v hv)
+  have i x : S x + ∑ i ∈ range (J v+1), x % q^J v % q^i = (J v+1)*x + ∑ i ∈ range d, q^(J v+1+i) * (x/q^J v/q/q^i) := by
+    dsimp only [S]
+    rw [hd, add_right_comm, sum_range_add, add_right_comm, ← sum_add_distrib]
+    congr 1
+    · exact (sum_eq_card_nsmul fun i hi => by rw [mod_mod_of_dvd _ (pow_dvd_pow _ (by grind)), div_add_mod]).trans (by simp)
+    · simp [Nat.div_div_eq_div_mul, pow_add]
+  have := congrArg (D * ·) (by linarith [i w, r ▸ u ▸ i v] : S v + (J v+1)*w = S w + (J v+1)*v)
+  have x := hl v hv
+  refine ne (ha (gi (mem_image_of_mem a hv) (mem_image_of_mem a hw) ?_))
+  dsimp only [a] at *
+  linarith

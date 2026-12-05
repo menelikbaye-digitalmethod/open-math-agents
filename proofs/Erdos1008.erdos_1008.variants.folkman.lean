@@ -1,119 +1,32 @@
 import FormalConjectures.ErdosProblems.«1008»
 
-/-! A shared pair of left-side neighbors gives a four-cycle. -/
+/-! Pigeonhole proof. For each right vertex `b` choose one neighbor `m b` (if there is any). Send the edge `(a, b)`
+to `b` if `a = m b`, and to the pair `{a, m b}` otherwise. With more than `n ^ 2 + n.choose 2` edges two edges have
+the same image, which must be a pair; the edges then have distinct right ends with two common neighbors, and the
+walk through these four vertices is a four-cycle.
 
-open SimpleGraph
-open scoped SimpleGraph
+Reused from the incumbent proof: the idea that pairs of left vertices are charged to right vertices and that a pair
+charged twice gives a four-cycle; the bound `n ^ 2 + n.choose 2` as one unit per right vertex plus one per pair; and
+the edge count of the complete bipartite graph via `edgeSet_completeBipartiteGraph` and
+`Set.ncard_range_of_injective`. New: the direct pigeonhole map in place of the degree sum and binomial double
+count, transferring edges to pairs by a preimage, and the cycle as a closed walk. -/
 
-namespace OMA
+open SimpleGraph Finset
 
-lemma fourCycle_of_two_common_neighbors {A B : Type*}
-    (G : SimpleGraph (A ⊕ B)) {a a' : A} {b b' : B}
-    (ha : a ≠ a') (hb : b ≠ b')
-    (hab : G.Adj (.inl a) (.inr b)) (hab' : G.Adj (.inl a) (.inr b'))
-    (ha'b : G.Adj (.inl a') (.inr b)) (ha'b' : G.Adj (.inl a') (.inr b')) :
-    cycleGraph 4 ⊑ G := by
-  let f : Fin 4 → A ⊕ B := ![.inl a, .inr b, .inl a', .inr b']
-  have hf : Function.Injective f := by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [f]
-  refine ⟨⟨⟨f, ?_⟩, hf⟩⟩
-  intro i j hij
-  fin_cases i <;> fin_cases j <;>
-    first
-    | exact False.elim ((show ¬ (cycleGraph 4).Adj _ _ from by decide) hij)
-    | simpa [f] using hab
-    | simpa [f] using hab.symm
-    | simpa [f] using hab'
-    | simpa [f] using hab'.symm
-    | simpa [f] using ha'b
-    | simpa [f] using ha'b.symm
-    | simpa [f] using ha'b'
-    | simpa [f] using ha'b'.symm
-
-lemma degree_le_one_add_choose (d : ℕ) : d ≤ 1 + d.choose 2 := by
-  cases d with
-  | zero => simp
-  | succ d =>
-    rw [show (2 : ℕ) = Nat.succ 1 from rfl, Nat.choose_succ_succ, Nat.choose_one_right]
-    omega
-
-lemma folkman_edge_bound {A B : Type*} [Fintype A] [Fintype B]
-    (G : SimpleGraph (A ⊕ B)) (hG : G ≤ completeBipartiteGraph A B)
-    (hfree : ¬ (cycleGraph 4 ⊑ G)) :
-    G.edgeSet.ncard ≤ Fintype.card B + (Fintype.card A).choose 2 := by
+theorem OMA.solution : type_of% @Erdos1008.erdos_1008.variants.folkman := fun n ↦ by
   classical
-  let left : Finset (A ⊕ B) := Finset.univ.map Function.Embedding.inl
-  let right : Finset (A ⊕ B) := Finset.univ.map Function.Embedding.inr
-  let neighbors (b : B) : Finset A := Finset.univ.filter fun a => G.Adj (.inl a) (.inr b)
-  let pairs (b : B) : Finset (Finset A) := (neighbors b).powersetCard 2
-  have hbip : G.IsBipartiteWith (left : Set (A ⊕ B)) (right : Set (A ⊕ B)) := by
-    constructor
-    · rw [Set.disjoint_left]
-      intro x
-      cases x <;> simp [left, right]
-    · intro x y h
-      have hc := hG h
-      cases x <;> cases y <;> simp_all [left, right]
-  have hdeg (b : B) : (neighbors b).card = G.degree (.inr b) := by
-    have hmap : (neighbors b).map Function.Embedding.inl = G.neighborFinset (.inr b) := by
-      ext x
-      cases x with
-      | inl a => simp [neighbors, adj_comm]
-      | inr a =>
-        have hn : ¬ G.Adj (.inr b) (.inr a) := fun h => by simpa using hG h
-        simp [neighbors, hn]
-    rw [← G.card_neighborFinset_eq_degree, ← hmap, Finset.card_map]
-  have hsum : G.edgeSet.ncard = ∑ b, (neighbors b).card := by
-    rw [← G.coe_edgeFinset, Set.ncard_coe_finset,
-      ← isBipartiteWith_sum_degrees_eq_card_edges' hbip]
-    simp only [right, Finset.sum_map]
-    exact Finset.sum_congr rfl fun b _ => (hdeg b).symm
-  have hdisj : ((Finset.univ : Finset B) : Set B).PairwiseDisjoint pairs := by
-    intro b _ b' _ hbb'
-    refine Finset.disjoint_left.mpr fun T hT hT' => hfree ?_
-    obtain ⟨hTb, hTcard⟩ := Finset.mem_powersetCard.mp hT
-    have hTb' := (Finset.mem_powersetCard.mp hT').1
-    obtain ⟨a, a', haa', rfl⟩ := Finset.card_eq_two.mp hTcard
-    refine fourCycle_of_two_common_neighbors G haa' hbb' ?_ ?_ ?_ ?_
-    · exact (Finset.mem_filter.mp (hTb (by simp))).2
-    · exact (Finset.mem_filter.mp (hTb' (by simp))).2
-    · exact (Finset.mem_filter.mp (hTb (by simp))).2
-    · exact (Finset.mem_filter.mp (hTb' (by simp))).2
-  have hsub : (Finset.univ : Finset B).biUnion pairs ⊆
-      (Finset.univ : Finset A).powersetCard 2 := by
-    intro T hT
-    obtain ⟨b, _, hTb⟩ := Finset.mem_biUnion.mp hT
-    exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _,
-      (Finset.mem_powersetCard.mp hTb).2⟩
-  have hpairs : (∑ b, (neighbors b).card.choose 2) ≤ (Fintype.card A).choose 2 := by
-    calc
-      _ = ∑ b, (pairs b).card := by
-        exact Finset.sum_congr rfl fun b _ => (Finset.card_powersetCard _ _).symm
-      _ = ((Finset.univ : Finset B).biUnion pairs).card := (Finset.card_biUnion hdisj).symm
-      _ ≤ ((Finset.univ : Finset A).powersetCard 2).card := Finset.card_le_card hsub
-      _ = _ := by rw [Finset.card_powersetCard, Finset.card_univ]
-  calc
-    G.edgeSet.ncard = ∑ b, (neighbors b).card := hsum
-    _ ≤ ∑ b, (1 + (neighbors b).card.choose 2) :=
-      Finset.sum_le_sum fun b _ => degree_le_one_add_choose _
-    _ = Fintype.card B + (∑ b, (neighbors b).card.choose 2) := by simp [Finset.sum_add_distrib]
-    _ ≤ _ := Nat.add_le_add_left hpairs _
-
-end OMA
-
-theorem OMA.solution : type_of% @Erdos1008.erdos_1008.variants.folkman := by
-  intro n
-  constructor
-  · rw [edgeSet_completeBipartiteGraph, Set.ncard_range_of_injective]
-    · simp only [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fin]
-      ring
-    · intro x y heq
-      rcases Sym2.eq_iff.mp heq with h | h
-      · exact Prod.ext (Sum.inl.inj h.1) (Sum.inr.inj h.2)
-      · cases h.1
-  · intro H hH hbig
-    by_contra hfree
-    have h := OMA.folkman_edge_bound H hH hfree
-    simp only [Fintype.card_fin] at h
-    exact (not_lt_of_ge h) hbig
+  have g : (fun x : Fin n × Fin (n ^ 2) ↦ s(Sum.inl x.1, Sum.inr x.2)).Injective := by
+    grind [Function.Injective]
+  refine ⟨by simp [edgeSet_completeBipartiteGraph, Set.ncard_range_of_injective g, ← pow_succ'], fun H i h ↦ ?_⟩
+  rw [← Set.ncard_preimage_of_injective_subset_range g (edgeSet_completeBipartiteGraph ▸ edgeSet_mono i)] at h
+  let p b a := H.Adj (.inl a) (.inr b)
+  let m b := @Classical.epsilon _ ⟨@Fin.modNat (n ^ 1) n b⟩ (p b)
+  have r {a b} (k : p b a) : p b (m b) := Classical.epsilon_spec ⟨a, k⟩
+  have ⟨(a, b), (k : p b a), (c, d), (l : p d c), e, q⟩ := Set.exists_ne_map_eq_of_ncard_lt_of_maps_to
+    (t := SetLike.coe (univ.disjSum (powersetCard 2 univ)))
+    (h.trans_eq' (by simp))
+    (f := fun x ↦ if x.1 = m x.2 then Sum.inl x.2 else Sum.inr {x.1, m x.2})
+    (fun x _ ↦ by split_ifs <;> simp [*])
+  have ⟨x, y, z, w⟩ : a ≠ m b ∧ b ≠ d ∧ p d a ∧ p d (m b) := by
+    grind [coe_inj, coe_pair, Set.pair_eq_pair_iff]
+  exact (cycleGraph_isContained_iff (by decide)).2 ⟨_, .cons k (.cons (.symm (r k)) (.cons w (.cons (.symm z) .nil))), by simp [Walk.cons_isCycle_iff, *, x.symm], rfl⟩

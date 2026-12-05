@@ -1,0 +1,5 @@
+import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R3_H1_R3
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R3_H1_R3.H1 := by
+  intro p e
+  simp

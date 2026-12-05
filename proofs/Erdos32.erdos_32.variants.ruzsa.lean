@@ -16,7 +16,7 @@ namespace OMA32R
 
 /-- One prime per survivor: if there are at least as many moduli as survivors, every survivor
 gets its own modulus. -/
-lemma one_by_one (S : Finset ℕ) : ∀ T : Finset ℕ, S.card ≤ T.card →
+lemma q50 (S : Finset ℕ) : ∀ T : Finset ℕ, S.card ≤ T.card →
     ∃ a : ℕ → ℕ, ∀ j ∈ S, ∃ p ∈ T, j % p = a p := by
   classical
   induction S using Finset.induction_on with
@@ -96,7 +96,7 @@ lemma greedy (S : Finset ℕ) (T : Finset ℕ) (hT : ∀ p ∈ T, 0 < p) :
     exact h1.trans (mul_le_mul_of_nonneg_left ha hfactor)
 
 /-- A residue cover of the truncated complement forces a large CRT modulus. -/
-lemma cover_modulus_gt (A : Set ℕ) [DecidablePred (· ∈ A)] (N K : ℕ)
+lemma q45 (A : Set ℕ) [DecidablePred (· ∈ A)] (N K : ℕ)
     (hA : ∀ n ≥ K, ∃ p, p.Prime ∧ ∃ a ∈ A, n = p + a)
     (T : Finset ℕ) (hT : ∀ p ∈ T, p.Prime) (b : ℕ → ℕ)
     (hcover : ∀ a ∈ (Finset.Icc 0 N).filter (· ∈ A), ∃ p ∈ T, a % p = b p) :
@@ -159,32 +159,32 @@ lemma cover_modulus_gt (A : Set ℕ) [DecidablePred (· ∈ A)] (N K : ℕ)
     exact Finset.mem_image.mpr ⟨⟨a, haS⟩, Finset.mem_attach _ _, by simpa [h, add_comm] using hpa.symm⟩
 
 /-- The fraction left by the greedy sieve with all primes up to y. -/
-noncomputable def primeSurvival (y : ℕ) : ℝ :=
+noncomputable def q1 (y : ℕ) : ℝ :=
   ∏ p ∈ y.primesLE, (1 - 1 / (p : ℝ))
 
-lemma primeSurvival_nonneg (y : ℕ) : 0 ≤ primeSurvival y := by
+lemma q17 (y : ℕ) : 0 ≤ q1 y := by
   apply Finset.prod_nonneg
   intro p hp
   have h : (1 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primesLE hp).one_le
   exact sub_nonneg.mpr ((div_le_iff₀ (by linarith : (0 : ℝ) < p)).mpr (by simpa using h))
 
 /-- The two stages of the sieve bound the logarithm of N by their logarithmic modulus cost. -/
-lemma sieve_log_bound (A : Set ℕ) [DecidablePred (· ∈ A)] {N K : ℕ} (hN : 0 < N)
+lemma q47 (A : Set ℕ) [DecidablePred (· ∈ A)] {N K : ℕ} (hN : 0 < N)
     (hA : ∀ n ≥ K, ∃ p, p.Prime ∧ ∃ a ∈ A, n = p + a) (y z : ℕ)
-    (hs : primeSurvival y * ((Finset.Icc 0 N).filter (· ∈ A)).card ≤
+    (hs : q1 y * ((Finset.Icc 0 N).filter (· ∈ A)).card ≤
       ((z.primesLE \ y.primesLE).card : ℝ)) :
     Real.log N < Real.log (K + ((Finset.Icc 0 N).filter (· ∈ A)).card + 1 : ℕ) +
-      Real.log 4 * y + primeSurvival y * ((Finset.Icc 0 N).filter (· ∈ A)).card * Real.log z := by
+      Real.log 4 * y + q1 y * ((Finset.Icc 0 N).filter (· ∈ A)).card * Real.log z := by
   classical
   let S := (Finset.Icc 0 N).filter (· ∈ A)
   let P := y.primesLE
   let Q := z.primesLE \ P
   obtain ⟨b, hb⟩ := greedy S P (fun p hp => (Nat.prime_of_mem_primesLE hp).pos)
   let R := S.filter (fun j => ∀ p ∈ P, j % p ≠ b p)
-  change (R.card : ℝ) ≤ primeSurvival y * S.card at hb
+  change (R.card : ℝ) ≤ q1 y * S.card at hb
   have hs' : R.card ≤ Q.card := by exact_mod_cast hb.trans hs
   obtain ⟨U, hU, hUc⟩ := Finset.exists_subset_card_eq hs'
-  obtain ⟨d, hd⟩ := one_by_one R U hUc.ge
+  obtain ⟨d, hd⟩ := q50 R U hUc.ge
   have hUprime : ∀ p ∈ U, p.Prime := fun p hp =>
     Nat.prime_of_mem_primesLE (Finset.mem_sdiff.mp (hU hp)).1
   have hPU : Disjoint P U := by
@@ -205,7 +205,7 @@ lemma sieve_log_bound (A : Set ℕ) [DecidablePred (· ∈ A)] {N K : ℕ} (hN :
       obtain ⟨p, hp, heq⟩ := hd a har
       have hp' : p ∉ P := (Finset.mem_sdiff.mp (hU hp)).2
       exact ⟨p, Finset.mem_union_right _ hp, by simpa [f, hp'] using heq⟩
-  have hlt := cover_modulus_gt A N K hA (P ∪ U) hprime f hcov
+  have hlt := q45 A N K hA (P ∪ U) hprime f hcov
   change N < (K + S.card + 1) * ∏ p ∈ P ∪ U, p at hlt
   rw [Finset.prod_union hPU, ← primorial_eq_prod_primesLE y, ← mul_assoc] at hlt
   have hprimorial : Real.log (primorial y : ℕ) ≤ Real.log 4 * y := by
@@ -227,11 +227,11 @@ lemma sieve_log_bound (A : Set ℕ) [DecidablePred (· ∈ A)] {N K : ℕ} (hN :
   rw [Real.log_mul (mul_ne_zero hbase hprim) (by exact_mod_cast hUpos.ne'),
     Real.log_mul hbase hprim] at hlog
   have hcost := mul_le_mul_of_nonneg_right hb (Real.log_natCast_nonneg z)
-  change Real.log N < Real.log (K + S.card + 1 : ℕ) + _ + primeSurvival y * S.card * _
+  change Real.log N < Real.log (K + S.card + 1 : ℕ) + _ + q1 y * S.card * _
   linarith
 
 open scoped Asymptotics in
-lemma eventually_theta_ge_half : ∀ᶠ x : ℝ in atTop, x / 2 ≤ Chebyshev.theta x := by
+lemma q33 : ∀ᶠ x : ℝ in atTop, x / 2 ≤ Chebyshev.theta x := by
   have hsqrt : Real.sqrt =o[atTop] (id : ℝ → ℝ) := by
     refine Asymptotics.isLittleO_iff.mpr fun ε hε => ?_
     filter_upwards [eventually_ge_atTop ((1 / ε) ^ 2)] with x hx
@@ -263,7 +263,7 @@ lemma eventually_theta_ge_half : ∀ᶠ x : ℝ in atTop, x / 2 ≤ Chebyshev.th
     (show (2 / 3 : ℝ) ≤ Real.log 2 by linarith [Real.log_two_gt_d9]) (show 0 ≤ x - 1 by linarith)
   linarith [Real.log_two_lt_d9]
 
-private lemma log_four_le_two : Real.log 4 ≤ 2 := by
+private lemma q36 : Real.log 4 ≤ 2 := by
   have heq : Real.log 4 = 2 * Real.log 2 := by
     rw [show (4 : ℝ) = 2 ^ (2 : ℕ) by norm_num, Real.log_pow]
     norm_num
@@ -271,13 +271,13 @@ private lemma log_four_le_two : Real.log 4 ≤ 2 := by
   linarith [Real.log_two_lt_d9]
 
 /-- For large x, the primes in (δx, 8x] can pay a logarithmic cost of at least x. -/
-lemma eventually_prime_cutoff_supply {δ : ℝ} (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1) :
+lemma q15 {δ : ℝ} (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1) :
     ∀ᶠ x : ℝ in atTop,
       x ≤ (((⌊8 * x⌋₊ : ℕ).primesLE \ (⌊δ * x⌋₊ : ℕ).primesLE).card : ℝ) *
         Real.log (8 * x) := by
   have h8 : Tendsto (fun x : ℝ => 8 * x) atTop atTop :=
     tendsto_id.const_mul_atTop (by norm_num)
-  filter_upwards [h8.eventually eventually_theta_ge_half, eventually_ge_atTop (1 : ℝ)]
+  filter_upwards [h8.eventually q33, eventually_ge_atTop (1 : ℝ)]
     with x hθ hx
   let y := ⌊δ * x⌋₊
   let z := ⌊8 * x⌋₊
@@ -286,7 +286,7 @@ lemma eventually_prime_cutoff_supply {δ : ℝ} (hδ : 0 ≤ δ) (hδ1 : δ ≤ 
   have hθy := Chebyshev.theta_le_log4_mul_x hδx
   have hθy' : Chebyshev.theta (δ * x) ≤ 2 * x := calc
     _ ≤ Real.log 4 * (δ * x) := hθy
-    _ ≤ 2 * (δ * x) := mul_le_mul_of_nonneg_right log_four_le_two hδx
+    _ ≤ 2 * (δ * x) := mul_le_mul_of_nonneg_right q36 hδx
     _ ≤ 2 * x := by nlinarith
   have hsum :
       Chebyshev.theta (8 * x) - Chebyshev.theta (δ * x) =
@@ -309,7 +309,7 @@ lemma eventually_prime_cutoff_supply {δ : ℝ} (hδ : 0 ≤ δ) (hδ1 : δ ≤ 
   linarith
 
 /- `log n!` as a sum over the primes `≤ n` (Legendre). -/
-lemma log_factorial_eq_sum_primesLE (n : ℕ) :
+lemma q10 (n : ℕ) :
     Real.log (n.factorial : ℝ) =
       ∑ p ∈ Nat.primesLE n, ((n.factorial).factorization p : ℝ) * Real.log p := by
   rw [Real.log_nat_eq_sum_factorization, Finsupp.sum]
@@ -324,7 +324,7 @@ lemma log_factorial_eq_sum_primesLE (n : ℕ) :
     simp [hp]
 
 /- `⌊n/p⌋ ≤ v_p(n!)`. -/
-lemma div_le_factorization_factorial {p : ℕ} (hp : p.Prime) (n : ℕ) :
+lemma q16 {p : ℕ} (hp : p.Prime) (n : ℕ) :
     n / p ≤ (n.factorial).factorization p := by
   rw [Nat.factorization_factorial hp (b := n + 1) (Nat.lt_succ_of_le (Nat.log_le_self p n))]
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -335,7 +335,7 @@ lemma div_le_factorization_factorial {p : ℕ} (hp : p.Prime) (n : ℕ) :
     simpa using this
 
 /- Mertens' first theorem, upper bound, explicit constant `log 4`. -/
-theorem mertens_first_upper_explicit (n : ℕ) (hn : 1 ≤ n) :
+theorem q20 (n : ℕ) (hn : 1 ≤ n) :
     ∑ p ∈ Nat.primesLE n, Real.log p / p ≤ Real.log n + Real.log 4 := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have h1 : Real.log (n.factorial : ℝ) ≤ n * Real.log n := by
@@ -345,7 +345,7 @@ theorem mertens_first_upper_explicit (n : ℕ) (hn : 1 ≤ n) :
     · exact_mod_cast Nat.factorial_le_pow n
   have h2 : ∑ p ∈ Nat.primesLE n, ((n : ℝ) / p - 1) * Real.log p
       ≤ Real.log (n.factorial : ℝ) := by
-    rw [log_factorial_eq_sum_primesLE]
+    rw [q10]
     apply Finset.sum_le_sum
     intro p hp
     have hpp := Nat.prime_of_mem_primesLE hp
@@ -353,7 +353,7 @@ theorem mertens_first_upper_explicit (n : ℕ) (hn : 1 ≤ n) :
     have hlog : 0 ≤ Real.log p := Real.log_nonneg (by exact_mod_cast hpp.one_le)
     apply mul_le_mul_of_nonneg_right _ hlog
     have h3 : ((n / p : ℕ) : ℝ) ≤ ((n.factorial).factorization p : ℝ) := by
-      exact_mod_cast div_le_factorization_factorial hpp n
+      exact_mod_cast q16 hpp n
     have h4 : (n : ℝ) < ((n / p : ℕ) : ℝ) * p + p := by
       exact_mod_cast Nat.lt_div_mul_add hpp.pos
     have h5 : (n : ℝ) / p < ((n / p : ℕ) : ℝ) + 1 := by
@@ -372,18 +372,18 @@ theorem mertens_first_upper_explicit (n : ℕ) (hn : 1 ≤ n) :
     linarith
   exact le_of_mul_le_mul_left h8 hn0
 
-lemma mertens_log_succ_le (x : ℝ) (hx : 0 < x) : Real.log (x + 1) ≤ Real.log x + 1 / x := by
+lemma q22 (x : ℝ) (hx : 0 < x) : Real.log (x + 1) ≤ Real.log x + 1 / x := by
   have h := Real.log_le_sub_one_of_pos (show 0 < (x + 1) / x by positivity)
   rw [Real.log_div (by positivity) (by positivity)] at h
   have h' : (x + 1) / x - 1 = 1 / x := by field_simp; ring
   linarith
 
-lemma mertens_tail_step (x : ℝ) (hx : 1 < x) :
+lemma q44 (x : ℝ) (hx : 1 < x) :
     Real.log x / (x * (x - 1)) + (Real.log (x + 1) + 1) / x ≤ (Real.log x + 1) / (x - 1) := by
   have hx0 : 0 < x := by linarith
   have hx1 : 0 < x - 1 := by linarith
   have h1 : Real.log (x + 1) - Real.log x ≤ 1 / x := by
-    have := mertens_log_succ_le x hx0; linarith
+    have := q22 x hx0; linarith
   have h2 : (x - 1) * (Real.log (x + 1) - Real.log x) ≤ (x - 1) * (1 / x) :=
     mul_le_mul_of_nonneg_left h1 hx1.le
   have h3 : (x - 1) * (1 / x) ≤ 1 := by
@@ -400,14 +400,14 @@ lemma mertens_tail_step (x : ℝ) (hx : 1 < x) :
   linarith
 
 /- `∑_{m=2}^{n+1} log m / (m (m-1)) ≤ log 2 + 1` (telescoping majorant). -/
-lemma mertens_tail_bound (n : ℕ) :
+lemma q42 (n : ℕ) :
     ∑ m ∈ Finset.Icc 2 (n + 1), Real.log (m : ℝ) / ((m : ℝ) * ((m : ℝ) - 1))
       + (Real.log ((n : ℝ) + 2) + 1) / ((n : ℝ) + 1) ≤ Real.log 2 + 1 := by
   induction n with
   | zero => simp
   | succ k ih =>
     rw [Finset.sum_Icc_succ_top (by omega)]
-    have h := mertens_tail_step ((k : ℝ) + 2) (by have : (0:ℝ) ≤ k := Nat.cast_nonneg k; linarith)
+    have h := q44 ((k : ℝ) + 2) (by have : (0:ℝ) ≤ k := Nat.cast_nonneg k; linarith)
     have e0 : ((k + 1 + 1 : ℕ) : ℝ) = (k : ℝ) + 2 := by push_cast; ring
     have e1 : (k : ℝ) + 2 - 1 = k + 1 := by ring
     have e2 : ((k + 1 : ℕ) : ℝ) + 2 = (k : ℝ) + 2 + 1 := by push_cast; ring
@@ -417,7 +417,7 @@ lemma mertens_tail_bound (n : ℕ) :
     linarith
 
 /- Mertens' first theorem, lower bound, explicit constant `2 + log 2`. -/
-theorem mertens_first_lower_explicit (n : ℕ) (hn : 1 ≤ n) :
+theorem q21 (n : ℕ) (hn : 1 ≤ n) :
     Real.log n - (2 + Real.log 2) ≤ ∑ p ∈ Nat.primesLE n, Real.log p / p := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have h1 : n * Real.log n - n ≤ Real.log (n.factorial : ℝ) := by
@@ -429,7 +429,7 @@ theorem mertens_first_lower_explicit (n : ℕ) (hn : 1 ≤ n) :
     linarith
   have h2 : Real.log (n.factorial : ℝ)
       ≤ ∑ p ∈ Nat.primesLE n, (n : ℝ) / ((p : ℝ) - 1) * Real.log p := by
-    rw [log_factorial_eq_sum_primesLE]
+    rw [q10]
     apply Finset.sum_le_sum
     intro p hp
     have hpp := Nat.prime_of_mem_primesLE hp
@@ -464,7 +464,7 @@ theorem mertens_first_lower_explicit (n : ℕ) (hn : 1 ≤ n) :
         have h2m : (2 : ℝ) ≤ m := by exact_mod_cast hm.1
         apply div_nonneg (Real.log_nonneg (by linarith))
         apply mul_nonneg <;> linarith)
-    have hb := mertens_tail_bound k
+    have hb := q42 k
     have hpos : 0 ≤ (Real.log ((k : ℝ) + 2) + 1) / ((k : ℝ) + 1) := by
       have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
       apply div_nonneg
@@ -479,11 +479,11 @@ theorem mertens_first_lower_explicit (n : ℕ) (hn : 1 ≤ n) :
   exact le_of_mul_le_mul_left h7 hn0
 
 /- Mertens' first theorem with an explicit constant. -/
-theorem mertens_first_explicit (n : ℕ) (hn : 1 ≤ n) :
+theorem q11 (n : ℕ) (hn : 1 ≤ n) :
     |∑ p ∈ Nat.primesLE n, Real.log p / p - Real.log n| ≤ 2 + Real.log 2 := by
   rw [abs_le]
-  have h1 := mertens_first_upper_explicit n hn
-  have h2 := mertens_first_lower_explicit n hn
+  have h1 := q20 n hn
+  have h2 := q21 n hn
   have h3 : Real.log 4 ≤ 2 + Real.log 2 := by
     have h4 : Real.log 4 = 2 * Real.log 2 := by
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; norm_num
@@ -491,7 +491,7 @@ theorem mertens_first_explicit (n : ℕ) (hn : 1 ≤ n) :
     linarith
   constructor <;> linarith
 
-lemma primesLE_sum_succ (f : ℕ → ℝ) (n : ℕ) :
+lemma q30 (f : ℕ → ℝ) (n : ℕ) :
     ∑ p ∈ Nat.primesLE (n + 1), f p
       = ∑ p ∈ Nat.primesLE n, f p + if (n + 1).Prime then f (n + 1) else 0 := by
   rw [Nat.primesLE_succ]
@@ -501,7 +501,7 @@ lemma primesLE_sum_succ (f : ℕ → ℝ) (n : ℕ) :
 
 /- Summation by parts: `∑_{p ≤ n} 1/p = S(n)/log n + ∑_{2 ≤ m < n} S(m) (1/log m - 1/log (m+1))`
    where `S(m) = ∑_{p ≤ m} log p / p`. -/
-lemma mertens_sum_by_parts (n : ℕ) (hn : 2 ≤ n) :
+lemma q39 (n : ℕ) (hn : 2 ≤ n) :
     ∑ p ∈ Nat.primesLE n, (1 : ℝ) / p
       = (∑ p ∈ Nat.primesLE n, Real.log p / p) * (1 / Real.log (n : ℝ))
         + ∑ m ∈ Finset.Ico 2 n, (∑ p ∈ Nat.primesLE m, Real.log p / p)
@@ -513,7 +513,7 @@ lemma mertens_sum_by_parts (n : ℕ) (hn : 2 ≤ n) :
     simp [h2]
     field_simp
   | succ n hn ih =>
-    rw [primesLE_sum_succ, primesLE_sum_succ, Finset.sum_Ico_succ_top hn, ih]
+    rw [q30, q30, Finset.sum_Ico_succ_top hn, ih]
     have hx : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
     have hl : Real.log ((n + 1 : ℕ) : ℝ) ≠ 0 := by
       have h1 : (1 : ℝ) < ((n + 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 < n + 1)
@@ -527,7 +527,7 @@ lemma mertens_sum_by_parts (n : ℕ) (hn : 2 ≤ n) :
       rw [e]; ring
     · ring
 
-lemma mertens_loglog_step (u v : ℝ) (hu : 0 < u) (huv : u ≤ v) (hv : v ≤ u + 1 / 2) :
+lemma q40 (u v : ℝ) (hu : 0 < u) (huv : u ≤ v) (hv : v ≤ u + 1 / 2) :
     u * (1 / u - 1 / v) ≤ Real.log v - Real.log u
       ∧ Real.log v - Real.log u ≤ (u + 1 / 2) * (1 / u - 1 / v) := by
   have hv0 : 0 < v := by linarith
@@ -546,33 +546,33 @@ lemma mertens_loglog_step (u v : ℝ) (hu : 0 < u) (huv : u ≤ v) (hv : v ≤ u
       · positivity
     linarith
 
-private noncomputable def primeLogWeight (n : ℕ) : ℝ :=
+private noncomputable def q5 (n : ℕ) : ℝ :=
   ∑ p ∈ n.primesLE, Real.log p / p
 
-private noncomputable def logStep (n : ℕ) : ℝ :=
+private noncomputable def q12 (n : ℕ) : ℝ :=
   1 / Real.log (n + 2 : ℕ) - 1 / Real.log (n + 1 + 2 : ℕ)
 
-private lemma logStep_nonneg (n : ℕ) : 0 ≤ logStep n := by
-  unfold logStep
+private lemma q26 (n : ℕ) : 0 ≤ q12 n := by
+  unfold q12
   apply sub_nonneg.mpr
   refine one_div_le_one_div_of_le (Real.log_pos (by norm_cast; omega)) ?_
   exact Real.log_le_log (by positivity) (by norm_cast; omega)
 
-private lemma summable_logStep : Summable logStep := by
-  refine summable_of_sum_range_le logStep_nonneg (c := 1 / Real.log 2) fun n => ?_
-  simp only [logStep]
+private lemma summable_logStep : Summable q12 := by
+  refine summable_of_sum_range_le q26 (c := 1 / Real.log 2) fun n => ?_
+  simp only [q12]
   rw [Finset.sum_range_sub']
   have h : 0 ≤ 1 / Real.log (n + 2 : ℕ) :=
     div_nonneg zero_le_one (Real.log_natCast_nonneg _)
   simp only [zero_add, Nat.cast_ofNat]
   linarith
 
-private noncomputable def mertensIncrement (n : ℕ) : ℝ :=
-  primeLogWeight (n + 2) * logStep n -
+private noncomputable def q7 (n : ℕ) : ℝ :=
+  q5 (n + 2) * q12 n -
     (Real.log (Real.log (n + 1 + 2 : ℕ)) - Real.log (Real.log (n + 2 : ℕ)))
 
-private lemma norm_mertensIncrement_le (n : ℕ) :
-    ‖mertensIncrement n‖ ≤ (2 + Real.log 2 + 1 / 2) * logStep n := by
+private lemma q32 (n : ℕ) :
+    ‖q7 n‖ ≤ (2 + Real.log 2 + 1 / 2) * q12 n := by
   let k := n + 2
   have hk : (2 : ℝ) ≤ k := by exact_mod_cast (show 2 ≤ k by dsimp [k]; omega)
   let u := Real.log (k : ℝ)
@@ -582,28 +582,28 @@ private lemma norm_mertensIncrement_le (n : ℕ) :
   have hv : v ≤ u + 1 / 2 := by
     dsimp [u, v]
     push_cast
-    have h₁ := mertens_log_succ_le (k : ℝ) (by linarith)
+    have h₁ := q22 (k : ℝ) (by linarith)
     have h₂ := one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 2) hk
     linarith
-  have hw : 1 / u - 1 / v = logStep n := by
+  have hw : 1 / u - 1 / v = q12 n := by
     have h : n + 1 + 2 = k + 1 := rfl
-    simp [logStep, u, v, k, h]
-  obtain ⟨hlo, hhi⟩ := mertens_loglog_step u v hu huv hv
+    simp [q12, u, v, k, h]
+  obtain ⟨hlo, hhi⟩ := q40 u v hu huv hv
   rw [hw] at hlo hhi
-  have hs : |primeLogWeight k - u| ≤ 2 + Real.log 2 :=
-    mertens_first_explicit k (by dsimp [k]; omega)
+  have hs : |q5 k - u| ≤ 2 + Real.log 2 :=
+    q11 k (by dsimp [k]; omega)
   rw [abs_le] at hs
-  have hsw₁ := mul_le_mul_of_nonneg_right hs.1 (logStep_nonneg n)
-  have hsw₂ := mul_le_mul_of_nonneg_right hs.2 (logStep_nonneg n)
+  have hsw₁ := mul_le_mul_of_nonneg_right hs.1 (q26 n)
+  have hsw₂ := mul_le_mul_of_nonneg_right hs.2 (q26 n)
   have hstep : n + 1 + 2 = k + 1 := rfl
-  unfold mertensIncrement
+  unfold q7
   rw [hstep, Real.norm_eq_abs, abs_le]
-  change -( (2 + Real.log 2 + 1 / 2) * logStep n) ≤
-      primeLogWeight k * logStep n - (Real.log v - Real.log u) ∧ _
+  change -( (2 + Real.log 2 + 1 / 2) * q12 n) ≤
+      q5 k * q12 n - (Real.log v - Real.log u) ∧ _
   constructor <;> linarith
 
-private lemma tendsto_primeLogWeight_div :
-    Tendsto (fun n : ℕ => primeLogWeight n / Real.log n) atTop (𝓝 1) := by
+private lemma q24 :
+    Tendsto (fun n : ℕ => q5 n / Real.log n) atTop (𝓝 1) := by
   let C := 2 + Real.log 2
   have hlog : Tendsto (fun n : ℕ => Real.log n) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
@@ -616,31 +616,31 @@ private lemma tendsto_primeLogWeight_div :
   apply hl.squeeze' hh
   · filter_upwards [eventually_ge_atTop 2] with n hn
     have hpos : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn)
-    have h : |primeLogWeight n - Real.log n| ≤ C := mertens_first_explicit n (by omega)
+    have h : |q5 n - Real.log n| ≤ C := q11 n (by omega)
     rw [abs_le] at h
     rw [le_div_iff₀ hpos, sub_mul, div_mul_cancel₀ _ hpos.ne', one_mul]
     linarith [h.1]
   · filter_upwards [eventually_ge_atTop 2] with n hn
     have hpos : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn)
-    have h : |primeLogWeight n - Real.log n| ≤ C := mertens_first_explicit n (by omega)
+    have h : |q5 n - Real.log n| ≤ C := q11 n (by omega)
     rw [abs_le] at h
     rw [div_le_iff₀ hpos, add_mul, div_mul_cancel₀ _ hpos.ne', one_mul]
     linarith [h.2]
 
 /-- Mertens' second theorem with existence of the limiting constant. -/
-lemma exists_prime_reciprocal_limit :
+lemma q18 :
     ∃ B : ℝ, Tendsto (fun n : ℕ => (∑ p ∈ n.primesLE, (1 : ℝ) / p) -
       Real.log (Real.log n)) atTop (𝓝 B) := by
-  have hs : Summable mertensIncrement :=
-    (summable_logStep.mul_left (2 + Real.log 2 + 1 / 2)).of_norm_bounded norm_mertensIncrement_le
-  let B := 1 - Real.log (Real.log 2) + ∑' k, mertensIncrement k
+  have hs : Summable q7 :=
+    (summable_logStep.mul_left (2 + Real.log 2 + 1 / 2)).of_norm_bounded q32
+  let B := 1 - Real.log (Real.log 2) + ∑' k, q7 k
   refine ⟨B, (tendsto_add_atTop_iff_nat 2).mp ?_⟩
   have hf (n : ℕ) :
       (∑ p ∈ (n + 2).primesLE, (1 : ℝ) / p) - Real.log (Real.log (n + 2 : ℕ)) =
-        (primeLogWeight (n + 2) / Real.log (n + 2 : ℕ) - Real.log (Real.log 2)) +
-          ∑ k ∈ Finset.range n, mertensIncrement k := by
-    rw [mertens_sum_by_parts _ (by omega), Finset.sum_Ico_eq_sum_range]
-    simp only [Nat.add_sub_cancel, mertensIncrement]
+        (q5 (n + 2) / Real.log (n + 2 : ℕ) - Real.log (Real.log 2)) +
+          ∑ k ∈ Finset.range n, q7 k := by
+    rw [q39 _ (by omega), Finset.sum_Ico_eq_sum_range]
+    simp only [Nat.add_sub_cancel, q7]
     rw [Finset.sum_sub_distrib]
     have hn : (∑ k ∈ Finset.range n, (Real.log (Real.log (k + 1 + 2 : ℕ)) -
         Real.log (Real.log (k + 2 : ℕ)))) =
@@ -649,13 +649,13 @@ lemma exists_prime_reciprocal_limit :
       rfl
     rw [hn]
     have heq (k : ℕ) : k + 2 + 1 = k + 1 + 2 := by omega
-    simp only [primeLogWeight, logStep, Nat.add_comm 2, heq, div_eq_mul_inv, one_mul]
+    simp only [q5, q12, Nat.add_comm 2, heq, div_eq_mul_inv, one_mul]
     ring
   simp_rw [hf]
-  have h := (tendsto_add_atTop_iff_nat 2).mpr tendsto_primeLogWeight_div
+  have h := (tendsto_add_atTop_iff_nat 2).mpr q24
   exact (h.sub tendsto_const_nhds).add hs.hasSum.tendsto_sum_nat
 
-private lemma neg_log_one_sub_sub_bounds {u : ℝ} (hu' : u ≤ 1 / 2) :
+private lemma q25 {u : ℝ} (hu' : u ≤ 1 / 2) :
     0 ≤ -Real.log (1 - u) - u ∧ -Real.log (1 - u) - u ≤ 2 * u ^ 2 := by
   have hpos : 0 < 1 - u := by linarith
   have hl := Real.log_le_sub_one_of_pos hpos
@@ -670,57 +670,57 @@ private lemma neg_log_one_sub_sub_bounds {u : ℝ} (hu' : u ≤ 1 / 2) :
     linarith
   exact ⟨by linarith, by linarith⟩
 
-private noncomputable def primeLogCorrection (n : ℕ) : ℝ :=
+private noncomputable def q8 (n : ℕ) : ℝ :=
   if n.Prime then -Real.log (1 - 1 / (n : ℝ)) - 1 / n else 0
 
-private lemma summable_primeLogCorrection : Summable primeLogCorrection := by
+private lemma summable_primeLogCorrection : Summable q8 := by
   have hbase := (Real.summable_nat_pow_inv.mpr (by decide : 1 < (2 : ℕ))).mul_left (2 : ℝ)
   refine hbase.of_norm_bounded ?_
   intro n
-  unfold primeLogCorrection
+  unfold q8
   split_ifs with hn
   · have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn.two_le
     have hhalf : (1 : ℝ) / n ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) hn2
-    obtain ⟨hlo, hhi⟩ := neg_log_one_sub_sub_bounds hhalf
+    obtain ⟨hlo, hhi⟩ := q25 hhalf
     simp only [Real.norm_eq_abs, abs_of_nonneg hlo]
     simpa [one_div, inv_pow] using hhi
   · simp
 
 /-- The logarithmic survival product has an asymptotic constant. -/
-lemma exists_prime_log_product_limit :
+lemma q14 :
     ∃ B : ℝ, Tendsto (fun n : ℕ =>
       (∑ p ∈ n.primesLE, -Real.log (1 - 1 / (p : ℝ))) - Real.log (Real.log n))
       atTop (𝓝 B) := by
-  obtain ⟨b, hb⟩ := exists_prime_reciprocal_limit
+  obtain ⟨b, hb⟩ := q18
   have hc := summable_primeLogCorrection.hasSum.tendsto_sum_nat
-  refine ⟨b + ∑' n, primeLogCorrection n, ?_⟩
+  refine ⟨b + ∑' n, q8 n, ?_⟩
   have hcc := (tendsto_add_atTop_iff_nat 1).mpr hc
   refine (hb.add hcc).congr fun n => ?_
-  rw [show (∑ i ∈ Finset.range (n + 1), primeLogCorrection i) =
+  rw [show (∑ i ∈ Finset.range (n + 1), q8 i) =
       ∑ p ∈ n.primesLE, (-Real.log (1 - 1 / (p : ℝ)) - 1 / p) by
-    simp only [primeLogCorrection, Nat.primesLE, Nat.primesBelow, Finset.sum_filter]]
+    simp only [q8, Nat.primesLE, Nat.primesBelow, Finset.sum_filter]]
   rw [Finset.sum_sub_distrib]
   ring
 
-private noncomputable def expCutoff (n : ℕ) : ℕ := ⌊Real.exp (n : ℝ)⌋₊
+private noncomputable def q4 (n : ℕ) : ℕ := ⌊Real.exp (n : ℝ)⌋₊
 
-private lemma tendsto_expCutoff : Tendsto expCutoff atTop atTop :=
+private lemma q29 : Tendsto q4 atTop atTop :=
   tendsto_nat_floor_atTop.comp (Real.tendsto_exp_atTop.comp tendsto_natCast_atTop_atTop)
 
-private lemma expCutoff_mono : Monotone expCutoff := fun i j hij =>
+private lemma q49 : Monotone q4 := fun i j hij =>
   Nat.floor_mono (Real.exp_le_exp.mpr (by exact_mod_cast hij))
 
-private lemma tendsto_loglog_expCutoff :
-    Tendsto (fun n : ℕ => Real.log (Real.log (expCutoff n : ℝ)) - Real.log n) atTop (𝓝 0) := by
+private lemma q31 :
+    Tendsto (fun n : ℕ => Real.log (Real.log (q4 n : ℝ)) - Real.log n) atTop (𝓝 0) := by
   have hl := (Real.tendsto_log_comp_add_sub_log (-Real.log 2)).comp
     (tendsto_natCast_atTop_atTop (R := ℝ))
   apply hl.squeeze' tendsto_const_nhds
   · filter_upwards [eventually_ge_atTop 2] with n hn
     have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
     have hlarge : (2 : ℝ) ≤ Real.exp (n : ℝ) := by linarith [Real.add_one_le_exp (n : ℝ)]
-    have hf : Real.exp (n : ℝ) / 2 ≤ expCutoff n := by
+    have hf : Real.exp (n : ℝ) / 2 ≤ q4 n := by
       have h := Nat.sub_one_lt_floor (Real.exp (n : ℝ))
-      unfold expCutoff
+      unfold q4
       linarith
     have hlog := Real.log_le_log (by positivity) hf
     rw [Real.log_div (by positivity) (by norm_num), Real.log_exp] at hlog
@@ -729,47 +729,47 @@ private lemma tendsto_loglog_expCutoff :
   · filter_upwards [eventually_ge_atTop 2] with n hn
     have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
     have hlarge : (2 : ℝ) ≤ Real.exp (n : ℝ) := by linarith [Real.add_one_le_exp (n : ℝ)]
-    have hpos : 0 < (expCutoff n : ℝ) := by
+    have hpos : 0 < (q4 n : ℝ) := by
       have h := Nat.sub_one_lt_floor (Real.exp (n : ℝ))
-      unfold expCutoff
+      unfold q4
       linarith
     have hlog := Real.log_le_log hpos (Nat.floor_le (Real.exp_pos (n : ℝ)).le)
     rw [Real.log_exp] at hlog
-    have hlogpos : 0 < Real.log (expCutoff n : ℝ) := by
+    have hlogpos : 0 < Real.log (q4 n : ℝ) := by
       apply Real.log_pos
       have h := Nat.sub_one_lt_floor (Real.exp (n : ℝ))
-      unfold expCutoff
+      unfold q4
       linarith [Real.add_one_le_exp (n : ℝ)]
     exact sub_nonpos.mpr (Real.log_le_log hlogpos hlog)
 
-private noncomputable def primeBlockSum (n : ℕ) : ℝ :=
-  ∑ p ∈ (expCutoff n).primesLE, -Real.log (1 - 1 / (p : ℝ))
+private noncomputable def q6 (n : ℕ) : ℝ :=
+  ∑ p ∈ (q4 n).primesLE, -Real.log (1 - 1 / (p : ℝ))
 
-private lemma primeBlockSum_zero : primeBlockSum 0 = 0 := by
-  simp [primeBlockSum, expCutoff]
+private lemma q41 : q6 0 = 0 := by
+  simp [q6, q4]
 
-private noncomputable def primeBlockIncrement (n : ℕ) : ℝ :=
-  primeBlockSum (n + 1) - primeBlockSum n
+private noncomputable def q2 (n : ℕ) : ℝ :=
+  q6 (n + 1) - q6 n
 
-private lemma prime_block_partial_limit {B : ℝ} (hB : Tendsto (fun n : ℕ =>
+private lemma q28 {B : ℝ} (hB : Tendsto (fun n : ℕ =>
     (∑ p ∈ n.primesLE, -Real.log (1 - 1 / (p : ℝ))) - Real.log (Real.log n)) atTop (𝓝 B)) :
-    Tendsto (fun n : ℕ => ∑ k ∈ Finset.range n, (primeBlockIncrement k - 1 / (k + 1 : ℕ)))
+    Tendsto (fun n : ℕ => ∑ k ∈ Finset.range n, (q2 k - 1 / (k + 1 : ℕ)))
       atTop (𝓝 (B - Real.eulerMascheroniConstant)) := by
-  have h' : Tendsto (fun n : ℕ => primeBlockSum n - Real.log n) atTop (𝓝 B) := by
-    have h := (hB.comp tendsto_expCutoff).add tendsto_loglog_expCutoff
+  have h' : Tendsto (fun n : ℕ => q6 n - Real.log n) atTop (𝓝 B) := by
+    have h := (hB.comp q29).add q31
     rw [add_zero] at h
     refine h.congr fun n => ?_
-    simp only [Function.comp_apply, primeBlockSum]
+    simp only [Function.comp_apply, q6]
     ring
   have h'' := h'.sub Real.tendsto_harmonic_sub_log
   refine h''.congr fun n => ?_
-  simp only [primeBlockIncrement, Finset.sum_sub_distrib,
-    Finset.sum_range_sub primeBlockSum, primeBlockSum_zero, sub_zero]
+  simp only [q2, Finset.sum_sub_distrib,
+    Finset.sum_range_sub q6, q41, sub_zero]
   unfold harmonic
   push_cast
   simp [one_div]
 
-private lemma scaled_neg_log_le {u t : ℝ} (hu : u < 1) (ht : 0 ≤ t) (ht' : t ≤ 1) :
+private lemma q43 {u t : ℝ} (hu : u < 1) (ht : 0 ≤ t) (ht' : t ≤ 1) :
     -Real.log (1 - u * t) ≤ t * (-Real.log (1 - u)) := by
   have hc := strictConcaveOn_log_Ioi.concaveOn.2
     (show (1 : ℝ) ∈ Set.Ioi 0 by norm_num) (show 1 - u ∈ Set.Ioi 0 from sub_pos.mpr hu)
@@ -778,23 +778,23 @@ private lemma scaled_neg_log_le {u t : ℝ} (hu : u < 1) (ht : 0 ≤ t) (ht' : t
   rw [show 1 - t + t * (1 - u) = 1 - u * t by ring] at hc
   linarith
 
-private lemma euler_log_le_prime_block_weight {r : ℝ} (hr₀ : 0 < r) (hr₁ : r < 1) (n : ℕ) :
-    (∑ p ∈ (expCutoff n).primesLE, -Real.log (1 - (p : ℝ) ^ (-(1 - Real.log r)))) ≤
-      ∑ k ∈ Finset.range n, primeBlockIncrement k * r ^ k := by
+private lemma q13 {r : ℝ} (hr₀ : 0 < r) (hr₁ : r < 1) (n : ℕ) :
+    (∑ p ∈ (q4 n).primesLE, -Real.log (1 - (p : ℝ) ^ (-(1 - Real.log r)))) ≤
+      ∑ k ∈ Finset.range n, q2 k * r ^ k := by
   induction n with
-  | zero => simp [expCutoff]
+  | zero => simp [q4]
   | succ n ih =>
     rw [Finset.sum_range_succ]
-    have hsub := Nat.primesLE_mono (expCutoff_mono (Nat.le_succ n))
+    have hsub := Nat.primesLE_mono (q49 (Nat.le_succ n))
     have hstep :
-        ∑ p ∈ (expCutoff (n + 1)).primesLE \ (expCutoff n).primesLE,
-          -Real.log (1 - (p : ℝ) ^ (-(1 - Real.log r))) ≤ primeBlockIncrement n * r ^ n := by
-      unfold primeBlockIncrement primeBlockSum
+        ∑ p ∈ (q4 (n + 1)).primesLE \ (q4 n).primesLE,
+          -Real.log (1 - (p : ℝ) ^ (-(1 - Real.log r))) ≤ q2 n * r ^ n := by
+      unfold q2 q6
       rw [← Finset.sum_sdiff_eq_sub hsub, Finset.sum_mul]
       apply Finset.sum_le_sum
       intro p hp
       have hpp := Nat.prime_of_mem_primesLE (Finset.mem_sdiff.mp hp).1
-      have hp' : expCutoff n < p := by
+      have hp' : q4 n < p := by
         by_contra! h
         exact (Finset.mem_sdiff.mp hp).2 (Nat.mem_primesLE.mpr ⟨h, hpp⟩)
       have hp₀ : (0 : ℝ) < p := by exact_mod_cast hpp.pos
@@ -815,26 +815,26 @@ private lemma euler_log_le_prime_block_weight {r : ℝ} (hr₀ : 0 < r) (hr₁ :
       have hsign : 0 ≤ -Real.log (1 - 1 / (p : ℝ)) :=
         neg_nonneg.mpr (Real.log_nonpos (by linarith) (sub_le_self _ (by positivity)))
       rw [hsplit]
-      apply (scaled_neg_log_le hu (by positivity) (hw.trans (pow_le_one₀ hr₀.le hr₁.le))).trans
+      apply (q43 hu (by positivity) (hw.trans (pow_le_one₀ hr₀.le hr₁.le))).trans
       simpa only [mul_comm] using mul_le_mul_of_nonneg_right hw hsign
     rw [Finset.sum_sdiff_eq_sub hsub] at hstep
     linarith
 
-private noncomputable def realZeta (s : ℝ) : ℝ := ∑' n : ℕ, 1 / (n : ℝ) ^ s
+private noncomputable def q9 (s : ℝ) : ℝ := ∑' n : ℕ, 1 / (n : ℝ) ^ s
 
-private lemma ofReal_realZeta {s : ℝ} (hs : 1 < s) :
-    (realZeta s : ℂ) = riemannZeta (s : ℂ) := by
+private lemma q48 {s : ℝ} (hs : 1 < s) :
+    (q9 s : ℂ) = riemannZeta (s : ℂ) := by
   rw [zeta_eq_tsum_one_div_nat_cpow (by simpa using hs)]
-  simp only [realZeta, Complex.ofReal_tsum, Complex.ofReal_div, Complex.ofReal_one,
+  simp only [q9, Complex.ofReal_tsum, Complex.ofReal_div, Complex.ofReal_one,
     Complex.ofReal_cpow (Nat.cast_nonneg _), Complex.ofReal_natCast]
 
-private lemma tendsto_realEuler_log {s : ℝ} (hs : 1 < s) :
+private lemma q37 {s : ℝ} (hs : 1 < s) :
     Tendsto (fun n : ℕ => ∑ p ∈ n.primesLE, -Real.log (1 - (p : ℝ) ^ (-s))) atTop
-      (𝓝 (Real.log (realZeta s))) := by
+      (𝓝 (Real.log (q9 s))) := by
   let f := fun p : ℕ => (1 - (p : ℝ) ^ (-s))⁻¹
-  have ht : Tendsto (fun n : ℕ => ∏ p ∈ n.primesLE, f p) atTop (𝓝 (realZeta s)) := by
+  have ht : Tendsto (fun n : ℕ => ∏ p ∈ n.primesLE, f p) atTop (𝓝 (q9 s)) := by
     have hc := riemannZeta_eulerProduct (s := (s : ℂ)) (by simpa using hs)
-    rw [← ofReal_realZeta hs] at hc
+    rw [← q48 hs] at hc
     rw [← tendsto_ofReal_iff]
     have hshift := (tendsto_add_atTop_iff_nat 1).mpr hc
     refine hshift.congr fun n => ?_
@@ -843,106 +843,106 @@ private lemma tendsto_realEuler_log {s : ℝ} (hs : 1 < s) :
       Complex.ofReal_neg]
   have hpos (p : ℕ) (hp : p.Prime) : 0 < 1 - (p : ℝ) ^ (-s) := by
     exact sub_pos.mpr (Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast hp.one_lt) (by linarith))
-  have hζ : 1 ≤ realZeta s :=
+  have hζ : 1 ≤ q9 s :=
     ge_of_tendsto ht (Eventually.of_forall fun (n : ℕ) =>
       Finset.one_le_prod fun p hp =>
         (one_le_inv₀ (hpos p (Nat.prime_of_mem_primesLE hp))).mpr
           (sub_le_self _ (by positivity)))
-  have ht' := (Real.continuousAt_log (show realZeta s ≠ 0 by linarith)).tendsto.comp ht
+  have ht' := (Real.continuousAt_log (show q9 s ≠ 0 by linarith)).tendsto.comp ht
   refine ht'.congr fun n => ?_
   simp only [Function.comp_apply]
   rw [Real.log_prod (fun p hp => inv_ne_zero (hpos p (Nat.prime_of_mem_primesLE hp)).ne')]
   simp only [Real.log_inv]
 
-private lemma eventually_pos_lt_one : ∀ᶠ r : ℝ in 𝓝[<] 1, 0 < r ∧ r < 1 := by
+private lemma q3 : ∀ᶠ r : ℝ in 𝓝[<] 1, 0 < r ∧ r < 1 := by
   filter_upwards [nhdsWithin_le_nhds (eventually_gt_nhds zero_lt_one), eventually_mem_nhdsWithin]
     with r hr hlt
   exact ⟨hr, hlt⟩
 
 private lemma tendsto_zeta_scaled :
-    Tendsto (fun r : ℝ => (1 - r) * realZeta (1 - Real.log r)) (𝓝[<] 1) (𝓝 1) := by
+    Tendsto (fun r : ℝ => (1 - r) * q9 (1 - Real.log r)) (𝓝[<] 1) (𝓝 1) := by
   have hr : Tendsto (fun r : ℝ => r) (𝓝[<] 1) (𝓝 1) := nhdsWithin_le_nhds
   have hlog : Tendsto Real.log (𝓝[<] 1) (𝓝 0) := by
     simpa using (Real.continuousAt_log one_ne_zero).tendsto.mono_left nhdsWithin_le_nhds
   have hs : Tendsto (fun r : ℝ => 1 - Real.log r) (𝓝[<] 1) (𝓝[>] 1) := by
     refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
     · simpa using tendsto_const_nhds.sub hlog
-    · filter_upwards [eventually_pos_lt_one] with r hr
+    · filter_upwards [q3] with r hr
       exact Set.mem_Ioi.mpr (by linarith [Real.log_neg hr.1 hr.2])
   have hζ := tendsto_sub_mul_tsum_nat_rpow.comp hs
   have hratio : Tendsto (fun r : ℝ => (1 - r) / (-Real.log r)) (𝓝[<] 1) (𝓝 1) := by
     apply hr.squeeze' tendsto_const_nhds
-    · filter_upwards [eventually_pos_lt_one] with r hr
+    · filter_upwards [q3] with r hr
       have hl := Real.one_sub_inv_le_log_of_pos hr.1
       have hp := Real.log_neg hr.1 hr.2
       rw [le_div_iff₀ (neg_pos.mpr hp)]
       have h := mul_le_mul_of_nonneg_left hl hr.1.le
       rw [mul_sub, mul_one, mul_inv_cancel₀ hr.1.ne'] at h
       linarith
-    · filter_upwards [eventually_pos_lt_one] with r hr
+    · filter_upwards [q3] with r hr
       rw [div_le_iff₀ (neg_pos.mpr (Real.log_neg hr.1 hr.2)), one_mul]
       linarith [Real.log_le_sub_one_of_pos hr.1]
   have h := hratio.mul hζ
   rw [one_mul] at h
   refine h.congr' ?_
-  filter_upwards [eventually_pos_lt_one] with r hr
+  filter_upwards [q3] with r hr
   have hne := (Real.log_neg hr.1 hr.2).ne
-  change (1 - r) / (-Real.log r) * ((1 - Real.log r - 1) * realZeta _) = _
+  change (1 - r) / (-Real.log r) * ((1 - Real.log r - 1) * q9 _) = _
   field_simp
   ring
 
-private lemma tendsto_zeta_log_normalized :
-    Tendsto (fun r : ℝ => r * Real.log (realZeta (1 - Real.log r)) + Real.log (1 - r))
+private lemma q23 :
+    Tendsto (fun r : ℝ => r * Real.log (q9 (1 - Real.log r)) + Real.log (1 - r))
       (𝓝[<] 1) (𝓝 0) := by
   have hr : Tendsto (fun r : ℝ => r) (𝓝[<] 1) (𝓝 1) := nhdsWithin_le_nhds
   have h₁ : Tendsto (fun r : ℝ => 1 - r) (𝓝[<] 1) (𝓝 0) := by
     simpa only [sub_self] using (tendsto_const_nhds (x := (1 : ℝ))).sub hr
-  have h₂ : Tendsto (fun r : ℝ => Real.log ((1 - r) * realZeta (1 - Real.log r)))
+  have h₂ : Tendsto (fun r : ℝ => Real.log ((1 - r) * q9 (1 - Real.log r)))
       (𝓝[<] 1) (𝓝 0) := by
     simpa only [Function.comp_def, Real.log_one] using
       (Real.continuousAt_log one_ne_zero).tendsto.comp tendsto_zeta_scaled
-  have hsign : ∀ᶠ r : ℝ in 𝓝[<] 1, 0 < (1 - r) * realZeta (1 - Real.log r) :=
+  have hsign : ∀ᶠ r : ℝ in 𝓝[<] 1, 0 < (1 - r) * q9 (1 - Real.log r) :=
     tendsto_zeta_scaled.eventually (eventually_gt_nhds zero_lt_one)
   have h₃ := (Real.continuous_mul_log.continuousAt (x := 0)).tendsto.comp h₁
   have h := (hr.mul h₂).add h₃
   simp only [Real.log_zero, mul_zero, zero_add] at h
   refine h.congr' ?_
-  filter_upwards [eventually_pos_lt_one, hsign] with r hr hsign
-  have hz : realZeta (1 - Real.log r) ≠ 0 := by
+  filter_upwards [q3, hsign] with r hr hsign
+  have hz : q9 (1 - Real.log r) ≠ 0 := by
     intro he
     rw [he, mul_zero] at hsign
     exact (lt_irrefl _ hsign)
-  change r * Real.log ((1 - r) * realZeta (1 - Real.log r)) +
+  change r * Real.log ((1 - r) * q9 (1 - Real.log r)) +
     (1 - r) * Real.log (1 - r) = _
   rw [Real.log_mul (sub_ne_zero.mpr hr.2.ne') hz]
   ring
 
-private lemma gamma_le_log_product_limit {B : ℝ} (hB : Tendsto (fun n : ℕ =>
+private lemma q27 {B : ℝ} (hB : Tendsto (fun n : ℕ =>
     (∑ p ∈ n.primesLE, -Real.log (1 - 1 / (p : ℝ))) - Real.log (Real.log n)) atTop (𝓝 B)) :
     Real.eulerMascheroniConstant ≤ B := by
-  have hpart := prime_block_partial_limit hB
+  have hpart := q28 hB
   have hab := Real.tendsto_tsum_powerSeries_nhdsWithin_lt hpart
   have hr : Tendsto (fun r : ℝ => r) (𝓝[<] 1) (𝓝 1) := nhdsWithin_le_nhds
   have hab' := hr.mul hab
   rw [one_mul] at hab'
   have hcmp : 0 ≤ B - Real.eulerMascheroniConstant := by
-    apply le_of_tendsto_of_tendsto tendsto_zeta_log_normalized hab'
-    filter_upwards [eventually_pos_lt_one] with r hr
+    apply le_of_tendsto_of_tendsto q23 hab'
+    filter_upwards [q3] with r hr
     have hnr : |r| < 1 := by simpa [abs_of_pos hr.1] using hr.2
     have hgeom := (Real.hasSum_pow_div_log_of_abs_lt_one hnr).tendsto_sum_nat
     have hser := (summable_powerSeries_of_norm_lt_one hpart.cauchySeq
       (by simpa [Real.norm_eq_abs] using hnr)).hasSum.tendsto_sum_nat
     have hs : 1 < 1 - Real.log r := by linarith [Real.log_neg hr.1 hr.2]
-    have hlog := (tendsto_realEuler_log hs).comp tendsto_expCutoff
+    have hlog := (q37 hs).comp q29
     have hscaled := (hlog.const_mul r).sub hgeom
     rw [sub_neg_eq_add] at hscaled
     refine le_of_tendsto_of_tendsto hscaled (hser.const_mul r) (Eventually.of_forall fun n => ?_)
-    have hh := mul_le_mul_of_nonneg_left (euler_log_le_prime_block_weight hr.1 hr.2 n) hr.1.le
+    have hh := mul_le_mul_of_nonneg_left (q13 hr.1 hr.2 n) hr.1.le
     calc
-      _ ≤ r * (∑ k ∈ Finset.range n, primeBlockIncrement k * r ^ k) -
+      _ ≤ r * (∑ k ∈ Finset.range n, q2 k * r ^ k) -
         ∑ k ∈ Finset.range n, r ^ (k + 1) / ((k : ℝ) + 1) := sub_le_sub_right hh _
       _ = _ := by
-        change _ = r * ∑ k ∈ Finset.range n, (primeBlockIncrement k - 1 / (k + 1 : ℕ)) * r ^ k
+        change _ = r * ∑ k ∈ Finset.range n, (q2 k - 1 / (k + 1 : ℕ)) * r ^ k
         rw [Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro k _
@@ -952,11 +952,11 @@ private lemma gamma_le_log_product_limit {B : ℝ} (hB : Tendsto (fun n : ℕ =>
   linarith
 
 /-- The upper bound from Mertens' third theorem, with its exact limiting constant. -/
-lemma mertens_product_upper (m : ℝ) (hm : (Real.exp Real.eulerMascheroniConstant)⁻¹ < m) :
-    ∀ᶠ y : ℕ in atTop, primeSurvival y * Real.log y ≤ m := by
-  obtain ⟨B, hB⟩ := exists_prime_log_product_limit
-  have hγ := gamma_le_log_product_limit hB
-  have hlim : Tendsto (fun y : ℕ => primeSurvival y * Real.log y) atTop (𝓝 (Real.exp (-B))) := by
+lemma q38 (m : ℝ) (hm : (Real.exp Real.eulerMascheroniConstant)⁻¹ < m) :
+    ∀ᶠ y : ℕ in atTop, q1 y * Real.log y ≤ m := by
+  obtain ⟨B, hB⟩ := q14
+  have hγ := q27 hB
+  have hlim : Tendsto (fun y : ℕ => q1 y * Real.log y) atTop (𝓝 (Real.exp (-B))) := by
     refine ((Real.continuous_exp.tendsto _).comp hB.neg).congr' ?_
     filter_upwards [eventually_ge_atTop 2] with y hy
     change Real.exp (-((∑ p ∈ y.primesLE, -Real.log (1 - 1 / (p : ℝ))) -
@@ -964,7 +964,7 @@ lemma mertens_product_upper (m : ℝ) (hm : (Real.exp Real.eulerMascheroniConsta
     have hlog : 0 < Real.log y := Real.log_pos (by exact_mod_cast hy)
     rw [neg_sub, sub_eq_add_neg, Real.exp_add, Real.exp_log hlog, ← Finset.sum_neg_distrib,
       Real.exp_sum, mul_comm]
-    unfold primeSurvival
+    unfold q1
     congr 1
     apply Finset.prod_congr rfl
     intro p hp
@@ -976,7 +976,7 @@ lemma mertens_product_upper (m : ℝ) (hm : (Real.exp Real.eulerMascheroniConsta
     rwa [Real.exp_neg]
   exact (hlim.eventually (eventually_lt_nhds hlt)).mono fun _ h => h.le
 
-lemma eventually_cutoff_log_le {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) :
+lemma q35 {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) :
     ∀ᶠ x : ℝ in atTop,
       Real.log (8 * x) ≤ (1 + ε) * Real.log (⌊δ * x⌋₊ : ℕ) := by
   have hδt : Tendsto (fun x : ℝ => δ * x) atTop atTop :=
@@ -996,10 +996,10 @@ lemma eventually_cutoff_log_le {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) :
     _ ≤ (1 + ε) * (Real.log (δ / 2) + Real.log x) := by linarith
     _ ≤ _ := mul_le_mul_of_nonneg_left hlow (by linarith)
 
-lemma eventually_cutoff_survival_le {δ m : ℝ} (hδ : 0 < δ)
+lemma q19 {δ m : ℝ} (hδ : 0 < δ)
     (hm : (Real.exp Real.eulerMascheroniConstant)⁻¹ < m) :
     ∀ᶠ x : ℝ in atTop,
-      primeSurvival ⌊δ * x⌋₊ * Real.log (8 * x) ≤ m := by
+      q1 ⌊δ * x⌋₊ * Real.log (8 * x) ≤ m := by
   let m₀ := ((Real.exp Real.eulerMascheroniConstant)⁻¹ + m) / 2
   have hm₀ : (Real.exp Real.eulerMascheroniConstant)⁻¹ < m₀ := by dsimp [m₀]; linarith
   have hm₀0 : 0 < m₀ := lt_trans (by positivity) hm₀
@@ -1008,19 +1008,19 @@ lemma eventually_cutoff_survival_le {δ m : ℝ} (hδ : 0 < δ)
   have hε : 0 < ε := sub_pos.mpr ((lt_div_iff₀ hm₀0).mpr (by simpa using hm₀m))
   have ht : Tendsto (fun x : ℝ => ⌊δ * x⌋₊) atTop atTop :=
     (tendsto_nat_floor_atTop (α := ℝ)).comp (tendsto_id.const_mul_atTop hδ)
-  filter_upwards [ht.eventually (mertens_product_upper m₀ hm₀),
-    eventually_cutoff_log_le hδ hε] with x hx hlog
+  filter_upwards [ht.eventually (q38 m₀ hm₀),
+    q35 hδ hε] with x hx hlog
   calc
-    _ ≤ primeSurvival ⌊δ * x⌋₊ * ((1 + ε) * Real.log (⌊δ * x⌋₊ : ℕ)) :=
-      mul_le_mul_of_nonneg_left hlog (primeSurvival_nonneg _)
-    _ = (1 + ε) * (primeSurvival ⌊δ * x⌋₊ * Real.log (⌊δ * x⌋₊ : ℕ)) := by ring
+    _ ≤ q1 ⌊δ * x⌋₊ * ((1 + ε) * Real.log (⌊δ * x⌋₊ : ℕ)) :=
+      mul_le_mul_of_nonneg_left hlog (q17 _)
+    _ = (1 + ε) * (q1 ⌊δ * x⌋₊ * Real.log (⌊δ * x⌋₊ : ℕ)) := by ring
     _ ≤ (1 + ε) * m₀ := mul_le_mul_of_nonneg_left hx (by linarith)
     _ = m := by
       dsimp [ε]
       field_simp
       ring
 
-lemma card_Icc_zero_le (A : Set ℕ) [DecidablePred (· ∈ A)] (N : ℕ) :
+lemma q46 (A : Set ℕ) [DecidablePred (· ∈ A)] (N : ℕ) :
     ((Finset.Icc 0 N).filter (· ∈ A)).card ≤ ((Finset.Icc 1 N).filter (· ∈ A)).card + 1 := by
   have hs : (Finset.Icc 0 N).filter (· ∈ A) ⊆ insert 0 ((Finset.Icc 1 N).filter (· ∈ A)) := by
     intro a ha
@@ -1031,7 +1031,7 @@ lemma card_Icc_zero_le (A : Set ℕ) [DecidablePred (· ∈ A)] (N : ℕ) :
     · exact Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hp, hN⟩, ha⟩)
   exact (Finset.card_le_card hs).trans (Finset.card_insert_le _ _)
 
-lemma eventually_log_affine_le {a b ε : ℝ} (ha : 0 < a) (hb : 0 < b) (hε : 0 < ε) :
+lemma q34 {a b ε : ℝ} (ha : 0 < a) (hb : 0 < b) (hε : 0 < ε) :
     ∀ᶠ x : ℝ in atTop, Real.log (a * x + b) ≤ ε * x := by
   have hlog := Real.isLittleO_log_id_atTop.bound (half_pos hε)
   filter_upwards [hlog, eventually_ge_atTop (1 : ℝ),
@@ -1075,9 +1075,9 @@ lemma core (A : Set ℕ) [DecidablePred (· ∈ A)] (hA : Erdos32.IsAdditiveComp
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   filter_upwards [eventually_ge_atTop 2, ht.eventually_ge_atTop 1,
     ht.eventually_ge_atTop (1 / (d - c)),
-    ht.eventually (eventually_prime_cutoff_supply hδ.le hδ1),
-    ht.eventually (eventually_cutoff_survival_le hδ hm),
-    ht.eventually (eventually_log_affine_le hd (show 0 < (K : ℝ) + 1 by positivity)
+    ht.eventually (q15 hδ.le hδ1),
+    ht.eventually (q19 hδ hm),
+    ht.eventually (q34 hd (show 0 < (K : ℝ) + 1 by positivity)
       (show 0 < 2 * δ by positivity))] with N hN hx hgap hs hmert hover
   by_contra! hsmall
   let x := Real.log N
@@ -1086,30 +1086,30 @@ lemma core (A : Set ℕ) [DecidablePred (· ∈ A)] (hA : Erdos32.IsAdditiveComp
   let z := ⌊8 * x⌋₊
   have hx0 : 0 < x := by change 1 ≤ x at hx; linarith
   have hcard₀ : (S.card : ℝ) ≤ ((Finset.Icc 1 N).filter (· ∈ A)).card + 1 := by
-    exact_mod_cast card_Icc_zero_le A N
+    exact_mod_cast q46 A N
   have hcS : (S.card : ℝ) ≤ d * x := by
     have hh := (div_le_iff₀ (sub_pos.mpr hcd)).mp hgap
     change 1 ≤ x * (d - c) at hh
     change (((Finset.Icc 1 N).filter (· ∈ A)).card : ℝ) < c * x at hsmall
     linarith
   have hzlog : 0 < Real.log (8 * x) := Real.log_pos (by change 1 ≤ x at hx; linarith)
-  have hcost : primeSurvival y * S.card * Real.log (8 * x) ≤ (d * m) * x := calc
-    _ = (primeSurvival y * Real.log (8 * x)) * S.card := by ring
+  have hcost : q1 y * S.card * Real.log (8 * x) ≤ (d * m) * x := calc
+    _ = (q1 y * Real.log (8 * x)) * S.card := by ring
     _ ≤ m * S.card := mul_le_mul_of_nonneg_right hmert (Nat.cast_nonneg _)
     _ ≤ m * (d * x) := mul_le_mul_of_nonneg_left hcS hm0.le
     _ = _ := by ring
   have hdmx : (d * m) * x < x := by nlinarith [mul_lt_mul_of_pos_right hdm hx0]
-  have hs' : primeSurvival y * S.card ≤ ((z.primesLE \ y.primesLE).card : ℝ) :=
+  have hs' : q1 y * S.card ≤ ((z.primesLE \ y.primesLE).card : ℝ) :=
     (mul_le_mul_iff_left₀ hzlog).mp (hcost.trans (hdmx.le.trans hs))
-  have hfin := sieve_log_bound A (show 0 < N by omega) hK y z hs'
+  have hfin := q47 A (show 0 < N by omega) hK y z hs'
   change x < Real.log (K + S.card + 1 : ℕ) + Real.log 4 * y +
-    primeSurvival y * S.card * Real.log z at hfin
+    q1 y * S.card * Real.log z at hfin
   have hover' : Real.log (K + S.card + 1 : ℕ) ≤ 2 * δ * x := by
     refine (Real.log_le_log (by positivity) ?_).trans hover
     push_cast
     linarith
   have hprim : Real.log 4 * y ≤ 2 * δ * x := calc
-    _ ≤ 2 * (y : ℝ) := mul_le_mul_of_nonneg_right log_four_le_two (Nat.cast_nonneg _)
+    _ ≤ 2 * (y : ℝ) := mul_le_mul_of_nonneg_right q36 (Nat.cast_nonneg _)
     _ ≤ 2 * (δ * x) := mul_le_mul_of_nonneg_left
       (Nat.floor_le (mul_nonneg hδ.le hx0.le)) (by norm_num)
     _ = _ := by ring
@@ -1119,7 +1119,7 @@ lemma core (A : Set ℕ) [DecidablePred (· ∈ A)] (hA : Erdos32.IsAdditiveComp
     · exact Real.log_le_log (by exact_mod_cast Nat.pos_of_ne_zero hz)
         (Nat.floor_le (by positivity))
   have hcost' := (mul_le_mul_of_nonneg_left hzlog'
-    (mul_nonneg (primeSurvival_nonneg y) (Nat.cast_nonneg S.card))).trans hcost
+    (mul_nonneg (q17 y) (Nat.cast_nonneg S.card))).trans hcost
   have hsum : 2 * δ * x + 2 * δ * x + (d * m) * x = x := by dsimp [δ]; ring
   linarith
 

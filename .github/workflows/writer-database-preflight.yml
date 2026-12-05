@@ -1,0 +1,83 @@
+name: writer-database-preflight
+# Re-run on push (1 Dec 2026, 22:3x UTC): check the re-saved secret before the publisher canary.
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/writer-database-preflight.yml"]
+  schedule:
+    - cron: "58 22 30 11 *"
+    - cron: "11 23 30 11 *"
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the writer database from Actions
+        env:
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          if [[ -n "$OMA_WRITER_PG_CA_PEM" ]]; then
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX")
+            trap 'rm -f -- "$OMA_WRITER_PG_CA_FILE"' EXIT
+            printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          python3 -I - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+          import sys
+          from urllib.parse import parse_qsl, unquote, urlsplit
+
+          sys.path.insert(0, str(Path.cwd() / 'tools'))
+          from writer_admission import database_environment
+
+          try:
+              database_environment()
+          except ValueError:
+              url = os.environ.get('OMA_WRITER_PG_URL', '')
+              try:
+                  parts = urlsplit(url)
+              except ValueError:
+                  raise SystemExit('Preflight diagnosis: connection URL address syntax is invalid')
+              try:
+                  query = parse_qsl(parts.query, strict_parsing=True, keep_blank_values=True)
+              except ValueError:
+                  raise SystemExit('Preflight diagnosis: connection URL query syntax is invalid')
+              options = dict(query)
+              try:
+                  port_valid = parts.port is None or 1 <= parts.port <= 65535
+              except ValueError:
+                  port_valid = False
+              checks = {
+                  'the scheme must be postgres or postgresql': parts.scheme in ('postgres', 'postgresql'),
+                  'the host is missing': bool(parts.hostname),
+                  'the username is missing': bool(parts.username),
+                  'the password is missing': bool(parts.password),
+                  'the database name is missing or invalid': bool(re.fullmatch(r'[A-Za-z0-9_.-]+', unquote(parts.path[1:]))),
+                  'the URL contains a fragment, possibly from an unescaped password character': not parts.fragment,
+                  'the query contains duplicate options': len(options) == len(query),
+                  'the query contains an option other than sslmode': not (options.keys() - {'sslmode'}),
+                  'sslmode must be require or verify-full': options.get('sslmode', 'verify-full') in ('require', 'verify-full'),
+                  'the port is invalid': port_valid,
+              }
+              for message, valid in checks.items():
+                  if not valid:
+                      print(f'Preflight diagnosis: {message}')
+              known_extra = {'pgbouncer', 'connection_limit', 'connect_timeout', 'pool_timeout',
+                             'sslrootcert', 'options', 'schema', 'application_name', 'ssl',
+                             'statement_cache_size'}
+              if keys := sorted(options.keys() & known_extra):
+                  print('Preflight diagnosis: recognized extra option names: ' + ', '.join(keys))
+              raise SystemExit('Preflight diagnosis: connection configuration was rejected')
+          PY
+          python3 -I tools/writer_admission.py preflight

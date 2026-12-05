@@ -1,5 +1,4 @@
 import FormalConjectures.GreensOpenProblems.«38»
-import Mathlib
 
 /-! The 367 words are from the Appendix of Polak and Schrijver, New lower bound on the Shannon capacity of C₇ from circular graphs, Information Processing Letters 143 (2019). -/
 
@@ -8,7 +7,7 @@ open scoped Pointwise
 
 -- Polak and Schrijver, IPL 143 (2019), Appendix. Decimal digits give coordinates,
 -- read from right to left, so a missing leading zero is retained by the decoder.
-private def codes : List ℕ := [
+def codes : List ℕ := [
     2020, 2112, 2204, 2306, 2461, 2553, 3645, 3040, 3032, 3124, 3226, 3311,
     3403, 14144, 14231, 14323, 14415, 14510, 15602, 15064, 15166, 15251, 15343, 15430,
     15522, 16614, 16016, 16101, 16263, 16355, 16450, 16542, 10636, 10021, 10113, 10205,
@@ -41,62 +40,44 @@ private def codes : List ℕ := [
     41246, 42530, 43514, 45641, 50531, 51456, 52400, 52563, 53050, 53142, 53320, 53412,
     56340, 61505, 62425, 64154, 64340, 65105, 66025]
 
-private def decode (n : ℕ) (i : Fin 5) : ZMod 7 := ((n / 10^i.val) % 10 : ℕ)
+def decode (n : ℕ) (i : Fin 5) : ZMod 7 := ((n / 10^i.val) % 10 : ℕ)
 
-private def separated (x y : Fin 5 → ZMod 7) : Prop :=
+def separated (x y : Fin 5 → ZMod 7) : Prop :=
   ∃ i : Fin 5, x i - y i ∉ ({-1,0,1} : Finset (ZMod 7))
 
-private instance (x y : Fin 5 → ZMod 7) : Decidable (separated x y) := by
+instance (x y : Fin 5 → ZMod 7) : Decidable (separated x y) := by
   unfold separated
   infer_instance
 
-private instance : Std.Symm separated where
-  symm x y h := by
-    obtain ⟨i,hi⟩ := h
-    refine ⟨i, fun hbad => hi ?_⟩
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hbad ⊢
-    rcases hbad with ha|ha|ha
-    · exact Or.inr (Or.inr (by linear_combination -ha))
-    · exact Or.inr (Or.inl (by linear_combination -ha))
-    · exact Or.inl (by linear_combination -ha)
+lemma symm7 : ∀ a b : ZMod 7, a - b ∉ ({-1,0,1} : Finset (ZMod 7)) →
+    b - a ∉ ({-1,0,1} : Finset (ZMod 7)) := by decide
 
-private def words := codes.map decode
+instance : Std.Symm separated := ⟨fun _ _ ⟨i,hi⟩ => ⟨i, symm7 _ _ hi⟩⟩
+
+def words := codes.map decode
 
 -- Check decimal digits directly; the correctness bridge below has only 100
 -- cases, independently of the length of the code.
-private def digitFar (a b : ℕ) : Bool :=
+def digitFar (a b : ℕ) : Bool :=
   let d := (a + 7 - b) % 7
   2 ≤ d && d ≤ 5
 
-private def farAt (x y power : ℕ) : Bool :=
-  digitFar (x / power % 10) (y / power % 10)
+def far (x y : ℕ) : Bool :=
+  (List.finRange 5).any fun i => digitFar (x / 10^i.val % 10) (y / 10^i.val % 10)
 
-private def far (x y : ℕ) : Bool :=
-  farAt x y 1 || farAt x y 10 || farAt x y 100 ||
-    farAt x y 1000 || farAt x y 10000
-
-private theorem digit_sound : ∀ a b : Fin 10, digitFar a b = true →
+theorem digit_sound : ∀ a b : Fin 10, digitFar a b = true →
     ((a.val : ZMod 7) - (b.val : ZMod 7)) ∉ ({-1,0,1} : Finset (ZMod 7)) := by
   decide +kernel
 
-private lemma far_sound (x y : ℕ) (h : far x y = true) : separated (decode x) (decode y) := by
-  have hi (i : Fin 5) (h : farAt x y (10^i.val) = true) :
-      separated (decode x) (decode y) :=
-    ⟨i, digit_sound ⟨_, Nat.mod_lt _ (by decide : 0 < 10)⟩
-      ⟨_, Nat.mod_lt _ (by decide : 0 < 10)⟩ h⟩
-  simp only [far, Bool.or_eq_true] at h
-  rcases h with (((h|h)|h)|h)|h
-  · exact hi 0 h
-  · exact hi 1 h
-  · exact hi 2 h
-  · exact hi 3 h
-  · exact hi 4 h
+lemma far_sound (x y : ℕ) (h : far x y = true) : separated (decode x) (decode y) := by
+  obtain ⟨i, -, h⟩ := List.any_eq_true.mp h
+  exact ⟨i, digit_sound ⟨_, Nat.mod_lt _ (by decide)⟩ ⟨_, Nat.mod_lt _ (by decide)⟩ h⟩
 
-private def valid : List ℕ → Bool
+def valid : List ℕ → Bool
   | [] => true
   | x :: xs => xs.all (far x) && valid xs
 
-private lemma valid_sound (xs : List ℕ) (h : valid xs = true) :
+lemma valid_sound (xs : List ℕ) (h : valid xs = true) :
     (xs.map decode).Pairwise separated := by
   induction xs with
   | nil => simp
@@ -110,10 +91,10 @@ private lemma valid_sound (xs : List ℕ) (h : valid xs = true) :
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked : words.Pairwise separated :=
+theorem checked : words.Pairwise separated :=
   valid_sound codes (by decide +kernel)
 
-private lemma certificate_of_list (xs : List (Fin 5 → ZMod 7))
+lemma certificate_of_list (xs : List (Fin 5 → ZMod 7))
     (hpair : xs.Pairwise separated) (hlen : xs.length = 367) :
     ∃ A : Finset (Fin 5 → ZMod 7), A.card = 367 ∧ Green38.IntersectsOnlyAtZero A := by
   have hn : xs.Nodup := hpair.imp (fun {x y} h he => by
@@ -214,15 +195,12 @@ lemma capacity_growth {a d : ℕ} (ha : a ∈ ValidCardinalities d) (hd : 0 < d)
       mul_le_mul_of_nonneg_left hp (inv_nonneg.mpr hapos.le)
     _ = _ := by field_simp
 
-lemma five_dimensional (h : ∃ A : Finset (Fin 5 → ZMod 7),
-    A.card = 367 ∧ IntersectsOnlyAtZero A) : type_of% @Green38.green_38.variants.best_lower := by
-  obtain ⟨A, hsize, hA⟩ := h
+end C7Amplify
+
+open Green38 C7Amplify in
+theorem OMA.solution : type_of% @Green38.green_38.variants.best_lower := by
+  obtain ⟨A, hsize, hA⟩ := C7Seed.certificate
   intro ε hε
   apply capacity_growth (a := 367) (d := 5) ⟨A, hA, hsize⟩ (by decide) C₁ _ _ ε hε
   · exact Real.one_le_rpow (by norm_num) (by norm_num)
   · exact Real.rpow_inv_natCast_pow (by norm_num : (0 : ℝ) ≤ 367) (by decide : 5 ≠ 0)
-
-end C7Amplify
-
-theorem OMA.solution : type_of% @Green38.green_38.variants.best_lower := by
-  exact C7Amplify.five_dimensional C7Seed.certificate

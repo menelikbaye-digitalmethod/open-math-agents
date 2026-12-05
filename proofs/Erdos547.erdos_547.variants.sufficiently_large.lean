@@ -24,7 +24,7 @@ Attribution. This file is a port: the proofs below were not written by the submi
      that benchmark.
 
 2. The reduction of Erdős problem 547 to Erdős–Sós, namespace Erdos557 below (the pigeonhole
-   lemma, key_ineq_two and erdos_547_explicit).
+   lemma, q59 and erdos_547_explicit).
    Source: https://github.com/zhangjun725/erdos557 at commit
    c4e0ab13027f8bb50defade11cf8a53c7b8b0ba9, files Erdos557/Basic.lean and Erdos557/Erdos547.lean,
    by Jun Zhang. Licensed under the Apache License, Version 2.0.
@@ -49,12 +49,12 @@ neighbor of that root image and support a rooted copy of the target tree.
 
 Two reversible word operations provide the induction:
 * Rotating the first qualifying prefix past the rest of a prefix gives the
-  branch-gluing inequality (`marked_word_gluing_count`).
+  branch-gluing inequality (`q17`).
 * Reversing both blocks at a cut moves the root to a newly attached leaf,
-  losing at most one state per full word (`rooted_word_leaf_move_count`).
+  losing at most one state per full word (`q8`).
 
 Splitting at a nonleaf root, or deleting a leaf root, then proves
-`rooted_word_tree_bound`: the number of all adjacency-marked states is at most
+`q23`: the number of all adjacency-marked states is at most
 the rooted-copy count plus `(t - 2) * n!` for a target of order `t ≥ 2`.
 The marked-state count is exactly `2 * |E(G)| * (n - 1)!`. If the target is
 absent, cancellation yields `2 * |E(G)| ≤ (t - 2) * n`, contradicting the
@@ -68,17 +68,17 @@ No graph-density statement is assumed in this file. -/
 namespace Erdos548
 
 /-- A nonempty marked last letter. -/
-def MarkedEnd {α : Type*} (N : α → Prop) (l : List α) : Prop :=
+def q63 {α : Type*} (N : α → Prop) (l : List α) : Prop :=
   ∃ a, l.getLast? = some a ∧ N a
 
-lemma markedEnd_not_nil {α : Type*} {N : α → Prop} {l : List α}
-    (h : MarkedEnd N l) : l ≠ [] := by
+lemma q47 {α : Type*} {N : α → Prop} {l : List α}
+    (h : q63 N l) : l ≠ [] := by
   rintro rfl
   obtain ⟨a,ha,_⟩ := h
   simp at ha
 
-lemma markedEnd_append_right {α : Type*} {N : α → Prop} {r x : List α}
-    (h : MarkedEnd N (r++x)) (hx : x ≠ []) : MarkedEnd N x := by
+lemma q21 {α : Type*} {N : α → Prop} {r x : List α}
+    (h : q63 N (r++x)) (hx : x ≠ []) : q63 N x := by
   obtain ⟨a,ha,hN⟩ := h
   have hn : x.getLast? ≠ none := fun he => hx (List.getLast?_eq_none_iff.mp he)
   cases he : x.getLast? with
@@ -91,11 +91,11 @@ lemma markedEnd_append_right {α : Type*} {N : α → Prop} {r x : List α}
     exact ⟨a,he,hN⟩
 
 /-- The displayed word is the first qualifying prefix of any extension. -/
-def FirstPrefix {α : Type*} (P : List α → Prop) (r : List α) : Prop :=
+def q62 {α : Type*} (P : List α → Prop) (r : List α) : Prop :=
   P r ∧ ∀ j < r.length, ¬P (r.take j)
 
-lemma firstPrefix_unique {α : Type*} {P : List α → Prop} {r y r' y' : List α}
-    (hr : FirstPrefix P r) (hr' : FirstPrefix P r') (he : r++y=r'++y') :
+lemma q45 {α : Type*} {P : List α → Prop} {r y r' y' : List α}
+    (hr : q62 P r) (hr' : q62 P r') (he : r++y=r'++y') :
     r=r' ∧ y=y' := by
   have hlen : r.length=r'.length := by
     by_contra hn
@@ -108,15 +108,15 @@ lemma firstPrefix_unique {α : Type*} {P : List α → Prop} {r y r' y' : List �
       exact hr.2 r'.length h (hh.symm ▸ hr'.1)
   exact ⟨List.append_inj_left he hlen,List.append_inj_right he hlen⟩
 
-lemma firstPrefix_rotation_injective {α : Type*} {P : List α → Prop}
-    {r x y r' x' y' : List α} (hr : FirstPrefix P r) (hr' : FirstPrefix P r')
+lemma q4 {α : Type*} {P : List α → Prop}
+    {r x y r' x' y' : List α} (hr : q62 P r) (hr' : q62 P r')
     (he : (x++(r++y),x.length)=(x'++(r'++y'),x'.length)) :
     ((r++x)++y,r.length+x.length)=((r'++x')++y',r'.length+x'.length) := by
   have hword := congrArg Prod.fst he
   have hlen := congrArg Prod.snd he
   have hx : x=x' := List.append_inj_left hword hlen
   have hs : r++y=r'++y' := List.append_inj_right hword hlen
-  obtain ⟨hrEq,hyEq⟩ := firstPrefix_unique hr hr' hs
+  obtain ⟨hrEq,hyEq⟩ := q45 hr hr' hs
   subst x'
   subst r'
   subst y'
@@ -125,18 +125,18 @@ lemma firstPrefix_rotation_injective {α : Type*} {P : List α → Prop}
 /-- Cut at the first qualifying marked prefix and rotate it past the rest of
 an input prefix. Its new prefix is a disjoint difference and hence cannot
 belong to the second family. -/
-lemma marked_prefix_rotation_exists {α : Type*} [DecidableEq α]
+lemma q5 {α : Type*} [DecidableEq α]
     (N : α → Prop) (A B C : Finset α → Prop)
     (hglue : ∀ R X, Disjoint R X → A R → B X → C (R ∪ X))
     (l : List α) (hl : l.Nodup) (k : ℕ) (hk : k ≤ l.length)
-    (hm : MarkedEnd N (l.take k)) (hA : A (l.take k).toFinset)
+    (hm : q63 N (l.take k)) (hA : A (l.take k).toFinset)
     (hC : ¬C (l.take k).toFinset) :
     ∃ r x y : List α,
       l=(r++x)++y ∧ k=r.length+x.length ∧
-      FirstPrefix (fun q => MarkedEnd N q ∧ A q.toFinset ∧ ¬C q.toFinset) r ∧
-      (x=[] ∨ MarkedEnd N x) ∧ ¬B x.toFinset := by
+      q62 (fun q => q63 N q ∧ A q.toFinset ∧ ¬C q.toFinset) r ∧
+      (x=[] ∨ q63 N x) ∧ ¬B x.toFinset := by
   classical
-  let P : List α → Prop := fun q => MarkedEnd N q ∧ A q.toFinset ∧ ¬C q.toFinset
+  let P : List α → Prop := fun q => q63 N q ∧ A q.toFinset ∧ ¬C q.toFinset
   have hex : ∃ j, j ≤ k ∧ P (l.take j) := ⟨k,le_rfl,hm,hA,hC⟩
   let j := Nat.find hex
   have hjk : j ≤ k := (Nat.find_spec hex).1
@@ -164,7 +164,7 @@ lemma marked_prefix_rotation_exists {α : Type*} [DecidableEq α]
     exact Nat.find_min hex hij ⟨by omega,hp⟩
   · by_cases hx : x=[]
     · exact Or.inl hx
-    · exact Or.inr (markedEnd_append_right (hrx.symm ▸ hm) hx)
+    · exact Or.inr (q21 (hrx.symm ▸ hm) hx)
   · intro hB
     have hnr : (r++x).Nodup := hrx.symm ▸ hl.sublist (List.take_sublist k l)
     have hd : Disjoint r.toFinset x.toFinset := by
@@ -177,40 +177,40 @@ lemma marked_prefix_rotation_exists {α : Type*} [DecidableEq α]
 
 /-- The relation records the reversible block rotation, without choosing a
 particular implementation of the first-prefix search. -/
-def PrefixRotation {α : Type*} (P : List α → Prop)
+def q54 {α : Type*} (P : List α → Prop)
     (u v : List α × ℕ) : Prop :=
   ∃ r x y : List α, u=((r++x)++y,r.length+x.length) ∧
-    v=(x++(r++y),x.length) ∧ FirstPrefix P r
+    v=(x++(r++y),x.length) ∧ q62 P r
 
-lemma prefixRotation_left_unique {α : Type*} {P : List α → Prop}
-    {u u' v : List α × ℕ} (h : PrefixRotation P u v) (h' : PrefixRotation P u' v) : u=u' := by
+lemma q10 {α : Type*} {P : List α → Prop}
+    {u u' v : List α × ℕ} (h : q54 P u v) (h' : q54 P u' v) : u=u' := by
   obtain ⟨r,x,y,rfl,hv,hr⟩ := h
   obtain ⟨r',x',y',rfl,hv',hr'⟩ := h'
-  exact firstPrefix_rotation_injective hr hr' (hv.symm.trans hv')
+  exact q4 hr hr' (hv.symm.trans hv')
 
-noncomputable def allowedWordCuts {α : Type*} (W : Finset (List α)) (m : ℕ)
+noncomputable def q52 {α : Type*} (W : Finset (List α)) (m : ℕ)
     (N : α → Prop) : Finset (List α × ℕ) := by
   classical
-  exact (W ×ˢ Finset.range (m+1)).filter (fun p => p.2=0 ∨ MarkedEnd N (p.1.take p.2))
+  exact (W ×ˢ Finset.range (m+1)).filter (fun p => p.2=0 ∨ q63 N (p.1.take p.2))
 
-noncomputable def goodWordCuts {α : Type*} [DecidableEq α]
+noncomputable def q60 {α : Type*} [DecidableEq α]
     (W : Finset (List α)) (m : ℕ) (N : α → Prop) (A : Finset α → Prop) :
     Finset (List α × ℕ) := by
   classical
   exact (W ×ˢ Finset.range (m+1)).filter
-    (fun p => MarkedEnd N (p.1.take p.2) ∧ A (p.1.take p.2).toFinset)
+    (fun p => q63 N (p.1.take p.2) ∧ A (p.1.take p.2).toFinset)
 
-lemma goodWordCuts_subset_allowed {α : Type*} [DecidableEq α]
+lemma q9 {α : Type*} [DecidableEq α]
     (W : Finset (List α)) (m : ℕ) (N : α → Prop) (A : Finset α → Prop) :
-    goodWordCuts W m N A ⊆ allowedWordCuts W m N := by
+    q60 W m N A ⊆ q52 W m N := by
   classical
   intro p hp
   obtain ⟨hp,hm,_⟩ := Finset.mem_filter.mp hp
   exact Finset.mem_filter.mpr ⟨hp,Or.inr hm⟩
 
-lemma goodWordCuts_mono {α : Type*} [DecidableEq α]
+lemma q48 {α : Type*} [DecidableEq α]
     (W : Finset (List α)) (m : ℕ) (N : α → Prop) (A C : Finset α → Prop)
-    (hCA : ∀ X, C X → A X) : goodWordCuts W m N C ⊆ goodWordCuts W m N A := by
+    (hCA : ∀ X, C X → A X) : q60 W m N C ⊆ q60 W m N A := by
   classical
   intro p hp
   obtain ⟨hp,hm,hC⟩ := Finset.mem_filter.mp hp
@@ -218,19 +218,19 @@ lemma goodWordCuts_mono {α : Type*} [DecidableEq α]
 
 /-- The exact finite marked-word gluing inequality. The ambient word family
 must be closed under permutation; every word is repetition-free. -/
-lemma marked_word_gluing_count {α : Type*} [DecidableEq α]
+lemma q17 {α : Type*} [DecidableEq α]
     (W : Finset (List α)) (m : ℕ) (N : α → Prop) (A B C : Finset α → Prop)
     (hlen : ∀ l ∈ W, l.length=m) (hnodup : ∀ l ∈ W, l.Nodup)
     (hperm : ∀ l ∈ W, ∀ l', l'.Perm l → l' ∈ W)
     (hCA : ∀ X, C X → A X)
     (hglue : ∀ R X, Disjoint R X → A R → B X → C (R ∪ X)) :
-    (goodWordCuts W m N A).card + (goodWordCuts W m N B).card ≤
-      (allowedWordCuts W m N).card + (goodWordCuts W m N C).card := by
+    (q60 W m N A).card + (q60 W m N B).card ≤
+      (q52 W m N).card + (q60 W m N C).card := by
   classical
-  let D := goodWordCuts W m N A \ goodWordCuts W m N C
-  let E := allowedWordCuts W m N \ goodWordCuts W m N B
-  let P : List α → Prop := fun q => MarkedEnd N q ∧ A q.toFinset ∧ ¬C q.toFinset
-  have hex : ∀ u : ↥D, ∃ v : ↥E, PrefixRotation P u.val v.val := by
+  let D := q60 W m N A \ q60 W m N C
+  let E := q52 W m N \ q60 W m N B
+  let P : List α → Prop := fun q => q63 N q ∧ A q.toFinset ∧ ¬C q.toFinset
+  have hex : ∀ u : ↥D, ∃ v : ↥E, q54 P u.val v.val := by
     rintro ⟨⟨l,k⟩,hu⟩
     obtain ⟨huA,huC⟩ := Finset.mem_sdiff.mp hu
     obtain ⟨hbase,hm,hA⟩ := Finset.mem_filter.mp huA
@@ -241,7 +241,7 @@ lemma marked_word_gluing_count {α : Type*} [DecidableEq α]
       intro hc
       exact huC (Finset.mem_filter.mpr ⟨hbase,hm,hc⟩)
     obtain ⟨r,x,y,hword,hcut,hr,hx,hBx⟩ :=
-      marked_prefix_rotation_exists N A B C hglue l (hnodup l hlW) k hk hm hA hC
+      q5 N A B C hglue l (hnodup l hlW) k hk hm hA hC
     let q := x++(r++y)
     have hqperm : q.Perm l := by
       rw [hword]
@@ -253,13 +253,13 @@ lemma marked_word_gluing_count {α : Type*} [DecidableEq α]
     have htake : q.take x.length=x := List.take_left
     have hqBase : (q,x.length) ∈ W ×ˢ Finset.range (m+1) :=
       Finset.mem_product.mpr ⟨hqW,Finset.mem_range.mpr (by omega)⟩
-    have hqAllowed : (q,x.length) ∈ allowedWordCuts W m N := by
+    have hqAllowed : (q,x.length) ∈ q52 W m N := by
       apply Finset.mem_filter.mpr
       refine ⟨hqBase,?_⟩
       rcases hx with hx | hx
       · exact Or.inl (hx ▸ rfl)
       · exact Or.inr (htake.symm ▸ hx)
-    have hqNot : (q,x.length) ∉ goodWordCuts W m N B := by
+    have hqNot : (q,x.length) ∉ q60 W m N B := by
       intro hh
       have hb := (Finset.mem_filter.mp hh).2.2
       rw [htake] at hb
@@ -270,14 +270,14 @@ lemma marked_word_gluing_count {α : Type*} [DecidableEq α]
   have hi : Function.Injective f := by
     intro u u' he
     apply Subtype.ext
-    apply prefixRotation_left_unique (hf u)
+    apply q10 (hf u)
     rw [he]
     exact hf u'
   have hcard : D.card ≤ E.card := Finset.card_le_card_of_injective hi
-  have hAC := Finset.card_sdiff_add_card_eq_card (goodWordCuts_mono W m N A C hCA)
-  have hBE := Finset.card_sdiff_add_card_eq_card (goodWordCuts_subset_allowed W m N B)
-  change (goodWordCuts W m N A \ goodWordCuts W m N C).card ≤
-    (allowedWordCuts W m N \ goodWordCuts W m N B).card at hcard
+  have hAC := Finset.card_sdiff_add_card_eq_card (q48 W m N A C hCA)
+  have hBE := Finset.card_sdiff_add_card_eq_card (q9 W m N B)
+  change (q60 W m N A \ q60 W m N C).card ≤
+    (q52 W m N \ q60 W m N B).card at hcard
   omega
 
 end Erdos548
@@ -286,64 +286,64 @@ end Erdos548
 namespace Erdos548
 open scoped Classical
 
-noncomputable def permutationWords {α : Type*} [DecidableEq α] (l : List α) :
+noncomputable def q50 {α : Type*} [DecidableEq α] (l : List α) :
     Finset (List α) := l.permutations.toFinset
 
-lemma mem_permutationWords {α : Type*} [DecidableEq α] (l q : List α) :
-    q ∈ permutationWords l ↔ q.Perm l := by
-  simp only [permutationWords,List.mem_toFinset,List.mem_permutations]
+lemma q33 {α : Type*} [DecidableEq α] (l q : List α) :
+    q ∈ q50 l ↔ q.Perm l := by
+  simp only [q50,List.mem_toFinset,List.mem_permutations]
 
-lemma permutationWords_card {α : Type*} [DecidableEq α] (l : List α) (hl : l.Nodup) :
-    (permutationWords l).card=l.length.factorial := by
-  rw [permutationWords,List.toFinset_card_of_nodup (List.nodup_permutations l hl),
+lemma q27 {α : Type*} [DecidableEq α] (l : List α) (hl : l.Nodup) :
+    (q50 l).card=l.length.factorial := by
+  rw [q50,List.toFinset_card_of_nodup (List.nodup_permutations l hl),
     List.length_permutations]
 
-lemma markedEnd_take_succ {α : Type*} (N : α → Prop) (l : List α) (i : ℕ)
-    (hi : i < l.length) : MarkedEnd N (l.take (i+1)) ↔ N l[i] := by
+lemma q36 {α : Type*} (N : α → Prop) (l : List α) (i : ℕ)
+    (hi : i < l.length) : q63 N (l.take (i+1)) ↔ N l[i] := by
   rw [List.take_succ_eq_append_getElem hi]
-  simp only [MarkedEnd,List.getLast?_concat,Option.some.injEq]
+  simp only [q63,List.getLast?_concat,Option.some.injEq]
   constructor
   · rintro ⟨a,he,ha⟩
     exact he.symm ▸ ha
   · intro h
     exact ⟨l[i],rfl,h⟩
 
-lemma markedEnd_take_pos {α : Type*} {N : α → Prop} {l : List α} {k : ℕ}
-    (h : MarkedEnd N (l.take k)) : 0 < k := by
+lemma q43 {α : Type*} {N : α → Prop} {l : List α} {k : ℕ}
+    (h : q63 N (l.take k)) : 0 < k := by
   by_contra hn
   have hk : k=0 := by omega
   rw [hk,List.take_zero] at h
-  exact markedEnd_not_nil h rfl
+  exact q47 h rfl
 
-lemma markedEnd_take_iff {α : Type*} (N : α → Prop) (l : List α) (k : ℕ)
+lemma q41 {α : Type*} (N : α → Prop) (l : List α) (k : ℕ)
     (hk : k ≤ l.length) :
-    MarkedEnd N (l.take k) ↔ ∃ h : 0<k, N (l[k-1]'(by omega)) := by
+    q63 N (l.take k) ↔ ∃ h : 0<k, N (l[k-1]'(by omega)) := by
   constructor
   · intro h
-    have hp := markedEnd_take_pos h
+    have hp := q43 h
     refine ⟨hp,?_⟩
-    have hh := (markedEnd_take_succ N l (k-1) (by omega)).mp
-      (show MarkedEnd N (l.take ((k-1)+1)) from by simpa only [Nat.sub_add_cancel hp] using h)
+    have hh := (q36 N l (k-1) (by omega)).mp
+      (show q63 N (l.take ((k-1)+1)) from by simpa only [Nat.sub_add_cancel hp] using h)
     exact hh
   · rintro ⟨hp,h⟩
-    have hh := (markedEnd_take_succ N l (k-1) (by omega)).mpr h
+    have hh := (q36 N l (k-1) (by omega)).mpr h
     simpa only [Nat.sub_add_cancel hp] using hh
 
-lemma marked_prefix_card {α : Type*} [DecidableEq α] (N : α → Prop)
+lemma q44 {α : Type*} [DecidableEq α] (N : α → Prop)
     (l : List α) (hl : l.Nodup) :
-    (Finset.filter (fun k => MarkedEnd N (l.take k)) (Finset.range (l.length+1))).card =
+    (Finset.filter (fun k => q63 N (l.take k)) (Finset.range (l.length+1))).card =
       (l.toFinset.filter N).card := by
   classical
-  let F := Finset.filter (fun k => MarkedEnd N (l.take k)) (Finset.range (l.length+1))
+  let F := Finset.filter (fun k => q63 N (l.take k)) (Finset.range (l.length+1))
   have hk : ∀ k ∈ F, k ≤ l.length := by
     intro k hk
     exact Nat.le_of_lt_succ (Finset.mem_range.mp (Finset.mem_filter.mp hk).1)
-  have hp : ∀ k ∈ F, 0 < k := fun k hk => markedEnd_take_pos (Finset.mem_filter.mp hk).2
+  have hp : ∀ k ∈ F, 0 < k := fun k hk => q43 (Finset.mem_filter.mp hk).2
   let f : (k : ℕ) → k ∈ F → α := fun k h => l[k-1]'(by have := hk k h; have := hp k h; omega)
   apply Finset.card_bij f
   · intro k h
     refine Finset.mem_filter.mpr ⟨List.mem_toFinset.mpr (List.getElem_mem _),?_⟩
-    exact ((markedEnd_take_iff N l k (hk k h)).mp (Finset.mem_filter.mp h).2).2
+    exact ((q41 N l k (hk k h)).mp (Finset.mem_filter.mp h).2).2
   · intro k h j hj he
     have hh : k-1=j-1 := hl.getElem_inj_iff.mp he
     have := hp k h
@@ -352,41 +352,41 @@ lemma marked_prefix_card {α : Type*} [DecidableEq α] (N : α → Prop)
   · intro a ha
     obtain ⟨haL,haN⟩ := Finset.mem_filter.mp ha
     obtain ⟨i,hi,hia⟩ := List.mem_iff_getElem.mp (List.mem_toFinset.mp haL)
-    have hm : MarkedEnd N (l.take (i+1)) := (markedEnd_take_succ N l i hi).mpr (hia.symm ▸ haN)
+    have hm : q63 N (l.take (i+1)) := (q36 N l i hi).mpr (hia.symm ▸ haN)
     have hF : i+1 ∈ F := Finset.mem_filter.mpr
       ⟨Finset.mem_range.mpr (by omega),hm⟩
     refine ⟨i+1,hF,?_⟩
     simpa only [f,Nat.add_sub_cancel] using hia
 
-lemma goodWordCuts_true_card {α : Type*} [DecidableEq α]
+lemma q26 {α : Type*} [DecidableEq α]
     (W : Finset (List α)) (m : ℕ) (N : α → Prop)
     (hlen : ∀ l ∈ W, l.length=m) (hnodup : ∀ l ∈ W, l.Nodup) :
-    (goodWordCuts W m N (fun _ => True)).card =
+    (q60 W m N (fun _ => True)).card =
       ∑ l ∈ W, (l.toFinset.filter N).card := by
   classical
-  unfold goodWordCuts
+  unfold q60
   rw [Finset.card_filter,Finset.sum_product]
   apply Finset.sum_congr rfl
   intro l hl
   simp only [and_true]
-  rw [← Finset.card_filter,← hlen l hl,marked_prefix_card N l (hnodup l hl)]
+  rw [← Finset.card_filter,← hlen l hl,q44 N l (hnodup l hl)]
 
-lemma allowedWordCuts_card {α : Type*} [DecidableEq α]
+lemma q30 {α : Type*} [DecidableEq α]
     (W : Finset (List α)) (m : ℕ) (N : α → Prop) :
-    (allowedWordCuts W m N).card = W.card+(goodWordCuts W m N (fun _ => True)).card := by
+    (q52 W m N).card = W.card+(q60 W m N (fun _ => True)).card := by
   classical
   let E := W.image (fun l => (l,0))
-  have hdis : Disjoint E (goodWordCuts W m N (fun _ => True)) := by
+  have hdis : Disjoint E (q60 W m N (fun _ => True)) := by
     apply Finset.disjoint_left.mpr
     rintro p hp hgood
     obtain ⟨l,_,rfl⟩ := Finset.mem_image.mp hp
-    simp only [goodWordCuts,Finset.mem_filter] at hgood
+    simp only [q60,Finset.mem_filter] at hgood
     have hm := hgood.2.1
     simp only [List.take_zero] at hm
-    exact markedEnd_not_nil hm rfl
-  have he : allowedWordCuts W m N = E ∪ goodWordCuts W m N (fun _ => True) := by
+    exact q47 hm rfl
+  have he : q52 W m N = E ∪ q60 W m N (fun _ => True) := by
     ext p
-    simp only [allowedWordCuts,goodWordCuts,Finset.mem_filter,Finset.mem_product,
+    simp only [q52,q60,Finset.mem_filter,Finset.mem_product,
       Finset.mem_range,Finset.mem_union,and_true]
     constructor
     · rintro ⟨⟨hl,hk⟩,he | hm⟩
@@ -408,14 +408,14 @@ open scoped Classical
 
 /-- The first letter is a distinguished root, and a marked cut is taken in
 the remaining word. The family is allowed to depend on that root. -/
-def FullWordQualifies {α : Type*} [DecidableEq α]
+def q46 {α : Type*} [DecidableEq α]
     (N : α → α → Prop) (A : α → Finset α → Prop) (l : List α) (k : ℕ) : Prop :=
-  ∃ b q, l=b::q ∧ MarkedEnd (N b) (q.take k) ∧ A b (q.take k).toFinset
+  ∃ b q, l=b::q ∧ q63 (N b) (q.take k) ∧ A b (q.take k).toFinset
 
-lemma fullWordQualifies_cons {α : Type*} [DecidableEq α]
+lemma q25 {α : Type*} [DecidableEq α]
     (N : α → α → Prop) (A : α → Finset α → Prop) (b : α) (q : List α) (k : ℕ) :
-    FullWordQualifies N A (b::q) k ↔
-      MarkedEnd (N b) (q.take k) ∧ A b (q.take k).toFinset := by
+    q46 N A (b::q) k ↔
+      q63 (N b) (q.take k) ∧ A b (q.take k).toFinset := by
   constructor
   · rintro ⟨b',q',he,hm,hA⟩
     obtain ⟨rfl,rfl⟩ := List.cons.inj he
@@ -423,39 +423,39 @@ lemma fullWordQualifies_cons {α : Type*} [DecidableEq α]
   · rintro ⟨hm,hA⟩
     exact ⟨b,q,rfl,hm,hA⟩
 
-noncomputable def fullGoodWordCuts {α : Type*} [DecidableEq α]
+noncomputable def q51 {α : Type*} [DecidableEq α]
     (l₀ : List α) (N : α → α → Prop) (A : α → Finset α → Prop) : Finset (List α × ℕ) :=
-  (permutationWords l₀ ×ˢ Finset.range l₀.length).filter
-    (fun p => FullWordQualifies N A p.1 p.2)
+  (q50 l₀ ×ˢ Finset.range l₀.length).filter
+    (fun p => q46 N A p.1 p.2)
 
-noncomputable def fullWordCount {α : Type*} [DecidableEq α]
+noncomputable def q58 {α : Type*} [DecidableEq α]
     (l₀ : List α) (N : α → α → Prop) (A : α → Finset α → Prop) : ℕ :=
-  (fullGoodWordCuts l₀ N A).card
+  (q51 l₀ N A).card
 
-lemma mem_fullGoodWordCuts {α : Type*} [DecidableEq α]
+lemma q31 {α : Type*} [DecidableEq α]
     (l₀ : List α) (N : α → α → Prop) (A : α → Finset α → Prop) (l : List α) (k : ℕ) :
-    (l,k) ∈ fullGoodWordCuts l₀ N A ↔ l.Perm l₀ ∧ k<l₀.length ∧ FullWordQualifies N A l k := by
-  simp only [fullGoodWordCuts,Finset.mem_filter,Finset.mem_product,mem_permutationWords,
+    (l,k) ∈ q51 l₀ N A ↔ l.Perm l₀ ∧ k<l₀.length ∧ q46 N A l k := by
+  simp only [q51,Finset.mem_filter,Finset.mem_product,q33,
     Finset.mem_range,and_assoc]
 
-lemma fullWordCount_eq_sum {α : Type*} [DecidableEq α]
+lemma q32 {α : Type*} [DecidableEq α]
     (l₀ : List α) (N : α → α → Prop) (A : α → Finset α → Prop) :
-    fullWordCount l₀ N A = ∑ b ∈ l₀.toFinset,
-      (goodWordCuts (permutationWords (l₀.erase b)) (l₀.length-1) (N b) (A b)).card := by
+    q58 l₀ N A = ∑ b ∈ l₀.toFinset,
+      (q60 (q50 (l₀.erase b)) (l₀.length-1) (N b) (A b)).card := by
   classical
-  let F := fun b => goodWordCuts (permutationWords (l₀.erase b)) (l₀.length-1) (N b) (A b)
+  let F := fun b => q60 (q50 (l₀.erase b)) (l₀.length-1) (N b) (A b)
   let E := fun b => (F b).image (fun p => (b::p.1,p.2))
-  have he : fullGoodWordCuts l₀ N A = l₀.toFinset.biUnion E := by
+  have he : q51 l₀ N A = l₀.toFinset.biUnion E := by
     ext p
     rcases p with ⟨l,k⟩
-    rw [mem_fullGoodWordCuts,Finset.mem_biUnion]
+    rw [q31,Finset.mem_biUnion]
     constructor
     · rintro ⟨hl,hk,b,q,rfl,hm,hA⟩
       obtain ⟨hb,hq⟩ := List.cons_perm_iff_perm_erase.mp hl
       refine ⟨b,List.mem_toFinset.mpr hb,Finset.mem_image.mpr ⟨(q,k),?_,rfl⟩⟩
       have hn : 0 < l₀.length := by have := List.length_pos_of_mem hb; omega
       exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
-        ⟨(mem_permutationWords _ _).mpr hq,Finset.mem_range.mpr (by omega)⟩,hm,hA⟩
+        ⟨(q33 _ _).mpr hq,Finset.mem_range.mpr (by omega)⟩,hm,hA⟩
     · rintro ⟨b,hb,hp⟩
       obtain ⟨⟨q,j⟩,hq,heq⟩ := Finset.mem_image.mp hp
       have hword : b::q=l := congrArg Prod.fst heq
@@ -466,7 +466,7 @@ lemma fullWordCount_eq_sum {α : Type*} [DecidableEq α]
       obtain ⟨hq,hk⟩ := Finset.mem_product.mp hbase
       have hbL := List.mem_toFinset.mp hb
       have hn := List.length_pos_of_mem hbL
-      refine ⟨List.cons_perm_iff_perm_erase.mpr ⟨hbL,(mem_permutationWords _ _).mp hq⟩,
+      refine ⟨List.cons_perm_iff_perm_erase.mpr ⟨hbL,(q33 _ _).mp hq⟩,
         by have := Finset.mem_range.mp hk; omega,b,q,rfl,hm,hA⟩
   have hd : (l₀.toFinset : Set α).PairwiseDisjoint E := by
     intro b hb c hc hbc
@@ -476,7 +476,7 @@ lemma fullWordCount_eq_sum {α : Type*} [DecidableEq α]
     obtain ⟨⟨r,j⟩,_,he₂⟩ := Finset.mem_image.mp hq
     have hword := congrArg Prod.fst (he₁.trans he₂.symm)
     exact hbc (List.cons.inj hword).1
-  unfold fullWordCount
+  unfold q58
   rw [he,Finset.card_biUnion hd]
   apply Finset.sum_congr rfl
   intro b hb
@@ -488,51 +488,51 @@ lemma fullWordCount_eq_sum {α : Type*} [DecidableEq α]
 
 /-- Sum of the numbers of outer words: exactly one full word for every
 choice of its head and its outer permutation. -/
-lemma sum_outer_words_card {α : Type*} [DecidableEq α] (l₀ : List α) (hl : l₀.Nodup)
+lemma q34 {α : Type*} [DecidableEq α] (l₀ : List α) (hl : l₀.Nodup)
     (hne : l₀ ≠ []) :
-    (∑ b ∈ l₀.toFinset, (permutationWords (l₀.erase b)).card) = (permutationWords l₀).card := by
+    (∑ b ∈ l₀.toFinset, (q50 (l₀.erase b)).card) = (q50 l₀).card := by
   classical
   have hn : 0 < l₀.length := List.length_pos_iff.mpr hne
   have he : ∀ b ∈ l₀.toFinset,
-      (permutationWords (l₀.erase b)).card=(l₀.length-1).factorial := by
+      (q50 (l₀.erase b)).card=(l₀.length-1).factorial := by
     intro b hb
-    rw [permutationWords_card _ (hl.erase b),List.length_erase_of_mem (List.mem_toFinset.mp hb)]
+    rw [q27 _ (hl.erase b),List.length_erase_of_mem (List.mem_toFinset.mp hb)]
   rw [Finset.sum_congr rfl he]
-  simp only [Finset.sum_const,nsmul_eq_mul,List.toFinset_card_of_nodup hl,permutationWords_card l₀ hl]
+  simp only [Finset.sum_const,nsmul_eq_mul,List.toFinset_card_of_nodup hl,q27 l₀ hl]
   have hfac : l₀.length * (l₀.length - 1).factorial = l₀.length.factorial := by
     obtain ⟨m, hm⟩ : ∃ m, l₀.length = m + 1 := ⟨l₀.length - 1, by omega⟩
     rw [hm, Nat.add_sub_cancel, Nat.factorial_succ]
   simpa using hfac
 
 /-- Root-dependent gluing, summed over ALL full permutation words. -/
-lemma full_word_gluing_count {α : Type*} [DecidableEq α]
+lemma q24 {α : Type*} [DecidableEq α]
     (l₀ : List α) (hl : l₀.Nodup) (hne : l₀ ≠ [])
     (N : α → α → Prop) (A B C : α → Finset α → Prop)
     (hCA : ∀ b X, C b X → A b X)
     (hglue : ∀ b R X, Disjoint R X → A b R → B b X → C b (R ∪ X)) :
-    fullWordCount l₀ N A + fullWordCount l₀ N B ≤
-      fullWordCount l₀ N (fun _ _ => True) + (permutationWords l₀).card + fullWordCount l₀ N C := by
+    q58 l₀ N A + q58 l₀ N B ≤
+      q58 l₀ N (fun _ _ => True) + (q50 l₀).card + q58 l₀ N C := by
   classical
   have hh : ∀ b ∈ l₀.toFinset,
-      (goodWordCuts (permutationWords (l₀.erase b)) (l₀.length-1) (N b) (A b)).card +
-        (goodWordCuts (permutationWords (l₀.erase b)) (l₀.length-1) (N b) (B b)).card ≤
-      (goodWordCuts (permutationWords (l₀.erase b)) (l₀.length-1) (N b) (fun _ => True)).card +
-        (permutationWords (l₀.erase b)).card +
-        (goodWordCuts (permutationWords (l₀.erase b)) (l₀.length-1) (N b) (C b)).card := by
+      (q60 (q50 (l₀.erase b)) (l₀.length-1) (N b) (A b)).card +
+        (q60 (q50 (l₀.erase b)) (l₀.length-1) (N b) (B b)).card ≤
+      (q60 (q50 (l₀.erase b)) (l₀.length-1) (N b) (fun _ => True)).card +
+        (q50 (l₀.erase b)).card +
+        (q60 (q50 (l₀.erase b)) (l₀.length-1) (N b) (C b)).card := by
     intro b hb
-    have he := marked_word_gluing_count (permutationWords (l₀.erase b)) (l₀.length-1) (N b)
+    have he := q17 (q50 (l₀.erase b)) (l₀.length-1) (N b)
       (A b) (B b) (C b)
-      (fun q hq => ((mem_permutationWords _ _).mp hq).length_eq.trans
+      (fun q hq => ((q33 _ _).mp hq).length_eq.trans
         (List.length_erase_of_mem (List.mem_toFinset.mp hb)))
-      (fun q hq => ((mem_permutationWords _ _).mp hq).nodup_iff.mpr (hl.erase b))
-      (fun q hq q' hp => (mem_permutationWords _ _).mpr
-        (hp.trans ((mem_permutationWords _ _).mp hq))) (hCA b) (hglue b)
-    rw [allowedWordCuts_card] at he
+      (fun q hq => ((q33 _ _).mp hq).nodup_iff.mpr (hl.erase b))
+      (fun q hq q' hp => (q33 _ _).mpr
+        (hp.trans ((q33 _ _).mp hq))) (hCA b) (hglue b)
+    rw [q30] at he
     omega
   have hs := Finset.sum_le_sum hh
   simp only [Finset.sum_add_distrib] at hs
-  rw [sum_outer_words_card l₀ hl hne] at hs
-  simpa only [fullWordCount_eq_sum] using hs
+  rw [q34 l₀ hl hne] at hs
+  simpa only [q32] using hs
 
 end Erdos548
 
@@ -540,69 +540,69 @@ end Erdos548
 cut and also reverse the remaining block. -/
 namespace Erdos548
 
-def reverseWordAt {α : Type*} (l : List α) (c : ℕ) : List α :=
+def q57 {α : Type*} (l : List α) (c : ℕ) : List α :=
   (l.take c).reverse ++ (l.drop c).reverse
 
-lemma reverseWordAt_perm {α : Type*} (l : List α) (c : ℕ) : (reverseWordAt l c).Perm l := by
+lemma q40 {α : Type*} (l : List α) (c : ℕ) : (q57 l c).Perm l := by
   have h := (List.reverse_perm (l.take c)).append (List.reverse_perm (l.drop c))
-  simpa only [reverseWordAt,List.take_append_drop] using h
+  simpa only [q57,List.take_append_drop] using h
 
-lemma reverseWordAt_involutive {α : Type*} (l : List α) (c : ℕ) :
-    reverseWordAt (reverseWordAt l c) c=l := by
+lemma q16 {α : Type*} (l : List α) (c : ℕ) :
+    q57 (q57 l c) c=l := by
   by_cases hc : c ≤ l.length
   · have hrlen : (l.take c).reverse.length=c := by simp only [List.length_reverse,List.length_take]; omega
-    have ht : (reverseWordAt l c).take c=(l.take c).reverse := by
-      simpa only [reverseWordAt,hrlen] using
+    have ht : (q57 l c).take c=(l.take c).reverse := by
+      simpa only [q57,hrlen] using
         (List.take_left (l₁:=(l.take c).reverse) (l₂:=(l.drop c).reverse))
-    have hd : (reverseWordAt l c).drop c=(l.drop c).reverse := by
-      simpa only [reverseWordAt,hrlen] using
+    have hd : (q57 l c).drop c=(l.drop c).reverse := by
+      simpa only [q57,hrlen] using
         (List.drop_left (l₁:=(l.take c).reverse) (l₂:=(l.drop c).reverse))
-    rw [reverseWordAt,ht,hd,List.reverse_reverse,List.reverse_reverse,List.take_append_drop]
+    rw [q57,ht,hd,List.reverse_reverse,List.reverse_reverse,List.take_append_drop]
   · have hlc : l.length ≤ c := by omega
-    have he : reverseWordAt l c=l.reverse := by
-      simp [reverseWordAt,List.take_of_length_le hlc,List.drop_eq_nil_of_le hlc]
+    have he : q57 l c=l.reverse := by
+      simp [q57,List.take_of_length_le hlc,List.drop_eq_nil_of_le hlc]
     have hrc : l.reverse.length ≤ c := by simpa using hlc
     rw [he]
-    simp [reverseWordAt,List.take_of_length_le hrc,List.drop_eq_nil_of_le hrc]
+    simp [q57,List.take_of_length_le hrc,List.drop_eq_nil_of_le hrc]
 
-def reverseCutPair {α : Type*} (p : List α × ℕ) : List α × ℕ :=
-  (reverseWordAt p.1 (p.2+1),p.2)
+def q56 {α : Type*} (p : List α × ℕ) : List α × ℕ :=
+  (q57 p.1 (p.2+1),p.2)
 
-lemma reverseCutPair_involutive {α : Type*} : Function.Involutive (@reverseCutPair α) := by
+lemma q13 {α : Type*} : Function.Involutive (@q56 α) := by
   rintro ⟨l,k⟩
-  exact Prod.ext (reverseWordAt_involutive l (k+1)) rfl
+  exact Prod.ext (q16 l (k+1)) rfl
 
-lemma reverseCutPair_injective {α : Type*} : Function.Injective (@reverseCutPair α) :=
-  reverseCutPair_involutive.injective
+lemma q19 {α : Type*} : Function.Injective (@q56 α) :=
+  q13.injective
 
-lemma reverseWordAt_decomposition {α : Type*} (b w : α) (p q : List α) :
-    reverseWordAt (b::(p++w::q)) (p.length+2) = w::(p.reverse++b::q.reverse) := by
+lemma q7 {α : Type*} (b w : α) (p q : List α) :
+    q57 (b::(p++w::q)) (p.length+2) = w::(p.reverse++b::q.reverse) := by
   have he : b::(p++w::q) = (b::(p++[w]))++q := by simp only [List.cons_append,List.append_assoc,List.nil_append]
   have hlen : (b::(p++[w])).length=p.length+2 := by simp
-  rw [he,← hlen,reverseWordAt,List.take_left,List.drop_left]
+  rw [he,← hlen,q57,List.take_left,List.drop_left]
   simp only [List.reverse_cons,List.reverse_append,List.cons_append,
     List.nil_append,List.append_assoc,List.reverse_nil]
 
 /-- A first-state loss of at most one per full word, followed by the cut
 reversal involution. This is purely finite counting. -/
-lemma full_word_transfer_count {α : Type*} [DecidableEq α]
+lemma q18 {α : Type*} [DecidableEq α]
     (l₀ : List α) (N N' : α → α → Prop) (A B : α → Finset α → Prop)
-    (hstep : ∀ l, l.Perm l₀ → ∀ k, k<l₀.length → FullWordQualifies N A l k →
-      ∀ j, j<k → FullWordQualifies N A l j →
-        FullWordQualifies N' B (reverseWordAt l (k+1)) k) :
-    fullWordCount l₀ N A ≤ fullWordCount l₀ N' B + (permutationWords l₀).card := by
+    (hstep : ∀ l, l.Perm l₀ → ∀ k, k<l₀.length → q46 N A l k →
+      ∀ j, j<k → q46 N A l j →
+        q46 N' B (q57 l (k+1)) k) :
+    q58 l₀ N A ≤ q58 l₀ N' B + (q50 l₀).card := by
   classical
-  let D := fullGoodWordCuts l₀ N A
-  let M := D.filter (fun p => ∃ j, j<p.2 ∧ FullWordQualifies N A p.1 j)
+  let D := q51 l₀ N A
+  let M := D.filter (fun p => ∃ j, j<p.2 ∧ q46 N A p.1 j)
   have hMD : M ⊆ D := Finset.filter_subset _ _
-  have hfirst : (D \ M).card ≤ (permutationWords l₀).card := by
+  have hfirst : (D \ M).card ≤ (q50 l₀).card := by
     apply Finset.card_le_card_of_injOn Prod.fst
     · intro p hp
       have hpD := (Finset.mem_sdiff.mp hp).1
-      exact (mem_permutationWords _ _).mpr ((mem_fullGoodWordCuts l₀ N A p.1 p.2).mp hpD).1
+      exact (q33 _ _).mpr ((q31 l₀ N A p.1 p.2).mp hpD).1
     · intro p hp q hq he
-      have hpD := (mem_fullGoodWordCuts l₀ N A p.1 p.2).mp (Finset.mem_sdiff.mp hp).1
-      have hqD := (mem_fullGoodWordCuts l₀ N A q.1 q.2).mp (Finset.mem_sdiff.mp hq).1
+      have hpD := (q31 l₀ N A p.1 p.2).mp (Finset.mem_sdiff.mp hp).1
+      have hqD := (q31 l₀ N A q.1 q.2).mp (Finset.mem_sdiff.mp hq).1
       apply Prod.ext he
       by_contra hn
       rcases lt_or_gt_of_ne hn with h | h
@@ -612,16 +612,16 @@ lemma full_word_transfer_count {α : Type*} [DecidableEq α]
       · apply (Finset.mem_sdiff.mp hp).2
         exact Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hp).1,
           q.2,h,he.symm ▸ hqD.2.2⟩
-  have hmove : M.card ≤ (fullGoodWordCuts l₀ N' B).card := by
-    apply Finset.card_le_card_of_injOn reverseCutPair
+  have hmove : M.card ≤ (q51 l₀ N' B).card := by
+    apply Finset.card_le_card_of_injOn q56
     · rintro ⟨l,k⟩ hp
       obtain ⟨hpD,j,hjk,hj⟩ := Finset.mem_filter.mp hp
-      obtain ⟨hl,hk,hs⟩ := (mem_fullGoodWordCuts l₀ N A l k).mp hpD
-      exact (mem_fullGoodWordCuts l₀ N' B _ _).mpr
-        ⟨(reverseWordAt_perm l (k+1)).trans hl,hk,hstep l hl k hk hs j hjk hj⟩
-    · exact fun _ _ _ _ h => reverseCutPair_injective h
+      obtain ⟨hl,hk,hs⟩ := (q31 l₀ N A l k).mp hpD
+      exact (q31 l₀ N' B _ _).mpr
+        ⟨(q40 l (k+1)).trans hl,hk,hstep l hl k hk hs j hjk hj⟩
+    · exact fun _ _ _ _ h => q19 h
   have he := Finset.card_sdiff_add_card_eq_card hMD
-  change D.card ≤ (fullGoodWordCuts l₀ N' B).card + (permutationWords l₀).card
+  change D.card ≤ (q51 l₀ N' B).card + (q50 l₀).card
   omega
 
 end Erdos548
@@ -629,7 +629,7 @@ end Erdos548
 namespace Erdos548
 
 /-- Attach a set of new leaves to a fixed vertex. -/
-def attachLeaves {V : Type*} (S : SimpleGraph V) (r : V) (s : ℕ) :
+def q61 {V : Type*} (S : SimpleGraph V) (r : V) (s : ℕ) :
     SimpleGraph (V ⊕ Fin s) where
   Adj
     | .inl a, .inl b => S.Adj a b
@@ -643,13 +643,13 @@ end Erdos548
 
 namespace Erdos548
 
-lemma attach_single_leaf_copy {U V : Type*} (S : SimpleGraph U) (G : SimpleGraph V)
+lemma q20 {U V : Type*} (S : SimpleGraph U) (G : SimpleGraph V)
     (r : U) (f : S.Copy G) (w : V) (hw : G.Adj (f r) w) (hfree : w ∉ Set.range f) :
-    ∃ F : (attachLeaves S r 1).Copy G,
+    ∃ F : (q61 S r 1).Copy G,
       (∀ x, F (Sum.inl x) = f x) ∧ F (Sum.inr 0) = w := by
   classical
   let F : U ⊕ Fin 1 → V := Sum.elim f (fun _ => w)
-  have hadj : ∀ x y, (attachLeaves S r 1).Adj x y → G.Adj (F x) (F y) := by
+  have hadj : ∀ x y, (q61 S r 1).Adj x y → G.Adj (F x) (F y) := by
     rintro (x | x) (y | y) h
     · exact f.toHom.map_adj h
     · have he : x = r := h
@@ -676,32 +676,32 @@ open SimpleGraph
 namespace Erdos548
 
 /-- A rooted copy supported on the root image and the displayed outer set. -/
-def RootedWordFamily {U V : Type*} [DecidableEq V]
+def q49 {U V : Type*} [DecidableEq V]
     (S : SimpleGraph U) (r : U) (G : SimpleGraph V) (b : V) (X : Finset V) : Prop :=
   ∃ f : S.Copy G, f r=b ∧ ∀ x, f x ∈ insert b X
 
-noncomputable def rootedWordCount {U V : Type*} [DecidableEq V]
+noncomputable def q53 {U V : Type*} [DecidableEq V]
     (S : SimpleGraph U) (r : U) (G : SimpleGraph V) (l₀ : List V) : ℕ :=
-  fullWordCount l₀ G.Adj (RootedWordFamily S r G)
+  q58 l₀ G.Adj (q49 S r G)
 
 lemma rootedWordFamily_mono {U V : Type*} [DecidableEq V]
     (S : SimpleGraph U) (r : U) (G : SimpleGraph V) (b : V) {X Y : Finset V}
-    (hXY : X ⊆ Y) : RootedWordFamily S r G b X → RootedWordFamily S r G b Y := by
+    (hXY : X ⊆ Y) : q49 S r G b X → q49 S r G b Y := by
   rintro ⟨f,hfr,hspan⟩
   exact ⟨f,hfr,fun x => (Finset.insert_subset_insert _ hXY) (hspan x)⟩
 
-lemma rooted_word_leaf_move_step {U V : Type*} [DecidableEq V]
+lemma q12 {U V : Type*} [DecidableEq V]
     (S : SimpleGraph U) (r : U) (G : SimpleGraph V) (l : List V) (hl : l.Nodup)
     (k : ℕ) (hk : k<l.length)
-    (hs : FullWordQualifies G.Adj (RootedWordFamily S r G) l k)
+    (hs : q46 G.Adj (q49 S r G) l k)
     (j : ℕ) (hjk : j<k)
-    (hj : FullWordQualifies G.Adj (RootedWordFamily S r G) l j) :
-    FullWordQualifies G.Adj (RootedWordFamily (attachLeaves S r 1) (Sum.inr 0) G)
-      (reverseWordAt l (k+1)) k := by
+    (hj : q46 G.Adj (q49 S r G) l j) :
+    q46 G.Adj (q49 (q61 S r 1) (Sum.inr 0) G)
+      (q57 l (k+1)) k := by
   classical
   obtain ⟨b,q,rfl,hm,_⟩ := hs
   have hkq : k ≤ q.length := by simpa only [List.length_cons,Nat.lt_add_one_iff] using hk
-  have hj' := (fullWordQualifies_cons G.Adj (RootedWordFamily S r G) b q j).mp hj
+  have hj' := (q25 G.Adj (q49 S r G) b q j).mp hj
   obtain ⟨f,hfr,hspan⟩ := hj'.2
   obtain ⟨w,hw,hbw⟩ := hm
   obtain ⟨p,hp⟩ := List.getLast?_eq_some_iff.mp hw
@@ -730,10 +730,10 @@ lemma rooted_word_leaf_move_step {U V : Type*} [DecidableEq V]
     · exact hbw.ne he.symm
     · rw [htakej] at he
       exact hwP (List.mem_of_mem_take (List.mem_toFinset.mp he))
-  obtain ⟨F,hF,hFw⟩ := attach_single_leaf_copy S G r f w (by rw [hfr]; exact hbw) hfree
-  have hrev : reverseWordAt (b::q) (k+1)=w::(p.reverse++b::z.reverse) := by
+  obtain ⟨F,hF,hFw⟩ := q20 S G r f w (by rw [hfr]; exact hbw) hfree
+  have hrev : q57 (b::q) (k+1)=w::(p.reverse++b::z.reverse) := by
     rw [hq,← hpk]
-    simpa only [Nat.add_assoc] using reverseWordAt_decomposition b w p z
+    simpa only [Nat.add_assoc] using q7 b w p z
   have hnewtake : (p.reverse++b::z.reverse).take k=p.reverse++[b] := by
     have he : p.reverse++b::z.reverse=(p.reverse++[b])++z.reverse := by
       simp only [List.append_assoc,List.singleton_append]
@@ -742,7 +742,7 @@ lemma rooted_word_leaf_move_step {U V : Type*} [DecidableEq V]
       exact hpk
     rw [he,← hlen,List.take_left]
   rw [hrev]
-  apply (fullWordQualifies_cons G.Adj _ _ _ _).mpr
+  apply (q25 G.Adj _ _ _ _).mpr
   constructor
   · rw [hnewtake]
     exact ⟨b,List.getLast?_concat,hbw.symm⟩
@@ -763,13 +763,13 @@ lemma rooted_word_leaf_move_step {U V : Type*} [DecidableEq V]
       rw [hFw]
       exact Finset.mem_insert_self _ _
 
-lemma rooted_word_leaf_move_count {U V : Type*} [DecidableEq V]
+lemma q8 {U V : Type*} [DecidableEq V]
     (S : SimpleGraph U) (r : U) (G : SimpleGraph V) (l₀ : List V) (hl : l₀.Nodup) :
-    rootedWordCount S r G l₀ ≤
-      rootedWordCount (attachLeaves S r 1) (Sum.inr 0) G l₀ + (permutationWords l₀).card := by
-  apply full_word_transfer_count
+    q53 S r G l₀ ≤
+      q53 (q61 S r 1) (Sum.inr 0) G l₀ + (q50 l₀).card := by
+  apply q18
   intro l hlp k hk hs j hjk hj
-  exact rooted_word_leaf_move_step S r G l (hlp.nodup_iff.mpr hl) k
+  exact q12 S r G l (hlp.nodup_iff.mpr hl) k
     (by rwa [hlp.length_eq]) hs j hjk hj
 
 end Erdos548
@@ -779,10 +779,10 @@ exact permutation-word counting inequality. -/
 open SimpleGraph
 namespace Erdos548
 
-lemma rootedWordFamily_iso_iff {U W V : Type*} [DecidableEq V]
+lemma q15 {U W V : Type*} [DecidableEq V]
     {S : SimpleGraph U} {T : SimpleGraph W} (e : S ≃g T) (r : U)
     (G : SimpleGraph V) (b : V) (X : Finset V) :
-    RootedWordFamily T (e r) G b X ↔ RootedWordFamily S r G b X := by
+    q49 T (e r) G b X ↔ q49 S r G b X := by
   constructor
   · rintro ⟨f,hfr,hspan⟩
     exact ⟨f.comp e.toCopy,hfr,fun x => hspan (e x)⟩
@@ -790,32 +790,32 @@ lemma rootedWordFamily_iso_iff {U W V : Type*} [DecidableEq V]
     refine ⟨f.comp e.symm.toCopy,?_,fun x => hspan (e.symm x)⟩
     simpa using hfr
 
-lemma rootedWordCount_iso {U W V : Type*} [DecidableEq V]
+lemma q37 {U W V : Type*} [DecidableEq V]
     {S : SimpleGraph U} {T : SimpleGraph W} (e : S ≃g T) (r : U)
     (G : SimpleGraph V) (l₀ : List V) :
-    rootedWordCount T (e r) G l₀=rootedWordCount S r G l₀ := by
-  have he : RootedWordFamily T (e r) G=RootedWordFamily S r G := by
+    q53 T (e r) G l₀=q53 S r G l₀ := by
+  have he : q49 T (e r) G=q49 S r G := by
     funext b X
-    exact propext (rootedWordFamily_iso_iff e r G b X)
-  unfold rootedWordCount
+    exact propext (q15 e r G b X)
+  unfold q53
   rw [he]
 
-lemma rootedWordFamily_restrict {U V : Type*} [DecidableEq V]
+lemma q14 {U V : Type*} [DecidableEq V]
     (T : SimpleGraph U) (G : SimpleGraph V) (A : Set U) (r : U) (hr : r ∈ A)
-    (b : V) (X : Finset V) : RootedWordFamily T r G b X →
-      RootedWordFamily (T.induce A) ⟨r,hr⟩ G b X := by
+    (b : V) (X : Finset V) : q49 T r G b X →
+      q49 (T.induce A) ⟨r,hr⟩ G b X := by
   rintro ⟨f,hfr,hspan⟩
   exact ⟨f.comp (Copy.induce T A),hfr,fun x => hspan x.val⟩
 
 /-- Two copies agree at the root. Disjoint outer supporting sets ensure that
 no other images collide. -/
-lemma rootedWordFamily_glue {U V : Type*} [DecidableEq V]
+lemma q28 {U V : Type*} [DecidableEq V]
     (T : SimpleGraph U) (G : SimpleGraph V) (A : Set U) (r : U) (hr : r ∈ A)
     (hsep : ∀ x ∈ A, ∀ y ∉ A, T.Adj x y → x=r)
     (b : V) (R X : Finset V) (hd : Disjoint R X)
-    (hf : RootedWordFamily (T.induce A) ⟨r,hr⟩ G b R)
-    (hg : RootedWordFamily (T.induce (Aᶜ ∪ {r})) ⟨r,Or.inr rfl⟩ G b X) :
-    RootedWordFamily T r G b (R ∪ X) := by
+    (hf : q49 (T.induce A) ⟨r,hr⟩ G b R)
+    (hg : q49 (T.induce (Aᶜ ∪ {r})) ⟨r,Or.inr rfl⟩ G b X) :
+    q49 T r G b (R ∪ X) := by
   classical
   obtain ⟨f,hfr,hfspan⟩ := hf
   obtain ⟨g,hgr,hgspan⟩ := hg
@@ -869,22 +869,22 @@ lemma rootedWordFamily_glue {U V : Type*} [DecidableEq V]
       rw [show F x=g ⟨x,Or.inl hx⟩ by simp only [F,dif_neg hx]]
       exact Finset.insert_subset_insert b Finset.subset_union_right (hgspan ⟨x,Or.inl hx⟩)
 
-lemma rooted_word_branch_gluing_count {U V : Type*} [DecidableEq V]
+lemma q3 {U V : Type*} [DecidableEq V]
     (T : SimpleGraph U) (G : SimpleGraph V) (A : Set U) (r : U) (hr : r ∈ A)
     (hsep : ∀ x ∈ A, ∀ y ∉ A, T.Adj x y → x=r)
     (l₀ : List V) (hl : l₀.Nodup) (hne : l₀ ≠ []) :
-    rootedWordCount (T.induce A) ⟨r,hr⟩ G l₀ +
-      rootedWordCount (T.induce (Aᶜ ∪ {r})) ⟨r,Or.inr rfl⟩ G l₀ ≤
-      fullWordCount l₀ G.Adj (fun _ _ => True)+(permutationWords l₀).card+rootedWordCount T r G l₀ := by
-  apply full_word_gluing_count l₀ hl hne
-  · exact rootedWordFamily_restrict T G A r hr
-  · exact rootedWordFamily_glue T G A r hr hsep
+    q53 (T.induce A) ⟨r,hr⟩ G l₀ +
+      q53 (T.induce (Aᶜ ∪ {r})) ⟨r,Or.inr rfl⟩ G l₀ ≤
+      q58 l₀ G.Adj (fun _ _ => True)+(q50 l₀).card+q53 T r G l₀ := by
+  apply q24 l₀ hl hne
+  · exact q14 T G A r hr
+  · exact q28 T G A r hr hsep
 
 end Erdos548
 
 namespace Erdos548
 
-lemma tree_edge_partition {U : Type} (T : SimpleGraph U) (hT : T.IsTree)
+lemma q39 {U : Type} (T : SimpleGraph U) (hT : T.IsTree)
     (r s : U) (hrs : T.Adj r s) :
     ∃ A : Set U, r ∈ A ∧ s ∉ A ∧ (T.induce A).IsTree ∧ (T.induce Aᶜ).IsTree ∧
       ∀ x ∈ A, ∀ y ∉ A, T.Adj x y → x=r ∧ y=s := by
@@ -956,7 +956,7 @@ end Erdos548
 open SimpleGraph
 namespace Erdos548
 
-lemma tree_root_partition {U : Type} [Finite U] (T : SimpleGraph U) (hT : T.IsTree)
+lemma q38 {U : Type} [Finite U] (T : SimpleGraph U) (hT : T.IsTree)
     (r s z : U) (hrs : T.Adj r s) (hrz : T.Adj r z) (hsz : s ≠ z) :
     ∃ A : Set U, ∃ _hr : r ∈ A,
       (T.induce A).IsTree ∧ (T.induce (Aᶜ ∪ {r})).IsTree ∧
@@ -965,7 +965,7 @@ lemma tree_root_partition {U : Type} [Finite U] (T : SimpleGraph U) (hT : T.IsTr
       Nat.card A + Nat.card (Aᶜ ∪ {r} : Set U) = Nat.card U + 1 ∧
       ∀ x ∈ A, ∀ y ∉ A, T.Adj x y → x=r := by
   classical
-  obtain ⟨A,hr,hs,hA,hAc,hcut⟩ := tree_edge_partition T hT r s hrs
+  obtain ⟨A,hr,hs,hA,hAc,hcut⟩ := q39 T hT r s hrs
   have hz : z ∈ A := by
     by_contra hz
     exact hsz (hcut r hr z hz hrz).2.symm
@@ -999,10 +999,10 @@ end Erdos548
 open SimpleGraph
 namespace Erdos548
 
-lemma rootedWordFamily_of_card_two {U V : Type*} [Fintype U] [DecidableEq V]
+lemma q6 {U V : Type*} [Fintype U] [DecidableEq V]
     (T : SimpleGraph U) (r : U) (ht : Fintype.card U = 2)
     (G : SimpleGraph V) (b w : V) (hbw : G.Adj b w) (X : Finset V) (hw : w ∈ X) :
-    RootedWordFamily T r G b X := by
+    q49 T r G b X := by
   classical
   have hc : Fintype.card ({r}ᶜ : Set U) ≤ 1 := by
     rw [Fintype.card_compl_set,ht]
@@ -1035,26 +1035,26 @@ lemma rootedWordFamily_of_card_two {U V : Type*} [Fintype U] [DecidableEq V]
     · simp only [F,if_pos hx,Finset.mem_insert_self]
     · simpa only [F,if_neg hx] using Finset.mem_insert_of_mem hw
 
-lemma rooted_word_count_base {U V : Type*} [Fintype U] [DecidableEq V]
+lemma q22 {U V : Type*} [Fintype U] [DecidableEq V]
     (T : SimpleGraph U) (r : U) (ht : Fintype.card U = 2)
     (G : SimpleGraph V) (l₀ : List V) :
-    fullWordCount l₀ G.Adj (fun _ _ => True) ≤ rootedWordCount T r G l₀ := by
+    q58 l₀ G.Adj (fun _ _ => True) ≤ q53 T r G l₀ := by
   classical
   apply Finset.card_le_card
   intro p hp
-  obtain ⟨hl,hk,b,q,he,hm,_⟩ := (mem_fullGoodWordCuts _ _ _ _ _).mp hp
+  obtain ⟨hl,hk,b,q,he,hm,_⟩ := (q31 _ _ _ _ _).mp hp
   obtain ⟨w,hw,hbw⟩ := hm
-  refine (mem_fullGoodWordCuts _ _ _ _ _).mpr ⟨hl,hk,b,q,he,⟨w,hw,hbw⟩,?_⟩
-  apply rootedWordFamily_of_card_two T r ht G b w hbw
+  refine (q31 _ _ _ _ _).mpr ⟨hl,hk,b,q,he,⟨w,hw,hbw⟩,?_⟩
+  apply q6 T r ht G b w hbw
   exact List.mem_toFinset.mpr (List.mem_of_mem_getLast? (by simpa only [hw] using (show w ∈ some w from rfl)))
 
 end Erdos548
 
 namespace Erdos548
 
-noncomputable def leafRestoreIso {U : Type} (T : SimpleGraph U) (l p : U)
+noncomputable def q55 {U : Type} (T : SimpleGraph U) (l p : U)
     (hlp : T.Adj l p) (honly : ∀ x, T.Adj l x → x = p) :
-    attachLeaves (T.induce {l}ᶜ) ⟨p,hlp.ne.symm⟩ 1 ≃g T := by
+    q61 (T.induce {l}ᶜ) ⟨p,hlp.ne.symm⟩ 1 ≃g T := by
   classical
   let f : ({l}ᶜ : Set U) ⊕ Fin 1 → U := Sum.elim Subtype.val (fun _ => l)
   let g : U → ({l}ᶜ : Set U) ⊕ Fin 1 := fun x => if hx : x = l then Sum.inr 0 else Sum.inl ⟨x,hx⟩
@@ -1088,11 +1088,11 @@ noncomputable def leafRestoreIso {U : Type} (T : SimpleGraph U) (l p : U)
 
 @[simp] lemma leafRestoreIso_inl {U : Type} (T : SimpleGraph U) (l p : U)
     (hlp : T.Adj l p) (honly : ∀ x, T.Adj l x → x = p) (x : ({l}ᶜ : Set U)) :
-    leafRestoreIso T l p hlp honly (Sum.inl x) = x.val := rfl
+    q55 T l p hlp honly (Sum.inl x) = x.val := rfl
 
-@[simp] lemma leafRestoreIso_inr {U : Type} (T : SimpleGraph U) (l p : U)
+@[simp] lemma q42 {U : Type} (T : SimpleGraph U) (l p : U)
     (hlp : T.Adj l p) (honly : ∀ x, T.Adj l x → x = p) :
-    leafRestoreIso T l p hlp honly (Sum.inr 0) = l := rfl
+    q55 T l p hlp honly (Sum.inr 0) = l := rfl
 
 end Erdos548
 
@@ -1101,19 +1101,19 @@ open SimpleGraph
 namespace Erdos548
 
 set_option maxHeartbeats 1000000 in
-lemma rooted_word_tree_bound_aux (t : ℕ) :
+lemma q11 (t : ℕ) :
     ∀ (U V : Type) [Fintype U] [DecidableEq V]
       (T : SimpleGraph U) (r : U) (_hT : T.IsTree) (_ht : Fintype.card U=t) (_ht2 : 2 ≤ t)
       (G : SimpleGraph V) (l₀ : List V) (_hl : l₀.Nodup) (_hne : l₀ ≠ []),
-      fullWordCount l₀ G.Adj (fun _ _ => True) ≤
-        rootedWordCount T r G l₀ + (t-2)*(permutationWords l₀).card := by
+      q58 l₀ G.Adj (fun _ _ => True) ≤
+        q53 T r G l₀ + (t-2)*(q50 l₀).card := by
   induction t using Nat.strong_induction_on with
   | h t ih =>
     intro U V _ _ T r hT ht ht2 G l₀ hl hne
     classical
     by_cases htbase : t=2
     · have hcard2 : Fintype.card U=2 := ht.trans htbase
-      simpa only [htbase,Nat.sub_self,Nat.zero_mul,Nat.add_zero] using rooted_word_count_base T r hcard2 G l₀
+      simpa only [htbase,Nat.sub_self,Nat.zero_mul,Nat.add_zero] using q22 T r hcard2 G l₀
     have ht3 : 3 ≤ t := by omega
     haveI : Nontrivial U := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
     obtain ⟨s,hrs⟩ := hT.isConnected.preconnected.exists_adj_of_nontrivial r
@@ -1128,37 +1128,37 @@ lemma rooted_word_tree_bound_aux (t : ℕ) :
       have hsmall : Fintype.card A<t := by omega
       have htwo : 2 ≤ Fintype.card A := by omega
       have hbound := ih (Fintype.card A) hsmall A V (T.induce A) a hTA rfl htwo G l₀ hl hne
-      have hmove := rooted_word_leaf_move_count (T.induce A) a G l₀ hl
-      have hiso := rootedWordCount_iso (leafRestoreIso T r s hrs hleaf) (Sum.inr 0) G l₀
-      rw [leafRestoreIso_inr] at hiso
-      change rootedWordCount T r G l₀ = rootedWordCount (attachLeaves (T.induce A) a 1) (Sum.inr 0) G l₀ at hiso
+      have hmove := q8 (T.induce A) a G l₀ hl
+      have hiso := q37 (q55 T r s hrs hleaf) (Sum.inr 0) G l₀
+      rw [q42] at hiso
+      change q53 T r G l₀ = q53 (q61 (T.induce A) a 1) (Sum.inr 0) G l₀ at hiso
       rw [← hiso] at hmove
       have hcoeff : Fintype.card A-2+1=t-2 := by omega
-      have hcost := congrArg (fun j => j*(permutationWords l₀).card) hcoeff
+      have hcost := congrArg (fun j => j*(q50 l₀).card) hcoeff
       simp only [Nat.add_mul,Nat.one_mul] at hcost
       omega
     · push_neg at hleaf
       obtain ⟨z,hrz,hzs⟩ := hleaf
       obtain ⟨A,hr,hA,hB,hA2,hB2,hAlt,hBlt,hcard,hsep⟩ :=
-        tree_root_partition T hT r s z hrs hrz hzs.symm
+        q38 T hT r s z hrs hrz hzs.symm
       simp only [Nat.card_eq_fintype_card,ht] at hAlt hBlt hcard
       simp only [Nat.card_eq_fintype_card] at hA2 hB2
       have hboundA := ih (Fintype.card A) hAlt A V (T.induce A) ⟨r,hr⟩ hA rfl hA2 G l₀ hl hne
       have hboundB := ih (Fintype.card (Aᶜ ∪ {r} : Set U)) hBlt (Aᶜ ∪ {r} : Set U) V
         (T.induce (Aᶜ ∪ {r})) ⟨r,Or.inr rfl⟩ hB rfl hB2 G l₀ hl hne
-      have hglue := rooted_word_branch_gluing_count T G A r hr hsep l₀ hl hne
+      have hglue := q3 T G A r hr hsep l₀ hl hne
       have hcoeff : (Fintype.card A-2)+(Fintype.card (Aᶜ ∪ {r} : Set U)-2)+1=t-2 := by omega
-      have hcost := congrArg (fun j => j*(permutationWords l₀).card) hcoeff
+      have hcost := congrArg (fun j => j*(q50 l₀).card) hcoeff
       simp only [Nat.add_mul,Nat.one_mul] at hcost
       omega
 
 set_option maxHeartbeats 1000000 in
-lemma rooted_word_tree_bound {U V : Type} [Fintype U] [DecidableEq V]
+lemma q23 {U V : Type} [Fintype U] [DecidableEq V]
     (T : SimpleGraph U) (r : U) (hT : T.IsTree) (ht2 : 2 ≤ Fintype.card U)
     (G : SimpleGraph V) (l₀ : List V) (hl : l₀.Nodup) (hne : l₀ ≠ []) :
-    fullWordCount l₀ G.Adj (fun _ _ => True) ≤
-      rootedWordCount T r G l₀ + (Fintype.card U-2)*(permutationWords l₀).card :=
-  rooted_word_tree_bound_aux (Fintype.card U) U V T r hT rfl ht2 G l₀ hl hne
+    q58 l₀ G.Adj (fun _ _ => True) ≤
+      q53 T r G l₀ + (Fintype.card U-2)*(q50 l₀).card :=
+  q11 (Fintype.card U) U V T r hT rfl ht2 G l₀ hl hne
 
 end Erdos548
 
@@ -1166,9 +1166,9 @@ end Erdos548
 open SimpleGraph
 namespace Erdos548
 
-lemma full_word_base_count {V : Type*} [Fintype V] [DecidableEq V]
+lemma q35 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (l₀ : List V) (hl : l₀.Nodup) (hall : ∀ b, b ∈ l₀) :
-    fullWordCount l₀ G.Adj (fun _ _ => True) =
+    q58 l₀ G.Adj (fun _ _ => True) =
       (l₀.length-1).factorial * (2*G.edgeSet.ncard) := by
   classical
   have hset : l₀.toFinset=Finset.univ := by
@@ -1176,20 +1176,20 @@ lemma full_word_base_count {V : Type*} [Fintype V] [DecidableEq V]
     simp only [List.mem_toFinset,Finset.mem_univ,iff_true]
     exact hall b
   have hfiber : ∀ b ∈ l₀.toFinset,
-      (goodWordCuts (permutationWords (l₀.erase b)) (l₀.length-1) (G.Adj b) (fun _ => True)).card =
+      (q60 (q50 (l₀.erase b)) (l₀.length-1) (G.Adj b) (fun _ => True)).card =
         (l₀.length-1).factorial * G.degree b := by
     intro b hb
-    have hlen : ∀ q ∈ permutationWords (l₀.erase b), q.length=l₀.length-1 := by
+    have hlen : ∀ q ∈ q50 (l₀.erase b), q.length=l₀.length-1 := by
       intro q hq
-      rw [((mem_permutationWords _ _).mp hq).length_eq,List.length_erase_of_mem (hall b)]
-    have hnodup : ∀ q ∈ permutationWords (l₀.erase b), q.Nodup := by
+      rw [((q33 _ _).mp hq).length_eq,List.length_erase_of_mem (hall b)]
+    have hnodup : ∀ q ∈ q50 (l₀.erase b), q.Nodup := by
       intro q hq
-      exact ((mem_permutationWords _ _).mp hq).nodup_iff.mpr (hl.erase b)
-    rw [goodWordCuts_true_card _ _ _ hlen hnodup]
-    have hterm : ∀ q ∈ permutationWords (l₀.erase b), (q.toFinset.filter (G.Adj b)).card=G.degree b := by
+      exact ((q33 _ _).mp hq).nodup_iff.mpr (hl.erase b)
+    rw [q26 _ _ _ hlen hnodup]
+    have hterm : ∀ q ∈ q50 (l₀.erase b), (q.toFinset.filter (G.Adj b)).card=G.degree b := by
       intro q hq
       have hp : (b::q).Perm l₀ := List.cons_perm_iff_perm_erase.mpr
-        ⟨hall b,(mem_permutationWords _ _).mp hq⟩
+        ⟨hall b,(q33 _ _).mp hq⟩
       have he : q.toFinset.filter (G.Adj b)=G.neighborFinset b := by
         ext v
         simp only [Finset.mem_filter,List.mem_toFinset,G.mem_neighborFinset]
@@ -1202,25 +1202,25 @@ lemma full_word_base_count {V : Type*} [Fintype V] [DecidableEq V]
           · exact hv
       rw [he,G.card_neighborFinset_eq_degree]
     rw [Finset.sum_congr rfl hterm]
-    simp only [Finset.sum_const,nsmul_eq_mul,permutationWords_card _ (hl.erase b),
+    simp only [Finset.sum_const,nsmul_eq_mul,q27 _ (hl.erase b),
       List.length_erase_of_mem (hall b),Nat.cast_id]
-  rw [fullWordCount_eq_sum,Finset.sum_congr rfl hfiber,← Finset.mul_sum,hset,
+  rw [q32,Finset.sum_congr rfl hfiber,← Finset.mul_sum,hset,
     G.sum_degrees_eq_twice_card_edges]
   congr 2
   rw [edgeFinset_card,← Nat.card_eq_fintype_card]
   rfl
 
-lemma rooted_word_count_zero_of_not_contained {U V : Type*} [DecidableEq V]
+lemma q2 {U V : Type*} [DecidableEq V]
     (T : SimpleGraph U) (r : U) (G : SimpleGraph V) (h : ¬T.IsContained G) (l₀ : List V) :
-    rootedWordCount T r G l₀=0 := by
+    q53 T r G l₀=0 := by
   classical
   apply Finset.card_eq_zero.mpr
   apply Finset.eq_empty_iff_forall_notMem.mpr
   rintro ⟨l,k⟩ hp
-  obtain ⟨_,_,b,q,_,_,f,_,_⟩ := (mem_fullGoodWordCuts _ _ _ _ _).mp hp
+  obtain ⟨_,_,b,q,_,_,f,_,_⟩ := (q31 _ _ _ _ _).mp hp
   exact h ⟨f⟩
 
-lemma tree_free_edge_bound {U V : Type} [Fintype U] [Fintype V]
+lemma q29 {U V : Type} [Fintype U] [Fintype V]
     (T : SimpleGraph U) (hT : T.IsTree) (ht : 2 ≤ Fintype.card U)
     (G : SimpleGraph V) (hn : 0 < Fintype.card V) (hfree : ¬T.IsContained G) :
     2*G.edgeSet.ncard ≤ (Fintype.card U-2)*Fintype.card V := by
@@ -1234,9 +1234,9 @@ lemma tree_free_edge_bound {U V : Type} [Fintype U] [Fintype V]
     omega
   have hall : ∀ b, b ∈ l₀ := by intro b; simp only [l₀,Finset.mem_toList,Finset.mem_univ]
   obtain ⟨r⟩ := hT.isConnected.nonempty
-  have hb := rooted_word_tree_bound T r hT ht G l₀ hl hne
-  rw [rooted_word_count_zero_of_not_contained T r G hfree l₀,Nat.zero_add,
-    full_word_base_count G l₀ hl hall,permutationWords_card l₀ hl,hlen] at hb
+  have hb := q23 T r hT ht G l₀ hl hne
+  rw [q2 T r G hfree l₀,Nat.zero_add,
+    q35 G l₀ hl hall,q27 l₀ hl,hlen] at hb
   have hfact : (Fintype.card V).factorial=Fintype.card V*(Fintype.card V-1).factorial := by
     have he := Nat.factorial_succ (Fintype.card V-1)
     simpa only [Nat.sub_add_cancel hn] using he
@@ -1268,7 +1268,7 @@ theorem erdos_548 :
       exact (hxy.ne (Subsingleton.elim _ _)).elim
     exact ⟨⟨⟨f,ha⟩,hf⟩⟩
   · by_contra hfree
-    have hb := tree_free_edge_bound T hT (by simp only [Fintype.card_fin]; omega) G
+    have hb := q29 T hT (by simp only [Fintype.card_fin]; omega) G
       (by simpa only [Fintype.card_fin] using hn) hfree
     simp only [Fintype.card_fin] at hb
     have he : k+1-2=k-1 := by omega
@@ -1288,7 +1288,7 @@ namespace Erdos557
 
 /-- Pigeonhole for edge labellings: some colour class of a labelling of the complete graph on `V`
 by `K` carries at least a `1 / |K|` fraction of the `binom(|V|, 2)` edges. -/
-lemma exists_labelGraph_choose_two_le_mul_ncard {V K : Type*} [Fintype V] [DecidableEq V]
+lemma q1 {V K : Type*} [Fintype V] [DecidableEq V]
     [Fintype K] [DecidableEq K] [Nonempty K] (C : TopEdgeLabeling V K) :
     ∃ i : K, (Fintype.card V).choose 2 ≤ Fintype.card K * (C.labelGraph i).edgeSet.ncard := by
   -- Every edge of the complete graph lies in the colour class of its own label.
@@ -1316,7 +1316,7 @@ lemma exists_labelGraph_choose_two_le_mul_ncard {V K : Type*} [Fintype V] [Decid
 
 /-- If `binom(2t, 2) ≤ 2 e` with `t ≥ 1`, then `e` satisfies the Erdős–Sós edge-density
 hypothesis `(t - 1) t + 1 ≤ e` for trees on `t + 1` vertices in a graph on `2 t` vertices. -/
-lemma key_ineq_two {t e : ℕ} (ht : 1 ≤ t) (h : (2 * t).choose 2 ≤ 2 * e) :
+lemma q59 {t e : ℕ} (ht : 1 ≤ t) (h : (2 * t).choose 2 ≤ 2 * e) :
     (t - 1) * t + 1 ≤ e := by
   have h2 : 2 * t * (2 * t - 1) ≤ 2 * (2 * e) := by
     rw [Nat.choose_two_right] at h
@@ -1337,7 +1337,7 @@ theorem erdos_547_explicit (n : ℕ) (hn : 2 ≤ n) (T : SimpleGraph (Fin n)) (h
     (C : SimpleGraph (Fin (2 * n - 2))) : T.IsContained C ∨ T.IsContained Cᶜ := by
   classical
   -- Read `C` as a labelling of `K_{2n-2}` by `Fin 2` and apply the pigeonhole lemma.
-  obtain ⟨i, hi⟩ := exists_labelGraph_choose_two_le_mul_ncard C.toTopEdgeLabeling
+  obtain ⟨i, hi⟩ := q1 C.toTopEdgeLabeling
   rw [Fintype.card_fin, Fintype.card_fin] at hi
   obtain ⟨t, rfl⟩ : ∃ t, n = t + 1 := ⟨n - 1, by omega⟩
   have ht : 1 ≤ t := by omega
@@ -1348,7 +1348,7 @@ theorem erdos_547_explicit (n : ℕ) (hn : 2 ≤ n) (T : SimpleGraph (Fin n)) (h
     refine Erdos548.erdos_548 _ t (by omega) H ?_ T hT
     generalize H.edgeSet.ncard = e at hH ⊢
     rw [show 2 * (t + 1) - 2 = 2 * t by omega] at hH ⊢
-    have hkey := key_ineq_two ht hH
+    have hkey := q59 ht hH
     have hkey' : (((t - 1) * t + 1 : ℕ) : ℚ) ≤ (e : ℚ) := by exact_mod_cast hkey
     rw [Nat.cast_add, Nat.cast_mul, Nat.cast_sub ht] at hkey'
     push_cast at hkey' ⊢

@@ -10,7 +10,7 @@ At distance 16⁻ⁿ from the middle the horizontal slope has amplitude 2⁻ⁿ,
 the length exceeds the middle length by at least 4⁻ⁿ / 6.
 -/
 
-namespace MO184507Cutoff
+namespace N1
 
 open scoped ContDiff
 
@@ -19,23 +19,23 @@ private noncomputable def bump : ContDiffBump (1 : ℝ) :=
 
 noncomputable def h : ℝ → ℝ := bump
 
-theorem smooth : ContDiff ℝ ∞ h := bump.contDiff
+lemma smooth : ContDiff ℝ ∞ h := bump.contDiff
 
-theorem diff : Differentiable ℝ h := smooth.differentiable (by simp)
+lemma diff : Differentiable ℝ h := smooth.differentiable (by simp)
 
-theorem bound (x : ℝ) : |h x| ≤ 1 := by
+lemma bound (x : ℝ) : |h x| ≤ 1 := by
   change |bump x| ≤ 1
   rw [abs_of_nonneg bump.nonneg]
   exact bump.le_one
 
-theorem deriv_bound : ∃ D : ℝ, 0 ≤ D ∧ ∀ x, |deriv h x| ≤ D := by
+lemma Q5 : ∃ D : ℝ, 0 ≤ D ∧ ∀ x, |deriv h x| ≤ D := by
   have hc : HasCompactSupport h := bump.hasCompactSupport
   obtain ⟨C,hC⟩ := hc.deriv.exists_bound_of_continuous (smooth.continuous_deriv (by simp))
   exact ⟨max C 0, le_max_right _ _, fun x => (hC x).trans (le_max_left _ _)⟩
 
-theorem one : h 1 = 1 := bump.one_of_mem_closedBall (by simp [bump])
+lemma one : h 1 = 1 := bump.one_of_mem_closedBall (by simp [bump])
 
-theorem supported : tsupport h ⊆ Set.Ioo (1/2:ℝ) (3/2) := by
+lemma supported : tsupport h ⊆ Set.Ioo (1/2:ℝ) (3/2) := by
   change tsupport (bump : ℝ → ℝ) ⊆ _
   rw [bump.tsupport_eq]
   intro x hx
@@ -43,13 +43,13 @@ theorem supported : tsupport h ⊆ Set.Ioo (1/2:ℝ) (3/2) := by
   rw [Real.dist_eq,abs_le] at hx
   constructor <;> linarith
 
-theorem outside {x : ℝ} (hx : x ∉ Set.Ioo (1/2:ℝ) (3/2)) : h x = 0 := by
+lemma outside {x : ℝ} (hx : x ∉ Set.Ioo (1/2:ℝ) (3/2)) : h x = 0 := by
   by_contra hn
   exact hx (supported (subset_closure (show x ∈ Function.support h from hn)))
 
-theorem zero : h 0 = 0 := outside (by norm_num)
+lemma zero : h 0 = 0 := outside (by norm_num)
 
-theorem scaled (m n : ℕ) : h ((16:ℝ)^m * (1/16:ℝ)^n) = if m=n then 1 else 0 := by
+lemma scaled (m n : ℕ) : h ((16:ℝ)^m * (1/16:ℝ)^n) = if m=n then 1 else 0 := by
   rw [one_div, inv_pow, ← div_eq_mul_inv]
   rcases lt_trichotomy m n with hmn | rfl | hnm
   · rw [if_neg hmn.ne]
@@ -70,12 +70,12 @@ theorem scaled (m n : ℕ) : h ((16:ℝ)^m * (1/16:ℝ)^n) = if m=n then 1 else 
       linarith [show 0 ≤ (16:ℝ)^n by positivity]
     exact fun hx => (not_lt_of_ge hle) hx.2
 
-theorem ratio (n m : ℕ) : h ((1/16:ℝ)^n / (1/16:ℝ)^m) = if n=m then 1 else 0 := by
+lemma ratio (n m : ℕ) : h ((1/16:ℝ)^n / (1/16:ℝ)^m) = if n=m then 1 else 0 := by
   simpa [div_eq_mul_inv, one_div, mul_comm, eq_comm] using scaled m n
 
-end MO184507Cutoff
+end N1
 
-namespace MO184507Series
+namespace N2
 noncomputable section
 open Real ContinuousLinearMap
 abbrev Plane := ℝ × ℝ
@@ -91,7 +91,7 @@ private def Y (g : ℝ → ℝ) (a k w : ℝ) (z : Plane) :=
 private def D (g : ℝ → ℝ) (a k w : ℝ) (z : Plane) : Plane →L[ℝ] ℝ :=
   X g a k w z • fst ℝ ℝ ℝ + Y g a k w z • snd ℝ ℝ ℝ
 
-private theorem derivative {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g) (a k w : ℝ) (z : Plane) :
+private lemma derivative {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g) (a k w : ℝ) (z : Plane) :
     HasFDerivAt (term g a k w) (D g a k w z) z := by
   have hy : HasFDerivAt (fun v : Plane => w*v.2) (w • snd ℝ ℝ ℝ) z :=
     hasFDerivAt_snd.const_mul w
@@ -108,7 +108,7 @@ private theorem derivative {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g) (a k w : �
   rw [hform]
   exact h1.mul h2
 
-private theorem bound {g : ℝ → ℝ} {B M : ℝ} (hb : ∀ y, |g y| ≤ B)
+private lemma bound {g : ℝ → ℝ} {B M : ℝ} (hb : ∀ y, |g y| ≤ B)
     (hm : ∀ y, |deriv g y| ≤ M) (a k w : ℝ) (z : Plane) :
     ‖D g a k w z‖ ≤ |a| * B * |k| + |a| * M * |w| := by
   have hB : 0 ≤ B := (abs_nonneg _).trans (hb 0)
@@ -131,7 +131,7 @@ private theorem bound {g : ℝ → ℝ} {B M : ℝ} (hb : ∀ y, |g y| ≤ B)
     (by simpa using hx)) ((mul_le_mul_of_nonneg_left (norm_snd_le ℝ ℝ ℝ) (abs_nonneg _)).trans
     (by simpa using hy))
 
-theorem regular {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g) (a k w : ℕ → ℝ) {B M : ℝ}
+lemma regular {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g) (a k w : ℕ → ℝ) {B M : ℝ}
     (hb : ∀ y, |g y| ≤ B) (hm : ∀ y, |deriv g y| ≤ M)
     (hx : Summable (fun n => |a n| * B * |k n|)) (hy : Summable (fun n => |a n| * M * |w n|)) :
     ContDiff ℝ 1 (F g a k w) ∧
@@ -158,12 +158,12 @@ theorem regular {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g) (a k w : ℕ → ℝ) 
     intro n
     simp [e,D,X, smul_eq_mul]
 end
-end MO184507Series
+end N2
 
-namespace MO184507
+namespace N3
 open Real MeasureTheory
 
-theorem cosine_square_integral {N : ℕ} (hN : 0 < N) :
+lemma Q1 {N : ℕ} (hN : 0 < N) :
     (∫ x in (0:ℝ)..1, Real.cos (2 * Real.pi * N * x)^2) = 1/2 := by
   let c : ℝ := 2 * Real.pi * N
   have hc : 0 < c := by dsimp [c]; positivity
@@ -177,7 +177,7 @@ theorem cosine_square_integral {N : ℕ} (hN : 0 < N) :
   simp [integral_cos_sq,hs,smul_eq_mul,hc.ne']
   field_simp
 
-theorem cosine_slice_length {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1) {N : ℕ} (hN : 0 < N) :
+lemma Q2 {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1) {N : ℕ} (hN : 0 < N) :
     1 + a^2/6 ≤ ∫ x in (0:ℝ)..1, Real.sqrt (1+(a*Real.cos (2*Real.pi*N*x))^2) := by
   let w := fun x : ℝ => Real.cos (2*Real.pi*N*x)
   have hw : Continuous w := by dsimp [w]; fun_prop
@@ -198,15 +198,15 @@ theorem cosine_slice_length {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1) {N : ℕ} (
   simp only [Pi.add_apply] at hh
   rw [intervalIntegral.integral_add (continuous_const.intervalIntegrable ..) (hT.intervalIntegrable ..),
     intervalIntegral.integral_const_mul] at hh
-  have hcos : (∫ x in (0:ℝ)..1, w x^2) = 1/2 := cosine_square_integral hN
+  have hcos : (∫ x in (0:ℝ)..1, w x^2) = 1/2 := Q1 hN
   rw [hcos] at hh
   simpa only [intervalIntegral.integral_const,sub_zero,one_smul] using (show
     1 + a^2/6 ≤ ∫ x in (0:ℝ)..1, Real.sqrt (1+(a*w x)^2) by
       simp at hh
       linarith)
-end MO184507
+end N3
 
-namespace SliceCounterexample
+namespace N0
 open Filter Set OMA.S_mo_184507
 open scoped Topology
 
@@ -215,29 +215,29 @@ noncomputable def freq (n : ℕ) : ℝ := 2 * Real.pi * (64:ℝ)^n
 noncomputable def scale (n : ℕ) : ℝ := (16:ℝ)^n
 noncomputable def amp (n : ℕ) : ℝ := (1/2:ℝ)^n / freq n
 
-theorem freq_pos (n : ℕ) : 0 < freq n := by unfold freq; positivity
+lemma Q4 (n : ℕ) : 0 < freq n := by unfold freq; positivity
 
-theorem height_mem {n : ℕ} (hn : 1 ≤ n) : height n ∈ interval := by
+lemma Q6 {n : ℕ} (hn : 1 ≤ n) : height n ∈ interval := by
   have h := pow_le_pow_of_le_one (by norm_num : 0 ≤ (1/16:ℝ)) (by norm_num : (1/16:ℝ) ≤ 1) hn
   change 0 ≤ 1/2+(1/16:ℝ)^n ∧ 1/2+(1/16:ℝ)^n ≤ 1
   constructor
   · positivity
   · norm_num at h; linarith
 
-theorem summable_x (B : ℝ) : Summable (fun n => |amp n| * B * |freq n|) := by
+lemma Q7 (B : ℝ) : Summable (fun n => |amp n| * B * |freq n|) := by
   apply ((summable_geometric_of_abs_lt_one (by norm_num : |(1/2:ℝ)| < 1)).mul_right B).congr
   intro n
   symm
-  have hk := freq_pos n
+  have hk := Q4 n
   rw [abs_of_pos hk, abs_of_pos (show 0 < amp n by unfold amp; positivity)]
   unfold amp
   field_simp
 
-theorem summable_y (D : ℝ) : Summable (fun n => |amp n| * D * |scale n|) := by
+lemma Q8 (D : ℝ) : Summable (fun n => |amp n| * D * |scale n|) := by
   apply ((summable_geometric_of_abs_lt_one (by norm_num : |(1/8:ℝ)| < 1)).mul_right (D/(2*Real.pi))).congr
   intro n
   symm
-  have hk := freq_pos n
+  have hk := Q4 n
   rw [abs_of_pos (show 0 < amp n by unfold amp; positivity), abs_of_pos (show 0 < scale n by unfold scale; positivity)]
   unfold amp scale freq
   have he : (1/2:ℝ)^n * 16^n = (1/8:ℝ)^n * 64^n := by
@@ -245,7 +245,7 @@ theorem summable_y (D : ℝ) : Summable (fun n => |amp n| * D * |scale n|) := by
   field_simp [Real.pi_ne_zero]
   linear_combination D * he
 
-theorem not_differentiable {L : ℝ → ℝ} (h0 : L (1/2) = 1)
+lemma Q3 {L : ℝ → ℝ} (h0 : L (1/2) = 1)
     (hb : ∀ n : ℕ, 1 ≤ n → 1 + ((1/2:ℝ)^n)^2 / 6 ≤ L (height n)) :
     ¬ DifferentiableAt ℝ L (1/2) := by
   intro hd
@@ -268,13 +268,13 @@ theorem not_differentiable {L : ℝ → ℝ} (h0 : L (1/2) = 1)
   change 1 + _ ≤ L (1/2 + (1/16:ℝ)^n) at hlo
   nlinarith [mul_lt_mul_of_pos_right hbig hpos]
 
-end SliceCounterexample
+end N0
 
-namespace SliceCounterexample
+namespace N0
 open Set OMA.S_mo_184507
 open scoped Topology
 
-theorem disproof_of_derivatives (G : ℝ × ℝ → ℝ) (hG : ContDiff ℝ 1 G)
+lemma Q0 (G : ℝ × ℝ → ℝ) (hG : ContDiff ℝ 1 G)
     (h0 : ∀ x : ℝ, fderiv ℝ G (x,0) (1,0) = 0)
     (hseq : ∀ (n : ℕ) (x : ℝ), fderiv ℝ G (x,(1/16:ℝ)^n) (1,0) =
       (1/2:ℝ)^n * Real.cos (2*Real.pi*((64^n:ℕ):ℝ)*x)) :
@@ -304,44 +304,44 @@ theorem disproof_of_derivatives (G : ℝ × ℝ → ℝ) (hG : ContDiff ℝ 1 G)
         norm_num
       _ = _ := by simp
   have hb (n : ℕ) (hn : 1 ≤ n) : 1 + ((1/2:ℝ)^n)^2/6 ≤ sliceLength f (height n) := by
-    refine (MO184507.cosine_slice_length (a := (1/2:ℝ)^n) (by positivity)
+    refine (N3.Q2 (a := (1/2:ℝ)^n) (by positivity)
       (pow_le_one₀ (by norm_num) (by norm_num)) (N := 64^n) (by positivity)).trans_eq ?_
     unfold sliceLength
     apply intervalIntegral.integral_congr
     intro x hx
     rw [Set.uIcc_of_le zero_le_one] at hx
     dsimp only
-    rw [hshift hx (height_mem hn),show height n - 1/2 = (1/16:ℝ)^n by unfold height; ring,hseq]
+    rw [hshift hx (Q6 hn),show height n - 1/2 = (1/16:ℝ)^n by unfold height; ring,hseq]
   intro hmain
   have hcd := hmain f hf.contDiffOn
-  exact not_differentiable hz hb ((hcd.differentiableOn (by norm_num) _ hmid).differentiableAt
+  exact Q3 hz hb ((hcd.differentiableOn (by norm_num) _ hmid).differentiableAt
     (Icc_mem_nhds (by norm_num : (0:ℝ)<1/2) (by norm_num : (1/2:ℝ)<1)))
-end SliceCounterexample
+end N0
 
-namespace SliceCounterexample
+namespace N0
 
-theorem construction : ∃ G : ℝ × ℝ → ℝ, ContDiff ℝ 1 G ∧
+lemma construction : ∃ G : ℝ × ℝ → ℝ, ContDiff ℝ 1 G ∧
     (∀ x : ℝ, fderiv ℝ G (x,0) (1,0) = 0) ∧
     (∀ (n : ℕ) (x : ℝ), fderiv ℝ G (x,(1/16:ℝ)^n) (1,0) =
       (1/2:ℝ)^n * Real.cos (2*Real.pi*((64^n:ℕ):ℝ)*x)) := by
-  obtain ⟨D, _, hd⟩ := MO184507Cutoff.deriv_bound
-  have hh : ContDiff ℝ 1 MO184507Cutoff.h := MO184507Cutoff.smooth.of_le (by simp)
-  obtain ⟨hG,hder⟩ := MO184507Series.regular hh amp freq scale
-    MO184507Cutoff.bound hd (summable_x 1) (summable_y D)
+  obtain ⟨D, _, hd⟩ := N1.Q5
+  have hh : ContDiff ℝ 1 N1.h := N1.smooth.of_le (by simp)
+  obtain ⟨hG,hder⟩ := N2.regular hh amp freq scale
+    N1.bound hd (Q7 1) (Q8 D)
   refine ⟨_,hG,?_,?_⟩
   · intro x
     rw [hder]
-    simp [MO184507Cutoff.zero]
+    simp [N1.zero]
   · intro n x
     rw [hder, tsum_eq_single n]
-    · simp only [scale,MO184507Cutoff.scaled,↓reduceIte,mul_one,amp]
-      rw [div_mul_cancel₀ _ (freq_pos n).ne']
+    · simp only [scale,N1.scaled,↓reduceIte,mul_one,amp]
+      rw [div_mul_cancel₀ _ (Q4 n).ne']
       simp [freq]
     · intro m hmn
-      simp only [scale, MO184507Cutoff.scaled, if_neg hmn, mul_zero, zero_mul]
+      simp only [scale, N1.scaled, if_neg hmn, mul_zero, zero_mul]
 
-end SliceCounterexample
+end N0
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_184507.main) := by
-  obtain ⟨G, hG, h0, hs⟩ := SliceCounterexample.construction
-  exact SliceCounterexample.disproof_of_derivatives G hG h0 hs
+  obtain ⟨G, hG, h0, hs⟩ := N0.construction
+  exact N0.Q0 G hG h0 hs

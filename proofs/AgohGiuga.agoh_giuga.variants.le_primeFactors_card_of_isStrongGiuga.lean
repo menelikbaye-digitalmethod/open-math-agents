@@ -2,344 +2,76 @@ import FormalConjectures.Wikipedia.AgohGiuga
 
 /-!
 Giuga's lower bound on the number of prime factors of a strong Giuga number.
-The characterization lemmas below are from TheWaler's accepted proof of
-AgohGiuga.isStrongGiuga_iff in this repository, commit 258a518 (PR 449).
-The final argument bounds the sum of eight distinct odd-prime reciprocals.
+
+Argument. Let p be a prime factor of a and reduce the Giuga congruence modulo p. The power sum over
+range a is a / p copies of the power sum over the units of ZMod p, so p - 1 divides a - 1 and
+a / p = 1 modulo p. Hence p * p does not divide a, and p divides S - 1 where S is the sum of all a / p.
+As a is squarefree, a divides S - 1; since S > 1 (a is not prime) this gives a < S.
+On the other hand 23 * (a / p) ≤ a + (23 - p) * (a / p), and the last term is nonzero only for p < 23.
+If a is even, p - 1 ∣ a - 1 leaves only p = 2; if a is odd, only 3, 5, 7, 11, 13, 17, 19 are left.
+With at most eight prime factors both cases contradict a < S by linear arithmetic, all in ℕ.
+
+Reused from the incumbent (its characterization lemmas are TheWaler's accepted proof of
+AgohGiuga.isStrongGiuga_iff, commit 258a518, PR 449; the final bound is from the incumbent's final
+argument): splitting the power sum over range a into blocks of length p by induction; passing to the
+units of ZMod p and using FiniteField.sum_pow_units; replacing Ioo 0 a by range a; deducing p - 1 ∣ a - 1
+and a / p = 1 modulo p; squarefreeness from that; p ∣ S - 1 for the sum S of a / p, with the terms of
+the other primes vanishing modulo p, and a ∣ S - 1; a composite so that the sum exceeds its first term;
+the parity argument for the prime 2; and the comparison of the eight reciprocals with 1 / 23, the
+corrections being positive only for 3, 5, 7, 11, 13, 17, 19.
 -/
 
-namespace AgohGiugaStrongProof
-
-open AgohGiuga
-open scoped Nat
-
-private lemma prod_primeFactors_of_squarefree {n : ℕ} (hn0 : n ≠ 0) (hsq : Squarefree n) :
-    ∏ p ∈ n.primeFactors, p = n := by
-  have h1 : ∀ p ∈ n.primeFactors, n.factorization p = 1 := by
-    intro p hp
-    have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
-    have hge1 : 1 ≤ n.factorization p :=
-      (hp_prime.dvd_iff_one_le_factorization hn0).mp (Nat.dvd_of_mem_primeFactors hp)
-    have hle1 : n.factorization p ≤ 1 := by
-      by_contra hgt
-      have h2 : 2 ≤ n.factorization p := by omega
-      have hsq_dvd : p * p ∣ n := by
-        rw [← sq]
-        exact (pow_dvd_pow p h2).trans (n.ordProj_dvd p)
-      exact (Nat.squarefree_iff_prime_squarefree.mp hsq p hp_prime) hsq_dvd
-    omega
-  conv_rhs => rw [← Nat.prod_factorization_pow_eq_self hn0, Finsupp.prod, Nat.support_factorization]
-  refine Finset.prod_congr rfl fun p hp => ?_
-  rw [h1 p hp, pow_one]
-
-private lemma dvd_of_squarefree_forall_primeFactors_dvd {n m : ℕ} (hn0 : n ≠ 0) (hsq : Squarefree n)
-    (h : ∀ p ∈ n.primeFactors, p ∣ m) : n ∣ m := by
-  rw [← prod_primeFactors_of_squarefree hn0 hsq]
-  have haux : ∀ s : Finset ℕ, (∀ p ∈ s, p.Prime ∧ p ∣ m) → ∏ p ∈ s, p ∣ m := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty =>
-      intro _
-      simp
-    | @insert a s ha ih =>
-      intro hs
-      rw [Finset.prod_insert ha]
-      have ha_p : a.Prime := (hs a (Finset.mem_insert_self a s)).1
-      have ha_d : a ∣ m := (hs a (Finset.mem_insert_self a s)).2
-      have hs_d : ∏ p ∈ s, p ∣ m := ih fun p hp => hs p (Finset.mem_insert_of_mem hp)
-      have hcop : Nat.Coprime a (∏ p ∈ s, p) := Nat.Coprime.prod_right fun p hp =>
-        (Nat.coprime_primes ha_p (hs p (Finset.mem_insert_of_mem hp)).1).mpr
-          (fun hEq => ha (hEq ▸ hp))
-      exact hcop.mul_dvd_of_dvd_of_dvd ha_d hs_d
-  exact haux n.primeFactors fun p hp => ⟨Nat.prime_of_mem_primeFactors hp, h p hp⟩
-
-private lemma squarefree_of_forall_primeFactors_dvd_div_sub_one {n : ℕ} (hn0 : n ≠ 0)
-    (h : ∀ p ∈ n.primeFactors, p ∣ n / p - 1) : Squarefree n := by
-  rw [Nat.squarefree_iff_prime_squarefree]
-  intro p hp hpp
-  have hpn : p ∣ n := dvd_trans (dvd_mul_right p p) hpp
-  have hmem : p ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hpn, hn0⟩
-  have hdvd1 : p ∣ n / p - 1 := h p hmem
-  rcases hpp with ⟨k, hk⟩
-  have hdiv : n / p = p * k := by
-    rw [hk, mul_assoc, Nat.mul_div_cancel_left _ hp.pos]
-  have hdvd2 : p ∣ n / p := ⟨k, hdiv⟩
-  have hge1 : 1 ≤ n / p := Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) hpn) hp.pos
-  have h1 : p ∣ 1 := by
-    have hadd : n / p - 1 + 1 = n / p := Nat.sub_add_cancel hge1
-    exact (Nat.dvd_add_right hdvd1).mp (hadd.symm ▸ hdvd2)
-  exact hp.not_dvd_one h1
-
-private lemma sum_range_pow_zmod_mul (q d k : ℕ) :
-    ((∑ i ∈ Finset.range (q * d), i ^ k : ℕ) : ZMod d) =
-      (q : ZMod d) * ∑ r ∈ Finset.range d, (r : ZMod d) ^ k := by
-  induction q with
-  | zero =>
-    simp
-  | succ q ih =>
-    rw [add_mul, one_mul, Finset.sum_range_add, Nat.cast_add, ih]
-    have hblock : ((∑ r ∈ Finset.range d, (q * d + r) ^ k : ℕ) : ZMod d) =
-        ∑ r ∈ Finset.range d, (r : ZMod d) ^ k := by
-      push_cast
-      refine Finset.sum_congr rfl fun r _ => ?_
-      simp
-    rw [hblock]
-    push_cast
-    ring
-
-private lemma sum_Ioo_eq_sum_range {n k : ℕ} (hk : 0 < k) :
-    ∑ i ∈ Finset.Ioo 0 n, i ^ k = ∑ i ∈ Finset.range n, i ^ k := by
-  by_cases hn : n = 0
-  · subst hn; simp
-  have hrange : Finset.range n = insert 0 (Finset.Ioo 0 n) := by
-    ext x
-    simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ioo]
-    omega
-  rw [hrange, Finset.sum_insert (by simp), zero_pow hk.ne', zero_add]
-
-private lemma sum_range_pow_zmod_eq_neg_one_of_dvd {p k : ℕ} (hp : p.Prime)
-    (hk_pos : 0 < k) (hdvd : p - 1 ∣ k) :
-    ∑ r ∈ Finset.range p, (r : ZMod p) ^ k = -1 := by
-  have : Fact p.Prime := ⟨hp⟩
-  rcases hdvd with ⟨c, hc⟩
-  rw [← Nat.Ico_zero_eq_range, Finset.sum_eq_sum_Ico_succ_bot hp.pos]
-  have h0 : ((0 : ℕ) : ZMod p) ^ k = 0 := by
-    rw [Nat.cast_zero, zero_pow hk_pos.ne']
-  rw [h0, zero_add]
-  have hones : ∑ r ∈ Finset.Ico 1 p, (r : ZMod p) ^ k = ∑ _r ∈ Finset.Ico 1 p, (1 : ZMod p) := by
-    refine Finset.sum_congr rfl fun r hr => ?_
-    rcases Finset.mem_Ico.mp hr with ⟨hr1, hrp⟩
-    have hr_ne : (r : ZMod p) ≠ 0 := by
-      intro h0
-      have hpr : p ∣ r := (ZMod.natCast_eq_zero_iff r p).mp h0
-      exact absurd (Nat.le_of_dvd (by omega) hpr) (by omega)
-    rw [hc, pow_mul, ZMod.pow_card_sub_one_eq_one hr_ne, one_pow]
-  rw [hones, Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, mul_one,
-    Nat.cast_sub hp.pos, ZMod.natCast_self, Nat.cast_one, zero_sub]
-
-private lemma sum_range_pow_zmod_eq_zero_of_not_dvd {p k : ℕ} (hp : p.Prime)
-    (hk : ¬ (p - 1) ∣ k) :
-    ∑ r ∈ Finset.range p, (r : ZMod p) ^ k = 0 := by
-  have : Fact p.Prime := ⟨hp⟩
-  have hrange : ∑ r ∈ Finset.range p, (r : ZMod p) ^ k = ∑ x : ZMod p, x ^ k := by
-    refine Finset.sum_nbij (fun r : ℕ => (r : ZMod p)) ?_ ?_ ?_ ?_
-    · intro r _
-      exact Finset.mem_univ _
-    · intro r1 hr1 r2 hr2 heq
-      have hval := congr_arg ZMod.val heq
-      rwa [ZMod.val_natCast_of_lt (Finset.mem_range.mp hr1),
-        ZMod.val_natCast_of_lt (Finset.mem_range.mp hr2)] at hval
-    · intro x _
-      exact ⟨x.val, Finset.mem_range.mpr (ZMod.val_lt x), ZMod.natCast_zmod_val x⟩
-    · intro _ _
-      rfl
-  rw [hrange]
-  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
-  have hord : orderOf g = p - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card,
-      ZMod.card_units_eq_totient, Nat.totient_prime hp]
-  have hgk_ne : (g : ZMod p) ^ k ≠ 1 := by
-    intro h1
-    have hunit : g ^ k = 1 := Units.ext (by simpa [Units.val_pow_eq_pow_val] using h1)
-    exact hk (hord ▸ orderOf_dvd_iff_pow_eq_one.mpr hunit)
-  have hbij : ∑ x : ZMod p, ((g : ZMod p) * x) ^ k = ∑ x : ZMod p, x ^ k :=
-    Equiv.sum_comp (Equiv.mulLeft₀ (g : ZMod p) g.ne_zero) (fun x : ZMod p => x ^ k)
-  have hfactor : ∑ x : ZMod p, ((g : ZMod p) * x) ^ k =
-      (g : ZMod p) ^ k * ∑ x : ZMod p, x ^ k := by
-    simp_rw [mul_pow, ← Finset.mul_sum]
-  have hmul : ((g : ZMod p) ^ k - 1) * ∑ x : ZMod p, x ^ k = 0 := by
-    rw [sub_mul, one_mul, ← hfactor, hbij, sub_self]
-  exact (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr hgk_ne)
-
-private lemma sum_primeFactors_iff_char {n : ℕ} (hn : n.Composite) :
-    (∃ m : ℕ, ∑ p ∈ n.primeFactors, (1 / p : ℚ) - 1 / n = m) ↔
-      Squarefree n ∧ ∀ p ∈ n.primeFactors, p ∣ n / p - 1 := by
-  have hn1 : 1 < n := hn.1
-  have hn0 : n ≠ 0 := by omega
-  have hn_q_ne : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn0
-  set S : ℕ := ∑ p ∈ n.primeFactors, n / p
-  have hS_ge1 : 1 ≤ S := by
-    rcases Nat.nonempty_primeFactors.mpr hn1 with ⟨p0, hp0⟩
-    have h1 : 1 ≤ n / p0 := Nat.div_pos (Nat.le_of_dvd (by omega) (Nat.dvd_of_mem_primeFactors hp0))
-      (Nat.prime_of_mem_primeFactors hp0).pos
-    exact le_trans h1 (Finset.single_le_sum (f := fun p => n / p) (fun _ _ => Nat.zero_le _) hp0)
-  have hclear : (n : ℚ) * (∑ p ∈ n.primeFactors, (1 / p : ℚ) - 1 / n) = ((S - 1 : ℕ) : ℚ) := by
-    rw [mul_sub, Finset.mul_sum, mul_one_div_cancel hn_q_ne, Nat.cast_sub hS_ge1, Nat.cast_one]
-    congr 1
-    push_cast [S]
-    refine Finset.sum_congr rfl fun p hp => ?_
-    have hpn : p ∣ n := Nat.dvd_of_mem_primeFactors hp
-    have hp_ne : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero
-    have hmul : ((n / p : ℕ) : ℚ) * (p : ℚ) = (n : ℚ) := by
-      exact_mod_cast Nat.div_mul_cancel hpn
-    rw [mul_one_div, div_eq_iff hp_ne]
-    exact hmul.symm
-  have hdvd_iff : (∃ m : ℕ, ∑ p ∈ n.primeFactors, (1 / p : ℚ) - 1 / n = m) ↔ n ∣ S - 1 := by
-    constructor
-    · rintro ⟨m, hm⟩
-      refine ⟨m, ?_⟩
-      have hq : ((S - 1 : ℕ) : ℚ) = ((n * m : ℕ) : ℚ) := by
-        rw [← hclear, hm, Nat.cast_mul]
-      exact Nat.cast_injective hq
-    · rintro ⟨m, hm⟩
-      refine ⟨m, ?_⟩
-      apply mul_left_cancel₀ hn_q_ne
-      rw [hclear, hm, Nat.cast_mul]
-  have hp_sum_iff : ∀ p ∈ n.primeFactors, p ∣ S - 1 ↔ p ∣ n / p - 1 := by
-    intro p hp
-    have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
-    have hpn : p ∣ n := Nat.dvd_of_mem_primeFactors hp
-    have hge1 : 1 ≤ n / p := Nat.div_pos (Nat.le_of_dvd (by omega) hpn) hp_prime.pos
-    have hsplit : S = n / p + ∑ q ∈ n.primeFactors.erase p, n / q :=
-      (Finset.add_sum_erase n.primeFactors (fun q => n / q) hp).symm
-    have hsub_eq : S - 1 = (n / p - 1) + ∑ q ∈ n.primeFactors.erase p, n / q := by
-      omega
-    have herase_dvd : p ∣ ∑ q ∈ n.primeFactors.erase p, n / q := by
-      refine Finset.dvd_sum fun q hq => ?_
-      rcases Finset.mem_erase.mp hq with ⟨hqp, hq_mem⟩
-      have hq_prime : q.Prime := Nat.prime_of_mem_primeFactors hq_mem
-      have hqn : q ∣ n := Nat.dvd_of_mem_primeFactors hq_mem
-      have hcop : Nat.Coprime p q := (Nat.coprime_primes hp_prime hq_prime).mpr (Ne.symm hqp)
-      have hmul : p ∣ (n / q) * q := by rwa [Nat.div_mul_cancel hqn]
-      exact hcop.dvd_of_dvd_mul_right hmul
-    rw [hsub_eq, Nat.dvd_add_left herase_dvd]
-  rw [hdvd_iff]
-  constructor
-  · intro hdvd
-    have hall : ∀ p ∈ n.primeFactors, p ∣ n / p - 1 := fun p hp =>
-      (hp_sum_iff p hp).mp (dvd_trans (Nat.dvd_of_mem_primeFactors hp) hdvd)
-    exact ⟨squarefree_of_forall_primeFactors_dvd_div_sub_one hn0 hall, hall⟩
-  · rintro ⟨hsq, hall⟩
-    exact dvd_of_squarefree_forall_primeFactors_dvd hn0 hsq fun p hp =>
-      (hp_sum_iff p hp).mpr (hall p hp)
-
-private lemma isStrongGiuga_iff_char {a : ℕ} (ha : a.Composite) :
-    IsStrongGiuga a ↔ Squarefree a ∧ ∀ p ∈ a.primeFactors, (p - 1) ∣ (a - 1) ∧ p ∣ a / p - 1 := by
-  have ha1 : 1 < a := ha.1
-  have ha0 : a ≠ 0 := by omega
-  have ha_sub_pos : 0 < a - 1 := by omega
-  have hp_iff : ∀ p ∈ a.primeFactors,
-      p ∣ 1 + ∑ i ∈ Finset.Ioo 0 a, i ^ (a - 1) ↔ (p - 1) ∣ (a - 1) ∧ p ∣ a / p - 1 := by
-    intro p hp_mem
-    have hp : p.Prime := Nat.prime_of_mem_primeFactors hp_mem
-    have : Fact p.Prime := ⟨hp⟩
-    have hpa : p ∣ a := Nat.dvd_of_mem_primeFactors hp_mem
-    have hge1 : 1 ≤ a / p := Nat.div_pos (Nat.le_of_dvd (by omega) hpa) hp.pos
-    rw [sum_Ioo_eq_sum_range ha_sub_pos, ← ZMod.natCast_eq_zero_iff]
-    have hsum_mod : ((∑ i ∈ Finset.range a, i ^ (a - 1) : ℕ) : ZMod p) =
-        ((a / p : ℕ) : ZMod p) * ∑ r ∈ Finset.range p, (r : ZMod p) ^ (a - 1) := by
-      have h := sum_range_pow_zmod_mul (a / p) p (a - 1)
-      rwa [Nat.div_mul_cancel hpa] at h
-    rw [Nat.cast_add, Nat.cast_one, hsum_mod]
-    by_cases hdvd : p - 1 ∣ a - 1
-    · rw [sum_range_pow_zmod_eq_neg_one_of_dvd hp ha_sub_pos hdvd, mul_neg_one,
-        ← ZMod.natCast_eq_zero_iff (a / p - 1) p, Nat.cast_sub hge1, Nat.cast_one]
-      constructor
-      · intro h
-        exact ⟨hdvd, by linear_combination -h⟩
-      · rintro ⟨_, h⟩
-        linear_combination -h
-    · rw [sum_range_pow_zmod_eq_zero_of_not_dvd hp hdvd, mul_zero, add_zero]
-      exact ⟨fun h => absurd h one_ne_zero, fun h => absurd h.1 hdvd⟩
-  constructor
-  · rintro ⟨_, hdvd⟩
-    have hall : ∀ p ∈ a.primeFactors, (p - 1) ∣ (a - 1) ∧ p ∣ a / p - 1 := fun p hp =>
-      (hp_iff p hp).mp (dvd_trans (Nat.dvd_of_mem_primeFactors hp) hdvd)
-    exact ⟨squarefree_of_forall_primeFactors_dvd_div_sub_one ha0 fun p hp => (hall p hp).2, hall⟩
-  · rintro ⟨hsq, hall⟩
-    refine ⟨ha, dvd_of_squarefree_forall_primeFactors_dvd ha0 hsq fun p hp => ?_⟩
-    exact (hp_iff p hp).mpr (hall p hp)
-
-end AgohGiugaStrongProof
-
-open AgohGiuga AgohGiugaStrongProof
-
-private theorem strong_characterization {a : ℕ} (ha : a.Composite) :
-    IsStrongGiuga a ↔ IsCarmichael a ∧ ∃ n : ℕ,
-      ∑ p ∈ a.primeFactors, (1 / p : ℚ) - 1 / a = n := by
-  have ha0 : a ≠ 0 := by have := ha.1; omega
-  rw [isStrongGiuga_iff_char ha, korselts_criterion a ha, sum_primeFactors_iff_char ha]
-  constructor
-  · rintro ⟨hsq, hall⟩
-    refine ⟨⟨hsq, fun p hp hpa => (hall p (Nat.mem_primeFactors.mpr ⟨hp, hpa, ha0⟩)).1⟩,
-      ⟨hsq, fun p hp => (hall p hp).2⟩⟩
-  · rintro ⟨⟨hsq, hcarm⟩, ⟨_, hweak⟩⟩
-    exact ⟨hsq, fun p hp =>
-      ⟨hcarm p (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp), hweak p hp⟩⟩
-
-private theorem two_not_mem_factors {a : ℕ} (ha : a.Composite) (hc : IsCarmichael a) :
-    2 ∉ a.primeFactors := by
-  intro htwo
-  obtain ⟨hsq, hk⟩ := (korselts_criterion a ha).mp hc
-  have heven : 2 ∣ a := Nat.dvd_of_mem_primeFactors htwo
-  have hfact : a.primeFactors = {2} := by
-    ext p
-    simp only [Finset.mem_singleton]
-    constructor
-    · intro hp
-      by_contra hne
-      have hp' := Nat.prime_of_mem_primeFactors hp
-      have hdiv : 2 ∣ a - 1 := (even_iff_two_dvd.mp (hp'.even_sub_one hne)).trans
-        (hk p hp' (Nat.dvd_of_mem_primeFactors hp))
-      have := ha.1
-      omega
-    · rintro rfl
-      exact htwo
-  have hprod := Nat.prod_primeFactors_of_squarefree hsq
-  rw [hfact] at hprod
-  have ha2 : a = 2 := by simpa using hprod.symm
-  exact ha.2 (ha2 ▸ Nat.prime_two)
-
-private theorem reciprocal_bound (s : Finset ℕ)
-    (hprime : ∀ p ∈ s, p.Prime) (hodd : 2 ∉ s) (hcard : s.card ≤ 8) :
-    ∑ p ∈ s, (1 / p : ℚ) < 1 := by
-  let small : Finset ℕ := {3, 5, 7, 11, 13, 17, 19}
-  have hsmall : ∀ p : Fin 23, p.val.Prime → p.val ≠ 2 → p.val ∈ small := by decide
-  have hnonneg : ∀ p ∈ small, (0 : ℚ) ≤ 1 / p - 1 / 23 := by
-    intro p hp
-    simp only [small, Finset.mem_insert, Finset.mem_singleton] at hp
-    rcases hp with h | h | h | h | h | h | h <;> subst p <;> norm_num
-  have hcorr : ∑ p ∈ s.filter (· ∈ small), ((1 : ℚ) / p - 1 / 23) ≤
-      ∑ p ∈ small, ((1 : ℚ) / p - 1 / 23) :=
-    Finset.sum_le_sum_of_subset_of_nonneg (fun _ hp => (Finset.mem_filter.mp hp).2)
-      (fun p hp _ => hnonneg p hp)
-  calc
-    ∑ p ∈ s, (1 / p : ℚ) ≤
-        ∑ p ∈ s, ((1 / 23 : ℚ) + if p ∈ small then (1 : ℚ) / p - 1 / 23 else 0) := by
-      apply Finset.sum_le_sum
-      intro p hp
-      by_cases h : p ∈ small
-      · simp only [h, if_true]
-        linarith
-      · simp only [h, if_false, add_zero]
-        have hge : 23 ≤ p := by
-          by_contra! hlt
-          exact h (hsmall ⟨p, hlt⟩ (hprime p hp) (fun heq => hodd (heq ▸ hp)))
-        exact one_div_le_one_div_of_le (show (0 : ℚ) < 23 by norm_num)
-          (show (23 : ℚ) ≤ p by exact_mod_cast hge)
-    _ = (s.card : ℚ) * (1 / 23) + ∑ p ∈ s.filter (· ∈ small), ((1 : ℚ) / p - 1 / 23) := by
-      rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, Finset.sum_filter]
-    _ ≤ 8 * (1 / 23) + ∑ p ∈ small, ((1 : ℚ) / p - 1 / 23) :=
-      add_le_add (mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) (by norm_num)) hcorr
-    _ < 1 := by norm_num [small, Finset.sum_insert]
+open Finset
 
 theorem OMA.solution : type_of% @AgohGiuga.agoh_giuga.variants.le_primeFactors_card_of_isStrongGiuga := by
-  intro a ha
-  obtain ⟨hc, m, hm⟩ := (strong_characterization ha.1).mp ha
-  have ha1 : 1 < a := ha.1.1
-  have hprime := Nat.minFac_prime (show a ≠ 1 by omega)
-  have hlt := (Nat.not_prime_iff_minFac_lt (show 2 ≤ a by omega)).mp ha.1.2
-  have hp : a.minFac ∈ a.primeFactors :=
-    Nat.mem_primeFactors.mpr ⟨hprime, Nat.minFac_dvd a, by omega⟩
-  have hterm := Finset.single_le_sum (f := fun p : ℕ => (1 / p : ℚ))
-    (fun p _ => by positivity) hp
-  have hrec : (1 : ℚ) / a < 1 / a.minFac := one_div_lt_one_div_of_lt
-    (by exact_mod_cast hprime.pos) (by exact_mod_cast hlt)
-  have hmpos : (0 : ℚ) < m := by linarith
-  have hm1 : (1 : ℚ) ≤ m := by
-    have : 0 < m := by exact_mod_cast hmpos
-    exact_mod_cast (show 1 ≤ m by omega)
-  by_contra! hcard
-  have hbound := reciprocal_bound a.primeFactors (fun _ hp => Nat.prime_of_mem_primeFactors hp)
-    (two_not_mem_factors ha.1 hc) (by omega)
-  have hapos : (0 : ℚ) < 1 / a := by positivity
-  linarith
+  rintro a ⟨⟨h, n⟩, d⟩
+  by_contra! c
+  let S := ∑ p ∈ a.primeFactors, a / p
+  have K p (m : p ∈ a.primeFactors) : 1 < S ∧ p ∣ S - 1 ∧ ¬p * p ∣ a ∧ p - 1 ∣ a - 1 := by
+    have ⟨P, D, _⟩ := Nat.mem_primeFactors.1 m
+    have := Fact.mk P
+    have H q : ∑ i ∈ range (p * q), (i : ZMod p) ^ (a - 1) = q * ∑ u : (ZMod p)ˣ, (u : ZMod p) ^ (a - 1) := by
+      induction q with
+      | zero => simp
+      | succ q i =>
+        simp [mul_add_one, sum_range_add, i, add_one_mul]
+        refine (sum_of_injOn (fun u : (ZMod p)ˣ ↦ (u : ZMod p).val) (fun _ _ _ _ e ↦ Units.ext (ZMod.val_injective p e))
+          (by simp [Set.MapsTo, ZMod.val_lt]) (fun i j k ↦ ?_) (by simp)).symm
+        refine (em ((i : ZMod p) = 0)).elim (fun z ↦ by simp [z]; omega) fun z ↦ (k ⟨Units.mk0 _ z, ?_⟩).elim
+        simp_all [Nat.mod_eq_of_lt]
+    have Z n := (ZMod.natCast_eq_zero_iff n p).2
+    have A := Z _ (D.trans d)
+    rw [sum_subset (s₂ := range a) (by grind) (fun x _ _ ↦ by rw [show x = 0 by grind, zero_pow (by omega)])] at A
+    have H := H (a / p)
+    rw [Nat.mul_div_cancel' D, FiniteField.sum_pow_units, ZMod.card] at H
+    push_cast [H] at A
+    split_ifs at A with i
+    · replace A : ((a / p : ℕ) : ZMod p) = 1 := by linear_combination -A
+      have l : 1 < S := (show 1 < a / p by by_contra! l; have := Nat.mul_div_cancel' D; interval_cases a / p <;> simp_all).trans_le
+        (single_le_sum (fun _ _ ↦ by simp) m)
+      refine ⟨l, (Nat.modEq_iff_dvd' l.le).1 ((ZMod.natCast_eq_natCast_iff ..).1 ?_), fun f ↦ ?_, i⟩
+      · rw [Nat.cast_sum, sum_eq_single_of_mem p m, A, Nat.cast_one]
+        intro q r s
+        have ⟨Q, R, _⟩ := Nat.mem_primeFactors.1 r
+        exact Z _ (Nat.dvd_div_of_mul_dvd
+          (((Nat.coprime_primes Q P).2 s).mul_dvd_of_dvd_of_dvd R D))
+      · simp [Z _ (Nat.dvd_div_of_mul_dvd f)] at A
+    · simp at A
+  have L := prod_primes_dvd (S - 1) (fun p m ↦ (Nat.prime_of_mem_primeFactors m).prime) fun p m ↦ (K p m).2.1
+  rw [Nat.prod_primeFactors_of_squarefree (Nat.squarefree_iff_prime_squarefree.2 fun p P f ↦
+    (K p (Nat.mem_primeFactors.2 ⟨P, dvd_of_mul_left_dvd f, h.ne_bot⟩)).2.2.1 f)] at L
+  have ⟨p, m⟩ := Nat.nonempty_primeFactors.2 h
+  have l := (K p m).1
+  replace L := Nat.le_of_dvd (by omega) L
+  have C : ∑ p ∈ a.primeFactors, 23 * (a / p) ≤ ∑ p ∈ a.primeFactors, (a + (23 - p) * (a / p)) :=
+    sum_le_sum fun p m ↦ by
+      linarith [Nat.mul_div_cancel' (Nat.dvd_of_mem_primeFactors m),
+        Nat.mul_le_mul_right (a / p) (show 23 ≤ p + (23 - p) by omega)]
+  have B := sum_le_sum_of_ne_zero (s := a.primeFactors) (f := fun p ↦ (23 - p) * (a / p))
+    (t := {p ∈ range 23 | p.Prime ∧ (p = 2 ↔ 2 ∣ a)}) fun p m z ↦ by
+      have ⟨P, D, _⟩ := Nat.mem_primeFactors.1 m
+      refine mem_filter.2 ⟨mem_range.2 <| by_contra fun _ ↦ z (by simp [show 23 - p = 0 by omega]), P, (· ▸ D), fun e ↦ by_contra fun f ↦ ?_⟩
+      grind [(P.even_sub_one f).two_dvd.trans (K p m).2.2.2]
+  rw [← mul_sum, sum_add_distrib, sum_const, smul_eq_mul] at C
+  have := Nat.mul_le_mul_right a (Nat.le_of_lt_succ c)
+  by_cases e : 2 ∣ a <;> norm_num [sum_filter, sum_range_succ, e] at B <;> omega

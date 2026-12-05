@@ -18,6 +18,7 @@ Credit: @rleshner.
 -/
 
 namespace OMA.Packing15
+open SquarePacking
 
 noncomputable def cx (t a : ℝ) : Fin 15 → ℝ :=
   ![1, -1, -(t+1)/2, 0, (t+1)/2,
@@ -37,7 +38,7 @@ set_option maxHeartbeats 8000000 in
 lemma separated (t a : ℝ) (ht : t^2 = 5) (ha : a^2 = 1+2*t/5)
     (ht0 : 0 ≤ t) (ht3 : t ≤ 3) (ha0 : 0 ≤ a) :
     ∀ i j : Fin 15, i ≠ j → 4 ≤ (cx t a i-cx t a j)^2+(cy t a i-cy t a j)^2 := by
-  have hat : a*t ≤ 3*a := by nlinarith [mul_nonneg ha0 (sub_nonneg.mpr ht3)]
+  have hat : a*t ≤ 3*a := by nlinarith
   intro i j hij
   fin_cases i <;> fin_cases j <;> try { norm_num at hij }
   all_goals norm_num [cx, cy]
@@ -55,94 +56,40 @@ lemma bounded (t a : ℝ) (ht : t^2 = 5) (ha : a^2 = 1+2*t/5)
     ring_nf <;> (try simp only [ht, ha]) <;> ring_nf <;> (try simp only [ht]) <;>
     nlinarith only [ha0]
 
-end OMA.Packing15
+lemma mc (p : EuclideanSpace ℝ (Fin 2)) (r : NNReal) : p ∈ SquarePacking.Circle r ↔ ‖p‖ < r := by
+  simp [SquarePacking.Circle, EuclideanSpace.norm_eq, Fin.sum_univ_two]
+  rw [← Real.sqrt_lt_sqrt_iff (by positivity), Real.sqrt_sq r.coe_nonneg]
 
-namespace OMA.Packing15
-open SquarePacking
-open scoped NNReal
-
-lemma norm_sq (p : EuclideanSpace ℝ (Fin 2)) :
-    ‖p‖^2 = p 0 ^ 2 + p 1 ^ 2 := by
-  simpa [Fin.sum_univ_two] using EuclideanSpace.real_norm_sq_eq p
-
-lemma mem_circle (p : EuclideanSpace ℝ (Fin 2)) (r : ℝ≥0) :
-    p ∈ SquarePacking.Circle r ↔ ‖p‖ < (r : ℝ) := by
-  change p 0 ^ 2 + p 1 ^ 2 < (r : ℝ)^2 ↔ _
-  rw [← norm_sq]
-  exact sq_lt_sq₀ (norm_nonneg _) r.coe_nonneg
-
-noncomputable def packingOfCenters {n : ℕ} (c : Fin n → EuclideanSpace ℝ (Fin 2))
-    (r : ℝ≥0)
-    (hsep : ∀ i j, i ≠ j → 4 ≤ (c i 0-c j 0)^2+(c i 1-c j 1)^2)
-    (hbound : ∀ i, (c i 0)^2+(c i 1)^2 ≤ (r : ℝ)^2) :
-    Packing n UnitCircle (SquarePacking.Circle (1+r)) where
-  embeddings i := IsometryEquiv.addRight (c i)
-  disjoint := by
-    intro i j hij
+lemma L (t a r : NNReal) (ht : t^2 = 5) (ha : a^2 = 1+2/t) (hr : r^2 = 6+2/t+4*a) :
+    Nonempty (Packing 15 UnitCircle (SquarePacking.Circle (1+r))) := by
+  have ht' : (t:ℝ)^2 = 5 := by exact_mod_cast ht
+  have h5 : (2:ℝ)/t = 2*t/5 := by grind
+  have ha' : (a:ℝ)^2 = 1+2*t/5 := by linarith
+  have s := separated t a ht' ha' t.2 (by nlinarith [t.2]) a.2
+  have b := bounded t a ht' ha' a.2
+  refine ⟨⟨fun i => IsometryEquiv.addRight (!₂[cx t a i, cy t a i] : EuclideanSpace ℝ (Fin 2)), ?_, ?_⟩⟩
+  · intro i j hij
     rw [Set.disjoint_left]
     rintro y ⟨p, hp, rfl⟩ ⟨q, hq, hpq⟩
-    have hp' : p 0 ^ 2+p 1 ^ 2 < 1 := by simpa [UnitCircle, SquarePacking.Circle] using hp
-    have hq' : q 0 ^ 2+q 1 ^ 2 < 1 := by simpa [UnitCircle, SquarePacking.Circle] using hq
+    have hp' : p 0 ^ 2 + p 1 ^ 2 < 1 := by simpa [UnitCircle, SquarePacking.Circle] using hp
+    have hq' : q 0 ^ 2 + q 1 ^ 2 < 1 := by simpa [UnitCircle, SquarePacking.Circle] using hq
     have e0 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) => v 0) hpq
     have e1 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) => v 1) hpq
     simp only [IsometryEquiv.addRight_apply, PiLp.add_apply] at e0 e1
-    have d0 : c i 0-c j 0 = q 0-p 0 := by linarith
-    have d1 : c i 1-c j 1 = q 1-p 1 := by linarith
-    have hs := hsep i j hij
+    have hs := s i j hij
+    have d0 : cx t a i - cx t a j = q 0 - p 0 := by simp at e0; linarith
+    have d1 : cy t a i - cy t a j = q 1 - p 1 := by simp at e1; linarith
     rw [d0, d1] at hs
     nlinarith [sq_nonneg (p 0+q 0), sq_nonneg (p 1+q 1)]
-  inside := by
-    intro i
-    rintro y ⟨p, hp, rfl⟩
-    have hp' : ‖p‖ < 1 := by simpa [UnitCircle, mem_circle] using hp
-    have hc : ‖c i‖ ≤ (r : ℝ) := by
-      have hb := hbound i
-      rw [← norm_sq] at hb
-      exact (sq_le_sq₀ (norm_nonneg _) r.coe_nonneg).mp hb
-    rw [mem_circle]
-    change ‖p+c i‖ < (1 : ℝ)+r
-    exact lt_of_le_of_lt (norm_add_le _ _) (add_lt_add_of_lt_of_le hp' hc)
+  · rintro i y ⟨p, hp, rfl⟩
+    refine (mc _ _).2 ((norm_add_le _ _).trans_lt (add_lt_add_of_lt_of_le ((mc _ 1).1 hp) ?_))
+    rw [EuclideanSpace.norm_eq, Real.sqrt_le_iff]
+    simp [Fin.sum_univ_two]
+    nlinarith [b i]
 
 end OMA.Packing15
 
-namespace OMA.Packing15
-open scoped NNReal
-
-noncomputable def result : SquarePacking.Packing 15 SquarePacking.UnitCircle
-    (SquarePacking.Circle (1 + NNReal.sqrt (6 + 2 / NNReal.sqrt 5 +
-      4 * NNReal.sqrt (1 + 2 / NNReal.sqrt 5)))) := by
-  let t : ℝ := NNReal.sqrt 5
-  let a : ℝ := NNReal.sqrt (1 + 2 / NNReal.sqrt 5)
-  let r : ℝ≥0 := NNReal.sqrt (6 + 2 / NNReal.sqrt 5 +
-    4 * NNReal.sqrt (1 + 2 / NNReal.sqrt 5))
-  have ht : t^2 = 5 := by
-    dsimp [t]
-    exact_mod_cast NNReal.sq_sqrt 5
-  have ht0 : 0 ≤ t := NNReal.coe_nonneg _
-  have htpos : 0 < t := by nlinarith
-  have ht3 : t ≤ 3 := by nlinarith
-  have hdiv : 2/t = 2*t/5 := by
-    apply (div_eq_iff (ne_of_gt htpos)).2
-    nlinarith
-  have ha0 : 0 ≤ a := NNReal.coe_nonneg _
-  have ha : a^2 = 1+2*t/5 := by
-    rw [← hdiv]
-    dsimp [a, t]
-    exact_mod_cast NNReal.sq_sqrt (1+2/NNReal.sqrt 5)
-  have hr : (r : ℝ)^2 = 6+2/t+4*a := by
-    dsimp [r, t, a]
-    exact_mod_cast NNReal.sq_sqrt (6+2/NNReal.sqrt 5+
-      4*NNReal.sqrt (1+2/NNReal.sqrt 5))
-  refine packingOfCenters (fun i => !₂[cx t a i, cy t a i]) r ?_ ?_
-  · intro i j hij
-    change 4 ≤ (cx t a i-cx t a j)^2+(cy t a i-cy t a j)^2
-    exact separated t a ht ha ht0 ht3 ha0 i j hij
-  · intro i
-    change (cx t a i)^2+(cy t a i)^2 ≤ (r : ℝ)^2
-    rw [hr, hdiv]
-    exact bounded t a ht ha ha0 i
-
-end OMA.Packing15
+open OMA.Packing15
 
 theorem OMA.solution : type_of% @SquarePacking.fifteen_circle_packing_in_circle_bound :=
-  ⟨OMA.Packing15.result⟩
+  L _ _ _ (NNReal.sq_sqrt _) (NNReal.sq_sqrt _) (NNReal.sq_sqrt _)

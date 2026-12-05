@@ -10,20 +10,18 @@ namespace TunnellQuaternion
 open Finset Quaternion
 
 
-abbrev QInt := Quaternion ℤ
+abbrev q1 := Quaternion ℤ
 
-lemma normSq_mk (a b c d : ℤ) : Quaternion.normSq (⟨a,b,c,d⟩:QInt) = a^2+b^2+c^2+d^2 := Quaternion.normSq_def' _
+lemma q2 (a b c d : ℤ) : Quaternion.normSq (⟨a,b,c,d⟩:q1) = a^2+b^2+c^2+d^2 := Quaternion.normSq_def' _
 
-lemma neg_mk (a b c d : ℤ) : -(⟨a,b,c,d⟩:QInt) = ⟨-a,-b,-c,-d⟩ := rfl
+abbrev q3 := Quaternion.equivProd ℤ
 
-abbrev coordsEquiv := Quaternion.equivProd ℤ
-
-def quatShell (N : ℕ) : Finset QInt :=
+def q4 (N : ℕ) : Finset q1 :=
   let I := Icc (-(N:ℤ)) (N:ℤ)
-  ((I ×ˢ (I ×ˢ (I ×ˢ I))).map coordsEquiv.symm.toEmbedding).filter (fun q => Quaternion.normSq q=N)
+  ((I ×ˢ (I ×ˢ (I ×ˢ I))).map q3.symm.toEmbedding).filter (fun q => Quaternion.normSq q=N)
 
-@[simp] lemma mem_quatShell {q : QInt} {N : ℕ} : q ∈ quatShell N ↔ Quaternion.normSq q=N := by
-  simp only [quatShell,mem_filter,mem_map_equiv]
+@[simp] lemma mem_quatShell {q : q1} {N : ℕ} : q ∈ q4 N ↔ Quaternion.normSq q=N := by
+  simp only [q4,mem_filter,mem_map_equiv]
   refine ⟨And.right,fun hn => ⟨?_,hn⟩⟩
   rw [Quaternion.normSq_def'] at hn
   obtain ⟨a,b,c,d⟩ := q
@@ -56,60 +54,60 @@ open Matrix Quaternion
 
 variable {K : Type*} [Field K]
 
-def matrixOf (a b : K) (x : Quaternion K) : Matrix (Fin 2) (Fin 2) K :=
+def q5 (a b : K) (x : Quaternion K) : Matrix (Fin 2) (Fin 2) K :=
   !![x.re + a*x.imJ + b*x.imK, x.imI+b*x.imJ-a*x.imK;
      -x.imI+b*x.imJ-a*x.imK, x.re-a*x.imJ-b*x.imK]
 
-def splitHom (a b : K) (hab : a^2+b^2 = -1) : Quaternion K →+* Matrix (Fin 2) (Fin 2) K where
-  toFun := matrixOf a b
-  map_zero' := by ext i j; fin_cases i <;> fin_cases j <;> simp [matrixOf]
-  map_one' := by ext i j; fin_cases i <;> fin_cases j <;> simp [matrixOf]
-  map_add' x y := by ext i j; fin_cases i <;> fin_cases j <;> simp [matrixOf] <;> ring
+def q6 (a b : K) (hab : a^2+b^2 = -1) : Quaternion K →+* Matrix (Fin 2) (Fin 2) K where
+  toFun := q5 a b
+  map_zero' := by ext i j; fin_cases i <;> fin_cases j <;> simp [q5]
+  map_one' := by ext i j; fin_cases i <;> fin_cases j <;> simp [q5]
+  map_add' x y := by ext i j; fin_cases i <;> fin_cases j <;> simp [q5] <;> ring
   map_mul' x y := by
     have hb : b^2= -1-a^2 := by linear_combination hab
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [matrixOf,Matrix.mul_apply,Fin.sum_univ_two] <;> ring_nf <;> rw [hb] <;> ring
+      simp [q5,Matrix.mul_apply,Fin.sum_univ_two] <;> ring_nf <;> rw [hb] <;> ring
 
-lemma split_det (a b : K) (hab : a^2+b^2 = -1) (x : Quaternion K) :
-    (splitHom a b hab x).det = normSq x := by
-  change (matrixOf a b x).det = _
-  simp [Matrix.det_fin_two,matrixOf,normSq_def']
+lemma q7 (a b : K) (hab : a^2+b^2 = -1) (x : Quaternion K) :
+    (q6 a b hab x).det = normSq x := by
+  change (q5 a b x).det = _
+  simp [Matrix.det_fin_two,q5,normSq_def']
   linear_combination -(x.imJ^2+x.imK^2)*hab
 
-lemma split_trace (a b : K) (hab : a^2+b^2 = -1) (x : Quaternion K) :
-    (splitHom a b hab x).trace = 2*x.re := by
-  change (matrixOf a b x).trace = _
-  simp [Matrix.trace_fin_two,matrixOf]
+lemma q8 (a b : K) (hab : a^2+b^2 = -1) (x : Quaternion K) :
+    (q6 a b hab x).trace = 2*x.re := by
+  change (q5 a b x).trace = _
+  simp [Matrix.trace_fin_two,q5]
   ring
 
-lemma split_star (a b : K) (hab : a^2+b^2 = -1) (x : Quaternion K) :
-    splitHom a b hab (star x) = (splitHom a b hab x).adjugate := by
-  change matrixOf a b (star x) = (matrixOf a b x).adjugate
+lemma q9 (a b : K) (hab : a^2+b^2 = -1) (x : Quaternion K) :
+    q6 a b hab (star x) = (q6 a b hab x).adjugate := by
+  change q5 a b (star x) = (q5 a b x).adjugate
   rw [Matrix.adjugate_fin_two]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [matrixOf] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [q5] <;> ring
 
-def quaternionOf (a b : K) (m : Matrix (Fin 2) (Fin 2) K) : Quaternion K :=
+def q10 (a b : K) (m : Matrix (Fin 2) (Fin 2) K) : Quaternion K :=
   ⟨(m 0 0+m 1 1)/2,(m 0 1-m 1 0)/2,
     -(a*(m 0 0-m 1 1) + b*(m 0 1+m 1 0))/2,
     -(b*(m 0 0-m 1 1) - a*(m 0 1+m 1 0))/2⟩
 
-lemma split_iso (a b : K) (hab : a^2+b^2 = -1) (htwo : (2:K) ≠ 0) :
-    Function.Bijective (splitHom a b hab) := by
+lemma q11 (a b : K) (hab : a^2+b^2 = -1) (htwo : (2:K) ≠ 0) :
+    Function.Bijective (q6 a b hab) := by
   have hb : b^2 = -1-a^2 := by linear_combination hab
-  have left : Function.LeftInverse (quaternionOf a b) (splitHom a b hab) := by
+  have left : Function.LeftInverse (q10 a b) (q6 a b hab) := by
     intro x
-    change quaternionOf a b (matrixOf a b x) = x
-    ext <;> dsimp [matrixOf,quaternionOf] <;> field_simp <;> ring_nf <;> rw [hb] <;> ring
-  have right : Function.RightInverse (quaternionOf a b) (splitHom a b hab) := by
+    change q10 a b (q5 a b x) = x
+    ext <;> dsimp [q5,q10] <;> field_simp <;> ring_nf <;> rw [hb] <;> ring
+  have right : Function.RightInverse (q10 a b) (q6 a b hab) := by
     intro M
-    change matrixOf a b (quaternionOf a b M) = M
+    change q5 a b (q10 a b M) = M
     ext i j
-    fin_cases i <;> fin_cases j <;> dsimp [matrixOf,quaternionOf] <;> field_simp <;> ring_nf <;> rw [hb] <;> ring
+    fin_cases i <;> fin_cases j <;> dsimp [q5,q10] <;> field_simp <;> ring_nf <;> rw [hb] <;> ring
   exact ⟨left.injective,right.surjective⟩
 
-lemma exists_splitting (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
+lemma q12 (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
     ∃ a b : ZMod p, a^2+b^2 = -1 ∧ (2:ZMod p) ≠ 0 := by
   obtain ⟨a,b,ha,hb,h⟩ := Nat.sq_add_sq_zmodEq p (-1)
   refine ⟨a,b,?_,?_⟩
@@ -136,26 +134,26 @@ variable {K : Type*} [Field K]
 abbrev M2 (K : Type*) := Matrix (Fin 2) (Fin 2) K
 abbrev V2 (K : Type*) := Fin 2 → K
 
-def inLine (l : Option K) (M : M2 K) : Prop :=
+def q13 (l : Option K) (M : M2 K) : Prop :=
   match l with
   | none => ∀ j, M 0 j = 0
   | some r => ∀ j, M 1 j = r*M 0 j
 
-def direction (l : Option K) : V2 K := match l with
+def q14 (l : Option K) : V2 K := match l with
   | none => ![0,1]
   | some r => ![1,r]
 
-def rowOf (l : Option K) (M : M2 K) : V2 K := match l with
+def q15 (l : Option K) (M : M2 K) : V2 K := match l with
   | none => M 1
   | some _ => M 0
 
-lemma line_factored {l : Option K} {M : M2 K} (h : inLine l M) :
-    vecMulVec (direction l) (rowOf l M) = M := by
+lemma q16 {l : Option K} {M : M2 K} (h : q13 l M) :
+    vecMulVec (q14 l) (q15 l M) = M := by
   ext i j
-  cases l <;> fin_cases i <;> fin_cases j <;> simp_all [inLine,rowOf,direction,vecMulVec]
+  cases l <;> fin_cases i <;> fin_cases j <;> simp_all [q13,q15,q14,vecMulVec]
 
-lemma line_mul {l : Option K} {M : M2 K} (h : inLine l M) (B : M2 K) :
-    inLine l (M*B) := by
+lemma q17 {l : Option K} {M : M2 K} (h : q13 l M) (B : M2 K) :
+    q13 l (M*B) := by
   cases l with
   | none => change ∀ j, M 0 j = 0 at h; intro j; simp [Matrix.mul_apply,h]
   | some r =>
@@ -163,16 +161,16 @@ lemma line_mul {l : Option K} {M : M2 K} (h : inLine l M) (B : M2 K) :
     change ∀ j, M 1 j=r*M 0 j at h
     simp [Matrix.mul_apply,h,mul_assoc,mul_add]
 
-lemma line_smul {l : Option K} {M : M2 K} (h : inLine l M) (t : K) :
-    inLine l (t • M) := by
+lemma q18 {l : Option K} {M : M2 K} (h : q13 l M) (t : K) :
+    q13 l (t • M) := by
   cases l with
   | none => change ∀ j, M 0 j = 0 at h; intro j; simp [h]
   | some r => intro j; change ∀ j, M 1 j = r*M 0 j at h; simp [h,mul_left_comm]
 
-lemma det_line {l : Option K} {M : M2 K} (h : inLine l M) : M.det=0 := by
-  cases l <;> simp_all [inLine, Matrix.det_fin_two] <;> ring
+lemma q19 {l : Option K} {M : M2 K} (h : q13 l M) : M.det=0 := by
+  cases l <;> simp_all [q13, Matrix.det_fin_two] <;> ring
 
-lemma line_unique (M : M2 K) (h : M≠0) (hd : M.det=0) : ∃! l, inLine l M := by
+lemma q20 (M : M2 K) (h : M≠0) (hd : M.det=0) : ∃! l, q13 l M := by
   by_cases h0 : ∀ j, M 0 j=0
   · refine ⟨none,h0,?_⟩
     rintro (_|r) he
@@ -193,10 +191,10 @@ lemma line_unique (M : M2 K) (h : M≠0) (hd : M.det=0) : ∃! l, inLine l M := 
       · congr 1
         exact (eq_div_iff hj).mpr (he j).symm
 
-lemma adj_mul_zero_iff {l : Option K} {A : M2 K} (hA : A≠0)
-    (hdl : inLine l A) (B : M2 K) : A.adjugate * B = 0 ↔ inLine l B := by
-  by_cases hr : rowOf l A = 0
-  · have := line_factored hdl
+lemma q21 {l : Option K} {A : M2 K} (hA : A≠0)
+    (hdl : q13 l A) (B : M2 K) : A.adjugate * B = 0 ↔ q13 l B := by
+  by_cases hr : q15 l A = 0
+  · have := q16 hdl
     rw [hr, Matrix.vecMulVec_zero] at this
     exact False.elim (hA this.symm)
   obtain ⟨i,hi⟩ := Function.ne_iff.mp hr
@@ -230,25 +228,6 @@ lemma adj_mul_zero_iff {l : Option K} {A : M2 K} (hA : A≠0)
     · intro h; change ∀ j, B 1 j=r*B 0 j at h
       ext i j; fin_cases i <;> simp [Matrix.mul_apply,Fin.sum_univ_two,hdl,h] <;> ring
 
-lemma reversed_product_zero {A B : M2 K} (ha : A.det=0) (hb : B.det=0)
-    (hab : A*B≠0) (htr : (A*B).trace=0) : B*A=0 := by
-  obtain ⟨l,hl,_⟩ := line_unique A (by rintro rfl; simp at hab) ha
-  obtain ⟨m,hm,_⟩ := line_unique B (by rintro rfl; simp at hab) hb
-  rw [←line_factored hl,←line_factored hm] at hab htr ⊢
-  let u := direction l
-  let v := rowOf l A
-  let x := direction m
-  let y := rowOf m B
-  have mul (a b c d : V2 K) : vecMulVec a b * vecMulVec c d = (b ⬝ᵥ c) • vecMulVec a d := by
-    rw [Matrix.vecMulVec_mul_vecMulVec]
-    ext i j
-    simp [mul_left_comm]
-  rw [mul] at hab htr ⊢
-  have hd : (v ⬝ᵥ x) ≠ 0 := by intro h; exact hab (by rw [show rowOf l A ⬝ᵥ direction m = 0 from h,zero_smul])
-  rw [Matrix.trace_smul,Matrix.trace_vecMulVec] at htr
-  have e := (mul_eq_zero.mp htr).resolve_left hd
-  rw [dotProduct_comm, e,zero_smul]
-
 end TunnellQuaternion
 
 end
@@ -262,35 +241,35 @@ namespace TunnellQuaternion
 open Quaternion
 
 
-def redFun (p : ℕ) (q : Quaternion ℤ) : Quaternion (ZMod p) := ⟨q.re,q.imI,q.imJ,q.imK⟩
+def q22 (p : ℕ) (q : Quaternion ℤ) : Quaternion (ZMod p) := ⟨q.re,q.imI,q.imJ,q.imK⟩
 
-def red (p : ℕ) : Quaternion ℤ →+* Quaternion (ZMod p) where
-  toFun := redFun p
-  map_add' x y := by apply QuaternionAlgebra.ext <;> simp only [Quaternion.re_add,Quaternion.imI_add,Quaternion.imJ_add,Quaternion.imK_add] <;> simp [redFun]
+def q23 (p : ℕ) : Quaternion ℤ →+* Quaternion (ZMod p) where
+  toFun := q22 p
+  map_add' x y := by apply QuaternionAlgebra.ext <;> simp only [Quaternion.re_add,Quaternion.imI_add,Quaternion.imJ_add,Quaternion.imK_add] <;> simp [q22]
   map_mul' x y := by
-    apply QuaternionAlgebra.ext <;> simp only [Quaternion.re_mul,Quaternion.imI_mul,Quaternion.imJ_mul,Quaternion.imK_mul] <;> simp [redFun]
-  map_zero' := by ext <;> simp [redFun]
-  map_one' := by ext <;> simp [redFun]
+    apply QuaternionAlgebra.ext <;> simp only [Quaternion.re_mul,Quaternion.imI_mul,Quaternion.imJ_mul,Quaternion.imK_mul] <;> simp [q22]
+  map_zero' := by ext <;> simp [q22]
+  map_one' := by ext <;> simp [q22]
 
-lemma red_apply (p : ℕ) (x : Quaternion ℤ) : red p x = redFun p x := rfl
+lemma q24 (p : ℕ) (x : Quaternion ℤ) : q23 p x = q22 p x := rfl
 
-lemma red_star (p : ℕ) (x : Quaternion ℤ) : red p (star x) = star (red p x) := by
-  change redFun p (star x) = star (redFun p x)
-  apply QuaternionAlgebra.ext <;> simp only [Quaternion.re_star,Quaternion.imI_star,Quaternion.imJ_star,Quaternion.imK_star] <;> simp [redFun]
+lemma q25 (p : ℕ) (x : Quaternion ℤ) : q23 p (star x) = star (q23 p x) := by
+  change q22 p (star x) = star (q22 p x)
+  apply QuaternionAlgebra.ext <;> simp only [Quaternion.re_star,Quaternion.imI_star,Quaternion.imJ_star,Quaternion.imK_star] <;> simp [q22]
 
-lemma red_norm (p : ℕ) (x : Quaternion ℤ) : ((normSq x:ℤ) : ZMod p) = normSq (red p x) := by
+lemma q26 (p : ℕ) (x : Quaternion ℤ) : ((normSq x:ℤ) : ZMod p) = normSq (q23 p x) := by
   rw [normSq_def',normSq_def']
-  simp [red_apply,redFun]
+  simp [q24,q22]
 
-lemma red_smul (p : ℕ) (t : ℤ) (x : Quaternion ℤ) :
-    red p (t • x) = (t:ZMod p) • red p x := by
-  change redFun p (t • x) = (t:ZMod p) • redFun p x
-  apply QuaternionAlgebra.ext <;> simp only [Quaternion.re_smul,Quaternion.imI_smul,Quaternion.imJ_smul,Quaternion.imK_smul] <;> simp [redFun,smul_eq_mul]
+lemma q27 (p : ℕ) (t : ℤ) (x : Quaternion ℤ) :
+    q23 p (t • x) = (t:ZMod p) • q23 p x := by
+  change q22 p (t • x) = (t:ZMod p) • q22 p x
+  apply QuaternionAlgebra.ext <;> simp only [Quaternion.re_smul,Quaternion.imI_smul,Quaternion.imJ_smul,Quaternion.imK_smul] <;> simp [q22,smul_eq_mul]
 
-lemma norm_smul (t : ℤ) (x : Quaternion ℤ) : normSq (t • x) = t^2*normSq x := by
+lemma q28 (t : ℤ) (x : Quaternion ℤ) : normSq (t • x) = t^2*normSq x := by
   rw [← coe_mul_eq_smul, map_mul, normSq_coe]
 
-lemma div_iff (m : ℕ) (q : Quaternion ℤ) : red m q = 0 ↔ ∃ v : Quaternion ℤ, q = (m:ℤ) • v := by
+lemma q29 (m : ℕ) (q : Quaternion ℤ) : q23 m q = 0 ↔ ∃ v : Quaternion ℤ, q = (m:ℤ) • v := by
   constructor
   · intro h
     have hd (a : ℤ) (ha : (a:ZMod m)=0) : a=(m:ℤ)*(a/m) :=
@@ -300,17 +279,17 @@ lemma div_iff (m : ℕ) (q : Quaternion ℤ) : red m q = 0 ↔ ∃ v : Quaternio
       exact QuaternionAlgebra.ext (hd a (congrArg (fun q : Quaternion (ZMod m) => q.re) h)) (hd b (congrArg (fun q : Quaternion (ZMod m) => q.imI) h))
         (hd c (congrArg (fun q : Quaternion (ZMod m) => q.imJ) h)) (hd d (congrArg (fun q : Quaternion (ZMod m) => q.imK) h))
   · rintro ⟨v,rfl⟩
-    rw [red_smul]; simp
+    rw [q27]; simp
 
-def lift (m : ℕ) (x : Quaternion (ZMod m)) : Quaternion ℤ :=
+def q30 (m : ℕ) (x : Quaternion (ZMod m)) : Quaternion ℤ :=
   ⟨x.re.valMinAbs,x.imI.valMinAbs,x.imJ.valMinAbs,x.imK.valMinAbs⟩
 
-@[simp] lemma red_lift (m : ℕ) (x : Quaternion (ZMod m)) : red m (lift m x)=x := by
-  change redFun m (lift m x)=x
-  apply QuaternionAlgebra.ext <;> dsimp only [redFun,lift] <;> simp
+@[simp] lemma red_lift (m : ℕ) (x : Quaternion (ZMod m)) : q23 m (q30 m x)=x := by
+  change q22 m (q30 m x)=x
+  apply QuaternionAlgebra.ext <;> dsimp only [q22,q30] <;> simp
 
-lemma norm_lift_lt {m : ℕ} [NeZero m] (hm : Odd m) (x : Quaternion (ZMod m)) :
-    normSq (lift m x) < (m:ℤ)^2 := by
+lemma q31 {m : ℕ} [NeZero m] (hm : Odd m) (x : Quaternion (ZMod m)) :
+    normSq (q30 m x) < (m:ℤ)^2 := by
   have hn : 0<(m:ℤ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne m))
   have h (a : ZMod m) : 4*a.valMinAbs^2 < (m:ℤ)^2 := by
     obtain ⟨hl,hu⟩ := a.valMinAbs_mem_Ioc
@@ -319,18 +298,18 @@ lemma norm_lift_lt {m : ℕ} [NeZero m] (hm : Odd m) (x : Quaternion (ZMod m)) :
     have hu2 : a.valMinAbs*2 < (m:ℤ) := by omega
     nlinarith [mul_pos (sub_pos.mpr hu2) (by linarith [hl] : 0<(m:ℤ)+a.valMinAbs*2)]
   rw [normSq_def']
-  dsimp only [lift]
+  dsimp only [q30]
   linarith [h x.re,h x.imI,h x.imJ,h x.imK]
 
-lemma even_descent (x : Quaternion ℤ) (h : Even (normSq x)) :
-    ∃ r : Quaternion ℤ, normSq r=2 ∧ red 2 (x*r)=0 := by
+lemma q32 (x : Quaternion ℤ) (h : Even (normSq x)) :
+    ∃ r : Quaternion ℤ, normSq r=2 ∧ q23 2 (x*r)=0 := by
   let i : Quaternion ℤ := ⟨1,1,0,0⟩
   let j : Quaternion ℤ := ⟨1,0,1,0⟩
   let k : Quaternion ℤ := ⟨1,0,0,1⟩
-  have ee : normSq (red 2 x)=0 := by rw [←red_norm]; exact h.intCast_zmod_two
+  have ee : normSq (q23 2 x)=0 := by rw [←q26]; exact h.intCast_zmod_two
   letI : DecidableEq (Quaternion (ZMod 2)) := (Quaternion.equivProd _).decidableEq
   have claim : ∀ w : Quaternion (ZMod 2), normSq w=0 →
-      w*red 2 i=0 ∨ w*red 2 j=0 ∨ w*red 2 k=0 := by
+      w*q23 2 i=0 ∨ w*q23 2 j=0 ∨ w*q23 2 k=0 := by
     intro ⟨a,b,c,d⟩
     revert a b c d
     decide
@@ -339,25 +318,25 @@ lemma even_descent (x : Quaternion ℤ) (h : Even (normSq x)) :
   · exact ⟨j,by decide, by simpa using h⟩
   · exact ⟨k,by decide, by simpa using h⟩
 
-theorem find_generator {p : ℕ} (hp : p.Prime) (ho : p ≠ 2) (S : Set (Quaternion (ZMod p)))
+theorem q33 {p : ℕ} (hp : p.Prime) (ho : p ≠ 2) (S : Set (Quaternion (ZMod p)))
     (hS : ∀ a ∈ S, ∀ b, a*b ∈ S)
     (hSc : ∀ (r : ZMod p) a, a ∈ S → r • a ∈ S)
     (hzero : ∀ a ∈ S, normSq a=0) (hne : ∃ a ∈ S, a≠0) :
-    ∃ q : Quaternion ℤ, normSq q = p ∧ red p q ∈ S := by
+    ∃ q : Quaternion ℤ, normSq q = p ∧ q23 p q ∈ S := by
   classical
   letI : Fact p.Prime := ⟨hp⟩
   have hodd := hp.odd_of_ne_two ho
-  have initial : ∃ m : ℕ, 0 < m ∧ m < p ∧ ∃ x : Quaternion ℤ, normSq x = (m:ℤ)*p ∧ red p x ∈ S := by
+  have initial : ∃ m : ℕ, 0 < m ∧ m < p ∧ ∃ x : Quaternion ℤ, normSq x = (m:ℤ)*p ∧ q23 p x ∈ S := by
     obtain ⟨a,ha,ha0⟩ := hne
-    let x := lift p a
-    have hr : red p x = a := red_lift p a
+    let x := q30 p a
+    have hr : q23 p x = a := red_lift p a
     have hd : (p:ℤ) ∣ normSq x := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-      (by rw [red_norm,hr,hzero _ ha])
+      (by rw [q26,hr,hzero _ ha])
     obtain ⟨v,hv⟩ := hd
     have hx : 0 < normSq x := (normSq_nonneg (a:=x)).lt_of_ne' (normSq_ne_zero.mpr
       (fun he => ha0 (by rw [←hr,he,map_zero])))
     have hpos : 0 < v := pos_of_mul_pos_right (hv ▸ hx) (by positivity : (0:ℤ) ≤ p)
-    have hlt := norm_lift_lt hodd a
+    have hlt := q31 hodd a
     change normSq x < (p:ℤ)^2 at hlt
     refine ⟨v.toNat,by omega,?_,x,?_,hr ▸ ha⟩
     · rw [hv,sq] at hlt
@@ -371,54 +350,54 @@ theorem find_generator {p : ℕ} (hp : p.Prime) (ho : p ≠ 2) (S : Set (Quatern
   have hp0 : (0:ℤ) < p := by exact_mod_cast hp.pos
   have hm0' : (0:ℤ) < m := by exact_mod_cast hm0
   have preserve {d : ℕ} (hd : 0 < d) (hdp : d < p) {r y : Quaternion ℤ}
-      (hy : x*r = (d:ℤ) • y) : red p y ∈ S := by
+      (hy : x*r = (d:ℤ) • y) : q23 p y ∈ S := by
     have hd0 : (d:ZMod p)≠0 := fun hh =>
       have hh' := (ZMod.natCast_eq_zero_iff _ _).mp hh
       (Nat.not_dvd_of_pos_of_lt hd hdp) hh'
-    have hs := hS _ hxs (red p r)
-    rw [←map_mul,hy,red_smul] at hs
+    have hs := hS _ hxs (q23 p r)
+    rw [←map_mul,hy,q27] at hs
     have := hSc ((d:ZMod p)⁻¹) _ hs
     simpa [smul_smul,hd0] using this
   exfalso
   by_cases he : Even m
   · obtain ⟨u,hu⟩ := he
     have hx2 : Even (normSq x) := by rw [hx]; exact (by exact_mod_cast (show Even m from ⟨u,hu⟩) : Even (m:ℤ)).mul_right _
-    obtain ⟨r,hr,hr0⟩ := even_descent x hx2
-    obtain ⟨y,hy⟩ := (div_iff 2 _).mp hr0
+    obtain ⟨r,hr,hr0⟩ := q32 x hx2
+    obtain ⟨y,hy⟩ := (q29 2 _).mp hr0
     have hnorm := congrArg normSq hy
-    rw [map_mul,hx,hr,norm_smul] at hnorm
+    rw [map_mul,hx,hr,q28] at hnorm
     have hu' : (m:ℤ)=u+u := by exact_mod_cast hu
     refine minimal u (by omega) ⟨by omega,by omega,y,?_,preserve (d:=2) (by decide) (by omega) hy⟩
     norm_num at hnorm
     nlinarith [congrArg (fun k:ℤ => k*p) hu']
   · have hmOdd := Nat.not_even_iff_odd.mp he
     letI : NeZero m := ⟨hm0.ne'⟩
-    let r := lift m (red m x)
-    have hr : red m r = red m x := red_lift m _
+    let r := q30 m (q23 m x)
+    have hr : q23 m r = q23 m x := red_lift m _
     have hm_norm : ((normSq x:ℤ):ZMod m)=0 := by simp [hx]
     have hd : (m:ℤ) ∣ normSq r := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by
-      rw [red_norm,hr,←red_norm]; exact hm_norm)
+      rw [q26,hr,←q26]; exact hm_norm)
     obtain ⟨u,hu⟩ := hd
     have hr0 : r≠0 := by
       intro hz
-      have hz' : red m x=0 := by rw [←hr,hz,map_zero]
-      obtain ⟨w,hw⟩ := (div_iff m x).mp hz'
-      rw [hw,norm_smul] at hx
+      have hz' : q23 m x=0 := by rw [←hr,hz,map_zero]
+      obtain ⟨w,hw⟩ := (q29 m x).mp hz'
+      rw [hw,q28] at hx
       have hdiv : (m:ℤ) ∣ p := ⟨normSq w,by
         apply mul_left_cancel₀ hm0'.ne' (b := (p:ℤ))
         nlinarith [hx]⟩
       have hdvd : m ∣ p := by exact_mod_cast hdiv
       rcases (Nat.dvd_prime hp).mp hdvd with ee|ee <;> omega
     have hupos : 0 < u := pos_of_mul_pos_right (hu ▸ (normSq_nonneg (a:=r)).lt_of_ne' (normSq_ne_zero.mpr hr0)) hm0'.le
-    have hless := norm_lift_lt hmOdd (red m x)
+    have hless := q31 hmOdd (q23 m x)
     change normSq r < (m:ℤ)^2 at hless
     rw [hu,sq] at hless
     have huLt := lt_of_mul_lt_mul_left hless hm0'.le
-    have hz : red m (x*star r)=0 := by
-      rw [map_mul,red_star,hr,self_mul_star,←red_norm,hm_norm,coe_zero]
-    obtain ⟨y,hy⟩ := (div_iff m _).mp hz
+    have hz : q23 m (x*star r)=0 := by
+      rw [map_mul,q25,hr,self_mul_star,←q26,hm_norm,coe_zero]
+    obtain ⟨y,hy⟩ := (q29 m _).mp hz
     have hnorm := congrArg normSq hy
-    rw [map_mul,normSq_star,norm_smul,hx,hu] at hnorm
+    rw [map_mul,normSq_star,q28,hx,hu] at hnorm
     refine minimal u.toNat (by omega) ⟨by omega,by omega,y,?_,preserve hm0 hmp hy⟩
     rw [Int.toNat_of_nonneg hupos.le]
     apply mul_left_cancel₀ (pow_ne_zero 2 hm0'.ne') (b := normSq y)
@@ -435,122 +414,14 @@ namespace TunnellEigenlines
 
 open Matrix
 
-abbrev Mat (p : ℕ) := Matrix (Fin 2) (Fin 2) (ZMod p)
+abbrev q34 (p : ℕ) := Matrix (Fin 2) (Fin 2) (ZMod p)
 
-def vec {p : ℕ} : Option (ZMod p) → Fin 2 → ZMod p
-  | none => ![0, 1]
-  | some r => ![1, r]
-
-def invariant {p : ℕ} (W : Mat p) : Option (ZMod p) → Prop
+def q35 {p : ℕ} (W : q34 p) : Option (ZMod p) → Prop
   | none => W 0 1 = 0
   | some r => W 1 0 + W 1 1 * r = r * (W 0 0 + W 0 1 * r)
 
-instance {p : ℕ} [NeZero p] (W : Mat p) (l : Option (ZMod p)) : Decidable (invariant W l) := by
-  cases l <;> unfold invariant <;> infer_instance
-
-theorem invariant_iff {p : ℕ} (W : Mat p) (l : Option (ZMod p)) : invariant W l ↔
-    ∃ k : ZMod p, W.mulVec (vec l) = k • vec l := by
-  cases l with
-  | none =>
-    constructor
-    · intro h
-      refine ⟨W 1 1, ?_⟩
-      ext i
-      fin_cases i <;> simp_all [vec, invariant, Matrix.mulVec, Matrix.vecHead, Matrix.vecTail]
-    · rintro ⟨k, h⟩
-      simpa [vec, invariant, Matrix.mulVec, Matrix.vecHead, Matrix.vecTail] using congrFun h 0
-  | some r =>
-    constructor
-    · intro h
-      refine ⟨W 0 0 + W 0 1 * r, ?_⟩
-      ext i
-      fin_cases i <;> simp_all [vec, invariant, Matrix.mulVec, Matrix.vecHead, Matrix.vecTail, mul_comm]
-    · rintro ⟨k, h⟩
-      have h0 := congrFun h 0
-      have h1 := congrFun h 1
-      simp [vec, Matrix.mulVec, Matrix.vecHead, Matrix.vecTail] at h0 h1
-      rw [← h0] at h1
-      simpa [invariant, mul_comm] using h1
-
-theorem card_invariant {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) (W : Mat p)
-    (ht : W.trace = 0) :
-    ((Finset.univ.filter (invariant W)).card : ℤ) =
-      if W = 0 then (p : ℤ) + 1 else 1 + quadraticChar (ZMod p) (-W.det) := by
-  classical
-  have hc : ringChar (ZMod p) ≠ 2 := by simpa only [ZMod.ringChar_zmod_n] using hp
-  have h2 : (2 : ZMod p) ≠ 0 := by
-    change ((2 : ℕ) : ZMod p) ≠ 0
-    rw [Ne, ZMod.natCast_eq_zero_iff]
-    exact fun h => hp ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp h)
-  by_cases hW : W = 0
-  · subst W
-    have hall : (Finset.univ.filter (invariant (0 : Mat p))) = Finset.univ := by
-      ext l
-      cases l <;> simp [invariant]
-    simp [hall, ZMod.card]
-  rw [if_neg hW]
-  have hd : W 1 1 = -W 0 0 := by
-    rw [Matrix.trace_fin_two] at ht
-    linear_combination ht
-  have hdet : -W.det = (W 0 0)^2 + W 0 1 * W 1 0 := by
-    rw [Matrix.det_fin_two, hd]
-    ring
-  by_cases hb : W 0 1 = 0
-  · rw [hdet, hb, zero_mul, add_zero]
-    by_cases ha : W 0 0 = 0
-    · have hc' : W 1 0 ≠ 0 := by
-        intro h
-        apply hW
-        ext i j
-        fin_cases i <;> fin_cases j <;> simp_all
-      have heq : Finset.univ.filter (invariant W) = {none} := by
-        ext l
-        cases l <;> simp [invariant, hb, hd, ha, hc']
-      simp [heq, ha]
-    · have hden := mul_ne_zero h2 ha
-      set r : ZMod p := W 1 0 / (2 * W 0 0) with hr
-      have hi (s : ZMod p) : invariant W (some s) ↔ s = r := by
-        change W 1 0 + W 1 1*s = s*(W 0 0 + W 0 1*s) ↔ _
-        rw [hd, hb, zero_mul, add_zero, hr, eq_div_iff hden]
-        constructor <;> intro h <;> linear_combination -h
-      have heq : Finset.univ.filter (invariant W) = {none, some r} := by
-        ext l
-        cases l with
-        | none => simp [invariant,hb]
-        | some s => simpa using hi s
-      simp [heq, quadraticChar_sq_one' ha]
-  · have hi (r : ZMod p) : invariant W (some r) ↔ (W 0 1*r+W 0 0)^2 = -W.det := by
-      change W 1 0 + W 1 1*r = r*(W 0 0 + W 0 1*r) ↔ _
-      rw [hd,hdet]
-      constructor
-      · intro h
-        linear_combination -W 0 1*h
-      · intro h
-        have e : W 0 1*(W 1 0 + -W 0 0*r-r*(W 0 0 + W 0 1*r))=0 := by
-          linear_combination -h
-        exact sub_eq_zero.mp ((mul_eq_zero.mp e).resolve_left hb)
-    have hcard : (Finset.univ.filter (invariant W)).card =
-        {x : ZMod p | x^2 = -W.det}.toFinset.card := by
-      apply Finset.card_nbij' (fun l => W 0 1*l.getD 0 + W 0 0)
-        (fun s => some ((s-W 0 0)/W 0 1))
-      · intro l hl
-        cases l with
-        | none => simp [invariant,hb] at hl
-        | some r => simpa using (hi r).mp (Finset.mem_filter.mp hl).2
-      · intro s hs
-        have hs' : s^2 = -W.det := by simpa using hs
-        apply Finset.mem_filter.mpr ⟨Finset.mem_univ _,(hi _).mpr ?_⟩
-        have h : W 0 1*((s-W 0 0)/W 0 1)+W 0 0=s := by field_simp; ring
-        rw [h, hs']
-      · intro l hl
-        cases l with
-        | none => simp [invariant,hb] at hl
-        | some r => simp [hb]
-      · intro s _
-        change W 0 1*((s-W 0 0)/W 0 1)+W 0 0=s
-        field_simp
-        ring
-    rw [hcard, quadraticChar_card_sqrts hc, add_comm]
+instance {p : ℕ} [NeZero p] (W : q34 p) (l : Option (ZMod p)) : Decidable (q35 W l) := by
+  cases l <;> unfold q35 <;> infer_instance
 
 end TunnellEigenlines
 
@@ -573,62 +444,62 @@ structure Model (p : ℕ) where
   bar (x) : f (star x) = (f x).adjugate
   smul (t : ZMod p) (x) : f (t • x)=t • f x
 
-noncomputable def localModel (hp : p≠2) : Model p := Classical.choice <| by
+noncomputable def q36 (hp : p≠2) : Model p := Classical.choice <| by
   classical
-  obtain ⟨a,b,hab,h2⟩ := exists_splitting p hp
+  obtain ⟨a,b,hab,h2⟩ := q12 p hp
   refine ⟨?_⟩
-  exact ⟨RingEquiv.ofBijective (splitHom a b hab) (split_iso a b hab h2),split_det a b hab,
-    split_trace a b hab,split_star a b hab,fun t x => by
-      change matrixOf a b (t • x) = t • matrixOf a b x
-      ext i j; fin_cases i <;> fin_cases j <;> simp [matrixOf] <;> ring⟩
+  exact ⟨RingEquiv.ofBijective (q6 a b hab) (q11 a b hab h2),q7 a b hab,
+    q8 a b hab,q9 a b hab,fun t x => by
+      change q5 a b (t • x) = t • q5 a b x
+      ext i j; fin_cases i <;> fin_cases j <;> simp [q5] <;> ring⟩
 
 variable (M : Model p)
 
-def residue : Quaternion ℤ →+* M2 (ZMod p) := M.f.toRingHom.comp (red p)
+def q37 : Quaternion ℤ →+* M2 (ZMod p) := M.f.toRingHom.comp (q23 p)
 
-lemma residue_zero (x : Quaternion ℤ) : residue M x = 0 ↔ red p x = 0 :=
+lemma q38 (x : Quaternion ℤ) : q37 M x = 0 ↔ q23 p x = 0 :=
   M.f.map_eq_zero_iff
 
-lemma residue_star (x : Quaternion ℤ) : residue M (star x) = (residue M x).adjugate := by
-  change M.f (red p (star x)) = _
-  rw [red_star,M.bar]
+lemma q39 (x : Quaternion ℤ) : q37 M (star x) = (q37 M x).adjugate := by
+  change M.f (q23 p (star x)) = _
+  rw [q25,M.bar]
   rfl
 
-lemma residue_det (x : Quaternion ℤ) : (residue M x).det = (normSq x : ℤ) :=
-  (M.det _).trans (red_norm p x).symm
+lemma q40 (x : Quaternion ℤ) : (q37 M x).det = (normSq x : ℤ) :=
+  (M.det _).trans (q26 p x).symm
 
-lemma norm_prime_nonzero {x : Quaternion ℤ} (hx : normSq x = p) : residue M x ≠ 0 := by
+lemma q41 {x : Quaternion ℤ} (hx : normSq x = p) : q37 M x ≠ 0 := by
   intro h
-  obtain ⟨v,hv⟩ := (div_iff p x).mp ((residue_zero M x).mp h)
+  obtain ⟨v,hv⟩ := (q29 p x).mp ((q38 M x).mp h)
   have pp := Fact.out (p:=p.Prime)
   have hh := congrArg normSq hv
-  rw [hx,norm_smul,pow_two,mul_assoc] at hh
+  rw [hx,q28,pow_two,mul_assoc] at hh
   have eq := mul_left_cancel₀ (by exact_mod_cast pp.ne_zero : (p:ℤ)≠0)
     (show (p:ℤ)*1=p*((p:ℤ)*normSq v) by simpa using hh)
   have hd : (p:ℤ) ∣ 1 := ⟨_,eq⟩
   have hdn : p ∣ 1 := by exact_mod_cast hd
   exact pp.not_dvd_one hdn
 
-lemma exists_at_line (hp : p≠2) (l : Option (ZMod p)) :
-    ∃ x : Quaternion ℤ, normSq x = p ∧ inLine l (residue M x) := by
-  let S := {a : Quaternion (ZMod p) | inLine l (M.f a)}
-  apply find_generator Fact.out hp S
-  · intro a ha b; change inLine l (M.f (a*b)); rw [map_mul]; exact line_mul ha _
-  · intro r a ha; change inLine l (M.f (r • a)); rw [M.smul]; exact line_smul ha _
-  · intro a ha; rw [←M.det]; exact det_line ha
-  · let B : M2 (ZMod p) := vecMulVec (direction l) ![1,0]
+lemma q42 (hp : p≠2) (l : Option (ZMod p)) :
+    ∃ x : Quaternion ℤ, normSq x = p ∧ q13 l (q37 M x) := by
+  let S := {a : Quaternion (ZMod p) | q13 l (M.f a)}
+  apply q33 Fact.out hp S
+  · intro a ha b; change q13 l (M.f (a*b)); rw [map_mul]; exact q17 ha _
+  · intro r a ha; change q13 l (M.f (r • a)); rw [M.smul]; exact q18 ha _
+  · intro a ha; rw [←M.det]; exact q19 ha
+  · let B : M2 (ZMod p) := vecMulVec (q14 l) ![1,0]
     refine ⟨M.f.symm B,?_,?_⟩
-    · change inLine l (M.f (M.f.symm B))
+    · change q13 l (M.f (M.f.symm B))
       rw [M.f.apply_symm_apply]
-      cases l <;> intro j <;> fin_cases j <;> simp [B,vecMulVec,direction]
+      cases l <;> intro j <;> fin_cases j <;> simp [B,vecMulVec,q14]
     · intro h
       have := congrArg M.f h
       rw [M.f.apply_symm_apply,map_zero] at this
       cases l with
-      | none => simpa [B,vecMulVec,direction] using congrArg (fun m:M2 (ZMod p) => m 1 0) this
-      | some r => simpa [B,vecMulVec,direction] using congrArg (fun m:M2 (ZMod p) => m 0 0) this
+      | none => simpa [B,vecMulVec,q14] using congrArg (fun m:M2 (ZMod p) => m 1 0) this
+      | some r => simpa [B,vecMulVec,q14] using congrArg (fun m:M2 (ZMod p) => m 0 0) this
 
-lemma scalar_cancel (d : ℤ) (hd : d≠0) {x y : Quaternion ℤ} (h : d • x = d • y) : x=y := by
+lemma q43 (d : ℤ) (hd : d≠0) {x y : Quaternion ℤ} (h : d • x = d • y) : x=y := by
   apply QuaternionAlgebra.ext
   all_goals
     first
@@ -637,53 +508,29 @@ lemma scalar_cancel (d : ℤ) (hd : d≠0) {x y : Quaternion ℤ} (h : d • x =
     | exact mul_left_cancel₀ hd (congrArg (fun x:Quaternion ℤ => x.imJ) h)
     | exact mul_left_cancel₀ hd (congrArg (fun x:Quaternion ℤ => x.imK) h)
 
-lemma divide_left {q w : Quaternion ℤ} (hq : normSq q=p) {l : Option (ZMod p)}
-    (hl : inLine l (residue M q)) (hw : inLine l (residue M w)) :
+lemma q44 {q w : Quaternion ℤ} (hq : normSq q=p) {l : Option (ZMod p)}
+    (hl : q13 l (q37 M q)) (hw : q13 l (q37 M w)) :
     ∃ x, w=q*x := by
-  have hz := (adj_mul_zero_iff (norm_prime_nonzero M hq) hl (residue M w)).mpr hw
-  rw [←residue_star,←map_mul,residue_zero] at hz
-  obtain ⟨x,hx⟩ := (div_iff p _).mp hz
+  have hz := (q21 (q41 M hq) hl (q37 M w)).mpr hw
+  rw [←q39,←map_mul,q38] at hz
+  obtain ⟨x,hx⟩ := (q29 p _).mp hz
   refine ⟨x,?_⟩
-  apply scalar_cancel (p:ℤ) (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
+  apply q43 (p:ℤ) (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
   have he := congrArg (q*·) hx
   simpa only [←mul_assoc,self_mul_star,hq,coe_mul_eq_smul,Algebra.mul_smul_comm] using he
 
-lemma same_line_iff {q w : Quaternion ℤ} (hq : normSq q=p) (hw : normSq w=p)
-    {l : Option (ZMod p)} (hl : inLine l (residue M q)) :
-    inLine l (residue M w) ↔ ∃ u : Quaternion ℤ, normSq u=1 ∧ w=q*u := by
+lemma q45 {q w : Quaternion ℤ} (hq : normSq q=p) (hw : normSq w=p)
+    {l : Option (ZMod p)} (hl : q13 l (q37 M q)) :
+    q13 l (q37 M w) ↔ ∃ u : Quaternion ℤ, normSq u=1 ∧ w=q*u := by
   constructor
   · intro hh
-    obtain ⟨u,hu⟩ := divide_left M hq hl hh
+    obtain ⟨u,hu⟩ := q44 M hq hl hh
     have h := hw
     rw [hu,map_mul,hq] at h
     refine ⟨u,?_,hu⟩
     apply mul_left_cancel₀ (by exact_mod_cast (Fact.out:p.Prime).ne_zero : (p:ℤ)≠0)
     simpa using h
-  · rintro ⟨u,_,rfl⟩; rw [map_mul]; exact line_mul hl _
-
-lemma invariant_criterion {l : Option (ZMod p)} {A : M2 (ZMod p)} (hn : A ≠ 0) (hl : inLine l A)
-    (W : M2 (ZMod p)) : A.adjugate*W*A=0 ↔ TunnellEigenlines.invariant W l := by
-  rw [mul_assoc,adj_mul_zero_iff hn hl]
-  obtain ⟨i,hi⟩ : ∃ i, rowOf l A i ≠ 0 := by
-    by_contra! hh
-    have hr : rowOf l A=0 := funext hh
-    have h := line_factored hl
-    rw [hr,vecMulVec_zero] at h
-    exact hn h.symm
-  cases l with
-  | none =>
-    change ∀ j, A 0 j=0 at hl
-    change A 1 i≠0 at hi
-    change (∀ j, (W*A) 0 j=0) ↔ W 0 1=0
-    simp only [Matrix.mul_apply,Fin.sum_univ_two,hl,mul_zero,zero_add]
-    exact ⟨fun h => (mul_eq_zero.mp (h i)).resolve_right hi,by rintro h j; simp [h]⟩
-  | some a =>
-    change ∀ j, A 1 j=a*A 0 j at hl
-    change A 0 i≠0 at hi
-    change (∀ j, (W*A) 1 j = a*(W*A) 0 j) ↔ W 1 0+W 1 1*a=a*(W 0 0+W 0 1*a)
-    simp only [Matrix.mul_apply,Fin.sum_univ_two,hl,←mul_assoc,←add_mul]
-    exact ⟨fun h => mul_right_cancel₀ hi (by simpa [mul_assoc] using h i),
-      fun h j => by rw [h,mul_assoc]⟩
+  · rintro ⟨u,_,rfl⟩; rw [map_mul]; exact q17 hl _
 
 end TunnellQuaternion
 
@@ -699,54 +546,54 @@ open Finset Quaternion
 
 variable {p : ℕ} [Fact p.Prime] (M : Model p)
 
-lemma unique_class {q : QInt} (hq : normSq q=p) : ∃! l, inLine l (residue M q) := by
-  apply line_unique _ (norm_prime_nonzero M hq)
-  rw [residue_det,hq]
+lemma q46 {q : q1} (hq : normSq q=p) : ∃! l, q13 l (q37 M q) := by
+  apply q20 _ (q41 M hq)
+  rw [q40,hq]
   simp
 
-noncomputable def classOf (q : QInt) : Option (ZMod p) :=
-  if h : normSq q = p then (unique_class M h).exists.choose else none
+noncomputable def q47 (q : q1) : Option (ZMod p) :=
+  if h : normSq q = p then (q46 M h).exists.choose else none
 
-lemma class_eq_iff {q : QInt} (hq : normSq q=p) (l : Option (ZMod p)) :
-    classOf M q=l ↔ inLine l (residue M q) := by
-  rw [classOf,dif_pos hq]
-  have h := (unique_class M hq).exists.choose_spec
+lemma q48 {q : q1} (hq : normSq q=p) (l : Option (ZMod p)) :
+    q47 M q=l ↔ q13 l (q37 M q) := by
+  rw [q47,dif_pos hq]
+  have h := (q46 M hq).exists.choose_spec
   constructor
   · rintro rfl
     exact h
-  · exact fun h' => (unique_class M hq).unique h h'
+  · exact fun h' => (q46 M hq).unique h h'
 
-lemma quatShell_one_card : (quatShell 1).card = 8 := by decide
+lemma q49 : (q4 1).card = 8 := by decide
 
-lemma fiber_class_card (hp : p≠2) (l : Option (ZMod p)) :
-    ((quatShell p).filter (fun q => classOf M q = l)).card = 8 := by
+lemma q50 (hp : p≠2) (l : Option (ZMod p)) :
+    ((q4 p).filter (fun q => q47 M q = l)).card = 8 := by
   classical
-  obtain ⟨q,hq,hl⟩ := exists_at_line M hp l
-  rw [←quatShell_one_card]
+  obtain ⟨q,hq,hl⟩ := q42 M hp l
+  rw [←q49]
   symm
   apply card_nbij (fun u => q*u)
   · intro u hu
     have hu' := mem_quatShell.mp hu
     have hqu : normSq (q*u)=p := by rw [map_mul,hq,hu']; simp
-    refine mem_filter.mpr ⟨mem_quatShell.mpr hqu,(class_eq_iff M hqu l).mpr ?_⟩
+    refine mem_filter.mpr ⟨mem_quatShell.mpr hqu,(q48 M hqu l).mpr ?_⟩
     rw [map_mul]
-    exact line_mul hl _
+    exact q17 hl _
   · intro u hu v hv h
-    apply scalar_cancel (p:ℤ) (by exact_mod_cast (Fact.out:p.Prime).ne_zero)
+    apply q43 (p:ℤ) (by exact_mod_cast (Fact.out:p.Prime).ne_zero)
     have he := congrArg (star q * ·) h
     simpa only [←mul_assoc,star_mul_self,hq,coe_mul_eq_smul] using he
   · intro w hw
     obtain ⟨hn,he⟩ := mem_filter.mp hw
     have hn' := mem_quatShell.mp hn
-    obtain ⟨u,hu,hw⟩ := (same_line_iff M hq hn' hl).mp ((class_eq_iff M hn' l).mp he)
+    obtain ⟨u,hu,hw⟩ := (q45 M hq hn' hl).mp ((q48 M hn' l).mp he)
     exact ⟨u,mem_quatShell.mpr hu,hw.symm⟩
 
-lemma card_class_mem (hp : p≠2) (L : Finset (Option (ZMod p))) :
-    ((quatShell p).filter (fun q => classOf M q ∈ L)).card = 8*L.card := by
+lemma q51 (hp : p≠2) (L : Finset (Option (ZMod p))) :
+    ((q4 p).filter (fun q => q47 M q ∈ L)).card = 8*L.card := by
   classical
-  have h := Finset.sum_fiberwise_eq_sum_filter (quatShell p) L (classOf M) (fun _ => (1:ℕ))
+  have h := Finset.sum_fiberwise_eq_sum_filter (q4 p) L (q47 M) (fun _ => (1:ℕ))
   simp only [sum_const,nsmul_eq_mul,mul_one] at h
-  simpa [fiber_class_card M hp,mul_comm] using h.symm
+  simpa [q50 M hp,mul_comm] using h.symm
 
 end TunnellQuaternion
 
@@ -763,19 +610,19 @@ open scoped Classical
 
 noncomputable section
 
-lemma quat_left_cancel {q u v : QInt} (hq : normSq q≠0) (h : q*u=q*v) : u=v := by
-  apply scalar_cancel (normSq q) hq
+lemma q52 {q u v : q1} (hq : normSq q≠0) (h : q*u=q*v) : u=v := by
+  apply q43 (normSq q) hq
   have he := congrArg (star q * ·) h
   simpa only [←mul_assoc, star_mul_self,coe_mul_eq_smul] using he
 
-lemma count_left_factors {α : Type*} [DecidableEq α] (D : Finset α) (q : α→QInt) {d : ℕ}
+lemma q53 {α : Type*} [DecidableEq α] (D : Finset α) (q : α→q1) {d : ℕ}
     (hd : d≠0) (hq : ∀ a ∈ D, normSq (q a)=d) (n : ℕ) :
-    D.card*(quatShell n).card = ∑ w ∈ quatShell (d*n),
-      (D.filter (fun a => ∃ u : QInt, w=q a*u)).card := by
+    D.card*(q4 n).card = ∑ w ∈ q4 (d*n),
+      (D.filter (fun a => ∃ u : q1, w=q a*u)).card := by
   classical
-  let S := D ×ˢ quatShell n
-  let f (a : α × QInt) := q a.1 * a.2
-  have h : (S:Set _).MapsTo f (quatShell (d*n)) := by
+  let S := D ×ˢ q4 n
+  let f (a : α × q1) := q a.1 * a.2
+  have h : (S:Set _).MapsTo f (q4 (d*n)) := by
     rintro ⟨a,u⟩ h
     obtain ⟨ha,hu⟩ := mem_product.mp h
     exact mem_quatShell.mpr (by simp [f,hq a ha,mem_quatShell.mp hu])
@@ -791,7 +638,7 @@ lemma count_left_factors {α : Type*} [DecidableEq α] (D : Finset α) (q : α�
     subst b
     obtain ⟨hau,hw'⟩ := mem_filter.mp hu
     have ha := (mem_product.mp hau).1
-    exact Prod.ext rfl (quat_left_cancel (by rw [hq a ha]; exact_mod_cast hd) (hw'.trans (mem_filter.mp hv).2.symm))
+    exact Prod.ext rfl (q52 (by rw [hq a ha]; exact_mod_cast hd) (hw'.trans (mem_filter.mp hv).2.symm))
   · intro a ha
     obtain ⟨ha',u,rfl⟩ := mem_filter.mp ha
     have hw' := mem_quatShell.mp hw
@@ -799,29 +646,29 @@ lemma count_left_factors {α : Type*} [DecidableEq α] (D : Finset α) (q : α�
     have hu := mul_left_cancel₀ (by exact_mod_cast hd : (d:ℤ)≠0) hw'
     exact ⟨(a,u),mem_filter.mpr ⟨mem_product.mpr ⟨ha',mem_quatShell.mpr hu⟩,rfl⟩,rfl⟩
 
-lemma quatShell_prime_card {p : ℕ} [Fact p.Prime] (hp : p≠2) : (quatShell p).card=8*(p+1) := by
-  simpa using card_class_mem (localModel hp) hp univ
+lemma q54 {p : ℕ} [Fact p.Prime] (hp : p≠2) : (q4 p).card=8*(p+1) := by
+  simpa using q51 (q36 hp) hp univ
 
-lemma odd_factors_card {p : ℕ} [Fact p.Prime] (hp : p≠2) (n : ℕ) (w : QInt)
-    (hw : w∈quatShell (p*n)) :
-    ((quatShell p).filter (fun q => ∃ u : QInt, w=q*u)).card =
-      if red p w=0 then 8*(p+1) else 8 := by
+lemma q55 {p : ℕ} [Fact p.Prime] (hp : p≠2) (n : ℕ) (w : q1)
+    (hw : w∈q4 (p*n)) :
+    ((q4 p).filter (fun q => ∃ u : q1, w=q*u)).card =
+      if q23 p w=0 then 8*(p+1) else 8 := by
   classical
-  let M := localModel hp
-  have hdet : (residue M w).det=0 := by
-    rw [residue_det,mem_quatShell.mp hw]
+  let M := q36 hp
+  have hdet : (q37 M w).det=0 := by
+    rw [q40,mem_quatShell.mp hw]
     simp
   split_ifs with h
-  · have hw0 := (residue_zero M w).mpr h
-    have hall : ∀ q ∈ quatShell p, ∃ u : QInt, w=q*u := by
+  · have hw0 := (q38 M w).mpr h
+    have hall : ∀ q ∈ q4 p, ∃ u : q1, w=q*u := by
       intro q hq
       have hqn := mem_quatShell.mp hq
-      apply divide_left M hqn ((class_eq_iff M hqn _).mp rfl)
+      apply q44 M hqn ((q48 M hqn _).mp rfl)
       rw [hw0]
-      cases classOf M q <;> simp [inLine]
-    simpa [filter_eq_self.mpr hall] using quatShell_prime_card hp
-  · obtain ⟨l,hl,hu⟩ := line_unique _ (fun he => h ((residue_zero M w).mp he)) hdet
-    rw [←fiber_class_card M hp l]
+      cases q47 M q <;> simp [q13]
+    simpa [filter_eq_self.mpr hall] using q54 hp
+  · obtain ⟨l,hl,hu⟩ := q20 _ (fun he => h ((q38 M w).mp he)) hdet
+    rw [←q50 M hp l]
     congr 1
     apply filter_congr
     intro q hq
@@ -830,29 +677,29 @@ lemma odd_factors_card {p : ℕ} [Fact p.Prime] (hp : p≠2) (n : ℕ) (w : QInt
     · rintro ⟨u,rfl⟩
       apply hu
       rw [map_mul]
-      exact line_mul ((class_eq_iff M hqn _).mp rfl) _
+      exact q17 ((q48 M hqn _).mp rfl) _
     · intro hq'
-      exact divide_left M hqn ((class_eq_iff M hqn l).mp hq') hl
+      exact q44 M hqn ((q48 M hqn l).mp hq') hl
 
-lemma imprimitive_quat_card {p : ℕ} (hp : p≠0) (n : ℕ) :
-    ((quatShell (p*n)).filter (fun w => red p w=0)).card =
-      if p∣n then (quatShell (n/p)).card else 0 := by
+lemma q56 {p : ℕ} (hp : p≠0) (n : ℕ) :
+    ((q4 (p*n)).filter (fun w => q23 p w=0)).card =
+      if p∣n then (q4 (n/p)).card else 0 := by
   classical
   split_ifs with h
   · symm
     apply card_nbij (fun u => (p:ℤ) • u)
     · intro u hu
-      apply mem_filter.mpr ⟨mem_quatShell.mpr ?_,by rw [red_smul]; simp⟩
-      rw [norm_smul,mem_quatShell.mp hu,pow_two,mul_assoc,←Nat.cast_mul, Nat.mul_div_cancel' h]
+      apply mem_filter.mpr ⟨mem_quatShell.mpr ?_,by rw [q27]; simp⟩
+      rw [q28,mem_quatShell.mp hu,pow_two,mul_assoc,←Nat.cast_mul, Nat.mul_div_cancel' h]
       simp
     · intro u _ v _ huv
-      exact scalar_cancel p (by exact_mod_cast hp) huv
+      exact q43 p (by exact_mod_cast hp) huv
     · intro w hw
       obtain ⟨hn,hred⟩ := mem_filter.mp hw
-      obtain ⟨u,rfl⟩ := (div_iff p w).mp hred
+      obtain ⟨u,rfl⟩ := (q29 p w).mp hred
       refine ⟨u, mem_quatShell.mpr ?_,rfl⟩
       have hh := mem_quatShell.mp hn
-      rw [norm_smul,Nat.cast_mul,←Nat.mul_div_cancel' h] at hh
+      rw [q28,Nat.cast_mul,←Nat.mul_div_cancel' h] at hh
       simp only [Nat.cast_mul] at hh
       apply mul_left_cancel₀ (pow_ne_zero 2 (by exact_mod_cast hp : (p:ℤ)≠0))
       simpa [pow_two,mul_assoc] using hh
@@ -860,23 +707,23 @@ lemma imprimitive_quat_card {p : ℕ} (hp : p≠0) (n : ℕ) :
     apply eq_empty_iff_forall_notMem.mpr
     intro w hw
     obtain ⟨hn,hred⟩ := mem_filter.mp hw
-    obtain ⟨u,rfl⟩ := (div_iff p w).mp hred
+    obtain ⟨u,rfl⟩ := (q29 p w).mp hred
     have hh := mem_quatShell.mp hn
-    rw [norm_smul,pow_two,mul_assoc,Nat.cast_mul] at hh
+    rw [q28,pow_two,mul_assoc,Nat.cast_mul] at hh
     have e := mul_left_cancel₀ (by exact_mod_cast hp : (p:ℤ)≠0) hh
     exact h (by exact_mod_cast (show (p:ℤ)∣(n:ℤ) from ⟨_, e.symm⟩))
 
-theorem quatShell_odd_recurrence {p : ℕ} [Fact p.Prime] (hp : p≠2) (n : ℕ) :
-    (p+1)*(quatShell n).card = (quatShell (p*n)).card +
-      (if p∣n then p*(quatShell (n/p)).card else 0) := by
+theorem q57 {p : ℕ} [Fact p.Prime] (hp : p≠2) (n : ℕ) :
+    (p+1)*(q4 n).card = (q4 (p*n)).card +
+      (if p∣n then p*(q4 (n/p)).card else 0) := by
   classical
-  have h := count_left_factors (quatShell p) id (Fact.out:p.Prime).ne_zero (fun q hq => mem_quatShell.mp hq) n
-  change _ = ∑ w ∈ quatShell (p*n), ((quatShell p).filter (fun q => ∃ u : QInt, w=q*u)).card at h
-  rw [sum_congr rfl (odd_factors_card hp n),quatShell_prime_card hp] at h
-  have split (w : QInt) : (if red p w=0 then 8*(p+1) else 8) = 8 + (if red p w=0 then 8*p else 0) := by
+  have h := q53 (q4 p) id (Fact.out:p.Prime).ne_zero (fun q hq => mem_quatShell.mp hq) n
+  change _ = ∑ w ∈ q4 (p*n), ((q4 p).filter (fun q => ∃ u : q1, w=q*u)).card at h
+  rw [sum_congr rfl (q55 hp n),q54 hp] at h
+  have split (w : q1) : (if q23 p w=0 then 8*(p+1) else 8) = 8 + (if q23 p w=0 then 8*p else 0) := by
     split_ifs <;> omega
   simp_rw [split] at h
-  rw [sum_add_distrib,←sum_filter,sum_const,sum_const,imprimitive_quat_card (Fact.out:p.Prime).ne_zero] at h
+  rw [sum_add_distrib,←sum_filter,sum_const,sum_const,q56 (Fact.out:p.Prime).ne_zero] at h
   simp only [nsmul_eq_mul] at h
   split_ifs at h ⊢ <;> nlinarith
 
@@ -887,64 +734,64 @@ end
 
 section
 
-/- The dyadic recurrence for four squares, by counting the three norm-two left factors. -/
+/- The q58 recurrence for four squares, by counting the three norm-two left factors. -/
 
 namespace TunnellQuaternion
 
 open Finset Quaternion
 
-def dyadic (i : Fin 3) : QInt := ![⟨1,1,0,0⟩,⟨1,0,1,0⟩,⟨1,0,0,1⟩] i
+def q58 (i : Fin 3) : q1 := ![⟨1,1,0,0⟩,⟨1,0,1,0⟩,⟨1,0,0,1⟩] i
 
-lemma norm_dyadic (i : Fin 3) : normSq (dyadic i)=2 := by fin_cases i <;> decide
+lemma q59 (i : Fin 3) : normSq (q58 i)=2 := by fin_cases i <;> decide
 
-lemma dyadic_dvd_iff (i : Fin 3) (w : QInt) :
-    (∃ u : QInt, w=dyadic i*u) ↔ red 2 (star (dyadic i)*w)=0 := by
-  rw [div_iff]
+lemma q60 (i : Fin 3) (w : q1) :
+    (∃ u : q1, w=q58 i*u) ↔ q23 2 (star (q58 i)*w)=0 := by
+  rw [q29]
   constructor
   · rintro ⟨u,rfl⟩
-    exact ⟨u,by rw [←mul_assoc,star_mul_self,norm_dyadic,coe_mul_eq_smul]; rfl⟩
+    exact ⟨u,by rw [←mul_assoc,star_mul_self,q59,coe_mul_eq_smul]; rfl⟩
   · rintro ⟨u,hu⟩
-    refine ⟨u,scalar_cancel 2 (by decide) ?_⟩
-    have hh := congrArg (dyadic i * ·) hu
-    simpa only [←mul_assoc,self_mul_star,norm_dyadic,coe_mul_eq_smul,Algebra.mul_smul_comm, Nat.cast_ofNat] using hh
+    refine ⟨u,q43 2 (by decide) ?_⟩
+    have hh := congrArg (q58 i * ·) hu
+    simpa only [←mul_assoc,self_mul_star,q59,coe_mul_eq_smul,Algebra.mul_smul_comm, Nat.cast_ofNat] using hh
 
-def reduceFour (w : Quaternion (ZMod 4)) : Quaternion (ZMod 2) :=
+def q61 (w : Quaternion (ZMod 4)) : Quaternion (ZMod 2) :=
   let f := ZMod.castHom (by decide : 2∣4) (ZMod 2)
   ⟨f w.re,f w.imI,f w.imJ,f w.imK⟩
 
-lemma reduceFour_red (w : QInt) : reduceFour (red 4 w)=red 2 w := by
-  change reduceFour (redFun 4 w)=redFun 2 w
-  apply QuaternionAlgebra.ext <;> simp [reduceFour,redFun]
+lemma q62 (w : q1) : q61 (q23 4 w)=q23 2 w := by
+  change q61 (q22 4 w)=q22 2 w
+  apply QuaternionAlgebra.ext <;> simp [q61,q22]
 
 instance finiteQuatDecEq {n : ℕ} : DecidableEq (Quaternion (ZMod n)) :=
   (Quaternion.equivProd _).decidableEq
 
-def dyadicCount (w : Quaternion (ZMod 4)) : ℕ :=
-  (univ.filter (fun i : Fin 3 => red 2 (star (dyadic i))*reduceFour w=0)).card
+def q63 (w : Quaternion (ZMod 4)) : ℕ :=
+  (univ.filter (fun i : Fin 3 => q23 2 (star (q58 i))*q61 w=0)).card
 
-lemma dyadic_table (w : Quaternion (ZMod 4)) :
-    (normSq w=0 → dyadicCount w=3) ∧ (normSq w=2 → dyadicCount w=1) := by
+lemma q64 (w : Quaternion (ZMod 4)) :
+    (normSq w=0 → q63 w=3) ∧ (normSq w=2 → q63 w=1) := by
   obtain ⟨a,b,c,d⟩ := w
   revert a b c d
   decide
 
 open scoped Classical in
-theorem quatShell_two_recurrence (n : ℕ) :
-    (quatShell (2*n)).card = if Even n then (quatShell n).card else 3*(quatShell n).card := by
+theorem q65 (n : ℕ) :
+    (q4 (2*n)).card = if Even n then (q4 n).card else 3*(q4 n).card := by
   classical
-  have h := count_left_factors (univ : Finset (Fin 3)) dyadic (d:=2) (by decide)
-    (fun i _ => norm_dyadic i) n
+  have h := q53 (univ : Finset (Fin 3)) q58 (d:=2) (by decide)
+    (fun i _ => q59 i) n
   simp only [card_univ,Fintype.card_fin] at h
-  have hf (w : QInt) (hw : w∈quatShell (2*n)) :
-      (univ.filter (fun i : Fin 3 => ∃ u : QInt, w=dyadic i*u)).card = if Even n then 3 else 1 := by
-    have hq := dyadic_table (red 4 w)
-    rw [←red_norm,mem_quatShell.mp hw] at hq
-    have heq : (univ.filter (fun i : Fin 3 => ∃ u : QInt, w=dyadic i*u)).card = dyadicCount (red 4 w) := by
-      unfold dyadicCount
+  have hf (w : q1) (hw : w∈q4 (2*n)) :
+      (univ.filter (fun i : Fin 3 => ∃ u : q1, w=q58 i*u)).card = if Even n then 3 else 1 := by
+    have hq := q64 (q23 4 w)
+    rw [←q26,mem_quatShell.mp hw] at hq
+    have heq : (univ.filter (fun i : Fin 3 => ∃ u : q1, w=q58 i*u)).card = q63 (q23 4 w) := by
+      unfold q63
       congr 1
       apply filter_congr
       intro i _
-      rw [dyadic_dvd_iff,map_mul,reduceFour_red]
+      rw [q60,map_mul,q62]
     rw [heq]
     split_ifs with he
     · apply hq.1
@@ -975,12 +822,12 @@ namespace TunnellQuaternion
 open Finset Quaternion
 open scoped Pointwise
 
-def divisorWeight (d : ℕ) : ℕ := if 4∣d then 0 else d
+def q66 (d : ℕ) : ℕ := if 4∣d then 0 else d
 
-def fourDivSum (n : ℕ) : ℕ := ∑ d ∈ n.divisors, divisorWeight d
+def q67 (n : ℕ) : ℕ := ∑ d ∈ n.divisors, q66 d
 
-lemma divisorWeight_mul {a b : ℕ} (h : a.Coprime b) :
-    divisorWeight (a*b) = divisorWeight a*divisorWeight b := by
+lemma q68 {a b : ℕ} (h : a.Coprime b) :
+    q66 (a*b) = q66 a*q66 b := by
   have hodd : ¬(2∣a ∧ 2∣b) := by
     rintro ⟨ha,hb⟩
     have hc := Nat.dvd_gcd ha hb
@@ -992,25 +839,25 @@ lemma divisorWeight_mul {a b : ℕ} (h : a.Coprime b) :
     have ha := Nat.mod_lt a (by decide : 0<4)
     have hb := Nat.mod_lt b (by decide : 0<4)
     interval_cases ha' : a%4 <;> interval_cases hb' : b%4 <;> omega
-  unfold divisorWeight
+  unfold q66
   simp only [hd]
   split_ifs <;> simp_all
 
-lemma fourDivSum_mul {a b : ℕ} (h : a.Coprime b) :
-    fourDivSum (a*b) = fourDivSum a * fourDivSum b := by
-  unfold fourDivSum
+lemma q69 {a b : ℕ} (h : a.Coprime b) :
+    q67 (a*b) = q67 a * q67 b := by
+  unfold q67
   rw [Nat.divisors_mul,Finset.mul_def,Finset.sum_image h.mul_injOn_divisors]
   calc
-    _ = ∑ v ∈ a.divisors ×ˢ b.divisors, divisorWeight v.1 * divisorWeight v.2 := by
+    _ = ∑ v ∈ a.divisors ×ˢ b.divisors, q66 v.1 * q66 v.2 := by
       apply sum_congr rfl
       intro v hv
       obtain ⟨hm,hn⟩ := mem_product.mp hv
-      exact divisorWeight_mul ((h.coprime_dvd_left (Nat.mem_divisors.mp hm).1).coprime_dvd_right (Nat.mem_divisors.mp hn).1)
+      exact q68 ((h.coprime_dvd_left (Nat.mem_divisors.mp hm).1).coprime_dvd_right (Nat.mem_divisors.mp hn).1)
     _ = _ := by rw [sum_product]; simp only [←mul_sum,←sum_mul]
 
-lemma oddDivSum_pow {p : ℕ} (h : p.Prime) (hp : p≠2) (r : ℕ) :
-    fourDivSum (p^r) = ∑ i ∈ range (r+1), p^i := by
-  rw [fourDivSum,Nat.sum_divisors_prime_pow h]
+lemma q70 {p : ℕ} (h : p.Prime) (hp : p≠2) (r : ℕ) :
+    q67 (p^r) = ∑ i ∈ range (r+1), p^i := by
+  rw [q67,Nat.sum_divisors_prime_pow h]
   apply sum_congr rfl
   intro i _
   apply if_neg
@@ -1018,63 +865,63 @@ lemma oddDivSum_pow {p : ℕ} (h : p.Prime) (hp : p≠2) (r : ℕ) :
   have he := dvd_trans (by decide : 2∣4) hd
   exact (Nat.not_even_iff_odd.mpr ((h.odd_of_ne_two hp).pow (n:=i))) (even_iff_two_dvd.mpr he)
 
-lemma evenDivSum_pow {r : ℕ} (hr : 0<r) : fourDivSum (2^r)=3 := by
+lemma q71 {r : ℕ} (hr : 0<r) : q67 (2^r)=3 := by
   obtain ⟨r,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-  rw [fourDivSum,Nat.sum_divisors_prime_pow Nat.prime_two]
+  rw [q67,Nat.sum_divisors_prime_pow Nat.prime_two]
   clear hr
   induction r with
   | zero => decide
   | succ r ih =>
     rw [sum_range_succ,ih]
     have hd : 4∣2^(r+2) := by rw [pow_add]; exact dvd_mul_left _ _
-    simp [divisorWeight,hd]
+    simp [q66,hd]
 
-lemma quatShell_odd_pow_mul {p : ℕ} (h : p.Prime) (hp : p≠2) (m : ℕ) (hm : ¬p∣m) (r : ℕ) :
-    (quatShell (p^r*m)).card = (∑ i ∈ range (r+1),p^i) * (quatShell m).card := by
+lemma q72 {p : ℕ} (h : p.Prime) (hp : p≠2) (m : ℕ) (hm : ¬p∣m) (r : ℕ) :
+    (q4 (p^r*m)).card = (∑ i ∈ range (r+1),p^i) * (q4 m).card := by
   let : Fact p.Prime := ⟨h⟩
   induction r using Nat.twoStepInduction with
   | zero => simp
   | one =>
-    have hh := quatShell_odd_recurrence hp m
+    have hh := q57 hp m
     simpa [sum_range_succ,hm,Nat.add_comm] using hh.symm
   | more r hr hr' =>
     have hd : p∣p^(r+1)*m := by rw [pow_succ]; exact dvd_mul_of_dvd_left (dvd_mul_left _ _) _
     have hdiv : p^(r+1)*m/p=p^r*m := by
       rw [pow_succ',mul_assoc,Nat.mul_div_cancel_left _ h.pos]
-    have hh := quatShell_odd_recurrence hp (p^(r+1)*m)
+    have hh := q57 hp (p^(r+1)*m)
     rw [if_pos hd,hdiv,hr,hr'] at hh
     have he : p*(p^(r+1)*m)=p^(r+2)*m := by rw [pow_succ' p (r+1),mul_assoc]
     rw [he] at hh
     simp only [sum_range_succ, pow_succ] at hh ⊢
     nlinarith
 
-lemma quatShell_two_pow_mul (m : ℕ) (hm : ¬2∣m) {r : ℕ} (hr : 0<r) :
-    (quatShell (2^r*m)).card = 3*(quatShell m).card := by
+lemma q73 (m : ℕ) (hm : ¬2∣m) {r : ℕ} (hr : 0<r) :
+    (q4 (2^r*m)).card = 3*(q4 m).card := by
   obtain ⟨r,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
   clear hr
   induction r with
-  | zero => simpa [even_iff_two_dvd,hm] using quatShell_two_recurrence m
+  | zero => simpa [even_iff_two_dvd,hm] using q65 m
   | succ r ih =>
     have he : Even (2^(r+1)*m) := even_two.pow_of_ne_zero (by omega) |>.mul_right _
-    rw [pow_succ' 2 (r+1),mul_assoc,quatShell_two_recurrence,if_pos he,ih]
+    rw [pow_succ' 2 (r+1),mul_assoc,q65,if_pos he,ih]
 
-theorem quatShell_card_divisors {n : ℕ} (hn : n≠0) :
-    (quatShell n).card = 8 * ∑ d ∈ n.divisors with ¬4∣d, d := by
-  suffices h : ∀ m : ℕ, m≠0 → (quatShell m).card = 8*fourDivSum m by
-    rw [h n hn,fourDivSum,sum_filter]
-    simp [divisorWeight]
+theorem q74 {n : ℕ} (hn : n≠0) :
+    (q4 n).card = 8 * ∑ d ∈ n.divisors with ¬4∣d, d := by
+  suffices h : ∀ m : ℕ, m≠0 → (q4 m).card = 8*q67 m by
+    rw [h n hn,q67,sum_filter]
+    simp [q66]
   apply Nat.recOnPrimePow
   · simp
   · intro _
-    simpa [fourDivSum,divisorWeight] using quatShell_one_card
+    simpa [q67,q66] using q49
   · intro m p r h hm hr ih hne
     have hm0 : m≠0 := by rintro rfl; simp at hm
-    rw [fourDivSum_mul ((h.coprime_iff_not_dvd.mpr hm).pow_left r)]
+    rw [q69 ((h.coprime_iff_not_dvd.mpr hm).pow_left r)]
     by_cases hp : p=2
     · subst p
-      rw [quatShell_two_pow_mul m hm hr,evenDivSum_pow hr,ih hm0]
+      rw [q73 m hm hr,q71 hr,ih hm0]
       ring
-    · rw [quatShell_odd_pow_mul h hp m hm r,oddDivSum_pow h hp r,ih hm0]
+    · rw [q72 h hp m hm r,q70 h hp r,ih hm0]
       ring
 
 end TunnellQuaternion
@@ -1086,132 +933,132 @@ open scoped EuclideanGeometry
 
 /- ### Character modulo 4 and divisor sum -/
 
-private def chi4 (d : ℕ) : ℤ :=
+def q75 (d : ℕ) : ℤ :=
   if d % 4 = 1 then 1 else if d % 4 = 3 then -1 else 0
 
-private lemma chi4_one : chi4 1 = 1 := by decide
+lemma q76 : q75 1 = 1 := by decide
 
-private lemma chi4_mul (a b : ℕ) : chi4 (a * b) = chi4 a * chi4 b := by
+lemma q77 (a b : ℕ) : q75 (a * b) = q75 a * q75 b := by
   have ha := Nat.mod_lt a (by omega : 0 < 4)
   have hb := Nat.mod_lt b (by omega : 0 < 4)
-  unfold chi4
+  unfold q75
   rw [Nat.mul_mod]
   interval_cases (a % 4) <;> interval_cases (b % 4) <;> decide
 
-private lemma chi4_pow (p k : ℕ) : chi4 (p ^ k) = (chi4 p) ^ k := by
+lemma q78 (p k : ℕ) : q75 (p ^ k) = (q75 p) ^ k := by
   induction k with
-  | zero => simp [chi4_one]
-  | succ k ih => rw [pow_succ, chi4_mul, ih, pow_succ]
+  | zero => simp [q76]
+  | succ k ih => rw [pow_succ, q77, ih, pow_succ]
 
-private def divSumChi4 (n : ℕ) : ℤ := ∑ d ∈ n.divisors, chi4 d
+def q79 (n : ℕ) : ℤ := ∑ d ∈ n.divisors, q75 d
 
-private lemma divSumChi4_one : divSumChi4 1 = 1 := by
-  simp [divSumChi4, chi4_one]
+lemma q80 : q79 1 = 1 := by
+  simp [q79, q76]
 
-private lemma divSumChi4_mul {m n : ℕ} (hmn : Nat.Coprime m n) :
-    divSumChi4 (m * n) = divSumChi4 m * divSumChi4 n := by
-  simp only [divSumChi4]
+lemma q81 {m n : ℕ} (hmn : Nat.Coprime m n) :
+    q79 (m * n) = q79 m * q79 n := by
+  simp only [q79]
   rw [hmn.divisors_mul, Finset.sum_map]
-  change ∑ p ∈ (m.divisors ×ˢ n.divisors).attach, chi4 (p.1.1 * p.1.2) = _
-  rw [Finset.sum_attach (s := m.divisors ×ˢ n.divisors) (f := fun p => chi4 (p.1 * p.2)),
+  change ∑ p ∈ (m.divisors ×ˢ n.divisors).attach, q75 (p.1.1 * p.1.2) = _
+  rw [Finset.sum_attach (s := m.divisors ×ˢ n.divisors) (f := fun p => q75 (p.1 * p.2)),
     Finset.sum_product, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-  exact chi4_mul a b
+  exact q77 a b
 
-private lemma divSumChi4_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    divSumChi4 (p ^ k) = ∑ j ∈ Finset.range (k + 1), (chi4 p) ^ j := by
-  rw [divSumChi4, Nat.divisors_prime_pow hp, Finset.sum_map]
+lemma q82 {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    q79 (p ^ k) = ∑ j ∈ Finset.range (k + 1), (q75 p) ^ j := by
+  rw [q79, Nat.divisors_prime_pow hp, Finset.sum_map]
   refine Finset.sum_congr rfl fun j _ => ?_
-  simpa using chi4_pow p j
+  simpa using q78 p j
 
 /- ### Gaussian integers: units, first-quadrant canonical form, norm -/
 
-def giNorm (z : GaussianInt) : ℕ := z.norm.natAbs
+def q83 (z : GaussianInt) : ℕ := z.norm.natAbs
 
-lemma giNorm_eq (z : GaussianInt) :
-    giNorm z = z.re.natAbs ^ 2 + z.im.natAbs ^ 2 := by
-  simpa [giNorm, sq] using GaussianInt.natAbs_norm_eq z
+lemma q84 (z : GaussianInt) :
+    q83 z = z.re.natAbs ^ 2 + z.im.natAbs ^ 2 := by
+  simpa [q83, sq] using GaussianInt.natAbs_norm_eq z
 
-private lemma giNorm_mul (z w : GaussianInt) : giNorm (z * w) = giNorm z * giNorm w := by
-  simp [giNorm, Zsqrtd.norm_mul, Int.natAbs_mul]
+lemma q85 (z w : GaussianInt) : q83 (z * w) = q83 z * q83 w := by
+  simp [q83, Zsqrtd.norm_mul, Int.natAbs_mul]
 
-private lemma giNorm_pow (z : GaussianInt) (k : ℕ) : giNorm (z ^ k) = (giNorm z) ^ k := by
+lemma q86 (z : GaussianInt) (k : ℕ) : q83 (z ^ k) = (q83 z) ^ k := by
   induction k with
-  | zero => simp [giNorm]
-  | succ k ih => rw [pow_succ, giNorm_mul, ih, pow_succ]
+  | zero => simp [q83]
+  | succ k ih => rw [pow_succ, q85, ih, pow_succ]
 
-private lemma giNorm_star (z : GaussianInt) : giNorm (star z) = giNorm z := by
-  simp [giNorm, Zsqrtd.norm_conj]
+lemma q87 (z : GaussianInt) : q83 (star z) = q83 z := by
+  simp [q83, Zsqrtd.norm_conj]
 
-private lemma giNorm_natCast (n : ℕ) : giNorm (n : GaussianInt) = n ^ 2 := by
-  simp [giNorm, Zsqrtd.norm_natCast, Int.natAbs_mul, sq]
+lemma q88 (n : ℕ) : q83 (n : GaussianInt) = n ^ 2 := by
+  simp [q83, Zsqrtd.norm_natCast, Int.natAbs_mul, sq]
 
-private lemma giNorm_eq_one_iff (z : GaussianInt) : giNorm z = 1 ↔ IsUnit z :=
+lemma q89 (z : GaussianInt) : q83 z = 1 ↔ IsUnit z :=
   Zsqrtd.norm_eq_one_iff
 
-private lemma giNorm_eq_zero_iff (z : GaussianInt) : giNorm z = 0 ↔ z = 0 := by
-  simp only [giNorm, Int.natAbs_eq_zero]
+lemma q90 (z : GaussianInt) : q83 z = 0 ↔ z = 0 := by
+  simp only [q83, Int.natAbs_eq_zero]
   exact Zsqrtd.norm_eq_zero_iff (d := -1) (by norm_num) z
 
-private lemma giNorm_eq_of_associated {z w : GaussianInt} (h : Associated z w) :
-    giNorm z = giNorm w := by
+lemma q91 {z w : GaussianInt} (h : Associated z w) :
+    q83 z = q83 w := by
   rcases h with ⟨u, rfl⟩
-  rw [giNorm_mul, (giNorm_eq_one_iff (u : GaussianInt)).mpr u.isUnit, mul_one]
+  rw [q85, (q89 (u : GaussianInt)).mpr u.isUnit, mul_one]
 
-private lemma giNorm_dvd_of_dvd {z w : GaussianInt} (h : z ∣ w) : giNorm z ∣ giNorm w := by
+lemma q92 {z w : GaussianInt} (h : z ∣ w) : q83 z ∣ q83 w := by
   rcases h with ⟨c, rfl⟩
-  rw [giNorm_mul]
+  rw [q85]
   exact dvd_mul_right _ _
 
-private lemma gi_mul_star (z : GaussianInt) : z * star z = (giNorm z : GaussianInt) := by
+lemma q93 (z : GaussianInt) : z * star z = (q83 z : GaussianInt) := by
   have h1 : (z.norm : GaussianInt) = z * star z := Zsqrtd.norm_eq_mul_conj z
-  have h2 : (giNorm z : GaussianInt) = (z.norm : GaussianInt) := by
-    simp [giNorm]
+  have h2 : (q83 z : GaussianInt) = (z.norm : GaussianInt) := by
+    simp [q83]
   exact h1.symm.trans h2.symm
 
-private def giI : GaussianInt := ⟨0, 1⟩
+def q94 : GaussianInt := ⟨0, 1⟩
 
-private def giUnits : Finset GaussianInt := {1, -1, giI, -giI}
+def q95 : Finset GaussianInt := {1, -1, q94, -q94}
 
-private lemma giUnits_card : giUnits.card = 4 := by decide
+lemma q96 : q95.card = 4 := by decide
 
-private lemma mem_giUnits_iff (u : GaussianInt) : u ∈ giUnits ↔ IsUnit u := by
+lemma q97 (u : GaussianInt) : u ∈ q95 ↔ IsUnit u := by
   constructor
   · intro hu
-    rw [← giNorm_eq_one_iff]
-    simp only [giUnits, Finset.mem_insert, Finset.mem_singleton] at hu
+    rw [← q89]
+    simp only [q95, Finset.mem_insert, Finset.mem_singleton] at hu
     rcases hu with rfl | rfl | rfl | rfl <;> decide
   · intro hu
     have hnorm : u.re.natAbs ^ 2 + u.im.natAbs ^ 2 = 1 := by
-      rw [← giNorm_eq, (giNorm_eq_one_iff u).mpr hu]
+      rw [← q84, (q89 u).mpr hu]
     have ha : u.re.natAbs ≤ 1 := by nlinarith
     have hb : u.im.natAbs ≤ 1 := by nlinarith
     have hcases : (u.re = 1 ∧ u.im = 0) ∨ (u.re = -1 ∧ u.im = 0) ∨
         (u.re = 0 ∧ u.im = 1) ∨ (u.re = 0 ∧ u.im = -1) := by
       interval_cases ha' : u.re.natAbs <;> interval_cases hb' : u.im.natAbs <;>
         omega
-    simp only [giUnits, Finset.mem_insert, Finset.mem_singleton]
+    simp only [q95, Finset.mem_insert, Finset.mem_singleton]
     rcases hcases with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     · left; ext <;> simp [h1, h2]
     · right; left; ext <;> simp [h1, h2]
-    · right; right; left; ext <;> simp [giI, h1, h2]
-    · right; right; right; ext <;> simp [giI, h1, h2]
+    · right; right; left; ext <;> simp [q94, h1, h2]
+    · right; right; right; ext <;> simp [q94, h1, h2]
 
-private def InQ1 (z : GaussianInt) : Prop := 0 < z.re ∧ 0 ≤ z.im
+def q98 (z : GaussianInt) : Prop := 0 < z.re ∧ 0 ≤ z.im
 
-private instance : DecidablePred InQ1 := fun z => inferInstanceAs (Decidable (0 < z.re ∧ 0 ≤ z.im))
+instance : DecidablePred q98 := fun z => inferInstanceAs (Decidable (0 < z.re ∧ 0 ≤ z.im))
 
-private def canon (z : GaussianInt) : GaussianInt :=
+def q99 (z : GaussianInt) : GaussianInt :=
   if 0 < z.re ∧ 0 ≤ z.im then z
-  else if z.re ≤ 0 ∧ 0 < z.im then -giI * z
+  else if z.re ≤ 0 ∧ 0 < z.im then -q94 * z
   else if z.re < 0 ∧ z.im ≤ 0 then -z
-  else giI * z
+  else q94 * z
 
-private lemma canon_associated (z : GaussianInt) : Associated z (canon z) := by
-  have h2 : IsUnit (-1 : GaussianInt) := (mem_giUnits_iff (-1)).mp (by decide)
-  have h3 : IsUnit giI := (mem_giUnits_iff giI).mp (by decide)
-  have h4 : IsUnit (-giI) := (mem_giUnits_iff (-giI)).mp (by decide)
-  unfold canon
+lemma q100 (z : GaussianInt) : Associated z (q99 z) := by
+  have h2 : IsUnit (-1 : GaussianInt) := (q97 (-1)).mp (by decide)
+  have h3 : IsUnit q94 := (q97 q94).mp (by decide)
+  have h4 : IsUnit (-q94) := (q97 (-q94)).mp (by decide)
+  unfold q99
   split_ifs
   · exact Associated.refl z
   · rcases h4 with ⟨u, hu⟩
@@ -1221,23 +1068,23 @@ private lemma canon_associated (z : GaussianInt) : Associated z (canon z) := by
   · rcases h3 with ⟨u, hu⟩
     exact ⟨u, by rw [hu, mul_comm]⟩
 
-private lemma canon_inQ1 {z : GaussianInt} (hz : z ≠ 0) : InQ1 (canon z) := by
+lemma q101 {z : GaussianInt} (hz : z ≠ 0) : q98 (q99 z) := by
   have hne : z.re ≠ 0 ∨ z.im ≠ 0 := by
     by_contra h
     push Not at h
     exact hz (by ext <;> simp [h.1, h.2])
-  unfold canon InQ1
+  unfold q99 q98
   split_ifs with h1 h2 h3
   · exact h1
-  · constructor <;> simp [giI] <;> omega
+  · constructor <;> simp [q94] <;> omega
   · constructor <;> simp <;> omega
-  · constructor <;> simp [giI] <;> omega
+  · constructor <;> simp [q94] <;> omega
 
-private lemma eq_of_associated_inQ1 {z w : GaussianInt}
-    (hz : InQ1 z) (hw : InQ1 w) (h : Associated z w) : z = w := by
+lemma q102 {z w : GaussianInt}
+    (hz : q98 z) (hw : q98 w) (h : Associated z w) : z = w := by
   rcases h with ⟨u, hu⟩
-  have hmem : (u : GaussianInt) ∈ giUnits := (mem_giUnits_iff u).mpr u.isUnit
-  simp only [giUnits, Finset.mem_insert, Finset.mem_singleton] at hmem
+  have hmem : (u : GaussianInt) ∈ q95 := (q97 u).mpr u.isUnit
+  simp only [q95, Finset.mem_insert, Finset.mem_singleton] at hmem
   rcases hmem with h1 | h1 | h1 | h1
   · rw [h1, mul_one] at hu; exact hu
   · rw [h1] at hu
@@ -1246,79 +1093,79 @@ private lemma eq_of_associated_inQ1 {z w : GaussianInt}
     have : 0 < w.re := hw.1
     omega
   · rw [h1] at hu
-    have hre : w.re = -z.im := by rw [← hu]; simp [giI]
+    have hre : w.re = -z.im := by rw [← hu]; simp [q94]
     have : 0 ≤ z.im := hz.2
     have : 0 < w.re := hw.1
     omega
   · rw [h1] at hu
-    have him : w.im = -z.re := by rw [← hu]; simp [giI]
+    have him : w.im = -z.re := by rw [← hu]; simp [q94]
     have : 0 < z.re := hz.1
     have : 0 ≤ w.im := hw.2
     omega
 
-private lemma canon_eq_iff_associated {z w : GaussianInt} (hz : z ≠ 0) (hw : w ≠ 0) :
-    canon z = canon w ↔ Associated z w := by
+lemma q103 {z w : GaussianInt} (hz : z ≠ 0) (hw : w ≠ 0) :
+    q99 z = q99 w ↔ Associated z w := by
   constructor
   · intro h
-    exact (canon_associated z).trans (h ▸ (canon_associated w).symm)
+    exact (q100 z).trans (h ▸ (q100 w).symm)
   · intro h
-    have hass : Associated (canon z) (canon w) :=
-      (canon_associated z).symm.trans (h.trans (canon_associated w))
-    exact eq_of_associated_inQ1 (canon_inQ1 hz) (canon_inQ1 hw) hass
+    have hass : Associated (q99 z) (q99 w) :=
+      (q100 z).symm.trans (h.trans (q100 w))
+    exact q102 (q101 hz) (q101 hw) hass
 
-private lemma canon_eq_self {z : GaussianInt} (hz : InQ1 z) : canon z = z := by
+lemma q104 {z : GaussianInt} (hz : q98 z) : q99 z = z := by
   have hz0 : z ≠ 0 := by
     intro h0; subst h0; exact lt_irrefl 0 hz.1
-  exact eq_of_associated_inQ1 (canon_inQ1 hz0) hz (canon_associated z).symm
+  exact q102 (q101 hz0) hz (q100 z).symm
 
-private lemma giNorm_canon (z : GaussianInt) : giNorm (canon z) = giNorm z :=
-  giNorm_eq_of_associated (canon_associated z).symm
+lemma q105 (z : GaussianInt) : q83 (q99 z) = q83 z :=
+  q91 (q100 z).symm
 
 /- ### Finite sets of Gaussian integers of norm `n` -/
 
-def giOfNorm (n : ℕ) : Finset GaussianInt :=
+def q106 (n : ℕ) : Finset GaussianInt :=
   ((Finset.Icc (-(n : ℤ)) n ×ˢ Finset.Icc (-(n : ℤ)) n).image fun p => (⟨p.1, p.2⟩ : GaussianInt)).filter
-    fun z => giNorm z = n
+    fun z => q83 z = n
 
-lemma mem_giOfNorm_iff {n : ℕ} {z : GaussianInt} :
-    z ∈ giOfNorm n ↔ giNorm z = n := by
-  simp only [giOfNorm, Finset.mem_filter, Finset.mem_image, Finset.mem_product, Finset.mem_Icc]
+lemma q107 {n : ℕ} {z : GaussianInt} :
+    z ∈ q106 n ↔ q83 z = n := by
+  simp only [q106, Finset.mem_filter, Finset.mem_image, Finset.mem_product, Finset.mem_Icc]
   constructor
   · exact fun h => h.2
   · intro hn
     refine ⟨⟨(z.re, z.im), ⟨?_, ?_⟩, by ext <;> rfl⟩, hn⟩
     · have hle : z.re.natAbs ≤ n := by
         have hsq : z.re.natAbs ≤ z.re.natAbs ^ 2 := Nat.le_self_pow (by norm_num) _
-        have := giNorm_eq z
+        have := q84 z
         omega
       omega
     · have hle : z.im.natAbs ≤ n := by
         have hsq : z.im.natAbs ≤ z.im.natAbs ^ 2 := Nat.le_self_pow (by norm_num) _
-        have := giNorm_eq z
+        have := q84 z
         omega
       omega
 
-private def Q1Set (n : ℕ) : Finset GaussianInt :=
-  (giOfNorm n).filter InQ1
+def q108 (n : ℕ) : Finset GaussianInt :=
+  (q106 n).filter q98
 
-private lemma mem_Q1Set_iff {n : ℕ} {z : GaussianInt} :
-    z ∈ Q1Set n ↔ giNorm z = n ∧ InQ1 z := by
-  simp [Q1Set, mem_giOfNorm_iff]
+lemma q109 {n : ℕ} {z : GaussianInt} :
+    z ∈ q108 n ↔ q83 z = n ∧ q98 z := by
+  simp [q108, q107]
 
-private lemma card_giOfNorm_eq_four_mul {n : ℕ} (hn : 1 ≤ n) :
-    (giOfNorm n).card = 4 * (Q1Set n).card := by
-  have hbij : (giUnits ×ˢ Q1Set n).card = (giOfNorm n).card := by
+lemma q110 {n : ℕ} (hn : 1 ≤ n) :
+    (q106 n).card = 4 * (q108 n).card := by
+  have hbij : (q95 ×ˢ q108 n).card = (q106 n).card := by
     refine Finset.card_bij (fun p _ => p.1 * p.2) ?_ ?_ ?_
     · intro p hp
       rcases Finset.mem_product.mp hp with ⟨hu, hw⟩
-      rw [mem_giOfNorm_iff, giNorm_mul]
-      rw [(giNorm_eq_one_iff p.1).mpr ((mem_giUnits_iff p.1).mp hu), one_mul]
-      exact (mem_Q1Set_iff.mp hw).1
+      rw [q107, q85]
+      rw [(q89 p.1).mpr ((q97 p.1).mp hu), one_mul]
+      exact (q109.mp hw).1
     · intro p₁ hp₁ p₂ hp₂ heq
       rcases Finset.mem_product.mp hp₁ with ⟨hu₁, hw₁⟩
       rcases Finset.mem_product.mp hp₂ with ⟨hu₂, hw₂⟩
-      rcases (mem_giUnits_iff p₁.1).mp hu₁ with ⟨u₁, hu₁'⟩
-      rcases (mem_giUnits_iff p₂.1).mp hu₂ with ⟨u₂, hu₂'⟩
+      rcases (q97 p₁.1).mp hu₁ with ⟨u₁, hu₁'⟩
+      rcases (q97 p₂.1).mp hu₂ with ⟨u₂, hu₂'⟩
       have hass : Associated p₁.2 p₂.2 := by
         refine ⟨u₁ * u₂⁻¹, ?_⟩
         calc
@@ -1330,29 +1177,29 @@ private lemma card_giOfNorm_eq_four_mul {n : ℕ} (hn : 1 ≤ n) :
                 rw [← hu₂']; ring
           _ = p₂.2 := by simp
       have hw_eq : p₁.2 = p₂.2 :=
-        eq_of_associated_inQ1 (mem_Q1Set_iff.mp hw₁).2 (mem_Q1Set_iff.mp hw₂).2 hass
+        q102 (q109.mp hw₁).2 (q109.mp hw₂).2 hass
       have hw_ne : p₁.2 ≠ 0 := by
         intro h0
-        have := (mem_Q1Set_iff.mp hw₁).1
-        rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at this
+        have := (q109.mp hw₁).1
+        rw [h0, (q90 0).mpr rfl] at this
         omega
       rw [hw_eq] at heq
       have hu_eq : p₁.1 = p₂.1 := mul_right_cancel₀ (hw_eq ▸ hw_ne) heq
       exact Prod.ext hu_eq hw_eq
     · intro z hz
-      have hzn : giNorm z = n := mem_giOfNorm_iff.mp hz
+      have hzn : q83 z = n := q107.mp hz
       have hz0 : z ≠ 0 := by
-        intro h0; rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hzn; omega
-      rcases (canon_associated z).symm with ⟨u, hu⟩
-      refine ⟨((u : GaussianInt), canon z), Finset.mem_product.mpr ⟨?_, ?_⟩, ?_⟩
-      · exact (mem_giUnits_iff u).mpr u.isUnit
-      · exact mem_Q1Set_iff.mpr ⟨by rw [giNorm_canon, hzn], canon_inQ1 hz0⟩
+        intro h0; rw [h0, (q90 0).mpr rfl] at hzn; omega
+      rcases (q100 z).symm with ⟨u, hu⟩
+      refine ⟨((u : GaussianInt), q99 z), Finset.mem_product.mpr ⟨?_, ?_⟩, ?_⟩
+      · exact (q97 u).mpr u.isUnit
+      · exact q109.mpr ⟨by rw [q105, hzn], q101 hz0⟩
       · simpa [mul_comm] using hu
-  rw [← hbij, Finset.card_product, giUnits_card]
+  rw [← hbij, Finset.card_product, q96]
 
-/- ### Multiplicativity of `(Q1Set n).card` -/
+/- ### Multiplicativity of `(q108 n).card` -/
 
-private lemma isCoprime_natCast {m n : ℕ} (hmn : Nat.Coprime m n) :
+lemma q111 {m n : ℕ} (hmn : Nat.Coprime m n) :
     IsCoprime (m : GaussianInt) (n : GaussianInt) := by
   have hbez := Nat.gcd_eq_gcd_ab m n
   rw [hmn.gcd_eq_one] at hbez
@@ -1363,62 +1210,62 @@ private lemma isCoprime_natCast {m n : ℕ} (hmn : Nat.Coprime m n) :
   push_cast at hcast
   linear_combination -hcast
 
-private lemma isCoprime_of_dvd {a b c d : GaussianInt}
+lemma q112 {a b c d : GaussianInt}
     (h : IsCoprime a b) (hc : c ∣ a) (hd : d ∣ b) : IsCoprime c d := by
   rcases h with ⟨x, y, hxy⟩
   rcases hc with ⟨u, rfl⟩
   rcases hd with ⟨v, rfl⟩
   exact ⟨x * u, y * v, by linear_combination hxy⟩
 
-private lemma isCoprime_of_coprime_giNorm {a b : GaussianInt}
-    (h : Nat.Coprime (giNorm a) (giNorm b)) : IsCoprime a b := by
-  have hmn : IsCoprime (giNorm a : GaussianInt) (giNorm b : GaussianInt) := isCoprime_natCast h
-  have ha : a ∣ (giNorm a : GaussianInt) := ⟨star a, (gi_mul_star a).symm⟩
-  have hb : b ∣ (giNorm b : GaussianInt) := ⟨star b, (gi_mul_star b).symm⟩
-  exact isCoprime_of_dvd hmn ha hb
+lemma q113 {a b : GaussianInt}
+    (h : Nat.Coprime (q83 a) (q83 b)) : IsCoprime a b := by
+  have hmn : IsCoprime (q83 a : GaussianInt) (q83 b : GaussianInt) := q111 h
+  have ha : a ∣ (q83 a : GaussianInt) := ⟨star a, (q93 a).symm⟩
+  have hb : b ∣ (q83 b : GaussianInt) := ⟨star b, (q93 b).symm⟩
+  exact q112 hmn ha hb
 
-private lemma card_Q1Set_mul {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : Nat.Coprime m n) :
-    (Q1Set (m * n)).card = (Q1Set m).card * (Q1Set n).card := by
+lemma q114 {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : Nat.Coprime m n) :
+    (q108 (m * n)).card = (q108 m).card * (q108 n).card := by
   rw [← Finset.card_product]
   symm
-  refine Finset.card_bij (fun p _ => canon (p.1 * p.2)) ?_ ?_ ?_
+  refine Finset.card_bij (fun p _ => q99 (p.1 * p.2)) ?_ ?_ ?_
   · intro p hp
     rcases Finset.mem_product.mp hp with ⟨hu, hv⟩
-    have hum := (mem_Q1Set_iff.mp hu).1
-    have hvn := (mem_Q1Set_iff.mp hv).1
+    have hum := (q109.mp hu).1
+    have hvn := (q109.mp hv).1
     have huv0 : p.1 * p.2 ≠ 0 := by
       intro h0
-      have := giNorm_mul p.1 p.2
-      rw [h0, (giNorm_eq_zero_iff 0).mpr rfl, hum, hvn] at this
+      have := q85 p.1 p.2
+      rw [h0, (q90 0).mpr rfl, hum, hvn] at this
       nlinarith
-    exact mem_Q1Set_iff.mpr ⟨by rw [giNorm_canon, giNorm_mul, hum, hvn], canon_inQ1 huv0⟩
+    exact q109.mpr ⟨by rw [q105, q85, hum, hvn], q101 huv0⟩
   · intro p₁ hp₁ p₂ hp₂ heq
     rcases Finset.mem_product.mp hp₁ with ⟨hu₁, hv₁⟩
     rcases Finset.mem_product.mp hp₂ with ⟨hu₂, hv₂⟩
-    have hum₁ := (mem_Q1Set_iff.mp hu₁).1
-    have hvn₁ := (mem_Q1Set_iff.mp hv₁).1
-    have hum₂ := (mem_Q1Set_iff.mp hu₂).1
-    have hvn₂ := (mem_Q1Set_iff.mp hv₂).1
+    have hum₁ := (q109.mp hu₁).1
+    have hvn₁ := (q109.mp hv₁).1
+    have hum₂ := (q109.mp hu₂).1
+    have hvn₂ := (q109.mp hv₂).1
     have hne₁ : p₁.1 * p₁.2 ≠ 0 := by
       intro h0
-      have := giNorm_mul p₁.1 p₁.2
-      rw [h0, (giNorm_eq_zero_iff 0).mpr rfl, hum₁, hvn₁] at this
+      have := q85 p₁.1 p₁.2
+      rw [h0, (q90 0).mpr rfl, hum₁, hvn₁] at this
       nlinarith
     have hne₂ : p₂.1 * p₂.2 ≠ 0 := by
       intro h0
-      have := giNorm_mul p₂.1 p₂.2
-      rw [h0, (giNorm_eq_zero_iff 0).mpr rfl, hum₂, hvn₂] at this
+      have := q85 p₂.1 p₂.2
+      rw [h0, (q90 0).mpr rfl, hum₂, hvn₂] at this
       nlinarith
     have hass : Associated (p₁.1 * p₁.2) (p₂.1 * p₂.2) :=
-      (canon_eq_iff_associated hne₁ hne₂).mp heq
+      (q103 hne₁ hne₂).mp heq
     have hdvd1 : p₁.1 ∣ p₂.1 * p₂.2 := (dvd_mul_right p₁.1 p₁.2).trans hass.dvd
     have hdvd2 : p₂.1 ∣ p₁.1 * p₁.2 := (dvd_mul_right p₂.1 p₂.2).trans hass.symm.dvd
-    have hcop12 : IsCoprime p₁.1 p₂.2 := isCoprime_of_coprime_giNorm (by rwa [hum₁, hvn₂])
-    have hcop21 : IsCoprime p₂.1 p₁.2 := isCoprime_of_coprime_giNorm (by rwa [hum₂, hvn₁])
+    have hcop12 : IsCoprime p₁.1 p₂.2 := q113 (by rwa [hum₁, hvn₂])
+    have hcop21 : IsCoprime p₂.1 p₁.2 := q113 (by rwa [hum₂, hvn₁])
     have hu_ass : Associated p₁.1 p₂.1 :=
       associated_of_dvd_dvd (hcop12.dvd_of_dvd_mul_right hdvd1) (hcop21.dvd_of_dvd_mul_right hdvd2)
     have hu_eq : p₁.1 = p₂.1 :=
-      eq_of_associated_inQ1 (mem_Q1Set_iff.mp hu₁).2 (mem_Q1Set_iff.mp hu₂).2 hu_ass
+      q102 (q109.mp hu₁).2 (q109.mp hu₂).2 hu_ass
     have hv_dvd1 : p₁.2 ∣ p₂.2 := by
       have h1 : p₁.2 ∣ p₂.1 * p₂.2 := (dvd_mul_left p₁.2 p₁.1).trans hass.dvd
       exact hcop21.symm.dvd_of_dvd_mul_left h1
@@ -1426,17 +1273,17 @@ private lemma card_Q1Set_mul {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : Na
       have h2 : p₂.2 ∣ p₁.1 * p₁.2 := (dvd_mul_left p₂.2 p₂.1).trans hass.symm.dvd
       exact hcop12.symm.dvd_of_dvd_mul_left h2
     have hv_eq : p₁.2 = p₂.2 :=
-      eq_of_associated_inQ1 (mem_Q1Set_iff.mp hv₁).2 (mem_Q1Set_iff.mp hv₂).2
+      q102 (q109.mp hv₁).2 (q109.mp hv₂).2
         (associated_of_dvd_dvd hv_dvd1 hv_dvd2)
     exact Prod.ext hu_eq hv_eq
   · intro w hw
-    have hwn := (mem_Q1Set_iff.mp hw).1
-    have hwq := (mem_Q1Set_iff.mp hw).2
+    have hwn := (q109.mp hw).1
+    have hwq := (q109.mp hw).2
     have hw0 : w ≠ 0 := by
-      intro h0; rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hwn; nlinarith
+      intro h0; rw [h0, (q90 0).mpr rfl] at hwn; nlinarith
     have hw_dvd_mn : w ∣ (m : GaussianInt) * (n : GaussianInt) := by
       refine ⟨star w, ?_⟩
-      rw [gi_mul_star, hwn, Nat.cast_mul]
+      rw [q93, hwn, Nat.cast_mul]
     let g₁ : GaussianInt := EuclideanDomain.gcd w (m : GaussianInt)
     let g₂ : GaussianInt := EuclideanDomain.gcd w (n : GaussianInt)
     have hg1_w : g₁ ∣ w := EuclideanDomain.gcd_dvd_left w (m : GaussianInt)
@@ -1444,7 +1291,7 @@ private lemma card_Q1Set_mul {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : Na
     have hg2_w : g₂ ∣ w := EuclideanDomain.gcd_dvd_left w (n : GaussianInt)
     have hg2_n : g₂ ∣ (n : GaussianInt) := EuclideanDomain.gcd_dvd_right w (n : GaussianInt)
     have hcop_g : IsCoprime g₁ g₂ :=
-      isCoprime_of_dvd (isCoprime_natCast hmn) hg1_m hg2_n
+      q112 (q111 hmn) hg1_m hg2_n
     have hg12_dvd_w : g₁ * g₂ ∣ w := hcop_g.mul_dvd hg1_w hg2_w
     have hw_dvd_g12 : w ∣ g₁ * g₂ := by
       have h1 := EuclideanDomain.gcd_eq_gcd_ab w (m : GaussianInt)
@@ -1461,48 +1308,48 @@ private lemma card_Q1Set_mul {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hmn : Na
       rw [hexp]
       exact dvd_add (dvd_mul_right w _) (dvd_mul_of_dvd_left hw_dvd_mn _)
     have hass_w : Associated (g₁ * g₂) w := associated_of_dvd_dvd hg12_dvd_w hw_dvd_g12
-    have hprod_norm : giNorm g₁ * giNorm g₂ = m * n := by
-      rw [← giNorm_mul, giNorm_eq_of_associated hass_w, hwn]
-    have hg1_dvd_m2 : giNorm g₁ ∣ m ^ 2 := by
-      simpa [giNorm_natCast] using giNorm_dvd_of_dvd hg1_m
-    have hg2_dvd_n2 : giNorm g₂ ∣ n ^ 2 := by
-      simpa [giNorm_natCast] using giNorm_dvd_of_dvd hg2_n
-    have hcop_g1_n : Nat.Coprime (giNorm g₁) n :=
+    have hprod_norm : q83 g₁ * q83 g₂ = m * n := by
+      rw [← q85, q91 hass_w, hwn]
+    have hg1_dvd_m2 : q83 g₁ ∣ m ^ 2 := by
+      simpa [q88] using q92 hg1_m
+    have hg2_dvd_n2 : q83 g₂ ∣ n ^ 2 := by
+      simpa [q88] using q92 hg2_n
+    have hcop_g1_n : Nat.Coprime (q83 g₁) n :=
       ((hmn.pow_left 2).coprime_dvd_left hg1_dvd_m2)
-    have hcop_g2_m : Nat.Coprime (giNorm g₂) m :=
+    have hcop_g2_m : Nat.Coprime (q83 g₂) m :=
       ((hmn.symm.pow_left 2).coprime_dvd_left hg2_dvd_n2)
-    have hg1_eq : giNorm g₁ = m := by
-      have hd1 : giNorm g₁ ∣ m := hcop_g1_n.dvd_of_dvd_mul_right ⟨giNorm g₂, hprod_norm.symm⟩
-      have hd2 : m ∣ giNorm g₁ := hcop_g2_m.symm.dvd_of_dvd_mul_right ⟨n, by linarith⟩
+    have hg1_eq : q83 g₁ = m := by
+      have hd1 : q83 g₁ ∣ m := hcop_g1_n.dvd_of_dvd_mul_right ⟨q83 g₂, hprod_norm.symm⟩
+      have hd2 : m ∣ q83 g₁ := hcop_g2_m.symm.dvd_of_dvd_mul_right ⟨n, by linarith⟩
       exact Nat.dvd_antisymm hd1 hd2
-    have hg2_eq : giNorm g₂ = n := by
+    have hg2_eq : q83 g₂ = n := by
       rw [hg1_eq] at hprod_norm
       exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < m) hprod_norm
     have hg1_ne : g₁ ≠ 0 := by
-      intro h0; rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hg1_eq; omega
+      intro h0; rw [h0, (q90 0).mpr rfl] at hg1_eq; omega
     have hg2_ne : g₂ ≠ 0 := by
-      intro h0; rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hg2_eq; omega
-    refine ⟨(canon g₁, canon g₂), Finset.mem_product.mpr ⟨?_, ?_⟩, ?_⟩
-    · exact mem_Q1Set_iff.mpr ⟨by rw [giNorm_canon, hg1_eq], canon_inQ1 hg1_ne⟩
-    · exact mem_Q1Set_iff.mpr ⟨by rw [giNorm_canon, hg2_eq], canon_inQ1 hg2_ne⟩
-    · have hc_ass : Associated (canon g₁ * canon g₂) w :=
-        ((canon_associated g₁).symm.mul_mul (canon_associated g₂).symm).trans hass_w
-      have hc_ne : canon g₁ * canon g₂ ≠ 0 := by
+      intro h0; rw [h0, (q90 0).mpr rfl] at hg2_eq; omega
+    refine ⟨(q99 g₁, q99 g₂), Finset.mem_product.mpr ⟨?_, ?_⟩, ?_⟩
+    · exact q109.mpr ⟨by rw [q105, hg1_eq], q101 hg1_ne⟩
+    · exact q109.mpr ⟨by rw [q105, hg2_eq], q101 hg2_ne⟩
+    · have hc_ass : Associated (q99 g₁ * q99 g₂) w :=
+        ((q100 g₁).symm.mul_mul (q100 g₂).symm).trans hass_w
+      have hc_ne : q99 g₁ * q99 g₂ ≠ 0 := by
         intro h0
-        have := giNorm_eq_of_associated hc_ass
-        rw [h0, (giNorm_eq_zero_iff 0).mpr rfl, hwn] at this
+        have := q91 hc_ass
+        rw [h0, (q90 0).mpr rfl, hwn] at this
         nlinarith
-      rw [← canon_eq_self hwq]
-      exact (canon_eq_iff_associated hc_ne hw0).mpr hc_ass
+      rw [← q104 hwq]
+      exact (q103 hc_ne hw0).mpr hc_ass
 
-/- ### Prime power cases for `(Q1Set (p ^ k)).card` -/
+/- ### Prime power cases for `(q108 (p ^ k)).card` -/
 
-private lemma gi_prime_of_norm_prime {π : GaussianInt} {p : ℕ} (hp : p.Prime)
-    (hπ : giNorm π = p) : Prime π := by
+lemma q115 {π : GaussianInt} {p : ℕ} (hp : p.Prime)
+    (hπ : q83 π = p) : Prime π := by
   have hπ0 : π ≠ 0 := by
-    intro h0; rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hπ; exact hp.ne_zero hπ.symm
+    intro h0; rw [h0, (q90 0).mpr rfl] at hπ; exact hp.ne_zero hπ.symm
   have hnu : ¬ IsUnit π := by
-    rw [← giNorm_eq_one_iff, hπ]; exact hp.ne_one
+    rw [← q89, hπ]; exact hp.ne_one
   refine ⟨hπ0, hnu, fun x y hxy => ?_⟩
   by_cases hx : π ∣ x
   · exact Or.inl hx
@@ -1510,9 +1357,9 @@ private lemma gi_prime_of_norm_prime {π : GaussianInt} {p : ℕ} (hp : p.Prime)
     let g := EuclideanDomain.gcd π x
     have hgπ : g ∣ π := EuclideanDomain.gcd_dvd_left π x
     have hgx : g ∣ x := EuclideanDomain.gcd_dvd_right π x
-    have hgdvd : giNorm g ∣ p := by rw [← hπ]; exact giNorm_dvd_of_dvd hgπ
+    have hgdvd : q83 g ∣ p := by rw [← hπ]; exact q92 hgπ
     rcases hp.eq_one_or_self_of_dvd _ hgdvd with hg1 | hgp
-    · rcases (giNorm_eq_one_iff g).mp hg1 with ⟨u, hu⟩
+    · rcases (q89 g).mp hg1 with ⟨u, hu⟩
       have hab := EuclideanDomain.gcd_eq_gcd_ab π x
       change g = π * EuclideanDomain.gcdA π x + x * EuclideanDomain.gcdB π x at hab
       have hy : y = π * (EuclideanDomain.gcdA π x * (u⁻¹ : GaussianIntˣ) * y) +
@@ -1535,29 +1382,29 @@ private lemma gi_prime_of_norm_prime {π : GaussianInt} {p : ℕ} (hp : p.Prime)
       exact dvd_add (dvd_mul_right π _) (dvd_mul_of_dvd_left hxy _)
     · exfalso
       rcases hgπ with ⟨c, hc⟩
-      have hc1 : giNorm c = 1 := by
-        have hmul := giNorm_mul g c
+      have hc1 : q83 c = 1 := by
+        have hmul := q85 g c
         rw [← hc, hπ, hgp] at hmul
         exact Nat.eq_of_mul_eq_mul_left hp.pos (by linarith)
-      rcases (giNorm_eq_one_iff c).mp hc1 with ⟨u, hu⟩
+      rcases (q89 c).mp hc1 with ⟨u, hu⟩
       have hπg : π ∣ g := ⟨(u⁻¹ : GaussianIntˣ), by rw [hc, ← hu]; simp⟩
       exact hx (hπg.trans hgx)
 
-private lemma card_Q1Set_two_pow (k : ℕ) : (Q1Set (2 ^ k)).card = 1 := by
+lemma q116 (k : ℕ) : (q108 (2 ^ k)).card = 1 := by
   let π : GaussianInt := ⟨1, 1⟩
-  have hπ_norm : giNorm π = 2 := by decide
-  have hall : ∀ m : ℕ, ∀ z : GaussianInt, giNorm z = 2 ^ m → Associated z (π ^ m) := by
+  have hπ_norm : q83 π = 2 := by decide
+  have hall : ∀ m : ℕ, ∀ z : GaussianInt, q83 z = 2 ^ m → Associated z (π ^ m) := by
     intro m
     induction m with
     | zero =>
       intro z hz
-      rw [pow_zero, giNorm_eq_one_iff] at hz
+      rw [pow_zero, q89] at hz
       rcases hz with ⟨u, hu⟩
       exact ⟨u⁻¹, by rw [pow_zero, ← hu]; simp⟩
     | succ m ih =>
       intro z hz
       have h2dvd : 2 ∣ z.re.natAbs ^ 2 + z.im.natAbs ^ 2 := by
-        rw [← giNorm_eq, hz, pow_succ]
+        rw [← q84, hz, pow_succ]
         exact dvd_mul_left 2 _
       have hpar : (z.re + z.im) % 2 = 0 ∧ (z.im - z.re) % 2 = 0 := by
         have h2int : (2 : ℤ) ∣ z.re ^ 2 + z.im ^ 2 := by
@@ -1576,8 +1423,8 @@ private lemma card_Q1Set_two_pow (k : ℕ) : (Q1Set (2 ^ k)).card = 1 := by
       let w : GaussianInt := ⟨(z.re + z.im) / 2, (z.im - z.re) / 2⟩
       have hzw : z = π * w := by
         ext <;> simp [π, w] <;> omega
-      have hwn : giNorm w = 2 ^ m := by
-        have hmul := giNorm_mul π w
+      have hwn : q83 w = 2 ^ m := by
+        have hmul := q85 π w
         rw [← hzw, hz, hπ_norm, pow_succ] at hmul
         omega
       have hass := ih w hwn
@@ -1585,31 +1432,31 @@ private lemma card_Q1Set_two_pow (k : ℕ) : (Q1Set (2 ^ k)).card = 1 := by
       exact (Associated.refl π).mul_mul hass
   have hπk0 : π ^ k ≠ 0 := by
     intro h0
-    have := giNorm_pow π k
-    rw [h0, (giNorm_eq_zero_iff 0).mpr rfl, hπ_norm] at this
+    have := q86 π k
+    rw [h0, (q90 0).mpr rfl, hπ_norm] at this
     exact (pow_ne_zero k (by norm_num : (2 : ℕ) ≠ 0)) this.symm
-  have hset : Q1Set (2 ^ k) = {canon (π ^ k)} := by
+  have hset : q108 (2 ^ k) = {q99 (π ^ k)} := by
     ext z
-    simp only [mem_Q1Set_iff, Finset.mem_singleton]
+    simp only [q109, Finset.mem_singleton]
     constructor
     · rintro ⟨hzn, hzq⟩
-      have hass : Associated z (canon (π ^ k)) :=
-        (hall k z hzn).trans (canon_associated (π ^ k))
-      exact eq_of_associated_inQ1 hzq (canon_inQ1 hπk0) hass
+      have hass : Associated z (q99 (π ^ k)) :=
+        (hall k z hzn).trans (q100 (π ^ k))
+      exact q102 hzq (q101 hπk0) hass
     · rintro rfl
-      exact ⟨by rw [giNorm_canon, giNorm_pow, hπ_norm], canon_inQ1 hπk0⟩
+      exact ⟨by rw [q105, q86, hπ_norm], q101 hπk0⟩
   rw [hset, Finset.card_singleton]
 
-private lemma card_Q1Set_mod4_three {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (k : ℕ) :
-    ((Q1Set (p ^ k)).card : ℤ) = if Even k then 1 else 0 := by
-  have hdvd_both : ∀ z : GaussianInt, p ∣ giNorm z → (p : GaussianInt) ∣ z := by
+lemma q117 {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (k : ℕ) :
+    ((q108 (p ^ k)).card : ℤ) = if Even k then 1 else 0 := by
+  have hdvd_both : ∀ z : GaussianInt, p ∣ q83 z → (p : GaussianInt) ∣ z := by
     intro z hz
     have hmod : ((z.re : ZMod p) ^ 2 + (z.im : ZMod p) ^ 2) = 0 := by
       have h2 : (p : ℤ) ∣ z.re ^ 2 + z.im ^ 2 := by
         have : (z.re.natAbs ^ 2 + z.im.natAbs ^ 2 : ℤ) = z.re ^ 2 + z.im ^ 2 := by
           simp
         rw [← this]
-        rw [giNorm_eq] at hz
+        rw [q84] at hz
         exact_mod_cast hz
       rcases h2 with ⟨c, hc⟩
       have hcast : (((z.re ^ 2 + z.im ^ 2 : ℤ) : ZMod p)) = ((p : ℤ) * c : ℤ) := by
@@ -1640,14 +1487,14 @@ private lemma card_Q1Set_mod4_three {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (
     rcases hdim with ⟨b, hb⟩
     refine ⟨⟨a, b⟩, ?_⟩
     ext <;> simp [ha, hb]
-  have hstep : ∀ m : ℕ, (Q1Set (p ^ (m + 2))).card = (Q1Set (p ^ m)).card := by
+  have hstep : ∀ m : ℕ, (q108 (p ^ (m + 2))).card = (q108 (p ^ m)).card := by
     intro m
     symm
     refine Finset.card_bij (fun w _ => (p : GaussianInt) * w) ?_ ?_ ?_
     · intro w hw
-      rcases mem_Q1Set_iff.mp hw with ⟨hwn, hre, him⟩
-      refine mem_Q1Set_iff.mpr ⟨?_, ?_, ?_⟩
-      · rw [giNorm_mul, giNorm_natCast, hwn]; ring
+      rcases q109.mp hw with ⟨hwn, hre, him⟩
+      refine q109.mpr ⟨?_, ?_, ?_⟩
+      · rw [q85, q88, hwn]; ring
       · simp
         have hp_pos : (0 : ℤ) < p := by exact_mod_cast hp.pos
         nlinarith
@@ -1658,13 +1505,13 @@ private lemma card_Q1Set_mod4_three {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (
       have hp0 : (p : GaussianInt) ≠ 0 := by exact_mod_cast hp.ne_zero
       exact mul_left_cancel₀ hp0 heq
     · intro z hz
-      rcases mem_Q1Set_iff.mp hz with ⟨hzn, hre, him⟩
-      have hpdvd : p ∣ giNorm z := by
+      rcases q109.mp hz with ⟨hzn, hre, him⟩
+      have hpdvd : p ∣ q83 z := by
         rw [hzn, pow_add]; exact dvd_mul_of_dvd_right (dvd_pow_self p (by norm_num)) _
       rcases hdvd_both z hpdvd with ⟨w, hw⟩
-      refine ⟨w, mem_Q1Set_iff.mpr ⟨?_, ?_, ?_⟩, hw.symm⟩
-      · have hmul := giNorm_mul (p : GaussianInt) w
-        rw [← hw, hzn, giNorm_natCast, pow_add] at hmul
+      refine ⟨w, q109.mpr ⟨?_, ?_, ?_⟩, hw.symm⟩
+      · have hmul := q85 (p : GaussianInt) w
+        rw [← hw, hzn, q88, pow_add] at hmul
         have hp2_pos : 0 < p ^ 2 := pow_pos hp.pos 2
         exact Nat.eq_of_mul_eq_mul_left hp2_pos (by linarith)
       · have hre' : z.re = (p : ℤ) * w.re := by rw [hw]; simp
@@ -1673,30 +1520,30 @@ private lemma card_Q1Set_mod4_three {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (
       · have him' : z.im = (p : ℤ) * w.im := by rw [hw]; simp
         have hp_pos : (0 : ℤ) < p := by exact_mod_cast hp.pos
         nlinarith
-  have hbase0 : (Q1Set 1).card = 1 := by
-    have hset : Q1Set 1 = {1} := by
+  have hbase0 : (q108 1).card = 1 := by
+    have hset : q108 1 = {1} := by
       ext z
-      simp only [mem_Q1Set_iff, Finset.mem_singleton]
+      simp only [q109, Finset.mem_singleton]
       constructor
       · rintro ⟨hz1, hzq⟩
         have hass : Associated z 1 := by
-          rcases (giNorm_eq_one_iff z).mp hz1 with ⟨u, hu⟩
+          rcases (q89 z).mp hz1 with ⟨u, hu⟩
           exact ⟨u⁻¹, by rw [← hu]; simp⟩
-        exact eq_of_associated_inQ1 hzq ⟨by decide, by decide⟩ hass
+        exact q102 hzq ⟨by decide, by decide⟩ hass
       · rintro rfl
         exact ⟨by decide, ⟨by decide, by decide⟩⟩
     rw [hset, Finset.card_singleton]
-  have hbase1 : (Q1Set p).card = 0 := by
+  have hbase1 : (q108 p).card = 0 := by
     rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
     intro z hz
-    have hzn : giNorm z = p := (mem_Q1Set_iff.mp hz).1
+    have hzn : q83 z = p := (q109.mp hz).1
     rcases hdvd_both z (by rw [hzn]) with ⟨w, hw⟩
-    have hmul := giNorm_mul (p : GaussianInt) w
-    rw [← hw, hzn, giNorm_natCast] at hmul
+    have hmul := q85 (p : GaussianInt) w
+    rw [← hw, hzn, q88] at hmul
     have hp2 : p ^ 2 ≤ p := by
-      have hw1 : 1 ≤ giNorm w := by
+      have hw1 : 1 ≤ q83 w := by
         by_contra h0
-        have hw0 : giNorm w = 0 := by omega
+        have hw0 : q83 w = 0 := by omega
         rw [hw0, mul_zero] at hmul
         exact hp.ne_zero hmul
       nlinarith [hp.two_le]
@@ -1714,20 +1561,20 @@ private lemma card_Q1Set_mod4_three {p : ℕ} (hp : p.Prime) (hp3 : p % 4 = 3) (
         · rintro ⟨r, hr⟩; exact ⟨r + 1, by omega⟩
       simp [hev]
 
-private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k : ℕ) :
-    (Q1Set (p ^ k)).card = k + 1 := by
+lemma q118 {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k : ℕ) :
+    (q108 (p ^ k)).card = k + 1 := by
   have : Fact p.Prime := ⟨hp⟩
   rcases Nat.Prime.sq_add_sq (p := p) (by omega : p % 4 ≠ 3) with ⟨a, b, hab⟩
   let π : GaussianInt := ⟨(a : ℤ), (b : ℤ)⟩
   let π' : GaussianInt := star π
-  have hπ_norm : giNorm π = p := by
-    simp only [giNorm_eq, π, Int.natAbs_natCast]
+  have hπ_norm : q83 π = p := by
+    simp only [q84, π, Int.natAbs_natCast]
     exact hab
-  have hπ'_norm : giNorm π' = p := by rw [giNorm_star, hπ_norm]
-  have hπ_prime : Prime π := gi_prime_of_norm_prime hp hπ_norm
-  have hπ'_prime : Prime π' := gi_prime_of_norm_prime hp hπ'_norm
+  have hπ'_norm : q83 π' = p := by rw [q87, hπ_norm]
+  have hπ_prime : Prime π := q115 hp hπ_norm
+  have hπ'_prime : Prime π' := q115 hp hπ'_norm
   have hmul_p : π * π' = (p : GaussianInt) := by
-    simpa [π', hπ_norm] using gi_mul_star π
+    simpa [π', hπ_norm] using q93 π
   have hnot_ass : ¬ Associated π π' := by
     intro hass
     have ha_ne0 : a ≠ 0 := by
@@ -1757,8 +1604,8 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
       · omega
       · omega
     rcases hass with ⟨u, hu⟩
-    have hmem := (mem_giUnits_iff u).mpr u.isUnit
-    simp only [giUnits, Finset.mem_insert, Finset.mem_singleton] at hmem
+    have hmem := (q97 u).mpr u.isUnit
+    simp only [q95, Finset.mem_insert, Finset.mem_singleton] at hmem
     rcases hmem with h1 | h1 | h1 | h1
     · rw [h1, mul_one] at hu
       have := congr_arg Zsqrtd.im hu
@@ -1768,23 +1615,23 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
       simp [π, π'] at this; omega
     · rw [h1] at hu
       have := congr_arg Zsqrtd.re hu
-      simp [π, π', giI] at this; omega
+      simp [π, π', q94] at this; omega
     · rw [h1] at hu
       have := congr_arg Zsqrtd.re hu
-      simp [π, π', giI] at this; omega
-  have hall : ∀ m : ℕ, ∀ z : GaussianInt, giNorm z = p ^ m →
+      simp [π, π', q94] at this; omega
+  have hall : ∀ m : ℕ, ∀ z : GaussianInt, q83 z = p ^ m →
       ∃ j ≤ m, Associated z (π ^ j * π' ^ (m - j)) := by
     intro m
     induction m with
     | zero =>
       intro z hz
-      rw [pow_zero, giNorm_eq_one_iff] at hz
+      rw [pow_zero, q89] at hz
       rcases hz with ⟨u, hu⟩
       exact ⟨0, le_refl 0, ⟨u⁻¹, by simp [← hu]⟩⟩
     | succ m ih =>
       intro z hz
       have hprod : z * star z = (p ^ (m + 1) : GaussianInt) := by
-        simpa [hz] using gi_mul_star z
+        simpa [hz] using q93 z
       have hπ_dvd_prod : π ∣ z * star z := by
         refine ⟨π' * (p : GaussianInt) ^ m, ?_⟩
         calc
@@ -1794,8 +1641,8 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
           _ = π * (π' * (p : GaussianInt) ^ m) := by ring
       rcases hπ_prime.dvd_or_dvd hπ_dvd_prod with hπz | hπsz
       · rcases hπz with ⟨w, hw⟩
-        have hwn : giNorm w = p ^ m := by
-          have hmul := giNorm_mul π w
+        have hwn : q83 w = p ^ m := by
+          have hmul := q85 π w
           rw [← hw, hz, hπ_norm, pow_succ'] at hmul
           exact Nat.eq_of_mul_eq_mul_left hp.pos hmul.symm
         rcases ih w hwn with ⟨j, hjm, hass⟩
@@ -1807,8 +1654,8 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
         have hπ'z : z = π' * star w := by
           have := congr_arg star hw
           simpa [π', star_mul, mul_comm] using this
-        have hwn : giNorm (star w) = p ^ m := by
-          have hmul := giNorm_mul π' (star w)
+        have hwn : q83 (star w) = p ^ m := by
+          have hmul := q85 π' (star w)
           rw [← hπ'z, hz, hπ'_norm, pow_succ'] at hmul
           exact Nat.eq_of_mul_eq_mul_left hp.pos hmul.symm
         rcases ih (star w) hwn with ⟨j, hjm, hass⟩
@@ -1818,17 +1665,17 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
         exact (Associated.refl π').mul_mul hass
   rw [← Finset.card_range (k + 1)]
   symm
-  refine Finset.card_bij (fun j _ => canon (π ^ j * π' ^ (k - j))) ?_ ?_ ?_
+  refine Finset.card_bij (fun j _ => q99 (π ^ j * π' ^ (k - j))) ?_ ?_ ?_
   · intro j hj
     have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    have hnorm : giNorm (π ^ j * π' ^ (k - j)) = p ^ k := by
-      rw [giNorm_mul, giNorm_pow, giNorm_pow, hπ_norm, hπ'_norm, ← pow_add,
+    have hnorm : q83 (π ^ j * π' ^ (k - j)) = p ^ k := by
+      rw [q85, q86, q86, hπ_norm, hπ'_norm, ← pow_add,
         Nat.add_sub_of_le hjk]
     have hne : π ^ j * π' ^ (k - j) ≠ 0 := by
       intro h0
-      rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hnorm
+      rw [h0, (q90 0).mpr rfl] at hnorm
       exact pow_ne_zero k hp.ne_zero hnorm.symm
-    exact mem_Q1Set_iff.mpr ⟨by rw [giNorm_canon, hnorm], canon_inQ1 hne⟩
+    exact q109.mpr ⟨by rw [q105, hnorm], q101 hne⟩
   · intro j₁ hj₁ j₂ hj₂ heq
     have hjk₁ : j₁ ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj₁)
     have hjk₂ : j₂ ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj₂)
@@ -1836,7 +1683,7 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
       mul_ne_zero (pow_ne_zero _ hπ_prime.ne_zero) (pow_ne_zero _ hπ'_prime.ne_zero)
     have hne₂ : π ^ j₂ * π' ^ (k - j₂) ≠ 0 :=
       mul_ne_zero (pow_ne_zero _ hπ_prime.ne_zero) (pow_ne_zero _ hπ'_prime.ne_zero)
-    have hass := (canon_eq_iff_associated hne₁ hne₂).mp heq
+    have hass := (q103 hne₁ hne₂).mp heq
     by_contra hne
     have hcontra : ∀ a b : ℕ, a < b → b ≤ k →
         Associated (π ^ a * π' ^ (k - a)) (π ^ b * π' ^ (k - b)) → False := by
@@ -1854,34 +1701,34 @@ private lemma card_Q1Set_mod4_one {p : ℕ} (hp : p.Prime) (hp1 : p % 4 = 1) (k 
         (dvd_pow_self π (by omega : b - a ≠ 0)).trans hpow_dvd
       have hπ_dvd_π' : π ∣ π' := hπ_prime.dvd_of_dvd_pow hπ_dvd_pow
       rcases hπ_dvd_π' with ⟨c, hc⟩
-      have hc1 : giNorm c = 1 := by
-        have hmul := giNorm_mul π c
+      have hc1 : q83 c = 1 := by
+        have hmul := q85 π c
         rw [← hc, hπ'_norm, hπ_norm] at hmul
         exact Nat.eq_of_mul_eq_mul_left hp.pos (by linarith)
-      rcases (giNorm_eq_one_iff c).mp hc1 with ⟨u, hu⟩
+      rcases (q89 c).mp hc1 with ⟨u, hu⟩
       exact hnot_ass ⟨u, by rw [hu, ← hc]⟩
     rcases lt_or_gt_of_ne hne with hlt | hgt
     · exact hcontra j₁ j₂ hlt hjk₂ hass
     · exact hcontra j₂ j₁ hgt hjk₁ hass.symm
   · intro z hz
-    rcases mem_Q1Set_iff.mp hz with ⟨hzn, hzq⟩
+    rcases q109.mp hz with ⟨hzn, hzq⟩
     have hz0 : z ≠ 0 := by
-      intro h0; rw [h0, (giNorm_eq_zero_iff 0).mpr rfl] at hzn
+      intro h0; rw [h0, (q90 0).mpr rfl] at hzn
       exact pow_ne_zero k hp.ne_zero hzn.symm
     rcases hall k z hzn with ⟨j, hjk, hass⟩
     refine ⟨j, Finset.mem_range.mpr (by omega), ?_⟩
     have hne : π ^ j * π' ^ (k - j) ≠ 0 :=
       mul_ne_zero (pow_ne_zero _ hπ_prime.ne_zero) (pow_ne_zero _ hπ'_prime.ne_zero)
-    rw [← canon_eq_self hzq]
-    exact (canon_eq_iff_associated hne hz0).mpr hass.symm
+    rw [← q104 hzq]
+    exact (q103 hne hz0).mpr hass.symm
 
-private lemma card_Q1Set_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    ((Q1Set (p ^ k)).card : ℤ) = divSumChi4 (p ^ k) := by
-  rw [divSumChi4_prime_pow hp k]
+lemma q119 {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    ((q108 (p ^ k)).card : ℤ) = q79 (p ^ k) := by
+  rw [q82 hp k]
   by_cases hp2 : p = 2
   · subst hp2
-    rw [card_Q1Set_two_pow k]
-    have hchi2 : chi4 2 = 0 := by decide
+    rw [q116 k]
+    have hchi2 : q75 2 = 0 := by decide
     simp only [hchi2]
     rw [Finset.sum_eq_single 0]
     · simp
@@ -1892,11 +1739,11 @@ private lemma card_Q1Set_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
       omega
     have hmod4 : p % 4 = 1 ∨ p % 4 = 3 := by omega
     rcases hmod4 with hp1 | hp3
-    · rw [card_Q1Set_mod4_one hp hp1 k]
-      have hchi : chi4 p = 1 := by simp [chi4, hp1]
+    · rw [q118 hp hp1 k]
+      have hchi : q75 p = 1 := by simp [q75, hp1]
       simp [hchi]
-    · rw [card_Q1Set_mod4_three hp hp3 k]
-      have hchi : chi4 p = -1 := by simp [chi4, hp3]
+    · rw [q117 hp hp3 k]
+      have hchi : q75 p = -1 := by simp [q75, hp3]
       simp only [hchi]
       induction k with
       | zero => simp
@@ -1919,20 +1766,20 @@ private lemma card_Q1Set_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
             rw [hr, ← two_mul, pow_mul]; norm_num
           simp [hev, hev', hpow]
 
-private lemma card_Q1Set_eq_divSumChi4 {n : ℕ} (hn : 1 ≤ n) :
-    ((Q1Set n).card : ℤ) = divSumChi4 n := by
+lemma q120 {n : ℕ} (hn : 1 ≤ n) :
+    ((q108 n).card : ℤ) = q79 n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     by_cases hn1 : n = 1
     · subst hn1
-      rw [divSumChi4_one]
-      have hset : Q1Set 1 = {1} := by
+      rw [q80]
+      have hset : q108 1 = {1} := by
         ext z
-        simp only [mem_Q1Set_iff, Finset.mem_singleton]
+        simp only [q109, Finset.mem_singleton]
         constructor
         · rintro ⟨hz1, hzq⟩
-          rcases (giNorm_eq_one_iff z).mp hz1 with ⟨u, hu⟩
-          exact eq_of_associated_inQ1 hzq ⟨by decide, by decide⟩ ⟨u⁻¹, by rw [← hu]; simp⟩
+          rcases (q89 z).mp hz1 with ⟨u, hu⟩
+          exact q102 hzq ⟨by decide, by decide⟩ ⟨u⁻¹, by rw [← hu]; simp⟩
         · rintro rfl
           exact ⟨by decide, ⟨by decide, by decide⟩⟩
       simp [hset]
@@ -1954,19 +1801,19 @@ private lemma card_Q1Set_eq_divSumChi4 {n : ℕ} (hn : 1 ≤ n) :
           omega
         exact one_lt_pow₀ hp.one_lt (by omega)
       have hb_lt : b < n := by nlinarith
-      rw [← hmul, card_Q1Set_mul ha_ge hb_ge hcop, Nat.cast_mul, divSumChi4_mul hcop,
-        card_Q1Set_prime_pow hp (n.factorization p), ih b hb_lt hb_ge]
+      rw [← hmul, q114 ha_ge hb_ge hcop, Nat.cast_mul, q81 hcop,
+        q119 hp (n.factorization p), ih b hb_lt hb_ge]
 
-private lemma card_giOfNorm_eq {n : ℕ} (hn : 1 ≤ n) :
-    ((giOfNorm n).card : ℤ) = 4 * divSumChi4 n := by
-  rw [card_giOfNorm_eq_four_mul hn, Nat.cast_mul, Nat.cast_ofNat, card_Q1Set_eq_divSumChi4 hn]
+lemma q121 {n : ℕ} (hn : 1 ≤ n) :
+    ((q106 n).card : ℤ) = 4 * q79 n := by
+  rw [q110 hn, Nat.cast_mul, Nat.cast_ofNat, q120 hn]
 
-theorem shell_upper {m : ℕ} (hm : 0 < m) : (giOfNorm m).card ≤ 4 * m.divisors.card := by
-  have h := card_giOfNorm_eq hm
-  have hsum : divSumChi4 m ≤ (m.divisors.card : ℤ) := by
+theorem q122 {m : ℕ} (hm : 0 < m) : (q106 m).card ≤ 4 * m.divisors.card := by
+  have h := q121 hm
+  have hsum : q79 m ≤ (m.divisors.card : ℤ) := by
     calc
       _ ≤ ∑ d ∈ m.divisors, (1 : ℤ) :=
-        Finset.sum_le_sum (fun d _ => by unfold chi4; split_ifs <;> decide)
+        Finset.sum_le_sum (fun d _ => by unfold q75; split_ifs <;> decide)
       _ = _ := by simp
   omega
 
@@ -1974,7 +1821,7 @@ end GaussCircleFloorProof
 open Finset Filter
 namespace DivisorCap
 
-private lemma local_bound (p e : ℕ) (hp : 2 ≤ p) :
+lemma q123 (p e : ℕ) (hp : 2 ≤ p) :
     (e + 1)^14 ≤ (if p < 2^14 then 14^14 else 1) * p^e := by
   split_ifs with hsmall
   · have hquot : e + 1 ≤ 14 * (e / 14 + 1) := by omega
@@ -1992,7 +1839,7 @@ private lemma local_bound (p e : ℕ) (hp : 2 ≤ p) :
       _ = (2^14)^e := by rw [← pow_mul, ← pow_mul, Nat.mul_comm]
       _ ≤ p^e := Nat.pow_le_pow_left (by omega) e
 
-private lemma divisor_power_le (n : ℕ) (hn : 0 < n) :
+lemma q124 (n : ℕ) (hn : 0 < n) :
     n.divisors.card^14 ≤ (14^14)^(2^14) * n := by
   have hsmall : (n.primeFactors.filter (fun p => p < 2^14)).card ≤ 2^14 := by
     calc
@@ -2008,12 +1855,12 @@ private lemma divisor_power_le (n : ℕ) (hn : 0 < n) :
     n.divisors.card^14 = ∏ p ∈ n.primeFactors, (n.factorization p + 1)^14 := by
       rw [Nat.card_divisors hn.ne', Finset.prod_pow]
     _ ≤ ∏ p ∈ n.primeFactors, (if p < 2^14 then 14^14 else 1) * p^(n.factorization p) :=
-      Finset.prod_le_prod' (fun p hp => local_bound p _ (Nat.prime_of_mem_primeFactors hp).two_le)
+      Finset.prod_le_prod' (fun p hp => q123 p _ (Nat.prime_of_mem_primeFactors hp).two_le)
     _ = (∏ p ∈ n.primeFactors, (if p < 2^14 then 14^14 else 1)) * n := by
       rw [Finset.prod_mul_distrib, ← Nat.prod_primeFactors_pow_factorization hn.ne']
     _ ≤ (14^14)^(2^14) * n := Nat.mul_le_mul_right n hcoef
 
-lemma divisor_cap : ∀ᶠ t : ℕ in atTop, ∀ n ∈ Finset.Icc 1 (t^6), n.divisors.card ≤ t.sqrt := by
+lemma q125 : ∀ᶠ t : ℕ in atTop, ∀ n ∈ Finset.Icc 1 (t^6), n.divisors.card ≤ t.sqrt := by
   filter_upwards [eventually_ge_atTop ((14^14 : ℕ)^(2^14))] with t ht
   intro n hn
   obtain ⟨hn0, hnt⟩ := Finset.mem_Icc.mp hn
@@ -2021,7 +1868,7 @@ lemma divisor_cap : ∀ᶠ t : ℕ in atTop, ∀ n ∈ Finset.Icc 1 (t^6), n.div
   apply (Nat.pow_le_pow_iff_left (by decide : 7 ≠ 0)).mp
   calc
     (n.divisors.card^2)^7 = n.divisors.card^14 := by rw [← pow_mul]
-    _ ≤ (14^14)^(2^14) * n := divisor_power_le n hn0
+    _ ≤ (14^14)^(2^14) * n := q124 n hn0
     _ ≤ t * t^6 := Nat.mul_le_mul ht hnt
     _ = t^7 := by ring
 
@@ -2030,25 +1877,25 @@ end DivisorCap
 namespace Pall
 open Finset Filter TunnellQuaternion
 
-abbrev Vec (m : ℕ) := Fin 4 → Fin (m+1)
-def reps (m : ℕ) : Finset (Vec m) :=
+abbrev q126 (m : ℕ) := Fin 4 → Fin (m+1)
+def q127 (m : ℕ) : Finset (q126 m) :=
   univ.filter fun v => ∑ i, (v i : ℕ)^2 = m
 
-lemma many (m : ℕ) (hm : Odd m) : m ≤ 2*(reps m).card := by
+lemma q128 (m : ℕ) (hm : Odd m) : m ≤ 2*(q127 m).card := by
   classical
   have mp : 0 < m := by obtain ⟨i,hi⟩ := hm; omega
   have nd : ¬4 ∣ m := by obtain ⟨i,hi⟩ := hm; omega
   have mem : m ∈ m.divisors.filter (fun d => ¬4 ∣ d) := by simp [nd,mp.ne']
   have lb := single_le_sum (fun x (_ : x ∈ m.divisors.filter (fun d => ¬4 ∣ d)) => Nat.zero_le x) mem
-  have cnt := quatShell_card_divisors mp.ne'
-  let signed (v : Vec m) (s : Fin 4 → Bool) (i : Fin 4) : ℤ :=
+  have cnt := q74 mp.ne'
+  let signed (v : q126 m) (s : Fin 4 → Bool) (i : Fin 4) : ℤ :=
     if s i then -(v i : ℤ) else (v i : ℤ)
-  let build (p : Vec m × (Fin 4 → Bool)) : QInt :=
+  let build (p : q126 m × (Fin 4 → Bool)) : q1 :=
     ⟨signed p.1 p.2 0, signed p.1 p.2 1, signed p.1 p.2 2, signed p.1 p.2 3⟩
-  have sub : quatShell m ⊆ (((reps m) ×ˢ (univ : Finset (Fin 4 → Bool))).image build) := by
+  have sub : q4 m ⊆ (((q127 m) ×ˢ (univ : Finset (Fin 4 → Bool))).image build) := by
     rintro ⟨a,b,c,d⟩ h
     have hh := mem_quatShell.mp h
-    rw [normSq_mk] at hh
+    rw [q2] at hh
     let F : Fin 4 → ℤ := ![a,b,c,d]
     have sumAbs : ∑ i, (F i).natAbs^2 = m := by
       apply Int.ofNat_inj.mp
@@ -2058,7 +1905,7 @@ lemma many (m : ℕ) (hm : Odd m) : m ≤ 2*(reps m).card := by
         (fun j _ => Nat.zero_le ((F j).natAbs^2)) (mem_univ i)
       rw [sumAbs] at hle
       nlinarith
-    let v : Vec m := fun i => ⟨_,bound i⟩
+    let v : q126 m := fun i => ⟨_,bound i⟩
     let s : Fin 4 → Bool := fun i => decide (F i < 0)
     have back (i : Fin 4) : signed v s i = F i := by
       by_cases hi : F i < 0
@@ -2076,14 +1923,14 @@ end Pall
 namespace Pall
 open Filter Finset GaussCircleFloorProof
 
-private lemma perm_pair : ∀ i j : Fin 4, i ≠ j →
+lemma q129 : ∀ i j : Fin 4, i ≠ j →
     ∃ e : Equiv.Perm (Fin 4), e 0 = i ∧ e 1 = j := by decide
 
-private def fiber (m : ℕ) (p : Equiv.Perm (Fin 4) × ℕ) : Finset (Vec m) :=
-  (reps m).filter fun v => (v (p.1 0) : ℕ) = p.2 ∧ (v (p.1 1) : ℕ) = p.2
+def q130 (m : ℕ) (p : Equiv.Perm (Fin 4) × ℕ) : Finset (q126 m) :=
+  (q127 m).filter fun v => (v (p.1 0) : ℕ) = p.2 ∧ (v (p.1 1) : ℕ) = p.2
 
-private lemma fiber_eqn {m : ℕ} {e : Equiv.Perm (Fin 4)} {a : ℕ}
-    {v : Vec m} (hv : v ∈ fiber m (e,a)) :
+lemma q131 {m : ℕ} {e : Equiv.Perm (Fin 4)} {a : ℕ}
+    {v : q126 m} (hv : v ∈ q130 m (e,a)) :
     2*a^2 + (v (e 2) : ℕ)^2 + (v (e 3) : ℕ)^2 = m := by
   obtain ⟨hh,h0,h1⟩ := mem_filter.mp hv
   have h := (Equiv.sum_comp e (fun i => (v i : ℕ)^2)).trans (mem_filter.mp hh).2
@@ -2093,22 +1940,22 @@ private lemma fiber_eqn {m : ℕ} {e : Equiv.Perm (Fin 4)} {a : ℕ}
   rw [h0,h1] at h
   omega
 
-private lemma fiber_card {m : ℕ} (hm : Odd m) (t : ℕ)
+lemma q132 {m : ℕ} (hm : Odd m) (t : ℕ)
     (cap : ∀ n ∈ Icc 1 m, n.divisors.card ≤ t)
-    (e : Equiv.Perm (Fin 4)) (a : ℕ) : (fiber m (e,a)).card ≤ 4*t := by
+    (e : Equiv.Perm (Fin 4)) (a : ℕ) : (q130 m (e,a)).card ≤ 4*t := by
   classical
-  by_cases empty : fiber m (e,a) = ∅
+  by_cases empty : q130 m (e,a) = ∅
   · simp [empty]
   obtain ⟨v,hv⟩ := nonempty_iff_ne_empty.mpr empty
-  have sum := fiber_eqn hv
+  have sum := q131 hv
   have hpos : 0 < m-2*a^2 := by obtain ⟨b,hb⟩ := hm; omega
-  let z (w : Vec m) : GaussianInt := ⟨(w (e 2) : ℕ),(w (e 3) : ℕ)⟩
-  have bound : (fiber m (e,a)).card ≤ (giOfNorm (m-2*a^2)).card := by
+  let z (w : q126 m) : GaussianInt := ⟨(w (e 2) : ℕ),(w (e 3) : ℕ)⟩
+  have bound : (q130 m (e,a)).card ≤ (q106 (m-2*a^2)).card := by
     apply card_le_card_of_injOn z
     · intro w hw
-      apply mem_giOfNorm_iff.mpr
-      have eqn := fiber_eqn hw
-      simp [giNorm_eq,z]
+      apply q107.mpr
+      have eqn := q131 hw
+      simp [q84,z]
       omega
     · intro v hv w hw he
       have h2 := congrArg Zsqrtd.re he
@@ -2124,13 +1971,13 @@ private lemma fiber_card {m : ℕ} (hm : Odd m) (t : ℕ)
       · exact Fin.ext (v1.trans w1.symm)
       · exact Fin.ext (by exact_mod_cast h2)
       · exact Fin.ext (by exact_mod_cast h3)
-  exact bound.trans ((shell_upper hpos).trans (Nat.mul_le_mul_left 4 <|
+  exact bound.trans ((q122 hpos).trans (Nat.mul_le_mul_left 4 <|
     cap _ (mem_Icc.mpr ⟨hpos,Nat.sub_le _ _⟩)))
 
-lemma few : ∀ᶠ m : ℕ in atTop, Odd m →
-    2*((reps m).filter fun v => ¬ Function.Injective v).card < m := by
+lemma q133 : ∀ᶠ m : ℕ in atTop, Odd m →
+    2*((q127 m).filter fun v => ¬ Function.Injective v).card < m := by
   classical
-  obtain ⟨B,hB⟩ := eventually_atTop.mp DivisorCap.divisor_cap
+  obtain ⟨B,hB⟩ := eventually_atTop.mp DivisorCap.q125
   filter_upwards [eventually_ge_atTop ((B+401^2)^2)] with m hm
   intro odd
   let t := m.sqrt
@@ -2145,20 +1992,20 @@ lemma few : ∀ᶠ m : ℕ in atTop, Odd m →
          _ = t^4 := by ring
          _ ≤ t^6 := Nat.pow_le_pow_right (by omega) (by decide)
   let I := (univ : Finset (Equiv.Perm (Fin 4))) ×ˢ range (t+1)
-  have cover : ((reps m).filter fun v => ¬ Function.Injective v) ⊆ I.biUnion (fiber m) := by
+  have cover : ((q127 m).filter fun v => ¬ Function.Injective v) ⊆ I.biUnion (q130 m) := by
     intro v hv
     obtain ⟨hh,bad⟩ := mem_filter.mp hv
     simp only [Function.Injective,not_forall,exists_prop] at bad
     obtain ⟨i,j,eq,ne⟩ := bad
-    obtain ⟨e,h0,h1⟩ := perm_pair i j ne
+    obtain ⟨e,h0,h1⟩ := q129 i j ne
     have hl := single_le_sum (fun l (_ : l ∈ (univ : Finset (Fin 4))) => Nat.zero_le ((v l : ℕ)^2)) (mem_univ i)
     rw [(mem_filter.mp hh).2] at hl
     have ht : (v i : ℕ) ≤ t := Nat.le_sqrt.mpr (by simpa [pow_two] using hl)
     refine mem_biUnion.mpr ⟨(e,(v i : ℕ)),mem_product.mpr ⟨mem_univ _,mem_range.mpr (by omega)⟩,?_⟩
     exact mem_filter.mpr ⟨hh,by simp [h0,h1,eq]⟩
-  have fc (p : Equiv.Perm (Fin 4) × ℕ) (_ : p ∈ I) : (fiber m p).card ≤ 4*t.sqrt :=
-    fiber_card odd _ (fun n hn => hB t (by omega) n (mem_Icc.mpr ⟨(mem_Icc.mp hn).1,(mem_Icc.mp hn).2.trans m6⟩)) p.1 p.2
-  have upper := (card_le_card cover).trans (card_biUnion_le_card_mul I (fiber m) _ fc)
+  have fc (p : Equiv.Perm (Fin 4) × ℕ) (_ : p ∈ I) : (q130 m p).card ≤ 4*t.sqrt :=
+    q132 odd _ (fun n hn => hB t (by omega) n (mem_Icc.mpr ⟨(mem_Icc.mp hn).1,(mem_Icc.mp hn).2.trans m6⟩)) p.1 p.2
+  have upper := (card_le_card cover).trans (card_biUnion_le_card_mul I (q130 m) _ fc)
   have ic : I.card = 24*(t+1) := by simp [I,Fintype.card_perm, Nat.factorial]
   rw [ic] at upper
   have sq : 401 ≤ t.sqrt := Nat.le_sqrt.mpr (by omega)
@@ -2179,7 +2026,7 @@ end Pall
   four-square theorem, and `8k + 7` is never a sum of at most three squares).
 * `H2` is Pall's theorem: every sufficiently large integer is a sum of at most `5` distinct
   squares.  This is the hard part.
-* `H3` is the matching lower bound: infinitely many integers (for instance `2 * 4 ^ k`) are not
+* `H3` is the matching lower bound: infinitely q128 integers (for instance `2 * 4 ^ k`) are not
   sums of at most `4` distinct squares.
 -/
 
@@ -2199,13 +2046,13 @@ def H2 : Prop :=
 def H3 : Prop :=
   ¬ HasRestrictedOrder (Set.range fun k : ℕ ↦ k ^ 2) 4
 
-lemma hasRestrictedOrder_mono {A : Set ℕ} {t t' : ℕ} (h : HasRestrictedOrder A t)
+lemma q134 {A : Set ℕ} {t t' : ℕ} (h : HasRestrictedOrder A t)
     (htt : t ≤ t') : HasRestrictedOrder A t' := by
   unfold HasRestrictedOrder at *
   filter_upwards [h] with m ⟨S, hS, hc, hs⟩
   exact ⟨S, hS, hc.trans htt, hs⟩
 
-theorem main : H1 → H2 → H3 → type_of% @Erdos338.erdos_338.variants.squares := by
+theorem q137 : H1 → H2 → H3 → type_of% @Erdos338.erdos_338.variants.squares := by
   intro h1 h2 h3
   refine ⟨h1, ?_⟩
   unfold restrictedOrder
@@ -2216,7 +2063,7 @@ theorem main : H1 → H2 → H3 → type_of% @Erdos338.erdos_338.variants.square
     have ht4 : t ≤ 4 := by
       have : (t : ℕ∞) < 5 := lt_of_not_ge hlt
       exact_mod_cast Order.le_of_lt_succ (by exact_mod_cast this)
-    exact h3 (hasRestrictedOrder_mono ht ht4)
+    exact h3 (q134 ht ht4)
 
 end OMA.R_Erdos338_erdos_338_variants_squares_R1
 
@@ -2235,7 +2082,7 @@ def H1 : Prop := ∀ᶠ m : ℕ in atTop, Odd m → m ≤ 2 * ((univ : Finset (F
 def H2 : Prop := ∀ᶠ m : ℕ in atTop, Odd m →
   2 * (((univ : Finset (Fin 4 → Fin (m+1))).filter fun v => ∑ i, ((v i : ℕ)^2) = m).filter fun v => ¬ Function.Injective v).card < m
 
-private lemma separate (T : ℕ) : ∀ᶠ n : ℕ in atTop, ∃ k m : ℕ,
+lemma q136 (T : ℕ) : ∀ᶠ n : ℕ in atTop, ∃ k m : ℕ,
     T ≤ m ∧ Odd m ∧ n = k^2+m ∧ m < k^2 := by
   filter_upwards [eventually_ge_atTop ((8*(T+100))^2)] with n hn
   let t := n.sqrt/8
@@ -2262,20 +2109,20 @@ private lemma separate (T : ℕ) : ∀ᶠ n : ℕ in atTop, ∃ k m : ℕ,
            rcases cases with e | e <;> rw [e] <;> decide
   omega
 
-theorem main : H1 → H2 → OMA.R_Erdos338_erdos_338_variants_squares_R1.H2 := by
+theorem q137 : H1 → H2 → OMA.R_Erdos338_erdos_338_variants_squares_R1.H2 := by
   classical
   intro h1 h2
   obtain ⟨T,hT⟩ := eventually_atTop.mp (h1.and h2)
-  filter_upwards [separate T] with n ⟨k,m,hm,ho,hn,hl⟩
+  filter_upwards [q136 T] with n ⟨k,m,hm,ho,hn,hl⟩
   obtain ⟨hA,hB⟩ := hT m hm
   have ha := hA ho
   have hb := hB ho
-  let reps := ((univ : Finset (Fin 4 → Fin (m+1))).filter fun v => ∑ i, ((v i : ℕ)^2) = m)
-  change m ≤ 2 * reps.card at ha
-  change 2 * (reps.filter fun v => ¬ Function.Injective v).card < m at hb
-  have ex : ∃ v ∈ reps, Function.Injective v := by
+  let q127 := ((univ : Finset (Fin 4 → Fin (m+1))).filter fun v => ∑ i, ((v i : ℕ)^2) = m)
+  change m ≤ 2 * q127.card at ha
+  change 2 * (q127.filter fun v => ¬ Function.Injective v).card < m at hb
+  have ex : ∃ v ∈ q127, Function.Injective v := by
     by_contra! h
-    have he : (reps.filter fun v => ¬ Function.Injective v) = reps :=
+    have he : (q127.filter fun v => ¬ Function.Injective v) = q127 :=
       filter_eq_self.mpr h
     rw [he] at hb
     omega
@@ -2309,7 +2156,7 @@ end OMA.R_Erdos338_erdos_338_variants_squares_R1_H2_R1
 
 open Erdos338
 
-private lemma fourEnough : HasOrder (Set.range fun n : ℕ => n ^ 2) 4 := by
+lemma q138 : HasOrder (Set.range fun n : ℕ => n ^ 2) 4 := by
   apply Filter.Eventually.of_forall
   intro n
   obtain ⟨a,b,c,d,h⟩ := Nat.sum_four_squares n
@@ -2323,7 +2170,7 @@ private lemma fourEnough : HasOrder (Set.range fun n : ℕ => n ^ 2) 4 := by
     · exact ⟨d,rfl⟩
   · simpa [add_assoc] using h
 
-private lemma orderLower (t : ℕ) (ht : HasOrder (Set.range fun n : ℕ => n^2) t) : 4 ≤ t := by
+lemma q139 (t : ℕ) (ht : HasOrder (Set.range fun n : ℕ => n^2) t) : 4 ≤ t := by
   by_contra! small
   obtain ⟨N,hN⟩ := Filter.eventually_atTop.1 ht
   obtain ⟨s,hs,hc,hv⟩ := hN (8*N+7) (by omega)
@@ -2347,11 +2194,11 @@ private lemma orderLower (t : ℕ) (ht : HasOrder (Set.range fun n : ℕ => n^2)
   have z8 : (8 : ZMod 8) = 0 := by decide
   exact bad a b c (by simpa [z8, add_assoc] using h)
 
-private theorem solved1 : OMA.R_Erdos338_erdos_338_variants_squares_R1.H1 := by
+theorem q140 : OMA.R_Erdos338_erdos_338_variants_squares_R1.H1 := by
   unfold OMA.R_Erdos338_erdos_338_variants_squares_R1.H1 basisOrder
-  apply le_antisymm (iInf₂_le 4 fourEnough)
+  apply le_antisymm (iInf₂_le 4 q138)
   refine le_iInf₂ fun t ht => ?_
-  exact_mod_cast orderLower t ht
+  exact_mod_cast q139 t ht
 
 /-! # `2 * 4 ^ k` is not a sum of at most four distinct squares
 
@@ -2364,19 +2211,19 @@ namespace OMA338
 
 open Finset
 
-lemma sq_mod_eight (a : ℕ) : a ^ 2 % 8 = 0 ∨ a ^ 2 % 8 = 1 ∨ a ^ 2 % 8 = 4 := by
+lemma q141 (a : ℕ) : a ^ 2 % 8 = 0 ∨ a ^ 2 % 8 = 1 ∨ a ^ 2 % 8 = 4 := by
   have h : a ^ 2 % 8 = (a % 8) ^ 2 % 8 := Nat.pow_mod a 2 8
   have h8 : a % 8 < 8 := Nat.mod_lt _ (by norm_num)
   rw [h]
   interval_cases (a % 8) <;> simp
 
 /-- If at most four squares sum to a multiple of `8`, each of them is a multiple of `4`. -/
-lemma four_dvd_of_sum (S : Finset ℕ) (hsq : ∀ x ∈ S, ∃ a : ℕ, a ^ 2 = x) (hcard : S.card ≤ 4)
+lemma q142 (S : Finset ℕ) (hsq : ∀ x ∈ S, ∃ a : ℕ, a ^ 2 = x) (hcard : S.card ≤ 4)
     (hsum : (∑ x ∈ S, x) % 8 = 0) : ∀ x ∈ S, 4 ∣ x := by
   have hmod : ∀ x ∈ S, x % 8 = 0 ∨ x % 8 = 1 ∨ x % 8 = 4 := by
     intro x hx
     obtain ⟨a, rfl⟩ := hsq x hx
-    exact sq_mod_eight a
+    exact q141 a
   have hrew : ∑ x ∈ S, x % 8 =
       (S.filter (fun x => x % 8 = 1)).card + 4 * (S.filter (fun x => x % 8 = 4)).card := by
     rw [Finset.card_filter, Finset.card_filter, Finset.mul_sum, ← Finset.sum_add_distrib]
@@ -2409,7 +2256,7 @@ lemma four_dvd_of_sum (S : Finset ℕ) (hsq : ∀ x ∈ S, ∃ a : ℕ, a ^ 2 = 
   · exact absurd h hx1
   · omega
 
-lemma key (k : ℕ) : ∀ S : Finset ℕ, (∀ x ∈ S, ∃ a : ℕ, a ^ 2 = x) → S.card ≤ 4 →
+lemma q143 (k : ℕ) : ∀ S : Finset ℕ, (∀ x ∈ S, ∃ a : ℕ, a ^ 2 = x) → S.card ≤ 4 →
     ∑ x ∈ S, x = 2 * 4 ^ k → False := by
   induction k with
   | zero =>
@@ -2432,7 +2279,7 @@ lemma key (k : ℕ) : ∀ S : Finset ℕ, (∀ x ∈ S, ∃ a : ℕ, a ^ 2 = x) 
     have h8 : (∑ x ∈ S, x) % 8 = 0 := by
       rw [hsum, pow_succ]
       omega
-    have h4 := four_dvd_of_sum S hsq hcard h8
+    have h4 := q142 S hsq hcard h8
     apply ih (S.image (fun x => x / 4))
     · intro y hy
       obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hy
@@ -2461,7 +2308,7 @@ lemma key (k : ℕ) : ∀ S : Finset ℕ, (∀ x ∈ S, ∃ a : ℕ, a ^ 2 = x) 
 
 end OMA338
 
-private theorem solved3 : OMA.R_Erdos338_erdos_338_variants_squares_R1.H3 := by
+theorem q144 : OMA.R_Erdos338_erdos_338_variants_squares_R1.H3 := by
   intro h
   unfold Erdos338.HasRestrictedOrder at h
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 h
@@ -2469,11 +2316,11 @@ private theorem solved3 : OMA.R_Erdos338_erdos_338_variants_squares_R1.H3 := by
     have : N < 4 ^ N := Nat.lt_pow_self (by norm_num)
     omega
   obtain ⟨S, hS, hcard, hsum⟩ := hN (2 * 4 ^ N) hbig
-  refine OMA338.key N S ?_ hcard hsum
+  refine OMA338.q143 N S ?_ hcard hsum
   intro x hx
   obtain ⟨a, ha⟩ := hS x hx
   exact ⟨a, ha⟩
 
 theorem OMA.solution : type_of% @Erdos338.erdos_338.variants.squares :=
-  OMA.R_Erdos338_erdos_338_variants_squares_R1.main solved1
-    (OMA.R_Erdos338_erdos_338_variants_squares_R1_H2_R1.main (Filter.Eventually.of_forall Pall.many) Pall.few) solved3
+  OMA.R_Erdos338_erdos_338_variants_squares_R1.q137 q140
+    (OMA.R_Erdos338_erdos_338_variants_squares_R1_H2_R1.q137 (Filter.Eventually.of_forall Pall.q128) Pall.q133) q144

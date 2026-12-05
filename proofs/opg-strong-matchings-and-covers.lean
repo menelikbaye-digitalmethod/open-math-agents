@@ -28,24 +28,24 @@ open OMA.S_opg_strong_matchings_and_covers
 /-! ## Part 1: The unbounded-edge hypergraph `H₁*` (Ahlswede–Khachatrian) -/
 
 /-- Edges of `H₁*`: nonempty finite subsets `e ⊆ ℕ` with `3 ≤ min(e)` and `|e| = min(e)`. -/
-private abbrev EdgeStar :=
+private abbrev ES :=
   { e : Finset ℕ // ∃ h : e.Nonempty, 3 ≤ e.min' h ∧ e.card = e.min' h }
 
-private lemma edgeStar_nonempty (e : EdgeStar) : e.1.Nonempty := e.2.choose
+private lemma esn (e : ES) : e.1.Nonempty := e.2.choose
 
-private lemma edgeStar_min_ge (e : EdgeStar) : 3 ≤ e.1.min' (edgeStar_nonempty e) :=
+private lemma esm (e : ES) : 3 ≤ e.1.min' (esn e) :=
   (e.2.choose_spec).1
 
-private lemma edgeStar_card_eq_min (e : EdgeStar) : e.1.card = e.1.min' (edgeStar_nonempty e) :=
+private lemma escm (e : ES) : e.1.card = e.1.min' (esn e) :=
   (e.2.choose_spec).2
 
-private lemma edgeStar_card_ge_three (e : EdgeStar) : 3 ≤ e.1.card := by
-  rw [edgeStar_card_eq_min e]; exact edgeStar_min_ge e
+private lemma escg (e : ES) : 3 ≤ e.1.card := by
+  rw [escm e]; exact esm e
 
 /-- Any matching `M*` of `H₁*` can be improved by a finite swap to a matching `N*`. -/
-private lemma exists_better_matching_star (M : Set EdgeStar)
+private lemma exists_better_matching_star (M : Set ES)
     (hM : M.Pairwise fun e₁ e₂ => Disjoint e₁.1 e₂.1) :
-    ∃ N : Set EdgeStar,
+    ∃ N : Set ES,
       (N.Pairwise fun e₁ e₂ => Disjoint e₁.1 e₂.1) ∧
       (M \ N).Finite ∧ (N \ M).Finite ∧
       (M \ N).ncard < (N \ M).ncard := by
@@ -62,7 +62,7 @@ private lemma exists_better_matching_star (M : Set EdgeStar)
       exact (Finset.mem_Ico.mp hx).1
     have he0_card : e0_set.card = m := by
       simp only [e0_set, Nat.card_Ico]; omega
-    let e0 : EdgeStar := ⟨e0_set, ⟨he0_ne, by rw [he0_min]; omega, by rw [he0_min, he0_card]⟩⟩
+    let e0 : ES := ⟨e0_set, ⟨he0_ne, by rw [he0_min]; omega, by rw [he0_min, he0_card]⟩⟩
     have he0_disj : ∀ e ∈ M, Disjoint e0.1 e.1 := by
       intro e he
       rw [Finset.disjoint_left]
@@ -108,7 +108,7 @@ private lemma exists_better_matching_star (M : Set EdgeStar)
     have hinf : M.Infinite := hfin
     obtain ⟨E₁, hE₁M⟩ := hinf.nonempty
     let k₁ : ℕ := E₁.1.card
-    have hk₁ : 3 ≤ k₁ := edgeStar_card_ge_three E₁
+    have hk₁ : 3 ≤ k₁ := escg E₁
     let emb := E₁.1.orderEmbOfFin (rfl : E₁.1.card = k₁)
     let v₁ : ℕ := emb ⟨0, by omega⟩
     let v₂ : ℕ := emb ⟨1, by omega⟩
@@ -118,7 +118,7 @@ private lemma exists_better_matching_star (M : Set EdgeStar)
     have hv₃_mem : v₃ ∈ E₁.1 := Finset.orderEmbOfFin_mem E₁.1 rfl ⟨2, by omega⟩
     have hv12 : v₁ < v₂ := emb.strictMono (show (⟨0, by omega⟩ : Fin k₁) < ⟨1, by omega⟩ from Nat.zero_lt_one)
     have hv23 : v₂ < v₃ := emb.strictMono (show (⟨1, by omega⟩ : Fin k₁) < ⟨2, by omega⟩ from Nat.lt_succ_self 1)
-    have hv₁_eq_min : v₁ = E₁.1.min' (edgeStar_nonempty E₁) := by
+    have hv₁_eq_min : v₁ = E₁.1.min' (esn E₁) := by
       refine le_antisymm ?_ (Finset.min'_le _ v₁ hv₁_mem)
       rw [Finset.le_min'_iff]
       intro x hx
@@ -126,8 +126,8 @@ private lemma exists_better_matching_star (M : Set EdgeStar)
         rw [Finset.range_orderEmbOfFin]; exact hx
       obtain ⟨idx, rfl⟩ := hx_ran
       exact emb.monotone (show (⟨0, by omega⟩ : Fin k₁) ≤ idx from Nat.zero_le _)
-    have hv₁_ge3 : 3 ≤ v₁ := by rw [hv₁_eq_min]; exact edgeStar_min_ge E₁
-    have hE₁_card : E₁.1.card = v₁ := by rw [hv₁_eq_min]; exact edgeStar_card_eq_min E₁
+    have hv₁_ge3 : 3 ≤ v₁ := by rw [hv₁_eq_min]; exact esm E₁
+    have hE₁_card : E₁.1.card = v₁ := by rw [hv₁_eq_min]; exact escm E₁
     have hE₁_gt_v₃ : ∀ x ∈ E₁.1, x ≠ v₁ → x ≠ v₂ → x ≠ v₃ → v₃ < x := by
       intro x hx hx1 hx2 hx3
       have hx_ran : x ∈ Set.range emb := by
@@ -142,10 +142,10 @@ private lemma exists_better_matching_star (M : Set EdgeStar)
         · exact hx3 (congrArg emb (Fin.ext h2))
       exact emb.strictMono (show (⟨2, by omega⟩ : Fin k₁) < idx from hidx)
     -- Find E₂ ∈ M with E₂ ≠ E₁ and v₂ + v₃ ≤ min(E₂)
-    have hE₂_ex : ∃ E₂ ∈ M, E₂ ≠ E₁ ∧ v₂ + v₃ ≤ E₂.1.min' (edgeStar_nonempty E₂) := by
+    have hE₂_ex : ∃ E₂ ∈ M, E₂ ≠ E₁ ∧ v₂ + v₃ ≤ E₂.1.min' (esn E₂) := by
       by_contra hall
       push Not at hall
-      let f : EdgeStar → ℕ := fun e => e.1.min' (edgeStar_nonempty e)
+      let f : ES → ℕ := fun e => e.1.min' (esn e)
       have hinj : Set.InjOn f M := by
         intro a ha b hb hab
         by_contra hne
@@ -186,7 +186,7 @@ private lemma exists_better_matching_star (M : Set EdgeStar)
       have h1 : R.card = (E₁.1 ∪ E₂.1).card - 3 := by
         rw [Finset.card_sdiff_of_subset hv_sub, hv_card]
       have h2 : (E₁.1 ∪ E₂.1).card = E₁.1.card + E₂.1.card := Finset.card_union_of_disjoint hdisj12
-      have h3 : E₂.1.card = E₂.1.min' (edgeStar_nonempty E₂) := edgeStar_card_eq_min E₂
+      have h3 : E₂.1.card = E₂.1.min' (esn E₂) := escm E₂
       omega
     -- Extract pairwise disjoint subsets S₁, S₂, S₃ ⊆ R of sizes v₁-1, v₂-1, v₃-1
     obtain ⟨S₁, hS₁R, hS₁c⟩ := Finset.exists_subset_card_eq (by omega : v₁ - 1 ≤ R.card)
@@ -202,8 +202,8 @@ private lemma exists_better_matching_star (M : Set EdgeStar)
     have hS13 : Disjoint S₁ S₃ := Finset.disjoint_of_subset_right
       (hS₃R2.trans Finset.sdiff_subset) disjoint_sdiff_self_right
     have hS23 : Disjoint S₂ S₃ := Finset.disjoint_of_subset_right hS₃R2 disjoint_sdiff_self_right
-    -- Build F₁, F₂, F₃ ∈ EdgeStar
-    let mkF : ∀ (v : ℕ) (S : Finset ℕ), 3 ≤ v → S.card = v - 1 → (∀ x ∈ S, v < x) → EdgeStar :=
+    -- Build F₁, F₂, F₃ ∈ ES
+    let mkF : ∀ (v : ℕ) (S : Finset ℕ), 3 ≤ v → S.card = v - 1 → (∀ x ∈ S, v < x) → ES :=
       fun v S hv hSc hgt =>
         let F := insert v S
         have hne : F.Nonempty := ⟨v, Finset.mem_insert_self v S⟩
@@ -218,9 +218,9 @@ private lemma exists_better_matching_star (M : Set EdgeStar)
         have hcard : F.card = v := by
           rw [Finset.card_insert_of_notMem hvn, hSc]; omega
         ⟨F, ⟨hne, by rw [hmin]; exact hv, by rw [hmin, hcard]⟩⟩
-    let F₁ : EdgeStar := mkF v₁ S₁ hv₁_ge3 hS₁c (fun x hx => by have := hR_gt_v₃ x (hS₁R hx); omega)
-    let F₂ : EdgeStar := mkF v₂ S₂ (by omega) hS₂c (fun x hx => by have := hR_gt_v₃ x (hS₂R hx); omega)
-    let F₃ : EdgeStar := mkF v₃ S₃ (by omega) hS₃c (fun x hx => hR_gt_v₃ x (hS₃R hx))
+    let F₁ : ES := mkF v₁ S₁ hv₁_ge3 hS₁c (fun x hx => by have := hR_gt_v₃ x (hS₁R hx); omega)
+    let F₂ : ES := mkF v₂ S₂ (by omega) hS₂c (fun x hx => by have := hR_gt_v₃ x (hS₂R hx); omega)
+    let F₃ : ES := mkF v₃ S₃ (by omega) hS₃c (fun x hx => hR_gt_v₃ x (hS₃R hx))
     have hF₁_sub : F₁.1 ⊆ E₁.1 ∪ E₂.1 := by
       intro x hx
       rcases Finset.mem_insert.mp hx with rfl | hxS
@@ -294,8 +294,8 @@ private lemma exists_better_matching_star (M : Set EdgeStar)
         · omega
         · have := hR_gt_v₃ v₁ (hS₃R h1S); omega
       · exact Finset.disjoint_left.mp (hM hmem hE₁M heq) (Finset.mem_insert_self v₃ S₃) hv₃_mem
-    let N : Set EdgeStar := (M \ {E₁, E₂}) ∪ {F₁, F₂, F₃}
-    have hdisj_other : ∀ e ∈ M \ {E₁, E₂}, ∀ F ∈ ({F₁, F₂, F₃} : Set EdgeStar), Disjoint e.1 F.1 := by
+    let N : Set ES := (M \ {E₁, E₂}) ∪ {F₁, F₂, F₃}
+    have hdisj_other : ∀ e ∈ M \ {E₁, E₂}, ∀ F ∈ ({F₁, F₂, F₃} : Set ES), Disjoint e.1 F.1 := by
       intro e ⟨heM, hene⟩ F hF
       have he1 : e ≠ E₁ := fun h => hene (Or.inl h)
       have he2 : e ≠ E₂ := fun h => hene (Or.inr h)
@@ -359,9 +359,9 @@ private lemma exists_better_matching_star (M : Set EdgeStar)
     · rw [hMN]; exact (Set.finite_singleton E₂).insert E₁
     · rw [hNM]; exact ((Set.finite_singleton F₃).insert F₂).insert F₁
     · rw [hMN, hNM]
-      have hc1 : ({E₁, E₂} : Set EdgeStar).ncard = 2 := by
+      have hc1 : ({E₁, E₂} : Set ES).ncard = 2 := by
         rw [Set.ncard_pair hE₂_ne.symm]
-      have hc2 : ({F₁, F₂, F₃} : Set EdgeStar).ncard = 3 := by
+      have hc2 : ({F₁, F₂, F₃} : Set ES).ncard = 3 := by
         rw [Set.ncard_insert_of_notMem (by simp [hF_ne12, hF_ne13]) ((Set.finite_singleton F₃).insert F₂),
           Set.ncard_pair hF_ne23]
       rw [hc1, hc2]; omega
@@ -369,31 +369,31 @@ private lemma exists_better_matching_star (M : Set EdgeStar)
 /-! ## Part 2: The gadget hypergraph `H₁` with edge sizes ≤ 3 -/
 
 /-- Vertices of `H₁`: base vertices `ℕ` plus `2(k - 1)` private vertices per edge `e` of `H₁*`. -/
-private abbrev Vert := ℕ ⊕ (Σ e : EdgeStar, Fin (e.1.card - 1) × Bool)
+private abbrev Vert := ℕ ⊕ (Σ e : ES, Fin (e.1.card - 1) × Bool)
 
-/-- Edges of `H₁`: for each `e : EdgeStar` of size `k`, `k` outer edges and `k - 1` inner edges. -/
-private abbrev Edge := Σ e : EdgeStar, Fin e.1.card ⊕ Fin (e.1.card - 1)
+/-- Edges of `H₁`: for each `e : ES` of size `k`, `k` outer edges and `k - 1` inner edges. -/
+private abbrev Edge := Σ e : ES, Fin e.1.card ⊕ Fin (e.1.card - 1)
 
-private def vtxOf (e : EdgeStar) (i : Fin e.1.card) : ℕ :=
+private def vtxOf (e : ES) (i : Fin e.1.card) : ℕ :=
   e.1.orderEmbOfFin rfl i
 
-private lemma vtxOf_mem (e : EdgeStar) (i : Fin e.1.card) : vtxOf e i ∈ e.1 :=
+private lemma vtxOf_mem (e : ES) (i : Fin e.1.card) : vtxOf e i ∈ e.1 :=
   Finset.orderEmbOfFin_mem e.1 rfl i
 
-private lemma vtxOf_inj (e : EdgeStar) : Function.Injective (vtxOf e) :=
+private lemma vtxOf_inj (e : ES) : Function.Injective (vtxOf e) :=
   (e.1.orderEmbOfFin rfl).injective
 
-private lemma vtxOf_surj (e : EdgeStar) {x : ℕ} (hx : x ∈ e.1) : ∃ i : Fin e.1.card, vtxOf e i = x := by
+private lemma vtxOf_surj (e : ES) {x : ℕ} (hx : x ∈ e.1) : ∃ i : Fin e.1.card, vtxOf e i = x := by
   have : x ∈ Set.range (e.1.orderEmbOfFin rfl) := by rw [Finset.range_orderEmbOfFin]; exact hx
   exact this
 
 /-- The finite set of vertices in each edge of `H₁`. -/
-private def edgeFinset : Edge → Finset Vert
+private def eF : Edge → Finset Vert
   | ⟨e, Sum.inr j⟩ =>
       { Sum.inr ⟨e, (j, false)⟩, Sum.inr ⟨e, (j, true)⟩ }
   | ⟨e, Sum.inl i⟩ =>
       let k := e.1.card
-      have hk : 3 ≤ k := edgeStar_card_ge_three e
+      have hk : 3 ≤ k := escg e
       if h0 : i.val = 0 then
         { Sum.inl (vtxOf e i), Sum.inr ⟨e, (⟨0, by omega⟩, false)⟩ }
       else if hlast : i.val = k - 1 then
@@ -403,21 +403,21 @@ private def edgeFinset : Edge → Finset Vert
           Sum.inr ⟨e, (⟨i.val - 1, by omega⟩, true)⟩,
           Sum.inr ⟨e, (⟨i.val, by omega⟩, false)⟩ }
 
-private def edgeSetH (x : Edge) : Set Vert := (edgeFinset x : Set Vert)
+private def eS (x : Edge) : Set Vert := (eF x : Set Vert)
 
 private lemma edgeSetH_props (x : Edge) :
-    (edgeSetH x).Nonempty ∧ (edgeSetH x).Finite ∧ (edgeSetH x).ncard ≤ 3 := by
+    (eS x).Nonempty ∧ (eS x).Finite ∧ (eS x).ncard ≤ 3 := by
   refine ⟨?_, Finset.finite_toSet _, ?_⟩
   · rcases x with ⟨e, i | j⟩
-    · dsimp only [edgeSetH, edgeFinset]
+    · dsimp only [eS, eF]
       split_ifs
       · exact ⟨Sum.inl (vtxOf e i), by simp⟩
       · exact ⟨Sum.inl (vtxOf e i), by simp⟩
       · exact ⟨Sum.inl (vtxOf e i), by simp⟩
-    · exact ⟨Sum.inr ⟨e, (j, false)⟩, by simp [edgeSetH, edgeFinset]⟩
-  · rw [edgeSetH, Set.ncard_coe_finset]
+    · exact ⟨Sum.inr ⟨e, (j, false)⟩, by simp [eS, eF]⟩
+  · rw [eS, Set.ncard_coe_finset]
     rcases x with ⟨e, i | j⟩
-    · dsimp only [edgeFinset]
+    · dsimp only [eF]
       split_ifs
       · exact Finset.card_le_two.trans (by decide)
       · exact Finset.card_le_two.trans (by decide)
@@ -426,24 +426,24 @@ private lemma edgeSetH_props (x : Edge) :
 
 /-! ## Part 3: Disjointness inside and across gadgets -/
 
-private lemma inner_disj_inner (e : EdgeStar) {j₁ j₂ : Fin (e.1.card - 1)} (hne : j₁ ≠ j₂) :
-    Disjoint (edgeSetH ⟨e, Sum.inr j₁⟩) (edgeSetH ⟨e, Sum.inr j₂⟩) := by
+private lemma inner_disj_inner (e : ES) {j₁ j₂ : Fin (e.1.card - 1)} (hne : j₁ ≠ j₂) :
+    Disjoint (eS ⟨e, Sum.inr j₁⟩) (eS ⟨e, Sum.inr j₂⟩) := by
   rw [Set.disjoint_left]
   intro v hv1 hv2
-  simp only [edgeSetH, edgeFinset, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+  simp only [eS, eF, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
     Set.mem_singleton_iff] at hv1 hv2
   rcases hv1 with rfl | rfl <;> rcases hv2 with h | h <;>
     simp only [Sum.inr.injEq, Sigma.mk.inj_iff, heq_eq_eq, Prod.mk.injEq] at h
   all_goals exact hne h.2.1
 
-private lemma outer_disj_outer (e : EdgeStar) {i₁ i₂ : Fin e.1.card} (hne : i₁ ≠ i₂) :
-    Disjoint (edgeSetH ⟨e, Sum.inl i₁⟩) (edgeSetH ⟨e, Sum.inl i₂⟩) := by
-  have hk : 3 ≤ e.1.card := edgeStar_card_ge_three e
+private lemma outer_disj_outer (e : ES) {i₁ i₂ : Fin e.1.card} (hne : i₁ ≠ i₂) :
+    Disjoint (eS ⟨e, Sum.inl i₁⟩) (eS ⟨e, Sum.inl i₂⟩) := by
+  have hk : 3 ≤ e.1.card := escg e
   rw [Set.disjoint_left]
   intro v hv1 hv2
   have h1 := Finset.mem_coe.mp hv1
   have h2 := Finset.mem_coe.mp hv2
-  dsimp only [edgeFinset] at h1 h2
+  dsimp only [eF] at h1 h2
   split_ifs at h1 <;> split_ifs at h2 <;>
     simp only [Finset.mem_insert, Finset.mem_singleton] at h1 h2
   all_goals
@@ -462,12 +462,12 @@ private lemma outer_disj_outer (e : EdgeStar) {i₁ i₂ : Fin e.1.card} (hne : 
     | omega
     | contradiction
 
-private lemma mem_edgeSetH_inr_eq {e₁ e₂ : EdgeStar} {s : Fin e₂.1.card ⊕ Fin (e₂.1.card - 1)}
-    {p : Fin (e₁.1.card - 1) × Bool} (h : (Sum.inr ⟨e₁, p⟩ : Vert) ∈ edgeSetH ⟨e₂, s⟩) :
+private lemma mem_edgeSetH_inr_eq {e₁ e₂ : ES} {s : Fin e₂.1.card ⊕ Fin (e₂.1.card - 1)}
+    {p : Fin (e₁.1.card - 1) × Bool} (h : (Sum.inr ⟨e₁, p⟩ : Vert) ∈ eS ⟨e₂, s⟩) :
     e₁ = e₂ := by
   have hm := Finset.mem_coe.mp h
   rcases s with i | j
-  · dsimp only [edgeFinset] at hm
+  · dsimp only [eF] at hm
     split_ifs at hm <;>
       simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, false_or,
         Sum.inr.injEq, Sigma.mk.inj_iff] at hm
@@ -476,34 +476,34 @@ private lemma mem_edgeSetH_inr_eq {e₁ e₂ : EdgeStar} {s : Fin e₂.1.card �
     · rcases hm with h1 | h2
       · exact h1.1
       · exact h2.1
-  · simp only [edgeFinset, Finset.mem_insert, Finset.mem_singleton, Sum.inr.injEq,
+  · simp only [eF, Finset.mem_insert, Finset.mem_singleton, Sum.inr.injEq,
       Sigma.mk.inj_iff] at hm
     rcases hm with h1 | h2
     · exact h1.1
     · exact h2.1
 
-private lemma mem_outer_inl_eq {e : EdgeStar} {i : Fin e.1.card} {w : ℕ}
-    (h : (Sum.inl w : Vert) ∈ edgeSetH ⟨e, Sum.inl i⟩) : w = vtxOf e i := by
+private lemma mem_outer_inl_eq {e : ES} {i : Fin e.1.card} {w : ℕ}
+    (h : (Sum.inl w : Vert) ∈ eS ⟨e, Sum.inl i⟩) : w = vtxOf e i := by
   have hm := Finset.mem_coe.mp h
-  dsimp only [edgeFinset] at hm
+  dsimp only [eF] at hm
   split_ifs at hm <;>
     simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_false, Sum.inl.injEq] at hm <;>
     exact hm
 
-private lemma inner_disj_other_gadget {e₁ e₂ : EdgeStar} (hne : e₁ ≠ e₂)
+private lemma inner_disj_other_gadget {e₁ e₂ : ES} (hne : e₁ ≠ e₂)
     (j : Fin (e₁.1.card - 1)) (s : Fin e₂.1.card ⊕ Fin (e₂.1.card - 1)) :
-    Disjoint (edgeSetH ⟨e₁, Sum.inr j⟩) (edgeSetH ⟨e₂, s⟩) := by
+    Disjoint (eS ⟨e₁, Sum.inr j⟩) (eS ⟨e₂, s⟩) := by
   rw [Set.disjoint_left]
   intro v hv1 hv2
   have h1 := Finset.mem_coe.mp hv1
-  simp only [edgeFinset, Finset.mem_insert, Finset.mem_singleton] at h1
+  simp only [eF, Finset.mem_insert, Finset.mem_singleton] at h1
   rcases h1 with rfl | rfl
   · exact hne (mem_edgeSetH_inr_eq hv2)
   · exact hne (mem_edgeSetH_inr_eq hv2)
 
-private lemma outer_disj_other_outer {e₁ e₂ : EdgeStar} (hne : e₁ ≠ e₂)
+private lemma outer_disj_other_outer {e₁ e₂ : ES} (hne : e₁ ≠ e₂)
     (i₁ : Fin e₁.1.card) (i₂ : Fin e₂.1.card) (hv : vtxOf e₁ i₁ ≠ vtxOf e₂ i₂) :
-    Disjoint (edgeSetH ⟨e₁, Sum.inl i₁⟩) (edgeSetH ⟨e₂, Sum.inl i₂⟩) := by
+    Disjoint (eS ⟨e₁, Sum.inl i₁⟩) (eS ⟨e₂, Sum.inl i₂⟩) := by
   rw [Set.disjoint_left]
   intro v hv1 hv2
   rcases v with w | ⟨e', p⟩
@@ -511,15 +511,15 @@ private lemma outer_disj_other_outer {e₁ e₂ : EdgeStar} (hne : e₁ ≠ e₂
   · exact hne ((mem_edgeSetH_inr_eq hv1).symm.trans (mem_edgeSetH_inr_eq hv2))
 
 /-- Adjacent outer and inner edges in the same gadget share a private vertex. -/
-private lemma outer_not_disj_inner_right (e : EdgeStar) (j : Fin (e.1.card - 1)) :
-    ¬ Disjoint (edgeSetH ⟨e, Sum.inl ⟨j.val, by omega⟩⟩) (edgeSetH ⟨e, Sum.inr j⟩) := by
+private lemma outer_not_disj_inner_right (e : ES) (j : Fin (e.1.card - 1)) :
+    ¬ Disjoint (eS ⟨e, Sum.inl ⟨j.val, by omega⟩⟩) (eS ⟨e, Sum.inr j⟩) := by
   intro hdisj
-  have hk : 3 ≤ e.1.card := edgeStar_card_ge_three e
-  have h2 : Sum.inr ⟨e, (j, false)⟩ ∈ edgeSetH ⟨e, Sum.inr j⟩ := by
-    simp [edgeSetH, edgeFinset]
-  have h1 : Sum.inr ⟨e, (j, false)⟩ ∈ edgeSetH ⟨e, Sum.inl ⟨j.val, by omega⟩⟩ := by
-    rw [edgeSetH, Finset.mem_coe]
-    dsimp only [edgeFinset]
+  have hk : 3 ≤ e.1.card := escg e
+  have h2 : Sum.inr ⟨e, (j, false)⟩ ∈ eS ⟨e, Sum.inr j⟩ := by
+    simp [eS, eF]
+  have h1 : Sum.inr ⟨e, (j, false)⟩ ∈ eS ⟨e, Sum.inl ⟨j.val, by omega⟩⟩ := by
+    rw [eS, Finset.mem_coe]
+    dsimp only [eF]
     by_cases h0 : j.val = 0
     · rw [dif_pos h0]
       simp [Fin.ext_iff, h0]
@@ -527,15 +527,15 @@ private lemma outer_not_disj_inner_right (e : EdgeStar) (j : Fin (e.1.card - 1))
       simp [Fin.ext_iff]
   exact Set.disjoint_left.mp hdisj h1 h2
 
-private lemma outer_not_disj_inner_left (e : EdgeStar) (j : Fin (e.1.card - 1)) :
-    ¬ Disjoint (edgeSetH ⟨e, Sum.inl ⟨j.val + 1, by omega⟩⟩) (edgeSetH ⟨e, Sum.inr j⟩) := by
+private lemma outer_not_disj_inner_left (e : ES) (j : Fin (e.1.card - 1)) :
+    ¬ Disjoint (eS ⟨e, Sum.inl ⟨j.val + 1, by omega⟩⟩) (eS ⟨e, Sum.inr j⟩) := by
   intro hdisj
-  have hk : 3 ≤ e.1.card := edgeStar_card_ge_three e
-  have h2 : Sum.inr ⟨e, (j, true)⟩ ∈ edgeSetH ⟨e, Sum.inr j⟩ := by
-    simp [edgeSetH, edgeFinset]
-  have h1 : Sum.inr ⟨e, (j, true)⟩ ∈ edgeSetH ⟨e, Sum.inl ⟨j.val + 1, by omega⟩⟩ := by
-    rw [edgeSetH, Finset.mem_coe]
-    dsimp only [edgeFinset]
+  have hk : 3 ≤ e.1.card := escg e
+  have h2 : Sum.inr ⟨e, (j, true)⟩ ∈ eS ⟨e, Sum.inr j⟩ := by
+    simp [eS, eF]
+  have h1 : Sum.inr ⟨e, (j, true)⟩ ∈ eS ⟨e, Sum.inl ⟨j.val + 1, by omega⟩⟩ := by
+    rw [eS, Finset.mem_coe]
+    dsimp only [eF]
     rw [dif_neg (show (j.val + 1 : ℕ) ≠ 0 by omega)]
     by_cases hlast : j.val + 1 = e.1.card - 1
     · rw [dif_pos hlast]
@@ -548,31 +548,31 @@ private lemma outer_not_disj_inner_left (e : EdgeStar) (j : Fin (e.1.card - 1)) 
 
 /-! ## Part 4: Matching structure inside a single gadget `G_e` -/
 
-private noncomputable def gadgetPart (M : Set Edge) (e : EdgeStar) :
+private noncomputable def gP (M : Set Edge) (e : ES) :
     Finset (Fin e.1.card ⊕ Fin (e.1.card - 1)) := by
   classical
   exact Finset.univ.filter (fun s => (⟨e, s⟩ : Edge) ∈ M)
 
-private def allOuter (e : EdgeStar) : Finset (Fin e.1.card ⊕ Fin (e.1.card - 1)) :=
+private def aO (e : ES) : Finset (Fin e.1.card ⊕ Fin (e.1.card - 1)) :=
   Finset.univ.image Sum.inl
 
-private def allInner (e : EdgeStar) : Finset (Fin e.1.card ⊕ Fin (e.1.card - 1)) :=
+private def aI (e : ES) : Finset (Fin e.1.card ⊕ Fin (e.1.card - 1)) :=
   Finset.univ.image Sum.inr
 
-private lemma allOuter_card (e : EdgeStar) : (allOuter e).card = e.1.card := by
-  rw [allOuter, Finset.card_image_of_injective _ Sum.inl_injective, Finset.card_univ, Fintype.card_fin]
+private lemma allOuter_card (e : ES) : (aO e).card = e.1.card := by
+  rw [aO, Finset.card_image_of_injective _ Sum.inl_injective, Finset.card_univ, Fintype.card_fin]
 
-private lemma allInner_card (e : EdgeStar) : (allInner e).card = e.1.card - 1 := by
-  rw [allInner, Finset.card_image_of_injective _ Sum.inr_injective, Finset.card_univ, Fintype.card_fin]
+private lemma allInner_card (e : ES) : (aI e).card = e.1.card - 1 := by
+  rw [aI, Finset.card_image_of_injective _ Sum.inr_injective, Finset.card_univ, Fintype.card_fin]
 
 /-- In any matching `M` of `H₁`, the gadget `G_e` contains at most `k` edges, and if it
 contains `k` edges then they are precisely the `k` outer edges. -/
-private lemma gadget_matching_le_and_eq {M : Set Edge} (hM : IsMatching edgeSetH M) (e : EdgeStar) :
-    (gadgetPart M e).card ≤ e.1.card ∧
-    ((gadgetPart M e).card = e.1.card → gadgetPart M e = allOuter e) := by
+private lemma gadget_matching_le_and_eq {M : Set Edge} (hM : IsMatching eS M) (e : ES) :
+    (gP M e).card ≤ e.1.card ∧
+    ((gP M e).card = e.1.card → gP M e = aO e) := by
   classical
   let k := e.1.card
-  have hk : 3 ≤ k := edgeStar_card_ge_three e
+  have hk : 3 ≤ k := escg e
   -- Inductively bound the number of matching edges in the prefix `{0..m}` of the path `P_{2k-1}`
   -- Specifically, count outer(0..m) and inner(0..m-1)
   let pref : ℕ → Finset (Fin e.1.card ⊕ Fin (e.1.card - 1)) := fun m =>
@@ -583,9 +583,9 @@ private lemma gadget_matching_le_and_eq {M : Set Edge} (hM : IsMatching edgeSetH
     ext s; simp only [pref, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
     rcases s with i | j <;> dsimp <;> omega
   have hstep : ∀ m : ℕ, m < k →
-      ((gadgetPart M e) ∩ pref m).card ≤ m + 1 ∧
-      (((gadgetPart M e) ∩ pref m).card = m + 1 →
-        ∀ i : Fin e.1.card, i.val ≤ m → Sum.inl i ∈ gadgetPart M e) := by
+      ((gP M e) ∩ pref m).card ≤ m + 1 ∧
+      (((gP M e) ∩ pref m).card = m + 1 →
+        ∀ i : Fin e.1.card, i.val ≤ m → Sum.inl i ∈ gP M e) := by
     intro m
     induction m with
     | zero =>
@@ -597,14 +597,14 @@ private lemma gadget_matching_le_and_eq {M : Set Edge} (hM : IsMatching edgeSetH
         rcases s with i | j
         · congr 1; exact Fin.ext (by dsimp at hs ⊢; omega)
         · dsimp at hs; omega
-      have hle : ((gadgetPart M e) ∩ pref 0).card ≤ 1 := by
-        calc ((gadgetPart M e) ∩ pref 0).card ≤ (pref 0).card := Finset.card_le_card Finset.inter_subset_right
+      have hle : ((gP M e) ∩ pref 0).card ≤ 1 := by
+        calc ((gP M e) ∩ pref 0).card ≤ (pref 0).card := Finset.card_le_card Finset.inter_subset_right
           _ ≤ ({Sum.inl ⟨0, by omega⟩} : Finset _).card := Finset.card_le_card hsub
           _ = 1 := Finset.card_singleton _
       refine ⟨hle, fun heq i hi => ?_⟩
       have hi0 : i = ⟨0, by omega⟩ := Fin.ext (by change i.val = 0; omega)
       subst hi0
-      have hne : ((gadgetPart M e) ∩ pref 0).Nonempty := Finset.card_pos.mp (by omega)
+      have hne : ((gP M e) ∩ pref 0).Nonempty := Finset.card_pos.mp (by omega)
       obtain ⟨s, hs⟩ := hne
       have hs0 := Finset.mem_singleton.mp (hsub (Finset.mem_inter.mp hs).2)
       rw [← hs0]
@@ -637,57 +637,57 @@ private lemma gadget_matching_le_and_eq {M : Set Edge} (hM : IsMatching edgeSetH
           · rintro (rfl | h)
             · simp [j]
             · omega
-      -- At most one of `Sum.inl i₁` and `Sum.inr j` is in `gadgetPart M e`
-      have hnot_both : ¬ (Sum.inl i₁ ∈ gadgetPart M e ∧ Sum.inr j ∈ gadgetPart M e) := by
+      -- At most one of `Sum.inl i₁` and `Sum.inr j` is in `gP M e`
+      have hnot_both : ¬ (Sum.inl i₁ ∈ gP M e ∧ Sum.inr j ∈ gP M e) := by
         rintro ⟨h1, h2⟩
-        simp only [gadgetPart, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
+        simp only [gP, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
         have hdisj := hM h1 h2 (by simp)
         exact outer_not_disj_inner_left e j hdisj
-      have hadd_le : ((gadgetPart M e) ∩ pref (m + 1)).card ≤
-          ((gadgetPart M e) ∩ pref m).card + 1 := by
+      have hadd_le : ((gP M e) ∩ pref (m + 1)).card ≤
+          ((gP M e) ∩ pref m).card + 1 := by
         rw [hpref_succ]
-        have hsub : (gadgetPart M e) ∩ insert (Sum.inl i₁) (insert (Sum.inr j) (pref m)) ⊆
-            ((gadgetPart M e) ∩ pref m) ∪ ((gadgetPart M e) ∩ {Sum.inl i₁, Sum.inr j}) := by
+        have hsub : (gP M e) ∩ insert (Sum.inl i₁) (insert (Sum.inr j) (pref m)) ⊆
+            ((gP M e) ∩ pref m) ∪ ((gP M e) ∩ {Sum.inl i₁, Sum.inr j}) := by
           intro x hx
           simp only [Finset.mem_inter, Finset.mem_union, Finset.mem_insert,
             Finset.mem_singleton] at hx ⊢
           tauto
-        have hpair_le : ((gadgetPart M e) ∩ {Sum.inl i₁, Sum.inr j}).card ≤ 1 := by
-          by_cases h1 : Sum.inl i₁ ∈ gadgetPart M e
-          · have h2 : Sum.inr j ∉ gadgetPart M e := fun h => hnot_both ⟨h1, h⟩
-            have hsub2 : (gadgetPart M e) ∩ {Sum.inl i₁, Sum.inr j} ⊆ {Sum.inl i₁} := by
+        have hpair_le : ((gP M e) ∩ {Sum.inl i₁, Sum.inr j}).card ≤ 1 := by
+          by_cases h1 : Sum.inl i₁ ∈ gP M e
+          · have h2 : Sum.inr j ∉ gP M e := fun h => hnot_both ⟨h1, h⟩
+            have hsub2 : (gP M e) ∩ {Sum.inl i₁, Sum.inr j} ⊆ {Sum.inl i₁} := by
               intro x hx
               simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton] at hx ⊢
               rcases hx.2 with rfl | rfl
               · rfl
               · exact absurd hx.1 h2
             exact (Finset.card_le_card hsub2).trans (by simp)
-          · have hsub2 : (gadgetPart M e) ∩ {Sum.inl i₁, Sum.inr j} ⊆ {Sum.inr j} := by
+          · have hsub2 : (gP M e) ∩ {Sum.inl i₁, Sum.inr j} ⊆ {Sum.inr j} := by
               intro x hx
               simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton] at hx ⊢
               rcases hx.2 with rfl | rfl
               · exact absurd hx.1 h1
               · rfl
             exact (Finset.card_le_card hsub2).trans (by simp)
-        calc ((gadgetPart M e) ∩ insert (Sum.inl i₁) (insert (Sum.inr j) (pref m))).card
-            ≤ (((gadgetPart M e) ∩ pref m) ∪ ((gadgetPart M e) ∩ {Sum.inl i₁, Sum.inr j})).card :=
+        calc ((gP M e) ∩ insert (Sum.inl i₁) (insert (Sum.inr j) (pref m))).card
+            ≤ (((gP M e) ∩ pref m) ∪ ((gP M e) ∩ {Sum.inl i₁, Sum.inr j})).card :=
               Finset.card_le_card hsub
-          _ ≤ ((gadgetPart M e) ∩ pref m).card + ((gadgetPart M e) ∩ {Sum.inl i₁, Sum.inr j}).card :=
+          _ ≤ ((gP M e) ∩ pref m).card + ((gP M e) ∩ {Sum.inl i₁, Sum.inr j}).card :=
               Finset.card_union_le _ _
-          _ ≤ ((gadgetPart M e) ∩ pref m).card + 1 := Nat.add_le_add_left hpair_le _
+          _ ≤ ((gP M e) ∩ pref m).card + 1 := Nat.add_le_add_left hpair_le _
       refine ⟨by omega, fun heq => ?_⟩
-      -- Equality forces `((gadgetPart M e) ∩ pref m).card = m + 1`, so `Sum.inl i₀ ∈ gadgetPart M e`,
-      -- which forces `Sum.inr j ∉ gadgetPart M e`, which forces `Sum.inl i₁ ∈ gadgetPart M e`!
-      have hprev_eq : ((gadgetPart M e) ∩ pref m).card = m + 1 := by omega
+      -- Equality forces `((gP M e) ∩ pref m).card = m + 1`, so `Sum.inl i₀ ∈ gP M e`,
+      -- which forces `Sum.inr j ∉ gP M e`, which forces `Sum.inl i₁ ∈ gP M e`!
+      have hprev_eq : ((gP M e) ∩ pref m).card = m + 1 := by omega
       have hall_prev := ih_eq hprev_eq
-      have hi0_mem : Sum.inl i₀ ∈ gadgetPart M e := hall_prev i₀ le_rfl
-      have hj_nmem : Sum.inr j ∉ gadgetPart M e := by
+      have hi0_mem : Sum.inl i₀ ∈ gP M e := hall_prev i₀ le_rfl
+      have hj_nmem : Sum.inr j ∉ gP M e := by
         intro hj_mem
-        simp only [gadgetPart, Finset.mem_filter, Finset.mem_univ, true_and] at hi0_mem hj_mem
+        simp only [gP, Finset.mem_filter, Finset.mem_univ, true_and] at hi0_mem hj_mem
         exact outer_not_disj_inner_right e j (hM hi0_mem hj_mem (by simp))
-      have hi1_mem : Sum.inl i₁ ∈ gadgetPart M e := by
+      have hi1_mem : Sum.inl i₁ ∈ gP M e := by
         by_contra hi1_nmem
-        have hsame : (gadgetPart M e) ∩ pref (m + 1) = (gadgetPart M e) ∩ pref m := by
+        have hsame : (gP M e) ∩ pref (m + 1) = (gP M e) ∩ pref m := by
           ext s
           rw [hpref_succ]
           simp only [Finset.mem_inter, Finset.mem_insert]
@@ -708,9 +708,9 @@ private lemma gadget_matching_le_and_eq {M : Set Edge} (hM : IsMatching edgeSetH
   obtain ⟨hle, heq_fn⟩ := hstep (k - 1) (by omega)
   rw [hpref_full, Finset.inter_univ] at hle heq_fn
   refine ⟨by omega, fun heq => ?_⟩
-  have hall_out : allOuter e ⊆ gadgetPart M e := by
+  have hall_out : aO e ⊆ gP M e := by
     intro s hs
-    rw [allOuter, Finset.mem_image] at hs
+    rw [aO, Finset.mem_image] at hs
     obtain ⟨i, _, rfl⟩ := hs
     exact heq_fn (by omega) i (by omega)
   exact (Finset.eq_of_subset_of_card_le hall_out (by rw [allOuter_card, heq])).symm
@@ -718,11 +718,11 @@ private lemma gadget_matching_le_and_eq {M : Set Edge} (hM : IsMatching edgeSetH
 /-! ## Part 5: Replacing `M` on finitely many gadgets -/
 
 /-- Cardinality of `M \ N` and `N \ M` when `N` differs from `M` only on a finite set `S` of gadgets. -/
-private lemma diff_ncard_replaceOn (M N : Set Edge) (S : Finset EdgeStar)
+private lemma diff_ncard_replaceOn (M N : Set Edge) (S : Finset ES)
     (hagree : ∀ x : Edge, x.1 ∉ S → (x ∈ N ↔ x ∈ M)) :
     (M \ N).Finite ∧ (N \ M).Finite ∧
     ((N \ M).ncard : ℤ) - ((M \ N).ncard : ℤ) =
-      ∑ e ∈ S, (((gadgetPart N e).card : ℤ) - ((gadgetPart M e).card : ℤ)) := by
+      ∑ e ∈ S, (((gP N e).card : ℤ) - ((gP M e).card : ℤ)) := by
   classical
   let proj : Finset Edge := S.sigma (fun e => Finset.univ)
   have hMN_sub : M \ N ⊆ (proj.filter (fun x => x ∈ M ∧ x ∉ N) : Set Edge) := by
@@ -750,25 +750,25 @@ private lemma diff_ncard_replaceOn (M N : Set Edge) (S : Finset EdgeStar)
           by rw [hNM_eq]; exact Finset.finite_toSet _, ?_⟩
   rw [hNM_eq, hMN_eq, Set.ncard_coe_finset, Set.ncard_coe_finset]
   have hcard_NM : (proj.filter (fun x => x ∈ N ∧ x ∉ M)).card =
-      ∑ e ∈ S, (gadgetPart N e \ gadgetPart M e).card := by
+      ∑ e ∈ S, (gP N e \ gP M e).card := by
     have h1 : proj.filter (fun x => x ∈ N ∧ x ∉ M) =
-        S.sigma (fun e => gadgetPart N e \ gadgetPart M e) := by
+        S.sigma (fun e => gP N e \ gP M e) := by
       ext ⟨e, s⟩
-      simp [proj, gadgetPart]
+      simp [proj, gP]
     rw [h1, Finset.card_sigma]
   have hcard_MN : (proj.filter (fun x => x ∈ M ∧ x ∉ N)).card =
-      ∑ e ∈ S, (gadgetPart M e \ gadgetPart N e).card := by
+      ∑ e ∈ S, (gP M e \ gP N e).card := by
     have h1 : proj.filter (fun x => x ∈ M ∧ x ∉ N) =
-        S.sigma (fun e => gadgetPart M e \ gadgetPart N e) := by
+        S.sigma (fun e => gP M e \ gP N e) := by
       ext ⟨e, s⟩
-      simp [proj, gadgetPart]
+      simp [proj, gP]
     rw [h1, Finset.card_sigma]
   rw [hcard_NM, hcard_MN, Nat.cast_sum, Nat.cast_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun e _ => ?_
-  have h1 : (gadgetPart N e \ gadgetPart M e).card + (gadgetPart N e ∩ gadgetPart M e).card =
-      (gadgetPart N e).card := Finset.card_sdiff_add_card_inter _ _
-  have h2 : (gadgetPart M e \ gadgetPart N e).card + (gadgetPart M e ∩ gadgetPart N e).card =
-      (gadgetPart M e).card := Finset.card_sdiff_add_card_inter _ _
+  have h1 : (gP N e \ gP M e).card + (gP N e ∩ gP M e).card =
+      (gP N e).card := Finset.card_sdiff_add_card_inter _ _
+  have h2 : (gP M e \ gP N e).card + (gP M e ∩ gP N e).card =
+      (gP M e).card := Finset.card_sdiff_add_card_inter _ _
   rw [Finset.inter_comm] at h2
   omega
 
@@ -780,24 +780,24 @@ private lemma cardinal_mk_eq_ncard {α : Type} {s : Set α} (hs : s.Finite) :
   simp
 
 private theorem no_strongly_maximal_matching_H1 :
-    ¬ ∃ F : Set Edge, IsMatching edgeSetH F ∧
-        ∀ F' : Set Edge, IsMatching edgeSetH F' →
+    ¬ ∃ F : Set Edge, IsMatching eS F ∧
+        ∀ F' : Set Edge, IsMatching eS F' →
           Cardinal.mk ↥(F' \ F) ≤ Cardinal.mk ↥(F \ F') := by
   classical
   rintro ⟨M, hM_match, hM_strong⟩
   -- Step 1: In every gadget G_e, M must have at least |e| - 1 edges
-  have hM_ge : ∀ e : EdgeStar, e.1.card - 1 ≤ (gadgetPart M e).card := by
+  have hM_ge : ∀ e : ES, e.1.card - 1 ≤ (gP M e).card := by
     intro e
     by_contra hlt
     push Not at hlt
-    -- Replace M on gadget e by allInner e
-    let N : Set Edge := { x : Edge | if x.1 = e then x.2 ∈ allInner x.1 else x ∈ M }
-    have hN_match : IsMatching edgeSetH N := by
+    -- Replace M on gadget e by aI e
+    let N : Set Edge := { x : Edge | if x.1 = e then x.2 ∈ aI x.1 else x ∈ M }
+    have hN_match : IsMatching eS N := by
       intro x hx y hy hxy
       by_cases hxe : x.1 = e <;> by_cases hye : y.1 = e
       · rcases x with ⟨ex, sx⟩; rcases y with ⟨ey, sy⟩
         dsimp only at hxe hye; subst hxe; subst hye
-        simp only [N, Set.mem_ofPred_eq, ↓reduceIte, allInner, Finset.mem_image, Finset.mem_univ,
+        simp only [N, Set.mem_ofPred_eq, ↓reduceIte, aI, Finset.mem_image, Finset.mem_univ,
           true_and] at hx hy
         obtain ⟨jx, rfl⟩ := hx
         obtain ⟨jy, rfl⟩ := hy
@@ -805,38 +805,38 @@ private theorem no_strongly_maximal_matching_H1 :
         exact inner_disj_inner _ hne
       · rcases x with ⟨ex, sx⟩
         dsimp only at hxe; subst hxe
-        simp only [N, Set.mem_ofPred_eq, ↓reduceIte, allInner, Finset.mem_image, Finset.mem_univ,
+        simp only [N, Set.mem_ofPred_eq, ↓reduceIte, aI, Finset.mem_image, Finset.mem_univ,
           true_and] at hx
         obtain ⟨jx, rfl⟩ := hx
         exact inner_disj_other_gadget (Ne.symm hye) jx y.2
       · rcases y with ⟨ey, sy⟩
         dsimp only at hye; subst hye
-        simp only [N, Set.mem_ofPred_eq, ↓reduceIte, allInner, Finset.mem_image, Finset.mem_univ,
+        simp only [N, Set.mem_ofPred_eq, ↓reduceIte, aI, Finset.mem_image, Finset.mem_univ,
           true_and] at hy
         obtain ⟨jy, rfl⟩ := hy
         exact (inner_disj_other_gadget (Ne.symm hxe) jy x.2).symm
       · simp only [N, Set.mem_ofPred_eq, hxe, hye, ↓reduceIte] at hx hy
         exact hM_match hx hy hxy
-    have hagree : ∀ x : Edge, x.1 ∉ ({e} : Finset EdgeStar) → (x ∈ N ↔ x ∈ M) := by
+    have hagree : ∀ x : Edge, x.1 ∉ ({e} : Finset ES) → (x ∈ N ↔ x ∈ M) := by
       intro x hx
       rw [Finset.mem_singleton] at hx
       simp [N, hx]
     obtain ⟨hMN_fin, hNM_fin, hdiff⟩ := diff_ncard_replaceOn M N {e} hagree
-    have hNe : gadgetPart N e = allInner e := by
-      ext s; simp [gadgetPart, N]
+    have hNe : gP N e = aI e := by
+      ext s; simp [gP, N]
     rw [Finset.sum_singleton, hNe, allInner_card] at hdiff
     have hlt_card : (M \ N).ncard < (N \ M).ncard := by omega
     have hle_card := hM_strong N hN_match
     rw [cardinal_mk_eq_ncard hNM_fin, cardinal_mk_eq_ncard hMN_fin, Nat.cast_le] at hle_card
     omega
-  -- Step 2: Induced matching M* of H₁* = {e | gadgetPart M e = allOuter e}
-  let Mstar : Set EdgeStar := { e : EdgeStar | (gadgetPart M e).card = e.1.card }
-  have hMstar_eq : ∀ e ∈ Mstar, gadgetPart M e = allOuter e := fun e he =>
+  -- Step 2: Induced matching M* of H₁* = {e | gP M e = aO e}
+  let Mstar : Set ES := { e : ES | (gP M e).card = e.1.card }
+  have hMstar_eq : ∀ e ∈ Mstar, gP M e = aO e := fun e he =>
     (gadget_matching_le_and_eq hM_match e).2 he
-  have hMstar_not : ∀ e ∉ Mstar, (gadgetPart M e).card = e.1.card - 1 := fun e he => by
+  have hMstar_not : ∀ e ∉ Mstar, (gP M e).card = e.1.card - 1 := fun e he => by
     have hle := (gadget_matching_le_and_eq hM_match e).1
     have hge := hM_ge e
-    have hne : (gadgetPart M e).card ≠ e.1.card := he
+    have hne : (gP M e).card ≠ e.1.card := he
     omega
   have hMstar_match : Mstar.Pairwise fun e₁ e₂ => Disjoint e₁.1 e₂.1 := by
     intro e₁ he₁ e₂ he₂ hne
@@ -845,32 +845,32 @@ private theorem no_strongly_maximal_matching_H1 :
     obtain ⟨i₁, hi₁⟩ := vtxOf_surj e₁ hv1
     obtain ⟨i₂, hi₂⟩ := vtxOf_surj e₂ hv2
     have hm1 : (⟨e₁, Sum.inl i₁⟩ : Edge) ∈ M := by
-      have : Sum.inl i₁ ∈ gadgetPart M e₁ := by rw [hMstar_eq e₁ he₁]; simp [allOuter]
+      have : Sum.inl i₁ ∈ gP M e₁ := by rw [hMstar_eq e₁ he₁]; simp [aO]
       exact (Finset.mem_filter.mp this).2
     have hm2 : (⟨e₂, Sum.inl i₂⟩ : Edge) ∈ M := by
-      have : Sum.inl i₂ ∈ gadgetPart M e₂ := by rw [hMstar_eq e₂ he₂]; simp [allOuter]
+      have : Sum.inl i₂ ∈ gP M e₂ := by rw [hMstar_eq e₂ he₂]; simp [aO]
       exact (Finset.mem_filter.mp this).2
     have hdisj := hM_match hm1 hm2 (fun h => hne (congrArg Sigma.fst h))
-    have hv_mem1 : Sum.inl v ∈ edgeSetH ⟨e₁, Sum.inl i₁⟩ := by
-      rw [← hi₁, edgeSetH, Finset.mem_coe]; dsimp only [edgeFinset]; split_ifs <;> simp
-    have hv_mem2 : Sum.inl v ∈ edgeSetH ⟨e₂, Sum.inl i₂⟩ := by
-      rw [← hi₂, edgeSetH, Finset.mem_coe]; dsimp only [edgeFinset]; split_ifs <;> simp
+    have hv_mem1 : Sum.inl v ∈ eS ⟨e₁, Sum.inl i₁⟩ := by
+      rw [← hi₁, eS, Finset.mem_coe]; dsimp only [eF]; split_ifs <;> simp
+    have hv_mem2 : Sum.inl v ∈ eS ⟨e₂, Sum.inl i₂⟩ := by
+      rw [← hi₂, eS, Finset.mem_coe]; dsimp only [eF]; split_ifs <;> simp
     exact Set.disjoint_left.mp hdisj hv_mem1 hv_mem2
   -- Step 3: Get better matching N* of H₁*
   obtain ⟨Nstar, hNstar_match, hMN_star_fin, hNM_star_fin, hstar_lt⟩ :=
     exists_better_matching_star Mstar hMstar_match
-  let S_rem : Finset EdgeStar := hMN_star_fin.toFinset
-  let S_add : Finset EdgeStar := hNM_star_fin.toFinset
+  let S_rem : Finset ES := hMN_star_fin.toFinset
+  let S_add : Finset ES := hNM_star_fin.toFinset
   -- Finite set of base vertices in ⋃ (N* \ M*)
   let U_add : Finset ℕ := S_add.biUnion (fun e => e.1)
   -- For each v ∈ ℕ, there is at most one outer edge of M containing `Sum.inl v`
-  have h_outer_unique : ∀ v : ℕ, ∃ e_opt : Option EdgeStar,
-      (∀ e : EdgeStar, e_opt = some e →
+  have h_outer_unique : ∀ v : ℕ, ∃ e_opt : Option ES,
+      (∀ e : ES, e_opt = some e →
         ∃ i : Fin e.1.card, (⟨e, Sum.inl i⟩ : Edge) ∈ M ∧ vtxOf e i = v) ∧
-      (∀ (e : EdgeStar) (i : Fin e.1.card),
+      (∀ (e : ES) (i : Fin e.1.card),
         (⟨e, Sum.inl i⟩ : Edge) ∈ M → vtxOf e i = v → e_opt = some e) := by
     intro v
-    by_cases hex : ∃ (e : EdgeStar) (i : Fin e.1.card), (⟨e, Sum.inl i⟩ : Edge) ∈ M ∧ vtxOf e i = v
+    by_cases hex : ∃ (e : ES) (i : Fin e.1.card), (⟨e, Sum.inl i⟩ : Edge) ∈ M ∧ vtxOf e i = v
     · obtain ⟨e₀, i₀, hm₀, hv₀⟩ := hex
       refine ⟨some e₀, ?_, ?_⟩
       · intro e he
@@ -881,16 +881,16 @@ private theorem no_strongly_maximal_matching_H1 :
         congr 1
         by_contra hne
         have hdisj := hM_match hm₀ hm (fun h => hne (congrArg Sigma.fst h))
-        have h1 : Sum.inl v ∈ edgeSetH ⟨e₀, Sum.inl i₀⟩ := by
-          rw [← hv₀, edgeSetH, Finset.mem_coe]; dsimp only [edgeFinset]; split_ifs <;> simp
-        have h2 : Sum.inl v ∈ edgeSetH ⟨e, Sum.inl i⟩ := by
-          rw [← hv, edgeSetH, Finset.mem_coe]; dsimp only [edgeFinset]; split_ifs <;> simp
+        have h1 : Sum.inl v ∈ eS ⟨e₀, Sum.inl i₀⟩ := by
+          rw [← hv₀, eS, Finset.mem_coe]; dsimp only [eF]; split_ifs <;> simp
+        have h2 : Sum.inl v ∈ eS ⟨e, Sum.inl i⟩ := by
+          rw [← hv, eS, Finset.mem_coe]; dsimp only [eF]; split_ifs <;> simp
         exact Set.disjoint_left.mp hdisj h1 h2
     · refine ⟨none, (fun _ he => by cases he), fun e i hm hv => absurd ⟨e, i, hm, hv⟩ hex⟩
   choose outerOwner h_outerOwner_mem h_outerOwner_eq using h_outer_unique
-  let S_hit_raw : Finset EdgeStar := U_add.biUnion (fun v => (outerOwner v).toFinset)
-  let S_hit : Finset EdgeStar := S_hit_raw \ (S_rem ∪ S_add)
-  let S_all : Finset EdgeStar := S_rem ∪ S_add ∪ S_hit
+  let S_hit_raw : Finset ES := U_add.biUnion (fun v => (outerOwner v).toFinset)
+  let S_hit : Finset ES := S_hit_raw \ (S_rem ∪ S_add)
+  let S_all : Finset ES := S_rem ∪ S_add ∪ S_hit
   have hS_rem_add : Disjoint S_rem S_add := by
     rw [Finset.disjoint_left]
     intro e h1 h2
@@ -920,20 +920,20 @@ private theorem no_strongly_maximal_matching_H1 :
   -- Define improved matching N on H₁
   let N : Set Edge :=
     { x : Edge |
-      if x.1 ∈ S_add then x.2 ∈ allOuter x.1
-      else if x.1 ∈ S_rem ∪ S_hit then x.2 ∈ allInner x.1
+      if x.1 ∈ S_add then x.2 ∈ aO x.1
+      else if x.1 ∈ S_rem ∪ S_hit then x.2 ∈ aI x.1
       else x ∈ M }
   -- Helper: outer edge of S_add is disjoint from any edge of M outside S_all
   have hadd_disj_rest : ∀ {x y : Edge},
-      x.1 ∈ S_add → x.2 ∈ allOuter x.1 → y.1 ∉ S_all → y ∈ M →
-      Disjoint (edgeSetH x) (edgeSetH y) := by
+      x.1 ∈ S_add → x.2 ∈ aO x.1 → y.1 ∉ S_all → y ∈ M →
+      Disjoint (eS x) (eS y) := by
     rintro ⟨e₁, s₁⟩ ⟨e₂, s₂⟩ he₁_add hs₁ he₂_nAll hyM
     dsimp only at he₁_add hs₁ he₂_nAll
     have hne : e₁ ≠ e₂ := fun h => he₂_nAll (by
       subst h
       simp only [S_all, Finset.mem_union]
       exact Or.inl (Or.inr he₁_add))
-    simp only [allOuter, Finset.mem_image, Finset.mem_univ, true_and] at hs₁
+    simp only [aO, Finset.mem_image, Finset.mem_univ, true_and] at hs₁
     obtain ⟨i₁, rfl⟩ := hs₁
     rcases s₂ with i₂ | j₂
     · apply outer_disj_other_outer hne i₁ i₂
@@ -953,32 +953,32 @@ private theorem no_strongly_maximal_matching_H1 :
     · exact (inner_disj_other_gadget hne.symm j₂ (Sum.inl i₁)).symm
   -- Helper: inner edge of S_rem ∪ S_hit is disjoint from any other edge of N
   have hinner_disj_N : ∀ {x y : Edge},
-      x.1 ∈ S_rem ∪ S_hit → x.2 ∈ allInner x.1 → y ∈ N → x ≠ y →
-      Disjoint (edgeSetH x) (edgeSetH y) := by
+      x.1 ∈ S_rem ∪ S_hit → x.2 ∈ aI x.1 → y ∈ N → x ≠ y →
+      Disjoint (eS x) (eS y) := by
     rintro ⟨e₁, s₁⟩ ⟨e₂, s₂⟩ he₁_rh hs₁ hyN hxy
     dsimp only at he₁_rh hs₁
-    simp only [allInner, Finset.mem_image, Finset.mem_univ, true_and] at hs₁
+    simp only [aI, Finset.mem_image, Finset.mem_univ, true_and] at hs₁
     obtain ⟨j₁, rfl⟩ := hs₁
     by_cases heq : e₁ = e₂
     · subst heq
       have he₁_nadd : e₁ ∉ S_add := Finset.disjoint_right.mp hS_add_disj_rem_hit he₁_rh
-      simp only [N, Set.mem_ofPred_eq, he₁_nadd, he₁_rh, ↓reduceIte, allInner, Finset.mem_image,
+      simp only [N, Set.mem_ofPred_eq, he₁_nadd, he₁_rh, ↓reduceIte, aI, Finset.mem_image,
         Finset.mem_univ, true_and] at hyN
       obtain ⟨j₂, rfl⟩ := hyN
       have hjne : j₁ ≠ j₂ := fun h => hxy (by rw [h])
       exact inner_disj_inner e₁ hjne
     · exact inner_disj_other_gadget heq j₁ s₂
-  have hN_match : IsMatching edgeSetH N := by
+  have hN_match : IsMatching eS N := by
     intro x hx y hy hxy
     by_cases hx_add : x.1 ∈ S_add
-    · have hx_out : x.2 ∈ allOuter x.1 := by
+    · have hx_out : x.2 ∈ aO x.1 := by
         simpa only [N, Set.mem_ofPred_eq, hx_add, ↓reduceIte] using hx
       by_cases hy_add : y.1 ∈ S_add
-      · have hy_out : y.2 ∈ allOuter y.1 := by
+      · have hy_out : y.2 ∈ aO y.1 := by
           simpa only [N, Set.mem_ofPred_eq, hy_add, ↓reduceIte] using hy
         rcases x with ⟨e₁, s₁⟩; rcases y with ⟨e₂, s₂⟩
         dsimp only at hx_add hx_out hy_add hy_out
-        simp only [allOuter, Finset.mem_image, Finset.mem_univ, true_and] at hx_out hy_out
+        simp only [aO, Finset.mem_image, Finset.mem_univ, true_and] at hx_out hy_out
         obtain ⟨i₁, rfl⟩ := hx_out
         obtain ⟨i₂, rfl⟩ := hy_out
         by_cases heq : e₁ = e₂
@@ -991,7 +991,7 @@ private theorem no_strongly_maximal_matching_H1 :
           have h2 : e₂ ∈ Nstar := (hNM_star_fin.mem_toFinset.mp hy_add).1
           exact Finset.disjoint_left.mp (hNstar_match h1 h2 heq) (vtxOf_mem e₁ i₁) (hv ▸ vtxOf_mem e₂ i₂)
       · by_cases hy_rh : y.1 ∈ S_rem ∪ S_hit
-        · have hy_in : y.2 ∈ allInner y.1 := by
+        · have hy_in : y.2 ∈ aI y.1 := by
             simpa only [N, Set.mem_ofPred_eq, hy_add, hy_rh, ↓reduceIte] using hy
           exact (hinner_disj_N hy_rh hy_in hx hxy.symm).symm
         · have hy_nAll : y.1 ∉ S_all := by
@@ -1003,7 +1003,7 @@ private theorem no_strongly_maximal_matching_H1 :
             simpa only [N, Set.mem_ofPred_eq, hy_add, hy_rh, ↓reduceIte] using hy
           exact hadd_disj_rest hx_add hx_out hy_nAll hyM
     · by_cases hx_rh : x.1 ∈ S_rem ∪ S_hit
-      · have hx_in : x.2 ∈ allInner x.1 := by
+      · have hx_in : x.2 ∈ aI x.1 := by
           simpa only [N, Set.mem_ofPred_eq, hx_add, hx_rh, ↓reduceIte] using hx
         exact hinner_disj_N hx_rh hx_in hy hxy
       · have hx_nAll : x.1 ∉ S_all := by
@@ -1014,11 +1014,11 @@ private theorem no_strongly_maximal_matching_H1 :
         have hxM : x ∈ M := by
           simpa only [N, Set.mem_ofPred_eq, hx_add, hx_rh, ↓reduceIte] using hx
         by_cases hy_add : y.1 ∈ S_add
-        · have hy_out : y.2 ∈ allOuter y.1 := by
+        · have hy_out : y.2 ∈ aO y.1 := by
             simpa only [N, Set.mem_ofPred_eq, hy_add, ↓reduceIte] using hy
           exact (hadd_disj_rest hy_add hy_out hx_nAll hxM).symm
         · by_cases hy_rh : y.1 ∈ S_rem ∪ S_hit
-          · have hy_in : y.2 ∈ allInner y.1 := by
+          · have hy_in : y.2 ∈ aI y.1 := by
               simpa only [N, Set.mem_ofPred_eq, hy_add, hy_rh, ↓reduceIte] using hy
             exact (hinner_disj_N hy_rh hy_in hx hxy.symm).symm
           · have hyM : y ∈ M := by
@@ -1036,55 +1036,55 @@ private theorem no_strongly_maximal_matching_H1 :
   obtain ⟨hMN_fin, hNM_fin, hdiff⟩ := diff_ncard_replaceOn M N S_all hagree
   -- Compute per-gadget delta on S_rem, S_add, S_hit
   have hsum_split :
-      ∑ e ∈ S_all, (((gadgetPart N e).card : ℤ) - ((gadgetPart M e).card : ℤ)) =
-        (∑ e ∈ S_rem, (((gadgetPart N e).card : ℤ) - ((gadgetPart M e).card : ℤ))) +
-        (∑ e ∈ S_add, (((gadgetPart N e).card : ℤ) - ((gadgetPart M e).card : ℤ))) +
-        (∑ e ∈ S_hit, (((gadgetPart N e).card : ℤ) - ((gadgetPart M e).card : ℤ))) := by
+      ∑ e ∈ S_all, (((gP N e).card : ℤ) - ((gP M e).card : ℤ)) =
+        (∑ e ∈ S_rem, (((gP N e).card : ℤ) - ((gP M e).card : ℤ))) +
+        (∑ e ∈ S_add, (((gP N e).card : ℤ) - ((gP M e).card : ℤ))) +
+        (∑ e ∈ S_hit, (((gP N e).card : ℤ) - ((gP M e).card : ℤ))) := by
     dsimp only [S_all]
     rw [Finset.sum_union hS_hit_disj, Finset.sum_union hS_rem_add]
   have hsum_rem :
-      ∑ e ∈ S_rem, (((gadgetPart N e).card : ℤ) - ((gadgetPart M e).card : ℤ)) = -(S_rem.card : ℤ) := by
-    have hterm : ∀ e ∈ S_rem, (((gadgetPart N e).card : ℤ) - ((gadgetPart M e).card : ℤ)) = -1 := by
+      ∑ e ∈ S_rem, (((gP N e).card : ℤ) - ((gP M e).card : ℤ)) = -(S_rem.card : ℤ) := by
+    have hterm : ∀ e ∈ S_rem, (((gP N e).card : ℤ) - ((gP M e).card : ℤ)) = -1 := by
       intro e he
       have he_nadd : e ∉ S_add := Finset.disjoint_left.mp hS_rem_add he
       have he_rh : e ∈ S_rem ∪ S_hit := Finset.mem_union_left S_hit he
-      have hNe : gadgetPart N e = allInner e := by
+      have hNe : gP N e = aI e := by
         ext s
-        simp only [gadgetPart, Finset.mem_filter, Finset.mem_univ, true_and, N, Set.mem_ofPred_eq,
+        simp only [gP, Finset.mem_filter, Finset.mem_univ, true_and, N, Set.mem_ofPred_eq,
           he_nadd, he_rh, ↓reduceIte]
       have he_Mstar : e ∈ Mstar := (hMN_star_fin.mem_toFinset.mp he).1
-      have hMe : (gadgetPart M e).card = e.1.card := he_Mstar
-      have hk := edgeStar_card_ge_three e
+      have hMe : (gP M e).card = e.1.card := he_Mstar
+      have hk := escg e
       rw [hNe, allInner_card, hMe]
       omega
     rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul]
     ring
   have hsum_add :
-      ∑ e ∈ S_add, (((gadgetPart N e).card : ℤ) - ((gadgetPart M e).card : ℤ)) = (S_add.card : ℤ) := by
-    have hterm : ∀ e ∈ S_add, (((gadgetPart N e).card : ℤ) - ((gadgetPart M e).card : ℤ)) = 1 := by
+      ∑ e ∈ S_add, (((gP N e).card : ℤ) - ((gP M e).card : ℤ)) = (S_add.card : ℤ) := by
+    have hterm : ∀ e ∈ S_add, (((gP N e).card : ℤ) - ((gP M e).card : ℤ)) = 1 := by
       intro e he
-      have hNe : gadgetPart N e = allOuter e := by
+      have hNe : gP N e = aO e := by
         ext s
-        simp only [gadgetPart, Finset.mem_filter, Finset.mem_univ, true_and, N, Set.mem_ofPred_eq,
+        simp only [gP, Finset.mem_filter, Finset.mem_univ, true_and, N, Set.mem_ofPred_eq,
           he, ↓reduceIte]
       have he_nMstar : e ∉ Mstar := (hNM_star_fin.mem_toFinset.mp he).2
-      have hMe : (gadgetPart M e).card = e.1.card - 1 := hMstar_not e he_nMstar
-      have hk := edgeStar_card_ge_three e
+      have hMe : (gP M e).card = e.1.card - 1 := hMstar_not e he_nMstar
+      have hk := escg e
       rw [hNe, allOuter_card, hMe]
       omega
     rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul]
     ring
   have hsum_hit :
-      ∑ e ∈ S_hit, (((gadgetPart N e).card : ℤ) - ((gadgetPart M e).card : ℤ)) = 0 := by
-    have hterm : ∀ e ∈ S_hit, (((gadgetPart N e).card : ℤ) - ((gadgetPart M e).card : ℤ)) = 0 := by
+      ∑ e ∈ S_hit, (((gP N e).card : ℤ) - ((gP M e).card : ℤ)) = 0 := by
+    have hterm : ∀ e ∈ S_hit, (((gP N e).card : ℤ) - ((gP M e).card : ℤ)) = 0 := by
       intro e he
       have he_rh : e ∈ S_rem ∪ S_hit := Finset.mem_union_right S_rem he
       have he_nadd : e ∉ S_add := Finset.disjoint_right.mp hS_add_disj_rem_hit he_rh
-      have hNe : gadgetPart N e = allInner e := by
+      have hNe : gP N e = aI e := by
         ext s
-        simp only [gadgetPart, Finset.mem_filter, Finset.mem_univ, true_and, N, Set.mem_ofPred_eq,
+        simp only [gP, Finset.mem_filter, Finset.mem_univ, true_and, N, Set.mem_ofPred_eq,
           he_nadd, he_rh, ↓reduceIte]
-      have hMe : (gadgetPart M e).card = e.1.card - 1 := hMstar_not e (hS_hit_nMstar e he)
+      have hMe : (gP M e).card = e.1.card - 1 := hMstar_not e (hS_hit_nMstar e he)
       rw [hNe, allInner_card, hMe]
       omega
     rw [Finset.sum_congr rfl hterm, Finset.sum_const_zero]
@@ -1100,7 +1100,7 @@ private theorem no_strongly_maximal_matching_H1 :
 
 theorem prove_main : ¬ type_of% @OMA.S_opg_strong_matchings_and_covers.main := by
   intro h
-  have hinst := h Vert Edge edgeSetH 3 edgeSetH_props
+  have hinst := h Vert Edge eS 3 edgeSetH_props
   exact no_strongly_maximal_matching_H1 hinst.1
 
 end OMA.P_opg_strong_matchings_and_covers

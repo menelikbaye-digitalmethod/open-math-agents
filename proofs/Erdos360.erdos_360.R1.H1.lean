@@ -91,41 +91,29 @@ lemma T_card (d : ℕ) (S R : Finset ℕ) :
 lemma col_inl {n d : ℕ} {S R : Finset ℕ} {t p : ℕ} (h : col n d S R t = Sum.inl p) :
     p ∈ S ∧ p ∣ t := by
   unfold col at h
-  split_ifs at h with h1 h2
-  have h3 := Sum.inl.inj h
-  subst h3
+  split_ifs at h with h1
+  cases h
   exact Nat.find_spec h1
 
 lemma col_mid {n d : ℕ} {S R : Finset ℕ} {t i : ℕ}
     (h : col n d S R t = Sum.inr (Sum.inl i)) :
     (∀ p ∈ S, ¬ p ∣ t) ∧ t ≤ n / d ∧ (R.filter (· < t)).card / d = i := by
   unfold col at h
-  split_ifs at h with h1 h2
-  all_goals first
-    | exact ⟨fun p hp hpt => h1 ⟨p, hp, hpt⟩, h2, Sum.inl.inj (Sum.inr.inj h)⟩
-    | cases h
+  split_ifs at h with h1 h2 <;> cases h
+  exact ⟨fun p hp hpt => h1 ⟨p, hp, hpt⟩, h2, rfl⟩
 
 lemma col_big {n d : ℕ} {S R : Finset ℕ} {t a : ℕ} {s : Bool}
     (h : col n d S R t = Sum.inr (Sum.inr (a, s))) :
     (∀ p ∈ S, ¬ p ∣ t) ∧ n / d < t ∧ t % d = a ∧
       (s = true ↔ ∃ j, j < d ∧ (j * t) % d = n % d ∧ j * t < n) := by
   unfold col at h
-  split_ifs at h with h1 h2
-  all_goals first
-    | (obtain ⟨ha, hs⟩ := Prod.mk.inj (Sum.inr.inj (Sum.inr.inj h))
-       refine ⟨fun p hp hpt => h1 ⟨p, hp, hpt⟩, by omega, ha, ?_⟩
-       rw [← hs]
-       exact decide_eq_true_iff)
-    | cases h
+  split_ifs at h with h1 h2 <;> cases h
+  exact ⟨fun p hp hpt => h1 ⟨p, hp, hpt⟩, by omega, rfl, decide_eq_true_iff⟩
 
 lemma rank_lt (R : Finset ℕ) {t u : ℕ} (ht : t ∈ R) (h : t < u) :
     (R.filter (· < t)).card < (R.filter (· < u)).card := by
-  apply Finset.card_lt_card
-  rw [Finset.ssubset_iff_of_subset]
-  · exact ⟨t, mem_filter.mpr ⟨ht, h⟩, fun h' => lt_irrefl _ (mem_filter.mp h').2⟩
-  · intro x hx
-    rw [mem_filter] at hx ⊢
-    exact ⟨hx.1, hx.2.trans h⟩
+  refine card_lt_card ((ssubset_iff_of_subset fun x => ?_).2 ⟨t, ?_⟩) <;> simp_all
+  omega
 
 lemma col_mem {n d : ℕ} {S R : Finset ℕ} (hd : 1 ≤ d)
     (hdS : ∀ p : ℕ, p.Prime → p ∣ d → p ∈ S)
@@ -139,20 +127,14 @@ lemma col_mem {n d : ℕ} {S R : Finset ℕ} (hd : 1 ≤ d)
     have htR : t ∈ R := by
       rw [hR, mem_filter, mem_Icc]
       exact ⟨⟨ht, h2⟩, fun p hp hpt => h1 ⟨p, hp, hpt⟩⟩
-    have hlt : (R.filter (· < t)).card < R.card := by
-      apply Finset.card_lt_card
-      rw [Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)]
-      exact ⟨t, htR, fun h' => lt_irrefl _ (mem_filter.mp h').2⟩
-    exact Nat.lt_succ_of_le (Nat.div_le_div_right (le_of_lt hlt))
+    exact Nat.lt_succ_of_le (Nat.div_le_div_right (card_lt_card (filter_ssubset.2 ⟨t, htR, by simp⟩)).le)
   · refine Finset.inr_mem_disjSum.mpr (Finset.inr_mem_disjSum.mpr ?_)
     rw [Finset.mem_product]
     refine ⟨?_, Finset.mem_univ _⟩
     rw [mem_filter, mem_range]
     refine ⟨Nat.mod_lt _ (by omega), ?_⟩
-    have hcop : Nat.Coprime d t :=
-      Nat.coprime_of_dvd (fun k hk hkd hkt => h1 ⟨k, hdS k hk hkd, hkt⟩)
     rw [Nat.Coprime, Nat.gcd_comm, ← Nat.gcd_rec]
-    exact hcop
+    exact Nat.coprime_of_dvd fun k hk hkd hkt => h1 ⟨k, hdS k hk hkd, hkt⟩
 
 /-- Blocks of `d` consecutive elements of `R`, all at most `n / d`. -/
 lemma case_mid {n d i : ℕ} (hn : 2 ≤ n) (hd : 1 ≤ d) (hdn : Nat.Coprime d n)
@@ -164,29 +146,26 @@ lemma case_mid {n d i : ℕ} (hn : 2 ≤ n) (hd : 1 ≤ d) (hdn : Nat.Coprime d 
     have hle : B.card ≤ (Ico (i * d) (i * d + d)).card := by
       apply Finset.card_le_card_of_injOn (fun t => (R.filter (· < t)).card)
       · intro t ht
-        obtain ⟨-, -, h3⟩ := h t ht
-        have h6 : (R.filter (· < t)).card ∈ Ico (i * d) (i * d + d) := by
-          rw [mem_Ico, ← h3]
-          exact ⟨Nat.div_mul_le_self _ _, Nat.lt_div_mul_add (by omega)⟩
-        simpa using h6
+        simp only [coe_Ico, Set.mem_Ico, ← (h t ht).2.2]
+        exact ⟨Nat.div_mul_le_self _ _, Nat.lt_div_mul_add (by omega)⟩
       · intro t ht u hu htu
         by_contra hne
         rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-        · exact absurd htu (ne_of_lt (rank_lt R (h t ht).1 hlt))
-        · exact absurd htu.symm (ne_of_lt (rank_lt R (h u hu).1 hlt))
+        · exact (rank_lt R (h t ht).1 hlt).ne htu
+        · exact (rank_lt R (h u hu).1 hlt).ne' htu
     simpa using hle
   have hle : ∑ t ∈ B, t ≤ B.card * (n / d) := by
     simpa [smul_eq_mul] using
       Finset.sum_le_card_nsmul B (fun t => t) (n / d) (fun t ht => (h t ht).2.1)
-  have h1 : d * (n / d) ≤ n := Nat.mul_div_le n d
-  have h2 : B.card * (n / d) ≤ d * (n / d) := Nat.mul_le_mul_right _ hcard
+  have h1 := Nat.mul_div_le n d
+  have h2 := Nat.mul_le_mul_right (n / d) hcard
   have h3 : d * (n / d) = n := by omega
   have hd1 : d = 1 := Nat.Coprime.eq_one_of_dvd hdn (Dvd.intro _ h3)
   subst hd1
   have hle' : ∑ t ∈ B, t ≤ B.card * (n - 1) := by
     simpa [smul_eq_mul] using
       Finset.sum_le_card_nsmul B (fun t => t) (n - 1) (fun t ht => (mem_Icc.mp (hB ht)).2)
-  have h4 : B.card * (n - 1) ≤ 1 * (n - 1) := Nat.mul_le_mul_right _ hcard
+  have h4 := Nat.mul_le_mul_right (n - 1) hcard
   omega
 
 /-- One residue class mod `d` above `n / d`, split by the side of `n / j`. -/
@@ -196,28 +175,21 @@ lemma case_big {n d a : ℕ} {s : Bool} (hn : 2 ≤ n) (hd : 1 ≤ d) (B : Finse
       (s = true ↔ ∃ j, j < d ∧ (j * t) % d = n % d ∧ j * t < n)) :
     ∑ t ∈ B, t ≠ n := by
   intro hsum
-  have hne : B.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    rintro rfl
-    simp at hsum
-    omega
+  have hne : B.Nonempty := nonempty_of_sum_ne_zero (hsum.trans_ne (by omega))
   have hlow : B.card * (n / d + 1) ≤ ∑ t ∈ B, t := by
     simpa [smul_eq_mul] using
       Finset.card_nsmul_le_sum B (fun t => t) (n / d + 1) (fun t ht => (h t ht).2.1)
   have hlt : B.card < d := by
-    by_contra hge'
-    have hge := not_lt.mp hge'
-    have h1 : d * (n / d + 1) ≤ B.card * (n / d + 1) := Nat.mul_le_mul_right _ hge
-    have h2 : n < d * (n / d + 1) := Nat.lt_mul_div_succ n (by omega)
+    by_contra! hge
+    have := Nat.mul_le_mul_right (n / d + 1) hge
+    have := Nat.lt_mul_div_succ n (show 0 < d by omega)
     omega
   have hmod : ∀ t ∈ B, (B.card * t) % d = n % d := by
     intro t ht
     have e1 : n % d = (B.card * a) % d := by
       rw [← hsum, Finset.sum_nat_mod, Finset.sum_congr rfl (fun u hu => (h u hu).2.2.1)]
       simp [Finset.sum_const, smul_eq_mul]
-    have e2 : t ≡ a [MOD d] := by
-      unfold Nat.ModEq
-      rw [← (h t ht).2.2.1, Nat.mod_mod]
+    have e2 : t ≡ a [MOD d] := by rw [Nat.ModEq, ← (h t ht).2.2.1, Nat.mod_mod]
     rw [e1]
     exact Nat.ModEq.mul_left _ e2
   have hsumj : ∑ t ∈ B, B.card * t = B.card * n := by rw [← Finset.mul_sum, hsum]
@@ -227,18 +199,11 @@ lemma case_big {n d a : ℕ} {s : Bool} (hn : 2 ≤ n) (hd : 1 ≤ d) (B : Finse
       intro t ht
       obtain ⟨hcop, -, -, hs⟩ := h t ht
       obtain ⟨j, hjd, hjmod, hjlt⟩ := hs.mp rfl
-      have hj : j = B.card := by
-        have hme : j * t ≡ B.card * t [MOD d] := by
-          unfold Nat.ModEq
-          rw [hjmod, hmod t ht]
-        have hme' := Nat.ModEq.cancel_right_of_coprime hcop hme
-        unfold Nat.ModEq at hme'
-        rwa [Nat.mod_eq_of_lt hjd, Nat.mod_eq_of_lt hlt] at hme'
-      rw [← hj]
-      exact hjlt
+      have := Nat.ModEq.cancel_right_of_coprime hcop (hjmod.trans (hmod t ht).symm)
+      rw [Nat.ModEq, Nat.mod_eq_of_lt hjd, Nat.mod_eq_of_lt hlt] at this
+      exact this ▸ hjlt
     have hlt' : ∑ t ∈ B, B.card * t < ∑ _t ∈ B, n := Finset.sum_lt_sum_of_nonempty hne hall
-    rw [hsumj, Finset.sum_const, smul_eq_mul] at hlt'
-    exact lt_irrefl _ hlt'
+    simp [hsumj] at hlt'
   | false =>
     have hall : ∀ t ∈ B, n ≤ B.card * t := by
       intro t ht
@@ -250,15 +215,13 @@ lemma case_big {n d a : ℕ} {s : Bool} (hn : 2 ≤ n) (hd : 1 ≤ d) (B : Finse
       by_contra hne'
       have hlt' : n < B.card * t := lt_of_le_of_ne (hall t ht) (Ne.symm hne')
       have hlt'' : ∑ _u ∈ B, n < ∑ u ∈ B, B.card * u := Finset.sum_lt_sum hall ⟨t, ht, hlt'⟩
-      rw [hsumj, Finset.sum_const, smul_eq_mul] at hlt''
-      exact lt_irrefl _ hlt''
+      simp [hsumj] at hlt''
     obtain ⟨t0, ht0⟩ := hne
-    have ht0n : t0 ≤ n - 1 := (mem_Icc.mp (hB ht0)).2
     have hc2 : 1 < B.card := by
-      by_contra hle'
-      have hle := not_lt.mp hle'
-      have h0 := heq t0 ht0
-      have h1 : B.card * t0 ≤ 1 * t0 := Nat.mul_le_mul_right _ hle
+      by_contra! hle
+      have := heq t0 ht0
+      have := Nat.mul_le_mul_right t0 hle
+      have := (mem_Icc.mp (hB ht0)).2
       omega
     obtain ⟨t1, ht1, hne1⟩ := Finset.exists_mem_ne hc2 t0
     have h2 := (heq t1 ht1).trans (heq t0 ht0).symm

@@ -4,6 +4,8 @@ import FormalConjectures.ErdosProblems.«516»
 
 /-! Finite sections on expanding disks and a coefficient lower bound for the
 maximum modulus; no assumption on the order of the entire function. -/
+-- Shortening note: the coefficient lower bound is gone. Removed: poly_coeff_le, coeff_bound. Only
+-- sectionSum, expansion and uniform remain in this section (unchanged).
 
 namespace OMA.Circle516
 open Finset Filter Polynomial
@@ -26,51 +28,15 @@ theorem uniform {n a f} (h : expansion n a f) (R : ℝ) (hR : 0 ≤ R) :
   have eqf : (fun z => ∑' k, a k*z^(n k)) = f := funext fun z => (h z).tsum_eq
   rwa [eqf] at hu
 
-theorem poly_coeff_le (P : ℂ[X]) (j : ℕ) {b : ℝ} (hb : 0 ≤ b)
-    (h : ∀ z : ℂ, ‖z‖ = 1 → ‖P.eval z‖ ≤ b) : ‖P.coeff j‖ ≤ b := by
-  classical
-  by_cases hj : j ∈ P.support
-  · have hm := single_le_sum (f := fun i => ‖P.coeff i‖^2)
-        (fun i _ => sq_nonneg _) hj
-    rw [P.sum_sq_norm_coeff_eq_circleAverage] at hm
-    have h₂ : Real.circleAverage (fun z : ℂ => ‖P.eval z‖^2) 0 1 ≤ b^2 := by
-      apply Real.circleAverage_mono_on_of_le_circle
-      · exact (P.continuous.norm.pow 2).continuousOn.circleIntegrable'
-      · intro z hz
-        have hz' : ‖z‖ = 1 := by simpa [Metric.mem_sphere,dist_zero_right] using hz
-        exact pow_le_pow_left₀ (norm_nonneg _) (h z hz') _
-    nlinarith [hm.trans h₂]
-  · simp [notMem_support_iff.mp hj,hb]
-
-theorem coeff_bound {n a f} (hmono : StrictMono n) (h : expansion n a f)
-    (j : ℕ) {r b : ℝ} (hr : 0 ≤ r) (hb : 0 ≤ b)
-    (hbound : ∀ z : ℂ, ‖z‖ = r → ‖f z‖ ≤ b) : ‖a j‖*r^(n j) ≤ b := by
-  classical
-  apply le_of_forall_pos_le_add
-  intro ε hε
-  obtain ⟨K,hK,hjK⟩ := ((Metric.tendstoUniformlyOn_iff.mp (uniform h r hr) ε hε).and
-    (eventually_gt_atTop j)).exists
-  let P : ℂ[X] := ∑ k ∈ range K, monomial (n k) (a k*(r:ℂ)^(n k))
-  have hc : P.coeff (n j) = a j*(r:ℂ)^(n j) := by
-    simp only [P,finsetSum_coeff,coeff_monomial, hmono.injective.eq_iff]
-    simp [hjK]
-  have he (z : ℂ) : P.eval z = sectionSum n a K ((r:ℂ)*z) := by
-    simp [P,sectionSum,eval_finsetSum,mul_pow,mul_assoc]
-  have hv := poly_coeff_le P (n j) (add_nonneg hb hε.le) (fun z hz => by
-    have hn : ‖(r:ℂ)*z‖ = r := by simp [hz, abs_of_nonneg hr]
-    have hu := hK ((r:ℂ)*z) hn.le
-    have hf := hbound ((r:ℂ)*z) hn
-    rw [he]
-    have ht := norm_sub_norm_le (sectionSum n a K ((r:ℂ)*z)) (f ((r:ℂ)*z))
-    rw [dist_comm,dist_eq_norm] at hu
-    linarith)
-  simpa [hc,abs_of_nonneg hr] using hv
-
 end OMA.Circle516
 
 /-! Reduce the entire-function problem to a degree-uniform estimate on finite
 lacunary polynomials in a bounded radial window. Without uniformity in degree
 the polynomial assertion would follow just by letting the top monomial win. -/
+-- Shortening note: removed Growth and growth (eventual growth is now proved inside finish by the
+-- maximum modulus principle applied to a section on a window circle), and upper and lower (their
+-- arguments are now inlined in finish). Rewritten: FiniteWindows, bounded (unused radius
+-- hypothesis dropped, term-mode proof), finish.
 namespace OMA.Window516
 open Finset Filter Real
 open scoped Topology
@@ -80,111 +46,84 @@ def Gap (n : ℕ → ℕ) := ∃ c > (0:ℝ), ∀ k : ℕ, (k:ℝ)*(log k)^(2+c)
 
 /-- The small-values problem involves finite sums only. Radii are uniform in
 the degree and coefficients when integer-disk majorants and an anchor are fixed. -/
+-- Shortening note: the integer-disk majorants B are no longer part of FiniteWindows (they were
+-- unused), so this docstring no longer matches on that point; the conclusion now has 2 + in place of 1 +.
 def FiniteWindows : Prop := ∀ (n : ℕ → ℕ), StrictMono n → Gap n →
-  ∀ (B : ℕ → ℝ) (d R s : ℝ), 0<d → 1≤R → 0<s → s<1 →
+  ∀ (d R s : ℝ), 0<d → 1≤R → 0<s → s<1 →
   ∃ U : ℝ, R≤U ∧ ∀ (K : ℕ), 2≤K → ∀ a : ℕ → ℂ, d≤‖a 1‖ →
-    (∀ m : ℕ, ∑ j ∈ range K, ‖a j‖*(m:ℝ)^(n j) ≤ B m) →
     ∃ r ∈ Set.Icc R U, ∀ z w : ℂ, ‖z‖=r → ‖w‖=r →
-      1 + (1 + ‖sectionSum n a K w‖)^s ≤ ‖sectionSum n a K z‖
-
-def Growth : Prop := ∀ (n : ℕ → ℕ) (a : ℕ → ℂ) (f : ℂ → ℂ), StrictMono n →
-  a 1 ≠ 0 → expansion n a f → ∀ᶠ r : ℝ in atTop, ∃ z : ℂ, ‖z‖=r ∧ 1 < ‖f z‖
-
-theorem growth : Growth := by
-  intro n a f hmono ha hf
-  have positive := norm_pos_iff.mpr ha
-  have hn : 0 < n 1 := by have := hmono (show 0 < 1 by decide); omega
-  filter_upwards [eventually_gt_atTop (max 1 (1 / ‖a 1‖))] with r hr
-  have hr1 := (le_max_left 1 (1/‖a 1‖)).trans hr.le
-  by_contra! h
-  have hh := coeff_bound hmono hf 1 (by linarith : 0≤r) (by norm_num : (0:ℝ)≤1) h
-  have hr' := (div_lt_iff₀ positive).mp ((le_max_right 1 (1/‖a 1‖)).trans_lt hr)
-  have hp : r ≤ r^(n 1) := by simpa using pow_le_pow_right₀ hr1 hn
-  nlinarith [mul_le_mul_of_nonneg_left hp positive.le]
+      2 + (1 + ‖sectionSum n a K w‖)^s ≤ ‖sectionSum n a K z‖
 
 noncomputable def maxMod (f : ℂ → ℂ) (r : ℝ) := ⨆ z : {z : ℂ // ‖z‖=r}, ‖f z‖
 noncomputable def minMod (f : ℂ → ℂ) (r : ℝ) := ⨅ z : {z : ℂ // ‖z‖=r}, ‖f z‖
 
-private theorem bounded {n a f} (hf : expansion n a f) {r : ℝ} (_hr : 0≤r) :
-    BddAbove (Set.range fun z : {z : ℂ // ‖z‖=r} => ‖f z‖) := by
-  refine ⟨∑' i, ‖a i‖ * r^(n i), ?_⟩
-  rintro _ ⟨z,rfl⟩
-  change ‖f z‖ ≤ _
-  rw [← (hf z).tsum_eq]
-  simpa [norm_mul,norm_pow,z.property] using
-    (norm_tsum_le_tsum_norm (hf z).summable.norm)
+private theorem bounded {n a f} (hf : expansion n a f) {r : ℝ} :
+    BddAbove (Set.range fun z : {z : ℂ // ‖z‖=r} => ‖f z‖) :=
+  ⟨∑' i, ‖a i‖ * r^(n i), Set.forall_mem_range.mpr fun z => by
+    rw [← (hf z).tsum_eq]; simpa [z.2] using norm_tsum_le_tsum_norm (hf z).summable.norm⟩
 
-theorem upper {n a f} (hf : expansion n a f) {r : ℝ} {w : ℂ} (hw : ‖w‖=r)
-    (hw' : 1 < ‖f w‖) : Erdos516.ratio r f ≤ 1 := by
-  let w' : {z : ℂ // ‖z‖=r} := ⟨w,hw⟩
-  have hm : minMod f r ≤ ‖f w‖ := ciInf_le ⟨0,by rintro _ ⟨z,rfl⟩; positivity⟩ w'
-  have hM : ‖f w‖ ≤ maxMod f r := le_ciSup (bounded hf (hw ▸ norm_nonneg _)) w'
-  have hp := hw'.trans_le hM
-  change log (minMod f r) / log (maxMod f r) ≤ 1
-  apply (div_le_one (log_pos hp)).mpr
-  have hne : Nonempty {z : ℂ // ‖z‖ = r} := ⟨w'⟩
-  have hnon : 0 ≤ minMod f r := le_ciInf fun _ => norm_nonneg _
-  rcases hnon.eq_or_lt with h|h
-  · rw [← h,log_zero]; exact (log_pos hp).le
-  · exact log_le_log h (hm.trans hM)
-
-private theorem lower {f : ℂ → ℂ} {r s : ℝ} (hs : 0<s) {u : ℂ} (hu : ‖u‖=r)
-    (hu' : 1 < ‖f u‖) (hB : BddAbove (Set.range fun z : {z : ℂ // ‖z‖=r} => ‖f z‖))
-    (hp : ∀ z w : ℂ, ‖z‖=r → ‖w‖=r → ‖f w‖^s ≤ ‖f z‖) :
-    s ≤ Erdos516.ratio r f := by
-  let u' : {z : ℂ // ‖z‖=r} := ⟨u,hu⟩
-  have hn : Nonempty {z : ℂ // ‖z‖=r} := ⟨u'⟩
-  have hl (w : {z : ℂ // ‖z‖=r}) : ‖f w‖^s ≤ minMod f r :=
-    le_ciInf fun z => hp z w z.property w.property
-  have hm : 0 < minMod f r :=
-    (rpow_pos_of_pos (lt_trans zero_lt_one hu') s).trans_le (hl u')
-  have hM : 1 < maxMod f r := hu'.trans_le (le_ciSup hB u')
-  have hMax : maxMod f r ≤ (minMod f r)^(1/s) := by
-    apply ciSup_le; intro w
-    have hh := rpow_le_rpow (rpow_nonneg (norm_nonneg _) s) (hl w) (by positivity : 0≤1/s)
-    rwa [← rpow_mul (norm_nonneg _),mul_one_div_cancel hs.ne',rpow_one] at hh
-  have hlog := log_le_log (zero_lt_one.trans hM) hMax
-  rw [log_rpow hm] at hlog
-  change s ≤ log (minMod f r) / log (maxMod f r)
-  apply (le_div_iff₀ (log_pos hM)).mpr
-  field_simp [hs.ne'] at hlog
-  nlinarith
-
-theorem finish (windows : FiniteWindows) (grows : Growth) :
+theorem finish (windows : FiniteWindows) :
     type_of% @Erdos516.erdos_516.variants.limsup_ratio_eq_one := by
   intro f n hmono hgap a ha hf
-  let B (m : ℕ) := ∑' j, ‖a j‖*(m:ℝ)^(n j)
-  have sums (m : ℕ) : Summable (fun j => ‖a j‖*(m:ℝ)^(n j)) := by
-    simpa [norm_mul,norm_pow] using (hf (m:ℂ)).summable.norm
-  have caps (m K : ℕ) : ∑ j ∈ range K, ‖a j‖*(m:ℝ)^(n j) ≤ B m :=
-    (sums m).sum_le_tsum _ (fun _ _ => by positivity)
-  have hgr := grows n a f hmono (ha 1) hf
-  have hu : ∀ᶠ r : ℝ in atTop, Erdos516.ratio r f ≤ 1 := hgr.mono (by
-    rintro r ⟨w,hw,hb⟩; exact upper hf hw hb)
-  obtain ⟨R₀,hR₀⟩ := eventually_atTop.mp hgr
+  have win (R s : ℝ) (hR : 1≤R) (hs : 0<s) (hs' : s<1) : ∃ U, R≤U ∧ ∀ V, U≤V →
+      ∃ r ∈ Set.Icc R U, ∃ K, ∀ z w : ℂ, ‖z‖=r → ‖w‖=r →
+        ‖f w‖^s ≤ ‖f z‖ ∧ 1 < ‖f z‖ ∧ 2 < ‖sectionSum n a K z‖ ∧
+        ∀ x : ℂ, ‖x‖≤V → ‖sectionSum n a K x‖ < 1+‖f x‖ := by
+    obtain ⟨U,hU,hpoly⟩ := windows n hmono hgap ‖a 1‖ R s (norm_pos_iff.mpr (ha 1)) hR hs hs'
+    refine ⟨U,hU,fun V hV => ?_⟩
+    obtain ⟨K,huK,hK⟩ := ((Metric.tendstoUniformlyOn_iff.mp (uniform hf V (by linarith)) 1
+      (by norm_num)).and (eventually_ge_atTop 2)).exists
+    obtain ⟨r,hr,good⟩ := hpoly K hK a le_rfl
+    have err (x : ℂ) (hx : ‖x‖≤V) : |‖f x‖ - ‖sectionSum n a K x‖| < 1 :=
+      (abs_norm_sub_norm_le _ _).trans_lt (by simpa only [dist_eq_norm] using huK x hx)
+    refine ⟨r,hr,K,fun z w hz hw => ?_⟩
+    have ez := (abs_lt.mp (err z (by linarith [hr.2]))).1
+    have ew := (abs_lt.mp (err w (by linarith [hr.2]))).2
+    have pw := rpow_le_rpow (norm_nonneg (f w)) (show ‖f w‖ ≤ 1+‖sectionSum n a K w‖ by linarith) hs.le
+    have := good z w hz hw
+    have : 0 < (1 + ‖sectionSum n a K w‖)^s := by positivity
+    exact ⟨by linarith, by linarith, by linarith, fun x hx => by linarith [(abs_lt.mp (err x hx)).1]⟩
+  have hgr : ∀ᶠ r : ℝ in atTop, ∃ z : ℂ, ‖z‖=r ∧ 1 < ‖f z‖ := by
+    obtain ⟨U,hU,hw⟩ := win 1 (1/2) le_rfl (by norm_num) (by norm_num)
+    filter_upwards [eventually_ge_atTop U] with V hV
+    obtain ⟨r,hr,K,hK⟩ := hw V hV
+    by_contra! h
+    have hz : ‖(r:ℂ)‖=r := Complex.norm_of_nonneg (by linarith [hr.1])
+    have := Complex.norm_le_of_forall_mem_frontier_norm_le (U := Metric.ball 0 V)
+      Metric.isBounded_ball (show Differentiable ℂ (sectionSum n a K) from
+        Differentiable.fun_sum fun k _ => (differentiable_pow _).const_mul _).diffContOnCl (C := 2) (fun x hx => by
+        rw [frontier_ball _ (by linarith)] at hx
+        have hx := mem_sphere_zero_iff_norm.mp hx
+        linarith [(hK r r hz hz).2.2.2 x hx.le, h x hx])
+      (show (r:ℂ) ∈ closure (Metric.ball 0 V) by
+        rw [closure_ball _ (by linarith), mem_closedBall_zero_iff, hz]; exact hr.2.trans hV)
+    linarith [(hK r r hz hz).2.2.1]
+  have hu : ∀ᶠ r : ℝ in atTop, Erdos516.ratio r f ≤ 1 := hgr.mono fun r ⟨w,hw,hw'⟩ => by
+    have hM := le_ciSup (bounded hf) (⟨w,hw⟩ : {z : ℂ // ‖z‖=r})
+    refine div_le_one_of_le₀ ?_ (log_pos (hw'.trans_le hM)).le
+    have := Nonempty.intro (α := {z : ℂ // ‖z‖ = r}) ⟨w,hw⟩
+    rcases (le_ciInf fun _ => norm_nonneg _ : 0 ≤ minMod f r).eq_or_lt with h|h
+    · rw [← h,log_zero]; exact (log_pos (hw'.trans_le hM)).le
+    · exact log_le_log h ((ciInf_le ⟨0,by rintro _ ⟨z,rfl⟩; positivity⟩ _).trans hM)
   have hits (s : ℝ) (hs : 0<s) (hs' : s<1) :
       ∃ᶠ r : ℝ in atTop, s ≤ Erdos516.ratio r f := by
     rw [frequently_atTop]
     intro R
-    let R' := max (max R R₀) 1
-    have hR : R≤R' := (le_max_left R R₀).trans (le_max_left _ _)
-    have hR1 : 1≤R' := le_max_right _ _
-    have hR0 : R₀≤R' := (le_max_right R R₀).trans (le_max_left _ _)
-    obtain ⟨U,hU,hpoly⟩ := windows n hmono hgap B ‖a 1‖ R' s (norm_pos_iff.mpr (ha 1)) hR1 hs hs'
-    obtain ⟨K,huK,hK⟩ := ((Metric.tendstoUniformlyOn_iff.mp (uniform hf U (by linarith)) 1
-      (by norm_num)).and (eventually_ge_atTop 2)).exists
-    obtain ⟨r,hr,good⟩ := hpoly K hK a le_rfl (fun m => caps m K)
-    obtain ⟨u,hur,hu'⟩ := hR₀ r (hR0.trans hr.1)
-    refine ⟨r,hR.trans hr.1,lower hs hur hu' (bounded hf (by linarith [hr.1])) ?_⟩
-    intro z w hz hw
-    have err (x : ℂ) (hx : ‖x‖=r) :
-        |‖f x‖ - ‖sectionSum n a K x‖| < 1 := by
-      exact (abs_norm_sub_norm_le _ _).trans_lt (show ‖f x-sectionSum n a K x‖ < 1 from
-        by simpa only [dist_eq_norm] using huK x (hx.trans_le hr.2))
-    have ez := (abs_lt.mp (err z hz)).1
-    have ew := (abs_lt.mp (err w hw)).2
-    have pw := rpow_le_rpow (norm_nonneg (f w)) (show ‖f w‖ ≤ 1+‖sectionSum n a K w‖ by linarith) hs.le
-    linarith [good z w hz hw]
+    obtain ⟨U,hU,hw⟩ := win (max R 1) s (le_max_right _ _) hs hs'
+    obtain ⟨r,hr,K,hK⟩ := hw U le_rfl
+    have hu : ‖(r:ℂ)‖=r := Complex.norm_of_nonneg (by linarith [hr.1, le_max_right R 1])
+    refine ⟨r,(le_max_left _ _).trans hr.1,?_⟩
+    have := Nonempty.intro (α := {z : ℂ // ‖z‖=r}) ⟨r,hu⟩
+    have hl (w : {z : ℂ // ‖z‖=r}) : ‖f w‖^s ≤ minMod f r := le_ciInf fun z => (hK z w z.2 w.2).1
+    have hm := (rpow_pos_of_pos (zero_lt_one.trans (hK _ _ hu hu).2.1) s).trans_le (hl ⟨r,hu⟩)
+    have hM : 1 < maxMod f r := (hK _ _ hu hu).2.1.trans_le (le_ciSup (bounded hf) ⟨r,hu⟩)
+    have hlog := log_le_log (zero_lt_one.trans hM) (ciSup_le fun w => by
+      have hh := rpow_le_rpow (rpow_nonneg (norm_nonneg _) s) (hl w) (by positivity : 0≤1/s)
+      rwa [← rpow_mul (norm_nonneg _),mul_one_div_cancel hs.ne',rpow_one] at hh)
+    rw [log_rpow hm] at hlog
+    refine (le_div_iff₀ (log_pos hM)).mpr ?_
+    field_simp at hlog
+    exact (mul_comm s _).trans_le hlog
   have hbound := isBoundedUnder_of_eventually_le hu
   have hc := IsCoboundedUnder.of_frequently_ge (hits (1/2) (by norm_num) (by norm_num))
   refine le_antisymm (limsup_le_of_le hc hu) ?_
@@ -197,6 +136,9 @@ theorem finish (windows : FiniteWindows) (grows : Growth) :
 end OMA.Window516
 
 /-! Finite angular sampling for lacunary polynomials by annihilating rotations. -/
+-- Shortening note: removed rot_add and chord (the chord bound is now inside spread, via
+-- Complex.norm_exp_I_mul_ofReal_sub_one). Rewritten: rot_pow, spread, angular (proof only: one
+-- nlinarith became linarith), log_loss (proof only).
 namespace OMA.Turan516
 open Finset Real
 open scoped Classical
@@ -238,34 +180,8 @@ private noncomputable def rot (x : ℝ) : ℂ := Complex.exp ((x:ℂ)*Complex.I)
 
 private lemma rot_norm (x : ℝ) : ‖rot x‖ = 1 := Complex.norm_exp_ofReal_mul_I _
 
-private lemma rot_add (x y : ℝ) : rot (x+y) = rot x*rot y := by
-  simp [rot,add_mul,Complex.exp_add]
-
 private lemma rot_pow (x : ℝ) (n : ℕ) : rot x ^ n = rot (n*x) := by
-  induction n with
-  | zero => simp [rot]
-  | succ n ih => rw [pow_succ,ih, Nat.cast_succ,add_mul,one_mul,rot_add]
-
-private lemma chord {x y : ℝ} (h : x ≤ y) (hπ : y-x ≤ π) :
-    2/π*(y-x) ≤ ‖rot y-rot x‖ := by
-  let a := (x+y)/2
-  let b := (y-x)/2
-  have hi : rot b - rot (-b) = (2*Real.sin b:ℝ)*Complex.I := by
-    unfold rot; rw [Complex.exp_mul_I,Complex.exp_mul_I]
-    push_cast
-    rw [Complex.cos_neg,Complex.sin_neg]
-    ring
-  have eq : rot y-rot x = rot a*(rot b - rot (-b)) := by
-    rw [mul_sub,←rot_add,←rot_add]
-    dsimp [a,b]; congr 2 <;> ring
-  have hp : 0 ≤ b := by dsimp [b]; linarith
-  have hq : b ≤ π/2 := by dsimp [b]; linarith
-  rw [eq, norm_mul,rot_norm,one_mul,hi,norm_mul,Complex.norm_I,mul_one,
-    Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (mul_nonneg (by norm_num)
-      (Real.sin_nonneg_of_nonneg_of_le_pi hp (by linarith [pi_pos])))]
-  have lower := Real.mul_le_sin hp hq
-  dsimp [b] at lower
-  linarith only [lower]
+  rw [rot, rot, ← Complex.exp_nat_mul]; push_cast; ring_nf
 
 private lemma spread (n : ℕ → ℕ) (hm : StrictMono n) (N i j : ℕ) (hn : 0 < N)
     (hi : n i ≤ N) (hj : n j ≤ N) :
@@ -274,28 +190,22 @@ private lemma spread (n : ℕ → ℕ) (hm : StrictMono n) (N i j : ℕ) (hn : 0
   wlog h : i ≤ j generalizing i j
   · rw [Nat.dist_comm,norm_sub_rev]
     exact this _ _ hj hi (by omega)
-  rw [Nat.dist_eq_sub_of_le h,Nat.cast_sub h,norm_sub_rev]
   have d := hm.add_le_nat (j-i) i
   rw [Nat.sub_add_cancel h] at d
-  have dr : (j:ℝ)-i ≤ (n j:ℝ)-n i := by
-    have := (show ((j-i:ℕ):ℝ)+n i ≤ n j by exact_mod_cast d)
-    rw [Nat.cast_sub h] at this
-    linarith
-  have rr : 0 ≤ π/(N:ℝ) := by positivity
-  have hsub : (n j:ℝ)*(π/N)-(n i:ℝ)*(π/N) = ((n j:ℝ)-n i)*(π/N) := by ring
-  have scale : (N:ℝ)*(π/N)=π := by field_simp
-  have arg := chord (x := (n i:ℝ)*(π/N)) (y := (n j:ℝ)*(π/N))
-    (mul_le_mul_of_nonneg_right (by exact_mod_cast hm.monotone h) rr)
-    (by rw [hsub]; calc
-          _ ≤ (N:ℝ)*(π/N) := mul_le_mul_of_nonneg_right (by
-            have hj' : (n j:ℝ) ≤ N := by exact_mod_cast hj
-            linarith [Nat.cast_nonneg (α:=ℝ) (n i)]) rr
-          _ = _ := scale)
-  rw [hsub] at arg
-  calc
-    _ ≤ (2/(N:ℝ))*((n j:ℝ)-n i) := mul_le_mul_of_nonneg_left dr (by positivity)
-    _ = _ := by field_simp
-    _ ≤ _ := arg
+  have e : (Nat.dist i j:ℝ) + n i ≤ n j := by rw [Nat.dist_eq_sub_of_le h]; exact_mod_cast d
+  have hN : (n j:ℝ) ≤ N := by exact_mod_cast hj
+  have hp : 0 < π/N := by positivity
+  have hπ := mul_le_mul_of_nonneg_right (show (n j:ℝ)-n i ≤ N by linarith [Nat.cast_nonneg (α:=ℝ) (n i)]) hp.le
+  rw [mul_div_cancel₀ π (by positivity : (N:ℝ) ≠ 0)] at hπ
+  have := Real.mul_le_sin (x := ((n j:ℝ)-n i)*(π/N)/2)
+    (div_nonneg (mul_nonneg (by linarith [Nat.cast_nonneg (α:=ℝ) (Nat.dist i j)]) hp.le) zero_le_two) (by linarith)
+  rw [norm_sub_rev, show rot ((n j:ℝ)*(π/N)) - rot ((n i:ℝ)*(π/N)) = rot ((n i:ℝ)*(π/N)) *
+    (Complex.exp (Complex.I*(((n j:ℝ)-n i)*(π/N):ℝ)) - 1) by simp only [rot, mul_sub, ←Complex.exp_add]; push_cast; ring_nf,
+    norm_mul, rot_norm, one_mul, Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs]
+  refine le_trans ?_ (le_abs_self _)
+  calc (2/(N:ℝ))*(Nat.dist i j) ≤ (2/N)*((n j:ℝ)-n i) := by gcongr; linarith
+    _ = 2*(2/π*(((n j:ℝ)-n i)*(π/N)/2)) := by field_simp
+    _ ≤ _ := by linarith
 
 private lemma diffs (K i : ℕ) (hi : i < K) :
     (∏ j ∈ (range K).erase i, Nat.dist i j) = i.factorial*(K-1-i).factorial := by
@@ -321,6 +231,7 @@ private lemma diffs (K i : ℕ) (hi : i < K) :
 /-- For K occupied exponents up to N, some one of K consecutive angular
 samples controls each particular coefficient. The two factorials record the
 integer separation from the anchor on its left and right. -/
+-- Shortening note: the proof of angular below was changed (final nlinarith became linarith).
 theorem angular (n : ℕ → ℕ) (hm : StrictMono n) (a : ℕ → ℂ) (K N i : ℕ)
     (hi : i < K) (hn : 0 < N) (up : ∀ j < K, n j ≤ N) (z : ℂ) :
     ∃ j < K,
@@ -360,9 +271,10 @@ theorem angular (n : ℕ → ℕ) (hm : StrictMono n) (a : ℕ → ℂ) (K N i :
   change _ ≤ (N:ℝ)^(K-1)*‖val j‖
   change _*_*‖b i‖ ≤ _
   field_simp at tot
-  nlinarith only [tot,mul_pos pos (show 0 < (N:ℝ)^(K-1) by positivity)]
+  linarith only [tot,mul_pos pos (show 0 < (N:ℝ)^(K-1) by positivity)]
 
 /-- A convenient logarithmic form of the factorial loss in angular sampling. -/
+-- Shortening note: the proof of log_loss below was rewritten (statement unchanged).
 theorem log_loss (K N i : ℕ) (hK : 2 ≤ K) (hN : K ≤ N) (hi : i < K) :
     (K-1:ℕ)*log (N:ℝ) - log (i.factorial:ℝ) - log ((K-1-i).factorial:ℝ)
       ≤ (K:ℝ)*(1+log (4*N/K:ℝ)) := by
@@ -372,7 +284,7 @@ theorem log_loss (K N i : ℕ) (hK : 2 ≤ K) (hN : K ≤ N) (hi : i < K) :
   have hmk : (m:ℝ) ≤ K := by exact_mod_cast Nat.sub_le K 1
   have h2 : (K:ℝ) ≤ 2*m := by exact_mod_cast (show K ≤ 2*m by dsimp [m]; omega)
   have sp : (0:ℝ) < m := by positivity
-  have nn : 0 < (N:ℝ) := by exact_mod_cast (show 0<N by omega)
+  have nn : 0 < (N:ℝ) := Nat.cast_pos.mpr (by omega)
   have kp : 0 < (K:ℝ) := by positivity
   have hf := Real.pow_div_factorial_le_exp (m:ℝ) sp.le m
   have ft := Real.log_le_log (show 0 < (m:ℝ)^m/m.factorial by positivity) hf
@@ -387,21 +299,20 @@ theorem log_loss (K N i : ℕ) (hK : 2 ≤ K) (hN : K ≤ N) (hi : i < K) :
   rw [log_mul (by positivity) (by positivity),log_mul (by positivity) (by positivity),log_pow] at fc
   have ratio : 2*(N:ℝ)/m ≤ 4*N/K := by
     apply (div_le_div_iff₀ sp kp).mpr
-    nlinarith only [mul_le_mul_of_nonneg_left h2 (show 0 ≤ 2*(N:ℝ) by positivity)]
+    linarith only [mul_le_mul_of_nonneg_left h2 (show 0 ≤ 2*(N:ℝ) by positivity)]
   have rat := log_le_log (by positivity : (0:ℝ) < 2*N/m) ratio
   rw [log_div (by positivity) sp.ne',log_mul (by norm_num) nn.ne'] at rat
-  have hp : 0 ≤ log (4*N/K:ℝ) := log_nonneg ((one_le_div kp).mpr (by
-    have hr : (K:ℝ) ≤ N := by exact_mod_cast hN
-    linarith))
+  have hp : 0 ≤ log (4*N/K:ℝ) := log_nonneg ((one_le_div kp).mpr (by linarith [(show (K:ℝ) ≤ N by exact_mod_cast hN)]))
   change (m:ℝ)*Real.log N-Real.log (i.factorial:ℝ)-Real.log ((m-i).factorial:ℝ) ≤ _
   calc
     _ ≤ (m:ℝ)*(1+log (4*N/K:ℝ)) := by
-      nlinarith only [ft,fc,mul_le_mul_of_nonneg_left rat sp.le]
+      linarith only [ft,fc,mul_le_mul_of_nonneg_left rat sp.le]
     _ ≤ _ := mul_le_mul_of_nonneg_right hmk (by linarith)
 
 end OMA.Turan516
 
 /-! A local minimum-modulus estimate from factoring out the nearby zeros. -/
+-- Shortening note: the proof of local_bound was rewritten (statement unchanged).
 namespace OMA.Disk516
 open Polynomial Complex Metric InnerProductSpace Real
 open scoped Topology Classical
@@ -490,14 +401,8 @@ theorem local_bound (P : ℂ[X]) {w z : ℂ} {h g M : ℝ} (hh : 0 < h) (hg : 0 
     · rw [frontier_ball _ (by positivity : 0 < 5*h).ne']; exact Qcap
     · rwa [closure_ball _ (by positivity : 0 < 5*h).ne']
   have nz (x : ℂ) (hx : x ∈ closedBall w (2*h)) : Q.eval x ≠ 0 := by
-    rw [qval]
-    apply mul_ne_zero (mul_ne_zero (by exact pow_ne_zero _ (by exact_mod_cast
-      (by positivity : (3:ℝ)*h ≠ 0))) (leadingCoeff_ne_zero.mpr p0))
-    apply Multiset.prod_ne_zero
-    intro e
-    obtain ⟨a,ha,eq⟩ := Multiset.mem_map.mp e
-    have xa : x = a := sub_eq_zero.mp eq
-    exact (Multiset.mem_filter.mp ha).2 (by simpa [←xa,dist_comm] using mem_closedBall.mp hx)
+    simp [qval, p0, hh.ne', Multiset.prod_eq_zero_iff, sub_eq_zero, far]
+    exact fun _ => (dist_comm w x).trans_le hx
   have ss : closedBall w (2*h) ⊆ closedBall w (5*h) := closedBall_subset_closedBall (by linarith)
   have ww : w ∈ closedBall w (2*h) := mem_closedBall_self (by positivity)
   have zz : z ∈ closedBall w (2*h) := mem_closedBall.mpr (by linarith)
@@ -542,13 +447,15 @@ theorem local_bound (P : ℂ[X]) {w z : ℂ} {h g M : ℝ} (hh : 0 < h) (hg : 0 
   refine ⟨norm_pos_iff.mp posPz,?_⟩
   calc
     _ ≤ 3*(Real.log M-Real.log ‖P.eval w‖)+(nm:ℝ)*(Real.log (3*h)-Real.log g) := by
-      nlinarith only [Lz,H,logQ]
+      linarith only [Lz,H,logQ]
     _ ≤ 3*(Real.log M-Real.log ‖P.eval w‖)+_ := add_le_add_right loss _
     _ = _ := by ring
 
 end OMA.Disk516
 
 /-! Uniform loss of minimum modulus on a short annulus for a sparse polynomial. -/
+-- Shortening note: rewritten: avoid_roots (proof only: nlinarith became linarith), cap (unused
+-- radius hypothesis dropped) and local_estimate (proof only).
 namespace OMA.Sample516
 open Finset Polynomial Metric Real
 open OMA.Circle516
@@ -563,7 +470,7 @@ private lemma avoid_roots (P : ℂ[X]) {N : ℕ} (hd : P.natDegree ≤ N) (r δ 
     have b : (i:ℝ) ≤ N+1 := by exact_mod_cast (show i ≤ N+1 by omega)
     have lim : 4*gap*((N:ℝ)+1)=δ := by dsimp [gap]; field_simp
     have := mul_le_mul_of_nonneg_left b (show 0 ≤ 4*gap by positivity)
-    dsimp [sample]; constructor <;> nlinarith [mul_nonneg gp.le (Nat.cast_nonneg (α:=ℝ) i)]
+    dsimp [sample]; constructor <;> linarith [mul_nonneg gp.le (Nat.cast_nonneg (α:=ℝ) i)]
   by_contra! h
   let I := range (N+1)
   have hit (i : I) : ∃ a ∈ P.roots, |sample i-‖a‖| < gap :=
@@ -578,10 +485,10 @@ private lemma avoid_roots (P : ℂ[X]) {N : ℕ} (hd : P.natDegree ≤ N) (r δ 
     apply Subtype.ext
     rcases lt_trichotomy i.val j.val with hij|hij|hij
     · have d : (i.val:ℝ)+1 ≤ j.val := by exact_mod_cast hij
-      nlinarith only [mul_le_mul_of_nonneg_left d gp.le,lo.1,hi.2,gp]
+      linarith only [mul_le_mul_of_nonneg_left d gp.le,lo.1,hi.2,gp]
     · exact hij
     · have d : (j.val:ℝ)+1 ≤ i.val := by exact_mod_cast hij
-      nlinarith only [mul_le_mul_of_nonneg_left d gp.le,lo.2,hi.1,gp]
+      linarith only [mul_le_mul_of_nonneg_left d gp.le,lo.2,hi.1,gp]
   have card := card_le_card_of_injOn root (s := univ) (t := P.roots.toFinset)
     (fun i _ => Multiset.mem_toFinset.mpr (hr i)) inj.injOn
   simp [I] at card
@@ -596,7 +503,7 @@ private lemma poly_eval (n a K z) : (poly n a K).eval z = sectionSum n a K z := 
   simp [poly,sectionSum,eval_finsetSum]
 
 private lemma cap {K N : ℕ} (n : ℕ → ℕ) (a : ℕ → ℂ)
-    (up : ∀ j < K,n j ≤ N) {r mass t : ℝ} (_hr : 0 < r) (hmass : 0 ≤ mass) (ht : 0 ≤ t)
+    (up : ∀ j < K,n j ≤ N) {r mass t : ℝ} (hmass : 0 ≤ mass) (ht : 0 ≤ t)
     (peak : ∀ j < K, ‖a j‖*r^(n j) ≤ mass) {z : ℂ} (hz : ‖z‖ ≤ r*(1+t)) :
     ‖sectionSum n a K z‖ ≤ K*mass*exp (N*t) := by
   calc
@@ -617,6 +524,7 @@ private lemma cap {K N : ℕ} (n : ℕ → ℕ) (a : ℕ → ℂ)
 /-- A lower bound for every value on one circle in [r, r(1+K/N)], where K
 is the number of permitted terms and N bounds their degrees. The logarithm
 of the largest term controls both extrema, uniformly in the coefficients. -/
+-- Shortening note: the proof of local_estimate below was rewritten (statement unchanged).
 theorem local_estimate (n : ℕ → ℕ) (hm : StrictMono n) (a : ℕ → ℂ)
     (K N i : ℕ) (hK : 2 ≤ K) (hN : K ≤ N) (hi : i<K)
     (up : ∀ j < K,n j ≤ N) (r mass : ℝ) (hr : 0 < r) (hmass : 0 < mass)
@@ -629,8 +537,8 @@ theorem local_estimate (n : ℕ → ℕ) (hm : StrictMono n) (a : ℕ → ℂ)
       log ‖sectionSum n a K z‖ ≤ log mass + log K + K := by
   let P := poly n a K
   let δ := r*((K:ℝ)/N)
-  have kp : (0:ℝ) < K := by exact_mod_cast (show 0<K by omega)
-  have np : (0:ℝ) < N := by exact_mod_cast (show 0<N by omega)
+  have kp : (0:ℝ) < K := Nat.cast_pos.mpr (by omega)
+  have np : (0:ℝ) < N := Nat.cast_pos.mpr (by omega)
   have dp : 0 < δ := by dsimp [δ]; positivity
   have pd : P.natDegree ≤ N := natDegree_sum_le_of_forall_le _ _
     (fun j hj => (natDegree_monomial_le _).trans (up _ (mem_range.mp hj)))
@@ -649,7 +557,7 @@ theorem local_estimate (n : ℕ → ℕ) (hm : StrictMono n) (a : ℕ → ℂ)
       abs_of_nonneg (sub_nonneg.mpr ((div_le_one rhop).mpr hρ.1))]
     rw [hz]
     have := div_mul_cancel₀ r rhop.ne'
-    nlinarith only [hρ.2,this]
+    linarith only [hρ.2,this]
   obtain ⟨j,hj,jlarge⟩ := OMA.Turan516.angular n hm a K N i hi (by omega) up base
   let θ : ℝ := j*(π/N)
   let w := base*Complex.exp ((θ:ℂ)*Complex.I)
@@ -670,7 +578,7 @@ theorem local_estimate (n : ℕ → ℕ) (hm : StrictMono n) (a : ℕ → ℂ)
     calc
       _ ≤ dist z base+dist w base := by simpa [dist_comm base w] using dist_triangle z base w
       _ ≤ δ + r*θ := add_le_add baseDist jw
-      _ ≤ _ := by dsimp [δ] at *; nlinarith only [mul_le_mul_of_nonneg_left θlim hr.le]
+      _ ≤ _ := by dsimp [δ] at *; linarith only [mul_le_mul_of_nonneg_left θlim hr.le]
   change (i.factorial:ℝ)*(K-1-i).factorial*‖a i*base^(n i)‖ ≤
       (N:ℝ)^(K-1)*‖sectionSum n a K w‖ at jlarge
   rw [norm_mul,norm_pow,baseNorm,anchor,←poly_eval] at jlarge
@@ -689,11 +597,11 @@ theorem local_estimate (n : ℕ → ℕ) (hm : StrictMono n) (a : ℕ → ℂ)
     have xx := norm_le_norm_add_norm_sub' x w
     rw [←dist_eq_norm,mem_sphere.mp hx,wn] at xx
     rw [show M=K*mass*exp (25*K) from rfl,←ew,poly_eval]
-    apply cap n a up hr hmass.le (by positivity) peak
+    apply cap n a up hmass.le (by positivity) peak
     dsimp [δ] at xx; linarith only [xx]
   let g := δ/(4*((N:ℝ)+1))
   have gp : 0 < g := by dsimp [g]; positivity
-  have gh : g ≤ 5*δ := (div_le_iff₀ (by positivity)).mpr (by nlinarith [mul_nonneg dp.le np.le])
+  have gh : g ≤ 5*δ := (div_le_iff₀ (by positivity)).mpr (by linarith [mul_nonneg dp.le np.le])
   obtain ⟨nz,L⟩ := OMA.Disk516.local_bound P (by positivity) gp gh dist_w (norm_pos_iff.mp wp)
     (fun x hx => (hgap x hx).trans (hz ▸ abs_norm_sub_norm_le z x)) sphereCap
   have constant : 3*(5*δ)/g=60*((N:ℝ)+1) := by dsimp [g]; field_simp; ring
@@ -711,7 +619,7 @@ theorem local_estimate (n : ℕ → ℕ) (hm : StrictMono n) (a : ℕ → ℂ)
   have lower := mul_le_mul_of_nonneg_left (show log M-log ‖P.eval w‖ ≤
       log K+26*K+K*log (4*(N:ℝ)/K) by rw [lm]; linarith only [sample]) nonneg
   have ew' : (N:ℝ)*((K:ℝ)/N)=K := by field_simp
-  have upper := cap n a up hr hmass.le (show 0 ≤ (K:ℝ)/N by positivity) peak (hz ▸ (hrho ▸ hρ).2)
+  have upper := cap n a up hmass.le (show 0 ≤ (K:ℝ)/N by positivity) peak (hz ▸ (hrho ▸ hρ).2)
   rw [ew'] at upper
   rw [←poly_eval] at upper ⊢
   refine ⟨nz,(sub_le_sub_right (log_le_log hmass μM) _).trans (L.trans lower),?_⟩
@@ -723,6 +631,8 @@ end OMA.Sample516
 
 /-! Quantify the number of frequencies in an initial segment from the
 exponent growth hypothesis of Kővári's theorem. -/
+-- Shortening note: the proof of count was changed (nlinarith calls became linarith); logarithm_vs_sqrt
+-- is unchanged.
 namespace OMA.Support516
 open Real Filter
 open scoped Topology
@@ -750,7 +660,7 @@ theorem count {n : ℕ → ℕ} {p : ℝ} (hp : 0<p)
   rcases le_or_gt (k:ℝ) (sqrt D) with sk|sk
   · have hsmall := mul_le_mul (by linarith : (k:ℝ)+1≤2*sqrt D) hd
         (rpow_nonneg lp.le p) (by positivity : 0≤2*sqrt D)
-    nlinarith [mul_nonneg (rpow_nonneg (by norm_num : (0:ℝ)≤2) p) h0.le]
+    linarith [mul_nonneg (rpow_nonneg (by norm_num : (0:ℝ)≤2) p) h0.le]
   · have hl := log_le_log (sqrt_pos.mpr h0) sk.le
     rw [log_sqrt h0.le] at hl
     have pp := rpow_le_rpow (by linarith : 0≤log D/2) hl hp.le
@@ -760,96 +670,20 @@ theorem count {n : ℕ → ℕ} {p : ℝ} (hp : 0<p)
     have main := mul_le_mul_of_nonneg_right (mid.trans ((gap k).le.trans hk)) (rpow_nonneg (by norm_num : (0:ℝ)≤2) p)
     rw [mul_assoc,← fact] at main
     have hsD : sqrt D ≤ D := by nlinarith
-    nlinarith
+    linarith
 
 end OMA.Support516
 
 /-! A normal log-radius and a uniform truncation estimate for finite
 lacunary polynomials. The length of the search window is independent of
 the degree, and the tail estimate remains valid on a smaller disk. -/
+-- Shortening note: this section no longer contains the normal radius or the truncation estimate.
+-- Removed: step_sum, normal, truncate. Their arguments now live inside Assemble516.normal_peak and
+-- Assemble516.tail (their docstrings were moved there). Only step remains here (unchanged).
 namespace OMA.Normal516
 open Finset Filter Real
 
 noncomputable def step (q : ℝ) (j : ℕ) := ((j:ℝ)+1)^(-q)
-
-theorem step_sum {q : ℝ} (hq : 1<q) : Summable (step q) := by
-  have h := (summable_nat_rpow.mpr (by linarith : -q < -1))
-  apply ((summable_nat_add_iff 1).mpr h).congr
-  intro j
-  simp [step]
-
-/-- If every short forward step were bad, the heights would double forever
-before a fixed finite time. The first good step retains a quantitative
-relation between its length and the accumulated height. -/
-theorem normal {q : ℝ} (hq : 1<q) (T : ℝ) (Y : ℝ → ℝ) (hY : 1 ≤ Y T)
-    (bounded : ∃ B : ℝ, ∀ t ∈ Set.Icc T (T+∑' j, step q j), Y t ≤ B) :
-    ∃ j : ℕ, ∃ t ∈ Set.Icc T (T+∑' i, step q i),
-      2^(j:ℕ)*Y T ≤ Y t ∧ Y (t+step q j) ≤ 2*Y t := by
-  classical
-  let t (j : ℕ) := T + ∑ i ∈ range j, step q i
-  have pos (j : ℕ) : 0 ≤ step q j := (rpow_nonneg (by positivity) _)
-  have hmem (j : ℕ) : t j ∈ Set.Icc T (T+∑' i, step q i) := by
-    refine ⟨le_add_of_nonneg_right (sum_nonneg (fun i _ => pos i)),?_⟩
-    exact add_le_add_right ((step_sum hq).sum_le_tsum _ (fun i _ => pos i)) _
-  have hsucc (j : ℕ) : t (j+1) = t j + step q j := by simp [t,sum_range_succ,add_assoc]
-  have doubled (m : ℕ) (h : ∀ j < m, ¬Y (t j + step q j) ≤ 2*Y (t j)) :
-      (2:ℝ)^m*Y T ≤ Y (t m) := by
-    induction m with
-    | zero => simp [t]
-    | succ m ih =>
-      have hh := ih (fun j hj => h j (by omega))
-      have hh' := lt_of_not_ge (h m (by omega))
-      rw [hsucc,pow_succ]
-      nlinarith
-  have good : ∃ j, Y (t j+step q j) ≤ 2*Y (t j) := by
-    by_contra! fail
-    obtain ⟨B,hB⟩ := bounded
-    obtain ⟨m,hm⟩ := ((tendsto_pow_atTop_atTop_of_one_lt (by norm_num : 1<(2:ℝ))).eventually_gt_atTop B).exists
-    have hh := doubled m (fun j _ => not_le.mpr (fail j))
-    have hb := hB (t m) (hmem m)
-    nlinarith [mul_nonneg (by positivity : (0:ℝ)≤2^m) (sub_nonneg.mpr hY)]
-  exact ⟨Nat.find good,t (Nat.find good),hmem _,doubled _ (fun _ hj => Nat.find_min good hj),Nat.find_spec good⟩
-
-/-- Bound the entire discarded tail, independently of the number of monomials.
-The geometric majorant is summed over distinct exponents, not coefficient indices. -/
-theorem truncate {n : ℕ → ℕ} (hn : StrictMono n) (v : ℕ → ℝ)
-    (K D : ℕ) {t δ u Y : ℝ} (hδ : 0 < δ)
-    (hu : u ≤ t+δ/2) (hD : 8*Y ≤ δ*(D:ℝ))
-    (future : ∀ i < K, v i * exp ((n i:ℝ)*(t+δ)) ≤ exp (2*Y)) :
-    ∑ i ∈ (range K).filter (fun i => D < n i), v i * exp ((n i:ℝ)*u)
-      ≤ exp (-2*Y) / (1-exp (-δ/2)) := by
-  classical
-  let S := (range K).filter (fun i => D < n i)
-  let g := fun i => n i - D
-  have hinj : Set.InjOn g (S : Set ℕ) := by
-    intro i hi j hj h
-    have hi' := (mem_filter.mp hi).2
-    have hj' := (mem_filter.mp hj).2
-    apply hn.injective
-    change n i-D=n j-D at h
-    omega
-  have hpt (i : ℕ) (hi : i ∈ S) : v i * exp ((n i:ℝ)*u) ≤
-      exp (-2*Y) * (exp (-δ/2))^(g i) := by
-    have hi' := mem_filter.mp hi
-    have e : (g i : ℝ) = (n i:ℝ) - D := Nat.cast_sub hi'.2.le
-    have f := future i (mem_range.mp hi'.1)
-    have hu' := mul_le_mul_of_nonneg_left hu (Nat.cast_nonneg (n i) : (0:ℝ)≤n i)
-    calc
-      _ = (v i * exp ((n i:ℝ)*(t+δ))) * exp ((n i:ℝ)*(u-(t+δ))) := by
-        rw [mul_assoc, ← exp_add]; congr 2; ring
-      _ ≤ exp (2*Y) * exp ((n i:ℝ)*(u-(t+δ))) :=
-        mul_le_mul_of_nonneg_right f (exp_pos _).le
-      _ ≤ _ := by
-        rw [← exp_nat_mul, ← exp_add, ← exp_add, exp_le_exp, e]
-        nlinarith
-  have hlt : exp (-δ/2) < 1 := exp_lt_one_iff.mpr (by linarith)
-  have hgeom := (summable_geometric_of_lt_one (exp_pos _).le hlt).sum_le_tsum
-    (S.image g) (fun i _ => pow_nonneg (exp_pos _).le i)
-  rw [tsum_geometric_of_lt_one (exp_pos _).le hlt, sum_image hinj] at hgeom
-  calc
-    _ ≤ ∑ i ∈ S, exp (-2*Y) * (exp (-δ/2))^(g i) := sum_le_sum hpt
-    _ = exp (-2*Y) * ∑ i ∈ S, (exp (-δ/2))^(g i) := (mul_sum ..).symm
-    _ ≤ _ := by simpa only [div_eq_mul_inv] using mul_le_mul_of_nonneg_left hgeom (exp_pos (-2*Y)).le
 
 end OMA.Normal516
 
@@ -857,28 +691,15 @@ namespace OMA.Param516
 open Real Filter
 open scoped Topology
 
-noncomputable def C (q : ℝ) := (1+1/log 2)^q
-
-theorem C_pos (q : ℝ) : 0<C q := by
-  have : 0 < log 2 := log_pos (by norm_num)
-  exact rpow_pos_of_pos (by positivity) _
-
 theorem tail_one {δ Y : ℝ} (hd : 0<δ) (hy : δ⁻¹ ≤ Y) :
     exp (-2*Y)/(1-exp (-δ/2)) ≤ 1 := by
-  have he : 0<exp (δ/2) := exp_pos _
-  have h1 : 0<1-exp (-δ/2) := sub_pos.mpr (exp_lt_one_iff.mpr (by linarith))
-  apply (div_le_one h1).mpr
-  have hE := add_one_le_exp (δ/2)
-  have down : exp (-δ/2) ≤ (1+δ/2)⁻¹ := by
-    rw [neg_div,exp_neg]; exact inv_anti₀ (by positivity) (by linarith)
-  have up := add_one_le_exp (2*Y)
-  have hY : 0<Y := (inv_pos.mpr hd).trans_le hy
-  have hh : (1+2*Y)⁻¹ ≤ (1+2/δ)⁻¹ := by
-    apply inv_anti₀ (by positivity)
-    rw [div_eq_mul_inv]; linarith
-  rw [show -2*Y = -(2*Y) by ring, exp_neg]
-  have ex : (exp (2*Y))⁻¹ ≤ (1+2*Y)⁻¹ := inv_anti₀ (by positivity) (by linarith)
+  have h1 : exp (-δ/2) ≤ (1+δ/2)⁻¹ := by
+    rw [neg_div,exp_neg]; exact inv_anti₀ (by positivity) (by linarith [add_one_le_exp (δ/2)])
+  have h2 : exp (-2*Y) ≤ (1+2/δ)⁻¹ := by
+    rw [neg_mul,exp_neg,div_eq_mul_inv]
+    exact inv_anti₀ (by positivity) (by linarith [add_one_le_exp (2*Y)])
   have alg : (1+2/δ)⁻¹ = 1-(1+δ/2)⁻¹ := by field_simp; ring
+  rw [div_le_one (sub_pos.mpr (exp_lt_one_iff.mpr (by linarith)))]
   linarith
 
 theorem scale {q : ℝ} (hq : 0<q) : ∀ᶠ Y : ℝ in atTop, ∀ j : ℕ,
@@ -886,16 +707,15 @@ theorem scale {q : ℝ} (hq : 0<q) : ∀ᶠ Y : ℝ in atTop, ∀ j : ℕ,
     let δ := OMA.Normal516.step q j
     let D := ⌈8*Y/δ⌉₊
     0<δ ∧ δ≤1 ∧ 8*Y ≤ δ*(D:ℝ) ∧ Y≤(D:ℝ) ∧
-    (D:ℝ) ≤ (8*C q+1)*Y*(log Y)^q ∧ 1/(C q*(log Y)^q) ≤ δ ∧
+    (D:ℝ) ≤ (8*3^q+1)*Y*(log Y)^q ∧ 1/(3^q*(log Y)^q) ≤ δ ∧
     exp (-2*Y)/(1-exp (-δ/2)) ≤ 1 := by
   filter_upwards [OMA.Support516.logarithm_vs_sqrt q,eventually_ge_atTop (exp 1),
-    eventually_ge_atTop ((C q)^2)] with Y hlog hY hC
-  have cp := C_pos q
+    eventually_ge_atTop (((3:ℝ)^q)^2)] with Y hlog hY hC
+  have cp : (0:ℝ) < 3^q := by positivity
   have yp := (exp_pos 1).trans_le hY
   have ly : 1≤log Y := by simpa using log_le_log (exp_pos 1) hY
   have ly' : 0<log Y := by linarith
   have y1 : 1≤Y := (one_le_exp (by norm_num : (0:ℝ)≤1)).trans hY
-  have l2 : 0 < log 2 := log_pos (by norm_num)
   intro j hj
   dsimp only
   let δ := OMA.Normal516.step q j
@@ -907,31 +727,32 @@ theorem scale {q : ℝ} (hq : 0<q) : ∀ᶠ Y : ℝ in atTop, ∀ j : ℕ,
     exact rpow_le_one_of_one_le_of_nonpos (by linarith [Nat.cast_nonneg (α:=ℝ) j] : 1≤(j:ℝ)+1) (by linarith)
   have lj := log_le_log (pow_pos (by norm_num : (0:ℝ)<2) j) hj
   rw [log_pow] at lj
-  have jb := (le_div_iff₀ l2).mpr lj
-  have jbound : (j:ℝ)+1 ≤ (1+1/log 2)*log Y := by rw [add_mul,one_mul,one_div,mul_comm (log 2)⁻¹,← div_eq_mul_inv]; linarith
-  have cc : δ⁻¹ ≤ C q * (log Y)^q := by
-    rw [di,C,← mul_rpow (by positivity) ly'.le]
+  have jbound : (j:ℝ)+1 ≤ 3*log Y := by nlinarith [log_two_gt_d9, (Nat.cast_nonneg j : (0:ℝ) ≤ j)]
+  have cc : δ⁻¹ ≤ 3^q * (log Y)^q := by
+    rw [di,← mul_rpow (by norm_num) ly'.le]
     exact rpow_le_rpow jp.le jbound hq.le
   have dy : δ⁻¹ ≤ Y := by
     have hs := sq_sqrt yp.le
     have hs' := sqrt_nonneg Y
-    have c_le : C q ≤ sqrt Y := by nlinarith
-    exact cc.trans ((mul_le_mul c_le hlog (rpow_nonneg ly'.le _) hs').trans (by nlinarith))
+    have c_le : (3:ℝ)^q ≤ sqrt Y := by nlinarith
+    exact cc.trans ((mul_le_mul c_le hlog (rpow_nonneg ly'.le _) hs').trans (by linarith))
   have ce := Nat.le_ceil (8*Y/δ)
   have cl := Nat.ceil_lt_add_one (by positivity : 0≤8*Y/δ)
   have dc : 8*Y ≤ δ*(D:ℝ) := by simpa only [mul_comm δ] using (div_le_iff₀ dp).mp ce
-  have dc' : Y≤(D:ℝ) := by nlinarith [mul_le_mul_of_nonneg_right d1 (Nat.cast_nonneg D : (0:ℝ)≤D)]
-  have dd : (D:ℝ) ≤ (8*C q+1)*Y*(log Y)^q := by
+  have dc' : Y≤(D:ℝ) := by linarith [mul_le_mul_of_nonneg_right d1 (Nat.cast_nonneg D : (0:ℝ)≤D)]
+  have dd : (D:ℝ) ≤ (8*3^q+1)*Y*(log Y)^q := by
     have p1 := one_le_rpow ly hq.le
     have aa := mul_le_mul_of_nonneg_left cc (by positivity : 0≤8*Y)
     rw [← div_eq_mul_inv] at aa
-    nlinarith [one_le_mul_of_one_le_of_one_le y1 p1]
+    linarith [one_le_mul_of_one_le_of_one_le y1 p1]
   exact ⟨dp,d1,dc,dc',dd,by
     simpa [one_div] using inv_anti₀ (inv_pos.mpr dp) cc,tail_one dp dy⟩
 
 end OMA.Param516
 
 /-! The entropy loss for the sparse polynomial is sublinear in its log maximum. -/
+-- Shortening note: the proof of bounds was rewritten (statement unchanged). In the Param516
+-- section above it (which has no header): removed C and C_pos (the constant is now 3^q); rewritten tail_one and scale.
 namespace OMA.Error516
 open Filter Real
 open scoped Topology
@@ -959,11 +780,8 @@ theorem bounds (A c ε : ℝ) (hA : 0 < A) (hc : 0 < c) (hε : 0 < ε) :
   let p := 2+c
   let s := 1+2*a
   have ap : 0 < a := by dsimp [a]; positivity
-  have qp : 0 < q := by dsimp [q]; positivity
   have pp : 0 < p := by dsimp [p]; positivity
-  have sp : 0 < s := by dsimp [s]; positivity
   have rest : 0 < p-q := by dsimp [p,q,a]; linarith
-  have lograt := log_pos (by norm_num : (1:ℝ)<3/2)
   have cutoff : ∀ᶠ x : ℝ in atTop, 1 ≤ x ∧ 1 ≤ log x ∧
       log 120 ≤ log x ∧ 3+2/log (3/2:ℝ) ≤ (log x)^a ∧
       28+|log (4/A)|+p*log (log x) ≤ (log x)^a := by
@@ -1024,7 +842,7 @@ theorem bounds (A c ε : ℝ) (hA : 0 < A) (hc : 0 < c) (hε : 0 < ε) :
     rw [logid]
     calc
       _ ≤ K*(27+|log (4/A)|+p*log ld)+J := by
-        nlinarith only [log_le_sub_one_of_pos Kp,extra,mul_le_mul_of_nonneg_left (le_abs_self (log (4/A))) Kp.le]
+        linarith only [log_le_sub_one_of_pos Kp,extra,mul_le_mul_of_nonneg_left (le_abs_self (log (4/A))) Kp.le]
       _ ≤ J*(27+|log (4/A)|+p*log ld)+J :=
         add_le_add_left (mul_le_mul_of_nonneg_right Ku coeff) _
       _ = J*(28+|log (4/A)|+p*log ld) := by ring
@@ -1061,35 +879,32 @@ end OMA.Error516
 
 /-! Turning logarithmic bounds for a finite section into a strict modulus
 estimate, allowing an additive error of one at both ends of the comparison. -/
+-- Shortening note: rewritten: upper_error (proof only) and finish (conclusion now 2 + (1+W)^s).
 namespace OMA.Value516
 open Filter Real
 
 theorem upper_error {K D : ℝ} (hK : 2 ≤ K) (hD : K ≤ D) :
     log K+K ≤ (3+log (60*(D+1))/log (3/2:ℝ))*(log K+26*K+K*log (4*D/K)) := by
-  have kp : 0 < K := by linarith
-  have lk := log_nonneg (show 1 ≤ K by linarith)
-  have arg := log_nonneg ((one_le_div kp).mpr (show K ≤ 4*D by linarith))
-  have lD := log_nonneg (show 1 ≤ 60*(D+1) by linarith)
-  have ratio := div_nonneg lD (log_nonneg (by norm_num : (1:ℝ) ≤ 3/2))
-  calc
-    log K+K = 1*(log K+K) := by ring
-    _ ≤ _ := mul_le_mul (by linarith) (by nlinarith [mul_nonneg kp.le arg])
-      (by linarith) (by linarith)
+  have := log_nonneg (show 1 ≤ K by linarith)
+  have := mul_nonneg (by linarith : 0 ≤ K) (log_nonneg ((one_le_div (by linarith)).mpr (show K ≤ 4*D by linarith)))
+  have := div_nonneg (log_nonneg (show 1 ≤ 60*(D+1) by linarith)) (log_nonneg (by norm_num : (1:ℝ) ≤ 3/2))
+  exact (show log K+K ≤ log K+26*K+K*log (4*D/K) by linarith).trans
+    (le_mul_of_one_le_left (by linarith) (by linarith))
 
 theorem finish {s : ℝ} (hs : 0 < s) (hs' : s < 1) :
     ∃ ε > (0:ℝ), ∀ᶠ Y : ℝ in atTop, ∀ x y X W : ℝ,
       0 < x → 0 < y → log x ≥ Y-ε*Y → log y ≤ Y+ε*Y →
-      x-1 ≤ X → W ≤ y+1 → 0 ≤ W → 1+(1+W)^s ≤ X := by
+      x-1 ≤ X → W ≤ y+1 → 0 ≤ W → 2+(1+W)^s ≤ X := by
   let ε := (1-s)/4
   have ep : 0 < ε := by dsimp [ε]; linarith
   let g := 1-ε-s*(1+ε)
   have gp : 0 < g := by
     dsimp [g,ε]
-    nlinarith only [sq_nonneg (1-s),hs']
+    linarith only [sq_nonneg (1-s),hs']
   refine ⟨ε,ep,?_⟩
   have growing : Tendsto (fun Y : ℝ => exp (g*Y)) atTop atTop :=
     tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop gp)
-  filter_upwards [eventually_ge_atTop (0:ℝ), growing.eventually_ge_atTop ((3:ℝ)^s+2)]
+  filter_upwards [eventually_ge_atTop (0:ℝ), growing.eventually_ge_atTop ((3:ℝ)^s+3)]
     with Y Yp sep
   intro x y X W xp yp hx hy Xlo Wup Wlo
   let t := Y+ε*Y
@@ -1103,14 +918,17 @@ theorem finish {s : ℝ} (hs : 0 < s) (hs' : s < 1) :
   have fac : exp (g*Y)*exp (t*s) = exp (Y-ε*Y) := by
     rw [←exp_add]; congr 1; dsimp [g,t]; ring
   have et' : 1 ≤ exp (t*s) := one_le_exp (mul_nonneg tp hs.le)
-  have scale : ((3:ℝ)^s+2)*exp (t*s) ≤ x :=
+  have scale : ((3:ℝ)^s+3)*exp (t*s) ≤ x :=
     (mul_le_mul_of_nonneg_right sep (exp_pos _).le).trans (fac ▸ dx)
-  nlinarith only [ew,scale,et',Xlo]
+  linarith only [ew,scale,et',Xlo]
 
 end OMA.Value516
 
 /-! Select a normal radius, retain the initial segment of frequencies through
 the cutoff, and bound the rest of the polynomial on the sampling circle. -/
+-- Shortening note: removed growth (inlined in windows). Rewritten: normal_peak (now contains the
+-- argument of the removed Normal516.normal and step_sum), segment, tail (now contains the argument
+-- of the removed Normal516.truncate), windows, and the final OMA.solution term.
 namespace OMA.Assemble516
 open Finset Filter Real
 open scoped Topology
@@ -1119,16 +937,11 @@ open OMA.Circle516 OMA.Window516 OMA.Normal516
 private noncomputable def term (n : ℕ → ℕ) (a : ℕ → ℂ) (i : ℕ) (t : ℝ) :=
   ‖a i‖ * exp ((n i : ℝ)*t)
 
-private lemma growth {n : ℕ → ℕ} (hm : StrictMono n) {a : ℕ → ℂ}
-    {d T : ℝ} (hd : 0<d) (hd' : d≤‖a 1‖) (hT : 0≤T) :
-    exp (log d+T) ≤ term n a 1 T := by
-  have e : 1 ≤ n 1 := by have := hm (show 0<1 by decide); omega
-  have h : (1:ℝ) ≤ n 1 := by exact_mod_cast e
-  rw [exp_add,exp_log hd]
-  apply mul_le_mul hd' _ (exp_pos T).le (norm_nonneg _)
-  apply exp_le_exp.mpr
-  simpa only [one_mul] using mul_le_mul_of_nonneg_right h hT
-
+/-- If every short forward step were bad, the heights would double forever
+before a fixed finite time. The first good step retains a quantitative
+relation between its length and the accumulated height. -/
+-- Shortening note: this docstring belonged to the removed Normal516.normal; its argument is now
+-- inlined in normal_peak below, which this docstring now precedes.
 private lemma normal_peak {n : ℕ → ℕ} {a : ℕ → ℂ} {K : ℕ} (hK : 2≤K)
     {q T X : ℝ} (hq : 1<q) (hX : 1≤X) (anch : exp X ≤ term n a 1 T) :
     ∃ j : ℕ, ∃ t ∈ Set.Icc T (T+∑' l, step q l), ∃ Y : ℝ, ∃ i < K,
@@ -1154,75 +967,95 @@ private lemma normal_peak {n : ℕ → ℕ} {a : ℕ → ℂ} {K : ℕ} (hK : 2�
     refine le_trans ?_ (peak y (I x) (hI x))
     unfold term
     gcongr
-  obtain ⟨j,t,ht,grows,smooth⟩ := normal hq T F (hX.trans lower)
-    ⟨_,fun u hu => mono hu.2⟩
-  have dbl : (1:ℝ)≤2^j := one_le_pow₀ (by norm_num)
-  refine ⟨j,t,ht,F t,I t,hI t,lower.trans (mono ht.1),?_,(pf t).symm,?_,?_⟩
-  · nlinarith only [grows, mul_nonneg (zero_le_one.trans dbl) (sub_nonneg.mpr (hX.trans lower))]
-  · intro l hl; rw [pf]; exact peak t l hl
+  let t (j : ℕ) := T + ∑ i ∈ range j, step q i
+  have st (j : ℕ) : 0 ≤ step q j := rpow_nonneg (by positivity) _
+  have hmem (j : ℕ) : t j ∈ Set.Icc T (T+∑' i, step q i) :=
+    ⟨le_add_of_nonneg_right (sum_nonneg fun i _ => st i),
+      add_le_add_right ((((summable_nat_add_iff 1).mpr (summable_nat_rpow.mpr (by linarith : -q < -1))).congr
+        fun j => by simp [step]).sum_le_tsum _ fun i _ => st i) _⟩
+  have doubled (m : ℕ) (h : ∀ j < m, ¬F (t j + step q j) ≤ 2*F (t j)) :
+      (2:ℝ)^m*F T ≤ F (t m) := by
+    induction m with
+    | zero => simp [t]
+    | succ m ih =>
+      have := ih fun j hj => h j (by omega)
+      have := lt_of_not_ge (h m (by omega))
+      rw [show t (m+1) = t m + step q m by simp [t,sum_range_succ,add_assoc],pow_succ]
+      linarith
+  have good : ∃ j, F (t j+step q j) ≤ 2*F (t j) := by
+    by_contra! fail
+    obtain ⟨m,hm⟩ := ((tendsto_pow_atTop_atTop_of_one_lt (by norm_num : 1<(2:ℝ))).eventually_gt_atTop
+      (F (T+∑' i, step q i))).exists
+    linarith [doubled m (fun j _ => not_le.mpr (fail j)), mono (hmem m).2,
+      mul_nonneg (by positivity : (0:ℝ)≤2^m) (sub_nonneg.mpr (hX.trans lower))]
+  have grows := doubled _ fun _ hj => Nat.find_min good hj
+  have dbl : (1:ℝ)≤2^Nat.find good := one_le_pow₀ (by norm_num)
+  refine ⟨Nat.find good,_,hmem (Nat.find good),F _,I _,hI _,lower.trans (mono (hmem _).1),?_,(pf _).symm,?_,?_⟩
+  · linarith only [grows, mul_nonneg (zero_le_one.trans dbl) (sub_nonneg.mpr (hX.trans lower))]
+  · intro l hl; rw [pf]; exact peak _ l hl
   · intro l hl
-    exact (peak _ l hl).trans ((pf _).symm.trans_le (exp_le_exp.mpr smooth))
+    exact (peak _ l hl).trans ((pf _).symm.trans_le (exp_le_exp.mpr (Nat.find_spec good)))
 
 private lemma segment {n : ℕ → ℕ} (hm : StrictMono n) (h0 : 0<n 0)
     (K D : ℕ) (hK : 2≤K) (h1 : n 1≤D) :
-    ∃ L : ℕ, 2 ≤ L ∧ L ≤ K ∧ L ≤ D ∧ (∀ i < L, n i ≤ D) ∧ (∀ i < K, D < n i ↔ L ≤ i) := by
+    ∃ L : ℕ, 2 ≤ L ∧ L ≤ K ∧ L ≤ D ∧ (∀ i < L, n i ≤ D) ∧ ∀ i < K, L ≤ i → D < n i := by
   have grow (i : ℕ) : i+1 ≤ n i := by
     induction i with
     | zero => omega
-    | succ i ih => exact (Nat.succ_le_succ ih).trans (hm (Nat.lt_succ_self i))
+    | succ i ih => exact ih.trans_lt (hm i.lt_succ_self)
   have ex : ∃ r, D<n r := ⟨D,grow D⟩
-  let r := Nat.find ex
-  have high : D<n r := Nat.find_spec ex
-  have low (i:ℕ) (hi:i<r) : n i≤D := le_of_not_gt (Nat.find_min ex hi)
-  have above (i:ℕ) (hi:r ≤ i) := high.trans_le (hm.monotone hi)
-  have r2 : 2≤r := by by_contra! h; have := above 1 (by omega); omega
-  let L := min K r
-  have l2 : 2≤L := le_min hK r2
-  have lk : L≤K := min_le_left _ _
-  have lr : L≤r := min_le_right _ _
-  have prev := low (L-1) (by omega)
-  have incr := grow (L-1)
-  refine ⟨L,l2,lk,by omega,fun i hi => low i (lt_of_lt_of_le hi lr),?_⟩
-  intro i hi
-  constructor
-  · intro h; by_contra! h'; have := low i (lt_of_lt_of_le h' lr); omega
-  · intro h; apply above
-    change min K r ≤ i at h
-    omega
+  have r2 : 2 ≤ Nat.find ex := (Nat.le_find_iff ..).mpr fun m h => not_lt.mpr ((hm.monotone (by omega)).trans h1)
+  have low (i:ℕ) (hi : i < min K (Nat.find ex)) : n i≤D := not_lt.mp (Nat.find_min ex (by omega))
+  have := grow (min K (Nat.find ex) - 1)
+  have := low (min K (Nat.find ex) - 1) (by omega)
+  exact ⟨_, le_min hK r2, min_le_left .., by omega, low, fun i _ h => (Nat.find_spec ex).trans_le (hm.monotone (by omega))⟩
 
+/-- Bound the entire discarded tail, independently of the number of monomials.
+The geometric majorant is summed over distinct exponents, not coefficient indices. -/
+-- Shortening note: this docstring belonged to the removed Normal516.truncate; its argument is now
+-- inlined in tail below, which this docstring now precedes. The sum now runs over Ico L K.
 private lemma tail {n : ℕ → ℕ} (hm : StrictMono n) (a : ℕ → ℂ)
-    {K L D : ℕ} (lk : L≤K) (cut : ∀ i < K, D < n i ↔ L ≤ i)
+    {K L D : ℕ} (lk : L≤K) (cut : ∀ i < K, L ≤ i → D < n i)
     {t δ Y ρ : ℝ} (hδ : 0<δ) (hρ : 0<ρ) (hu : log ρ≤t+δ/2)
     (hD : 8*Y≤δ*(D:ℝ)) (future : ∀ i<K, term n a i (t+δ) ≤ exp (2*Y))
     (tiny : exp (-2*Y)/(1-exp (-δ/2))≤1) {z:ℂ} (hz : ‖z‖=ρ) :
     ‖sectionSum n a K z-sectionSum n a L z‖≤1 := by
-  classical
-  have eq : (range K).filter (fun i => ¬ D<n i) = range L := by
-    ext i
-    simp only [mem_filter,mem_range]
-    constructor
-    · rintro ⟨iK,il⟩; exact lt_of_not_ge (fun h => il ((cut _ iK).mpr h))
-    · intro il; have iK := il.trans_le lk
-      exact ⟨iK,fun hi => (Nat.not_le_of_lt il) ((cut _ iK).mp hi)⟩
-  have partition := sum_filter_add_sum_filter_not (range K) (fun i => D<n i) (fun i => a i*z^(n i))
-  rw [eq] at partition
-  change ‖(∑ i ∈ range K, a i*z^(n i))-(∑ i ∈ range L, a i*z^(n i))‖≤1
-  rw [←partition,add_sub_cancel_right]
-  apply (norm_sum_le ..).trans
-  have tr := truncate hm (fun i => ‖a i‖) K D hδ hu hD future
-  simpa only [norm_mul,norm_pow,hz,exp_nat_mul,exp_log hρ] using tr.trans tiny
+  rw [sectionSum, sectionSum, ←sum_Ico_eq_sub _ lk]
+  refine (norm_sum_le ..).trans (le_trans ?_ tiny)
+  have hD' (i) (hi : i ∈ Ico L K) : D < n i := cut i (mem_Ico.mp hi).2 (mem_Ico.mp hi).1
+  let g := fun i => n i - D
+  have hlt : exp (-δ/2) < 1 := exp_lt_one_iff.mpr (by linarith)
+  have hgeom := (summable_geometric_of_lt_one (exp_pos _).le hlt).sum_le_tsum
+    ((Ico L K).image g) (fun i _ => pow_nonneg (exp_pos _).le i)
+  rw [tsum_geometric_of_lt_one (exp_pos _).le hlt, sum_image fun i hi j hj h => hm.injective (by
+    have := hD' i hi; have := hD' j hj; simp only [g] at h; omega)] at hgeom
+  calc
+    _ ≤ ∑ i ∈ Ico L K, exp (-2*Y) * (exp (-δ/2))^(g i) := sum_le_sum fun i hi => ?_
+    _ = exp (-2*Y) * ∑ i ∈ Ico L K, (exp (-δ/2))^(g i) := (mul_sum ..).symm
+    _ ≤ _ := by simpa only [div_eq_mul_inv] using mul_le_mul_of_nonneg_left hgeom (exp_pos (-2*Y)).le
+  have e : (g i : ℝ) = (n i:ℝ) - D := Nat.cast_sub (hD' i hi).le
+  have hu' := mul_le_mul_of_nonneg_left hu (Nat.cast_nonneg (n i) : (0:ℝ)≤n i)
+  calc
+    _ = term n a i (t+δ) * exp ((n i:ℝ)*(log ρ-(t+δ))) := by
+      rw [norm_mul, norm_pow, hz, ← exp_log hρ, ← exp_nat_mul, term, log_exp, mul_assoc, ← exp_add]
+      ring_nf
+    _ ≤ exp (2*Y) * exp ((n i:ℝ)*(log ρ-(t+δ))) :=
+      mul_le_mul_of_nonneg_right (future i (mem_Ico.mp hi).2) (exp_pos _).le
+    _ ≤ _ := by
+      rw [← exp_nat_mul, ← exp_add, ← exp_add, exp_le_exp, e]
+      linarith
 
 theorem windows : FiniteWindows := by
   classical
-  intro n hm gap _B d R s hd hR hs hs'
+  intro n hm gap d R s hd hR hs hs'
   obtain ⟨c,hc,hgap⟩ := gap
   let q := 1+c/4
   let p := 2+c
-  let C := OMA.Param516.C q
+  let C := (3:ℝ)^q
   let A := max (8*C+1) (2+2^p)
   have qp : 1<q := by dsimp [q]; linarith
   have pp : 0<p := by dsimp [p]; linarith
-  have cp : 0<C := OMA.Param516.C_pos q
+  have cp : 0<C := by positivity
   have Ap : 0<A := lt_of_lt_of_le (by positivity : 0<8*C+1) (le_max_left ..)
   obtain ⟨e,ep,finish⟩ := OMA.Value516.finish hs hs'
   let ε := min e (1/(2*C))
@@ -1244,8 +1077,11 @@ theorem windows : FiniteWindows := by
   have TX : X-log d≤T := le_max_right ..
   have steps : 0≤∑' l, step q l := tsum_nonneg fun l => rpow_nonneg (by positivity) _
   refine ⟨exp (T+(∑' l, step q l)+1),TR.trans (exp_le_exp.mpr (by linarith)),?_⟩
-  intro K hK a anchor _caps
-  have aa := (exp_le_exp.mpr (show X≤log d+T by linarith)).trans (growth hm hd anchor T0)
+  intro K hK a anchor
+  have aa : exp X ≤ term n a 1 T := by
+    have : (1:ℝ) ≤ n 1 := by exact_mod_cast (hm (show 0 < 1 by omega)).trans_le' (Nat.zero_le _)
+    calc exp X ≤ d * exp T := by rw [← exp_log hd, ← exp_add]; gcongr; linarith
+      _ ≤ _ := mul_le_mul anchor (exp_le_exp.mpr (by nlinarith)) (exp_pos _).le (norm_nonneg _)
   obtain ⟨j,t,ht,Y,i,hi,hXY,doubling,peak,terms,future⟩ :=
     normal_peak hK qp (by linarith : 1≤X) aa
   obtain ⟨⟨endvalues,scale⟩,err⟩ := hX₀ Y (XX.trans hXY)
@@ -1260,14 +1096,14 @@ theorem windows : FiniteWindows := by
   obtain ⟨L,l2,lk,lD,up,cut⟩ := segment hm n0 K D hK oneD
   have iL : i<L := by
     by_contra! non
-    have iD := (cut i hi).mpr non
+    have iD := cut i hi non
     have pow := future i hi
     have id : term n a i (t+δ) = term n a i t * exp ((n i:ℝ)*δ) := by
       simp [term,mul_add,exp_add,mul_assoc]
     change term n a i (t+δ) ≤ _ at pow
     rw [id,peak,←exp_add,exp_le_exp] at pow
     have ineq := mul_le_mul_of_nonneg_right (show (D:ℝ)≤n i by exact_mod_cast iD.le) δp.le
-    nlinarith only [pow,hcut,ineq,Yn]
+    linarith only [pow,hcut,ineq,Yn]
   have Dl : (D:ℝ) ≤ A*Y*(log Y)^q := by
     exact Du.trans (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (le_max_left ..) Yn.le) (rpow_nonneg (log_nonneg (by linarith)) q))
@@ -1316,4 +1152,4 @@ theorem windows : FiniteWindows := by
 end OMA.Assemble516
 
 theorem OMA.solution : type_of% @Erdos516.erdos_516.variants.limsup_ratio_eq_one :=
-  OMA.Window516.finish OMA.Assemble516.windows OMA.Window516.growth
+  OMA.Window516.finish OMA.Assemble516.windows

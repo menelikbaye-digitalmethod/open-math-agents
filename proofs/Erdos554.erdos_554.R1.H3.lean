@@ -319,30 +319,30 @@ theorem exists_forcesMonochromaticTriangle (k : ℕ) :
       obtain ⟨n, hn⟩ := ih
       exact ⟨1 + (k + 1) * n, forcesMonochromaticTriangle_succ hn⟩
 
-noncomputable def triangleRamseyNumber (k : ℕ) : ℕ :=
+noncomputable def zq2 (k : ℕ) : ℕ :=
   sInf {n : ℕ | ForcesMonochromaticTriangle n k}
 
 theorem triangleRamseyNumber_forces (k : ℕ) :
-    ForcesMonochromaticTriangle (triangleRamseyNumber k) k := by
+    ForcesMonochromaticTriangle (zq2 k) k := by
   exact Nat.sInf_mem (exists_forcesMonochromaticTriangle k)
 
 theorem triangleRamseyNumber_succ_le (k : ℕ) :
-    triangleRamseyNumber (k + 1) ≤
-      1 + (k + 1) * triangleRamseyNumber k := by
+    zq2 (k + 1) ≤
+      1 + (k + 1) * zq2 k := by
   apply Nat.sInf_le
   exact forcesMonochromaticTriangle_succ (triangleRamseyNumber_forces k)
 
 theorem triangleRamseyNumber_factorial_upper (k : ℕ) :
-    triangleRamseyNumber k ≤ 4 * k.factorial := by
-  have hzero : triangleRamseyNumber 0 ≤ 2 := by
+    zq2 k ≤ 4 * k.factorial := by
+  have hzero : zq2 0 ≤ 2 := by
     apply Nat.sInf_le
     exact forcesMonochromaticTriangle_zero
-  have hone : triangleRamseyNumber 1 + 1 ≤ 4 := by
+  have hone : zq2 1 + 1 ≤ 4 := by
     have hrec := triangleRamseyNumber_succ_le 0
     norm_num at hrec ⊢
     omega
   have hstrict : ∀ k : ℕ, 1 ≤ k →
-      triangleRamseyNumber k + 1 ≤ 4 * k.factorial := by
+      zq2 k + 1 ≤ 4 * k.factorial := by
     intro j hj
     induction j with
     | zero => omega
@@ -365,16 +365,16 @@ theorem triangleRamseyNumber_factorial_upper (k : ℕ) :
 theorem triangleFree_lt_triangleRamseyNumber {n k : ℕ}
     (C : SimpleGraph.TopEdgeLabeling (Fin n) (Fin k))
     (hC : TriangleFree C) :
-    n < triangleRamseyNumber k := by
+    n < zq2 k := by
   by_contra hnot
-  have hle : triangleRamseyNumber k ≤ n := by omega
+  have hle : zq2 k ≤ n := by omega
   have hforcing : ForcesMonochromaticTriangle n k :=
     forcesMonochromaticTriangle_mono hle
       (triangleRamseyNumber_forces k)
   exact hforcing C hC
 
 theorem triangleRamseyNumber_mono {k l : ℕ} (hkl : k ≤ l) :
-    triangleRamseyNumber k ≤ triangleRamseyNumber l := by
+    zq2 k ≤ zq2 l := by
   apply Nat.sInf_le
   intro C hC
   have hlarge :
@@ -411,16 +411,16 @@ theorem differenceColourEmbedding_mem {α : Type*} [DecidableEq α]
   exact ((Fin.castLEEmb hcard).trans
     (Finset.equivFin (Q \ P)).symm.toEmbedding i).property
 
-def IsPaletteSeparated {α : Type*} [DecidableEq α]
+def zq8 {α : Type*} [DecidableEq α]
     (s : ℕ) (family : Finset (Finset α)) : Prop :=
   ∀ P ∈ family, ∀ Q ∈ family, P ≠ Q → s ≤ (P \ Q).card
 
 theorem paletteSeparated_insert {α : Type*} [DecidableEq α]
     {s : ℕ} {family : Finset (Finset α)} {P : Finset α}
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (hequal : ∀ Q ∈ family, Q.card = P.card)
     (hfar : ∀ Q ∈ family, s ≤ (P \ Q).card) :
-    IsPaletteSeparated s (insert P family) := by
+    zq8 s (insert P family) := by
   classical
   intro X hX Y hY hXY
   by_cases hXP : X = P
@@ -444,16 +444,16 @@ theorem exists_maximal_separated_palette_cover {α : Type*} [DecidableEq α]
     (ambient : Finset (Finset α)) (s : ℕ) (hs : 0 < s)
     (hequal : ∀ P ∈ ambient, ∀ Q ∈ ambient, P.card = Q.card) :
     ∃ family : Finset (Finset α),
-      family ⊆ ambient ∧ IsPaletteSeparated s family ∧
+      family ⊆ ambient ∧ zq8 s family ∧
         ∀ P ∈ ambient, ∃ Q ∈ family, (P \ Q).card < s := by
   classical
-  let candidates := ambient.powerset.filter (IsPaletteSeparated s)
+  let candidates := ambient.powerset.filter (zq8 s)
   have hcandidates : candidates.Nonempty := by
     refine ⟨∅, ?_⟩
-    simp [candidates, IsPaletteSeparated]
+    simp [candidates, zq8]
   obtain ⟨family, hfamily, hmax⟩ :=
     Finset.exists_max_image candidates Finset.card hcandidates
-  have hfamily' : family ⊆ ambient ∧ IsPaletteSeparated s family := by
+  have hfamily' : family ⊆ ambient ∧ zq8 s family := by
     simpa [candidates] using hfamily
   refine ⟨family, hfamily'.1, hfamily'.2, ?_⟩
   intro P hP
@@ -469,7 +469,7 @@ theorem exists_maximal_separated_palette_cover {α : Type*} [DecidableEq α]
   have hcards : ∀ Q ∈ family, Q.card = P.card := by
     intro Q hQ
     exact hequal Q (hfamily'.1 hQ) P hP
-  have hinsert_separated : IsPaletteSeparated s (insert P family) :=
+  have hinsert_separated : zq8 s (insert P family) :=
     paletteSeparated_insert hfamily'.2 hcards hfar
   have hinsert : insert P family ∈ candidates := by
     simp only [candidates, Finset.mem_filter, Finset.mem_powerset]
@@ -598,7 +598,7 @@ theorem paletteBall_card_le_binomial_sum (N t s : ℕ)
 theorem exists_separated_palette_packing (N t s : ℕ) (hs : 0 < s) :
     ∃ family : Finset (Finset (Fin N)),
       family ⊆ (Finset.univ : Finset (Fin N)).powersetCard t ∧
-      IsPaletteSeparated s family ∧
+      zq8 s family ∧
       N.choose t ≤ family.card *
         (∑ d ∈ Finset.range s, t.choose d * (N - t).choose d) := by
   classical
@@ -748,7 +748,7 @@ theorem exists_stage_palette_packing_binomial (j t s : ℕ)
     (hs : 0 < s) (hj : 0 < j) (hhalf : 2 * s ≤ t) :
     ∃ family : Finset (Finset (Fin (j * t))),
       family ⊆ (Finset.univ : Finset (Fin (j * t))).powersetCard t ∧
-      IsPaletteSeparated s family ∧
+      zq8 s family ∧
       j ^ t ≤ family.card *
         (s * t.choose s * (j * t).choose s) := by
   obtain ⟨family, hfamily, hseparated, hpacking⟩ :=
@@ -764,7 +764,7 @@ theorem exists_stage_palette_packing_exp (j a s : ℕ)
     ∃ family : Finset (Finset (Fin (j * (a * s)))),
       family ⊆
         (Finset.univ : Finset (Fin (j * (a * s)))).powersetCard (a * s) ∧
-      IsPaletteSeparated s family ∧
+      zq8 s family ∧
       (j : ℝ) ^ (a * s) ≤
         (family.card : ℝ) * (s : ℝ) *
           (Real.exp 1 ^ 2 * (a : ℝ) ^ 2 * (j : ℝ)) ^ s := by
@@ -824,7 +824,7 @@ def IsCoordinateCovering {H s : ℕ}
     (∃ d : Fin s, x d = f y d) ∨
       (∃ d : Fin s, y d = g x d)
 
-noncomputable def recursiveCrossColour {K : Type*} {H s : ℕ}
+noncomputable def zq7 {K : Type*} {H s : ℕ}
     (a b : Fin s ↪ K)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
@@ -843,21 +843,21 @@ theorem recursiveCrossColour_spec {K : Type*} {H s : ℕ}
     (hcover : IsCoordinateCovering f g)
     (x y : Fin s → Fin H) :
     (∃ d : Fin s,
-      recursiveCrossColour a b f g hcover x y = a d ∧ x d = f y d) ∨
+      zq7 a b f g hcover x y = a d ∧ x d = f y d) ∨
     (∃ d : Fin s,
-      recursiveCrossColour a b f g hcover x y = b d ∧ y d = g x d) := by
+      zq7 a b f g hcover x y = b d ∧ y d = g x d) := by
   classical
   by_cases hforward : ∃ d : Fin s, x d = f y d
   · let d := Fin.find (fun d => x d = f y d) hforward
     left
     refine ⟨d, ?_, Fin.find_spec hforward⟩
-    simp [recursiveCrossColour, hforward, d]
+    simp [zq7, hforward, d]
   · have hbackward : ∃ d : Fin s, y d = g x d :=
       (hcover x y).resolve_left hforward
     let d := Fin.find (fun d => y d = g x d) hbackward
     right
     refine ⟨d, ?_, Fin.find_spec hbackward⟩
-    simp [recursiveCrossColour, hforward, d]
+    simp [zq7, hforward, d]
 
 theorem recursiveCrossColour_changes_membership {K : Type*} [DecidableEq K]
     {H s : ℕ} (P Q : Finset K)
@@ -867,8 +867,8 @@ theorem recursiveCrossColour_changes_membership {K : Type*} [DecidableEq K]
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
     (x y : Fin s → Fin H) :
-    (recursiveCrossColour a b f g hcover x y ∈ P) ≠
-      (recursiveCrossColour a b f g hcover x y ∈ Q) := by
+    (zq7 a b f g hcover x y ∈ P) ≠
+      (zq7 a b f g hcover x y ∈ Q) := by
   rcases recursiveCrossColour_spec a b f g hcover x y with
     ⟨d, hcolour, _⟩ | ⟨d, hcolour, _⟩
   · rw [hcolour]
@@ -887,11 +887,11 @@ theorem recursiveCrossColour_same_left_coordinate
     (hcover : IsCoordinateCovering f g)
     (x x' y : Fin s → Fin H) (colour : K)
     (hactive : colour ∉ P)
-    (hxy : recursiveCrossColour a b f g hcover x y = colour)
-    (hx'y : recursiveCrossColour a b f g hcover x' y = colour) :
+    (hxy : zq7 a b f g hcover x y = colour)
+    (hx'y : zq7 a b f g hcover x' y = colour) :
     ∃ d : Fin s, colour = a d ∧ x d = x' d := by
   have select (z : Fin s → Fin H)
-      (hz : recursiveCrossColour a b f g hcover z y = colour) :
+      (hz : zq7 a b f g hcover z y = colour) :
       ∃ d : Fin s, colour = a d ∧ z d = f y d := by
     have hforward :=
       (recursiveCrossColour_spec a b f g hcover z y).resolve_right (by
@@ -915,11 +915,11 @@ theorem recursiveCrossColour_same_right_coordinate
     (hcover : IsCoordinateCovering f g)
     (x y y' : Fin s → Fin H) (colour : K)
     (hactive : colour ∉ Q)
-    (hxy : recursiveCrossColour a b f g hcover x y = colour)
-    (hxy' : recursiveCrossColour a b f g hcover x y' = colour) :
+    (hxy : zq7 a b f g hcover x y = colour)
+    (hxy' : zq7 a b f g hcover x y' = colour) :
     ∃ d : Fin s, colour = b d ∧ y d = y' d := by
   have select (z : Fin s → Fin H)
-      (hz : recursiveCrossColour a b f g hcover x z = colour) :
+      (hz : zq7 a b f g hcover x z = colour) :
       ∃ d : Fin s, colour = b d ∧ z d = g x d := by
     have hbackward :=
       (recursiveCrossColour_spec a b f g hcover x z).resolve_left (by
@@ -956,7 +956,7 @@ noncomputable def paletteCrossColour {V : Type*} {N t j H s : ℕ}
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
     (u v : V) : Fin N :=
-  recursiveCrossColour a b f g hcover
+  zq7 a b f g hcover
     (paletteBlockVector C hC hj P hP a
       (fun d => (Finset.mem_sdiff.mp (ha d)).2) u)
     (paletteBlockVector C hC hj Q hQ b
@@ -1180,9 +1180,9 @@ theorem colourGraph_colorable {I V K : Type*} [DecidableEq K]
 
 end PaletteBlockCertificate
 
-noncomputable def paletteFamilyForwardList {N s : ℕ}
+noncomputable def zq6 {N s : ℕ}
     (family : Finset (Finset (Fin N)))
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (i i' : ↥family) (hne : i ≠ i') : Fin s ↪ Fin N :=
   differenceColourEmbedding i.val i'.val
     (hseparated i'.val i'.property i.val i.property
@@ -1190,11 +1190,11 @@ noncomputable def paletteFamilyForwardList {N s : ℕ}
 
 theorem paletteFamilyForwardList_mem {N s : ℕ}
     (family : Finset (Finset (Fin N)))
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (i i' : ↥family) (hne : i ≠ i') (d : Fin s) :
-    paletteFamilyForwardList family hseparated i i' hne d ∈
+    zq6 family hseparated i i' hne d ∈
       i'.val \ i.val := by
-  unfold paletteFamilyForwardList
+  unfold zq6
   exact differenceColourEmbedding_mem _ _ _ _
 
 noncomputable def paletteFamilyCrossColour
@@ -1204,14 +1204,14 @@ noncomputable def paletteFamilyCrossColour
     (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
     (i i' : ↥family) (hne : i ≠ i') (u v : V) : Fin N :=
   paletteCrossColour C hC hj i.val i'.val
     (hcard i.val i.property) (hcard i'.val i'.property)
-    (paletteFamilyForwardList family hseparated i i' hne)
-    (paletteFamilyForwardList family hseparated i' i hne.symm)
+    (zq6 family hseparated i i' hne)
+    (zq6 family hseparated i' i hne.symm)
     (paletteFamilyForwardList_mem family hseparated i i' hne)
     (paletteFamilyForwardList_mem family hseparated i' i hne.symm)
     f g hcover u v
@@ -1223,7 +1223,7 @@ theorem paletteFamilyCrossColour_changes_membership
     (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
     (i i' : ↥family) (hne : i ≠ i') (u v : V) :
@@ -1233,8 +1233,8 @@ theorem paletteFamilyCrossColour_changes_membership
         f g hcover i i' hne u v ∈ i'.val) := by
   exact paletteCrossColour_changes_membership C hC hj i.val i'.val
     (hcard i.val i.property) (hcard i'.val i'.property)
-    (paletteFamilyForwardList family hseparated i i' hne)
-    (paletteFamilyForwardList family hseparated i' i hne.symm)
+    (zq6 family hseparated i i' hne)
+    (zq6 family hseparated i' i hne.symm)
     (paletteFamilyForwardList_mem family hseparated i i' hne)
     (paletteFamilyForwardList_mem family hseparated i' i hne.symm)
     f g hcover u v
@@ -1246,7 +1246,7 @@ theorem paletteFamilyCrossColour_same_left_label
     (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
     (i i' : ↥family) (hne : i ≠ i')
@@ -1261,8 +1261,8 @@ theorem paletteFamilyCrossColour_same_left_label
         colour hactive u' := by
   exact paletteCrossColour_same_left_label C hC hj i.val i'.val
     (hcard i.val i.property) (hcard i'.val i'.property)
-    (paletteFamilyForwardList family hseparated i i' hne)
-    (paletteFamilyForwardList family hseparated i' i hne.symm)
+    (zq6 family hseparated i i' hne)
+    (zq6 family hseparated i' i hne.symm)
     (paletteFamilyForwardList_mem family hseparated i i' hne)
     (paletteFamilyForwardList_mem family hseparated i' i hne.symm)
     f g hcover u u' v colour hactive hu hu'
@@ -1274,7 +1274,7 @@ theorem paletteFamilyCrossColour_same_right_label
     (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
     (i i' : ↥family) (hne : i ≠ i')
@@ -1289,8 +1289,8 @@ theorem paletteFamilyCrossColour_same_right_label
         colour hactive v' := by
   exact paletteCrossColour_same_right_label C hC hj i.val i'.val
     (hcard i.val i.property) (hcard i'.val i'.property)
-    (paletteFamilyForwardList family hseparated i i' hne)
-    (paletteFamilyForwardList family hseparated i' i hne.symm)
+    (zq6 family hseparated i i' hne)
+    (zq6 family hseparated i' i hne.symm)
     (paletteFamilyForwardList_mem family hseparated i i' hne)
     (paletteFamilyForwardList_mem family hseparated i' i hne.symm)
     f g hcover u v v' colour hactive hv hv'
@@ -1302,7 +1302,7 @@ noncomputable def recursivePaletteEdgeColour
     (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
     (x y : ↥family × V) (hne : x ≠ y) : Fin N := by
@@ -1326,7 +1326,7 @@ theorem recursivePaletteEdgeColour_symm
     (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
     (x y : ↥family × V) (hne : x ≠ y) :
@@ -1353,14 +1353,14 @@ theorem recursivePaletteEdgeColour_symm
     · simp [recursivePaletteEdgeColour, hsame, Ne.symm hsame,
         horder, not_lt_of_gt horder]
 
-noncomputable def recursivePaletteColouring
+noncomputable def zq4
     {V : Type*} {N t j H s : ℕ}
     (C : SimpleGraph.TopEdgeLabeling V (Fin (N - t)))
     (hC : ∀ colour : Fin (N - t), (C.labelGraph colour).Colorable j)
     (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g) :
     SimpleGraph.TopEdgeLabeling (↥family × V) (Fin N) :=
@@ -1377,11 +1377,11 @@ theorem recursivePaletteColouring_get
     (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
     (x y : ↥family × V) (hne : x ≠ y) :
-    (recursivePaletteColouring C hC hj family hcard hseparated
+    (zq4 C hC hj family hcard hseparated
       f g hcover).get x y hne =
         recursivePaletteEdgeColour C hC hj family hcard hseparated
           f g hcover x y hne := by
@@ -1394,11 +1394,11 @@ theorem recursivePaletteColouring_internal_adj_iff
     (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
     (i : ↥family) (colour : Fin N) (u v : V) :
-    ((recursivePaletteColouring C hC hj family hcard hseparated
+    ((zq4 C hC hj family hcard hseparated
         f g hcover).labelGraph colour).Adj (i, u) (i, v) ↔
       ((paletteRelabel C i.val (hcard i.val i.property)).labelGraph
         colour).Adj u v := by
@@ -1431,13 +1431,13 @@ theorem recursivePaletteColouring_cross_adj_iff_of_lt
     (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g)
     (i i' : ↥family) (hne : i ≠ i')
     (horder : (Finset.equivFin family) i < (Finset.equivFin family) i')
     (colour : Fin N) (u v : V) :
-    ((recursivePaletteColouring C hC hj family hcard hseparated
+    ((zq4 C hC hj family hcard hseparated
         f g hcover).labelGraph colour).Adj (i, u) (i', v) ↔
       paletteFamilyCrossColour C hC hj family hcard hseparated
         f g hcover i i' hne u v = colour := by
@@ -1476,11 +1476,11 @@ noncomputable def recursivePaletteCertificate
     (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated s family)
+    (hseparated : zq8 s family)
     (f g : (Fin s → Fin H) → (Fin s → Fin H))
     (hcover : IsCoordinateCovering f g) :
     PaletteBlockCertificate
-      (recursivePaletteColouring C hC hj family hcard hseparated
+      (zq4 C hC hj family hcard hseparated
         f g hcover) j := by
   classical
   refine
@@ -1850,22 +1850,22 @@ theorem exists_saturated_matrix (H m : ℕ) (hH : 2 ≤ H)
     _ = Fintype.card (Fin s → (Fin m → Fin H) → Fin H) := by
       simp [← pow_mul]
 
-noncomputable def saturatedMatrixWidth (H : ℕ) : ℕ :=
+noncomputable def zq5 (H : ℕ) : ℕ :=
   ⌈2 * (H : ℝ) * Real.log (H : ℝ)⌉₊
 
-noncomputable def saturatedMatrixRows (H : ℕ) : ℕ :=
-  saturatedMatrixWidth H * (saturatedMatrixWidth H + 1) + 1
+noncomputable def zq0 (H : ℕ) : ℕ :=
+  zq5 H * (zq5 H + 1) + 1
 
 theorem exists_saturated_matrix_ceil (H : ℕ) (hH : 2 ≤ H) :
-    ∃ A : Fin (saturatedMatrixRows H) →
-        (Fin (saturatedMatrixWidth H) → Fin H) → Fin H,
+    ∃ A : Fin (zq0 H) →
+        (Fin (zq5 H) → Fin H) → Fin H,
       IsSaturated A := by
   have hwidth :
       2 * (H : ℝ) * Real.log (H : ℝ) ≤
-        (saturatedMatrixWidth H : ℝ) := by
+        (zq5 H : ℝ) := by
     exact Nat.le_ceil _
-  simpa [saturatedMatrixRows] using
-    exists_saturated_matrix H (saturatedMatrixWidth H) hH hwidth
+  simpa [zq0] using
+    exists_saturated_matrix H (zq5 H) hH hwidth
 
 noncomputable def exceptionalColumns {H m s : ℕ}
     (A : Fin s → (Fin m → Fin H) → Fin H)
@@ -1958,13 +1958,13 @@ theorem saturated_coordinate_covering {H m s : ℕ}
     rw [dif_pos hexists, hchosen]
 
 theorem exists_coordinate_covering (H : ℕ) (hH : 2 ≤ H) :
-    ∃ f g : (Fin (saturatedMatrixRows H) → Fin H) →
-        (Fin (saturatedMatrixRows H) → Fin H),
+    ∃ f g : (Fin (zq0 H) → Fin H) →
+        (Fin (zq0 H) → Fin H),
       IsCoordinateCovering f g := by
   obtain ⟨A, hA⟩ := exists_saturated_matrix_ceil H hH
-  have hwidth : saturatedMatrixWidth H ≤ saturatedMatrixRows H := by
-    dsimp [saturatedMatrixRows]
-    nlinarith [sq_nonneg (saturatedMatrixWidth H : ℤ)]
+  have hwidth : zq5 H ≤ zq0 H := by
+    dsimp [zq0]
+    nlinarith [sq_nonneg (zq5 H : ℤ)]
   exact saturated_coordinate_covering A hA (by omega) hwidth
 
 theorem exists_recursivePaletteColouring_fin
@@ -1976,14 +1976,14 @@ theorem exists_recursivePaletteColouring_fin
     (hH : 2 ≤ H) (hj : j ≤ H)
     (family : Finset (Finset (Fin N)))
     (hcard : ∀ P ∈ family, P.card = t)
-    (hseparated : IsPaletteSeparated (saturatedMatrixRows H) family) :
+    (hseparated : zq8 (zq0 H) family) :
     ∃ C' : SimpleGraph.TopEdgeLabeling
         (Fin (family.card * n)) (Fin N),
       TriangleFree C' ∧
         (∀ colour : Fin N, (C'.labelGraph colour).Colorable (j + 1)) := by
   classical
   obtain ⟨f, g, hcover⟩ := exists_coordinate_covering H hH
-  let C' := recursivePaletteColouring C hC hj family hcard hseparated
+  let C' := zq4 C hC hj family hcard hseparated
     f g hcover
   let certificate := recursivePaletteCertificate C htriangle hC hj family
     hcard hseparated f g hcover
@@ -2046,14 +2046,14 @@ theorem exists_recursivePaletteStage (H a j : ℕ)
     (hH : 2 ≤ H) (ha : 2 ≤ a) (hj : j ≤ H) :
     ∃ (n : ℕ)
       (C : SimpleGraph.TopEdgeLabeling (Fin n)
-        (Fin (j * (a * saturatedMatrixRows H)))),
+        (Fin (j * (a * zq0 H)))),
       TriangleFree C ∧
-        (∀ colour : Fin (j * (a * saturatedMatrixRows H)),
+        (∀ colour : Fin (j * (a * zq0 H)),
           (C.labelGraph colour).Colorable (j + 1)) ∧
-        PaletteGrowthBound a (saturatedMatrixRows H) j n := by
+        PaletteGrowthBound a (zq0 H) j n := by
   classical
-  have hs : 0 < saturatedMatrixRows H := by
-    simp [saturatedMatrixRows]
+  have hs : 0 < zq0 H := by
+    simp [zq0]
   induction j with
   | zero =>
       refine ⟨1, (by simpa using singletonZeroColouring), ?_, ?_, ?_⟩
@@ -2066,19 +2066,19 @@ theorem exists_recursivePaletteStage (H a j : ℕ)
       obtain ⟨n, C, htriangle, hcolour, hgrowth⟩ := ih (by omega)
       obtain ⟨family, hfamily, hseparated, hstage⟩ :=
         exists_stage_palette_packing_exp (j + 1) a
-          (saturatedMatrixRows H) (by omega) ha hs
+          (zq0 H) (by omega) ha hs
       have hcard :
-          ∀ P ∈ family, P.card = a * saturatedMatrixRows H := by
+          ∀ P ∈ family, P.card = a * zq0 H := by
         intro P hP
         exact (Finset.mem_powersetCard.mp (hfamily hP)).2
       have hsubtract :
-          (j + 1) * (a * saturatedMatrixRows H) -
-            a * saturatedMatrixRows H =
-              j * (a * saturatedMatrixRows H) := by
+          (j + 1) * (a * zq0 H) -
+            a * zq0 H =
+              j * (a * zq0 H) := by
         simp [Nat.succ_mul]
       have hstep := @exists_recursivePaletteColouring_fin
-        n ((j + 1) * (a * saturatedMatrixRows H))
-        (a * saturatedMatrixRows H) (j + 1) H
+        n ((j + 1) * (a * zq0 H))
+        (a * zq0 H) (j + 1) H
       rw [hsubtract] at hstep
       obtain ⟨C', htriangle', hcolour'⟩ :=
         hstep C htriangle hcolour hH hj family hcard hseparated
@@ -2161,105 +2161,105 @@ theorem recursivePaletteRamsey_exponential_bound (H a : ℕ)
     (hH : 2 ≤ H) (ha : 2 ≤ a)
     (hloga : Real.log (H : ℝ) ≤ (a : ℝ)) :
     ((H : ℝ) / Real.exp 4) ^
-        (H * (a * saturatedMatrixRows H)) ≤
-      (triangleRamseyNumber
-        (H * (a * saturatedMatrixRows H)) : ℝ) := by
+        (H * (a * zq0 H)) ≤
+      (zq2
+        (H * (a * zq0 H)) : ℝ) := by
   obtain ⟨n, C, htriangle, _, hgrowth⟩ :=
     exists_recursivePaletteStage H a H hH ha le_rfl
   have hramsey := triangleFree_lt_triangleRamseyNumber C htriangle
-  have hs : 0 < saturatedMatrixRows H := by
-    simp [saturatedMatrixRows]
+  have hs : 0 < zq0 H := by
+    simp [zq0]
   have hden :
-      0 < (saturatedMatrixRows H : ℝ) ^ H *
+      0 < (zq0 H : ℝ) ^ H *
         (Real.exp 1 ^ 2 * (a : ℝ) ^ 2) ^
-          (saturatedMatrixRows H * H) := by
+          (zq0 H * H) := by
     positivity
   have hsplit :
-      a * saturatedMatrixRows H =
-        (a - 1) * saturatedMatrixRows H + saturatedMatrixRows H := by
+      a * zq0 H =
+        (a - 1) * zq0 H + zq0 H := by
     calc
-      a * saturatedMatrixRows H =
-          ((a - 1) + 1) * saturatedMatrixRows H := by
+      a * zq0 H =
+          ((a - 1) + 1) * zq0 H := by
         rw [Nat.sub_add_cancel (by omega)]
-      _ = (a - 1) * saturatedMatrixRows H + saturatedMatrixRows H := by
+      _ = (a - 1) * zq0 H + zq0 H := by
         simp [Nat.add_mul]
   unfold PaletteGrowthBound at hgrowth
   nth_rewrite 1 [hsplit] at hgrowth
   rw [pow_add] at hgrowth
-  have hfactor : 0 < (H.factorial : ℝ) ^ saturatedMatrixRows H := by
+  have hfactor : 0 < (H.factorial : ℝ) ^ zq0 H := by
     positivity
   have hcancel :
-      (H.factorial : ℝ) ^ ((a - 1) * saturatedMatrixRows H) ≤
-        (triangleRamseyNumber (H * (a * saturatedMatrixRows H)) : ℝ) *
-          (saturatedMatrixRows H : ℝ) ^ H *
+      (H.factorial : ℝ) ^ ((a - 1) * zq0 H) ≤
+        (zq2 (H * (a * zq0 H)) : ℝ) *
+          (zq0 H : ℝ) ^ H *
           (Real.exp 1 ^ 2 * (a : ℝ) ^ 2) ^
-            (saturatedMatrixRows H * H) := by
+            (zq0 H * H) := by
     apply le_of_mul_le_mul_right ?_ hfactor
     calc
-      (H.factorial : ℝ) ^ ((a - 1) * saturatedMatrixRows H) *
-          (H.factorial : ℝ) ^ saturatedMatrixRows H ≤
-        (n : ℝ) * (saturatedMatrixRows H : ℝ) ^ H *
+      (H.factorial : ℝ) ^ ((a - 1) * zq0 H) *
+          (H.factorial : ℝ) ^ zq0 H ≤
+        (n : ℝ) * (zq0 H : ℝ) ^ H *
           (Real.exp 1 ^ 2 * (a : ℝ) ^ 2) ^
-            (saturatedMatrixRows H * H) *
-          (H.factorial : ℝ) ^ saturatedMatrixRows H := hgrowth
-      _ ≤ (triangleRamseyNumber
-            (H * (a * saturatedMatrixRows H)) : ℝ) *
-          (saturatedMatrixRows H : ℝ) ^ H *
+            (zq0 H * H) *
+          (H.factorial : ℝ) ^ zq0 H := hgrowth
+      _ ≤ (zq2
+            (H * (a * zq0 H)) : ℝ) *
+          (zq0 H : ℝ) ^ H *
           (Real.exp 1 ^ 2 * (a : ℝ) ^ 2) ^
-            (saturatedMatrixRows H * H) *
-          (H.factorial : ℝ) ^ saturatedMatrixRows H := by
+            (zq0 H * H) *
+          (H.factorial : ℝ) ^ zq0 H := by
         gcongr
   calc
     ((H : ℝ) / Real.exp 4) ^
-        (H * (a * saturatedMatrixRows H)) ≤
+        (H * (a * zq0 H)) ≤
       ((H : ℝ) / Real.exp 1) ^
-          (H * ((a - 1) * saturatedMatrixRows H)) /
-        ((saturatedMatrixRows H : ℝ) ^ H *
+          (H * ((a - 1) * zq0 H)) /
+        ((zq0 H : ℝ) ^ H *
           (Real.exp 1 ^ 2 * (a : ℝ) ^ 2) ^
-            (saturatedMatrixRows H * H)) :=
-      palette_exp_loss_bound H a (saturatedMatrixRows H)
+            (zq0 H * H)) :=
+      palette_exp_loss_bound H a (zq0 H)
         hH ha hs hloga
-    _ ≤ (triangleRamseyNumber
-        (H * (a * saturatedMatrixRows H)) : ℝ) := by
+    _ ≤ (zq2
+        (H * (a * zq0 H)) : ℝ) := by
       apply (div_le_iff₀ hden).mpr
       calc
         ((H : ℝ) / Real.exp 1) ^
-            (H * ((a - 1) * saturatedMatrixRows H)) =
+            (H * ((a - 1) * zq0 H)) =
           (((H : ℝ) / Real.exp 1) ^ H) ^
-            ((a - 1) * saturatedMatrixRows H) := by
+            ((a - 1) * zq0 H) := by
           rw [pow_mul]
         _ ≤ (H.factorial : ℝ) ^
-            ((a - 1) * saturatedMatrixRows H) := by
+            ((a - 1) * zq0 H) := by
           gcongr
           exact factorial_exp_lower H (by omega)
-        _ ≤ (triangleRamseyNumber
-              (H * (a * saturatedMatrixRows H)) : ℝ) *
-            ((saturatedMatrixRows H : ℝ) ^ H *
+        _ ≤ (zq2
+              (H * (a * zq0 H)) : ℝ) *
+            ((zq0 H : ℝ) ^ H *
               (Real.exp 1 ^ 2 * (a : ℝ) ^ 2) ^
-                (saturatedMatrixRows H * H)) := by
+                (zq0 H * H)) := by
           simpa [mul_assoc] using hcancel
 
-noncomputable def paletteLogWidth (H : ℕ) : ℕ :=
+noncomputable def zq3 (H : ℕ) : ℕ :=
   max 2 ⌈Real.log (H : ℝ)⌉₊
 
-noncomputable def paletteColourCount (H : ℕ) : ℕ :=
-  H * (paletteLogWidth H * saturatedMatrixRows H)
+noncomputable def zq1 (H : ℕ) : ℕ :=
+  H * (zq3 H * zq0 H)
 
-theorem paletteLogWidth_two_le (H : ℕ) : 2 ≤ paletteLogWidth H := by
+theorem paletteLogWidth_two_le (H : ℕ) : 2 ≤ zq3 H := by
   exact Nat.le_max_left _ _
 
 theorem log_le_paletteLogWidth (H : ℕ) :
-    Real.log (H : ℝ) ≤ (paletteLogWidth H : ℝ) := by
+    Real.log (H : ℝ) ≤ (zq3 H : ℝ) := by
   calc
     Real.log (H : ℝ) ≤ (⌈Real.log (H : ℝ)⌉₊ : ℝ) :=
       Nat.le_ceil _
-    _ ≤ (paletteLogWidth H : ℝ) := by
+    _ ≤ (zq3 H : ℝ) := by
       exact_mod_cast (Nat.le_max_right 2 ⌈Real.log (H : ℝ)⌉₊)
 
 theorem stageWidths_succ_le (H : ℕ) (hH : 1 ≤ H) :
-    paletteLogWidth (H + 1) ≤ paletteLogWidth H + 1 ∧
-      saturatedMatrixWidth (H + 1) ≤
-        saturatedMatrixWidth H + 2 * paletteLogWidth H + 4 := by
+    zq3 (H + 1) ≤ zq3 H + 1 ∧
+      zq5 (H + 1) ≤
+        zq5 H + 2 * zq3 H + 4 := by
   have hpos : (0 : ℝ) < H := by
     exact_mod_cast (by omega : 0 < H)
   have hHreal : (1 : ℝ) ≤ H := by
@@ -2304,11 +2304,11 @@ theorem stageWidths_succ_le (H : ℕ) (hH : 1 ≤ H) :
         _ = 2 := by norm_num
     have hprevious :
         2 * (H : ℝ) * Real.log (H : ℝ) ≤
-          (saturatedMatrixWidth H : ℝ) := Nat.le_ceil _
+          (zq5 H : ℝ) := Nat.le_ceil _
     change
       ⌈2 * (((H + 1 : ℕ) : ℝ)) *
         Real.log ((H + 1 : ℕ) : ℝ)⌉₊ ≤
-          saturatedMatrixWidth H + 2 * paletteLogWidth H + 4
+          zq5 H + 2 * zq3 H + 4
     apply Nat.ceil_le.mpr
     push_cast
     calc
@@ -2321,8 +2321,8 @@ theorem stageWidths_succ_le (H : ℕ) (hH : 1 ≤ H) :
           2 * Real.log (H : ℝ) + 2 + 2 / (H : ℝ) := by
             field_simp
             ring
-      _ ≤ (saturatedMatrixWidth H : ℝ) +
-          2 * (paletteLogWidth H : ℝ) + 4 := by
+      _ ≤ (zq5 H : ℝ) +
+          2 * (zq3 H : ℝ) + 4 := by
             linarith [log_le_paletteLogWidth H]
 
 theorem one_le_log_nat_of_three_le (H : ℕ) (hH : 3 ≤ H) :
@@ -2334,13 +2334,13 @@ theorem one_le_log_nat_of_three_le (H : ℕ) (hH : 3 ≤ H) :
     _ ≤ (H : ℝ) := by exact_mod_cast hH
 
 theorem paletteLogWidth_le_two_log (H : ℕ) (hH : 3 ≤ H) :
-    (paletteLogWidth H : ℝ) ≤ 2 * Real.log (H : ℝ) := by
+    (zq3 H : ℝ) ≤ 2 * Real.log (H : ℝ) := by
   have hlog : 1 ≤ Real.log (H : ℝ) :=
     one_le_log_nat_of_three_le H hH
   have hceil :
       (⌈Real.log (H : ℝ)⌉₊ : ℝ) ≤ Real.log (H : ℝ) + 1 :=
     (Nat.ceil_lt_add_one (by linarith : 0 ≤ Real.log (H : ℝ))).le
-  unfold paletteLogWidth
+  unfold zq3
   by_cases htwo : 2 ≤ ⌈Real.log (H : ℝ)⌉₊
   · rw [max_eq_right htwo]
     linarith
@@ -2349,8 +2349,8 @@ theorem paletteLogWidth_le_two_log (H : ℕ) (hH : 3 ≤ H) :
     linarith
 
 theorem paletteLogWidth_le_stage (H : ℕ) (hH : 2 ≤ H) :
-    paletteLogWidth H ≤ H := by
-  unfold paletteLogWidth
+    zq3 H ≤ H := by
+  unfold zq3
   apply max_le
   · exact hH
   · apply Nat.ceil_le.mpr
@@ -2360,7 +2360,7 @@ theorem paletteLogWidth_le_stage (H : ℕ) (hH : 2 ≤ H) :
 
 theorem paletteColourCount_mono {H H' : ℕ}
     (hH : 1 ≤ H) (hHH' : H ≤ H') :
-    paletteColourCount H ≤ paletteColourCount H' := by
+    zq1 H ≤ zq1 H' := by
   have hpos : (0 : ℝ) < H := by
     exact_mod_cast (by omega : 0 < H)
   have hreal : (H : ℝ) ≤ H' := by
@@ -2369,46 +2369,46 @@ theorem paletteColourCount_mono {H H' : ℕ}
     Real.log_le_log hpos hreal
   have hlognonneg : 0 ≤ Real.log (H : ℝ) :=
     Real.log_nonneg (by exact_mod_cast hH)
-  have hwidth : saturatedMatrixWidth H ≤ saturatedMatrixWidth H' := by
-    unfold saturatedMatrixWidth
+  have hwidth : zq5 H ≤ zq5 H' := by
+    unfold zq5
     apply Nat.ceil_le_ceil
     gcongr
-  unfold paletteColourCount
+  unfold zq1
   apply Nat.mul_le_mul hHH'
   apply Nat.mul_le_mul
   · exact max_le_max_left 2 (Nat.ceil_le_ceil hlog)
-  · unfold saturatedMatrixRows
+  · unfold zq0
     gcongr
 
 theorem two_mul_stage_le_paletteColourCount (H : ℕ) :
-    2 * H ≤ paletteColourCount H := by
-  have hrows : 1 ≤ saturatedMatrixRows H := by
-    simp [saturatedMatrixRows]
-  have hfactor : 2 ≤ paletteLogWidth H * saturatedMatrixRows H := by
+    2 * H ≤ zq1 H := by
+  have hrows : 1 ≤ zq0 H := by
+    simp [zq0]
+  have hfactor : 2 ≤ zq3 H * zq0 H := by
     calc
       2 = 2 * 1 := by simp
-      _ ≤ paletteLogWidth H * saturatedMatrixRows H :=
+      _ ≤ zq3 H * zq0 H :=
         Nat.mul_le_mul (paletteLogWidth_two_le H) hrows
-  unfold paletteColourCount
+  unfold zq1
   calc
     2 * H = H * 2 := by omega
-    _ ≤ H * (paletteLogWidth H * saturatedMatrixRows H) :=
+    _ ≤ H * (zq3 H * zq0 H) :=
       Nat.mul_le_mul_left H hfactor
 
 theorem exists_paletteStage_bracket (k : ℕ)
-    (hk : paletteColourCount 2 ≤ k) :
+    (hk : zq1 2 ≤ k) :
     ∃ H : ℕ, 2 ≤ H ∧
-      paletteColourCount H ≤ k ∧ k < paletteColourCount (H + 1) := by
-  have hexists : ∃ H : ℕ, k < paletteColourCount H := by
+      zq1 H ≤ k ∧ k < zq1 (H + 1) := by
+  have hexists : ∃ H : ℕ, k < zq1 H := by
     refine ⟨k + 1, ?_⟩
     have hcount := two_mul_stage_le_paletteColourCount (k + 1)
     omega
   let M : ℕ := Nat.find hexists
-  have hM : k < paletteColourCount M := Nat.find_spec hexists
+  have hM : k < zq1 M := Nat.find_spec hexists
   have hMpos : 1 ≤ M := by
     by_contra hnot
     have hzero : M = 0 := by omega
-    simp [hzero, paletteColourCount] at hM
+    simp [hzero, zq1] at hM
   have hMlarge : 2 < M := by
     by_contra hnot
     have hMtwo : M ≤ 2 := by omega
@@ -2417,52 +2417,52 @@ theorem exists_paletteStage_bracket (k : ℕ)
   refine ⟨M - 1, by omega, ?_, ?_⟩
   · have hminimal :=
       Nat.find_min hexists (show M - 1 < M by omega)
-    change ¬ k < paletteColourCount (M - 1) at hminimal
+    change ¬ k < zq1 (M - 1) at hminimal
     omega
   · have hsucc : M - 1 + 1 = M := by omega
     simpa [hsucc] using hM
 
 theorem stage_mul_paletteWidth_le_matrixWidth_sharp (H : ℕ) (hH : 3 ≤ H) :
-    H * paletteLogWidth H ≤ saturatedMatrixWidth H := by
+    H * zq3 H ≤ zq5 H := by
   have hpalette := paletteLogWidth_le_two_log H hH
   have hmatrix :
       2 * (H : ℝ) * Real.log (H : ℝ) ≤
-        (saturatedMatrixWidth H : ℝ) := by
+        (zq5 H : ℝ) := by
     exact Nat.le_ceil _
   have hscaled :=
     mul_le_mul_of_nonneg_left hpalette (show (0 : ℝ) ≤ H by positivity)
   have hreal :
-      ((H * paletteLogWidth H : ℕ) : ℝ) ≤
-        (saturatedMatrixWidth H : ℝ) := by
+      ((H * zq3 H : ℕ) : ℝ) ≤
+        (zq5 H : ℝ) := by
     push_cast
     calc
-      (H : ℝ) * (paletteLogWidth H : ℝ) ≤
+      (H : ℝ) * (zq3 H : ℝ) ≤
           (H : ℝ) * (2 * Real.log (H : ℝ)) := hscaled
       _ = 2 * (H : ℝ) * Real.log (H : ℝ) := by ring
-      _ ≤ (saturatedMatrixWidth H : ℝ) := hmatrix
+      _ ≤ (zq5 H : ℝ) := hmatrix
   exact_mod_cast hreal
 
 theorem saturatedMatrixRows_adjacent_scaled_sharp (H : ℕ) (hH : 3 ≤ H) :
-    H * saturatedMatrixRows (H + 1) ≤
-      (H + 14) * saturatedMatrixRows H := by
-  let w := saturatedMatrixWidth H
-  let a := paletteLogWidth H
+    H * zq0 (H + 1) ≤
+      (H + 14) * zq0 H := by
+  let w := zq5 H
+  let a := zq3 H
   have ha : 2 ≤ a := by
     simpa [a] using paletteLogWidth_two_le H
   have hwa : H * a ≤ w := by
     simpa [a, w] using stage_mul_paletteWidth_le_matrixWidth_sharp H hH
   have hthreea : 3 * a ≤ w :=
     (Nat.mul_le_mul_right a hH).trans hwa
-  have hnext : saturatedMatrixWidth (H + 1) ≤ w + 4 * a := by
+  have hnext : zq5 (H + 1) ≤ w + 4 * a := by
     have hwidth := (stageWidths_succ_le H (by omega)).2
-    change saturatedMatrixWidth (H + 1) ≤ w + 2 * a + 4 at hwidth
+    change zq5 (H + 1) ≤ w + 2 * a + 4 at hwidth
     exact hwidth.trans (by omega)
-  have hrows : saturatedMatrixRows (H + 1) ≤
+  have hrows : zq0 (H + 1) ≤
       (w + 4 * a) * (w + 4 * a + 1) + 1 := by
-    unfold saturatedMatrixRows
+    unfold zq0
     gcongr
   calc
-    H * saturatedMatrixRows (H + 1) ≤
+    H * zq0 (H + 1) ≤
         H * ((w + 4 * a) * (w + 4 * a + 1) + 1) :=
       Nat.mul_le_mul_left H hrows
     _ = H * (w * (w + 1) + 1) +
@@ -2477,19 +2477,19 @@ theorem saturatedMatrixRows_adjacent_scaled_sharp (H : ℕ) (hH : 3 ≤ H) :
           _ ≤ w * (14 * w + 4) :=
             Nat.mul_le_mul_left w (by omega)
           _ ≤ 14 * (w * (w + 1) + 1) := by nlinarith) _
-    _ = (H + 14) * saturatedMatrixRows H := by
-      simp [w, saturatedMatrixRows]
+    _ = (H + 14) * zq0 H := by
+      simp [w, zq0]
       ring
 
 theorem paletteColourCount_adjacent_scaled_sharp (H : ℕ) (hH : 3 ≤ H) :
-    paletteLogWidth H * paletteColourCount (H + 1) ≤
-      (paletteLogWidth H + 34) * paletteColourCount H := by
-  let a := paletteLogWidth H
-  let s := saturatedMatrixRows H
-  let s' := saturatedMatrixRows (H + 1)
+    zq3 H * zq1 (H + 1) ≤
+      (zq3 H + 34) * zq1 H := by
+  let a := zq3 H
+  let s := zq0 H
+  let s' := zq0 (H + 1)
   have haH : a ≤ H := by
     simpa [a] using paletteLogWidth_le_stage H (by omega)
-  have ha' : paletteLogWidth (H + 1) ≤ a + 1 := by
+  have ha' : zq3 (H + 1) ≤ a + 1 := by
     simpa [a] using (stageWidths_succ_le H (by omega)).1
   have hrows : H * s' ≤ (H + 14) * s := by
     simpa [s, s'] using saturatedMatrixRows_adjacent_scaled_sharp H hH
@@ -2518,15 +2518,15 @@ theorem paletteColourCount_adjacent_scaled_sharp (H : ℕ) (hH : 3 ≤ H) :
         Nat.mul_le_mul_right s hpoly
       _ = H * ((a + 34) * H * s) := by ring
   calc
-    paletteLogWidth H * paletteColourCount (H + 1) =
-        a * ((H + 1) * paletteLogWidth (H + 1) * s') := by
-      simp only [a, s', paletteColourCount]
+    zq3 H * zq1 (H + 1) =
+        a * ((H + 1) * zq3 (H + 1) * s') := by
+      simp only [a, s', zq1]
       ring
     _ ≤ a * ((H + 1) * (a + 1) * s') := by
       gcongr
     _ ≤ a * ((a + 34) * H * s) := Nat.mul_le_mul_left a hstep
-    _ = (paletteLogWidth H + 34) * paletteColourCount H := by
-      simp only [a, s, paletteColourCount]
+    _ = (zq3 H + 34) * zq1 H := by
+      simp only [a, s, zq1]
       ring
 
 theorem palette_exponential_adjacent_transfer_sharp
@@ -2555,14 +2555,14 @@ theorem palette_exponential_adjacent_transfer_sharp
   nlinarith
 
 theorem allColourPaletteRamsey_exponential_bound_sharp (k : ℕ)
-    (hk : paletteColourCount 3 ≤ k) :
+    (hk : zq1 3 ≤ k) :
     ∃ H : ℕ,
       3 ≤ H ∧
-      paletteColourCount H ≤ k ∧
-      k < paletteColourCount (H + 1) ∧
+      zq1 H ≤ k ∧
+      k < zq1 (H + 1) ∧
       ((H : ℝ) / Real.exp 38) ^ k ≤
-        (triangleRamseyNumber k : ℝ) := by
-  have htwo : paletteColourCount 2 ≤ paletteColourCount 3 :=
+        (zq2 k : ℝ) := by
+  have htwo : zq1 2 ≤ zq1 3 :=
     paletteColourCount_mono (by omega) (by omega)
   obtain ⟨H, hH, hlower, hupper⟩ :=
     exists_paletteStage_bracket k (htwo.trans hk)
@@ -2572,28 +2572,28 @@ theorem allColourPaletteRamsey_exponential_bound_sharp (k : ℕ)
     subst H
     exact (Nat.not_lt_of_ge hk) (by simpa using hupper)
   have hratio :
-      paletteLogWidth H * k ≤
-        (paletteLogWidth H + 34) * paletteColourCount H := by
-    exact (Nat.mul_le_mul_left (paletteLogWidth H)
+      zq3 H * k ≤
+        (zq3 H + 34) * zq1 H := by
+    exact (Nat.mul_le_mul_left (zq3 H)
       (Nat.le_of_lt hupper)).trans
         (paletteColourCount_adjacent_scaled_sharp H hthree)
   refine ⟨H, hthree, hlower, hupper, ?_⟩
   calc
     ((H : ℝ) / Real.exp 38) ^ k ≤
-        ((H : ℝ) / Real.exp 4) ^ paletteColourCount H :=
-      palette_exponential_adjacent_transfer_sharp H (paletteLogWidth H)
-        (paletteColourCount H) k hthree
+        ((H : ℝ) / Real.exp 4) ^ zq1 H :=
+      palette_exponential_adjacent_transfer_sharp H (zq3 H)
+        (zq1 H) k hthree
         (log_le_paletteLogWidth H) hlower hratio
-    _ ≤ (triangleRamseyNumber (paletteColourCount H) : ℝ) :=
+    _ ≤ (zq2 (zq1 H) : ℝ) :=
       by
-        simpa [paletteColourCount] using
-          recursivePaletteRamsey_exponential_bound H (paletteLogWidth H)
+        simpa [zq1] using
+          recursivePaletteRamsey_exponential_bound H (zq3 H)
             (by omega) (paletteLogWidth_two_le H) (log_le_paletteLogWidth H)
-    _ ≤ (triangleRamseyNumber k : ℝ) := by
+    _ ≤ (zq2 k : ℝ) := by
       exact_mod_cast triangleRamseyNumber_mono hlower
 
 theorem paletteColourCount_le_twenty_six_sharp (H : ℕ) (hH : 3 ≤ H) :
-    (paletteColourCount H : ℝ) ≤
+    (zq1 H : ℝ) ≤
       26 * (H : ℝ) ^ 3 * Real.log (H : ℝ) ^ 3 := by
   let y : ℝ := (H : ℝ) * Real.log (H : ℝ)
   have hlog : 1 ≤ Real.log (H : ℝ) :=
@@ -2611,29 +2611,29 @@ theorem paletteColourCount_le_twenty_six_sharp (H : ℕ) (hH : 3 ≤ H) :
       (⌈2 * (H : ℝ) * Real.log (H : ℝ)⌉₊ : ℝ) ≤
         2 * (H : ℝ) * Real.log (H : ℝ) + 1 :=
     (Nat.ceil_lt_add_one harg).le
-  have hm : (saturatedMatrixWidth H : ℝ) ≤ 3 * y := by
-    unfold saturatedMatrixWidth
+  have hm : (zq5 H : ℝ) ≤ 3 * y := by
+    unfold zq5
     dsimp [y]
     nlinarith
-  have hmsucc : (saturatedMatrixWidth H : ℝ) + 1 ≤ 4 * y := by
+  have hmsucc : (zq5 H : ℝ) + 1 ≤ 4 * y := by
     linarith
   have hone : (1 : ℝ) ≤ y ^ 2 := by
     nlinarith [sq_nonneg (y - 1)]
-  have hrows : (saturatedMatrixRows H : ℝ) ≤ 13 * y ^ 2 := by
-    unfold saturatedMatrixRows
+  have hrows : (zq0 H : ℝ) ≤ 13 * y ^ 2 := by
+    unfold zq0
     push_cast
     calc
-      (saturatedMatrixWidth H : ℝ) *
-          ((saturatedMatrixWidth H : ℝ) + 1) + 1 ≤
+      (zq5 H : ℝ) *
+          ((zq5 H : ℝ) + 1) + 1 ≤
         (3 * y) * (4 * y) + y ^ 2 := by
           gcongr
       _ = 13 * y ^ 2 := by ring
   have hwidth := paletteLogWidth_le_two_log H hH
-  unfold paletteColourCount
+  unfold zq1
   push_cast
   calc
     (H : ℝ) *
-        ((paletteLogWidth H : ℝ) * (saturatedMatrixRows H : ℝ)) ≤
+        ((zq3 H : ℝ) * (zq0 H : ℝ)) ≤
       (H : ℝ) *
         ((2 * Real.log (H : ℝ)) * (13 * y ^ 2)) := by
           gcongr
@@ -2643,8 +2643,8 @@ theorem paletteColourCount_le_twenty_six_sharp (H : ℕ) (hH : 3 ≤ H) :
 
 theorem paletteStage_cube_root_control_six_sharp (H k : ℕ)
     (hH : 3 ≤ H)
-    (hlower : paletteColourCount H ≤ k)
-    (hupper : k < paletteColourCount (H + 1)) :
+    (hlower : zq1 H ≤ k)
+    (hupper : k < zq1 (H + 1)) :
     (k : ℝ) ^ ((1 : ℝ) / 3) ≤
       6 * (H : ℝ) * Real.log (k : ℝ) := by
   have hkstage : 2 * H ≤ k :=
@@ -2664,7 +2664,7 @@ theorem paletteStage_cube_root_control_six_sharp (H k : ℕ)
         26 * (((H + 1 : ℕ) : ℝ)) ^ 3 *
           Real.log ((H + 1 : ℕ) : ℝ) ^ 3 := by
     calc
-      (k : ℝ) ≤ (paletteColourCount (H + 1) : ℝ) := by
+      (k : ℝ) ≤ (zq1 (H + 1) : ℝ) := by
         exact_mod_cast (Nat.le_of_lt hupper)
       _ ≤ 26 * (((H + 1 : ℕ) : ℝ)) ^ 3 *
           Real.log ((H + 1 : ℕ) : ℝ) ^ 3 :=
@@ -2695,7 +2695,7 @@ theorem paletteStage_cube_root_control_six_sharp (H k : ℕ)
   rw [hrootcube]
   exact hcube
 
-theorem paletteColourCount_three : paletteColourCount 3 = 342 := by
+theorem paletteColourCount_three : zq1 3 = 342 := by
   have hlo : (1 : ℝ) < Real.log 3 := by
     nlinarith [Real.log_three_gt_d9]
   have hhi : Real.log (3 : ℝ) < 7 / 6 := by
@@ -2706,14 +2706,14 @@ theorem paletteColourCount_three : paletteColourCount 3 = 342 := by
   have hm : ⌈(6 : ℝ) * Real.log (3 : ℝ)⌉₊ = 7 := by
     apply (Nat.ceil_eq_iff (by norm_num : (7 : ℕ) ≠ 0)).mpr
     constructor <;> norm_num <;> nlinarith
-  norm_num [paletteColourCount, paletteLogWidth,
-    saturatedMatrixRows, saturatedMatrixWidth, ha, hm]
+  norm_num [zq1, zq3,
+    zq0, zq5, ha, hm]
 
 theorem quantitativeLowerBound_explicit_small (k : ℕ)
     (hk : 2 ≤ k) (hsmall : k < 342) :
     (((1 : ℝ) / (6 * Real.exp 38)) *
       (k : ℝ) ^ ((1 : ℝ) / 3) / Real.log (k : ℝ)) ^ k ≤
-        (triangleRamseyNumber k : ℝ) := by
+        (zq2 k : ℝ) := by
   have hlog : (1 / 2 : ℝ) ≤ Real.log (k : ℝ) := by
     calc
       (1 / 2 : ℝ) ≤ Real.log 2 := by
@@ -2744,7 +2744,7 @@ theorem quantitativeLowerBound_explicit_small (k : ℕ)
         (k : ℝ) ^ ((1 : ℝ) / 3) / Real.log (k : ℝ)) ^ k ≤
         (1 : ℝ) ^ k := by gcongr
     _ = 1 := one_pow _
-    _ ≤ (triangleRamseyNumber k : ℝ) := by
+    _ ≤ (zq2 k : ℝ) := by
       let C : SimpleGraph.TopEdgeLabeling (Fin 0) (Fin k) :=
         fun _ => ⟨0, by omega⟩
       exact_mod_cast triangleFree_lt_triangleRamseyNumber C
@@ -2754,9 +2754,9 @@ theorem quantitativeLowerBound_explicit_all :
     ∀ k : ℕ, 2 ≤ k →
       (((1 : ℝ) / (6 * Real.exp 38)) *
         (k : ℝ) ^ ((1 : ℝ) / 3) / Real.log (k : ℝ)) ^ k ≤
-          (triangleRamseyNumber k : ℝ) := by
+          (zq2 k : ℝ) := by
   intro k hk
-  by_cases hlarge : paletteColourCount 3 ≤ k
+  by_cases hlarge : zq1 3 ≤ k
   · obtain ⟨H, hH, hlower, hupper, hramsey⟩ :=
       allColourPaletteRamsey_exponential_bound_sharp k hlarge
     have hkthree : 3 ≤ k := by
@@ -2785,7 +2785,7 @@ theorem quantitativeLowerBound_explicit_all :
       (((1 : ℝ) / (6 * Real.exp 38)) *
           (k : ℝ) ^ ((1 : ℝ) / 3) / Real.log (k : ℝ)) ^ k ≤
         ((H : ℝ) / Real.exp 38) ^ k := by gcongr
-      _ ≤ (triangleRamseyNumber k : ℝ) := hramsey
+      _ ≤ (zq2 k : ℝ) := hramsey
   · apply quantitativeLowerBound_explicit_small k hk
     rw [paletteColourCount_three] at hlarge
     omega
@@ -2794,8 +2794,8 @@ end ErdosProblems.MulticolourTriangleRamsey
 
 open Filter SimpleGraph ErdosProblems.MulticolourTriangleRamsey
 private lemma triangle_ramsey_eq (k : ℕ) :
-    multicolourGraphRamsey k (completeGraph (Fin 3)) = triangleRamseyNumber k := by
-  unfold multicolourGraphRamsey triangleRamseyNumber
+    multicolourGraphRamsey k (completeGraph (Fin 3)) = zq2 k := by
+  unfold multicolourGraphRamsey zq2
   congr 1
   ext n
   simp only [Set.mem_setOf_eq, ForcesMonochromaticTriangle, TriangleFree, not_forall,

@@ -56,16 +56,8 @@ lemma mem_line_iff {a b c : ℝ} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     have hD : (X b - X a) * (c - a) - (X c - X a) * (b - a) = 0 := by
       rw [hs, ← h0]; ring
     rw [key, div_eq_zero_iff] at hD
-    rcases hD with hD | hD
-    · rcases mul_eq_zero.mp hD with hD | hD
-      · exfalso
-        rcases mul_eq_zero.mp hD with hD | hD
-        · rcases mul_eq_zero.mp hD with hD | hD
-          · exact hba hD
-          · exact hca hD
-        · exact hcb hD
-      · linarith
-    · exact absurd hD hden
+    linarith [(mul_eq_zero.mp (hD.resolve_right hden)).resolve_left
+      (mul_ne_zero (mul_ne_zero hba hca) hcb)]
   · intro h
     refine ⟨(c - a) / (b - a), ?_⟩
     have hD : (X b - X a) * (c - a) - (X c - X a) * (b - a) = 0 := by
@@ -80,13 +72,8 @@ lemma mem_line_iff {a b c : ℝ} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
       have := mul_right_cancel₀ hba this
       linarith
     ext i
-    fin_cases i
-    · simp only [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-      simp only [Fin.zero_eta, pt0]
-      exact e0
-    · simp only [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-      simp only [Fin.mk_one, pt1]
-      linarith
+    fin_cases i <;> simp only [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply,
+      smul_eq_mul, Fin.zero_eta, Fin.mk_one, pt0, pt1] <;> linarith
 
 lemma tan_identity {α β γ : ℝ} (ha : Real.cos α ≠ 0) (hb : Real.cos β ≠ 0)
     (hc : Real.cos γ ≠ 0) :
@@ -127,10 +114,7 @@ lemma tan_inj {m : ℕ} {k l : ℤ} (hk : k ∈ I m) (hl : l ∈ I m)
   have hn : (0 : ℝ) < 2 * m + 1 := by positivity
   have hpi := Real.pi_pos
   rw [div_left_inj' hn.ne'] at this
-  have : (k : ℝ) = l := by
-    have := mul_right_cancel₀ hpi.ne' this
-    exact this
-  exact_mod_cast this
+  exact_mod_cast mul_right_cancel₀ hpi.ne' this
 
 lemma P_inj {m : ℕ} {k l : ℤ} (hk : k ∈ I m) (hl : l ∈ I m) (h : P m k = P m l) : k = l :=
   tan_inj hk hl (pt_inj h)
@@ -139,7 +123,6 @@ lemma uniq {m : ℕ} {a b : ℤ} (ha : a ∈ I m) (hb : b ∈ I m) (h : (2 * (m 
     a = b := by
   simp only [I, Finset.mem_Icc] at ha hb
   obtain ⟨u, hu⟩ := h
-  push_cast at hu
   rcases lt_trichotomy u 0 with hu0 | hu0 | hu0
   · nlinarith
   · subst hu0; linarith
@@ -181,9 +164,7 @@ lemma idx_line {m : ℕ} {i j l : ℤ} (hi : i ∈ I m) (hj : j ∈ I m) (hl : l
   · intro h
     have : Real.sin (θ m i + θ m j + θ m l) / (Real.cos (θ m i) * Real.cos (θ m j) *
         Real.cos (θ m l)) = 0 := by rw [← e]; linarith
-    rcases div_eq_zero_iff.mp this with h' | h'
-    · exact h'
-    · exact absurd h' hc
+    exact (div_eq_zero_iff.mp this).resolve_right hc
   · intro h
     have : Real.tan (θ m i) + Real.tan (θ m j) + Real.tan (θ m l) -
         Real.tan (θ m i) * Real.tan (θ m j) * Real.tan (θ m l) = 0 := by rw [e, h]; simp
@@ -197,7 +178,6 @@ lemma w_mem (m : ℕ) (z : ℤ) : w m z ∈ I m := by
   have h1 := Int.emod_nonneg (z + m) hn.ne'
   have h2 := Int.emod_lt_of_pos (z + m) hn
   simp only [I, Finset.mem_Icc, w]
-  push_cast at h2 ⊢
   constructor <;> omega
 
 lemma w_dvd (m : ℕ) (z : ℤ) : (2 * (m : ℤ) + 1) ∣ z - w m z := by
@@ -245,8 +225,7 @@ lemma le_three (m : ℕ) (L : AffineSubspace ℝ ℝ²) (hL : IsLine L) :
   apply hlq
   apply uniq hlJ.1 hqJ.1
   have := dvd_sub d1 d2
-  have e : i + j + l - (i + j + q) = l - q := by ring
-  rwa [e] at this
+  rwa [show i + j + l - (i + j + q) = l - q by ring] at this
 
 lemma ge_two (m : ℕ) {L : AffineSubspace ℝ ℝ²} (hL : L ∈ determinedLines (S m)) :
     2 ≤ ((S m).filter fun p => p ∈ L).card := by
@@ -256,8 +235,7 @@ lemma ge_two (m : ℕ) {L : AffineSubspace ℝ ℝ²} (hL : L ∈ determinedLine
     congr 1
     ext p
     simp
-  rw [hc] at h
-  exact h
+  rwa [hc] at h
 
 /-- the index set of the points of `S m` on `L` -/
 noncomputable def g (m : ℕ) (L : AffineSubspace ℝ ℝ²) : Finset ℤ :=
@@ -307,26 +285,14 @@ lemma D2_le (m : ℕ) :
       rw [hg] at this
       simp at this
       tauto
+    have key : ∀ a b, b ∈ I m → l = a → a + b = i + j → b = w m (-2 * a) := fun a b hb h hs =>
+      uniq hb (w_mem m _) (by
+        rw [show b - w m (-2 * a) = (i + j + l) + (-2 * a - w m (-2 * a)) by rw [h, ← hs]; ring]
+        exact dvd_add hdl (w_dvd m _))
     rw [hT, Finset.mem_coe, Finset.mem_image]
     rcases hlij with h | h
-    · refine ⟨i, hiJ.1, ?_⟩
-      rw [hg]
-      have : j = w m (-2 * i) := by
-        apply uniq hjJ.1 (w_mem m _)
-        have := w_dvd m (-2 * i)
-        have e : j - w m (-2 * i) = (i + j + l) + (-2 * i - w m (-2 * i)) := by rw [h]; ring
-        rw [e]
-        exact dvd_add hdl this
-      rw [this]
-    · refine ⟨j, hjJ.1, ?_⟩
-      rw [hg]
-      have : i = w m (-2 * j) := by
-        apply uniq hiJ.1 (w_mem m _)
-        have := w_dvd m (-2 * j)
-        have e : i - w m (-2 * j) = (i + j + l) + (-2 * j - w m (-2 * j)) := by rw [h]; ring
-        rw [e]
-        exact dvd_add hdl this
-      rw [this, Finset.pair_comm]
+    · exact ⟨i, hiJ.1, by rw [hg, key i j hjJ.1 h rfl]⟩
+    · exact ⟨j, hjJ.1, by rw [hg, key j i hiJ.1 h (add_comm _ _), Finset.pair_comm]⟩
   · intro L hL L' hL' hgg
     have hL1 := Finset.mem_filter.mp hL
     have hL1' := Finset.mem_filter.mp hL'
@@ -391,7 +357,8 @@ theorem OMA.solution : type_of% @Erdos211.erdos_211.variants.sharpness := by
       rw [sub_zero] at h2
       exact h2
     · exact tendsto_const_nhds
-    · intro m
+    all_goals
+      intro m
       have hc := OMA.O7.count m
       have hd := OMA.O7.D2_le m
       set A := ((Erdos211.determinedLines (OMA.O7.S m)).filter
@@ -400,7 +367,7 @@ theorem OMA.solution : type_of% @Erdos211.erdos_211.variants.sharpness := by
         fun L => ¬ ((OMA.O7.S m).filter fun p => p ∈ L).card = 3).card
       have hcR : 6 * (A : ℝ) + 2 * B = (2 * m + 1) * (2 * m) := by exact_mod_cast hc
       have hdR : (B : ℝ) ≤ 2 * m + 1 := by exact_mod_cast hd
-      have hq : 1 / ((m : ℝ) + 1) * (2 * m + 1) ^ 2 = 4 * m + 1 / ((m : ℝ) + 1) := by
+    · have hq : 1 / ((m : ℝ) + 1) * (2 * m + 1) ^ 2 = 4 * m + 1 / ((m : ℝ) + 1) := by
         field_simp; ring
       have hq0 : 0 < 1 / ((m : ℝ) + 1) := by positivity
       show 1 / 6 - 1 / ((m : ℝ) + 1) ≤ (A : ℝ) / ((2 * m + 1 : ℕ) : ℝ) ^ 2
@@ -410,16 +377,10 @@ theorem OMA.solution : type_of% @Erdos211.erdos_211.variants.sharpness := by
       have hqm : 1 / ((m : ℝ) + 1) * ((m : ℝ) + 1) = 1 := by field_simp
       have hqge : 1 - (m : ℝ) ≤ 1 / ((m : ℝ) + 1) := by nlinarith
       linarith
-    · intro m
-      have hc := OMA.O7.count m
-      set A := ((Erdos211.determinedLines (OMA.O7.S m)).filter
-        fun L => ((OMA.O7.S m).filter fun p => p ∈ L).card = 3).card
-      set B := ((Erdos211.determinedLines (OMA.O7.S m)).filter
-        fun L => ¬ ((OMA.O7.S m).filter fun p => p ∈ L).card = 3).card
-      have hcR : 6 * (A : ℝ) + 2 * B = (2 * m + 1) * (2 * m) := by exact_mod_cast hc
-      show (A : ℝ) / ((2 * m + 1 : ℕ) : ℝ) ^ 2 ≤ 1 / 6
+    · show (A : ℝ) / ((2 * m + 1 : ℕ) : ℝ) ^ 2 ≤ 1 / 6
       rw [div_le_iff₀ (by positivity)]
       push_cast
       have hB : (0 : ℝ) ≤ B := Nat.cast_nonneg _
       have hm : (0 : ℝ) ≤ m := by positivity
       linarith
+

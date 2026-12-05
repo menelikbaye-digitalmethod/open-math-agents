@@ -5,7 +5,6 @@ import OMAReductions.R_FeitThompsonPrimeConjecture_feit_thompson_primes_R1
 -- Proof: write both quotients as geometric sums. Since q = 1 mod p, the sum of q^i for i < p is
 -- p = 0 mod p, while the sum of p^i for i < q is 1 mod p. So the first cannot divide the second.
 
-namespace OMA.W3FeitThompsonH1
 
 open Finset
 
@@ -35,8 +34,7 @@ theorem key : ∀ (p q : ℕ), p.Prime → q.Prime → p < q → q % p = 1 →
   rw [Nat.dvd_iff_mod_eq_zero, hB] at this
   exact one_ne_zero this
 
-end OMA.W3FeitThompsonH1
 
 theorem OMA.solution : OMA.R_FeitThompsonPrimeConjecture_feit_thompson_primes_R1.H1 := by
   unfold OMA.R_FeitThompsonPrimeConjecture_feit_thompson_primes_R1.H1
-  exact OMA.W3FeitThompsonH1.key
+  exact key

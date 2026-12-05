@@ -219,7 +219,7 @@ open SimpleGraph
 def excess (t : ℕ) (l : List ℕ) : ℕ := (l.map (· - t)).sum
 def above (t : ℕ) (l : List ℕ) : ℕ := l.countP (t < ·)
 
-theorem excess_succ (t : ℕ) (l : List ℕ) :
+theorem q34 (t : ℕ) (l : List ℕ) :
     excess t l = excess (t+1) l + above t l := by
   induction l with
   | nil => simp [excess, above]
@@ -227,13 +227,13 @@ theorem excess_succ (t : ℕ) (l : List ℕ) :
     simp only [excess, List.map_cons, List.sum_cons, above, List.countP_cons] at *
     split <;> rename_i h <;> simp_all <;> omega
 
-theorem excess_perm {a b : List ℕ} (t : ℕ) (h : a.Perm b) :
+theorem q57 {a b : List ℕ} (t : ℕ) (h : a.Perm b) :
     excess t a = excess t b := (h.map _).sum_eq
 
-theorem above_zero_of_le (t : ℕ) (l : List ℕ) (h : ∀ x ∈ l, x ≤ t) : above t l = 0 := by
+theorem q31 (t : ℕ) (l : List ℕ) (h : ∀ x ∈ l, x ≤ t) : above t l = 0 := by
   simpa [above, List.countP_eq_zero] using h
 
-theorem dec_prefix_excess (t r : ℕ) (l : List ℕ) (hl : l.Pairwise (· ≥ ·)) :
+theorem q15 (t r : ℕ) (l : List ℕ) (hl : l.Pairwise (· ≥ ·)) :
     excess t (((l.take r).map (·-1)) ++ l.drop r) + min r (above t l) = excess t l := by
   induction r generalizing l with
   | zero => simp [excess]
@@ -246,7 +246,7 @@ theorem dec_prefix_excess (t r : ℕ) (l : List ℕ) (hl : l.Pairwise (· ≥ ·
       by_cases h : t < x
       · simp [excess, above, h, Nat.succ_min_succ] at step ⊢
         omega
-      · have az := above_zero_of_le t xs (fun z hz => le_trans (hall z hz) (by omega))
+      · have az := q31 t xs (fun z hz => le_trans (hall z hz) (by omega))
         simp only [above] at az
         simp [excess, above, h, az] at step ⊢
         omega
@@ -254,105 +254,105 @@ theorem dec_prefix_excess (t r : ℕ) (l : List ℕ) (hl : l.Pairwise (· ≥ ·
 theorem hh_threshold (d t : ℕ) (l : List ℕ) (hl : l.Pairwise (· ≥ ·)) :
     excess t (havelHakimiStep (d :: l)) + min d (above t l) = excess t l := by
   rw [havelHakimiStep, List.splitAt_eq]
-  rw [excess_perm _ (List.mergeSort_perm _ _)]
-  exact dec_prefix_excess t d l hl
+  rw [q57 _ (List.mergeSort_perm _ _)]
+  exact q15 t d l hl
 
 
-abbrev Degrees := Multiset ℕ
-def prof (a : Degrees) (t : ℕ) := (a.map (·-t)).sum
-def countGt (a : Degrees) (t : ℕ) := a.countP (t < ·)
-def lower (r : ℕ) (a : Degrees) : Degrees :=
+abbrev q0 := Multiset ℕ
+def prof (a : q0) (t : ℕ) := (a.map (·-t)).sum
+def q4 (a : q0) (t : ℕ) := a.countP (t < ·)
+def lower (r : ℕ) (a : q0) : q0 :=
   let l := a.sort (· ≥ ·)
   (((l.take r).map (·-1) ++ l.drop r : List ℕ) : Multiset ℕ)
 
-@[simp] theorem prof_cons (x : ℕ) (a : Degrees) (t : ℕ) :
+@[simp] theorem q1 (x : ℕ) (a : q0) (t : ℕ) :
     prof (x ::ₘ a) t = x-t + prof a t := by simp [prof]
-@[simp] theorem prof_list (l : List ℕ) (t : ℕ) : prof (↑l) t = excess t l := rfl
+@[simp] theorem q53 (l : List ℕ) (t : ℕ) : prof (↑l) t = excess t l := rfl
 
-theorem prof_succ (a : Degrees) (t : ℕ) :
-    prof a t = prof a (t+1) + countGt a t := by
+theorem q2 (a : q0) (t : ℕ) :
+    prof a t = prof a (t+1) + q4 a t := by
   induction a using Quotient.inductionOn with
-  | _ l => exact excess_succ t l
+  | _ l => exact q34 t l
 
-@[simp] theorem card_lower (r : ℕ) (a : Degrees) : (lower r a).card = a.card := by
+@[simp] theorem q60 (r : ℕ) (a : q0) : (lower r a).card = a.card := by
   simp [lower]; omega
 
-theorem lower_prof (r : ℕ) (a : Degrees) (t : ℕ) :
+theorem q7 (r : ℕ) (a : q0) (t : ℕ) :
     prof (lower r a) t = max (prof a t - r) (prof a (t+1)) := by
   let l := a.sort (· ≥ ·)
   have hl : l.Pairwise (· ≥ ·) := Multiset.pairwise_sort _ _
-  have hs : (↑l : Degrees) = a := Multiset.sort_eq _ _
-  have hh := dec_prefix_excess t r l hl
-  have ht := excess_succ t l
-  rw [←hs, prof_list, prof_list]
+  have hs : (↑l : q0) = a := Multiset.sort_eq _ _
+  have hh := q15 t r l hl
+  have ht := q34 t l
+  rw [←hs, q53, q53]
   have he : prof (lower r (↑l)) t = excess t (((l.take r).map (·-1)) ++ l.drop r) := by
     rw [hs]; rfl
   rw [he]
   omega
 
-def Weak (a b : Degrees) : Prop := ∀ t, prof a t ≤ prof b t
+def Weak (a b : q0) : Prop := ∀ t, prof a t ≤ prof b t
 
-theorem lower_weak {a b : Degrees} (h : Weak a b) (r : ℕ) : Weak (lower r a) (lower r b) := by
+theorem q61 {a b : q0} (h : Weak a b) (r : ℕ) : Weak (lower r a) (lower r b) := by
   intro t
-  simp only [lower_prof]
+  simp only [q7]
   exact max_le_max (Nat.sub_le_sub_right (h t) _) (h _)
 
-theorem countGt_prev (a : Degrees) (t : ℕ) :
-    countGt a t = countGt a (t+1) + a.count (t+1) := by
+theorem q10 (a : q0) (t : ℕ) :
+    q4 a t = q4 a (t+1) + a.count (t+1) := by
   induction a using Multiset.induction_on with
-  | empty => simp [countGt]
+  | empty => simp [q4]
   | cons x a ih =>
-    simp only [countGt,Multiset.countP_cons,Multiset.count_cons] at *
+    simp only [q4,Multiset.countP_cons,Multiset.count_cons] at *
     split_ifs <;> omega
 
-theorem countGt_zero (a : Degrees) : a.card = countGt a 0 + a.count 0 := by
+theorem q14 (a : q0) : a.card = q4 a 0 + a.count 0 := by
   induction a using Multiset.induction_on with
-  | empty => simp [countGt]
+  | empty => simp [q4]
   | cons x a ih =>
-    simp only [countGt,Multiset.countP_cons,Multiset.count_cons,Multiset.card_cons] at *
+    simp only [q4,Multiset.countP_cons,Multiset.count_cons,Multiset.card_cons] at *
     split_ifs <;> omega
 
-theorem ext_prof {a b : Degrees} (hc : a.card = b.card) (h : ∀ t, prof a t = prof b t) :
+theorem q28 {a b : q0} (hc : a.card = b.card) (h : ∀ t, prof a t = prof b t) :
     a = b := by
-  have cnt (t : ℕ) : countGt a t = countGt b t := by
-    have := prof_succ a t
-    have := prof_succ b t
+  have cnt (t : ℕ) : q4 a t = q4 b t := by
+    have := q2 a t
+    have := q2 b t
     have := h t
     have := h (t+1)
     omega
   apply Multiset.ext.mpr
   intro t
   cases t with
-  | zero => have := countGt_zero a; have := countGt_zero b; have := cnt 0; omega
-  | succ t => have := countGt_prev a t; have := countGt_prev b t; have := cnt t
+  | zero => have := q14 a; have := q14 b; have := cnt 0; omega
+  | succ t => have := q10 a t; have := q10 b t; have := cnt t
               have := cnt (t+1); omega
 
-theorem lower_twice (p q : ℕ) (a : Degrees) (t : ℕ) :
+theorem q16 (p q : ℕ) (a : q0) (t : ℕ) :
     prof (lower p (lower q a)) t =
     max (max (prof a t - (p+q)) (prof a (t+1) - min p q)) (prof a (t+2)) := by
-  simp only [lower_prof, show t+1+1 = t+2 by omega]
+  simp only [q7, show t+1+1 = t+2 by omega]
   by_cases pq : p ≤ q <;> simp [pq, le_of_not_ge] <;> omega
 
-theorem lower_comm (p q : ℕ) (a : Degrees) :
+theorem q62 (p q : ℕ) (a : q0) :
     lower p (lower q a) = lower q (lower p a) := by
-  apply ext_prof (by simp)
+  apply q28 (by simp)
   intro t
-  rw [lower_twice, lower_twice, Nat.add_comm p q, min_comm p q]
+  rw [q16, q16, Nat.add_comm p q, min_comm p q]
 
-def energy (b : Degrees) : ℕ := (b.map fun x => x*x).sum
-@[simp] theorem energy_cons (x : ℕ) (a : Degrees) : energy (x ::ₘ a) = x*x + energy a := by
+def energy (b : q0) : ℕ := (b.map fun x => x*x).sum
+@[simp] theorem q35 (x : ℕ) (a : q0) : energy (x ::ₘ a) = x*x + energy a := by
   simp [energy]
 
-theorem prof_zero_of_ge {a : Degrees} {t : ℕ} (h : ∀ x ∈ a, x ≤ t) : prof a t = 0 := by
+theorem q8 {a : q0} {t : ℕ} (h : ∀ x ∈ a, x ≤ t) : prof a t = 0 := by
   induction a using Multiset.induction_on with
   | empty => simp [prof]
   | cons x a ih =>
-    rw [prof_cons, Nat.sub_eq_zero_of_le (h _ (by simp)), zero_add]
+    rw [q1, Nat.sub_eq_zero_of_le (h _ (by simp)), zero_add]
     exact ih fun y hy => h _ (by simp [hy])
 
-theorem prof_large (a : Degrees) (t : ℕ) (h : a.sum ≤ t) : prof a t = 0 :=
+theorem q43 (a : q0) (t : ℕ) (h : a.sum ≤ t) : prof a t = 0 :=
   by
-  apply prof_zero_of_ge
+  apply q8
   intro x hx
   obtain ⟨s,rfl⟩ := Multiset.exists_cons_of_mem hx
   simp at h
@@ -360,8 +360,8 @@ theorem prof_large (a : Degrees) (t : ℕ) (h : a.sum ≤ t) : prof a t = 0 :=
 
 /-- Reduce weak excess comparison to the elementary operations that raise one
 degree or transfer a unit from the smaller of two entries to the larger. -/
-theorem weak_induction {a b : Degrees} (hc : a.card = b.card) (hw : Weak a b)
-    (P : Degrees → Prop) (init : P b)
+theorem q44 {a b : q0} (hc : a.card = b.card) (hw : Weak a b)
+    (P : q0 → Prop) (init : P b)
     (down : ∀ x s, (x ::ₘ s).card = a.card → P ((x+1) ::ₘ s) → P (x ::ₘ s))
     (smooth : ∀ x y s, x ≤ y → (x ::ₘ y ::ₘ s).card = a.card →
       P ((y+1) ::ₘ x ::ₘ s) → P (y ::ₘ (x+1) ::ₘ s)) : P a := by
@@ -369,7 +369,7 @@ theorem weak_induction {a b : Degrees} (hc : a.card = b.card) (hw : Weak a b)
   induction H : energy b using Nat.strong_induction_on generalizing b with
   | h n ih =>
     by_cases eq : ∀ t, prof a t = prof b t
-    · rwa [ext_prof hc eq]
+    · rwa [q28 hc eq]
     have gap : ∃ t, prof a t < prof b t := by
       push Not at eq
       obtain ⟨t,ht⟩ := eq
@@ -380,7 +380,7 @@ theorem weak_induction {a b : Degrees} (hc : a.card = b.card) (hw : Weak a b)
       le_antisymm (hw t) (not_lt.mp (Nat.find_min gap ht))
     have close : ∃ j, prof a (l+j) = prof b (l+j) := by
       use a.sum+b.sum
-      rw [prof_large a _ (by omega), prof_large b _ (by omega)]
+      rw [q43 a _ (by omega), q43 b _ (by omega)]
     let r := l + Nat.find close
     have atR : prof a r = prof b r := Nat.find_spec close
     have lr : l < r := by
@@ -395,14 +395,14 @@ theorem weak_induction {a b : Degrees} (hc : a.card = b.card) (hw : Weak a b)
       rw [Nat.add_sub_of_le ht] at neq
       exact lt_of_le_of_ne (hw t) neq
     have hasR : r ∈ b := by
-      have aa := prof_succ a (r-1)
-      have bb := prof_succ b (r-1)
+      have aa := q2 a (r-1)
+      have bb := q2 b (r-1)
       have c := interval (r-1) (by omega) (by omega)
-      have ha := prof_succ a r
-      have hb := prof_succ b r
+      have ha := q2 a r
+      have hb := q2 b r
       have next := hw (r+1)
-      have ca := countGt_prev a (r-1)
-      have cb := countGt_prev b (r-1)
+      have ca := q10 a (r-1)
+      have cb := q10 b (r-1)
       have er : r-1+1 = r := by omega
       rw [er] at aa bb ca cb
       exact Multiset.count_pos.mp (by omega)
@@ -413,31 +413,31 @@ theorem weak_induction {a b : Degrees} (hc : a.card = b.card) (hw : Weak a b)
       have wc : Weak a c := by
         intro t
         have wt := hw t
-        rw [bs,prof_cons] at wt
-        dsimp [c]; rw [prof_cons]
+        rw [bs,q1] at wt
+        dsimp [c]; rw [q1]
         by_cases tr : t < r
         · have it := interval t (by omega) tr
-          rw [bs,prof_cons] at it
+          rw [bs,q1] at it
           omega
         · omega
-      have Hc : energy c < n := by simp only [c,←H,bs,energy_cons]; nlinarith [Nat.sub_add_cancel (show 1 ≤ r by omega)]
+      have Hc : energy c < n := by simp only [c,←H,bs,q35]; nlinarith [Nat.sub_add_cancel (show 1 ≤ r by omega)]
       apply ih _ Hc (b := c) (by simpa [c,bs] using hc) wc _ rfl
       apply down (r-1) s (by simpa [bs] using hc.symm)
       simpa [show r-1+1 = r by omega, ←bs] using init
     | succ k =>
       have hk : k ∈ b := by
-        have aa := prof_succ a k
-        have bb := prof_succ b k
+        have aa := q2 a k
+        have bb := q2 b k
         have c := before k (by omega)
         rw [l0] at atL
         cases k with
         | zero =>
-          have ca := countGt_zero a; have cb := countGt_zero b
+          have ca := q14 a; have cb := q14 b
           exact Multiset.count_pos.mp (by omega)
         | succ j =>
           have pr := before j (by omega)
-          have da := prof_succ a j; have db := prof_succ b j
-          have ca := countGt_prev a j; have cb := countGt_prev b j
+          have da := q2 a j; have db := q2 b j
+          have ca := q10 a j; have cb := q10 b j
           exact Multiset.count_pos.mp (by omega)
       have ks : k ∈ s := by
         rw [bs,Multiset.mem_cons] at hk
@@ -447,21 +447,21 @@ theorem weak_induction {a b : Degrees} (hc : a.card = b.card) (hw : Weak a b)
       have wc : Weak a c := by
         intro t
         have wt := hw t
-        rw [bs,su,prof_cons,prof_cons] at wt
-        dsimp [c]; rw [prof_cons,prof_cons]
+        rw [bs,su,q1,q1] at wt
+        dsimp [c]; rw [q1,q1]
         by_cases inside : l ≤ t ∧ t < r
         · have it := interval t inside.1 inside.2
-          rw [bs,su,prof_cons,prof_cons] at it
+          rw [bs,su,q1,q1] at it
           omega
         · omega
       have Hc : energy c < n := by
-        simp only [c,←H,bs,su,energy_cons]
+        simp only [c,←H,bs,su,q35]
         nlinarith [Nat.sub_add_cancel (show 1 ≤ r by omega), show k+2 ≤ r by omega]
       apply ih _ Hc (b := c) (by simpa [c,bs,su] using hc) wc _ rfl
       apply smooth k (r-1) u (by omega) (by simpa [bs,su] using hc.symm)
       simpa [show r-1+1 = r by omega, ←su, ←bs] using init
 
-def Upper (a : Degrees) (x : ℕ) := ∀ y ∈ a, y ≤ x
+def Upper (a : q0) (x : ℕ) := ∀ y ∈ a, y ≤ x
 
 def work : List ℕ → ℕ
   | [] => 0
@@ -469,113 +469,113 @@ def work : List ℕ → ℕ
 termination_by a => a.length
 decreasing_by rw [havelHakimiStep_length_cons]; simp
 
-def F (a : Degrees) := work (a.sort (· ≥ ·))
+def F (a : q0) := work (a.sort (· ≥ ·))
 
-theorem F_head (k : ℕ) (d : Degrees) (hk : Upper d k) :
+theorem F_head (k : ℕ) (d : q0) (hk : Upper d k) :
     F (k ::ₘ d) = k-1 + F (lower k d) := by
   rw [F,Multiset.sort_cons k d (· ≥ ·) hk,work]
   simp only [F,lower,havelHakimiStep,List.splitAt_eq,Multiset.coe_sort]
 
-theorem upper_iff_prof (a : Degrees) (k : ℕ) : Upper a k ↔ prof a k = 0 := by
-  refine ⟨prof_zero_of_ge,?_⟩
+theorem q9 (a : q0) (k : ℕ) : Upper a k ↔ prof a k = 0 := by
+  refine ⟨q8,?_⟩
   intro h y hy
   obtain ⟨d,rfl⟩ := Multiset.exists_cons_of_mem hy
-  rw [prof_cons] at h
+  rw [q1] at h
   omega
 
-theorem upper_lower (a : Degrees) (k r : ℕ) (h : Upper a k) : Upper (lower r a) k := by
-  apply (upper_iff_prof _ _).mpr
-  have h1 := (upper_iff_prof _ _).mp h
-  have h2 := prof_succ a k
-  rw [lower_prof]; omega
+theorem q3 (a : q0) (k r : ℕ) (h : Upper a k) : Upper (lower r a) k := by
+  apply (q9 _ _).mpr
+  have h1 := (q9 _ _).mp h
+  have h2 := q2 a k
+  rw [q7]; omega
 
-theorem countGt_anti (a : Degrees) {x y : ℕ} (h : x ≤ y) : countGt a y ≤ countGt a x := by
+theorem q55 (a : q0) {x y : ℕ} (h : x ≤ y) : q4 a y ≤ q4 a x := by
   induction a using Multiset.induction_on with
-  | empty => simp [countGt]
+  | empty => simp [q4]
   | cons v a ih =>
-    simp only [countGt, Multiset.countP_cons] at *
+    simp only [q4, Multiset.countP_cons] at *
     split_ifs <;> omega
 
-theorem lower_spare (a : Degrees) (w r : ℕ) (h : r ≤ a.countP (w ≤ ·)) :
+theorem q23 (a : q0) (w r : ℕ) (h : r ≤ a.countP (w ≤ ·)) :
     lower r (w ::ₘ a) = w ::ₘ lower r a := by
-  apply ext_prof (by simp)
+  apply q28 (by simp)
   intro t
-  simp only [lower_prof,prof_cons]
+  simp only [q7,q1]
   by_cases ht : t < w
-  · have hn : r ≤ countGt a t := by
+  · have hn : r ≤ q4 a t := by
       refine h.trans ?_
       change a.countP (w ≤ ·) ≤ a.countP (t < ·)
       clear h
       induction a using Multiset.induction_on with
       | empty => simp
       | cons x a ih => simp only [Multiset.countP_cons]; split_ifs <;> omega
-    have ha := prof_succ a t
+    have ha := q2 a t
     omega
   · omega
 
-theorem lower_hit (a : Degrees) (w r : ℕ) (h : countGt a w < r) :
+theorem q32 (a : q0) (w r : ℕ) (h : q4 a w < r) :
     lower r (w ::ₘ a) = (w-1) ::ₘ lower (r-1) a := by
-  apply ext_prof (by simp)
+  apply q28 (by simp)
   intro t
-  simp only [lower_prof,prof_cons]
+  simp only [q7,q1]
   by_cases ht : t < w
   · omega
-  · have hh := countGt_anti a (show w ≤ t by omega)
-    have ha := prof_succ a t
+  · have hh := q55 a (show w ≤ t by omega)
+    have ha := q2 a t
     omega
 
-theorem upper_cons_iff {a : Degrees} {x y : ℕ} :
+theorem upper_cons_iff {a : q0} {x y : ℕ} :
     Upper (x ::ₘ a) y ↔ x ≤ y ∧ Upper a y := by simp [Upper]
 
-theorem upper_lower_tight (d : Degrees) (w r : ℕ) (h : Upper d w)
+theorem q11 (d : q0) (w r : ℕ) (h : Upper d w)
     (hb : d.countP (w ≤ ·) ≤ r) : Upper (lower r d) (w-1) := by
   by_cases z : w = 0
-  · simpa [z] using upper_lower d w r h
-  apply (upper_iff_prof _ _).mpr
-  have hp := (upper_iff_prof _ _).mp h
-  have hs := prof_succ d (w-1)
+  · simpa [z] using q3 d w r h
+  apply (q9 _ _).mpr
+  have hp := (q9 _ _).mp h
+  have hs := q2 d (w-1)
   have he : w-1+1=w := by omega
   rw [he] at hs
-  have hh : countGt d (w-1) = d.countP (w ≤ ·) := by
-    unfold countGt
+  have hh : q4 d (w-1) = d.countP (w ≤ ·) := by
+    unfold q4
     congr 1
     funext x
     exact propext (by omega)
-  rw [lower_prof,he]
+  rw [q7,he]
   omega
 
 /-- If a second deletion can use the displayed vertex, commute its quota
 on the other degrees past that of the first vertex. -/
-theorem undo_second (k w e : ℕ) (d : Degrees)
+theorem q17 (k w e : ℕ) (d : q0)
     (h1 : Upper (w ::ₘ d) k) (h2 : Upper (lower (k-e) d) (w-e))
     (h3 : Upper (lower (w-e) d) (k-e))
     (h4 : lower k (w ::ₘ d) = (w-e) ::ₘ lower (k-e) d)
     (he : e ≤ 1) (hw : 2 ≤ w) :
     F (k ::ₘ w ::ₘ d) = w-1 + F ((k-e) ::ₘ lower (w-e) d) := by
-  rw [F_head _ _ h1,h4,F_head _ _ h2,F_head _ _ h3,lower_comm]
+  rw [F_head _ _ h1,h4,F_head _ _ h2,F_head _ _ h3,q62]
   have hkw := (upper_cons_iff.mp h1).1
   omega
 
-def paired (k w : ℕ) (d : Degrees) := if k ≤ d.countP (w ≤ ·) then 0 else 1
+def paired (k w : ℕ) (d : q0) := if k ≤ d.countP (w ≤ ·) then 0 else 1
 
-theorem undo_common (k w : ℕ) (d : Degrees) (hk : w ≤ k) (hw : 2 ≤ w) (hd : Upper d w) :
+theorem q36 (k w : ℕ) (d : q0) (hk : w ≤ k) (hw : 2 ≤ w) (hd : Upper d w) :
     F (k ::ₘ w ::ₘ d) =
       w-1 + F ((k-paired k w d) ::ₘ lower (w-paired k w d) d) := by
   have up : Upper (w ::ₘ d) k := upper_cons_iff.mpr ⟨hk, fun y hy => (hd _ hy).trans hk⟩
   unfold paired
   split <;> rename_i h
   · simp only [Nat.sub_zero]
-    apply undo_second k w 0 d up (upper_lower _ _ _ hd) (upper_lower d k w (fun y hy => (hd _ hy).trans hk)) (lower_spare _ _ _ h) (by decide) hw
-  · have hn : countGt d w = 0 := by
-      have := (upper_iff_prof _ _).mp hd; have := prof_succ d w; omega
-    have ht := upper_lower_tight d w (k-1) hd (by omega)
+    apply q17 k w 0 d up (q3 _ _ _ hd) (q3 d k w (fun y hy => (hd _ hy).trans hk)) (q23 _ _ _ h) (by decide) hw
+  · have hn : q4 d w = 0 := by
+      have := (q9 _ _).mp hd; have := q2 d w; omega
+    have ht := q11 d w (k-1) hd (by omega)
     have hr : Upper (lower (w-1) d) (k-1) := by
       by_cases eq : w=k
       · subst k; exact ht
-      · exact fun y hy => le_trans (upper_lower d w (w-1) hd _ hy) (by omega)
-    exact undo_second k w 1 d up ht hr (lower_hit _ _ _ (by omega)) (by decide) hw
+      · exact fun y hy => le_trans (q3 d w (w-1) hd _ hy) (by omega)
+    exact q17 k w 1 d up ht hr (q32 _ _ _ (by omega)) (by decide) hw
 
-theorem exists_head (s : Degrees) (hs : s ≠ 0) :
+theorem q18 (s : q0) (hs : s ≠ 0) :
     ∃ k d, s = k ::ₘ d ∧ Upper d k := by
   let k := s.toFinset.max' (by simpa using hs)
   have hk : k ∈ s := by simpa [k] using s.toFinset.max'_mem (by simpa using hs)
@@ -583,102 +583,102 @@ theorem exists_head (s : Degrees) (hs : s ≠ 0) :
   refine ⟨k,d,hd,fun y hy => Finset.le_max' _ _ ?_⟩
   exact Multiset.mem_toFinset.mpr (hd ▸ Multiset.mem_cons_of_mem hy)
 
-theorem F_zero_of_small (s : Degrees) (h : Upper s 1) : F s = 0 := by
+theorem q13 (s : q0) (h : Upper s 1) : F s = 0 := by
   induction H : s.card using Nat.strong_induction_on generalizing s with
   | h n ih =>
     by_cases z : s = 0
     · simp [z,F,work]
-    obtain ⟨k,d,rfl,hd⟩ := exists_head s z
+    obtain ⟨k,d,rfl,hd⟩ := q18 s z
     have hk := upper_cons_iff.mp h
-    rw [F_head k d hd,ih _ (by simp [←H]) _ (upper_lower _ _ _ hk.2) rfl]
+    rw [F_head k d hd,ih _ (by simp [←H]) _ (q3 _ _ _ hk.2) rfl]
     omega
 
-def Short (n : ℕ) : Prop := ∀ a b : Degrees, a.card < n → a.card = b.card → Weak a b → F a ≤ F b
+def Short (n : ℕ) : Prop := ∀ a b : q0, a.card < n → a.card = b.card → Weak a b → F a ≤ F b
 
-theorem F_common_max {n k : ℕ} (ih : Short n) (d d' : Degrees)
+theorem q29 {n k : ℕ} (ih : Short n) (d d' : q0)
     (hc : d.card < n) (size : d.card = d'.card)
     (hu : Upper d k) (hu' : Upper d' k) (hw : Weak d d') :
     F (k ::ₘ d) ≤ F (k ::ₘ d') := by
   rw [F_head _ _ hu,F_head _ _ hu']
-  exact Nat.add_le_add_left (ih _ _ (by simpa) (by simpa) (lower_weak hw k)) _
+  exact Nat.add_le_add_left (ih _ _ (by simpa) (by simpa) (q61 hw k)) _
 
-theorem lower_loss_one {a b : Degrees} (h : ∀ t, prof a t ≤ prof b t + 1) (r t : ℕ) :
+theorem q45 {a b : q0} (h : ∀ t, prof a t ≤ prof b t + 1) (r t : ℕ) :
     prof (lower r a) t ≤ prof (lower r b) t + 1 := by
   have := h t
   have := h (t+1)
-  rw [lower_prof,lower_prof]
+  rw [q7,q7]
   omega
 
-theorem count_atleast_le (a : Degrees) {t w : ℕ} (ht : t < w) :
-    a.countP (w ≤ ·) ≤ countGt a t := by
-  unfold countGt
+theorem q33 (a : q0) {t w : ℕ} (ht : t < w) :
+    a.countP (w ≤ ·) ≤ q4 a t := by
+  unfold q4
   induction a using Multiset.induction_on with
   | empty => simp
   | cons x a ih => simp only [Multiset.countP_cons]; split_ifs <;> omega
 
-theorem F_common_second {n k w : ℕ} (ih : Short n) (d d' : Degrees) (hk : w ≤ k)
+theorem q21 {n k w : ℕ} (ih : Short n) (d d' : q0) (hk : w ≤ k)
     (size : d.card = d'.card) (sm : d.card+1 < n)
     (hu : Upper d w) (hu' : Upper d' w) (loss : ∀ t, prof d t ≤ prof d' t + 1) :
     F (k ::ₘ w ::ₘ d) ≤ F ((k+1) ::ₘ w ::ₘ d') := by
   have top : Upper (w ::ₘ d) k := upper_cons_iff.mpr ⟨hk, fun y hy => (hu y hy).trans hk⟩
   have top' : Upper (w ::ₘ d') (k+1) := upper_cons_iff.mpr ⟨show w ≤ k+1 by omega, fun y hy => (hu' y hy).trans (by omega)⟩
   by_cases small : w ≤ 1
-  · rw [F_head _ _ top, F_zero_of_small _ (upper_lower _ _ _ (upper_cons_iff.mpr ⟨small, fun y hy => (hu y hy).trans small⟩)),F_head _ _ top']
+  · rw [F_head _ _ top, q13 _ (q3 _ _ _ (upper_cons_iff.mpr ⟨small, fun y hy => (hu y hy).trans small⟩)),F_head _ _ top']
     omega
-  rw [undo_common _ _ _ hk (by omega) hu,undo_common _ _ _ (by omega) (by omega) hu']
+  rw [q36 _ _ _ hk (by omega) hu,q36 _ _ _ (by omega) (by omega) hu']
   apply Nat.add_le_add_left
   apply ih
   · simpa
   · simpa
   intro t
-  rw [prof_cons,prof_cons,lower_prof,lower_prof]
+  rw [q1,q1,q7,q7]
   have gap := loss t
   have gap' := loss (t+1)
-  have wt := prof_succ d t
-  have wzero (z) (hz : w ≤ z) : prof d z = 0 := prof_zero_of_ge fun x hx => (hu x hx).trans hz
-  have enough := @count_atleast_le d t w
+  have wt := q2 d t
+  have wzero (z) (hz : w ≤ z) : prof d z = 0 := q8 fun x hx => (hu x hx).trans hz
+  have enough := @q33 d t w
   unfold paired
   split <;> rename_i h <;> split <;> rename_i h'
   all_goals by_cases ht : t < w
   all_goals first | have := enough ht; omega | have := wzero t (by omega); have := wzero (t+1) (by omega); omega
 
-theorem F_singleton (k : ℕ) : F {k} = k-1 := by
+theorem q58 (k : ℕ) : F {k} = k-1 := by
   change F (k ::ₘ 0) = _
   rw [F_head _ _ (by simp [Upper])]
   simp [lower,F,work]
 
-theorem weak_bump (x : ℕ) (d : Degrees) : Weak (x ::ₘ d) ((x+1) ::ₘ d) := by
-  intro t; simp only [prof_cons]; omega
+theorem q67 (x : ℕ) (d : q0) : Weak (x ::ₘ d) ((x+1) ::ₘ d) := by
+  intro t; simp only [q1]; omega
 
-theorem weak_shift (x y : ℕ) (d : Degrees) (h : x ≤ y) :
+theorem q63 (x y : ℕ) (d : q0) (h : x ≤ y) :
     Weak (y ::ₘ (x+1) ::ₘ d) ((y+1) ::ₘ x ::ₘ d) := by
-  intro t; simp only [prof_cons]; omega
+  intro t; simp only [q1]; omega
 
-theorem F_inc {n : ℕ} (ih : Short n) (x : ℕ) (s : Degrees) (sz : (x ::ₘ s).card = n) :
+theorem F_inc {n : ℕ} (ih : Short n) (x : ℕ) (s : q0) (sz : (x ::ₘ s).card = n) :
     F (x ::ₘ s) ≤ F ((x+1) ::ₘ s) := by
   by_cases z : s = 0
-  · subst s; simpa only [Multiset.cons_zero,F_singleton] using (show x-1 ≤ x+1-1 by omega)
-  obtain ⟨w,d,rfl,hd⟩ := exists_head s z
+  · subst s; simpa only [Multiset.cons_zero,q58] using (show x-1 ≤ x+1-1 by omega)
+  obtain ⟨w,d,rfl,hd⟩ := q18 s z
   by_cases h : w ≤ x
-  · exact F_common_second ih d d h rfl (by simp_all; omega) hd hd (by omega)
+  · exact q21 ih d d h rfl (by simp_all; omega) hd hd (by omega)
   · rw [Multiset.cons_swap x,Multiset.cons_swap (x+1)]
-    apply F_common_max ih _ _ (by simp_all; omega) (by simp)
-      (upper_cons_iff.mpr ⟨by omega,hd⟩) (upper_cons_iff.mpr ⟨by omega, hd⟩) (weak_bump _ _)
+    apply q29 ih _ _ (by simp_all; omega) (by simp)
+      (upper_cons_iff.mpr ⟨by omega,hd⟩) (upper_cons_iff.mpr ⟨by omega, hd⟩) (q67 _ _)
 
-theorem F_two_shift {n x y : ℕ} (ih : Short n) (d : Degrees) (hxy : x < y)
+theorem q37 {n x y : ℕ} (ih : Short n) (d : q0) (hxy : x < y)
     (hu : Upper d x) (hc : d.card + 1 < n) :
     F (y ::ₘ (x+1) ::ₘ d) ≤ F ((y+1) ::ₘ x ::ₘ d) := by
   have o : Upper ((x+1) ::ₘ d) y := upper_cons_iff.mpr ⟨by omega, fun z hz => (hu _ hz).trans (by omega)⟩
   have o' : Upper (x ::ₘ d) (y+1) := upper_cons_iff.mpr ⟨by omega, fun z hz => (hu _ hz).trans (by omega)⟩
-  have count0 : countGt d (x+1) = 0 := by
-    have hz := prof_zero_of_ge (a := d) (t := x+1) (fun z hz => (hu _ hz).trans (by omega))
-    have := prof_succ d (x+1); omega
-  have hit := lower_hit d (x+1) y (by omega)
+  have count0 : q4 d (x+1) = 0 := by
+    have hz := q8 (a := d) (t := x+1) (fun z hz => (hu _ hz).trans (by omega))
+    have := q2 d (x+1); omega
+  have hit := q32 d (x+1) y (by omega)
   rw [show x+1-1=x by omega] at hit
   have old : F (y ::ₘ (x+1) ::ₘ d) = y-1 + (x-1 + F (lower x (lower (y-1) d))) := by
-    rw [F_head _ _ o,hit,F_head _ _ (upper_lower d x (y-1) hu)]
+    rw [F_head _ _ o,hit,F_head _ _ (q3 d x (y-1) hu)]
   by_cases small : x ≤ 1
-  · rw [old,F_head _ _ o',F_zero_of_small _ (upper_lower _ _ _ (upper_lower d 1 (y-1) (fun z hz => (hu _ hz).trans small)))]
+  · rw [old,F_head _ _ o',q13 _ (q3 _ _ _ (q3 d 1 (y-1) (fun z hz => (hu _ hz).trans small)))]
     omega
   by_cases spare : y+1 ≤ d.countP (x ≤ ·)
   · have hx : x ∈ d := by
@@ -701,15 +701,15 @@ theorem F_two_shift {n x y : ℕ} (ih : Short n) (d : Degrees) (hxy : x < y)
           apply Multiset.countP_eq_zero.mpr
           intro z hz; have := he _ hz; omega
         rw [Multiset.countP_cons, hz]; simp only [le_refl, if_true, zero_add]; omega
-      simpa using upper_lower_tight ((x+1) ::ₘ e) (x+1) y
+      simpa using q11 ((x+1) ::ₘ e) (x+1) y
         (upper_cons_iff.mpr ⟨le_rfl, fun z hz => (he _ hz).trans (by omega)⟩) hh
     have upold : Upper (x ::ₘ (x+1) ::ₘ e) y :=
       upper_cons_iff.mpr ⟨by omega, upper_cons_iff.mpr ⟨by omega, fun z hz => (he _ hz).trans (by omega)⟩⟩
-    have hs1 := undo_second y x 0 ((x+1) ::ₘ e) upold tailold
-      (upper_lower _ _ _ (upper_cons_iff.mp upold).2) (lower_spare _ _ _ count) (by decide) (by omega)
-    have hs2 := undo_second (y+1) x 0 (x ::ₘ e) o'
-      (upper_lower _ _ _ hu) (upper_lower _ _ _ (upper_cons_iff.mp o').2)
-      (lower_spare _ _ _ spare) (by decide) (by omega)
+    have hs1 := q17 y x 0 ((x+1) ::ₘ e) upold tailold
+      (q3 _ _ _ (upper_cons_iff.mp upold).2) (q23 _ _ _ count) (by decide) (by omega)
+    have hs2 := q17 (y+1) x 0 (x ::ₘ e) o'
+      (q3 _ _ _ hu) (q3 _ _ _ (upper_cons_iff.mp o').2)
+      (q23 _ _ _ spare) (by decide) (by omega)
     simp only [Nat.sub_zero] at hs1 hs2
     rw [hs1,hs2]
     apply Nat.add_le_add_left
@@ -718,25 +718,25 @@ theorem F_two_shift {n x y : ℕ} (ih : Short n) (d : Degrees) (hxy : x < y)
     · simp
     · intro t
       have hgap (t) : prof ((x+1) ::ₘ e) t ≤ prof (x ::ₘ e) t + 1 := by
-        simp only [prof_cons]; omega
-      have gap := lower_loss_one hgap x t
+        simp only [q1]; omega
+      have gap := q45 hgap x t
       by_cases yt : t < y
-      · simp only [prof_cons]; omega
-      · have hzero := prof_zero_of_ge (a := lower x ((x+1) ::ₘ e)) (t := t)
-            (fun z hz => (upper_lower _ _ _ (upper_cons_iff.mp upold).2 z hz).trans (by omega))
-        simp only [prof_cons]; omega
-  · have hd0 : countGt d x = 0 := by
-      have := (upper_iff_prof d x).mp hu; have := prof_succ d x; omega
-    have hx := lower_hit d x (y+1) (by omega)
+      · simp only [q1]; omega
+      · have hzero := q8 (a := lower x ((x+1) ::ₘ e)) (t := t)
+            (fun z hz => (q3 _ _ _ (upper_cons_iff.mp upold).2 z hz).trans (by omega))
+        simp only [q1]; omega
+  · have hd0 : q4 d x = 0 := by
+      have := (q9 d x).mp hu; have := q2 d x; omega
+    have hx := q32 d x (y+1) (by omega)
     simp only [Nat.add_sub_cancel] at hx
-    have residual := upper_lower_tight d x y hu (by omega)
+    have residual := q11 d x y hu (by omega)
     rw [old,F_head _ _ o',hx,F_head _ _ residual]
     have comp : F (lower x (lower (y-1) d)) ≤ F (lower (x-1) (lower y d)) := by
       apply ih
       · simp; omega
       · simp
       · intro t
-        rw [lower_twice,lower_twice]
+        rw [q16,q16]
         have e : x+(y-1)=x-1+y := by omega
         rw [e]
         have mn : min x (y-1)=x := Nat.min_eq_left (by omega)
@@ -744,66 +744,66 @@ theorem F_two_shift {n x y : ℕ} (ih : Short n) (d : Degrees) (hxy : x < y)
         rw [mn,mn']; omega
     omega
 
-theorem F_transfer {n : ℕ} (ih : Short n) (x y : ℕ) (s : Degrees) (hxy : x ≤ y)
+theorem q64 {n : ℕ} (ih : Short n) (x y : ℕ) (s : q0) (hxy : x ≤ y)
     (sz : (x ::ₘ y ::ₘ s).card = n) :
     F (y ::ₘ (x+1) ::ₘ s) ≤ F ((y+1) ::ₘ x ::ₘ s) := by
   by_cases eq : x=y
   · subst y; rw [Multiset.cons_swap x (x+1)]
   have sz' : s.card+1 < n := by simp at sz; omega
   by_cases z : s=0
-  · apply F_two_shift ih _ (by omega) _ sz'
+  · apply q37 ih _ (by omega) _ sz'
     simp [z,Upper]
-  obtain ⟨w,d,rfl,hd⟩ := exists_head s z
+  obtain ⟨w,d,rfl,hd⟩ := q18 s z
   by_cases top : y < w
   · have a : y ::ₘ (x+1) ::ₘ w ::ₘ d = w ::ₘ y ::ₘ (x+1) ::ₘ d := by rw [Multiset.cons_swap (x+1) w, Multiset.cons_swap y w]
     have b : (y+1) ::ₘ x ::ₘ w ::ₘ d = w ::ₘ (y+1) ::ₘ x ::ₘ d := by rw [Multiset.cons_swap x w, Multiset.cons_swap (y+1) w]
     rw [a,b]
-    apply F_common_max ih _ _ (by simpa using sz') (by simp)
+    apply q29 ih _ _ (by simpa using sz') (by simp)
     · exact upper_cons_iff.mpr ⟨by omega,upper_cons_iff.mpr ⟨by omega,hd⟩⟩
     · exact upper_cons_iff.mpr ⟨by omega,upper_cons_iff.mpr ⟨by omega,hd⟩⟩
-    · exact weak_shift _ _ _ hxy
+    · exact q63 _ _ _ hxy
   by_cases mid : x < w
   · rw [Multiset.cons_swap (x+1) w,Multiset.cons_swap x w]
-    apply F_common_second ih _ _ (by omega) (by simp) (by simpa using sz')
+    apply q21 ih _ _ (by omega) (by simp) (by simpa using sz')
       (upper_cons_iff.mpr ⟨by omega,hd⟩) (upper_cons_iff.mpr ⟨by omega,hd⟩)
-    intro t; simp only [prof_cons]; omega
-  · exact F_two_shift ih _ (by omega) (upper_cons_iff.mpr ⟨by omega,fun z hz => (hd _ hz).trans (by omega)⟩) sz'
+    intro t; simp only [q1]; omega
+  · exact q37 ih _ (by omega) (upper_cons_iff.mpr ⟨by omega,fun z hz => (hd _ hz).trans (by omega)⟩) sz'
 
-theorem F_weak {a b : Degrees} (hc : a.card = b.card) (h : Weak a b) : F a ≤ F b := by
+theorem F_weak {a b : q0} (hc : a.card = b.card) (h : Weak a b) : F a ≤ F b := by
   induction sz : a.card using Nat.strong_induction_on generalizing a b with
   | h n ih =>
     have short : Short n := fun x y hx he hw => ih x.card hx he hw rfl
-    apply weak_induction hc h (fun s => F s ≤ F b) le_rfl
+    apply q44 hc h (fun s => F s ≤ F b) le_rfl
     · intro x s he hF
       exact (F_inc short x s (he.trans sz)).trans hF
     · intro x y s hxy he hF
-      exact (F_transfer short x y s hxy (he.trans sz)).trans hF
+      exact (q64 short x y s hxy (he.trans sz)).trans hF
 
 
-def potential (a : Degrees) : ℤ := 2*(a.card : ℤ) + 2*(F a : ℤ) - (a.sum : ℤ)
+def q5 (a : q0) : ℤ := 2*(a.card : ℤ) + 2*(F a : ℤ) - (a.sum : ℤ)
 
-theorem prof_0 (a : Degrees) : prof a 0 = a.sum := by simp [prof]
+theorem prof_0 (a : q0) : prof a 0 = a.sum := by simp [prof]
 
-theorem potential_step (k : ℕ) (d u : Degrees) (hk : Upper d k) (pos : 0 < k)
+theorem q46 (k : ℕ) (d u : q0) (hk : Upper d k) (pos : 0 < k)
     (hc : u.card = d.card) (hs : u.sum + k = d.sum) (hd : Weak (lower k d) u) :
-    potential (k ::ₘ d) ≤ potential u := by
+    q5 (k ::ₘ d) ≤ q5 u := by
   have hf := F_weak (a := lower k d) (b := u) (by simpa using hc.symm) hd
-  simp only [potential,F_head k d hk,Multiset.card_cons,Multiset.sum_cons]
+  simp only [q5,F_head k d hk,Multiset.card_cons,Multiset.sum_cons]
   omega
 
-theorem residue_le_potential (a : Degrees) :
-    2*(residueAux (a.sort (· ≥ ·)) : ℤ) ≤ potential a := by
+theorem q24 (a : q0) :
+    2*(residueAux (a.sort (· ≥ ·)) : ℤ) ≤ q5 a := by
   induction hsize : a.card using Nat.strong_induction_on generalizing a with
   | h n ih =>
     by_cases z : a = 0
-    · simp [z,potential,F,work,residueAux]
-    obtain ⟨k,d,rfl,hd⟩ := exists_head a z
+    · simp [z,q5,F,work,residueAux]
+    obtain ⟨k,d,rfl,hd⟩ := q18 a z
     rw [Multiset.sort_cons k d (· ≥ ·) hd]
     cases k with
     | zero =>
-      have hs := prof_zero_of_ge hd
+      have hs := q8 hd
       rw [prof_0] at hs
-      simp only [residueAux,potential,Multiset.card_cons,Multiset.sum_cons,zero_add,
+      simp only [residueAux,q5,Multiset.card_cons,Multiset.sum_cons,zero_add,
         Multiset.length_sort,hs]
       omega
     | succ k =>
@@ -812,58 +812,58 @@ theorem residue_le_potential (a : Degrees) :
           (lower (k+1) d).sort (· ≥ ·) := by simp [havelHakimiStep,lower,List.splitAt_eq]
       rw [he]
       have hi := ih _ (by simp [←hsize] : (lower (k+1) d).card < n) (lower (k+1) d) rfl
-      have loss := lower_prof (k+1) d 0
+      have loss := q7 (k+1) d 0
       simp only [prof_0] at loss
       have le : d.sum ≤ (lower (k+1) d).sum + (k+1) := by omega
-      simp only [potential,F_head (k+1) d hd,Multiset.card_cons,Multiset.sum_cons,card_lower] at *
+      simp only [q5,F_head (k+1) d hd,Multiset.card_cons,Multiset.sum_cons,q60] at *
       omega
 
-theorem potential_small (a : Degrees) (h : Upper a 1) :
-    potential a = 2*(a.card : ℤ) - (a.sum : ℤ) := by simp [potential,F_zero_of_small _ h]
+theorem q41 (a : q0) (h : Upper a 1) :
+    q5 a = 2*(a.card : ℤ) - (a.sum : ℤ) := by simp [q5,q13 _ h]
 
 variable {V : Type*} [DecidableEq V]
 
-def vec (A : Finset V) (f : V → ℕ) : Degrees := A.val.map f
+def vec (A : Finset V) (f : V → ℕ) : q0 := A.val.map f
 
 omit [DecidableEq V] in
-@[simp] theorem card_vec (A : Finset V) (f : V → ℕ) : (vec A f).card = A.card := by
+@[simp] theorem q70 (A : Finset V) (f : V → ℕ) : (vec A f).card = A.card := by
   simp [vec]
 omit [DecidableEq V] in
-theorem sum_vec (A : Finset V) (f : V → ℕ) : (vec A f).sum = ∑ x ∈ A, f x := rfl
+theorem q56 (A : Finset V) (f : V → ℕ) : (vec A f).sum = ∑ x ∈ A, f x := rfl
 omit [DecidableEq V] in
-theorem prof_vec (A : Finset V) (f : V → ℕ) (t : ℕ) :
+theorem q47 (A : Finset V) (f : V → ℕ) (t : ℕ) :
     prof (vec A f) t = ∑ x ∈ A, (f x - t) := by
   unfold prof vec
   rw [Multiset.map_map]; rfl
 
-theorem vec_insert (A : Finset V) (f : V → ℕ) (x : V) (hx : x ∉ A) :
+theorem q65 (A : Finset V) (f : V → ℕ) (x : V) (hx : x ∉ A) :
     vec (insert x A) f = f x ::ₘ vec A f := by simp [vec, Finset.insert_val_of_notMem hx]
 
 omit [DecidableEq V] in
-theorem upper_vec (A : Finset V) (f : V → ℕ) (k : ℕ) (h : ∀ x ∈ A, f x ≤ k) :
+theorem q54 (A : Finset V) (f : V → ℕ) (k : ℕ) (h : ∀ x ∈ A, f x ≤ k) :
     Upper (vec A f) k := by
   intro y hy
   obtain ⟨x,hx,rfl⟩ := Multiset.mem_map.mp hy
   exact h x hx
 
-theorem selected_sum (A N : Finset V) (sub : N ⊆ A) :
+theorem q20 (A N : Finset V) (sub : N ⊆ A) :
     (∑ x ∈ A, if x ∈ N then 1 else 0) = N.card := by
   simp [Finset.inter_eq_right.mpr sub]
 
-theorem numerical_max_delete (A N : Finset V) (f g : V → ℕ) (x : V)
+theorem q25 (A N : Finset V) (f g : V → ℕ) (x : V)
     (hx : x ∉ A) (sub : N ⊆ A) (deg : f x = N.card) (pos : 0 < f x)
     (highest : ∀ y ∈ A, f y ≤ f x)
     (dec : ∀ y ∈ A, f y = g y + (if y ∈ N then 1 else 0)) :
-    potential (vec (insert x A) f) ≤ potential (vec A g) := by
-  rw [vec_insert _ _ _ hx]
-  apply potential_step (f x) _ _ (upper_vec _ _ _ highest) pos (by simp)
-  · rw [sum_vec,sum_vec,deg,←selected_sum A N sub,←Finset.sum_add_distrib]
+    q5 (vec (insert x A) f) ≤ q5 (vec A g) := by
+  rw [q65 _ _ _ hx]
+  apply q46 (f x) _ _ (q54 _ _ _ highest) pos (by simp)
+  · rw [q56,q56,deg,←q20 A N sub,←Finset.sum_add_distrib]
     exact Finset.sum_congr rfl (fun y hy => (dec y hy).symm)
   · intro t
-    rw [lower_prof,prof_vec,prof_vec,prof_vec]
+    rw [q7,q47,q47,q47]
     apply max_le
     · apply Nat.sub_le_of_le_add
-      rw [deg,←selected_sum A N sub,←Finset.sum_add_distrib]
+      rw [deg,←q20 A N sub,←Finset.sum_add_distrib]
       apply Finset.sum_le_sum
       intro y hy
       rw [dec y hy]; split <;> omega
@@ -881,7 +881,7 @@ namespace Graffiti61
 
 variable {V : Type*}
 
-theorem acyclic_of_leaves_and_matching (G : SimpleGraph V) (leaf : V → Prop)
+theorem q12 (G : SimpleGraph V) (leaf : V → Prop)
     (hL : ∀ x, leaf x → ∀ y z, G.Adj x y → G.Adj x z → y = z)
     (hM : ∀ x y z, ¬leaf x → ¬leaf y → ¬leaf z → G.Adj x y → G.Adj x z → y = z) :
     G.IsAcyclic := by
@@ -897,7 +897,7 @@ theorem acyclic_of_leaves_and_matching (G : SimpleGraph V) (leaf : V → Prop)
   obtain ⟨z, hne, hxz⟩ := cycles.other_adj_of_adj hxy
   exact hne (hM _ _ _ (core hxy) (core hxy.symm) (core hxz.symm) (incl hxy) (incl hxz))
 
-theorem forest_card_le [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+theorem q48 [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     {s : Finset V} (hs : (G.induce (s : Set V)).IsAcyclic) :
     s.card ≤ G.largestInducedForestSize := by
   unfold largestInducedForestSize
@@ -905,7 +905,7 @@ theorem forest_card_le [Fintype V] [DecidableEq V] (G : SimpleGraph V)
   · exact ⟨Fintype.card V, fun n ⟨t, _, ht⟩ => ht ▸ t.card_le_univ⟩
   · exact ⟨s, hs, rfl⟩
 
-theorem geodesic_level {G : SimpleGraph V} (h : G.Connected) {a b : V}
+theorem q49 {G : SimpleGraph V} (h : G.Connected) {a b : V}
     (p : G.Walk a b) (hp : p.length = G.dist a b) (i : ℕ) (hi : i ≤ p.length) :
     G.dist a (p.getVert i) = i := by
   have h1 := G.dist_le (p.take i)
@@ -915,7 +915,7 @@ theorem geodesic_level {G : SimpleGraph V} (h : G.Connected) {a b : V}
   have h3 := h.dist_triangle (u := a) (v := p.getVert i) (w := b)
   omega
 
-theorem level_diff_le_one {G : SimpleGraph V} (h : G.Connected) (a : V)
+theorem q6 {G : SimpleGraph V} (h : G.Connected) (a : V)
     {x y : V} (hxy : G.Adj x y) : G.dist a x ≤ G.dist a y + 1 := by
   have ht := h.dist_triangle (u := a) (v := y) (w := x)
   simpa [dist_eq_one_iff_adj.mpr hxy.symm] using ht
@@ -924,7 +924,7 @@ theorem level_diff_le_one {G : SimpleGraph V} (h : G.Connected) (a : V)
 variable [Fintype V] [DecidableEq V]
 
 /-- The markers in each side are three levels apart. -/
-structure Markers (G : SimpleGraph V) (m : ℕ) where
+structure q30 (G : SimpleGraph V) (m : ℕ) where
   left : Finset V
   right : Finset V
   left_card : left.card = m
@@ -936,8 +936,8 @@ structure Markers (G : SimpleGraph V) (m : ℕ) where
   sparse_right : ∀ x y z, y ∈ right → z ∈ right → G.Adj x y → G.Adj x z → y = z
 
 omit [Fintype V] in
-theorem markers_exist (G : SimpleGraph V) [Nonempty V] (h : G.Connected) :
-    Nonempty (Markers G ((G.diam+2)/3)) := by
+theorem q52 (G : SimpleGraph V) [Nonempty V] (h : G.Connected) :
+    Nonempty (q30 G ((G.diam+2)/3)) := by
   classical
   obtain ⟨a,b,hab⟩ := G.exists_dist_eq_diam
   obtain ⟨p,hp⟩ := h.exists_walk_length_eq_dist a b
@@ -948,7 +948,7 @@ theorem markers_exist (G : SimpleGraph V) [Nonempty V] (h : G.Connected) :
     dsimp [m] at this
     omega
   have lev (t : ℕ) (ht : t ≤ 1) (i : Fin m) : G.dist a (v t i) = 3*i.val+t :=
-    geodesic_level h p hp _ (lim t ht i)
+    q49 h p hp _ (lim t ht i)
   let side (t : ℕ) := Finset.univ.image (v t)
   have inside {x : V} {t : ℕ} : x ∈ side t ↔ ∃ i, v t i = x := by simp [side]
   have size (t : ℕ) (ht : t ≤ 1) : (side t).card = m := by
@@ -962,10 +962,10 @@ theorem markers_exist (G : SimpleGraph V) [Nonempty V] (h : G.Connected) :
       (hz : z ∈ side t) (hxy : G.Adj x y) (hxz : G.Adj x z) : y = z := by
     obtain ⟨i,rfl⟩ := inside.mp hy
     obtain ⟨j,rfl⟩ := inside.mp hz
-    have h1 := level_diff_le_one h a hxy.symm
-    have h2 := level_diff_le_one h a hxz
-    have h3 := level_diff_le_one h a hxz.symm
-    have h4 := level_diff_le_one h a hxy
+    have h1 := q6 h a hxy.symm
+    have h2 := q6 h a hxz
+    have h3 := q6 h a hxz.symm
+    have h4 := q6 h a hxy
     rw [lev t ht i] at h1 h4
     rw [lev t ht j] at h2 h3
     exact congrArg (v t) (Fin.ext (by omega))
@@ -981,8 +981,8 @@ theorem markers_exist (G : SimpleGraph V) [Nonempty V] (h : G.Connected) :
       exact p.adj_getVert_succ (by have := lim 1 (by decide) i; omega)
     have same {t s : ℕ} (ht : t ≤ 1) (hs : s ≤ 1) (i j : Fin m)
         (hj : G.Adj (v t i) (v s j)) : i = j ∧ t ≠ s := by
-      have h1 := level_diff_le_one h a hj
-      have h2 := level_diff_le_one h a hj.symm
+      have h1 := q6 h a hj
+      have h2 := q6 h a hj.symm
       rw [lev t ht,lev s hs] at h1 h2
       have e : i = j := Fin.ext (by omega)
       exact ⟨e,fun hts => hj.ne (by rw [e,hts])⟩
@@ -1007,7 +1007,7 @@ theorem markers_exist (G : SimpleGraph V) [Nonempty V] (h : G.Connected) :
 
 
 /-- Output of the maximum-degree deletion argument on a marked matching. -/
-structure Certificate (G : SimpleGraph V) [DecidableRel G.Adj] (U : Finset V) where
+structure q19 (G : SimpleGraph V) [DecidableRel G.Adj] (U : Finset V) where
   stable : Finset V
   free : Finset V
   outside : Disjoint stable U
@@ -1016,8 +1016,8 @@ structure Certificate (G : SimpleGraph V) [DecidableRel G.Adj] (U : Finset V) wh
   noEdge : ∀ x ∈ stable, ∀ y ∈ free, ¬G.Adj x y
   bound : G.residue ≤ stable.card + (free.card + 1)/2
 
-theorem forest_side {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ} (M : Markers G m)
-    (C : Certificate G (M.left ∪ M.right)) (A : Finset V) (hA : A ⊆ M.left ∪ M.right)
+theorem q38 {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ} (M : q30 G m)
+    (C : q19 G (M.left ∪ M.right)) (A : Finset V) (hA : A ⊆ M.left ∪ M.right)
     (sparse : ∀ x y z, y ∈ A → z ∈ A → G.Adj x y → G.Adj x z → y = z) :
     C.stable.card + (A ∪ C.free).card ≤ G.largestInducedForestSize := by
   classical
@@ -1025,8 +1025,8 @@ theorem forest_side {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ} (M : Mark
   have sub : K ⊆ M.left ∪ M.right := Finset.union_subset hA C.sub
   have disj : Disjoint C.stable K := C.outside.mono_right sub
   rw [← Finset.card_union_of_disjoint disj]
-  apply forest_card_le
-  apply acyclic_of_leaves_and_matching _ (fun x => x.val ∈ C.stable)
+  apply q48
+  apply q12 _ (fun x => x.val ∈ C.stable)
   · intro x hx y z hxy hxz
     have memA (w : ↥(↑(C.stable ∪ K) : Set V))
         (hw : (G.induce (↑(C.stable ∪ K) : Set V)).Adj x w) : w.val ∈ A := by
@@ -1042,12 +1042,12 @@ theorem forest_side {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ} (M : Mark
     obtain ⟨b,_,_,hb⟩ := M.match_one x (memU x hx)
     exact Subtype.ext ((hb y (memU y hy) hxy).trans (hb z (memU z hz) hxz).symm)
 
-theorem forest_of_certificate {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ}
-    (M : Markers G m) (C : Certificate G (M.left ∪ M.right)) :
+theorem q22 {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ}
+    (M : q30 G m) (C : q19 G (M.left ∪ M.right)) :
     G.residue + m ≤ G.largestInducedForestSize := by
   classical
-  have hl := forest_side M C M.left Finset.subset_union_left M.sparse_left
-  have hr := forest_side M C M.right Finset.subset_union_right M.sparse_right
+  have hl := q38 M C M.left Finset.subset_union_left M.sparse_left
+  have hr := q38 M C M.right Finset.subset_union_right M.sparse_right
   have il := Finset.card_union_add_card_inter M.left C.free
   have ir := Finset.card_union_add_card_inter M.right C.free
   have partition : (M.left ∩ C.free) ∪ (M.right ∩ C.free) = C.free := by
@@ -1067,7 +1067,7 @@ theorem forest_of_certificate {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ}
   rw [M.right_card] at ir
   omega
 
-theorem real_bound {d r f : ℕ} (h : r+(d+2)/3 ≤ f) :
+theorem q66 {d r f : ℕ} (h : r+(d+2)/3 ≤ f) :
     (r : ℝ) + ⌈(d : ℝ) / 3⌉ ≤ (f : ℝ) := by
   have hc : ⌈(d : ℝ) / 3⌉ ≤ (((d+2)/3 : ℕ) : ℤ) := by
     apply Int.ceil_le.mpr
@@ -1079,13 +1079,13 @@ theorem real_bound {d r f : ℕ} (h : r+(d+2)/3 ≤ f) :
   have hf : (r : ℝ) + (((d+2)/3 : ℕ) : ℝ) ≤ (f : ℝ) := by exact_mod_cast h
   linarith
 
-theorem reduction61 {G : SimpleGraph V} [DecidableRel G.Adj] [Nonempty V]
+theorem q59 {G : SimpleGraph V} [DecidableRel G.Adj] [Nonempty V]
     (h : G.Connected)
-    (cert : ∀ m (M : Markers G m), Nonempty (Certificate G (M.left ∪ M.right))) :
+    (cert : ∀ m (M : q30 G m), Nonempty (q19 G (M.left ∪ M.right))) :
     (G.residue : ℝ) + ⌈(G.diam : ℝ)/3⌉ ≤ (G.largestInducedForestSize : ℝ) := by
-  obtain ⟨M⟩ := markers_exist G h
+  obtain ⟨M⟩ := q52 G h
   obtain ⟨C⟩ := cert _ M
-  exact real_bound (forest_of_certificate M C)
+  exact q66 (q22 M C)
 
 end Graffiti61
 
@@ -1097,9 +1097,9 @@ variable (F : SimpleGraph V) [DecidableRel F.Adj]
 
 def base (A : Finset V) (v : V) := (A.filter (F.Adj v)).card
 def score (A M : Finset V) (v : V) := base F A v + if v ∈ M then 1 else 0
-def phi (A M : Finset V) := potential (vec A (score F A M))
+def phi (A M : Finset V) := q5 (vec A (score F A M))
 
-theorem phi_congr {A M A' M' : Finset V} (h : A=A')
+theorem q68 {A M A' M' : Finset V} (h : A=A')
     (same : ∀ v ∈ A, v ∈ M ↔ v ∈ M') : phi F A M = phi F A' M' := by
   subst A'
   unfold phi vec
@@ -1108,18 +1108,18 @@ theorem phi_congr {A M A' M' : Finset V} (h : A=A')
   intro x hx
   simp [score,same x hx]
 
-theorem base_insert (A : Finset V) {x : V} (hx : x ∉ A) (v : V) :
+theorem q39 (A : Finset V) {x : V} (hx : x ∉ A) (v : V) :
     base F (insert x A) v = base F A v + (if F.Adj v x then 1 else 0) := by
   by_cases e : F.Adj v x <;> simp [base, Finset.filter_insert, hx,e]
 
-theorem score_mono {A A' M M' : Finset V} (ha : A ⊆ A') (hm : M ⊆ M') (v : V) :
+theorem q50 {A A' M M' : Finset V} (ha : A ⊆ A') (hm : M ⊆ M') (v : V) :
     score F A M v ≤ score F A' M' v := by
   have hb := Finset.card_le_card (Finset.filter_subset_filter (F.Adj v) ha)
   unfold score base
   have imp := @hm v
   split_ifs <;> first | omega | tauto
 
-theorem replay_step (A M K : Finset V) {x : V} (hx : x ∉ A)
+theorem q40 (A M K : Finset V) {x : V} (hx : x ∉ A)
     (sub : K ⊆ A) (marked : K ⊆ M) (off : ∀ y ∈ K, ¬F.Adj x y)
     (size : K.card = if x ∈ M then 1 else 0)
     (pos : 0 < score F (insert x A) M x)
@@ -1129,18 +1129,18 @@ theorem replay_step (A M K : Finset V) {x : V} (hx : x ∉ A)
   let N := A.filter (F.Adj x)
   have disj : Disjoint N K := Finset.disjoint_left.mpr fun v hn hk =>
     off v hk (Finset.mem_filter.mp hn).2
-  refine numerical_max_delete A (N ∪ K) _ _ x hx
+  refine q25 A (N ∪ K) _ _ x hx
     (Finset.union_subset (Finset.filter_subset _ _) sub) ?_ pos top ?_
   · simp [score,Finset.card_union_of_disjoint disj,size,N,base,Finset.filter_insert]
   · intro y hy
-    rw [score,score,base_insert F A hx]
+    rw [score,score,q39 F A hx]
     have hN : y ∈ N ↔ F.Adj x y := by simp [N,hy]
     have hO := off y
     have hM := @marked y
     simp only [Finset.mem_union, hN, Finset.mem_sdiff, F.adj_comm y x]
     split_ifs <;> first | omega | tauto
 
-private theorem companion {H K : Finset V} {x : V} (choose : x ∈ H ∨ H = ∅)
+private theorem q69 {H K : Finset V} {x : V} (choose : x ∈ H ∨ H = ∅)
     (sep : Disjoint K H) (par : K.card = H.card % 2) :
     ∃ C : Finset V, C ⊆ K ∪ H.erase x ∧ C.card = (if x ∈ H then 1 else 0) ∧
       (K \ C).card = ((H.erase x) \ C).card % 2 := by
@@ -1189,7 +1189,7 @@ theorem batch (A B P K H : Finset V) (q : ℕ) (qpos : 0 < q)
         exact ⟨x,hs hx,Or.inl hx⟩
     obtain ⟨x,hx,hch⟩ := ch
     have kH : Disjoint K H := ab.mono ks hs
-    obtain ⟨C,csub,csize,cpar⟩ := companion hch kH par
+    obtain ⟨C,csub,csize,cpar⟩ := q69 hch kH par
     let b := B.erase x
     let a := A ∪ b
     let M := (P ∪ K) ∪ H
@@ -1231,18 +1231,18 @@ theorem batch (A B P K H : Finset V) (q : ℕ) (qpos : 0 < q)
         rcases hch with xH|e
         · simp [xH]; split <;> omega
         · simp [e]
-    have first := replay_step F a M C xnew csA csM cno (by simpa [xm] using csize)
+    have first := q40 F a M C xnew csA csM cno (by simpa [xm] using csize)
       (by rw [valx]; omega) maxx
     rw [eq] at first
     have anew : a ⊆ A ∪ B := by intro z hz; exact Finset.mem_union.mpr (live z hz)
     have same' (z) (hz : z ∈ b) : base F (A ∪ b) z = q := by
       have bz := Finset.mem_of_mem_erase hz
       have no := ind z bz x hx
-      have hv := base_insert F a xnew z
+      have hv := q39 F a xnew z
       rw [eq,same z bz,if_neg no] at hv
       exact (by simpa [a] using hv.symm)
     have top' (z) (hz : z ∈ A) : score F (A ∪ b) (P ∪ (K \ C)) z ≤ q :=
-      (score_mono F anew (Finset.union_subset_union Finset.Subset.rfl Finset.sdiff_subset) z).trans (top z hz)
+      (q50 F anew (Finset.union_subset_union Finset.Subset.rfl Finset.sdiff_subset) z).trans (top z hz)
     have recur :=  ih b.card (by dsimp [b]; rw [Finset.card_erase_of_mem hx,←sz]; have := Finset.card_pos.mpr ⟨x,hx⟩; omega)
       b (K \ C) (H.erase x \ C) (ab.mono_right (Finset.erase_subset _ _))
       (fun _ h => ks (Finset.mem_sdiff.mp h).1) (pk.mono_right Finset.sdiff_subset)
@@ -1251,7 +1251,7 @@ theorem batch (A B P K H : Finset V) (q : ℕ) (qpos : 0 < q)
       (fun z hz w hw => noK z (Finset.mem_of_mem_erase hz) w (Finset.mem_sdiff.mp hw).1)
       same' top' rfl
     have changeMarks : phi F a (M \ C) = phi F (A ∪ b) ((P ∪ (K \ C)) ∪ (H.erase x \ C)) := by
-      apply phi_congr _ rfl
+      apply q68 _ rfl
       intro z hz
       have ne : z ≠ x := fun zEq => xnew (zEq ▸ hz)
       have pC : z ∈ P → z ∉ C := by
@@ -1263,7 +1263,7 @@ theorem batch (A B P K H : Finset V) (q : ℕ) (qpos : 0 < q)
       tauto
     exact first.trans (changeMarks ▸ recur)
 
-structure VirtualResult (U A : Finset V) where
+structure q26 (U A : Finset V) where
   missing : Finset V
   S : Finset V
   T : Finset V
@@ -1275,8 +1275,8 @@ structure VirtualResult (U A : Finset V) where
   apart : ∀ x ∈ S, ∀ y ∈ T, ¬F.Adj x y
   bound : phi F A ((A ∩ U) \ missing) ≤ 2*(S.card : ℤ) + 2*(((T.card+1)/2 : ℕ) : ℤ)
 
-private theorem terminal_result (U A : Finset V) (no : ∀ x ∈ A, ∀ y ∈ A, ¬F.Adj x y) :
-    Nonempty (VirtualResult F U A) := by
+private theorem q42 (U A : Finset V) (no : ∀ x ∈ A, ∀ y ∈ A, ¬F.Adj x y) :
+    Nonempty (q26 F U A) := by
   classical
   let T := A ∩ U
   let S := A \ U
@@ -1285,31 +1285,31 @@ private theorem terminal_result (U A : Finset V) (no : ∀ x ∈ A, ∀ y ∈ A,
   · intro x hx y hy; exact no _ (Finset.mem_sdiff.mp hx).1 _ (Finset.mem_sdiff.mp hy).1
   · intro x hx y hy; exact no _ (Finset.mem_sdiff.mp hx).1 _ (Finset.mem_inter.mp hy).1
   let M := T \ K
-  change potential (vec A (score F A M)) ≤ _
+  change q5 (vec A (score F A M)) ≤ _
   have bz (x) (hx : x ∈ A) : base F A x = 0 := by
     simp [base,Finset.filter_eq_empty_iff]
     exact fun y hy => no x hx y hy
   have sc (x) (hx : x ∈ A) : score F A M x = (if x ∈ M then 1 else 0) := by simp [score,bz x hx]
-  have small := upper_vec A (score F A M) 1 (fun x hx => by rw [sc x hx]; split <;> omega)
+  have small := q54 A (score F A M) 1 (fun x hx => by rw [sc x hx]; split <;> omega)
   have su : (vec A (score F A M)).sum = M.card := by
-    rw [sum_vec,←selected_sum A M (fun _ hv => (Finset.mem_inter.mp (Finset.mem_sdiff.mp hv).1).1)]
+    rw [q56,←q20 A M (fun _ hv => (Finset.mem_inter.mp (Finset.mem_sdiff.mp hv).1).1)]
     exact Finset.sum_congr rfl sc
   have partition : S ∪ T = A := by ext z; simp [S,T]; tauto
   have sep : Disjoint S T := Finset.disjoint_left.mpr (by intro z hz ht; exact (Finset.mem_sdiff.mp hz).2 (Finset.mem_inter.mp ht).2)
   have cp := Finset.card_union_of_disjoint sep
   rw [partition] at cp
   have ck := Finset.card_sdiff_add_card_eq_card hK
-  rw [potential_small _ small,card_vec,su]
+  rw [q41 _ small,q70,su]
   dsimp [M]
   omega
 
-theorem virtual_result (U A : Finset V) (markInd : ∀ x ∈ U, ∀ y ∈ U, ¬F.Adj x y) :
-    Nonempty (VirtualResult F U A) := by
+theorem q51 (U A : Finset V) (markInd : ∀ x ∈ U, ∀ y ∈ U, ¬F.Adj x y) :
+    Nonempty (q26 F U A) := by
   classical
   induction sz : A.card using Nat.strong_induction_on generalizing A with
   | h n ih =>
     by_cases stop : ∀ x ∈ A, ∀ y ∈ A, ¬F.Adj x y
-    · exact terminal_result F U A stop
+    · exact q42 F U A stop
     push Not at stop
     obtain ⟨i,hi,j,hj,hij⟩ := stop
     have outside : ∃ z ∈ A, z ∉ U ∧ 0 < base F A z := by
@@ -1417,8 +1417,8 @@ theorem virtual_result (U A : Finset V) (markInd : ∀ x ∈ U, ∀ y ∈ U, ¬F
         rw [eq,scorex]; exact lt_of_lt_of_le (by simpa [score,zu] using zpos) zbound
       have hiD (v) (hv : v ∈ D) : score F (insert x D) M v ≤ score F (insert x D) M x := by
         rw [eq,scorex]
-        exact (score_mono F (Finset.Subset.rfl) (fun w hw => (Finset.mem_inter.mp (Finset.mem_sdiff.mp hw).1).2) v).trans (top v (ds hv))
-      have roll := replay_step F D M ∅ nx (by simp) (by simp) (by simp) (by simp [nm]) pos hiD
+        exact (q50 F (Finset.Subset.rfl) (fun w hw => (Finset.mem_inter.mp (Finset.mem_sdiff.mp hw).1).2) v).trans (top v (ds hv))
+      have roll := q40 F D M ∅ nx (by simp) (by simp) (by simp) (by simp [nm]) pos hiD
       rw [eq,Finset.sdiff_empty] at roll
       have rb := R.bound
       rw [mu] at rb
@@ -1430,8 +1430,8 @@ theorem virtual_result (U A : Finset V) (markInd : ∀ x ∈ U, ∀ y ∈ U, ¬F
 
 variable [Fintype V]
 
-theorem marked_certificate {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ}
-    (M : Markers G m) : Nonempty (Certificate G (M.left ∪ M.right)) := by
+theorem q27 {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ}
+    (M : q30 G m) : Nonempty (q19 G (M.left ∪ M.right)) := by
   classical
   let U := M.left ∪ M.right
   let F : SimpleGraph V := {
@@ -1441,7 +1441,7 @@ theorem marked_certificate {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ}
   have ind : ∀ x ∈ U, ∀ y ∈ U, ¬F.Adj x y := by
     intro x hx y hy h
     exact h.2.elim (fun nx => nx hx) (fun ny => ny hy)
-  obtain ⟨R⟩ := virtual_result F U Finset.univ ind
+  obtain ⟨R⟩ := q51 F U Finset.univ ind
   have usize : U.card = m+m := by simp only [U,Finset.card_union_of_disjoint M.apart,M.left_card,M.right_card]
   have miss : R.missing = ∅ := by
     apply Finset.card_eq_zero.mp
@@ -1471,8 +1471,8 @@ theorem marked_certificate {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ}
         ext z
         simp [F,vu]
       rw [eq,if_neg vu,Nat.add_zero]
-  have bound := residue_le_potential (vec Finset.univ (fun v => G.degree v))
-  change 2*(G.residue : ℤ) ≤ potential (vec Finset.univ (fun v => G.degree v)) at bound
+  have bound := q24 (vec Finset.univ (fun v => G.degree v))
+  change 2*(G.residue : ℤ) ≤ q5 (vec Finset.univ (fun v => G.degree v)) at bound
   have eqF : (fun v => G.degree v) = score F Finset.univ U := funext same_deg
   rw [eqF] at bound
   have rb := R.bound
@@ -1489,7 +1489,7 @@ theorem marked_certificate {G : SimpleGraph V} [DecidableRel G.Adj] {m : ℕ}
 /-- Graffiti.pc, Written on the Wall II #61. -/
 theorem conjecture61 {X : Type*} [Fintype X] [DecidableEq X] [Nontrivial X] (G : SimpleGraph X) [DecidableRel G.Adj] (h : G.Connected) :
     (residue G : ℝ) + ⌈(G.diam : ℝ)/3⌉ ≤ (G.largestInducedForestSize : ℝ) :=
-  reduction61 h (fun _ M => marked_certificate M)
+  q59 h (fun _ M => q27 M)
 
 end Graffiti61
 

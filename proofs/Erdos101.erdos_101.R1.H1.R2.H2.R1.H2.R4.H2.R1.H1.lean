@@ -1,0 +1,6 @@
+import OMAReductions.R_Erdos101_erdos_101_R1_H1_R2_H2_R1_H2_R4_H2_R1
+-- Step Erdos101.erdos_101.R1.H1.R2.H2.R1.H2.R4.H2.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R1.H1.R2.H2.R1.H2.R4.H2.R1
+-- Credit: @uchiha-asha
+-- The bound is the merged lemma pair_bound of reduction Erdos101.erdos_101.R1 (credit: ubuwaits).
+
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R1_H2_R4_H2_R1.H1 := fun _ _ => R_Erdos101_erdos_101_R1.pair_bound

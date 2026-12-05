@@ -32,19 +32,7 @@ theorem main : H1 → H2 → type_of% @LovaszPlummerConjecture.sheehan_conjectur
 end OMA.SheehanR1
 end R1Section
 
-section H1Section
-/-
-Thomassen's Local Lemma proof of hypothesis H1 for `LovaszPlummerConjecture.sheehan_conjecture`.
--/
-
--- Step LovaszPlummerConjecture.sheehan_conjecture.variants.thomassen.R1.H1: hypothesis H1 of reduction LovaszPlummerConjecture.sheehan_conjecture.variants.thomassen.R1
--- Credit: @luciusacarr (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
-
-namespace Helpers1
-
 open SimpleGraph Finset
-
 private lemma cycle_indexing {V : Type} [Fintype V] [DecidableEq V] [NeZero (Fintype.card V)]
     (G : SimpleGraph V) (v : V) (c : G.Walk v v)
     (hc : LovaszPlummerConjecture.IsHamiltonianCycle G c) :
@@ -155,6 +143,20 @@ private lemma cycle_indexing {V : Type} [Fintype V] [DecidableEq V] [NeZero (Fin
         have hi1 := hfin_lt i hi_lt
         rw [hi1, hgetVert_eq (i.val + 1) hi_lt]
   exact ⟨hn3, e, hadj, hedges⟩
+
+
+section H1Section
+/-
+Thomassen's Local Lemma proof of hypothesis H1 for `LovaszPlummerConjecture.sheehan_conjecture`.
+-/
+
+-- Step LovaszPlummerConjecture.sheehan_conjecture.variants.thomassen.R1.H1: hypothesis H1 of reduction LovaszPlummerConjecture.sheehan_conjecture.variants.thomassen.R1
+-- Credit: @luciusacarr (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+
+namespace Helpers1
+
+open SimpleGraph Finset
 
 private def greedyPairs {n : ℕ} [NeZero n] (s : Finset (Fin n)) : Finset (Fin n) :=
   if hs : s.Nonempty then
@@ -1024,117 +1026,6 @@ private lemma walkOfChain_exists {V : Type*} (G : SimpleGraph V) (l : List V) (h
           | succ i' =>
             right
             exact ⟨i', by simp only [List.length_cons] at hi ⊢; omega, by simp⟩
-
-private lemma cycle_indexing {V : Type} [Fintype V] [DecidableEq V] [NeZero (Fintype.card V)]
-    (G : SimpleGraph V) (v : V) (c : G.Walk v v)
-    (hc : LovaszPlummerConjecture.IsHamiltonianCycle G c) :
-    3 ≤ Fintype.card V ∧
-    ∃ (e : Fin (Fintype.card V) ≃ V),
-      (∀ i : Fin (Fintype.card V), G.Adj (e i) (e (i + 1))) ∧
-      (∀ x y : V, s(x, y) ∈ c.edges ↔
-        ∃ i : Fin (Fintype.card V), s(x, y) = s(e i, e (i + 1))) := by
-  have hcyc : c.IsCycle := hc.1
-  have hham : ∀ w, w ∈ c.support := hc.2
-  have h3 : 3 ≤ c.length := hcyc.three_le_length
-  have hnodup : c.support.dropLast.Nodup := hcyc.nodup_dropLast_support
-  have hlen_sup : c.support.length = c.length + 1 := Walk.length_support c
-  have hlen_dl : c.support.dropLast.length = c.length := by
-    rw [List.length_dropLast, hlen_sup]; omega
-  have hmem_dl : ∀ w : V, w ∈ c.support.dropLast := by
-    intro w
-    have hw := hham w
-    have hne : c.support ≠ [] := Walk.support_ne_nil c
-    have hsplit : c.support = c.support.dropLast ++ [c.support.getLast hne] :=
-      (List.dropLast_append_getLast hne).symm
-    rw [hsplit, List.mem_append, List.mem_singleton] at hw
-    rcases hw with hw | rfl
-    · exact hw
-    · have hlast : c.support.getLast hne = v := Walk.getLast_support c
-      have hpos : 0 < c.support.dropLast.length := by rw [hlen_dl]; omega
-      have h0 : c.support.dropLast[0] = v := by
-        rw [List.getElem_dropLast (by omega), ← List.head_eq_getElem_zero hne, Walk.head_support c]
-      have hmem : v ∈ c.support.dropLast :=
-        Eq.subst (motive := fun x => x ∈ c.support.dropLast) h0 (List.getElem_mem hpos)
-      rw [hlast]
-      exact hmem
-  have hcard : c.length = Fintype.card V := by
-    have h1 : c.support.dropLast.toFinset = Finset.univ := by
-      ext w; simp [hmem_dl w]
-    have h2 := congrArg Finset.card h1
-    rw [List.toFinset_card_of_nodup hnodup, Finset.card_univ, hlen_dl] at h2
-    exact h2
-  have hn3 : 3 ≤ Fintype.card V := hcard ▸ h3
-  have hbij : Function.Bijective (fun i : Fin (Fintype.card V) =>
-      c.support.dropLast[i.val]'(by rw [hlen_dl, hcard]; exact i.isLt)) := by
-    rw [Fintype.bijective_iff_injective_and_card]
-    refine ⟨fun i j hij => ?_, by simp⟩
-    exact Fin.ext (hnodup.getElem_inj_iff.mp hij)
-  let e : Fin (Fintype.card V) ≃ V := Equiv.ofBijective _ hbij
-  have he_def : ∀ i : Fin (Fintype.card V),
-      e i = c.support.dropLast[i.val]'(by rw [hlen_dl, hcard]; exact i.isLt) :=
-    fun _ => rfl
-  have hgetVert_eq : ∀ i : ℕ, (hi : i < Fintype.card V) →
-      c.getVert i = e ⟨i, hi⟩ := by
-    intro i hi
-    rw [he_def, Walk.getVert_eq_support_getElem c (by rw [hcard]; omega),
-      List.getElem_dropLast]
-  have hlast_eq : c.getVert (Fintype.card V) = e ⟨0, by omega⟩ := by
-    calc
-      c.getVert (Fintype.card V) = c.getVert c.length := by rw [hcard]
-      _ = v := Walk.getVert_length c
-      _ = c.support.head (Walk.support_ne_nil c) := (Walk.head_support c).symm
-      _ = c.support[0]'(by rw [hlen_sup]; omega) := List.head_eq_getElem_zero _
-      _ = c.support.dropLast[0]'(by rw [hlen_dl]; omega) := (List.getElem_dropLast _).symm
-      _ = e ⟨0, by omega⟩ := (he_def ⟨0, by omega⟩).symm
-  have hfin_last : ∀ i : Fin (Fintype.card V), i.val + 1 = Fintype.card V →
-      i + 1 = ⟨0, by omega⟩ := fun i h => by
-    ext
-    simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < Fintype.card V), h]
-  have hfin_lt : ∀ (i : Fin (Fintype.card V)) (hlt : i.val + 1 < Fintype.card V),
-      i + 1 = ⟨i.val + 1, hlt⟩ := fun i hlt => by
-    ext
-    simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < Fintype.card V),
-      Nat.mod_eq_of_lt hlt]
-  have hadj : ∀ i : Fin (Fintype.card V), G.Adj (e i) (e (i + 1)) := by
-    intro i
-    have hi_len : i.val < c.length := by rw [hcard]; exact i.isLt
-    have hadj_i := c.adj_getVert_succ hi_len
-    rw [hgetVert_eq i.val i.isLt] at hadj_i
-    by_cases hlast : i.val + 1 = Fintype.card V
-    · have hi1 := hfin_last i hlast
-      have hgv : c.getVert (i.val + 1) = e (i + 1) := by
-        rw [hlast, hi1]; exact hlast_eq
-      rwa [hgv] at hadj_i
-    · have hi_lt : i.val + 1 < Fintype.card V := by omega
-      have hi1 := hfin_lt i hi_lt
-      have hgv : c.getVert (i.val + 1) = e (i + 1) := by
-        rw [hi1]; exact hgetVert_eq (i.val + 1) hi_lt
-      rwa [hgv] at hadj_i
-  have hedges : ∀ x y : V, s(x, y) ∈ c.edges ↔
-      ∃ i : Fin (Fintype.card V), s(x, y) = s(e i, e (i + 1)) := by
-    intro x y
-    rw [Walk.mk_mem_edges_iff_exists]
-    constructor
-    · rintro ⟨i, hi, hs⟩
-      have hiV : i < Fintype.card V := hcard ▸ hi
-      refine ⟨⟨i, hiV⟩, ?_⟩
-      rw [← hs, hgetVert_eq i hiV]
-      by_cases hlast : i + 1 = Fintype.card V
-      · have hi1 := hfin_last ⟨i, hiV⟩ hlast
-        rw [hlast, hi1, hlast_eq]
-      · have hi_lt : i + 1 < Fintype.card V := by omega
-        have hi1 := hfin_lt ⟨i, hiV⟩ hi_lt
-        rw [hi1, hgetVert_eq (i + 1) hi_lt]
-    · rintro ⟨i, hs⟩
-      refine ⟨i.val, by rw [hcard]; exact i.isLt, ?_⟩
-      rw [hs, hgetVert_eq i.val i.isLt]
-      by_cases hlast : i.val + 1 = Fintype.card V
-      · have hi1 := hfin_last i hlast
-        rw [hlast, hi1, hlast_eq]
-      · have hi_lt : i.val + 1 < Fintype.card V := by omega
-        have hi1 := hfin_lt i hi_lt
-        rw [hi1, hgetVert_eq (i.val + 1) hi_lt]
-  exact ⟨hn3, e, hadj, hedges⟩
 
 private lemma h2_on_fin (n : ℕ) [NeZero n] (hn4 : 4 ≤ n) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (hc : ∀ i : Fin n, G.Adj i (i + 1))

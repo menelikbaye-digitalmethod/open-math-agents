@@ -1,6 +1,5 @@
 import FormalConjectures.ErdosProblems.«264»
-import Mathlib.Analysis.SpecificLimits.Basic
-
+ 
 /-! Kovač and Tao's reciprocal-tail separation estimate (https://arxiv.org/abs/2406.17593,
 Section 6) gives uniqueness in sufficiently narrow bands. Assigning one index to each
 rational tail and perturbation bound gives a deterministic construction. -/
@@ -14,14 +13,12 @@ lemma abs_bound {b : ℕ → ℤ} (hA : BddAbove (Set.range b)) (hB : BddBelow (
     ∃ C : ℕ, ∀ n, |b n| ≤ (C : ℤ) := by
   obtain ⟨u, hu⟩ := hA
   obtain ⟨l, hl⟩ := hB
-  refine ⟨l.natAbs + u.natAbs, fun n => abs_le.mpr ⟨?_, ?_⟩⟩
-  · have h : l ≤ b n := hl ⟨n, rfl⟩
-    push_cast
-    have hl' : -|l| ≤ l := (abs_le.mp (le_rfl : |l| ≤ |l|)).1
-    linarith only [h, hl', abs_nonneg u]
-  · have h : b n ≤ u := hu ⟨n, rfl⟩
-    push_cast
-    linarith only [h, le_abs_self u, abs_nonneg l]
+  refine ⟨l.natAbs + u.natAbs, fun n => ?_⟩
+  have h : l ≤ b n := hl ⟨n, rfl⟩
+  have h' : b n ≤ u := hu ⟨n, rfl⟩
+  apply abs_le.mpr
+  push_cast
+  constructor <;> linarith [neg_abs_le l, le_abs_self u, abs_nonneg l, abs_nonneg u]
 
 lemma interval_of_abs {a F w : ℕ → ℕ} {b : ℕ → ℤ} {C : ℕ}
     (ha : ∀ n, a n = F n ∨ a n = F n + w n) (hb : ∀ n, |b n| ≤ (C : ℤ)) (n : ℕ) :
@@ -35,12 +32,9 @@ lemma rational_tail {d : ℕ → ℤ} (n : ℕ) (hs : Summable (fun k => (1 : �
     ∃ q : ℚ, (∑' k, (1 : ℝ) / (d (n + k) : ℝ)) = (q : ℝ) := by
   obtain ⟨q, hq⟩ := exists_rat_of_not_irrational hrat
   refine ⟨q - ∑ k ∈ Finset.range n, (1 : ℚ) / (d k : ℚ), ?_⟩
-  have h : (∑ k ∈ Finset.range n, (1 : ℝ) / (d k : ℝ)) +
-      (∑' k, (1 : ℝ) / (d (n + k) : ℝ)) = (q : ℝ) := by
-    rw [← hq]
-    simpa only [Nat.add_comm n] using hs.sum_add_tsum_nat_add n
   push_cast
-  linarith only [h]
+  rw [← hq, ← hs.sum_add_tsum_nat_add n]
+  simp [Nat.add_comm n]
 
 end TaoAssemble
 
@@ -69,10 +63,7 @@ theorem tendsto_nat {F : ℕ → ℕ}
     Tendsto F atTop atTop := by
   have h : Tendsto (fun n => (F n : ℝ)) atTop atTop :=
     tendsto_atTop_mono (fun n => ratio_le_numerator (F n) (F (n - 1))) (shifted_ratio hF)
-  apply tendsto_atTop.2
-  intro k
-  filter_upwards [tendsto_atTop.1 h (k : ℝ)] with n hn
-  exact_mod_cast hn
+  exact tendsto_natCast_atTop_iff.1 h
 
 theorem width_tendsto {F : ℕ → ℕ}
     (hF : Tendsto (fun n => (F (n + 1) : ℝ) / F n) atTop atTop) :
@@ -123,9 +114,9 @@ theorem width_div_tendsto {F : ℕ → ℕ}
   exact squeeze_zero (fun n => by positivity)
     (fun n => div_le_div_of_nonneg_right (width_le_prev F n) (by positivity)) hb
 
-theorem equiv_eventually {F a : ℕ → ℕ}
+theorem equiv {F a : ℕ → ℕ}
     (hF : Tendsto (fun n => (F (n + 1) : ℝ) / F n) atTop atTop)
-    (ha : ∀ᶠ n in atTop, a n = F n ∨ a n = F n + width F n) :
+    (ha : ∀ n, a n = F n ∨ a n = F n + width F n) :
     (fun n => (a n : ℝ)) ~[atTop] (fun n => (F n : ℝ)) := by
   apply Asymptotics.isEquivalent_of_tendsto_one
   change Tendsto (fun n => (a n : ℝ) / F n) atTop (𝓝 1)
@@ -133,38 +124,16 @@ theorem equiv_eventually {F a : ℕ → ℕ}
     simpa only [add_zero,Pi.add_def] using tendsto_const_nhds.add (width_div_tendsto hF)
   have hBounds : ∀ᶠ n in atTop, 1 ≤ (a n : ℝ) / F n ∧
       (a n : ℝ) / F n ≤ 1 + (width F n : ℝ) / F n := by
-    filter_upwards [ha,tendsto_atTop.1 (tendsto_nat hF) 1] with n he hn
+    filter_upwards [tendsto_atTop.1 (tendsto_nat hF) 1] with n hn
     have hn₀ : (F n : ℝ) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hn).ne'
     have hw : 0 ≤ (width F n : ℝ) / F n := by positivity
-    rcases he with he | he
-    · rw [he, div_self hn₀]
-      exact ⟨le_rfl, le_add_of_nonneg_right hw⟩
-    · rw [he,Nat.cast_add,add_div,div_self hn₀]
-      exact ⟨le_add_of_nonneg_right hw, le_rfl⟩
+    rcases ha n with he | he <;> simp [he, Nat.cast_add, add_div, hn₀, le_add_of_nonneg_right hw]
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hOne
     (hBounds.mono (fun _ h => h.1)) (hBounds.mono (fun _ h => h.2))
-
-theorem equiv {F a : ℕ → ℕ}
-    (hF : Tendsto (fun n => (F (n + 1) : ℝ) / F n) atTop atTop)
-    (ha : ∀ n, a n = F n ∨ a n = F n + width F n) :
-    (fun n => (a n : ℝ)) ~[atTop] (fun n => (F n : ℝ)) :=
-  equiv_eventually hF (Eventually.of_forall ha)
 
 end TaoGrowth
 
 namespace TaoDiagonal
-
-private lemma exists_slots (threshold : ℕ → ℕ) :
-    ∃ s : ℕ → ℕ, StrictMono s ∧ ∀ i, threshold i ≤ s i := by
-  let s : ℕ → ℕ := Nat.rec (threshold 0) (fun i v => max (threshold (i + 1)) (v + 1))
-  have hs (i : ℕ) : s (i + 1) = max (threshold (i + 1)) (s i + 1) := rfl
-  refine ⟨s, strictMono_nat_of_lt_succ (fun i => ?_), ?_⟩
-  · rw [hs]
-    exact (Nat.lt_succ_self _).trans_le (le_max_right _ _)
-  · intro i
-    cases i with
-    | zero => exact le_rfl
-    | succ i => rw [hs]; exact le_max_left _ _
 
 private lemma separated_endpoint {F w C : ℕ} (hw : 2 * C < w) (d : ℤ) :
     ¬ |d - (F : ℤ)| ≤ (C : ℤ) ∨ ¬ |d - ((F + w : ℕ) : ℤ)| ≤ (C : ℤ) := by
@@ -185,25 +154,18 @@ theorem exists_sequence (F w : ℕ → ℕ) (M : ℕ → ℕ)
     ∃ a : ℕ → ℕ, (∀ n, a n = F n ∨ a n = F n + w n) ∧
       ∀ C q d, Good C q d → ∃ n, M C ≤ n ∧ ¬ |d n - (a n : ℤ)| ≤ (C : ℤ) := by
   classical
-  let threshold (i : ℕ) : ℕ :=
-    match Encodable.decode (α := ℕ × ℚ) i with
-    | some p => M p.1
-    | none => 0
-  obtain ⟨s, hs, hsM⟩ := exists_slots threshold
-  let slot (p : ℕ × ℚ) : ℕ := s (Encodable.encode p)
-  have hslot : Function.Injective slot := hs.injective.comp Encodable.encode_injective
-  have hM (p : ℕ × ℚ) : M p.1 ≤ slot p := by
-    simpa only [slot, threshold, Encodable.encodek] using hsM (Encodable.encode p)
+  let slot (p : ℕ × ℚ) : ℕ := Nat.pair (M p.1) (Encodable.encode p)
+  have hslot : Function.Injective slot := fun p q h =>
+    Encodable.encode_injective (Nat.pair_eq_pair.1 h).2
+  have hM (p : ℕ × ℚ) : M p.1 ≤ slot p := Nat.left_le_pair ..
   have hChoice (p : ℕ × ℚ) : ∃ z : ℕ,
       (z = F (slot p) ∨ z = F (slot p) + w (slot p)) ∧
       ∀ d, Good p.1 p.2 d → ¬ |d (slot p) - (z : ℤ)| ≤ (p.1 : ℤ) := by
     by_cases h : ∃ d, Good p.1 p.2 d
     · obtain ⟨d, hd⟩ := h
-      have hEq (e : ℕ → ℤ) (he : Good p.1 p.2 e) : e (slot p) = d (slot p) :=
-        hu he hd (slot p) (hM p)
       rcases separated_endpoint (hw p.1 (slot p) (hM p)) (d (slot p)) with hL | hR
-      · exact ⟨F (slot p), Or.inl rfl, fun e he => by rwa [hEq e he]⟩
-      · exact ⟨F (slot p) + w (slot p), Or.inr rfl, fun e he => by rwa [hEq e he]⟩
+      · exact ⟨_, Or.inl rfl, fun e he => by rwa [hu he hd _ (hM p)]⟩
+      · exact ⟨_, Or.inr rfl, fun e he => by rwa [hu he hd _ (hM p)]⟩
     · exact ⟨F (slot p), Or.inl rfl, fun d hd => (h ⟨d, hd⟩).elim⟩
   choose z hz hgood using hChoice
   let a := Function.extend slot z F
@@ -212,13 +174,10 @@ theorem exists_sequence (F w : ℕ → ℕ) (M : ℕ → ℕ)
   · intro n
     by_cases h : ∃ p, slot p = n
     · obtain ⟨p, rfl⟩ := h
-      rw [ha]
-      exact hz p
+      simpa only [ha] using hz p
     · exact Or.inl (Function.extend_apply' z F n h)
   · intro C q d hd
-    refine ⟨slot (C, q), hM (C, q), ?_⟩
-    rw [ha]
-    exact hgood (C, q) d hd
+    exact ⟨slot (C, q), hM (C, q), by simpa only [ha] using hgood (C, q) d hd⟩
 
 end TaoDiagonal
 
@@ -272,7 +231,7 @@ private lemma div_geometric (r q : ℝ) (k : ℕ) :
     r / (q * 2 ^ k) = (r / q) * (1 / 2) ^ k := by
   rw [div_pow, one_pow, mul_div_assoc', mul_one, div_div]
 
-private lemma summable_from (hG : Growth F w C m) (hd : Band F w C m d)
+lemma summable_from (hG : Growth F w C m) (hd : Band F w C m d)
     {n : ℕ} (hn : m ≤ n) :
     Summable (fun k : ℕ => (1 : ℝ) / (d (n + k) : ℝ)) := by
   have hF := base_pos hG hn
@@ -292,11 +251,6 @@ private lemma summable_from (hG : Growth F w C m) (hd : Band F w C m d)
       _ = (2 / (F n : ℝ)) * (1 / 2) ^ k := by
         rw [div_div_eq_mul_div, one_mul, div_geometric]
 
-/-- Reciprocal tails of sequences in the band are summable. -/
-theorem summable_tail (hG : Growth F w C m) (hd : Band F w C m d) :
-    Summable (fun k : ℕ => (1 : ℝ) / (d (m + k) : ℝ)) :=
-  summable_from hG hd le_rfl
-
 private lemma abs_recip_sub {a b : ℤ} (ha : 0 < (a : ℝ)) (hb : 0 < (b : ℝ)) :
     |(1 : ℝ) / (a : ℝ) - 1 / (b : ℝ)| =
       |(b : ℝ) - (a : ℝ)| / ((a : ℝ) * (b : ℝ)) := by
@@ -315,10 +269,7 @@ private lemma head_gap (hG : Growth F w C m) (hd : Band F w C m d) (he : Band F 
     omega
   have hAbs : (1 : ℝ) ≤ |(e n : ℝ) - (d n : ℝ)| := by exact_mod_cast hAbsInt
   have hProd : (d n : ℝ) * (e n : ℝ) ≤ 4 * (F n : ℝ) ^ 2 := by
-    calc
-      _ ≤ (2 * (F n : ℝ)) * (2 * (F n : ℝ)) :=
-        mul_le_mul hdHigh heHigh hePos.le (by positivity)
-      _ = _ := by ring
+    nlinarith only [mul_le_mul hdHigh heHigh hePos.le (by positivity : 0 ≤ 2 * (F n : ℝ))]
   rw [abs_recip_sub hdPos hePos, div_div]
   exact (one_div_le_one_div_of_le (mul_pos hdPos hePos) hProd).trans
     (div_le_div_of_nonneg_right hAbs (mul_pos hdPos hePos).le)
@@ -336,9 +287,7 @@ private lemma gap_upper (hG : Growth F w C m) (hd : Band F w C m d) (he : Band F
   obtain ⟨helo,hehi⟩ := band_cast he hn
   have hAbs : |(e n : ℝ) - (d n : ℝ)| ≤ 3 * (w n : ℝ) := abs_le.mpr ⟨by linarith, by linarith⟩
   have hProd : (F n : ℝ) ^ 2 / 4 ≤ (d n : ℝ) * (e n : ℝ) := by
-    calc
-      _ = ((F n : ℝ) / 2) * ((F n : ℝ) / 2) := by ring
-      _ ≤ _ := mul_le_mul hdLow heLow (by positivity) hdPos.le
+    nlinarith only [mul_le_mul hdLow heLow (by positivity : 0 ≤ (F n : ℝ) / 2) hdPos.le]
   rw [abs_recip_sub hdPos hePos]
   calc
     _ ≤ (3 * (w n : ℝ)) / ((d n : ℝ) * (e n : ℝ)) :=
@@ -355,9 +304,7 @@ private lemma next_gap (hG : Growth F w C m) (hd : Band F w C m d) (he : Band F 
   have hp := base_pos hG hn
   have hp' := base_pos hG hn'
   have hProd : (256 : ℝ) * (F n : ℝ) ^ 2 ≤ (F n : ℝ) * (F (n + 1) : ℝ) := by
-    calc
-      _ = (F n : ℝ) * (256 * (F n : ℝ)) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left (hG n hn).2.1 hp.le
+    nlinarith only [mul_le_mul_of_nonneg_left (hG n hn).2.1 hp.le]
   calc
     _ ≤ 12 * (w (n + 1) : ℝ) / (F (n + 1) : ℝ) ^ 2 := gap_upper hG hd he hn'
     _ ≤ 12 * ((F (n + 1) : ℝ) / F n) / (F (n + 1) : ℝ) ^ 2 :=
@@ -382,17 +329,12 @@ private lemma tail_gap (hG : Growth F w C m) (hd : Band F w C m d) (he : Band F 
     have hp := base_pos hG hn
     have hGeo := geometric_growth hG hn k
     have hBase : (F n : ℝ) ≤ F (n + k) := by
-      calc
-        _ = (F n : ℝ) * 1 := by rw [mul_one]
-        _ ≤ (F n : ℝ) * 2 ^ k :=
-          mul_le_mul_of_nonneg_left (one_le_pow₀ (by norm_num)) hp.le
-        _ ≤ _ := hGeo
+      exact (by simpa only [mul_one] using
+        mul_le_mul_of_nonneg_left (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2) (n := k)) hp.le :
+        (F n : ℝ) ≤ (F n : ℝ) * 2 ^ k).trans hGeo
     have hSq : (F n : ℝ) ^ 2 * 2 ^ k ≤ (F (n + k) : ℝ) ^ 2 := by
-      calc
-        _ = ((F n : ℝ) * 2 ^ k) * (F n : ℝ) := by ring
-        _ ≤ (F (n + k) : ℝ) * (F (n + k) : ℝ) :=
-          mul_le_mul hGeo hBase hp.le (Nat.cast_nonneg _)
-        _ = _ := by rw [pow_two]
+      simpa only [pow_two, mul_assoc, mul_left_comm, mul_comm] using
+        mul_le_mul hGeo hBase hp.le (Nat.cast_nonneg _)
     dsimp only [r]
     rw [show (n + 1) + k = (n + k) + 1 by omega]
     calc
@@ -456,16 +398,11 @@ theorem OMA.solution : type_of% @Erdos264.erdos_264.variants.ko_tao_pos := by
   intro F hF
   classical
   let w := TaoGrowth.width F
-  have hStart (C : ℕ) : ∃ m : ℕ, ∀ n ≥ m, 1 ≤ F n ∧
-      (256 : ℝ) * (F n : ℝ) ≤ (F (n + 1) : ℝ) ∧
-      2 * C < w n ∧ (w n : ℝ) ≤ (F n : ℝ) / 4 ∧
-      (w (n + 1) : ℝ) ≤ (F (n + 1) : ℝ) / (F n : ℝ) :=
-    eventually_atTop.mp (TaoGrowth.conditions hF C)
-  choose M hM using hStart
+  choose M hM using fun C : ℕ => eventually_atTop.mp (TaoGrowth.conditions hF C)
   have hGrow (C : ℕ) : TaoGap.Growth F w C (M C) := by
     intro n hn
     obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := hM C n hn
-    exact ⟨h₁, h₂, by omega, h₄, h₅⟩
+    exact ⟨h₁, h₂, by change C ≤ TaoGrowth.width F n; omega, h₄, h₅⟩
   have hWide (C n : ℕ) (hn : M C ≤ n) : 2 * C < w n := (hM C n hn).2.2.1
   let Good (C : ℕ) (q : ℚ) (d : ℕ → ℤ) : Prop :=
     TaoGap.Band F w C (M C) d ∧ TaoGap.tail d (M C) = (q : ℝ)
@@ -480,7 +417,7 @@ theorem OMA.solution : type_of% @Erdos264.erdos_264.variants.ko_tao_pos := by
   have hd : TaoGap.Band F w C (M C) d := fun n _ => TaoAssemble.interval_of_abs ha hb n
   have hsum : Summable (fun n => (1 : ℝ) / (d n : ℝ)) := by
     apply (summable_nat_add_iff (M C)).mp
-    simpa only [Nat.add_comm (M C)] using TaoGap.summable_tail (hGrow C) hd
+    simpa only [Nat.add_comm (M C)] using TaoGap.summable_from (hGrow C) hd le_rfl
   simp only [← Int.cast_add]
   change Irrational (∑' n, (1 : ℝ) / (d n : ℝ))
   by_contra hrat

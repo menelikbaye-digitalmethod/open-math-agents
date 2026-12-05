@@ -1,0 +1,6 @@
+import OMAReductions.R_Erdos10_erdos_10_variants_granville_soundararajan_odd_R1_H2_R1
+
+-- Credit: @sntntHb
+
+theorem OMA.solution : OMA.R_Erdos10_erdos_10_variants_granville_soundararajan_odd_R1_H2_R1.H1 :=
+  OMA.R_Erdos10_erdos_10_variants_granville_soundararajan_odd_R1_H2_R1.finite_verified

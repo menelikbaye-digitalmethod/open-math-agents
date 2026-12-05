@@ -9,8 +9,6 @@ private abbrev Sig := Finset Line
 
 private def fiber (S : Pt → Sig) (t : Sig) := (univ.filter fun p => S p = t).card
 private def code (t : Sig) := ∑ j ∈ t, 2^j.val
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem code_inj : Function.Injective code := by
   have h : ∀ a b : Sig, code a = code b → a = b := by decide +kernel
   exact fun a b e => h a b e
@@ -98,38 +96,24 @@ private def quota (i : I) : ℕ := ([6,6,6] : List Nat)[i.val]!
 private def canon (i : I) (x : Pt) : Sig := univ.filter fun a => ((sigs[i.val]!)[x.val]!).testBit a.val
 private def wt (i : I) (x y : Pt) : ℕ := ((weights[i.val]!)[x.val]! >>> (3*y.val)) % 8
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem canon_fiber (i : I) : ∀ (t : Sig), 2 ≤ t.card → fiber (canon i) t = if code t ∈ masks[i.val]! then 1 else 0 := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem canon_rows (i : I) : ∀ a : Line, (univ.filter fun p => a ∈ canon i p).card = 5 := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem heavy (i : I) : 37*(2*quota i) < ∑ x, ∑ y, wt i x y := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem zero_diag (i : I) : ∀ x, wt i x x = 0 := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem symmetry (i : I) : ∀ x y, wt i x y = wt i y x := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem pair_zero (i : I) : ∀ x y a, a ∈ canon i x → a ∈ canon i y → wt i x y = 0 := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem triangle (i : I) : ∀ x y z, x ≠ y → x ≠ z → y ≠ z → wt i x y + wt i x z + wt i y z ≤ quota i := by
   fin_cases i <;> decide +kernel
 

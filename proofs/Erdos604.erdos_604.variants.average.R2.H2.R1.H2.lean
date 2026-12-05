@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos604_erdos_604_variants_average_R2_H2_R1
-import Mathlib.Geometry.Euclidean.Basic
 
 -- Shortens @ivillar's proof using the same two-circle intersection lemma.
 open Finset

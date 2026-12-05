@@ -156,13 +156,8 @@ lemma gf : ((1-X)^3*(1+X)^2*(1+X^2)*(1+X+X^2))*series =
     have h := recur k
     have h' : ((term (k+10) : ℚ) + term (k+5) + term (k+4) + term (k+3)) =
         term (k+8) + term (k+7) + term (k+6) + term (k+1) := by exact_mod_cast h
-    simp only [show 2 ≤ k+10 by omega, show 3 ≤ k+10 by omega, show 4 ≤ k+10 by omega,
-      show 5 ≤ k+10 by omega, show 6 ≤ k+10 by omega, show 7 ≤ k+10 by omega,
-      show 9 ≤ k+10 by omega, if_true, show k+10 ≠ 7 by omega, show k+10 ≠ 8 by omega,
-      show k+10 ≠ 9 by omega, if_false,
-      show k+10-2 = k+8 by omega, show k+10-3 = k+7 by omega, show k+10-4 = k+6 by omega,
-      show k+10-5 = k+5 by omega, show k+10-6 = k+4 by omega, show k+10-7 = k+3 by omega,
-      show k+10-9 = k+1 by omega]
+    simp only [if_true, show k+10 ≠ 7 by omega, show k+10 ≠ 8 by omega,
+      show k+10 ≠ 9 by omega, if_false, Nat.reduceLeDiff, Nat.reduceSubDiff]
     linarith
   · interval_cases n <;> simp [s0, s1, s2, s3, s4, s5, s6, s7, s8, s9] <;> norm_num
 

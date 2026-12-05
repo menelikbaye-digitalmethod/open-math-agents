@@ -153,7 +153,6 @@ private theorem OMA.polynomial_small_critical_value (p : ℂ[X]) (hdeg : 2 ≤ p
   exact (not_lt_of_ge (hle.trans_eq hidentity)) hderivBound
 
 private theorem OMA.polynomial_component_surj (p : ℂ[X]) (hdeg : 0 < p.natDegree)
-    (hbounded : Bornology.IsBounded {z : ℂ | ‖p.eval z‖ < 1})
     {z : ℂ} (hz : ‖p.eval z‖ < 1) :
     p.eval '' connectedComponentIn {q : ℂ | ‖p.eval q‖ < 1} z = Metric.ball 0 1 := by
   let S := {q : ℂ | ‖p.eval q‖ < 1}
@@ -166,11 +165,9 @@ private theorem OMA.polynomial_component_surj (p : ℂ[X]) (hdeg : 0 < p.natDegr
   have hD : IsPreconnected D := (convex_ball (0 : ℂ) 1).isPreconnected
   have hSopen : IsOpen S := isOpen_lt (p.continuous.norm) continuous_const
   have hmap : IsOpenMap p.eval := by
-    have han : AnalyticOnNhd ℂ p.eval univ := fun z _ => p.differentiable.analyticAt z
-    rcases han.is_constant_or_isOpenMap with ⟨w, heq⟩ | hopen
-    · have hpconst : p = C w := Polynomial.funext (fun x => by simpa using heq x)
-      rw [hpconst, natDegree_C] at hdeg
-      omega
+    rcases (AnalyticOnNhd.eval_polynomial p).is_constant_or_isOpenMap with ⟨w, heq⟩ | hopen
+    · have hpconst : p = C w := Polynomial.funext (by simpa using heq)
+      simp [hpconst] at hdeg
     · exact hopen
   have himage : p.eval '' U ⊆ D := by
     rintro w ⟨q, hq, rfl⟩
@@ -180,10 +177,7 @@ private theorem OMA.polynomial_component_surj (p : ℂ[X]) (hdeg : 0 < p.natDegr
       hU.isPreconnected.subset_closure
         (fun q hq => ⟨subset_closure hq, hUS hq⟩) inter_subset_left
     exact hpre.subset_connectedComponentIn ⟨subset_closure hzU, hzS⟩ inter_subset_right
-  have hcl : IsClosed (p.eval '' closure U) :=
-    (((hbounded.subset hUS).isCompact_closure).image p.continuous).isClosed
-  have hclSub : closure (p.eval '' U) ⊆ p.eval '' closure U :=
-    closure_minimal (image_mono subset_closure) hcl
+  have hclSub := p.isClosedMap_eval.closure_image_subset U
   refine Subset.antisymm himage (hD.subset_of_closure_inter_subset
     (hmap _ hSopen.connectedComponentIn) ⟨p.eval z, himage ⟨z, hzU, rfl⟩, ⟨z, hzU, rfl⟩⟩ ?_)
   intro w hw
@@ -191,24 +185,6 @@ private theorem OMA.polynomial_component_surj (p : ℂ[X]) (hdeg : 0 < p.natDegr
   have hqS : q ∈ S := by
     simpa [S, D, Metric.mem_ball, dist_zero_right] using hw.2
   exact ⟨q, hpart ⟨hq, hqS⟩, rfl⟩
-
-private theorem OMA.polynomial_lemniscate_bounded (p : ℂ[X]) (hp : p.Monic)
-    (hr : ∀ z ∈ p.roots, ‖z‖ < 1) :
-    Bornology.IsBounded {z : ℂ | ‖p.eval z‖ < 1} := by
-  classical
-  refine Metric.isBounded_ball.subset (t := Metric.ball (0 : ℂ) 2) ?_
-  intro z hz
-  rw [Metric.mem_ball, dist_zero_right]
-  by_contra! hzlarge
-  have hge : 1 ≤ ‖p.eval z‖ := by
-    rw [(IsAlgClosed.splits p).eval_eq_prod_roots_of_monic hp, prod_index_roots, norm_prod]
-    apply Finset.one_le_prod
-    intro i _
-    have hi := hr (p.roots.toList.get i) (Multiset.mem_toList.mp (List.get_mem _ i))
-    have ht := norm_add_le (z - p.roots.toList.get i) (p.roots.toList.get i)
-    rw [sub_add_cancel] at ht
-    linarith
-  exact (not_lt_of_ge hge) hz
 
 theorem OMA.solution :
     type_of% @Erdos1041.exists_connected_component_contains_two_roots := by
@@ -219,7 +195,6 @@ theorem OMA.solution :
   have hroots (z : ℂ) (hz : z ∈ p.roots) : ‖z‖ < 1 := by
     have hz' := hr ((hp.mem_rootSet).2 (by simpa using (mem_roots hp.ne_zero).1 hz))
     simpa [Metric.mem_ball, dist_zero_right] using hz'
-  have hb := polynomial_lemniscate_bounded p hp hroots
   obtain ⟨z, hdz, hz⟩ := polynomial_small_critical_value p hdeg hp hroots
   let q := p - C (p.eval z)
   have hqdeg : q.natDegree = p.natDegree := natDegree_sub_C
@@ -266,7 +241,7 @@ theorem OMA.solution :
   have hpre (x : p.roots.toFinset) : ∃ y,
       y ∈ connectedComponentIn S x.1 ∧ p.eval y = p.eval z := by
     have hx := hmem x.1 (Multiset.mem_toFinset.mp x.2)
-    have hs := polynomial_component_surj p (by omega) hb hx
+    have hs := polynomial_component_surj p (by omega) hx
     have hv : p.eval z ∈ Metric.ball (0 : ℂ) 1 := by
       simpa [Metric.mem_ball, dist_zero_right] using hz
     rw [← hs] at hv

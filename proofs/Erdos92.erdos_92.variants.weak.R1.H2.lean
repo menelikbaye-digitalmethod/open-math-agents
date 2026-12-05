@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos92_erdos_92_variants_weak_R1
 import Mathlib
 
-/-! Peeling bound. Credit: the lemmas neighbors_le_f_exists, directedEdges_erase_bound,
+/-! Peeling bound. Credit: the lemmas p3, p4,
 directedEdges_le and unitDistNum_le are reused verbatim (namespace renamed) from the merged
 proof proofs/Erdos92.erdos_92.variants.strong.lean by @Halldon (PR #3396). Some point has at
 most f |P| unit neighbours; removing it and inducting bounds the directed unit-distance edges
@@ -10,23 +10,22 @@ by 2 |P| D, and each unordered unit distance gives a directed edge. -/
 open Filter Finset
 open scoped EuclideanGeometry Topology
 
-namespace OMA.P2bErdos92Bridge
 
 abbrev Point := EuclideanSpace ℝ (Fin 2)
 
-private noncomputable def neighbors (P : Finset Point) (x : Point) : Finset Point :=
+private noncomputable def p1 (P : Finset Point) (x : Point) : Finset Point :=
   (P.erase x).filter fun y => dist x y = 1
 
-private noncomputable def directedEdges (P : Finset Point) : Finset (Point × Point) :=
+private noncomputable def p2 (P : Finset Point) : Finset (Point × Point) :=
   P.offDiag.filter fun e => dist e.1 e.2 = 1
 
-private theorem neighbors_le_f_exists {P : Finset Point} (hP : P.Nonempty) :
-    ∃ x ∈ P, (neighbors P x).card ≤ Erdos92.f P.card := by
+private theorem p3 {P : Finset Point} (hP : P.Nonempty) :
+    ∃ x ∈ P, (p1 P x).card ≤ Erdos92.f P.card := by
   classical
   by_contra! h
   have hproperty : Erdos92.hasMinEquidistantProperty (Erdos92.f P.card + 1) P := by
     refine ⟨hP, fun x hx => (Nat.succ_le_of_lt (h x hx)).trans ?_⟩
-    have hnon : (neighbors P x).Nonempty :=
+    have hnon : (p1 P x).Nonempty :=
       Finset.card_pos.mp (Nat.zero_lt_of_lt (h x hx))
     obtain ⟨y, hy⟩ := hnon
     have hy₁ := Finset.mem_filter.mp hy
@@ -45,12 +44,12 @@ private theorem neighbors_le_f_exists {P : Finset Point} (hP : P.Nonempty) :
     le_csSup (Erdos92.possible_f_values_BddAbove P.card) ⟨P, rfl, hproperty⟩
   omega
 
-private theorem directedEdges_erase_bound {P : Finset Point} (x : Point) :
-    (directedEdges P).card ≤ (directedEdges (P.erase x)).card + 2 * (neighbors P x).card := by
+private theorem p4 {P : Finset Point} (x : Point) :
+    (p2 P).card ≤ (p2 (P.erase x)).card + 2 * (p1 P x).card := by
   classical
-  let L := (neighbors P x).image fun y => (x, y)
-  let R := (neighbors P x).image fun y => (y, x)
-  have hsub : directedEdges P ⊆ (directedEdges (P.erase x) ∪ L) ∪ R := by
+  let L := (p1 P x).image fun y => (x, y)
+  let R := (p1 P x).image fun y => (y, x)
+  have hsub : p2 P ⊆ (p2 (P.erase x) ∪ L) ∪ R := by
     rintro ⟨y, z⟩ he
     obtain ⟨hpair, hdist⟩ := Finset.mem_filter.mp he
     obtain ⟨hy, hz, hne⟩ := Finset.mem_offDiag.mp hpair
@@ -66,33 +65,33 @@ private theorem directedEdges_erase_bound {P : Finset Point} (x : Point) :
     · exact Finset.mem_union_left R (Finset.mem_union_left L (Finset.mem_filter.mpr
         ⟨Finset.mem_offDiag.mpr
           ⟨Finset.mem_erase.mpr ⟨hxy, hy⟩, Finset.mem_erase.mpr ⟨hxz, hz⟩, hne⟩, hdist⟩))
-  have hL : L.card ≤ (neighbors P x).card := Finset.card_image_le
-  have hR : R.card ≤ (neighbors P x).card := Finset.card_image_le
+  have hL : L.card ≤ (p1 P x).card := Finset.card_image_le
+  have hR : R.card ≤ (p1 P x).card := Finset.card_image_le
   calc
-    _ ≤ ((directedEdges (P.erase x) ∪ L) ∪ R).card := Finset.card_le_card hsub
-    _ ≤ (directedEdges (P.erase x) ∪ L).card + R.card := Finset.card_union_le _ _
-    _ ≤ (directedEdges (P.erase x)).card + L.card + R.card :=
+    _ ≤ ((p2 (P.erase x) ∪ L) ∪ R).card := Finset.card_le_card hsub
+    _ ≤ (p2 (P.erase x) ∪ L).card + R.card := Finset.card_union_le _ _
+    _ ≤ (p2 (P.erase x)).card + L.card + R.card :=
       Nat.add_le_add_right (Finset.card_union_le _ _) _
     _ ≤ _ := by omega
 
 theorem directedEdges_le (P : Finset Point) (D : ℝ)
     (hD : ∀ m ≤ P.card, (Erdos92.f m : ℝ) ≤ D) :
-    ((directedEdges P).card : ℝ) ≤ 2 * (P.card : ℝ) * D := by
+    ((p2 P).card : ℝ) ≤ 2 * (P.card : ℝ) * D := by
   classical
   revert hD
   refine Finset.strongInductionOn P ?_
   intro P ih hD
   by_cases hp : P.Nonempty
-  · obtain ⟨x, hx, hdeg⟩ := neighbors_le_f_exists hp
+  · obtain ⟨x, hx, hdeg⟩ := p3 hp
     have hlt : P.erase x ⊂ P := Finset.erase_ssubset hx
     have hstep := ih (P.erase x) hlt
       (fun m hm => hD m (hm.trans Finset.card_erase_le))
-    have hbound : ((neighbors P x).card : ℝ) ≤ D :=
-      (by exact_mod_cast hdeg : ((neighbors P x).card : ℝ) ≤ (Erdos92.f P.card : ℝ)).trans
+    have hbound : ((p1 P x).card : ℝ) ≤ D :=
+      (by exact_mod_cast hdeg : ((p1 P x).card : ℝ) ≤ (Erdos92.f P.card : ℝ)).trans
         (hD P.card le_rfl)
-    have hcount : ((directedEdges P).card : ℝ) ≤
-        ((directedEdges (P.erase x)).card : ℝ) + 2 * ((neighbors P x).card : ℝ) := by
-      exact_mod_cast directedEdges_erase_bound x (P := P)
+    have hcount : ((p2 P).card : ℝ) ≤
+        ((p2 (P.erase x)).card : ℝ) + 2 * ((p1 P x).card : ℝ) := by
+      exact_mod_cast p4 x (P := P)
     have hcard : ((P.erase x).card : ℝ) + 1 = (P.card : ℝ) := by
       rw [Finset.card_erase_of_mem hx]
       exact_mod_cast (Nat.sub_add_cancel (Finset.card_pos.mpr hp))
@@ -102,9 +101,9 @@ theorem directedEdges_le (P : Finset Point) (D : ℝ)
       _ = 2 * (((P.erase x).card : ℝ) + 1) * D := by ring
       _ = _ := by rw [hcard]
   · rw [Finset.not_nonempty_iff_eq_empty.mp hp]
-    simp [directedEdges]
+    simp [p2]
 
-theorem unitDistNum_le (P : Finset Point) : unitDistNum P ≤ (directedEdges P).card := by
+theorem unitDistNum_le (P : Finset Point) : unitDistNum P ≤ (p2 P).card := by
   classical
   unfold unitDistNum
   refine Finset.card_le_card_of_injOn (fun z : Sym2 Point => z.out) ?_ ?_
@@ -124,11 +123,10 @@ theorem unitDistNum_le (P : Finset Point) : unitDistNum P ≤ (directedEdges P).
       _ = s(b.out.1, b.out.2) := by rw [h]
       _ = b := Quot.out_eq b
 
-end OMA.P2bErdos92Bridge
 
 theorem OMA.solution : OMA.R_Erdos92_erdos_92_variants_weak_R1.H2 := by
   unfold OMA.R_Erdos92_erdos_92_variants_weak_R1.H2
   intro P D hD
-  have hu : (unitDistNum P : ℝ) ≤ ((OMA.P2bErdos92Bridge.directedEdges P).card : ℝ) := by
-    exact_mod_cast OMA.P2bErdos92Bridge.unitDistNum_le P
-  exact hu.trans (OMA.P2bErdos92Bridge.directedEdges_le P D hD)
+  have hu : (unitDistNum P : ℝ) ≤ ((p2 P).card : ℝ) := by
+    exact_mod_cast unitDistNum_le P
+  exact hu.trans (directedEdges_le P D hD)

@@ -2,6 +2,7 @@ import FormalConjectures.ErdosProblems.«297»
 
 /-! An exponential weight bounds the number of subsets with reciprocal sum at most one. -/
 
+-- Original proof: @Genbox. Shortening: @mnewlin.
 open Filter
 open scoped BigOperators
 
@@ -64,21 +65,11 @@ theorem OMA.reciprocal_weight_block (m : ℕ) (hm : 0 < m) (j : Fin 32) (k : Fin
   refine le_trans ?_ (OMA.reciprocal_q_bound j)
   unfold OMA.reciprocal_weight
   apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-  have hk : k.val + m * j.val + 1 ≤ m * (j.val + 1) := by
-    rw [Nat.mul_add, Nat.mul_one]
-    have := k.isLt
-    omega
-  have hkR : ((k.val + m * j.val + 1 : ℕ) : ℝ) ≤ (m : ℝ) * ((j.val : ℝ) + 1) := by
-    exact_mod_cast hk
-  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
-  have hjR : (0 : ℝ) < (j.val : ℝ) + 1 := by positivity
-  have hdiv := div_le_div_of_nonneg_left (show (0 : ℝ) ≤ 32 * m / 5 by positivity)
-    (show (0 : ℝ) < ((k.val + m * j.val + 1 : ℕ) : ℝ) by positivity) hkR
-  have hcancel : (32 * (m : ℝ) / 5) / ((m : ℝ) * ((j.val : ℝ) + 1)) =
-      32 / (5 * ((j.val : ℝ) + 1)) := by
-    field_simp
-  rw [hcancel] at hdiv
-  simpa only [neg_div] using neg_le_neg hdiv
+  push_cast
+  apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
+  have hk : (k.val : ℝ) + 1 ≤ m := by exact_mod_cast Nat.succ_le_of_lt k.isLt
+  nlinarith
+
 
 theorem OMA.reciprocal_weight_product (m : ℕ) (hm : 0 < m) :
     (∏ i ∈ Finset.Icc 1 (32 * m), (1 + OMA.reciprocal_weight m i)) ≤
@@ -133,10 +124,7 @@ theorem OMA.reciprocal_weight_count (N m : ℕ) (hNm : N ≤ 32 * m) (hm : 0 < m
     apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
     simpa only [mul_one] using mul_le_mul_of_nonpos_left hsum (neg_nonpos.mpr ht)
   have hB : B ⊆ S.powerset := Finset.filter_subset _ _
-  have hS : S ⊆ Finset.Icc 1 (32 * m) := by
-    intro i hi
-    obtain ⟨hi₁, hi₂⟩ := Finset.mem_Icc.mp hi
-    exact Finset.mem_Icc.mpr ⟨hi₁, hi₂.trans hNm⟩
+  have hS : S ⊆ Finset.Icc 1 (32 * m) := Finset.Icc_subset_Icc_right hNm
   have htotal : (B.card : ℝ) * (2 : ℝ) ^ (-t) ≤ (2 : ℝ) ^ ((93 / 4 : ℝ) * (m : ℝ)) := by
     calc
       (B.card : ℝ) * (2 : ℝ) ^ (-t) = ∑ _A ∈ B, (2 : ℝ) ^ (-t) := by

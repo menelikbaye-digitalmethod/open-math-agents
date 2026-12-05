@@ -261,28 +261,20 @@ private lemma odd_large (n : ℕ) (hn : 128≤n) (odd : n%2=1) : Tri n := by
   rw [ne,l1]
   exact top
 
--- Direct witnesses cover the odd numbers below the first complete carry window.
-private def small : Array (ℕ × ℕ × ℕ) := #[
-  (0,0,1), (0,0,3), (0,0,5), (0,0,7), (0,0,9), (1,1,9), (1,3,9), (0,0,15),
-  (0,0,17), (1,1,17), (0,0,21), (1,1,21), (1,3,21), (0,0,27), (1,1,27), (0,0,31),
-  (0,0,33), (1,1,33), (1,3,33), (1,5,33), (1,7,33), (1,9,33), (0,0,45), (1,1,45),
-  (1,3,45), (0,0,51), (1,1,51), (1,3,51), (1,5,51), (1,7,51), (1,9,51), (0,0,63),
-  (0,0,65), (1,1,65), (1,3,65), (1,5,65), (0,0,73), (1,1,73), (1,3,73), (1,5,73),
-  (1,7,73), (1,9,73), (0,0,85), (1,1,85), (1,3,85), (1,5,85), (0,0,93), (1,1,93),
-  (1,3,93), (0,0,99), (1,1,99), (1,3,99), (1,5,99), (0,0,107), (1,1,107), (1,3,107),
-  (1,5,107), (1,7,107), (1,9,107), (0,0,119), (1,1,119), (1,3,119), (1,5,119), (0,0,127)]
-
-private theorem small_ok : ∀ i : Fin 64, let t := small[i.val]?.getD (0,0,0)
-    OeisA261680.isBinaryPalindrome t.1 = true ∧ OeisA261680.isBinaryPalindrome t.2.1 = true ∧
-    OeisA261680.isBinaryPalindrome t.2.2 = true ∧ t.1+t.2.1+t.2.2=2*i.val+1 := by decide +kernel
+-- For the initial window the first two palindromes can be chosen below 2 and 10.
+private theorem small_ok : ∀ i : Fin 64, ∃ x : Fin 2, ∃ y : Fin 10,
+    let n := 2 * i.val + 1
+    let z := n - (x.val + y.val)
+    OeisA261680.isBinaryPalindrome x = true ∧ OeisA261680.isBinaryPalindrome y = true ∧
+      OeisA261680.isBinaryPalindrome z = true ∧ x.val + y.val + z = n := by decide +kernel
 
 private lemma odd_tri (n : ℕ) (odd : n%2=1) : Tri n := by
   by_cases h : n<128
   · let i : Fin 64 := ⟨n/2,by omega⟩
     have e : n=2*i.val+1 := by dsimp [i]; omega
-    have ok := small_ok i
+    obtain ⟨x,y,ok⟩ := small_ok i
     rw [e]
-    exact ⟨_,_,_,ok⟩
+    exact ⟨x,y,_,ok⟩
   · exact odd_large n (by omega) odd
 
 private lemma count_pos {n x y z w : ℕ} (hx : OeisA261680.isBinaryPalindrome x=true)

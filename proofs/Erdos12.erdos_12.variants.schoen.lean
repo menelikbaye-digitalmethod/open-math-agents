@@ -3,10 +3,15 @@ import FormalConjectures.ErdosProblems.«12»
 /-!
 # Schoen's bound for pairwise coprime sets with the Erdős–Sárközy property
 
-For each small modulus from the set, the absence of opposite residues forces a lower
-bound on the energy of the Fourier sum of the tail. The nonzero fractions belonging to
-these moduli are separated, so integrating on disjoint intervals gives a large sieve
-upper bound. Comparing the counting function at a cube and its square finishes the proof.
+Reused from the incumbent proof (unchanged argument): the modular energy lower bound
+(`modular_energy`), the Parseval computation (`phase_orthogonal`, `parseval`), the separation of
+the Farey fractions (`separated`, `right_endpoint`), the large sieve over disjoint intervals
+(`count_product`), the counting lemma `count_segment`, and the two cutoffs t^3, t^6 with
+the residue argument for the main theorem.
+New here: `sample_interval` is proved by a single fundamental-theorem step for
+(x - a - L) * |F x|^2 plus a pointwise AM-GM bound; `count_product` returns the bound
+before cancelling |B|; the main theorem picks s in {t, t^2} with N = s^3, so the
+rpow computation N^(2/3) = s^2 is done once.
 -/
 
 open Finset Real MeasureTheory Set
@@ -96,51 +101,21 @@ lemma parseval (B : Finset ℕ) (u : ℕ → ℂ) :
 lemma sample_interval {F G : ℝ → ℂ} (hF : ∀ x, HasDerivAt F (G x) x)
     (hG : Continuous G) (a L : ℝ) (hL : 0 < L) :
     ‖F a‖ ^ 2 ≤ ∫ x in a..a + L, (2 / L) * ‖F x‖ ^ 2 + L * ‖G x‖ ^ 2 := by
-  let f (x : ℝ) := ‖F x‖ ^ 2
-  let g (x : ℝ) := 2 * inner ℝ (F x) (G x)
-  let v (x : ℝ) := (1 / L) * f x + L * ‖G x‖ ^ 2
   have hcF : Continuous F := continuous_iff_continuousAt.mpr fun x => (hF x).continuousAt
-  have hcf : Continuous f := hcF.norm.pow 2
-  have hcg : Continuous g := continuous_const.mul (hcF.inner hG)
-  have hcv : Continuous v := ((continuous_const.mul hcf).add (continuous_const.mul (hG.norm.pow 2)))
-  have hnv (x) : 0 ≤ v x := by dsimp [v, f]; positivity
-  have hg (x : ℝ) : -g x ≤ v x := by
-    have hi := (neg_le_abs (inner ℝ (F x) (G x))).trans (abs_real_inner_le_norm _ _)
-    change -(2 * inner ℝ (F x) (G x)) ≤ (1 / L) * ‖F x‖ ^ 2 + L * ‖G x‖ ^ 2
-    apply (mul_le_mul_iff_of_pos_left hL).mp
-    rw [mul_add, ← mul_assoc, mul_one_div_cancel hL.ne', one_mul]
-    nlinarith [sq_nonneg (‖F x‖-L * ‖G x‖), mul_le_mul_of_nonneg_left hi hL.le]
-  have sub (x : ℝ) (hx : x ∈ Set.Icc a (a + L)) :
-      f a - f x ≤ ∫ y in a..a + L, v y := by
-    have ftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := a) (b := x)
-      (f := f) (f':=g) (fun y _ => (hF y).norm_sq) (hcg.intervalIntegrable _ _)
-    have h1 := intervalIntegral.integral_mono_on (μ := volume) hx.1 (hcg.neg.intervalIntegrable a x)
-      (hcv.intervalIntegrable a x) (fun y _ => hg y)
-    change (∫ y in a..x, -g y) ≤ ∫ y in a..x, v y at h1
-    rw [intervalIntegral.integral_neg, ftc] at h1
-    have h2 := intervalIntegral.integral_mono_interval (μ := volume) (le_refl a) hx.1 hx.2
-      (Filter.Eventually.of_forall hnv) (hcv.intervalIntegrable a (a + L))
-    linarith
-  have ha : a ≤ a + L := by linarith
-  have hmean := intervalIntegral.integral_mono_on (μ := volume) (f := fun _ => f a)
-    (g := fun x => f x + ∫ y in a..a + L, v y) ha (continuous_const.intervalIntegrable _ _)
-    ((hcf.add continuous_const).intervalIntegrable _ _) (fun x hx => by linarith only [sub x hx])
-  rw [intervalIntegral.integral_const, intervalIntegral.integral_add (hcf.intervalIntegrable _ _)
-    (continuous_const.intervalIntegrable _ _), intervalIntegral.integral_const] at hmean
-  simp only [add_sub_cancel_left, smul_eq_mul] at hmean
-  have hsplit : (∫ x in a..a + L, (2 / L) * ‖F x‖ ^ 2 + L * ‖G x‖ ^ 2) =
-      (1 / L) * (∫ x in a..a + L, f x) + ∫ x in a..a + L, v x := by
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_add (f := fun x => (1 / L) * f x) (g := v)
-      ((continuous_const.mul hcf).intervalIntegrable _ _) (hcv.intervalIntegrable _ _)]
-    apply intervalIntegral.integral_congr
-    intro x _
-    dsimp [v, f]
+  have e : ∫ x in a..a + L, 1 * ‖F x‖ ^ 2 + (x - (a + L)) * (2 * inner ℝ (F x) (G x)) = L * ‖F a‖ ^ 2 := by
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => ((hasDerivAt_id' x).sub_const (a + L)).mul
+      (hF x).norm_sq) (Continuous.intervalIntegrable (by fun_prop) _ _)]
+    simp only [Pi.mul_apply]
     ring
-  rw [hsplit]
-  change f a ≤ _
-  apply (mul_le_mul_iff_of_pos_left hL).mp
-  rw [mul_add, ← mul_assoc, mul_one_div_cancel hL.ne', one_mul]
-  exact hmean
+  refine le_of_mul_le_mul_left ?_ hL
+  rw [← intervalIntegral.integral_const_mul, ← e]
+  refine intervalIntegral.integral_mono_on (by linarith) (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _) fun x hx => ?_
+  have hi := (neg_le_abs (inner ℝ (F x) (G x))).trans (abs_real_inner_le_norm _ _)
+  nlinarith [(by rw [← mul_assoc, mul_div_cancel₀ _ hL.ne'] : L * (2 / L * ‖F x‖ ^ 2) = 2 * ‖F x‖ ^ 2),
+    sq_nonneg (‖F x‖ - L * ‖G x‖),
+    mul_nonneg (sub_nonneg.2 hx.2) (by linarith : 0 ≤ ‖F x‖ * ‖G x‖ + inner ℝ (F x) (G x)),
+    mul_nonneg (sub_nonneg.2 hx.1) (by positivity : 0 ≤ ‖F x‖ * ‖G x‖)]
 
 /-- Two distinct nonzero fractions with these denominators differ by at least 1 / Q². -/
 lemma separated {Q q r k j : ℕ} (hq : q ≤ Q) (hr : r ≤ Q)
@@ -159,7 +134,6 @@ lemma separated {Q q r k j : ℕ} (hq : q ≤ Q) (hr : r ≤ Q)
       exact (Nat.le_of_dvd hk.1 this).not_gt hk.2
   have qpos : (0 : ℝ)<q := by exact_mod_cast (show 0 < q by omega)
   have rpos : (0 : ℝ)<r := by exact_mod_cast (show 0 < r by omega)
-  have Qpos : (0 : ℝ)<Q := by exact_mod_cast (show 0 < Q by omega)
   have hprod : (q : ℝ) * r ≤ (Q : ℝ) ^ 2 := by
     rw [sq]
     exact_mod_cast Nat.mul_le_mul hq hr
@@ -193,7 +167,7 @@ lemma count_product (Q : ℕ) (D B : Finset ℕ) (hQ : 0 < Q)
     (hD : ∀ d ∈ D, 2 < d ∧ d ≤ Q) (hB : ∀ b ∈ B, Q < b ∧ b ≤ Q ^ 2)
     (hcop : (D : Set ℕ).Pairwise Nat.Coprime)
     (hn : ∀ d ∈ D, ∀ b ∈ B, ∀ c ∈ B, ¬d ∣ b + c) :
-    D.card * B.card ≤ 100 * Q ^ 2 := by
+    D.card * B.card ^ 2 ≤ 100 * Q ^ 2 * B.card := by
   classical
   let N : ℝ := (Q : ℝ) ^ 2
   let L : ℝ := 1 / N
@@ -280,13 +254,7 @@ lemma count_product (Q : ℕ) (D B : Finset ℕ) (hQ : 0 < Q)
     rw [← Finset.sum_sigma' D K (fun q k => ‖wave B ((k : ℝ) / q)‖ ^ 2)]
     simpa only [Finset.sum_const, nsmul_eq_mul] using
       Finset.sum_le_sum (s := D) (fun q hq => modular_energy B q (by have := (hD q hq).1; omega) (hn q hq))
-  by_cases hzero : B.card = 0
-  · simp [hzero]
-  have pos : (0 : ℝ) < B.card := by exact_mod_cast Nat.pos_of_ne_zero hzero
-  have hh := hlower.trans (htotal.trans hupper)
-  rw [sq, ← mul_assoc] at hh
-  dsimp only [N] at hh
-  exact_mod_cast (le_of_mul_le_mul_right hh pos)
+  exact_mod_cast (hlower.trans (htotal.trans hupper) : _ ≤ 100 * (Q : ℝ) ^ 2 * B.card)
 
 lemma count_segment (A : Set ℕ) (a b : ℕ) [DecidablePred (· ∈ A)] :
     (A ∩ Set.Icc 1 b).ncard ≤ a + ((Finset.Ioc a b).filter (· ∈ A)).card := by
@@ -312,25 +280,12 @@ theorem OMA.solution : type_of% @Erdos12.erdos_12.variants.schoen := by
   refine ⟨102, by norm_num, ?_⟩
   rw [Set.infinite_iff_exists_gt]
   intro M
-  let t := M + 2
-  have ht : 2 ≤ t := by dsimp [t]; omega
-  have past (k : ℕ) (hk : 1 ≤ k) : M < t ^ k := by
-    have h := Nat.pow_le_pow_right (by omega : 0 < t) hk
-    simp only [pow_one] at h
-    dsimp [t] at h ⊢
-    omega
-  have powval (k : ℕ) : (((t ^ (3 * k) : ℕ) : ℝ) ^ (2 / 3 : ℝ)) = (t ^ (2 * k) : ℕ) := by
-    push_cast
-    rw [← Real.rpow_natCast_mul (Nat.cast_nonneg t)]
-    norm_cast
-    rw [show ((3 * k : ℕ) : ℝ) * (2 / 3) = ((2 * k : ℕ) : ℝ) by push_cast; ring, Real.rpow_natCast]
-    push_cast
-    rfl
+  obtain ⟨t, ht⟩ : ∃ t, M + 2 ≤ t := ⟨_, le_rfl⟩
   let D := (Finset.Ioc 2 (t ^ 3)).filter (· ∈ A)
   let B := (Finset.Ioc (t ^ 3) (t ^ 6)).filter (· ∈ A)
   have hd {d} (h : d ∈ D) : (2 < d ∧ d ≤ t ^ 3) ∧ d ∈ A := by simpa [D] using h
   have hb {b} (h : b ∈ B) : (t ^ 3 < b ∧ b ≤ t ^ 6) ∧ b ∈ A := by simpa [B] using h
-  have hs := count_product (t ^ 3) D B (by positivity) (fun d h => (hd h).1)
+  have hs := count_product (t ^ 3) D B (pow_pos (by omega) _) (fun d h => (hd h).1)
     (fun b h => ⟨(hb h).1.1, by simpa [← pow_mul] using (hb h).1.2⟩)
     (fun d hd' e he' hne => hcop (hd hd').2 (hd he').2 hne) (by
       intro d hd' b hb' c hc' hdiv
@@ -342,26 +297,19 @@ theorem OMA.solution : type_of% @Erdos12.erdos_12.variants.schoen := by
       have h := (hcop hdA hbA hdb.ne).dvd_of_dvd_mul_right
         (show d ∣ 2 * b by simpa [two_mul] using hdiv)
       exact (Nat.le_of_dvd (by decide : 0 < 2) h).not_gt hd2)
-  -- At least one of the two cutoffs meets the desired bound.
-  by_cases h : D.card ≤ 100 * t ^ 2
-  · refine ⟨t ^ 3, ?_, past 3 (by decide)⟩
-    change ((A ∩ Set.Icc 1 (t ^ 3)).ncard : ℝ) ≤ _
-    rw [show (3 : ℕ) = 3 * 1 by decide, powval]
-    change ((A ∩ Set.Icc 1 (t ^ 3)).ncard : ℝ) ≤ 102 * (t ^ 2 : ℕ)
-    exact_mod_cast (show (A ∩ Set.Icc 1 (t ^ 3)).ncard ≤ 102 * t ^ 2 by
-      have := count_segment A 2 (t ^ 3)
-      change _ ≤ 2 + D.card at this
-      have hp : 0 < t ^ 2 := by positivity
-      omega)
-  · refine ⟨t ^ 6, ?_, past 6 (by decide)⟩
-    change ((A ∩ Set.Icc 1 (t ^ 6)).ncard : ℝ) ≤ _
-    rw [show (6 : ℕ) = 3 * 2 by decide, powval]
-    change ((A ∩ Set.Icc 1 (t ^ 6)).ncard : ℝ) ≤ 102 * (t ^ 4 : ℕ)
-    exact_mod_cast (show (A ∩ Set.Icc 1 (t ^ 6)).ncard ≤ 102 * t ^ 4 by
+  obtain ⟨s, hs', h⟩ : ∃ s, M < s ∧ (A ∩ Set.Icc 1 (s ^ 3)).ncard ≤ 102 * s ^ 2 := by
+    by_cases h : D.card ≤ 100 * t ^ 2
+    · have := count_segment A 2 (t ^ 3)
+      exact ⟨t, by omega, by nlinarith⟩
+    · have := count_segment A (t ^ 3) (t ^ 6)
       have hB : B.card ≤ t ^ 4 := by
         by_contra! h'
-        have hlt := Nat.mul_lt_mul_of_lt_of_lt (lt_of_not_ge h) h'
-        nlinarith
-      have := count_segment A (t ^ 3) (t ^ 6)
-      change _ ≤ t ^ 3 + B.card at this
-      nlinarith [Nat.pow_le_pow_right (by omega : 0 < t) (by decide : 3 ≤ 4)])
+        nlinarith [Nat.mul_lt_mul_of_lt_of_lt (lt_of_not_ge h) h', Nat.zero_lt_of_lt h']
+      refine ⟨t ^ 2, by nlinarith, ?_⟩
+      rw [← pow_mul]
+      nlinarith [Nat.pow_le_pow_right (by omega : 0 < t) (by decide : 3 ≤ 4)]
+  refine ⟨s ^ 3, ?_, hs'.trans_le (Nat.le_self_pow (by decide) s)⟩
+  show (_ : ℝ) ≤ _
+  rw [Nat.cast_pow, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+  norm_num
+  exact_mod_cast h

@@ -100,18 +100,6 @@ end SquareDivisorDenominator
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a302975.main := by
   intro n hn
-  let d := a n
-  let root := ∏ p ∈ d.primeFactors, p^(d.factorization p/2)
-  refine ⟨root, ?_⟩
-  change d = root^2
-  have hd : d ≠ 0 := Rat.den_ne_zero _
-  rw [Nat.prod_primeFactors_pow_factorization hd]
-  dsimp [root]
-  rw [← Finset.prod_pow]
-  apply Finset.prod_congr rfl
-  intro p _
-  rw [← pow_mul]
-  have h := Nat.even_iff.mp (SquareDivisorDenominator.den_even hn p)
-  change d.factorization p % 2 = 0 at h
-  congr 1
-  omega
+  rw [Nat.prod_primeFactors_pow_factorization (n := a n) (Rat.den_ne_zero _)]
+  exact (Finset.isSquare_prod _ fun p _ =>
+    (SquareDivisorDenominator.den_even hn p).isSquare_pow p).exists_sq

@@ -156,12 +156,10 @@ private lemma collinear_triple_iff_det3 {a b c : ℝ²} (hab : a ≠ b) :
     rwa [hset] at h
 
 private lemma linesWithPointsFor_three_upper {S : Set ℝ²} (hS : S.Finite) :
-    (linesWithPointsFor 3 S).Finite ∧ (linesWithPointsFor 3 S).ncard * 6 ≤ S.ncard * (S.ncard - 1) := by
+    (linesWithPointsFor 3 S).Finite ∧ (linesWithPointsFor 3 S).ncard ≤ S.ncard * S.ncard := by
   classical
   let Sf : Finset ℝ² := hS.toFinset
   have hSf_coe : (Sf : Set ℝ²) = S := hS.coe_toFinset
-  have hSf_card : Sf.card = S.ncard := by
-    rw [← hSf_coe, Set.ncard_coe_finset]
   let detLines : Finset (AffineSubspace ℝ ℝ²) :=
     Sf.offDiag.image (fun pq => affineSpan ℝ ({pq.1, pq.2} : Set ℝ²))
   have hsub_det : linesWithPointsFor 3 S ⊆ (detLines : Set (AffineSubspace ℝ ℝ²)) := by
@@ -170,77 +168,19 @@ private lemma linesWithPointsFor_three_upper {S : Set ℝ²} (hS : S.Finite) :
     refine ⟨(p, q), Finset.mem_offDiag.mpr ⟨?_, ?_, hpq⟩, rfl⟩
     · rwa [← Finset.mem_coe, hSf_coe]
     · rwa [← Finset.mem_coe, hSf_coe]
-  have hL_fin : (linesWithPointsFor 3 S).Finite := detLines.finite_toSet.subset hsub_det
-  refine ⟨hL_fin, ?_⟩
-  let Lf : Finset (AffineSubspace ℝ ℝ²) := hL_fin.toFinset
-  have hLf_card : Lf.card = (linesWithPointsFor 3 S).ncard := by
-    rw [← Set.ncard_coe_finset, hL_fin.coe_toFinset]
-  let pairs : AffineSubspace ℝ ℝ² → Finset (ℝ² × ℝ²) :=
-    fun L => (Sf.filter (fun p => p ∈ L)).offDiag
-  have hpairs_card : ∀ L ∈ Lf, (pairs L).card = 6 := by
-    intro L hL
-    have hL_mem : L ∈ linesWithPointsFor 3 S := hL_fin.mem_toFinset.mp hL
-    have hncard : ((L : Set ℝ²) ∩ S).ncard = 3 := hL_mem.2
-    have hfilt_coe : ((Sf.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
-      ext p
-      simp only [Finset.mem_coe, Finset.mem_filter, Set.mem_inter_iff, Sf, Set.Finite.mem_toFinset]
-      exact ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
-    have hcard3 : (Sf.filter (fun p => p ∈ L)).card = 3 := by
-      rw [← Set.ncard_coe_finset, hfilt_coe, hncard]
-    simp [pairs, Finset.offDiag_card, hcard3]
-  have hpairs_disj : (Lf : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint pairs := by
-    intro L1 hL1 L2 hL2 hne
-    refine Finset.disjoint_left.mpr ?_
-    intro pq hpq1 hpq2
-    rcases Finset.mem_offDiag.mp hpq1 with ⟨hp1, hq1, hpq_ne⟩
-    rcases Finset.mem_offDiag.mp hpq2 with ⟨hp2, hq2, _⟩
-    have hpL1 : pq.1 ∈ L1 := (Finset.mem_filter.mp hp1).2
-    have hqL1 : pq.2 ∈ L1 := (Finset.mem_filter.mp hq1).2
-    have hpL2 : pq.1 ∈ L2 := (Finset.mem_filter.mp hp2).2
-    have hqL2 : pq.2 ∈ L2 := (Finset.mem_filter.mp hq2).2
-    rcases (hL_fin.mem_toFinset.mp hL1).1 with ⟨a1, _, b1, _, hab1, rfl⟩
-    rcases (hL_fin.mem_toFinset.mp hL2).1 with ⟨a2, _, b2, _, hab2, rfl⟩
-    have h1 := affineSpan_pair_eq_of_mem hab1 hpq_ne hpL1 hqL1
-    have h2 := affineSpan_pair_eq_of_mem hab2 hpq_ne hpL2 hqL2
-    exact hne (h1.symm.trans h2)
-  have hpairs_sub : Lf.biUnion pairs ⊆ Sf.offDiag := by
-    intro pq hpq
-    rcases Finset.mem_biUnion.mp hpq with ⟨L, _, hmem⟩
-    rcases Finset.mem_offDiag.mp hmem with ⟨hp, hq, hne⟩
-    exact Finset.mem_offDiag.mpr ⟨(Finset.mem_filter.mp hp).1, (Finset.mem_filter.mp hq).1, hne⟩
-  have hcount : Lf.card * 6 ≤ Sf.offDiag.card := by
-    calc
-      Lf.card * 6 = ∑ _L ∈ Lf, 6 := by simp
-      _ = ∑ L ∈ Lf, (pairs L).card := (Finset.sum_congr rfl hpairs_card).symm
-      _ = (Lf.biUnion pairs).card := (Finset.card_biUnion hpairs_disj).symm
-      _ ≤ Sf.offDiag.card := Finset.card_le_card hpairs_sub
-  rw [Finset.offDiag_card, hSf_card, hLf_card] at hcount
-  have hmul_sub : S.ncard * S.ncard - S.ncard = S.ncard * (S.ncard - 1) := by
-    rcases Nat.eq_zero_or_pos S.ncard with h0 | hpos
-    · simp [h0]
-    · rw [Nat.mul_sub_one]
-  rwa [hmul_sub] at hcount
+  refine ⟨detLines.finite_toSet.subset hsub_det, ?_⟩
+  calc (linesWithPointsFor 3 S).ncard ≤ (detLines : Set (AffineSubspace ℝ ℝ²)).ncard :=
+        Set.ncard_le_ncard hsub_det detLines.finite_toSet
+    _ ≤ Sf.offDiag.card := by rw [Set.ncard_coe_finset]; exact Finset.card_image_le
+    _ ≤ Sf.card * Sf.card := by rw [Finset.offDiag_card]; omega
+    _ = S.ncard * S.ncard := by rw [← Set.ncard_coe_finset, hSf_coe]
 
 private lemma numLinesWithPointsMax_three_bddAbove (n : ℕ) :
     BddAbove {((linesWithPointsFor 3 S).ncard) | (S : Set ℝ²)
       (_ : S.ncard = n) (_ : S.Finite) (_ : NonCollinearFor 4 S)} := by
-  refine ⟨n * (n - 1) / 6, ?_⟩
+  refine ⟨n * n, ?_⟩
   rintro _ ⟨S, rfl, hfin, -, rfl⟩
-  exact Nat.le_div_iff_mul_le (by omega) |>.mpr (linesWithPointsFor_three_upper hfin).2
-
-private lemma numLinesWithPointsMax_three_upper (n : ℕ) :
-    numLinesWithPointsMax 3 n * 6 ≤ n * (n - 1) := by
-  rw [numLinesWithPointsMax]
-  set T : Set ℕ := {((linesWithPointsFor 3 S).ncard) | (S : Set ℝ²)
-    (_ : S.ncard = n) (_ : S.Finite) (_ : NonCollinearFor 4 S)}
-  have hle : sSup T ≤ n * (n - 1) / 6 := by
-    by_cases hne : T.Nonempty
-    · refine csSup_le hne ?_
-      rintro _ ⟨S, rfl, hfin, -, rfl⟩
-      exact (Nat.le_div_iff_mul_le (by omega)).mpr (linesWithPointsFor_three_upper hfin).2
-    · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
-      exact Nat.zero_le _
-  exact le_trans (Nat.mul_le_mul_right 6 hle) (Nat.div_mul_le_self _ 6)
+  exact (linesWithPointsFor_three_upper hfin).2
 
 private noncomputable def curvePt (t : ℝ) : ℝ² :=
   mkPt (t / (t ^ 2 + 1)) (t ^ 3 / (t ^ 2 + 1))
@@ -732,9 +672,7 @@ private lemma numLinesWithPointsMax_three_lower_nat {n : ℕ} (hn : 4 ≤ n) :
   omega
 
 private lemma numLinesWithPointsMax_three_bounds {n : ℕ} (hn : 4 ≤ n) :
-    (n : ℝ) ^ 2 / 6 - (n : ℝ) ≤ (numLinesWithPointsMax 3 n : ℝ) ∧
-      (numLinesWithPointsMax 3 n : ℝ) ≤ (n : ℝ) ^ 2 / 6 := by
-  constructor
+    (n : ℝ) ^ 2 / 6 - (n : ℝ) ≤ (numLinesWithPointsMax 3 n : ℝ) := by
   · have hlow := numLinesWithPointsMax_three_lower_nat hn
     by_cases hodd : Odd n
     · simp only [if_pos hodd] at hlow
@@ -749,12 +687,6 @@ private lemma numLinesWithPointsMax_three_bounds {n : ℕ} (hn : 4 ≤ n) :
       rw [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one] at hlow_r
       have hn_r : (4 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
       nlinarith
-  · have hup := numLinesWithPointsMax_three_upper n
-    have hup_r : (numLinesWithPointsMax 3 n : ℝ) * 6 ≤ (n : ℝ) * ((n - 1 : ℕ) : ℝ) := by
-      exact_mod_cast hup
-    rw [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one] at hup_r
-    have hn_r : (4 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-    nlinarith
 
 end Erdos588Proof
 
@@ -766,7 +698,7 @@ theorem OMA.solution : type_of% @Erdos588.erdos_588.variants.three_lower := by
   have hn4 : 4 ≤ n := le_trans (le_max_left _ _) hn
   have hnc : Nat.ceil (1 / ε) + 1 ≤ n := le_trans (le_max_right _ _) hn
   have hlo : (n : ℝ) ^ 2 / 6 - (n : ℝ) ≤ (numLinesWithPointsMax 3 n : ℝ) :=
-    (numLinesWithPointsMax_three_bounds hn4).1
+    numLinesWithPointsMax_three_bounds hn4
   have h1 : 1 / ε ≤ (n : ℝ) := by
     have hceil : 1 / ε ≤ (Nat.ceil (1 / ε) : ℝ) := Nat.le_ceil (1 / ε)
     have hcast : (Nat.ceil (1 / ε) : ℝ) ≤ (n : ℝ) := by

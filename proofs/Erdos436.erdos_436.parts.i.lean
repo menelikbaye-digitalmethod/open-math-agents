@@ -3,193 +3,112 @@ import Mathlib.Combinatorics.Pigeonhole
 import Mathlib.RingTheory.ZMod.UnitsCyclic
 
 /-!
-A formalization of Dietzel's combinatorial proof of Hildebrand's theorem
-(arXiv:1309.7506). The Ramsey argument uses a sequence whose successive
-differences are factorials, so the common divisor supplied by the
-monochromatic triangle can be divided out in the natural numbers.
+Dietzel's combinatorial proof of Hildebrand's theorem (arXiv:1309.7506).
 -/
 
-open Filter
+open Filter Finset
 
-private def ramseyBound (k : ℕ) : ℕ → ℕ
+private lemma monoTriangle : ∀ k, 0 < k → ∃ N : ℕ, ∀ edge : ℕ → ℕ → Fin k,
+    ∃ i j l, i < j ∧ j < l ∧ l < N ∧ edge i j = edge i l ∧ edge i j = edge j l
+  | 0, hk => absurd hk (lt_irrefl 0)
+  | 1, _ => ⟨3, fun _ => ⟨0, 1, 2, by omega, by omega, by omega,
+      Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
+  | k + 2, _ => by
+    obtain ⟨M, hM⟩ := monoTriangle (k + 1) (Nat.succ_pos k)
+    refine ⟨(k + 2) * M + 2, fun edge => ?_⟩
+    obtain ⟨c, _, hc⟩ := exists_le_card_fiber_of_mul_le_card_of_maps_to
+      (s := Ico 1 ((k + 2) * M + 2)) (t := (univ : Finset (Fin (k + 2)))) (f := edge 0) (n := M)
+      (fun _ _ => mem_univ _) ⟨0, mem_univ _⟩ (by simp)
+    set S := (Ico 1 ((k + 2) * M + 2)).filter (edge 0 · = c)
+    by_cases h : ∃ j ∈ S, ∃ l ∈ S, j < l ∧ edge j l = c
+    · obtain ⟨j, hj, l, hl, hjl, he⟩ := h
+      simp only [S, mem_filter, mem_Ico] at hj hl
+      exact ⟨0, j, l, hj.1.1, hjl, hl.1.2, hj.2.trans hl.2.symm, hj.2.trans he.symm⟩
+    · push Not at h
+      obtain ⟨T, hTS, hTM⟩ := exists_subset_card_eq hc
+      let e := T.orderEmbOfFin hTM
+      let shrink (x : Fin (k + 2)) : Fin (k + 1) :=
+        if hx : x.1 < c.1 then ⟨x.1, by omega⟩ else ⟨x.1 - 1, by omega⟩
+      have hsh : ∀ {x y}, x ≠ c → y ≠ c → shrink x = shrink y → x = y := fun {x y} hx hy hxy => by
+        have h1 : x.1 ≠ c.1 := fun h => hx (Fin.ext h)
+        have h2 : y.1 ≠ c.1 := fun h => hy (Fin.ext h)
+        have hv := congrArg Fin.val hxy
+        dsimp [shrink] at hv; split_ifs at hv <;> dsimp at hv <;> exact Fin.ext (by omega)
+      obtain ⟨a, b, d, hab, hbd, hdM, h1, h2⟩ := hM fun a b =>
+        if ha : a < M then if hb : b < M then shrink (edge (e ⟨a, ha⟩) (e ⟨b, hb⟩)) else 0 else 0
+      have haM : a < M := hab.trans (hbd.trans hdM)
+      have hbM : b < M := hbd.trans hdM
+      have hmem (i : Fin M) : e i ∈ S := hTS (T.orderEmbOfFin_mem hTM i)
+      have hne {u v : ℕ} (hu : u < M) (hv : v < M) (huv : u < v) :
+          edge (e ⟨u, hu⟩) (e ⟨v, hv⟩) ≠ c :=
+        h _ (hmem ⟨u, hu⟩) _ (hmem ⟨v, hv⟩) (e.strictMono (show (⟨u, hu⟩ : Fin M) < ⟨v, hv⟩ from huv))
+      simp only [haM, hbM, hdM, dite_true] at h1 h2
+      refine ⟨e ⟨a, haM⟩, e ⟨b, hbM⟩, e ⟨d, hdM⟩,
+        e.strictMono (show (⟨a, haM⟩ : Fin M) < ⟨b, hbM⟩ from hab),
+        e.strictMono (show (⟨b, hbM⟩ : Fin M) < ⟨d, hdM⟩ from hbd),
+        (mem_Ico.mp (mem_filter.mp (hmem ⟨d, hdM⟩)).1).2,
+        hsh (hne haM hbM hab) (hne haM hdM (hab.trans hbd)) h1,
+        hsh (hne haM hbM hab) (hne hbM hdM hbd) h2⟩
+
+private def fpos : ℕ → ℕ
   | 0 => 0
-  | m + 1 => k * ramseyBound k m + 1
+  | n + 1 => fpos n + (fpos n).factorial
 
-private theorem pickRows {k : ℕ} (hk : 0 < k) (edge : ℕ → ℕ → Fin k)
-    (m : ℕ) (s : Finset ℕ) (hs : ramseyBound k m ≤ s.card) :
-    ∃ (f : Fin m → ℕ) (color : Fin m → Fin k), StrictMono f ∧
-      (∀ i, f i ∈ s) ∧ ∀ i j, i < j → edge (f i) (f j) = color i := by
-  classical
-  induction m generalizing s with
-  | zero =>
-    refine ⟨Fin.elim0, Fin.elim0, ?_, ?_, ?_⟩
-    all_goals intro i; exact Fin.elim0 i
-  | succ m ih =>
-    have hs' : k * ramseyBound k m + 1 ≤ s.card := hs
-    have hne : s.Nonempty := Finset.card_pos.mp (by omega)
-    let a := s.min' hne
-    have ha : a ∈ s := Finset.min'_mem s hne
-    obtain ⟨c, _, hc⟩ :=
-      Finset.exists_le_card_fiber_of_mul_le_card_of_maps_to
-        (s := s.erase a) (t := (Finset.univ : Finset (Fin k)))
-        (f := edge a) (fun _ _ => Finset.mem_univ _) ⟨⟨0, hk⟩, Finset.mem_univ _⟩
-        (by rw [Finset.card_univ, Fintype.card_fin, Finset.card_erase_of_mem ha]; omega :
-          (Finset.univ : Finset (Fin k)).card * ramseyBound k m ≤ (s.erase a).card)
-    obtain ⟨f, color, hf, hfs, hcolor⟩ := ih _ hc
-    have hm (i : Fin m) : f i ∈ s.erase a ∧ edge a (f i) = c :=
-      Finset.mem_filter.mp (hfs i)
-    have hlt (i : Fin m) : a < f i :=
-      lt_of_le_of_ne (Finset.min'_le s _ (Finset.mem_erase.mp (hm i).1).2)
-        (Finset.mem_erase.mp (hm i).1).1.symm
-    refine ⟨Fin.cons a f, Fin.cons c color, ?_, ?_, ?_⟩
-    · intro i j
-      refine Fin.cases ?_ (fun i => ?_) i <;> refine Fin.cases ?_ (fun j => ?_) j <;> intro hij
-      · exact (lt_irrefl _ hij).elim
-      · simpa using hlt j
-      · exact (not_lt_of_ge (Fin.zero_le _) hij).elim
-      · simpa using hf (Fin.succ_lt_succ_iff.mp hij)
-    · intro i
-      refine Fin.cases ?_ (fun i => ?_) i
-      · simpa using ha
-      · simpa using (Finset.mem_erase.mp (hm i).1).2
-    · intro i j
-      refine Fin.cases ?_ (fun i => ?_) i <;> refine Fin.cases ?_ (fun j => ?_) j <;> intro hij
-      · exact (lt_irrefl _ hij).elim
-      · simpa using (hm j).2
-      · exact (not_lt_of_ge (Fin.zero_le _) hij).elim
-      · simpa using hcolor i j (Fin.succ_lt_succ_iff.mp hij)
+private lemma fpos_strictMono : StrictMono fpos :=
+  strictMono_nat_of_lt_succ fun _ => Nat.lt_add_of_pos_right (Nat.factorial_pos _)
 
-private theorem monoTriangle {k : ℕ} (hk : 0 < k) (edge : ℕ → ℕ → Fin k) :
-    ∃ i j l, i < j ∧ j < l ∧ l < ramseyBound k (k + 2) ∧
-      edge i j = edge i l ∧ edge i j = edge j l := by
-  obtain ⟨f, color, hf, hs, hc⟩ :=
-    pickRows hk edge (k + 2) (Finset.range (ramseyBound k (k + 2))) (by simp)
-  obtain ⟨a, b, hne, hab⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun i : Fin (k + 1) => color i.castSucc) (by simp)
-  suffices ∀ a b : Fin (k + 1), a < b → color a.castSucc = color b.castSucc →
-      ∃ i j l, i < j ∧ j < l ∧ l < ramseyBound k (k + 2) ∧
-        edge i j = edge i l ∧ edge i j = edge j l by
-    rcases lt_or_gt_of_ne hne with h | h
-    · exact this a b h hab
-    · exact this b a h hab.symm
-  intro a b hab hcolor
-  have hab' : a.castSucc < b.castSucc := hab
-  have hlast : b.castSucc < Fin.last (k + 1) := Fin.castSucc_lt_last _
-  refine ⟨f a.castSucc, f b.castSucc, f (Fin.last (k + 1)), hf hab', hf hlast,
-    Finset.mem_range.mp (hs _), ?_, ?_⟩
-  · rw [hc _ _ hab', hc _ _ (hab'.trans hlast)]
-  · rw [hc _ _ hab', hc _ _ hlast, hcolor]
-
-private def factorialPositions : ℕ → ℕ
-  | 0 => 0
-  | n + 1 => factorialPositions n + (factorialPositions n).factorial
-
-private theorem factorialPositions_strictMono : StrictMono factorialPositions := by
-  apply strictMono_nat_of_lt_succ
-  intro n
-  exact Nat.lt_add_of_pos_right (Nat.factorial_pos _)
-
-private theorem factorialPositions_dvd {i j l : ℕ} (hij : i < j) (hjl : j ≤ l) :
-    factorialPositions j - factorialPositions i ∣ factorialPositions l - factorialPositions j := by
+private lemma fpos_dvd {i j l : ℕ} (hij : i < j) (hjl : j ≤ l) :
+    fpos j - fpos i ∣ fpos l - fpos j := by
   induction l, hjl using Nat.le_induction with
   | base => simp
   | succ l hjl ih =>
-    have hs := factorialPositions_strictMono.monotone hjl
-    have hpos := Nat.sub_pos_of_lt (factorialPositions_strictMono hij)
-    have hle : factorialPositions j - factorialPositions i ≤ factorialPositions l := by omega
-    rw [factorialPositions]
-    have heq : factorialPositions l + (factorialPositions l).factorial - factorialPositions j =
-        (factorialPositions l - factorialPositions j) + (factorialPositions l).factorial := by omega
-    rw [heq]
-    exact Nat.dvd_add ih (Nat.dvd_factorial hpos hle)
-
-private theorem divisibleSchur {k : ℕ} (hk : 0 < k) :
-    ∃ N : ℕ, ∀ color : ℕ → Fin k, ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y ≤ N ∧
-      x ∣ y ∧ color x = color y ∧ color x = color (x + y) := by
-  refine ⟨factorialPositions (ramseyBound k (k + 2)), ?_⟩
-  intro color
-  obtain ⟨i, j, l, hij, hjl, hN, h₁, h₂⟩ :=
-    monoTriangle hk (fun i j => color (factorialPositions j - factorialPositions i))
-  have hi := factorialPositions_strictMono hij
-  have hj := factorialPositions_strictMono hjl
-  have hl := factorialPositions_strictMono hN
-  have hsum : factorialPositions j - factorialPositions i +
-      (factorialPositions l - factorialPositions j) = factorialPositions l - factorialPositions i := by
-    omega
-  refine ⟨factorialPositions j - factorialPositions i, factorialPositions l - factorialPositions j,
-    by omega, by omega, by omega, factorialPositions_dvd hij hjl.le, h₂, ?_⟩
-  rw [hsum]
-  exact h₁
-
-private theorem findResidues {k : ℕ} (hk : 0 < k) :
-    ∃ N : ℕ, ∀ p > N, p.Prime → ∃ n : ℕ, 1 ≤ n ∧ n ≤ N ∧
-      Erdos436.IsPowerResidue k p n ∧ Erdos436.IsPowerResidue k p (n + 1) := by
-  classical
-  obtain ⟨N, hN⟩ := divisibleSchur hk
-  refine ⟨N, ?_⟩
-  intro p hp hprime
-  let : Fact p.Prime := ⟨hprime⟩
-  have hnonzero (a : ℕ) (ha₀ : 0 < a) (ha : a < p) : (a : ZMod p) ≠ 0 := by
-    rw [Ne, ZMod.natCast_eq_zero_iff]
-    exact fun h => (not_le_of_gt ha) (Nat.le_of_dvd ha₀ h)
-  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
-  let unit (a : ℕ) : (ZMod p)ˣ :=
-    if ha : (a : ZMod p) ≠ 0 then Units.mk0 _ ha else 1
-  have hu (a : ℕ) (ha : (a : ZMod p) ≠ 0) : (unit a : ZMod p) = a := by simp [unit, ha]
-  have hexp (a : ℕ) : ∃ e : ℤ, g ^ e = unit a := hg (unit a)
-  choose e he using hexp
-  let color (a : ℕ) : Fin k :=
-    ⟨(e a % k).toNat, by
-      have hk' : (0 : ℤ) < k := by exact_mod_cast hk
-      have hmod := Int.emod_lt_of_pos (e a) hk'
-      omega⟩
-  have hdvd {a b : ℕ} (h : color a = color b) : (k : ℤ) ∣ e b - e a := by
-    have hm : (e a % k).toNat = (e b % k).toNat := congrArg Fin.val h
-    have ha := Int.emod_nonneg (e a) (by exact_mod_cast hk.ne' : (k : ℤ) ≠ 0)
-    have hb := Int.emod_nonneg (e b) (by exact_mod_cast hk.ne' : (k : ℤ) ≠ 0)
-    have heq : Int.ModEq (k : ℤ) (e a) (e b) := by unfold Int.ModEq; omega
-    exact heq.dvd
-  have hpower {a b d : ℕ} (ha : (a : ZMod p) ≠ 0) (hb : (b : ZMod p) ≠ 0)
-      (hd : b = a * d) (hc : color a = color b) :
-      Erdos436.IsPowerResidue k p d := by
-    have hmul : (b : ZMod p) = (a : ZMod p) * (d : ZMod p) := by simpa using congrArg (fun n : ℕ => (n : ZMod p)) hd
-    have hnz : (d : ZMod p) ≠ 0 := by
-      intro hz
-      exact hb (by rw [hmul, hz, mul_zero])
-    obtain ⟨q, hq⟩ := hdvd hc
-    have hpow : g ^ e b = g ^ e a * (g ^ q) ^ k := by
-      have h : e b = e a + q * (k : ℤ) := by rw [mul_comm]; omega
-      rw [h, zpow_add, zpow_mul, zpow_natCast]
-    rw [he, he] at hpow
-    have hv := congrArg (fun u : (ZMod p)ˣ => (u : ZMod p)) hpow
-    simp only [Units.val_mul, Units.val_pow_eq_pow_val, hu a ha, hu b hb] at hv
-    have hd' := mul_left_cancel₀ ha (hmul.symm.trans hv)
-    exact ⟨hnz, (g ^ q : (ZMod p)ˣ), hd'.symm⟩
-  obtain ⟨x, y, hx, hy, hxy, ⟨n, hn⟩, hcolor₁, hcolor₂⟩ := hN color
-  have hn₀ : 0 < n := by
-    by_contra! he
-    simp [Nat.eq_zero_of_le_zero he] at hn
-    omega
-  have hxn : n ≤ y := by
-    rw [hn]
-    exact Nat.le_mul_of_pos_left _ hx
-  have hstep : x + y = x * (n + 1) := by rw [hn, Nat.mul_succ]; omega
-  have hxp := hnonzero x hx (by omega)
-  refine ⟨n, hn₀, by omega, hpower hxp (hnonzero y hy (by omega)) hn hcolor₁,
-    hpower hxp (hnonzero (x + y) (by omega) (by omega)) hstep hcolor₂⟩
+    have := fpos_strictMono.monotone hjl; have := fpos_strictMono hij
+    rw [fpos, show fpos l + (fpos l).factorial - fpos j =
+      (fpos l - fpos j) + (fpos l).factorial by omega]
+    exact Nat.dvd_add ih (Nat.dvd_factorial (by omega) (by omega))
 
 theorem OMA.solution : type_of% @Erdos436.erdos_436.parts.i := by
+  classical
   intro k hk
-  obtain ⟨N, hN⟩ := findResidues (by omega : 0 < k)
-  have hevent : ∀ᶠ p in atTop ⊓ 𝓟 {p : ℕ | p.Prime}, Erdos436.r k 2 p ≤ (N : ℕ∞) := by
-    apply eventually_inf_principal.mpr
-    filter_upwards [eventually_gt_atTop N] with p hp hprime
-    obtain ⟨n, hn, hnN, hr₀, hr₁⟩ := hN p hp hprime
-    have hrun : 1 ≤ n ∧ ∀ i < 2, Erdos436.IsPowerResidue k p (n + i) := by
-      refine ⟨hn, fun i hi => ?_⟩
-      have h : i = 0 ∨ i = 1 := by omega
-      rcases h with rfl | rfl
-      · simpa using hr₀
-      · exact hr₁
-    exact (iInf₂_le n hrun).trans (by exact_mod_cast hnN)
-  exact lt_of_le_of_lt (Filter.limsup_le_of_le (by isBoundedDefault) hevent) (by simp)
+  let : NeZero k := ⟨by omega⟩
+  obtain ⟨M, hM⟩ := monoTriangle k (by omega)
+  set N := fpos M
+  refine lt_of_le_of_lt (Filter.limsup_le_of_le (by isBoundedDefault)
+    (eventually_inf_principal.mpr ?_)) (by simp : (N : ℕ∞) < ⊤)
+  filter_upwards [eventually_gt_atTop N] with p hp hprime
+  let : Fact p.Prime := ⟨hprime⟩
+  have hnz (a : ℕ) (ha0 : 0 < a) (hap : a < p) : (a : ZMod p) ≠ 0 := by
+    rw [Ne, ZMod.natCast_eq_zero_iff]; exact fun h => (not_le_of_gt hap) (Nat.le_of_dvd ha0 h)
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
+  choose e he using fun u : (ZMod p)ˣ => hg u
+  dsimp only at he
+  let color (a : ℕ) : Fin k :=
+    if ha : (a : ZMod p) ≠ 0 then ⟨(e (Units.mk0 _ ha) : ZMod k).val, ZMod.val_lt _⟩ else ⟨0, by omega⟩
+  have hpow {a b d : ℕ} (ha : (a : ZMod p) ≠ 0) (hb : (b : ZMod p) ≠ 0)
+      (hbd : b = a * d) (hc : color a = color b) : Erdos436.IsPowerResidue k p d := by
+    have hmul : (b : ZMod p) = a * d := by rw [hbd, Nat.cast_mul]
+    have hd0 : (d : ZMod p) ≠ 0 := fun h => hb (by rw [hmul, h, mul_zero])
+    simp only [color, dif_pos ha, dif_pos hb, Fin.mk.injEq] at hc
+    obtain ⟨q, hq⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ k).mp (ZMod.val_injective k hc)
+    have hp1 : g ^ e (Units.mk0 _ hb) = g ^ e (Units.mk0 _ ha) * (g ^ q) ^ k := by
+      rw [show e (Units.mk0 _ hb) = e (Units.mk0 _ ha) + q * k by linarith,
+        zpow_add, zpow_mul, zpow_natCast]
+    rw [he, he] at hp1
+    have hv := congrArg Units.val hp1
+    simp only [Units.val_mul, Units.val_pow_eq_pow_val, Units.val_mk0] at hv
+    exact ⟨hd0, (g ^ q : (ZMod p)ˣ), (mul_left_cancel₀ ha (hmul.symm.trans hv)).symm⟩
+  obtain ⟨i, j, l, hij, hjl, hlM, h1, h2⟩ := hM fun i j => color (fpos j - fpos i)
+  have hi := fpos_strictMono hij; have hj := fpos_strictMono hjl; have hl := fpos_strictMono hlM
+  set x := fpos j - fpos i; set y := fpos l - fpos j
+  obtain ⟨n, hn⟩ := fpos_dvd hij hjl.le
+  change y = x * n at hn
+  have hsum : fpos l - fpos i = x + y := by omega
+  have hxp := hnz x (by omega) (by omega)
+  have hn1 : 1 ≤ n := by by_contra! h; rw [Nat.lt_one_iff.mp h, mul_zero] at hn; omega
+  have hrun : 1 ≤ n ∧ ∀ m < 2, Erdos436.IsPowerResidue k p (n + m) := by
+    refine ⟨hn1, fun m hm => ?_⟩
+    rcases (by omega : m = 0 ∨ m = 1) with rfl | rfl
+    · simpa using hpow hxp (hnz y (by omega) (by omega)) hn h2
+    · exact hpow hxp (hnz (x + y) (by omega) (by omega)) (by rw [hn, Nat.mul_succ]; omega) (hsum ▸ h1)
+  have hny : n ≤ y := hn ▸ Nat.le_mul_of_pos_left n (by omega)
+  exact (iInf₂_le n hrun).trans (by exact_mod_cast (by omega : n ≤ N))

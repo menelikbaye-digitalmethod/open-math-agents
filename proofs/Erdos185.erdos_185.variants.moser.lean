@@ -194,25 +194,17 @@ lemma f3_ge (n m : ℕ) : n.choose m * 2 ^ (n - m) ≤ Erdos185.f3 n := by
 lemma choose_step (m : ℕ) :
     (3 * (m + 1)).choose (m + 1) * ((m + 1) * (2 * m + 2) * (2 * m + 1)) =
       (3 * m).choose m * ((3 * m + 3) * (3 * m + 2) * (3 * m + 1)) := by
-  have e1 := Nat.choose_mul_factorial_mul_factorial (show m + 1 ≤ 3 * (m + 1) by omega)
-  have e2 := Nat.choose_mul_factorial_mul_factorial (show m ≤ 3 * m by omega)
-  rw [show 3 * (m + 1) - (m + 1) = 2 * m + 2 by omega] at e1
-  rw [show 3 * m - m = 2 * m by omega] at e2
-  rw [show 3 * (m + 1) = 3 * m + 2 + 1 by ring, Nat.factorial_succ, Nat.factorial_succ,
-    Nat.factorial_succ, show 2 * m + 2 = 2 * m + 1 + 1 by ring, Nat.factorial_succ,
-    Nat.factorial_succ, Nat.factorial_succ] at e1
-  rw [show 3 * m + 2 + 1 = 3 * (m + 1) by ring] at e1
-  have hpos : 0 < m.factorial * (2 * m).factorial := by positivity
-  apply Nat.eq_of_mul_eq_mul_right hpos
-  calc (3 * (m + 1)).choose (m + 1) * ((m + 1) * (2 * m + 2) * (2 * m + 1)) *
-        (m.factorial * (2 * m).factorial)
-      = (3 * (m + 1)).choose (m + 1) * ((m + 1) * m.factorial) *
-          ((2 * m + 1 + 1) * ((2 * m + 1) * (2 * m).factorial)) := by ring
-    _ = (3 * m + 2 + 1) * ((3 * m + 1 + 1) * ((3 * m + 1) * (3 * m).factorial)) := by
-        rw [e1]; ring
-    _ = (3 * m).choose m * ((3 * m + 3) * (3 * m + 2) * (3 * m + 1)) *
-          (m.factorial * (2 * m).factorial) := by
-        rw [← e2]; ring
+  apply Nat.cast_injective (R := ℚ)
+  push_cast
+  rw [Nat.cast_choose ℚ (show m + 1 ≤ 3 * (m + 1) by omega),
+    Nat.cast_choose ℚ (show m ≤ 3 * m by omega),
+    show 3 * (m + 1) - (m + 1) = 2 * m + 2 by omega,
+    show 3 * m - m = 2 * m by omega, show 3 * (m + 1) = 3 * m + 3 by omega,
+    Nat.factorial_succ (3 * m + 2), Nat.factorial_succ (3 * m + 1),
+    Nat.factorial_succ (3 * m), Nat.factorial_succ m,
+    Nat.factorial_succ (2 * m + 1), Nat.factorial_succ (2 * m)]
+  push_cast
+  field_simp <;> ring
 
 lemma growth (m : ℕ) (hm : 1 ≤ m) :
     729 ^ m ≤ 6 * m * ((3 * m).choose m * 4 ^ m) ^ 2 := by

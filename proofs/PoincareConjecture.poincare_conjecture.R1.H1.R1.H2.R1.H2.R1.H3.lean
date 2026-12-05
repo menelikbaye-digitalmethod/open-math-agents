@@ -16,7 +16,6 @@ and `H_{n-1}(X)`, both zero for `n ≥ 2`, hence it is an isomorphism
 open CategoryTheory Limits AlgebraicTopology
 open scoped ContinuousMap
 
-namespace OMA.PoincareConnecting
 
 theorem homology_iso_of_hequiv (n : ℕ) {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
     (e : X ≃ₕ Y) :
@@ -48,12 +47,11 @@ theorem isZero_contractible (X : Type) [TopologicalSpace X] [ContractibleSpace X
       (AddCommGrpCat.of ℤ) (TopCat.of Unit) hk
   exact h0.of_iso φ
 
-end OMA.PoincareConnecting
 
 theorem OMA.solution :
     OMA.R_PoincareConjecture_poincare_conjecture_R1_H1_R1_H2_R1_H2_R1.H3 := by
   unfold OMA.R_PoincareConjecture_poincare_conjecture_R1_H1_R1_H2_R1_H2_R1.H3
   intro X _ A _ n hn C i S hS
   apply hS.isIso_δ
-  · exact OMA.PoincareConnecting.isZero_contractible X n (by omega)
-  · exact OMA.PoincareConnecting.isZero_contractible X (n - 1) (by omega)
+  · exact isZero_contractible X n (by omega)
+  · exact isZero_contractible X (n - 1) (by omega)

@@ -1,0 +1,28 @@
+import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R1_H2_R1_H2_R3
+import Mathlib
+
+open Filter WeierstrassCurve
+open scoped Topology
+namespace OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R1_H2_R1_H2_R3_H2_R1
+
+-- two-primary:Lemma 2.1; completed L-function functional equation
+def H1 : Prop :=
+  ∀ (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic] (L : ℂ → ℂ), HasseWeil.HasMeromorphicContinuation E L →
+    let V := {x : E.tateShafarevich // (2 : ℕ) • x = 0 ∧
+        ∀ j : ℕ, ∃ y : E.tateShafarevich, (2 ^ j : ℕ) • y = x}
+    let r := Module.finrank ℤ E.Point + Nat.log 2 (Nat.card V)
+    ∃ G : ℂ → ℂ, AnalyticAt ℂ G 1 ∧ meromorphicOrderAt G 1 = meromorphicOrderAt L 1 ∧
+      ∀ᶠ z in 𝓝 (1 : ℂ), G (2-z) = (-1 : ℂ)^r * G z
+
+-- standard: parity of the first nonzero Taylor coefficient
+def H2 : Prop :=
+  ∀ (G : ℂ → ℂ) (r a : ℕ), AnalyticAt ℂ G 1 →
+    meromorphicOrderAt G 1 = (a : WithTop ℤ) →
+    (∀ᶠ z in 𝓝 (1 : ℂ), G (2-z) = (-1 : ℂ)^r * G z) → r % 2 = a % 2
+
+theorem main : H1 → H2 → OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R1_H2_R1_H2_R3.H2 := by
+  intro hsign htaylor E _ L a hL ha
+  obtain ⟨G, hg, ho, he⟩ := hsign E L hL
+  exact (htaylor G _ a hg (ho.trans ha) he)
+
+end OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R1_H2_R1_H2_R3_H2_R1

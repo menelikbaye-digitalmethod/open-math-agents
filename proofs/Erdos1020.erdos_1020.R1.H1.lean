@@ -53,11 +53,9 @@ theorem part2 (n r k : ℕ) (hk : 0 < k) (hkn : k ≤ n) :
   classical
   obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (s := (univ : Finset (Fin n)))
     (n := k - 1) (by simp; omega)
-  have hsub : (Tᶜ).powersetCard r ⊆ (univ : Finset (Fin n)).powersetCard r :=
-    powersetCard_mono (subset_univ _)
   have h := le_f (k := k) ((univ : Finset (Fin n)).powersetCard r \ (Tᶜ).powersetCard r)
     sdiff_subset ?_
-  · rw [card_sdiff_of_subset hsub, card_powersetCard, card_powersetCard, card_univ,
+  · rw [card_sdiff_of_subset (powersetCard_mono (subset_univ _)), card_powersetCard, card_powersetCard, card_univ,
       Fintype.card_fin, card_compl, Fintype.card_fin, hT] at h
     have e : n - (k - 1) = n - k + 1 := by omega
     rwa [e] at h
@@ -66,9 +64,6 @@ theorem part2 (n r k : ℕ) (hk : 0 < k) (hkn : k ≤ n) :
       intro x hx
       obtain ⟨e, -, hxe⟩ := mem_biUnion.mp hx
       exact (mem_inter.mp hxe).2
-    have hcard : (M.biUnion (fun e => e ∩ T)).card = ∑ e ∈ M, (e ∩ T).card :=
-      card_biUnion (fun x hx y hy hxy =>
-        (hMd hx hy hxy).mono inter_subset_left inter_subset_left)
     have hge : ∀ e ∈ M, 1 ≤ (e ∩ T).card := by
       intro e he
       have h1 := hMH he
@@ -81,7 +76,8 @@ theorem part2 (n r k : ℕ) (hk : 0 < k) (hkn : k ≤ n) :
       calc k = ∑ e ∈ M, 1 := by simp [hMc]
         _ ≤ _ := sum_le_sum hge
     have h3 := card_le_card hsub2
-    rw [hcard, hT] at h3
+    rw [(card_biUnion (fun x hx y hy hxy =>
+      (hMd hx hy hxy).mono inter_subset_left inter_subset_left)), hT] at h3
     omega
 
 end P4E1020

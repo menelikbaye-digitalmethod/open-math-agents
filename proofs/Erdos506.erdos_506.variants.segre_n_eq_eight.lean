@@ -4,6 +4,8 @@ open EuclideanGeometry
 
 namespace OMA.Segre
 
+abbrev PP := EuclideanSpace ℝ (Fin 2)
+
 def x : Fin 8 → ℤ := ![-1, -1, 1, 1, -2, -2, 2, 2]
 def y : Fin 8 → ℤ := ![-1, 1, -1, 1, -2, 2, -2, 2]
 
@@ -17,50 +19,46 @@ def q (i : Fin 8) : ℤ := x i ^ 2 + y i ^ 2
 def det (i j k : Fin 8) : ℤ :=
   (x j - x i) * (y k - y i) - (x k - x i) * (y j - y i)
 
-def uNum (i j k : Fin 8) : ℤ :=
+def uN (i j k : Fin 8) : ℤ :=
   (q j - q i) * (y k - y i) - (q k - q i) * (y j - y i)
 
-def vNum (i j k : Fin 8) : ℤ :=
+def vN (i j k : Fin 8) : ℤ :=
   (x j - x i) * (q k - q i) - (x k - x i) * (q j - q i)
 
-def wNum (i j k : Fin 8) : ℤ :=
-  q i * det i j k - x i * uNum i j k - y i * vNum i j k
+def wN (i j k : Fin 8) : ℤ :=
+  q i * det i j k - x i * uN i j k - y i * vN i j k
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 2000000 in
-theorem table : ∀ i j k : Fin 8, i ≠ j → i ≠ k → j ≠ k →
-    uNum i j k ≠ 0 ∨ vNum i j k ≠ 0 ∨ det i j k ≠ 0 := by decide
+theorem tb : ∀ i j k : Fin 8, i ≠ j → i ≠ k → j ≠ k →
+    uN i j k ≠ 0 ∨ vN i j k ≠ 0 ∨ det i j k ≠ 0 := by decide
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-theorem tableCover : ∀ i j k : Fin 8, i ≠ j → i ≠ k → j ≠ k → det i j k ≠ 0 →
+theorem tc : ∀ i j k : Fin 8, i ≠ j → i ≠ k → j ≠ k → det i j k ≠ 0 →
     ∃ m : Fin 18, den m ≠ 0 ∧
-      uNum i j k * den m = cu m * det i j k ∧
-      vNum i j k * den m = cv m * det i j k ∧
-      wNum i j k * den m = cw m * det i j k := by decide
+      uN i j k * den m = cu m * det i j k ∧
+      vN i j k * den m = cv m * det i j k ∧
+      wN i j k * den m = cw m * det i j k := by decide
 
-def point (i : Fin 8) : EuclideanSpace ℝ (Fin 2) := !₂[(x i : ℝ), (y i : ℝ)]
+def point (i : Fin 8) : PP := !₂[(x i : ℝ), (y i : ℝ)]
 
-theorem point_injective : Function.Injective point := by
+theorem pj : Function.Injective point := by
   have hc : ∀ i j : Fin 8, x i = x j → y i = y j → i = j := by decide
   intro i j h
-  apply hc i j
-  · have he := congrArg (fun p : EuclideanSpace ℝ (Fin 2) => p 0) h
-    change (x i : ℝ) = (x j : ℝ) at he
-    exact_mod_cast he
-  · have he := congrArg (fun p : EuclideanSpace ℝ (Fin 2) => p 1) h
-    change (y i : ℝ) = (y j : ℝ) at he
-    exact_mod_cast he
+  exact hc i j
+    (Int.cast_injective (congrArg (fun p : PP => p 0) h))
+    (Int.cast_injective (congrArg (fun p : PP => p 1) h))
 
-def pts : Finset (EuclideanSpace ℝ (Fin 2)) :=
-  Finset.univ.map ⟨point, point_injective⟩
+def pts : Finset (PP) :=
+  Finset.univ.map ⟨point, pj⟩
 
-theorem mem_pts (i : Fin 8) : point i ∈ pts := by simp [pts]
+theorem mpt (i : Fin 8) : point i ∈ pts := by simp [pts]
 
-theorem pts_indices {p : EuclideanSpace ℝ (Fin 2)} (h : p ∈ pts) :
+theorem pxi {p : PP} (h : p ∈ pts) :
     ∃ i : Fin 8, point i = p := by simpa [pts] using h
 
-theorem circleEquation (s : Sphere (EuclideanSpace ℝ (Fin 2))) (i : Fin 8) (hi : point i ∈ s) :
+theorem ce (s : Sphere (PP)) (i : Fin 8) (hi : point i ∈ s) :
     (q i : ℝ) =
       (x i : ℝ) * (2 * s.center 0) + (y i : ℝ) * (2 * s.center 1) +
         (s.radius ^ 2 - (s.center 0) ^ 2 - (s.center 1) ^ 2) := by
@@ -69,71 +67,68 @@ theorem circleEquation (s : Sphere (EuclideanSpace ℝ (Fin 2))) (i : Fin 8) (hi
     sq_abs, sq_abs] at h
   change s.radius ^ 2 = ((x i : ℝ) - s.center 0) ^ 2 + ((y i : ℝ) - s.center 1) ^ 2 at h
   push_cast [q]
-  linarith [show ((x i : ℝ) - s.center 0)^2 + ((y i : ℝ) - s.center 1)^2 =
-    (x i : ℝ)^2 + (y i : ℝ)^2 - (x i : ℝ)*(2*s.center 0) -
-      (y i : ℝ)*(2*s.center 1) + (s.center 0)^2 + (s.center 1)^2 by ring]
+  linear_combination -h
 
-theorem pts_not_cospherical : ¬ Cospherical (pts : Set (EuclideanSpace ℝ (Fin 2))) := by
+theorem pnc : ¬ Cospherical (pts : Set (PP)) := by
   rw [cospherical_iff_exists_sphere]
   rintro ⟨s, hs⟩
-  have h0 := circleEquation s 0 (hs (mem_pts 0))
-  have h3 := circleEquation s 3 (hs (mem_pts 3))
-  have h7 := circleEquation s 7 (hs (mem_pts 7))
-  norm_num [q, show x 0 = -1 by decide, show y 0 = -1 by decide,
-    show x 3 = 1 by decide, show y 3 = 1 by decide,
-    show x 7 = 2 by decide, show y 7 = 2 by decide] at h0 h3 h7
+  have h0 := ce s 0 (hs (mpt 0))
+  have h3 := ce s 3 (hs (mpt 3))
+  have h7 := ce s 7 (hs (mpt 7))
+  dsimp [q, x, y] at h0 h3 h7
+  norm_num at h0 h3 h7
   linarith
 
-theorem pts_not_collinear : ¬ Collinear ℝ (pts : Set (EuclideanSpace ℝ (Fin 2))) := by
-  rw [collinear_iff_of_mem (mem_pts 0)]
+theorem pnl : ¬ Collinear ℝ (pts : Set (PP)) := by
+  rw [collinear_iff_of_mem (mpt 0)]
   rintro ⟨v, hv⟩
-  obtain ⟨a, ha⟩ := hv (point 1) (mem_pts 1)
-  obtain ⟨b, hb⟩ := hv (point 2) (mem_pts 2)
-  have ha0 := congrArg (fun p : EuclideanSpace ℝ (Fin 2) => p 0) ha
-  have ha1 := congrArg (fun p : EuclideanSpace ℝ (Fin 2) => p 1) ha
-  have hb0 := congrArg (fun p : EuclideanSpace ℝ (Fin 2) => p 0) hb
+  obtain ⟨a, ha⟩ := hv (point 1) (mpt 1)
+  obtain ⟨b, hb⟩ := hv (point 2) (mpt 2)
+  have ha0 := congrArg (fun p : PP => p 0) ha
+  have ha1 := congrArg (fun p : PP => p 1) ha
+  have hb0 := congrArg (fun p : PP => p 0) hb
   change (x 1 : ℝ) = a * v 0 + (x 0 : ℝ) at ha0
   change (y 1 : ℝ) = a * v 1 + (y 0 : ℝ) at ha1
   change (x 2 : ℝ) = b * v 0 + (x 0 : ℝ) at hb0
-  norm_num [show x 0 = -1 by decide, show y 0 = -1 by decide,
-    show x 1 = -1 by decide, show y 1 = 1 by decide, show x 2 = 1 by decide] at ha0 ha1 hb0
-  have hane : a ≠ 0 := by intro h; norm_num [h] at ha1
-  have hv0 := ha0.resolve_left hane
-  norm_num [hv0] at hb0
+  dsimp [x, y] at ha0 ha1 hb0
+  norm_num at ha0 ha1 hb0
+  rcases ha0 with h | h
+  · norm_num [h] at ha1
+  · norm_num [h] at hb0
 
-noncomputable def candidate (m : Fin 18) : Sphere (EuclideanSpace ℝ (Fin 2)) :=
+noncomputable def cd (m : Fin 18) : Sphere (PP) :=
   let u : ℝ := (cu m : ℝ) / (den m : ℝ)
   let v : ℝ := (cv m : ℝ) / (den m : ℝ)
   let w : ℝ := (cw m : ℝ) / (den m : ℝ)
   ⟨!₂[u / 2, v / 2], Real.sqrt (w + (u / 2)^2 + (v / 2)^2)⟩
 
-theorem circleInTable (s : Sphere (EuclideanSpace ℝ (Fin 2))) (i j k : Fin 8)
+theorem ct (s : Sphere (PP)) (i j k : Fin 8)
     (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     (hi : point i ∈ s) (hj : point j ∈ s) (hk : point k ∈ s) :
-    s ∈ Set.range candidate := by
+    s ∈ Set.range cd := by
   let U := 2 * s.center 0
   let V := 2 * s.center 1
   let W := s.radius ^ 2 - (s.center 0) ^ 2 - (s.center 1) ^ 2
-  have e₁ : (q i : ℝ) = (x i : ℝ) * U + (y i : ℝ) * V + W := circleEquation s i hi
-  have e₂ : (q j : ℝ) = (x j : ℝ) * U + (y j : ℝ) * V + W := circleEquation s j hj
-  have e₃ : (q k : ℝ) = (x k : ℝ) * U + (y k : ℝ) * V + W := circleEquation s k hk
-  have hU : (uNum i j k : ℝ) = U * (det i j k : ℝ) := by
-    push_cast [uNum, det]
+  have e₁ : (q i : ℝ) = (x i : ℝ) * U + (y i : ℝ) * V + W := ce s i hi
+  have e₂ : (q j : ℝ) = (x j : ℝ) * U + (y j : ℝ) * V + W := ce s j hj
+  have e₃ : (q k : ℝ) = (x k : ℝ) * U + (y k : ℝ) * V + W := ce s k hk
+  have hU : (uN i j k : ℝ) = U * (det i j k : ℝ) := by
+    push_cast [uN, det]
     linear_combination ((y k : ℝ) - y i) * (e₂ - e₁) - ((y j : ℝ) - y i) * (e₃ - e₁)
-  have hV : (vNum i j k : ℝ) = V * (det i j k : ℝ) := by
-    push_cast [vNum, det]
+  have hV : (vN i j k : ℝ) = V * (det i j k : ℝ) := by
+    push_cast [vN, det]
     linear_combination ((x j : ℝ) - x i) * (e₃ - e₁) - ((x k : ℝ) - x i) * (e₂ - e₁)
-  have hW : (wNum i j k : ℝ) = W * (det i j k : ℝ) := by
-    push_cast [wNum]
+  have hW : (wN i j k : ℝ) = W * (det i j k : ℝ) := by
+    push_cast [wN]
     rw [hU, hV, e₁]
     ring
   have hd : det i j k ≠ 0 := by
     intro h
     have hd' : (det i j k : ℝ) = 0 := by exact_mod_cast h
     rw [hd', mul_zero] at hU hV
-    exact (table i j k hij hik hjk).elim (fun hn => hn (by exact_mod_cast hU))
+    exact (tb i j k hij hik hjk).elim (fun hn => hn (by exact_mod_cast hU))
       (fun h' => h'.elim (fun hn => hn (by exact_mod_cast hV)) (fun hn => hn h))
-  obtain ⟨m, hm, hu, hv, hw⟩ := tableCover i j k hij hik hjk hd
+  obtain ⟨m, hm, hu, hv, hw⟩ := tc i j k hij hik hjk hd
   have hd' : (det i j k : ℝ) ≠ 0 := by exact_mod_cast hd
   have hm' : (den m : ℝ) ≠ 0 := by exact_mod_cast hm
   have cancel {a b z : ℝ} (h₁ : a = z * det i j k)
@@ -146,7 +141,7 @@ theorem circleInTable (s : Sphere (EuclideanSpace ℝ (Fin 2))) (i j k : Fin 8)
   have hv' : (cv m : ℝ) / den m = V := cancel hV (by exact_mod_cast hv)
   have hw' : (cw m : ℝ) / den m = W := cancel hW (by exact_mod_cast hw)
   refine ⟨m, Sphere.ext ?_ ?_⟩
-  · change !₂[(cu m : ℝ) / den m / 2, (cv m : ℝ) / den m / 2] = s.center
+  · dsimp [cd]
     rw [hu', hv']
     ext a
     fin_cases a
@@ -156,8 +151,7 @@ theorem circleInTable (s : Sphere (EuclideanSpace ℝ (Fin 2))) (i j k : Fin 8)
     · change V / 2 = s.center 1
       dsimp [V]
       ring
-  · change Real.sqrt ((cw m : ℝ) / den m + ((cu m : ℝ) / den m / 2)^2 +
-      ((cv m : ℝ) / den m / 2)^2) = s.radius
+  · dsimp [cd]
     rw [hw', hu', hv']
     have heq : W + (U/2)^2 + (V/2)^2 = s.radius ^ 2 := by dsimp [U, V, W]; ring
     rw [heq, Real.sqrt_sq (mem_sphere.mp hi ▸ dist_nonneg)]
@@ -167,21 +161,18 @@ end OMA.Segre
 open OMA.Segre
 
 theorem OMA.solution : type_of% @Erdos506.erdos_506.variants.segre_n_eq_eight := by
-  refine ⟨pts, by simp [pts], pts_not_collinear, pts_not_cospherical, ?_⟩
-  have hsub : {s : Sphere (EuclideanSpace ℝ (Fin 2)) |
-      3 ≤ {p ∈ (pts : Set (EuclideanSpace ℝ (Fin 2))) | p ∈ s}.ncard} ⊆ Set.range candidate := by
+  refine ⟨pts, by simp [pts], pnl, pnc, ?_⟩
+  have hsub : {s : Sphere (PP) |
+      3 ≤ {p ∈ (pts : Set (PP)) | p ∈ s}.ncard} ⊆ Set.range cd := by
     intro s hs
-    have hf : {p ∈ (pts : Set (EuclideanSpace ℝ (Fin 2))) | p ∈ s}.Finite :=
-      pts.finite_toSet.subset (fun _ h => h.1)
-    obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ := (Set.two_lt_ncard_iff hf).1 hs
-    obtain ⟨i, rfl⟩ := pts_indices ha.1
-    obtain ⟨j, rfl⟩ := pts_indices hb.1
-    obtain ⟨k, rfl⟩ := pts_indices hc.1
-    exact circleInTable s i j k (fun h => hab (congrArg point h))
+    obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ :=
+      (Set.two_lt_ncard_iff (pts.finite_toSet.sep _)).1 hs
+    obtain ⟨i, rfl⟩ := pxi ha.1
+    obtain ⟨j, rfl⟩ := pxi hb.1
+    obtain ⟨k, rfl⟩ := pxi hc.1
+    exact ct s i j k (fun h => hab (congrArg point h))
       (fun h => hac (congrArg point h)) (fun h => hbc (congrArg point h)) ha.2 hb.2 hc.2
   unfold Erdos506.numCircles
-  have hrange : (Set.range candidate).ncard ≤ 18 := by
-    rw [← Set.image_univ]
-    exact (Set.ncard_image_le (Set.toFinite _)).trans (by simp)
-  have hbound := (Set.ncard_le_ncard hsub (Set.finite_range _)).trans hrange
-  exact hbound.trans_lt (by decide)
+  have hrange : (Set.range cd).ncard ≤ 18 := by
+    simpa using Finite.card_range_le cd
+  exact lt_of_le_of_lt ((Set.ncard_le_ncard hsub).trans hrange) (by decide)

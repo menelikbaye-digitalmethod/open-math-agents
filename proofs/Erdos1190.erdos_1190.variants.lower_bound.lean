@@ -11,6 +11,10 @@ The port selects the lower-bound argument, replaces its upper-bound input
 by the elementary packing estimate from the checked Erdős 1190 lt_one proof
 by LordMike, and identifies the two formulations of the supremum.
 -/
+-- Shortened version: drops the residue-class, `f`/`PossibleCard` and 1190 supremum alias
+-- layers (so the two supremum formulations no longer need identifying), states `Admissible`
+-- with the statement's residue condition, merges the lower-bound wrapper chain into
+-- `lowerPath_main`, and proves the 202-to-1190 lift directly against `eps`.
 
 namespace Erdos202
 
@@ -18,126 +22,15 @@ open Filter
 open Asymptotics
 open scoped BigOperators
 
-/- ## §1 Residue classes and admissibility -/
-
-/-- The integer residue class `a mod q` (only used for `0 < q`). -/
-def residueClass (q : ℕ) (a : ℤ) : Set ℤ :=
-  {n : ℤ | n ≡ a [ZMOD (q : ℤ)]}
-
-/-- A choice of one integer residue representative for every modulus in `Q`. -/
-abbrev ResidueAssignment (Q : Finset ℕ) : Type :=
-  {q : ℕ // q ∈ Q} → ℤ
-
-/-- The selected residue classes for a finite set of moduli are pairwise disjoint. -/
-def PairwiseDisjointResidues
-    (Q : Finset ℕ) (a : ResidueAssignment Q) : Prop :=
-  ∀ i j : {q : ℕ // q ∈ Q}, i ≠ j →
-    Disjoint (residueClass i.1 (a i)) (residueClass j.1 (a j))
-
-/-- Restrict residue representatives from a family to a subfamily. -/
-def restrictAssignment {Q Q' : Finset ℕ}
-    (a : ResidueAssignment Q) (hsub : Q' ⊆ Q) : ResidueAssignment Q' :=
-  fun q => a ⟨q.1, hsub q.2⟩
-
-lemma PairwiseDisjointResidues.mono
-    {Q Q' : Finset ℕ} {a : ResidueAssignment Q}
-    (hdisj : PairwiseDisjointResidues Q a) (hsub : Q' ⊆ Q) :
-    PairwiseDisjointResidues Q' (restrictAssignment a hsub) := by
-  intro i j hij
-  let iQ : {q : ℕ // q ∈ Q} := ⟨i.1, hsub i.2⟩
-  let jQ : {q : ℕ // q ∈ Q} := ⟨j.1, hsub j.2⟩
-  have hijQ : iQ ≠ jQ := by
-    intro h
-    have hval : iQ.1 = jQ.1 :=
-      congrArg (fun x : {q : ℕ // q ∈ Q} => x.1) h
-    exact hij (Subtype.ext hval)
-  simpa [restrictAssignment, iQ, jQ] using hdisj iQ jQ hijQ
+/- ## §1 Admissibility -/
 
 /-- A finite set of moduli `Q ⊆ {1,...,N}` is admissible for Erdős 202: every
 modulus is in `[1, N]`, and there exist residue choices making the
 corresponding residue classes pairwise disjoint. -/
 def Admissible (N : ℕ) (Q : Finset ℕ) : Prop :=
-  (∀ q ∈ Q, 1 ≤ q ∧ q ≤ N) ∧
-  ∃ a : ResidueAssignment Q, PairwiseDisjointResidues Q a
+  (∀ q ∈ Q, 1 ≤ q ∧ q ≤ N) ∧ ∃ a : ℕ → ℤ, ∀ n ∈ Q, ∀ n' ∈ Q, n ≠ n' →
+    ¬ ∃ x : ℤ, x ≡ a n [ZMOD n] ∧ x ≡ a n' [ZMOD n']
 
-/-- There is an admissible family of size `r`. -/
-def PossibleCard (N r : ℕ) : Prop :=
-  ∃ Q : Finset ℕ, Admissible N Q ∧ Q.card = r
-
-/-- The Erdős 202 extremal function `f(N) = max r : PossibleCard N r`.
-
-Implemented via `Nat.findGreatest` over `[0, N]`, since the empty family is
-always admissible (`0` is reachable) and `r ≤ |Q| ≤ N`. -/
-noncomputable def f (N : ℕ) : ℕ := by
-  classical
-  exact Nat.findGreatest (PossibleCard N) N
-
-lemma admissible_card_le {N : ℕ} {Q : Finset ℕ} (hQ : Admissible N Q) :
-    Q.card ≤ N := by
-  have hsub : Q ⊆ Finset.Icc 1 N := by
-    intro q hq
-    exact Finset.mem_Icc.2 (hQ.1 q hq)
-  have hcard := Finset.card_le_card hsub
-  have hIcc : (Finset.Icc 1 N).card = N := by
-    rw [Nat.card_Icc]
-    omega
-  simpa [hIcc] using hcard
-
-lemma admissible_empty (N : ℕ) : Admissible N (∅ : Finset ℕ) := by
-  constructor
-  · intro q hq
-    simp at hq
-  · refine ⟨fun _ => 0, ?_⟩
-    intro i _j _hij
-    cases i with
-    | mk q hq => simp at hq
-
-lemma admissible_singleton {N q : ℕ} (hq1 : 1 ≤ q) (hqN : q ≤ N) :
-    Admissible N ({q} : Finset ℕ) := by
-  constructor
-  · intro r hr
-    rw [Finset.mem_singleton] at hr
-    subst r
-    exact ⟨hq1, hqN⟩
-  · refine ⟨fun _ => 0, ?_⟩
-    intro i j hij
-    have hi : i.1 = q := Finset.mem_singleton.mp i.2
-    have hj : j.1 = q := Finset.mem_singleton.mp j.2
-    exact False.elim (hij (Subtype.ext (hi.trans hj.symm)))
-
-lemma possibleCard_zero (N : ℕ) : PossibleCard N 0 :=
-  ⟨∅, admissible_empty N, by simp⟩
-
-lemma possibleCard_one {N : ℕ} (hN : 1 ≤ N) : PossibleCard N 1 :=
-  ⟨{N}, admissible_singleton hN le_rfl, by simp⟩
-
-lemma possibleCard_le {N r : ℕ} (hr : PossibleCard N r) : r ≤ N := by
-  rcases hr with ⟨Q, hQ, hcard⟩
-  rw [← hcard]
-  exact admissible_card_le hQ
-
-lemma f_le (N : ℕ) : f N ≤ N := by
-  classical
-  unfold f
-  exact Nat.findGreatest_le N
-
-lemma possibleCard_f (N : ℕ) : PossibleCard N (f N) := by
-  classical
-  unfold f
-  exact Nat.findGreatest_spec (P := PossibleCard N) (m := 0)
-    (Nat.zero_le N) (possibleCard_zero N)
-
-lemma le_f_of_possibleCard {N r : ℕ} (hr : PossibleCard N r) : r ≤ f N := by
-  classical
-  unfold f
-  exact Nat.le_findGreatest (P := PossibleCard N) (possibleCard_le hr) hr
-
-lemma one_le_f {N : ℕ} (hN : 1 ≤ N) : 1 ≤ f N :=
-  le_f_of_possibleCard (possibleCard_one hN)
-
-lemma exists_admissible_card_f (N : ℕ) :
-    ∃ Q : Finset ℕ, Admissible N Q ∧ Q.card = f N :=
-  possibleCard_f N
 
 /- ## §2 The BFV scale -/
 
@@ -219,13 +112,6 @@ lemma Mscale_mul_loglog_eq_Zscale {N : ℕ} (hN : Real.exp 1 < (N : ℝ)) :
   · have hright_nonneg : 0 ≤ Zscale N := Zscale_nonneg N
     nlinarith
 
-lemma Zscale_div_Mscale_eq_loglog {N : ℕ} (hN : Real.exp 1 < (N : ℝ)) :
-    Zscale N / Mscale N = Real.log (Real.log (N : ℝ)) := by
-  have hMll := Mscale_mul_loglog_eq_Zscale hN
-  have hMpos := Mscale_pos_of_exp_one_lt_nat hN
-  rw [← hMll]
-  field_simp [hMpos.ne']
-
 lemma Mscale_mul_Zscale_eq_log {N : ℕ} (hN : Real.exp 1 < (N : ℝ)) :
     Mscale N * Zscale N = Real.log (N : ℝ) := by
   have hNpos : 0 < (N : ℝ) := (Real.exp_pos 1).trans hN
@@ -272,30 +158,6 @@ lemma eventually_sqrt_loglog_ge (A : ℝ) :
     ∀ᶠ N : ℕ in atTop, A ≤ Real.sqrt (Real.log (Real.log (N : ℝ))) :=
   tendsto_sqrt_loglog_nat_atTop.eventually_ge_atTop A
 
-lemma eventually_Mscale_le_log :
-    ∀ᶠ N : ℕ in atTop, Mscale N ≤ Real.log (N : ℝ) := by
-  filter_upwards [eventually_sqrt_loglog_ge 1,
-      Filter.eventually_gt_atTop (Nat.ceil (Real.exp 1))] with N hsqrt hNlarge_nat
-  have hNlarge : Real.exp 1 < (N : ℝ) :=
-    lt_of_le_of_lt (Nat.le_ceil _) (by exact_mod_cast hNlarge_nat)
-  have hNpos : 0 < (N : ℝ) := (Real.exp_pos 1).trans hNlarge
-  have hlog_gt_one : 1 < Real.log (N : ℝ) :=
-    (Real.lt_log_iff_exp_lt hNpos).2 hNlarge
-  have hlog_nonneg : 0 ≤ Real.log (N : ℝ) := (zero_lt_one.trans hlog_gt_one).le
-  have hloglog_pos : 0 < Real.log (Real.log (N : ℝ)) :=
-    Real.log_pos hlog_gt_one
-  have hloglog_ge_one : 1 ≤ Real.log (Real.log (N : ℝ)) := by
-    rw [← Real.one_le_sqrt]
-    exact hsqrt
-  rw [Mscale]
-  rw [Real.sqrt_le_left hlog_nonneg]
-  have hquot_le_log :
-      Real.log (N : ℝ) / Real.log (Real.log (N : ℝ)) ≤ Real.log (N : ℝ) := by
-    exact (div_le_iff₀ hloglog_pos).2 (by nlinarith [hlog_nonneg, hloglog_ge_one])
-  have hlog_le_sq : Real.log (N : ℝ) ≤ (Real.log (N : ℝ)) ^ 2 := by
-    nlinarith [hlog_gt_one.le]
-  exact hquot_le_log.trans hlog_le_sq
-
 lemma eventually_Mscale_ge (A : ℝ) (hA : 0 < A) :
     ∀ᶠ N : ℕ in atTop, A ≤ Mscale N := by
   have hA2 : 0 < A ^ 2 := sq_pos_of_pos hA
@@ -333,9 +195,6 @@ lemma Lscale_pos (α : ℝ) (N : ℕ) : 0 < Lscale α N :=
 lemma Lscale_nonneg (α : ℝ) (N : ℕ) : 0 ≤ Lscale α N :=
   (Lscale_pos α N).le
 
-lemma Lscale_zero (N : ℕ) : Lscale 0 N = 1 := by
-  simp [Lscale]
-
 lemma Lscale_add (α β : ℝ) (N : ℕ) :
     Lscale (α + β) N = Lscale α N * Lscale β N := by
   simp [Lscale, add_mul, Real.exp_add]
@@ -345,99 +204,9 @@ lemma Lscale_neg_mul (α : ℝ) (N : ℕ) :
   rw [← Lscale_add]
   simp [Lscale]
 
-lemma Lscale_mono_in_alpha {α β : ℝ} (hαβ : α ≤ β) (N : ℕ) :
-    Lscale α N ≤ Lscale β N := by
-  exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right hαβ (Zscale_nonneg N))
-
-lemma Lscale_neg_le_one {α : ℝ} (hα : 0 ≤ α) (N : ℕ) :
-    Lscale (-α) N ≤ 1 := by
-  simpa [Lscale_zero] using Lscale_mono_in_alpha (α := -α) (β := 0) (by linarith) N
-
-lemma log_nat_mul_Lscale {N : ℕ} (hN : 0 < N) (α : ℝ) :
-    Real.log ((N : ℝ) * Lscale α N) = Real.log (N : ℝ) + α * Zscale N := by
-  have hNreal : (N : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
-  have hL : Lscale α N ≠ 0 := (Lscale_pos α N).ne'
-  rw [Real.log_mul hNreal hL, Lscale, Real.log_exp]
-
 /- ## §3 The sharp asymptotic -/
 
-/-- `F : ℕ → ℕ` satisfies `F N = N · exp(-(1 + o(1)) · sqrt(log N · log log N))`,
-in epsilon form: for every `ε > 0`, eventually
-`N · L(-(1+ε), N) ≤ F N ≤ N · L(-(1-ε), N)`. -/
-def HasErdos202Asymptotic (F : ℕ → ℕ) : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in atTop,
-    (N : ℝ) * Lscale (-(1 + ε)) N ≤ (F N : ℝ) ∧
-    (F N : ℝ) ≤ (N : ℝ) * Lscale (-(1 - ε)) N
-
-/-- **Erdős Problem 202.** The sharp BFV-conjectured asymptotic for the
-extremal function `f`. Statement layer only. -/
-def Erdos202Statement : Prop :=
-  HasErdos202Asymptotic f
-
 /- ## §4 The non-coprime gcd criterion (foundational lemma) -/
-
-/-- The gcd intersection criterion: residue classes `a mod q` and `b mod r`
-intersect iff `a ≡ b mod gcd(q, r)`. This is the formal version of equation
-(7) in the PDF and underlies the entire chain construction. -/
-lemma residueClass_inter_nonempty_iff
-    {q r : ℕ} (_hq : 0 < q) (_hr : 0 < r) (a b : ℤ) :
-    (residueClass q a ∩ residueClass r b).Nonempty ↔
-      a ≡ b [ZMOD (Nat.gcd q r : ℤ)] := by
-  constructor
-  · rintro ⟨n, hnq, hnr⟩
-    rw [residueClass, Set.mem_setOf_eq, Int.modEq_iff_dvd] at hnq hnr
-    rw [Int.modEq_iff_dvd]
-    have hdq : (Nat.gcd q r : ℤ) ∣ (q : ℤ) := by
-      exact_mod_cast Nat.gcd_dvd_left q r
-    have hdr : (Nat.gcd q r : ℤ) ∣ (r : ℤ) := by
-      exact_mod_cast Nat.gcd_dvd_right q r
-    have hqa : (Nat.gcd q r : ℤ) ∣ a - n := dvd_trans hdq hnq
-    have hrb : (Nat.gcd q r : ℤ) ∣ b - n := dvd_trans hdr hnr
-    have hsub : (Nat.gcd q r : ℤ) ∣ (b - n) - (a - n) := dvd_sub hrb hqa
-    convert hsub using 1
-    ring
-  · intro hab
-    rw [Int.modEq_iff_dvd] at hab
-    rcases hab with ⟨k, hk⟩
-    let n : ℤ := a + (q : ℤ) * Nat.gcdA q r * k
-    refine ⟨n, ?_, ?_⟩
-    · rw [residueClass, Set.mem_setOf_eq, Int.modEq_iff_dvd]
-      refine ⟨-(Nat.gcdA q r * k), ?_⟩
-      simp [n]
-      ring
-    · rw [residueClass, Set.mem_setOf_eq, Int.modEq_iff_dvd]
-      refine ⟨Nat.gcdB q r * k, ?_⟩
-      have hbez := Nat.gcd_eq_gcd_ab q r
-      calc
-        b - n = (b - a) - (q : ℤ) * Nat.gcdA q r * k := by
-          simp [n]
-          ring
-        _ = ((Nat.gcd q r : ℤ) * k) - (q : ℤ) * Nat.gcdA q r * k := by
-          rw [hk]
-        _ = ((q : ℤ) * Nat.gcdA q r + (r : ℤ) * Nat.gcdB q r) * k
-              - (q : ℤ) * Nat.gcdA q r * k := by
-          rw [hbez]
-        _ = (r : ℤ) * (Nat.gcdB q r * k) := by
-          ring
-
-/-- Disjointness form of the gcd criterion. -/
-lemma residueClass_disjoint_iff
-    {q r : ℕ} (hq : 0 < q) (hr : 0 < r) (a b : ℤ) :
-    Disjoint (residueClass q a) (residueClass r b) ↔
-      ¬ a ≡ b [ZMOD (Nat.gcd q r : ℤ)] := by
-  rw [Set.disjoint_iff_inter_eq_empty]
-  constructor
-  · intro h hmod
-    have hne : (residueClass q a ∩ residueClass r b).Nonempty :=
-      (residueClass_inter_nonempty_iff hq hr a b).2 hmod
-    exact hne.ne_empty h
-  · intro hmod
-    ext n
-    constructor
-    · intro hn
-      exact False.elim (hmod ((residueClass_inter_nonempty_iff hq hr a b).1 ⟨n, hn⟩))
-    · intro hn
-      cases hn
 
 end Erdos202
 namespace Erdos202
@@ -1788,77 +1557,6 @@ lemma Zscale_eq_exp_half_loglog_mul_sqrt_loglog {N : ℕ}
     rw [hlog_eq, ← Real.exp_half]
   rw [Zscale_eq_sqrt_log_mul_sqrt_loglog hNlarge, hsqrt_log]
 
-lemma eventually_log_eight_mul_Zscale_le
-    (δ : ℝ) (hδ : 0 < δ) :
-    ∀ᶠ N : ℕ in atTop,
-      Real.log (8 * Zscale N) ≤
-        ((1 + δ) / 2) * Real.log (Real.log (N : ℝ)) := by
-  have hδ2 : 0 < δ / 2 := by positivity
-  filter_upwards [Filter.eventually_gt_atTop (Nat.ceil (Real.exp 1)),
-      eventually_log_const_mul_sqrt_loglog_le_mul_loglog 8 (δ / 2)
-        (by norm_num) hδ2,
-      tendsto_loglog_nat_atTop.eventually_ge_atTop 1] with
-    N hNlarge_nat hlog_extra hYge_one
-  have hNlarge : Real.exp 1 < (N : ℝ) :=
-    lt_of_le_of_lt (Nat.le_ceil _) (by exact_mod_cast hNlarge_nat)
-  set Y := Real.log (Real.log (N : ℝ))
-  have hY_pos : 0 < Y := zero_lt_one.trans_le (by simpa [Y] using hYge_one)
-  have hsqrt_pos : 0 < Real.sqrt Y := Real.sqrt_pos.2 hY_pos
-  have hZeq := Zscale_eq_exp_half_loglog_mul_sqrt_loglog hNlarge
-  calc
-    Real.log (8 * Zscale N)
-        = Real.log (Real.exp (Y / 2) * (8 * Real.sqrt Y)) := by
-            congr 1
-            rw [hZeq]
-            ring
-    _ = Y / 2 + Real.log (8 * Real.sqrt Y) := by
-            rw [Real.log_mul (Real.exp_ne_zero _) (mul_pos (by norm_num) hsqrt_pos).ne',
-              Real.log_exp]
-    _ ≤ Y / 2 + (δ / 2) * Y := by
-            have hlog_extraY :
-                Real.log (8 * Real.sqrt Y) ≤ (δ / 2) * Y := by
-              simpa [Y] using hlog_extra
-            nlinarith
-    _ = ((1 + δ) / 2) * Y := by ring
-
-lemma eventually_lowerPathR_mul_log_eightZ_le_mul_Zscale
-    (δ : ℝ) (hδ : 0 < δ) :
-    ∀ᶠ N : ℕ in atTop,
-      (lowerPathR N : ℝ) * Real.log (8 * Zscale N) ≤
-        (1 + δ) * Zscale N := by
-  filter_upwards [Filter.eventually_gt_atTop (Nat.ceil (Real.exp 1)),
-      eventually_log_eight_mul_Zscale_le δ hδ,
-      eventually_Zscale_ge_const_path (1 / 8)] with N hNlarge_nat hlog_le hZge
-  have hNlarge : Real.exp 1 < (N : ℝ) :=
-    lt_of_le_of_lt (Nat.le_ceil _) (by exact_mod_cast hNlarge_nat)
-  set M := Mscale N
-  set Y := Real.log (Real.log (N : ℝ))
-  have hM_nonneg : 0 ≤ M := by
-    dsimp [M]
-    exact Mscale_nonneg N
-  have hY_nonneg : 0 ≤ Y := by
-    have hNpos : 0 < (N : ℝ) := (Real.exp_pos 1).trans hNlarge
-    have hlog_gt_one : 1 < Real.log (N : ℝ) :=
-      (Real.lt_log_iff_exp_lt hNpos).2 hNlarge
-    exact (Real.log_pos hlog_gt_one).le
-  have hMY : M * Y = Zscale N := by
-    dsimp [M, Y]
-    exact Mscale_mul_loglog_eq_Zscale hNlarge
-  have hr_le : (lowerPathR N : ℝ) ≤ 2 * M := by
-    dsimp [lowerPathR, M]
-    exact Nat.floor_le (by positivity : 0 ≤ 2 * Mscale N)
-  have hbase_ge_one : 1 ≤ 8 * Zscale N := by nlinarith
-  have hlog_nonneg : 0 ≤ Real.log (8 * Zscale N) :=
-    Real.log_nonneg hbase_ge_one
-  calc
-    (lowerPathR N : ℝ) * Real.log (8 * Zscale N)
-        ≤ (2 * M) * Real.log (8 * Zscale N) := by
-            exact mul_le_mul_of_nonneg_right hr_le hlog_nonneg
-    _ ≤ (2 * M) * (((1 + δ) / 2) * Y) := by
-            exact mul_le_mul_of_nonneg_left hlog_le (by positivity)
-    _ = (1 + δ) * (M * Y) := by ring
-    _ = (1 + δ) * Zscale N := by rw [hMY]
-
 end Erdos202
 namespace Erdos202
 
@@ -1973,10 +1671,6 @@ lemma dyadicPrimeIntervalConstant_lt_one :
   unfold dyadicPrimeIntervalConstant
   nlinarith
 
-lemma lowerPathChebEta_pos : 0 < lowerPathChebEta := by
-  unfold lowerPathChebEta
-  linarith [dyadicPrimeIntervalConstant_lt_one]
-
 noncomputable def lowerPathDenominatorConstant : ℝ :=
   4 / dyadicPrimeIntervalConstant
 
@@ -2000,34 +1694,6 @@ lemma lowerPath_half_le_floor_of_two_le {x : ℝ} (hx : 2 ≤ x) :
     Nat.lt_floor_add_one x
   have hx_half_le_sub : x / 2 ≤ x - 1 := by linarith
   linarith
-
-lemma lowerPath_two_le_half_mul_div_log_of_ge_64 {y : ℝ} (hy : 64 ≤ y) :
-    2 ≤ ((1 / 2 : ℝ) * y) / Real.log y := by
-  have hy_nonneg : 0 ≤ y := by linarith
-  have hy_pos : 0 < y := by linarith
-  have hy_gt_one : 1 < y := by linarith
-  have hlog_pos : 0 < Real.log y := Real.log_pos hy_gt_one
-  have hlog_le : Real.log y ≤ 2 * Real.sqrt y := by
-    have h :=
-      Real.log_le_rpow_div (x := y) (ε := (1 / 2 : ℝ)) hy_nonneg (by norm_num)
-    rw [← Real.sqrt_eq_rpow] at h
-    calc
-      Real.log y ≤ Real.sqrt y / (1 / 2 : ℝ) := h
-      _ = 2 * Real.sqrt y := by ring
-  have hsqrt_ge : 8 ≤ Real.sqrt y := by
-    refine (Real.le_sqrt (by norm_num : (0 : ℝ) ≤ 8) hy_nonneg).2 ?_
-    norm_num
-    exact hy
-  have hsqrt_sq : Real.sqrt y ^ 2 = y := Real.sq_sqrt hy_nonneg
-  have hfourlog : 4 * Real.log y ≤ y := by
-    nlinarith
-  have hden_pos : 0 < 2 * Real.log y := by positivity
-  have hmain : 2 ≤ y / (2 * Real.log y) :=
-    (le_div_iff₀ hden_pos).2 (by nlinarith [hfourlog])
-  calc
-    2 ≤ y / (2 * Real.log y) := hmain
-    _ = ((1 / 2 : ℝ) * y) / Real.log y := by
-          field_simp [hlog_pos.ne']
 
 lemma lowerPath_two_le_cheb_mul_div_log_of_ge {y : ℝ}
     (hy : (4 / dyadicPrimeIntervalConstant) ^ 2 ≤ y) :
@@ -2342,14 +2008,6 @@ lemma lowerPathQ_moduli_in_range_of_root_scale {N : ℕ} (hNpos : 0 < (N : ℝ))
   intro q hq
   rcases Finset.mem_image.1 hq with ⟨P, _hP, rfl⟩
   exact ⟨lowerPathModulus_pos N P, lowerPathModulus_le_N_of_root_scale hNpos hY0 P⟩
-
-theorem lowerPathQ_moduli_in_range_eventually :
-    ∀ᶠ N : ℕ in atTop,
-      ∀ q ∈ lowerPathQ N, 1 ≤ q ∧ q ≤ N := by
-  filter_upwards [Filter.eventually_gt_atTop 0,
-      eventually_lowerPathY_zero_ge_one] with N hNpos_nat hY0
-  have hNpos : 0 < (N : ℝ) := by exact_mod_cast hNpos_nat
-  exact lowerPathQ_moduli_in_range_of_root_scale hNpos hY0
 
 /- ## Eventual separation and root coprimality -/
 
@@ -2850,10 +2508,6 @@ noncomputable def lowerPathChoiceOfQ (N : ℕ) (q : {q : ℕ // q ∈ lowerPathQ
     LowerPathPrimeChoice N :=
   Classical.choose (lowerPathChoiceOfQ_exists N q)
 
-lemma lowerPathChoiceOfQ_mem (N : ℕ) (q : {q : ℕ // q ∈ lowerPathQ N}) :
-    lowerPathChoiceOfQ N q ∈ lowerPathChoices N :=
-  (Classical.choose_spec (lowerPathChoiceOfQ_exists N q)).1
-
 lemma lowerPathChoiceOfQ_modulus (N : ℕ) (q : {q : ℕ // q ∈ lowerPathQ N}) :
     lowerPathModulus N (lowerPathChoiceOfQ N q) = q.1 :=
   (Classical.choose_spec (lowerPathChoiceOfQ_exists N q)).2
@@ -2862,21 +2516,22 @@ noncomputable def lowerPathResidueAssignment {N : ℕ}
     (hcap : LowerPathEncodingCapacity N)
     (hdisj : ∀ i j : lowerPathIndex N, i ≠ j →
       Disjoint (lowerPathPrimeInterval N i) (lowerPathPrimeInterval N j)) :
-    ResidueAssignment (lowerPathQ N) :=
-  fun q => lowerPathResidueForChoice hcap hdisj (lowerPathChoiceOfQ N q)
+    ℕ → ℤ :=
+  fun q => if h : q ∈ lowerPathQ N then
+    lowerPathResidueForChoice hcap hdisj (lowerPathChoiceOfQ N ⟨q, h⟩) else 0
 
 lemma lowerPathResidueAssignment_modEq_target {N : ℕ}
     (hcap : LowerPathEncodingCapacity N)
     (hdisj : ∀ i j : lowerPathIndex N, i ≠ j →
       Disjoint (lowerPathPrimeInterval N i) (lowerPathPrimeInterval N j))
     (q : {q : ℕ // q ∈ lowerPathQ N}) (i : lowerPathCRTIndex N) {n : ℤ}
-    (hn : n ∈ residueClass q.1 (lowerPathResidueAssignment hcap hdisj q)) :
+    (hn : n ≡ lowerPathResidueAssignment hcap hdisj q.1 [ZMOD q.1]) :
     n ≡ lowerPathCRTTarget N hcap (lowerPathChoiceOfQ N q) i
       [ZMOD (lowerPathCRTModulus N (lowerPathChoiceOfQ N q) i : ℤ)] := by
   have hnq :
       n ≡ lowerPathResidueForChoice hcap hdisj (lowerPathChoiceOfQ N q)
         [ZMOD (q.1 : ℤ)] := by
-    simpa [residueClass, lowerPathResidueAssignment] using hn
+    simpa [lowerPathResidueAssignment, q.2] using hn
   have hn_lower :
       n ≡ lowerPathResidueForChoice hcap hdisj (lowerPathChoiceOfQ N q)
         [ZMOD (lowerPathModulus N (lowerPathChoiceOfQ N q) : ℤ)] := by
@@ -2958,10 +2613,12 @@ lemma lowerPathResidueAssignment_pairwise_disjoint_of_capacity {N : ℕ}
     (hcap : LowerPathEncodingCapacity N)
     (hdisj : ∀ i j : lowerPathIndex N, i ≠ j →
       Disjoint (lowerPathPrimeInterval N i) (lowerPathPrimeInterval N j)) :
-    PairwiseDisjointResidues (lowerPathQ N) (lowerPathResidueAssignment hcap hdisj) := by
-  intro q r hqr
-  rw [Set.disjoint_left]
-  intro z hzq hzr
+    ∀ n ∈ lowerPathQ N, ∀ n' ∈ lowerPathQ N, n ≠ n' → ¬ ∃ x : ℤ,
+      x ≡ lowerPathResidueAssignment hcap hdisj n [ZMOD n] ∧
+        x ≡ lowerPathResidueAssignment hcap hdisj n' [ZMOD n'] := by
+  rintro q0 hq r0 hr hqr ⟨z, hzq, hzr⟩
+  let q : {q : ℕ // q ∈ lowerPathQ N} := ⟨q0, hq⟩
+  let r : {q : ℕ // q ∈ lowerPathQ N} := ⟨r0, hr⟩
   let P := lowerPathChoiceOfQ N q
   let P' := lowerPathChoiceOfQ N r
   have hP_eq : P = P' := by
@@ -3020,7 +2677,7 @@ lemma lowerPathResidueAssignment_pairwise_disjoint_of_capacity {N : ℕ}
       q.1 = lowerPathModulus N P := (lowerPathChoiceOfQ_modulus N q).symm
       _ = lowerPathModulus N P' := by rw [hP_eq]
       _ = r.1 := lowerPathChoiceOfQ_modulus N r
-  exact hqr (Subtype.ext hqval)
+  exact hqr hqval
 
 /-- Finite admissibility package for the source-aligned path family.  The
 remaining work before this can replace the old lower construction is to prove
@@ -3058,111 +2715,6 @@ theorem lowerPathQ_admissible_eventually :
   filter_upwards [lowerPathQ_admissible_eventually_of_capacity,
       lowerPathEncodingCapacity_eventually] with N hadm hcap
   exact hadm hcap
-
-/- ## From the source-aligned path family to lower-bound input -/
-
-lemma lowerPath_admissible_mono {N : ℕ} {Q Q' : Finset ℕ}
-    (hQ : Admissible N Q) (hsub : Q' ⊆ Q) :
-    Admissible N Q' := by
-  constructor
-  · intro q hq
-    exact hQ.1 q (hsub hq)
-  · rcases hQ.2 with ⟨a, ha⟩
-    exact ⟨restrictAssignment a hsub, PairwiseDisjointResidues.mono ha hsub⟩
-
-lemma lowerPath_possibleCard_of_admissible_card_le {N r : ℕ} {Q : Finset ℕ}
-    (hQ : Admissible N Q) (hr : r ≤ Q.card) :
-    PossibleCard N r := by
-  classical
-  rcases Finset.exists_subset_card_eq (s := Q) hr with ⟨Q', hsub, hcard⟩
-  exact ⟨Q', lowerPath_admissible_mono hQ hsub, hcard⟩
-
-theorem lowerPath_possibleCard_eventually_of_floor_product
-    (ε : ℝ)
-    (hfloor :
-      ∀ᶠ N : ℕ in atTop,
-        Nat.ceil ((N : ℝ) * Lscale (-(1 + ε)) N) ≤
-          lowerPathPrimeFloorProduct lowerPathChebEta N) :
-    ∀ᶠ N : ℕ in atTop,
-      PossibleCard N (Nat.ceil ((N : ℝ) * Lscale (-(1 + ε)) N)) := by
-  filter_upwards [lowerPathQ_admissible_eventually,
-      lowerPathQ_card_ge_prime_floor_product_eventually,
-      hfloor] with N hadm hfloor_le_Q htarget_le_floor
-  exact lowerPath_possibleCard_of_admissible_card_le hadm
-    (htarget_le_floor.trans hfloor_le_Q)
-
-theorem lowerPath_floor_product_lower_bound_eventually_of_real_product
-    (ε : ℝ)
-    (hreal :
-      ∀ᶠ N : ℕ in atTop,
-        (N : ℝ) * Lscale (-(1 + ε)) N ≤ lowerPathRealPrimeProduct N) :
-    ∀ᶠ N : ℕ in atTop,
-      Nat.ceil ((N : ℝ) * Lscale (-(1 + ε)) N) ≤
-        lowerPathPrimeFloorProduct lowerPathChebEta N := by
-  filter_upwards [hreal, lowerPathPrimeFloorProduct_floor_loss_eventually] with
-    N htarget hfloor
-  exact Nat.ceil_le.2 (htarget.trans hfloor)
-
-theorem lowerPath_real_product_lower_bound_eventually_of_denominator_bound
-    (ε : ℝ) (_hε : 0 < ε)
-    (hden :
-      ∀ᶠ N : ℕ in atTop,
-        lowerPathRealDenominator N ≤ Lscale (1 + ε) N) :
-    ∀ᶠ N : ℕ in atTop,
-      (N : ℝ) * Lscale (-(1 + ε)) N ≤ lowerPathRealPrimeProduct N := by
-  filter_upwards [Filter.eventually_gt_atTop 0,
-      eventually_lowerPathLogGap_gt_log_two,
-      eventually_lowerPathY_zero_ge 64,
-      hden] with N hNpos_nat hgap hY0 hden_le
-  have hNpos : 0 < (N : ℝ) := by exact_mod_cast hNpos_nat
-  have hNnonneg : 0 ≤ (N : ℝ) := hNpos.le
-  have hgap_nonneg : 0 ≤ lowerPathLogGap N := by
-    exact (Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 2)).trans hgap.le
-  have hlog_pos : ∀ i : lowerPathTailIndex N,
-      0 < Real.log (lowerPathY N i.1) := by
-    intro i
-    have hzero_le_i :
-        lowerPathY N (lowerPathZeroIndex N) ≤ lowerPathY N i.1 :=
-      lowerPathY_le_of_index_le hgap_nonneg (by simp [lowerPathZeroIndex])
-    have hY0' : (64 : ℝ) ≤ lowerPathY N (lowerPathZeroIndex N) := by
-      simpa [lowerPathZeroIndex] using hY0
-    exact Real.log_pos (by linarith [hY0'.trans hzero_le_i])
-  have hden_pos : 0 < lowerPathRealDenominator N :=
-    lowerPathRealDenominator_pos hlog_pos
-  have hid :
-      lowerPathRealPrimeProduct N * lowerPathRealDenominator N = (N : ℝ) :=
-    lowerPathRealPrimeProduct_mul_denominator_eq hNpos
-      (fun i => (hlog_pos i).ne')
-  have hleft_mul :
-      ((N : ℝ) * Lscale (-(1 + ε)) N) * lowerPathRealDenominator N ≤
-        (N : ℝ) := by
-    calc
-      ((N : ℝ) * Lscale (-(1 + ε)) N) * lowerPathRealDenominator N
-          ≤ ((N : ℝ) * Lscale (-(1 + ε)) N) * Lscale (1 + ε) N := by
-            exact mul_le_mul_of_nonneg_left hden_le
-              (mul_nonneg hNnonneg (Lscale_nonneg _ _))
-      _ = (N : ℝ) * (Lscale (-(1 + ε)) N * Lscale (1 + ε) N) := by ring
-      _ = (N : ℝ) := by
-            rw [Lscale_neg_mul]
-            ring
-  have hmul :
-      ((N : ℝ) * Lscale (-(1 + ε)) N) * lowerPathRealDenominator N ≤
-        lowerPathRealPrimeProduct N * lowerPathRealDenominator N := by
-    simpa [hid] using hleft_mul
-  exact le_of_mul_le_mul_right hmul hden_pos
-
-theorem lowerPath_denominator_bound_eventually_of_simple_bound
-    (ε : ℝ)
-    (hsimple :
-      ∀ᶠ N : ℕ in atTop,
-        (2 * lowerPathY N (lowerPathZeroIndex N)) *
-            (lowerPathDenominatorConstant * Zscale N) ^ lowerPathR N ≤
-              Lscale (1 + ε) N) :
-    ∀ᶠ N : ℕ in atTop,
-      lowerPathRealDenominator N ≤ Lscale (1 + ε) N := by
-  filter_upwards [lowerPathRealDenominator_le_simple_eventually,
-      hsimple] with N hden_simple hsimple_N
-  exact hden_simple.trans hsimple_N
 
 lemma eventually_log_const_mul_Zscale_le
     (C δ : ℝ) (hC : 0 < C) (hδ : 0 < δ) :
@@ -3317,754 +2869,89 @@ theorem lowerPath_simple_denominator_bound_eventually :
   rw [hprod_eq, Lscale]
   exact Real.exp_le_exp.2 hexponent
 
-theorem lowerPath_f_lower_bound_eventually_of_floor_product
-    (hfloor :
-      ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in atTop,
-        Nat.ceil ((N : ℝ) * Lscale (-(1 + ε)) N) ≤
-          lowerPathPrimeFloorProduct lowerPathChebEta N) :
-    ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in atTop,
-      (N : ℝ) * Lscale (-(1 + ε)) N ≤ (f N : ℝ) := by
-  intro ε hε
-  filter_upwards [
-      lowerPath_possibleCard_eventually_of_floor_product
-        ε (hfloor ε hε)] with N hPossible
-  have hceil_le_f :
-      Nat.ceil ((N : ℝ) * Lscale (-(1 + ε)) N) ≤ f N :=
-    le_f_of_possibleCard hPossible
-  have htarget_le_ceil :
-      (N : ℝ) * Lscale (-(1 + ε)) N ≤
-        (Nat.ceil ((N : ℝ) * Lscale (-(1 + ε)) N) : ℝ) :=
-    Nat.le_ceil ((N : ℝ) * Lscale (-(1 + ε)) N)
-  exact htarget_le_ceil.trans (by exact_mod_cast hceil_le_f)
+theorem lowerPath_main (ε : ℝ) (hε : 0 < ε) : ∀ᶠ N : ℕ in atTop,
+    Admissible N (lowerPathQ N) ∧ (N : ℝ) * Lscale (-(1 + ε)) N ≤ (lowerPathQ N).card := by
+  filter_upwards [lowerPathQ_admissible_eventually,
+      lowerPathQ_card_ge_prime_floor_product_eventually,
+      lowerPathPrimeFloorProduct_floor_loss_eventually,
+      lowerPathRealDenominator_le_simple_eventually,
+      lowerPath_simple_denominator_bound_eventually ε hε, eventually_gt_atTop 0,
+      eventually_lowerPathLogGap_gt_log_two, eventually_lowerPathY_zero_ge 64] with
+    N hadm hQ hfl hd1 hd2 hN hgap hY0
+  refine ⟨hadm, ?_⟩
+  have hlog : ∀ i : lowerPathTailIndex N, 0 < Real.log (lowerPathY N i.1) := fun i => by
+    have := lowerPathY_le_of_index_le (i := lowerPathZeroIndex N) (j := i.1)
+      ((Real.log_nonneg one_le_two).trans hgap.le) (Nat.zero_le _)
+    exact Real.log_pos (by unfold lowerPathZeroIndex at this; linarith)
+  have hid := lowerPathRealPrimeProduct_mul_denominator_eq (N := N) (by positivity)
+    (fun i => (hlog i).ne')
+  have hD := lowerPathRealDenominator_pos hlog
+  have hP := (mul_pos_iff_of_pos_right hD).1 (hid ▸ (by exact_mod_cast hN : (0 : ℝ) < N))
+  have h1 := Lscale_neg_mul (1 + ε) N
+  have h2 : (lowerPathPrimeFloorProduct lowerPathChebEta N : ℝ) ≤ (lowerPathQ N).card := by
+    exact_mod_cast hQ
+  have h3 : lowerPathRealPrimeProduct N * (Lscale (-(1 + ε)) N * Lscale (1 + ε) N) =
+    lowerPathRealPrimeProduct N := by rw [h1, mul_one]
+  rw [← hid]
+  linarith [mul_nonneg (mul_nonneg hP.le (Lscale_nonneg (-(1 + ε)) N))
+    (sub_nonneg.2 (hd1.trans hd2))]
 
-theorem lowerPath_f_lower_bound_eventually_of_real_product
-    (hreal :
-      ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in atTop,
-        (N : ℝ) * Lscale (-(1 + ε)) N ≤ lowerPathRealPrimeProduct N) :
-    ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in atTop,
-      (N : ℝ) * Lscale (-(1 + ε)) N ≤ (f N : ℝ) := by
-  exact lowerPath_f_lower_bound_eventually_of_floor_product
-    (fun ε hε => lowerPath_floor_product_lower_bound_eventually_of_real_product
-      ε (hreal ε hε))
-
-theorem lowerPath_f_lower_bound_eventually_of_denominator_bound
-    (hden :
-      ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in atTop,
-        lowerPathRealDenominator N ≤ Lscale (1 + ε) N) :
-    ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in atTop,
-      (N : ℝ) * Lscale (-(1 + ε)) N ≤ (f N : ℝ) := by
-  exact lowerPath_f_lower_bound_eventually_of_real_product
-    (fun ε hε => lowerPath_real_product_lower_bound_eventually_of_denominator_bound
-      ε hε (hden ε hε))
-
-theorem lowerPath_f_lower_bound_eventually_of_simple_bound
-    (hsimple :
-      ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in atTop,
-        (2 * lowerPathY N (lowerPathZeroIndex N)) *
-            (lowerPathDenominatorConstant * Zscale N) ^ lowerPathR N ≤
-              Lscale (1 + ε) N) :
-    ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in atTop,
-      (N : ℝ) * Lscale (-(1 + ε)) N ≤ (f N : ℝ) := by
-  exact lowerPath_f_lower_bound_eventually_of_denominator_bound
-    (fun ε hε => lowerPath_denominator_bound_eventually_of_simple_bound
-      ε (hsimple ε hε))
-
-theorem lowerPath_f_lower_bound_eventually :
-    ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in atTop,
-      (N : ℝ) * Lscale (-(1 + ε)) N ≤ (f N : ℝ) :=
-  lowerPath_f_lower_bound_eventually_of_simple_bound
-    lowerPath_simple_denominator_bound_eventually
 
 end Erdos202
-namespace Erdos202
 
-open Filter
-
-/-- BFV lower-bound theorem, matching the old input interface. -/
-theorem bfv_lower_bound_theorem :
-    ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in atTop,
-      (N : ℝ) * Lscale (-(1 + ε)) N ≤ (f N : ℝ) :=
-  lowerPath_f_lower_bound_eventually
-
-end Erdos202
 namespace Erdos1190
 
-open Filter Finset
-open Erdos202
-open scoped BigOperators
+open Filter Finset Erdos202
 
-/- ## Statement layer -/
-
-/-- Reciprocal mass of a finite set of moduli. -/
-noncomputable def reciprocalSum (Q : Finset ℕ) : ℝ :=
-  ∑ q ∈ Q, (q : ℝ)⁻¹
-
-/- The next four aliases match the notation used in the PDF-roadmap notes. -/
-
-/-- Alias for `reciprocalSum`, matching the shorter roadmap name. -/
-noncomputable abbrev recipSum : Finset ℕ → ℝ :=
-  reciprocalSum
-
-/-- A 1190-admissible tail family: all moduli are strictly larger than `m`, and
-some choice of residue classes modulo those moduli is pairwise disjoint. -/
-def TailAdmissible (m : ℕ) (Q : Finset ℕ) : Prop :=
-  (∀ q ∈ Q, m < q) ∧
-  ∃ a : ResidueAssignment Q, PairwiseDisjointResidues Q a
-
-/-- Alias for `TailAdmissible`, matching the roadmap name. -/
-abbrev AdmissibleAbove : ℕ → Finset ℕ → Prop :=
-  TailAdmissible
-
-/-- The set of reciprocal sums appearing in Problem 1190. -/
-noncomputable def reciprocalSums1190 (m : ℕ) : Set ℝ :=
-  {s : ℝ | ∃ Q : Finset ℕ, TailAdmissible m Q ∧ reciprocalSum Q = s}
-
-/-- Alias for `reciprocalSums1190`, matching the roadmap name. -/
-noncomputable abbrev eps1190Set : ℕ → Set ℝ :=
-  reciprocalSums1190
-
-/-- Erdős's `ε_m`: the supremum of reciprocal sums over all finite
-1190-admissible tail families. -/
-noncomputable def epsilon1190 (m : ℕ) : ℝ :=
-  sSup (reciprocalSums1190 m)
-
-/-- Alias for `epsilon1190`, matching the roadmap name. -/
-noncomputable abbrev eps1190 : ℕ → ℝ :=
-  epsilon1190
-
-/-- PDF Corollary 1.2 in epsilon form:
-`ε_m = exp(-(1+o(1)) sqrt(log m log log m))`. -/
-def HasErdos1190Asymptotic : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∀ᶠ m : ℕ in atTop,
-    Lscale (-(1 + ε)) m ≤ epsilon1190 m ∧
-    epsilon1190 m ≤ Lscale (-(1 - ε)) m
-
-/-- Public statement name for Erdős Problem 1190. -/
-def Erdos1190Statement : Prop :=
-  HasErdos1190Asymptotic
-
-/- ## Elementary API for the 1190 supremum -/
-
-lemma reciprocalSum_empty : reciprocalSum (∅ : Finset ℕ) = 0 := by
-  simp [reciprocalSum]
-
-lemma reciprocalSum_nonneg (Q : Finset ℕ) : 0 ≤ reciprocalSum Q := by
-  classical
-  unfold reciprocalSum
-  exact Finset.sum_nonneg fun q _hq =>
-    inv_nonneg.2 (by exact_mod_cast Nat.zero_le q)
-
-lemma reciprocalSum_mono {Q Q' : Finset ℕ} (hsub : Q' ⊆ Q) :
-    reciprocalSum Q' ≤ reciprocalSum Q := by
-  classical
-  unfold reciprocalSum
-  exact Finset.sum_le_sum_of_subset_of_nonneg hsub (by
-    intro q _hq _hq'
-    exact inv_nonneg.2 (by exact_mod_cast Nat.zero_le q))
-
-lemma reciprocalSum_filter_add_filter_not
-    (Q : Finset ℕ) (p : ℕ → Prop) [DecidablePred p] :
-    reciprocalSum (Q.filter p) + reciprocalSum (Q.filter fun q => ¬ p q) =
-      reciprocalSum Q := by
-  classical
-  simpa [reciprocalSum] using
-    (Finset.sum_filter_add_sum_filter_not (s := Q) (p := p)
-      (f := fun q : ℕ => (q : ℝ)⁻¹))
-
-lemma tailAdmissible_empty (m : ℕ) : TailAdmissible m (∅ : Finset ℕ) := by
-  constructor
-  · intro q hq
-    simp at hq
-  · refine ⟨fun _ => 0, ?_⟩
-    intro i _j _hij
-    cases i with
-    | mk q hq => simp at hq
-
-lemma reciprocalSums1190_nonempty (m : ℕ) :
-    (reciprocalSums1190 m).Nonempty := by
-  refine ⟨0, ?_⟩
-  exact ⟨∅, tailAdmissible_empty m, reciprocalSum_empty⟩
-
-lemma eps1190Set_nonempty (m : ℕ) : (eps1190Set m).Nonempty := by
-  simpa [eps1190Set] using reciprocalSums1190_nonempty m
-
-lemma reciprocalSums1190_nonneg {m : ℕ} {s : ℝ}
-    (hs : s ∈ reciprocalSums1190 m) : 0 ≤ s := by
-  rcases hs with ⟨Q, _hQ, rfl⟩
-  exact reciprocalSum_nonneg Q
-
-lemma epsilon1190_nonneg (m : ℕ) : 0 ≤ epsilon1190 m := by
-  exact Real.sSup_nonneg (fun _s hs => reciprocalSums1190_nonneg hs)
-
-lemma le_epsilon1190_of_tailAdmissible
-    {m : ℕ} {Q : Finset ℕ}
-    (hQ : TailAdmissible m Q)
-    (hbdd : BddAbove (reciprocalSums1190 m)) :
-    reciprocalSum Q ≤ epsilon1190 m := by
-  exact le_csSup hbdd ⟨Q, hQ, rfl⟩
-
-lemma le_eps1190_of_admissibleAbove
-    {m : ℕ} {Q : Finset ℕ}
-    (hQ : AdmissibleAbove m Q)
-    (hbdd : BddAbove (eps1190Set m)) :
-    recipSum Q ≤ eps1190 m := by
-  exact le_epsilon1190_of_tailAdmissible hQ hbdd
-
-lemma epsilon1190_le_of_all_sums_le
-    {m : ℕ} {B : ℝ}
-    (hB : ∀ Q : Finset ℕ, TailAdmissible m Q → reciprocalSum Q ≤ B) :
-    epsilon1190 m ≤ B := by
-  refine csSup_le (reciprocalSums1190_nonempty m) ?_
-  intro s hs
-  rcases hs with ⟨Q, hQ, rfl⟩
-  exact hB Q hQ
-
-lemma eps1190_le_of_all_sums_le
-    {m : ℕ} {B : ℝ}
-    (hB : ∀ Q : Finset ℕ, AdmissibleAbove m Q → recipSum Q ≤ B) :
-    eps1190 m ≤ B := by
-  exact epsilon1190_le_of_all_sums_le hB
-
-lemma eventually_Lscale_neg_le_const_1190 {A c : ℝ}
-    (hA : 0 < A) (hc : 0 < c) :
-    ∀ᶠ N : ℕ in atTop, Lscale (-A) N ≤ c := by
-  filter_upwards [eventually_Zscale_ge_const_path ((-Real.log c) / A)] with N hZ
-  rw [Lscale]
-  exact (Real.le_log_iff_exp_le hc).1 (by
-    have hmul : -Real.log c ≤ A * Zscale N := by
-      simpa [mul_comm] using (div_le_iff₀ hA).1 hZ
-    nlinarith)
-lemma reciprocalSum_ge_card_div_of_pos_le
-    {N : ℕ} {Q : Finset ℕ}
-    (hpos : ∀ q ∈ Q, 0 < q)
-    (hupper : ∀ q ∈ Q, q ≤ N) :
-    (Q.card : ℝ) / (N : ℝ) ≤ reciprocalSum Q := by
-  classical
-  by_cases hN : N = 0
-  · subst N
-    have hQempty : Q = ∅ := by
-      ext q
-      constructor
-      · intro hq
-        have hp := hpos q hq
-        have hu := hupper q hq
-        omega
-      · intro hq
-        simp at hq
-    simp [hQempty, reciprocalSum]
-  · have hNpos_nat : 0 < N := Nat.pos_of_ne_zero hN
-    have hNpos : 0 < (N : ℝ) := by exact_mod_cast hNpos_nat
-    unfold reciprocalSum
-    calc
-      (Q.card : ℝ) / (N : ℝ)
-          = ∑ q ∈ Q, (N : ℝ)⁻¹ := by
-              simp [div_eq_mul_inv]
-      _ ≤ ∑ q ∈ Q, (q : ℝ)⁻¹ := by
-          refine Finset.sum_le_sum ?_
-          intro q hq
-          have hqpos : 0 < (q : ℝ) := by exact_mod_cast hpos q hq
-          have hqN : (q : ℝ) ≤ (N : ℝ) := by exact_mod_cast hupper q hq
-          exact (inv_le_inv₀ hNpos hqpos).2 hqN
-
-lemma Admissible.tail_filter_tailAdmissible
-    {m N : ℕ} {Q : Finset ℕ} (hQ : Admissible N Q) :
-    TailAdmissible m (Q.filter fun q => m < q) := by
-  classical
-  constructor
-  · intro q hq
-    exact (Finset.mem_filter.1 hq).2
-  · rcases hQ.2 with ⟨a, hdisj⟩
-    exact ⟨restrictAssignment a (by intro q hq; exact (Finset.mem_filter.1 hq).1),
-      PairwiseDisjointResidues.mono hdisj (by intro q hq; exact (Finset.mem_filter.1 hq).1)⟩
-
-lemma Admissible.tail_filter_card_ge_sub
-    {m N : ℕ} {Q : Finset ℕ} (hQ : Admissible N Q) :
-    Q.card - m ≤ (Q.filter fun q => m < q).card := by
-  classical
-  let Small : Finset ℕ := Q.filter fun q => q ≤ m
-  let Large : Finset ℕ := Q.filter fun q => m < q
-  have hSmall_card : Small.card ≤ m := by
-    have hsub : Small ⊆ Finset.Icc 1 m := by
-      intro q hq
-      have hqQ : q ∈ Q := (Finset.mem_filter.1 hq).1
-      have hqm : q ≤ m := (Finset.mem_filter.1 hq).2
-      exact Finset.mem_Icc.2 ⟨(hQ.1 q hqQ).1, hqm⟩
-    have hcard := Finset.card_le_card hsub
-    have hIcc : (Finset.Icc 1 m).card = m := by
-      rw [Nat.card_Icc]
-      omega
-    simpa [Small, hIcc] using hcard
-  have hpartition : Q = Small ∪ Large := by
-    ext q
-    by_cases hqQ : q ∈ Q
-    · by_cases hqm : q ≤ m
-      · simp [Small, Large, hqQ, hqm, not_lt_of_ge hqm]
-      · have hlt : m < q := Nat.lt_of_not_ge hqm
-        simp [Small, Large, hqQ, hqm, hlt]
-    · simp [Small, Large, hqQ]
-  have hdisj : Disjoint Small Large := by
-    rw [Finset.disjoint_iff_ne]
-    intro a ha b hb hab
-    subst b
-    have hle : a ≤ m := (Finset.mem_filter.1 ha).2
-    have hlt : m < a := (Finset.mem_filter.1 hb).2
-    exact (not_lt_of_ge hle) hlt
-  have hcard_eq : Q.card = Small.card + Large.card := by
-    rw [hpartition, Finset.card_union_of_disjoint hdisj]
-  have : Q.card - Small.card ≤ Large.card := by omega
-  exact (Nat.sub_le_sub_left hSmall_card Q.card).trans this
-
-lemma exists_tailAdmissible_card_ge_sub_f
-    (m N : ℕ) :
-    ∃ Q : Finset ℕ,
-      TailAdmissible m Q ∧
-      Q.card ≥ f N - m ∧
-      (∀ q ∈ Q, q ≤ N) := by
-  classical
-  rcases exists_admissible_card_f N with ⟨Q₀, hQ₀, hcard⟩
-  let Q : Finset ℕ := Q₀.filter fun q => m < q
-  refine ⟨Q, Admissible.tail_filter_tailAdmissible hQ₀, ?_, ?_⟩
-  · rw [← hcard]
-    exact Admissible.tail_filter_card_ge_sub hQ₀
-  · intro q hq
-    exact (hQ₀.1 q (Finset.mem_filter.1 hq).1).2
-
-lemma exists_tailAdmissible_reciprocalSum_ge_sub_f_div
-    (m N : ℕ) :
-    ∃ Q : Finset ℕ,
-      TailAdmissible m Q ∧
-      (reciprocalSum Q ≥ ((f N - m : ℕ) : ℝ) / (N : ℝ)) := by
-  classical
-  rcases exists_tailAdmissible_card_ge_sub_f m N with ⟨Q, hTail, hcard, hupper⟩
-  refine ⟨Q, hTail, ?_⟩
-  have hpos : ∀ q ∈ Q, 0 < q := by
-    intro q hq
-    exact (Nat.zero_le m).trans_lt (hTail.1 q hq)
-  have hmass := reciprocalSum_ge_card_div_of_pos_le (N := N) (Q := Q) hpos hupper
-  by_cases hN : N = 0
-  · subst N
-    have hQempty : Q = ∅ := by
-      ext q
-      constructor
-      · intro hq
-        have hp := hpos q hq
-        have hu := hupper q hq
-        omega
-      · intro hq
-        simp at hq
-    simp [hQempty, reciprocalSum]
-  · have hNnonneg : 0 ≤ (N : ℝ) := by positivity
-    exact (div_le_div_of_nonneg_right (by exact_mod_cast hcard) hNnonneg).trans hmass
-
-lemma exists_tailAdmissible_reciprocalSum_ge_f_div_sub_m_div
-    (m N : ℕ) (hfm : m ≤ f N) :
-    ∃ Q : Finset ℕ,
-      TailAdmissible m Q ∧
-      (reciprocalSum Q ≥ (f N : ℝ) / (N : ℝ) - (m : ℝ) / (N : ℝ)) := by
-  rcases exists_tailAdmissible_reciprocalSum_ge_sub_f_div m N with ⟨Q, hQ, hmass⟩
-  refine ⟨Q, hQ, ?_⟩
-  have hcast : (((f N - m : ℕ) : ℕ) : ℝ) = (f N : ℝ) - (m : ℝ) := by
-    simpa using (Nat.cast_sub (R := ℝ) hfm)
-  have heq :
-      (((f N - m : ℕ) : ℕ) : ℝ) / (N : ℝ) =
-        (f N : ℝ) / (N : ℝ) - (m : ℝ) / (N : ℝ) := by
-    rw [hcast]
-    ring
-  simpa [heq] using hmass
-
-lemma le_epsilon1190_of_tailAdmissible'
-    {m : ℕ} {Q : Finset ℕ} {B : ℝ}
-    (hQ : TailAdmissible m Q)
-    (hmass : B ≤ reciprocalSum Q)
-    (hbdd : BddAbove (reciprocalSums1190 m)) :
-    B ≤ epsilon1190 m :=
-  hmass.trans (le_epsilon1190_of_tailAdmissible hQ hbdd)
-
-lemma f_div_sub_m_div_le_epsilon1190
-    (m N : ℕ) (hfm : m ≤ f N)
-    (hbdd : BddAbove (reciprocalSums1190 m)) :
-    (f N : ℝ) / (N : ℝ) - (m : ℝ) / (N : ℝ) ≤ epsilon1190 m := by
-  rcases exists_tailAdmissible_reciprocalSum_ge_f_div_sub_m_div m N hfm with
-    ⟨Q, hQ, hmass⟩
-  exact le_epsilon1190_of_tailAdmissible' hQ hmass hbdd
-
-/- ## Lift endpoint for the lower-bound corollary -/
-
-/-- Endpoint used in the PDF lower bound for 1190:
-`N = ceil(m · L(2,m))`. -/
 noncomputable def lift1190N (m : ℕ) : ℕ :=
-  Nat.ceil ((m : ℝ) * Lscale 2 m)
+  ⌈(m : ℝ) * Lscale 2 m⌉₊
 
-lemma lift1190N_ge_mul_Lscale (m : ℕ) :
-    (m : ℝ) * Lscale 2 m ≤ (lift1190N m : ℝ) := by
-  exact Nat.le_ceil _
+lemma lift1190N_ge (m : ℕ) : (m : ℝ) ≤ lift1190N m :=
+  (le_mul_of_one_le_right (Nat.cast_nonneg m)
+    (Real.one_le_exp (mul_nonneg zero_le_two (Zscale_nonneg m)))).trans (Nat.le_ceil _)
 
-lemma lift1190N_pos_of_pos {m : ℕ} (hm : 0 < m) :
-    0 < lift1190N m := by
-  have hpos : 0 < (m : ℝ) * Lscale 2 m := by
-    exact mul_pos (by exact_mod_cast hm) (Lscale_pos 2 m)
-  have hle := lift1190N_ge_mul_Lscale m
-  exact_mod_cast hpos.trans_le hle
-
-lemma lift1190N_ge_self (m : ℕ) :
-    m ≤ lift1190N m := by
-  have hL : 1 ≤ Lscale 2 m := by
-    rw [Lscale]
-    exact Real.one_le_exp (mul_nonneg (by norm_num) (Zscale_nonneg m))
-  have hmul : (m : ℝ) ≤ (m : ℝ) * Lscale 2 m := by
-    exact le_mul_of_one_le_right (by positivity) hL
-  have hceil := lift1190N_ge_mul_Lscale m
-  exact_mod_cast hmul.trans hceil
-
-lemma tendsto_lift1190N_atTop :
-    Tendsto lift1190N atTop atTop := by
-  exact tendsto_atTop_mono lift1190N_ge_self tendsto_id
-
-lemma log_lift1190N_le_one_plus_mul_log
-    (η : ℝ) (hη : 0 < η) :
-    ∀ᶠ m : ℕ in atTop,
-      Real.log (lift1190N m : ℝ) ≤ (1 + η) * Real.log (m : ℝ) := by
-  let c : ℝ := η / 2
-  have hc : 0 < c := by positivity
-  have hlog_atTop : Tendsto (fun m : ℕ => Real.log (m : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+lemma Zscale_lift1190N_le (c : ℝ) (hc : 0 < c) :
+    ∀ᶠ m : ℕ in atTop, Zscale (lift1190N m) ≤ (1 + c) * Zscale m := by
   filter_upwards [eventually_Mscale_ge (4 / c) (by positivity),
-      hlog_atTop.eventually_ge_atTop (2 * Real.log 2 / c),
-      Filter.eventually_gt_atTop (Nat.ceil (Real.exp 1)),
-      Filter.eventually_ge_atTop 1] with m hM hlog_large hmlarge_nat hm1
-  have hmlarge : Real.exp 1 < (m : ℝ) :=
-    lt_of_le_of_lt (Nat.le_ceil _) (by exact_mod_cast hmlarge_nat)
-  have hmpos_nat : 0 < m := by omega
-  have hmpos : 0 < (m : ℝ) := by exact_mod_cast hmpos_nat
-  have hlogm_pos : 0 < Real.log (m : ℝ) :=
-    zero_lt_one.trans ((Real.lt_log_iff_exp_lt hmpos).2 hmlarge)
-  have hZ_nonneg : 0 ≤ Zscale m := Zscale_nonneg m
-  have hlog_eq := Mscale_mul_Zscale_eq_log hmlarge
-  have htwoZ_le : 2 * Zscale m ≤ c / 2 * Real.log (m : ℝ) := by
-    have hmul := mul_le_mul_of_nonneg_right hM hZ_nonneg
-    rw [hlog_eq] at hmul
-    have hfour : 4 * Zscale m ≤ c * Real.log (m : ℝ) := by
-      have hmulc := mul_le_mul_of_nonneg_left hmul hc.le
-      calc 4 * Zscale m = c * (4 / c * Zscale m) := by field_simp
-           _ ≤ _ := hmulc
-    nlinarith
-  have hlog2_le : Real.log 2 ≤ c / 2 * Real.log (m : ℝ) := by
-    have h := (div_le_iff₀ hc).1 hlog_large
-    nlinarith
-  let x : ℝ := (m : ℝ) * Lscale 2 m
-  have hxpos : 0 < x := mul_pos hmpos (Lscale_pos 2 m)
-  have hxge1 : 1 ≤ x := by
-    have hL : 1 ≤ Lscale 2 m := by
-      rw [Lscale]
-      exact Real.one_le_exp (mul_nonneg (by norm_num) hZ_nonneg)
-    have hmreal1 : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm1
-    nlinarith
-  have hceil_lt : (lift1190N m : ℝ) < x + 1 := by
-    simpa [lift1190N, x] using
-      Nat.ceil_lt_add_one (show 0 ≤ (m : ℝ) * Lscale 2 m by positivity)
-  have hceil_le : (lift1190N m : ℝ) ≤ 2 * x := by linarith
-  have hNpos : 0 < (lift1190N m : ℝ) := by
-    exact_mod_cast lift1190N_pos_of_pos hmpos_nat
-  have h2xpos : 0 < 2 * x := by positivity
-  have hlog_le : Real.log (lift1190N m : ℝ) ≤ Real.log (2 * x) :=
-    Real.log_le_log hNpos hceil_le
-  have hlog2x :
-      Real.log (2 * x) = Real.log 2 + Real.log (m : ℝ) + 2 * Zscale m := by
-    rw [show 2 * x = 2 * ((m : ℝ) * Lscale 2 m) by rfl]
-    rw [Real.log_mul (by norm_num : (2 : ℝ) ≠ 0)
-        (mul_ne_zero (by exact_mod_cast hmpos_nat.ne') (Lscale_pos 2 m).ne'),
-      Real.log_mul (by exact_mod_cast hmpos_nat.ne') (Lscale_pos 2 m).ne']
-    simp [Lscale]
-    ring
-  calc
-    Real.log (lift1190N m : ℝ)
-        ≤ Real.log (2 * x) := hlog_le
-    _ = Real.log 2 + Real.log (m : ℝ) + 2 * Zscale m := hlog2x
-    _ ≤ (1 + η) * Real.log (m : ℝ) := by
-          have hmain : Real.log 2 + 2 * Zscale m ≤ c * Real.log (m : ℝ) := by
-            linarith
-          dsimp [c] at hmain
-          nlinarith
-
-lemma loglog_lift1190N_le_one_plus_mul_loglog
-    (η : ℝ) (hη : 0 < η) :
-    ∀ᶠ m : ℕ in atTop,
-      Real.log (Real.log (lift1190N m : ℝ)) ≤
-        (1 + η) * Real.log (Real.log (m : ℝ)) := by
-  have hApos : 0 < 1 + η := by positivity
-  have hlog_atTop : Tendsto (fun m : ℕ => Real.log (Real.log (m : ℝ))) atTop atTop :=
-    tendsto_loglog_nat_atTop
-  filter_upwards [log_lift1190N_le_one_plus_mul_log η hη,
-      hlog_atTop.eventually_ge_atTop (Real.log (1 + η) / η),
-      Filter.eventually_gt_atTop (Nat.ceil (Real.exp 1))] with m hlogN hloglog_large hmlarge_nat
-  have hmlarge : Real.exp 1 < (m : ℝ) :=
-    lt_of_le_of_lt (Nat.le_ceil _) (by exact_mod_cast hmlarge_nat)
-  have hmpos : 0 < (m : ℝ) := (Real.exp_pos 1).trans hmlarge
-  have hlogm_gt_one : 1 < Real.log (m : ℝ) :=
-    (Real.lt_log_iff_exp_lt hmpos).2 hmlarge
-  have hlogm_pos : 0 < Real.log (m : ℝ) := zero_lt_one.trans hlogm_gt_one
-  have hNge : m ≤ lift1190N m := lift1190N_ge_self m
-  have hNlarge : Real.exp 1 < (lift1190N m : ℝ) :=
-    hmlarge.trans_le (by exact_mod_cast hNge)
-  have hNpos : 0 < (lift1190N m : ℝ) := (Real.exp_pos 1).trans hNlarge
-  have hlogN_pos : 0 < Real.log (lift1190N m : ℝ) :=
-    zero_lt_one.trans ((Real.lt_log_iff_exp_lt hNpos).2 hNlarge)
-  have htarget_pos : 0 < (1 + η) * Real.log (m : ℝ) :=
-    mul_pos hApos hlogm_pos
-  have hloglog_le :
-      Real.log (Real.log (lift1190N m : ℝ)) ≤
-        Real.log ((1 + η) * Real.log (m : ℝ)) :=
-    Real.log_le_log hlogN_pos hlogN
-  have hlog_prod :
-      Real.log ((1 + η) * Real.log (m : ℝ)) =
-        Real.log (1 + η) + Real.log (Real.log (m : ℝ)) := by
-    rw [Real.log_mul hApos.ne' hlogm_pos.ne']
-  have hconst_le : Real.log (1 + η) ≤ η * Real.log (Real.log (m : ℝ)) := by
-    simpa [mul_comm] using (div_le_iff₀ hη).1 hloglog_large
-  calc
-    Real.log (Real.log (lift1190N m : ℝ))
-        ≤ Real.log ((1 + η) * Real.log (m : ℝ)) := hloglog_le
-    _ = Real.log (1 + η) + Real.log (Real.log (m : ℝ)) := hlog_prod
-    _ ≤ (1 + η) * Real.log (Real.log (m : ℝ)) := by
-          nlinarith
-
-lemma Zscale_lift1190N_le
-    (η : ℝ) (hη : 0 < η) :
-    ∀ᶠ m : ℕ in atTop,
-      Zscale (lift1190N m) ≤ (1 + η) * Zscale m := by
-  let c : ℝ := η / 2
-  have hc : 0 < c := by positivity
-  filter_upwards [log_lift1190N_le_one_plus_mul_log c hc,
-      loglog_lift1190N_le_one_plus_mul_loglog c hc,
-      Filter.eventually_gt_atTop (Nat.ceil (Real.exp 1))] with
-    m hlog hloglog hmlarge_nat
-  have hmlarge : Real.exp 1 < (m : ℝ) :=
-    lt_of_le_of_lt (Nat.le_ceil _) (by exact_mod_cast hmlarge_nat)
-  have hmpos : 0 < (m : ℝ) := (Real.exp_pos 1).trans hmlarge
-  have hlogm_gt_one : 1 < Real.log (m : ℝ) :=
-    (Real.lt_log_iff_exp_lt hmpos).2 hmlarge
-  have hlogm_pos : 0 < Real.log (m : ℝ) := zero_lt_one.trans hlogm_gt_one
-  have hloglogm_pos : 0 < Real.log (Real.log (m : ℝ)) :=
-    Real.log_pos hlogm_gt_one
-  have hNge : m ≤ lift1190N m := lift1190N_ge_self m
-  have hNlarge : Real.exp 1 < (lift1190N m : ℝ) :=
-    hmlarge.trans_le (by exact_mod_cast hNge)
-  have hNpos : 0 < (lift1190N m : ℝ) := (Real.exp_pos 1).trans hNlarge
-  have hlogN_gt_one : 1 < Real.log (lift1190N m : ℝ) :=
-    (Real.lt_log_iff_exp_lt hNpos).2 hNlarge
-  have hlogN_pos : 0 < Real.log (lift1190N m : ℝ) := zero_lt_one.trans hlogN_gt_one
-  have hloglogN_nonneg : 0 ≤ Real.log (Real.log (lift1190N m : ℝ)) :=
-    (Real.log_pos hlogN_gt_one).le
-  have hfactor_nonneg : 0 ≤ 1 + c := by positivity
-  have hprod :
-      Real.log (lift1190N m : ℝ) * Real.log (Real.log (lift1190N m : ℝ)) ≤
-        ((1 + c) * Real.log (m : ℝ)) *
-          ((1 + c) * Real.log (Real.log (m : ℝ))) := by
-    have hright_nonneg : 0 ≤ (1 + c) * Real.log (m : ℝ) :=
-      mul_nonneg hfactor_nonneg hlogm_pos.le
-    exact mul_le_mul hlog hloglog hloglogN_nonneg hright_nonneg
-  have hargm_nonneg :
-      0 ≤ Real.log (m : ℝ) * Real.log (Real.log (m : ℝ)) :=
-    mul_nonneg hlogm_pos.le hloglogm_pos.le
-  have hZn_sq :
-      Zscale (lift1190N m) ^ 2 ≤ ((1 + c) * Zscale m) ^ 2 := by
-    rw [Zscale, Zscale, Real.sq_sqrt]
-    · rw [mul_pow, Real.sq_sqrt hargm_nonneg]
-      nlinarith [hprod]
-    · exact mul_nonneg hlogN_pos.le hloglogN_nonneg
-  have hleft_nonneg : 0 ≤ Zscale (lift1190N m) := Zscale_nonneg _
-  have hright_nonneg : 0 ≤ (1 + c) * Zscale m := by
-    exact mul_nonneg hfactor_nonneg (Zscale_nonneg m)
-  have hmain : Zscale (lift1190N m) ≤ (1 + c) * Zscale m :=
-    by
-      have habs := sq_le_sq.1 hZn_sq
-      simpa [abs_of_nonneg hleft_nonneg, abs_of_nonneg hright_nonneg] using habs
-  have hc_le_eta : c ≤ η := by dsimp [c]; linarith
-  calc
-    Zscale (lift1190N m)
-        ≤ (1 + c) * Zscale m := hmain
-    _ ≤ (1 + η) * Zscale m := by
-          exact mul_le_mul_of_nonneg_right (by linarith) (Zscale_nonneg m)
-
-lemma Lscale_lift1190N_neg_compare
-    (a b : ℝ) (ha : 0 < a) (hab : a < b) :
-    ∀ᶠ m : ℕ in atTop,
-      Lscale (-b) m ≤ Lscale (-a) (lift1190N m) := by
-  let δ : ℝ := (b - a) / (2 * a)
-  have hδ : 0 < δ := by
-    exact div_pos (sub_pos.2 hab) (mul_pos (by norm_num) ha)
-  have hcoef : a * (1 + δ) ≤ b := by
-    dsimp [δ]
-    field_simp [ha.ne']
-    nlinarith
-  filter_upwards [Zscale_lift1190N_le δ hδ] with m hZ
-  rw [Lscale, Lscale]
-  apply Real.exp_le_exp.2
-  have hmul : a * Zscale (lift1190N m) ≤ b * Zscale m := by
-    calc
-      a * Zscale (lift1190N m)
-          ≤ a * ((1 + δ) * Zscale m) :=
-            mul_le_mul_of_nonneg_left hZ ha.le
-      _ = (a * (1 + δ)) * Zscale m := by ring
-      _ ≤ b * Zscale m :=
-            mul_le_mul_of_nonneg_right hcoef (Zscale_nonneg m)
-  nlinarith
-
-lemma m_div_lift1190N_le_Lscale_neg_two_of_pos
-    {m : ℕ} (hm : 0 < m) :
-    (m : ℝ) / (lift1190N m : ℝ) ≤ Lscale (-2) m := by
-  have hNpos_nat : 0 < lift1190N m := lift1190N_pos_of_pos hm
-  have hNpos : 0 < (lift1190N m : ℝ) := by exact_mod_cast hNpos_nat
-  rw [div_le_iff₀ hNpos]
-  have hceil := lift1190N_ge_mul_Lscale m
-  have hprod : Lscale (-2) m * Lscale 2 m = 1 := Lscale_neg_mul 2 m
-  have heq :
-      Lscale (-2) m * ((m : ℝ) * Lscale 2 m) = (m : ℝ) := by
-    calc
-      Lscale (-2) m * ((m : ℝ) * Lscale 2 m)
-          = (m : ℝ) * (Lscale (-2) m * Lscale 2 m) := by ring
-      _ = (m : ℝ) * 1 := by rw [hprod]
-      _ = (m : ℝ) := by ring
-  calc
-    (m : ℝ)
-        = Lscale (-2) m * ((m : ℝ) * Lscale 2 m) := heq.symm
-    _ ≤ Lscale (-2) m * (lift1190N m : ℝ) :=
-          mul_le_mul_of_nonneg_left hceil (Lscale_nonneg (-2) m)
-
-lemma m_div_lift1190N_le_Lscale_neg_two :
-    ∀ᶠ m : ℕ in atTop,
-      (m : ℝ) / (lift1190N m : ℝ) ≤ Lscale (-2) m := by
-  filter_upwards [Filter.eventually_gt_atTop 0] with m hm
-  exact m_div_lift1190N_le_Lscale_neg_two_of_pos (by omega)
-
-lemma Lscale_neg_two_le_half_Lscale_neg
-    (b : ℝ) (hb : b < 2) :
-    ∀ᶠ m : ℕ in atTop,
-      Lscale (-2) m ≤ (1 / 2) * Lscale (-b) m := by
-  have hgap : 0 < 2 - b := by linarith
-  filter_upwards [eventually_Lscale_neg_le_const_1190 (A := 2 - b) (c := 1 / 2)
-    hgap (by norm_num)] with m hsmall
-  calc
-    Lscale (-2) m
-        = Lscale (-b + -(2 - b)) m := by ring_nf
-    _ = Lscale (-b) m * Lscale (-(2 - b)) m := by
-          rw [Lscale_add]
-    _ ≤ Lscale (-b) m * (1 / 2) :=
-          mul_le_mul_of_nonneg_left hsmall (Lscale_nonneg (-b) m)
-    _ = (1 / 2) * Lscale (-b) m := by ring
-
-lemma m_div_lift1190N_negligible
-    (b : ℝ) (hb : b < 2) :
-    ∀ᶠ m : ℕ in atTop,
-      (m : ℝ) / (lift1190N m : ℝ)
-        ≤ (1 / 2) * Lscale (-b) m := by
-  filter_upwards [m_div_lift1190N_le_Lscale_neg_two,
-      Lscale_neg_two_le_half_Lscale_neg b hb] with m hdiv hscale
-  exact hdiv.trans hscale
-
-lemma self_le_lift1190N_mul_Lscale_neg
-    (a : ℝ) (ha : 0 < a) (ha_lt : a < 3 / 2) :
-    ∀ᶠ m : ℕ in atTop,
-      (m : ℝ) ≤ (lift1190N m : ℝ) * Lscale (-a) (lift1190N m) := by
-  filter_upwards [Lscale_lift1190N_neg_compare (a := a) (b := 3 / 2) ha ha_lt]
-    with m hscale
-  have hhalf_one : 1 ≤ Lscale (1 / 2) m := by
-    rw [Lscale]
-    exact Real.one_le_exp (mul_nonneg (by norm_num) (Zscale_nonneg m))
-  have hceil := lift1190N_ge_mul_Lscale m
-  calc
-    (m : ℝ)
-        ≤ (m : ℝ) * Lscale (1 / 2) m := by
-            exact le_mul_of_one_le_right (by positivity) hhalf_one
-    _ = ((m : ℝ) * Lscale 2 m) * Lscale (-(3 / 2)) m := by
-            have hL :
-                Lscale (1 / 2) m = Lscale 2 m * Lscale (-(3 / 2)) m := by
-              rw [← Lscale_add]
-              ring_nf
-            rw [hL]
-            ring
-    _ ≤ (lift1190N m : ℝ) * Lscale (-a) (lift1190N m) := by
-            exact mul_le_mul hceil hscale (Lscale_nonneg (-(3 / 2)) m) (by positivity)
-
-lemma Lscale_neg_big_le_half_mid
-    (η : ℝ) (hη : 0 < η) :
-    ∀ᶠ m : ℕ in atTop,
-      Lscale (-(1 + η)) m ≤
-        (1 / 2) * Lscale (-(1 + η / 3)) m := by
-  have hgap : 0 < 2 * η / 3 := by positivity
-  filter_upwards [eventually_Lscale_neg_le_const_1190
-      (A := 2 * η / 3) (c := 1 / 2) hgap (by norm_num)] with m hsmall
-  calc
-    Lscale (-(1 + η)) m
-        = Lscale (-(1 + η / 3)) m * Lscale (-(2 * η / 3)) m := by
-            rw [← Lscale_add]
-            ring_nf
-    _ ≤ Lscale (-(1 + η / 3)) m * (1 / 2) := by
-            exact mul_le_mul_of_nonneg_left hsmall (Lscale_nonneg (-(1 + η / 3)) m)
-    _ = (1 / 2) * Lscale (-(1 + η / 3)) m := by ring
-
-/-- Lower half of Erdős 1190, obtained from the lower half of Erdős 202 by
-taking `N = ceil(m L(2,m))` and discarding moduli at most `m`. -/
-theorem eps1190_lower (hbounds : ∀ m, 1 ≤ m → BddAbove (reciprocalSums1190 m)) (ε : ℝ) (hε : 0 < ε) :
-    ∀ᶠ m : ℕ in atTop,
-      Lscale (-(1 + ε)) m ≤ eps1190 m := by
-  let η : ℝ := min ε (1 / 2)
-  have hηpos : 0 < η := lt_min hε (by norm_num)
-  have hηsmall : η ≤ 1 / 2 := min_le_right ε (1 / 2 : ℝ)
-  have hηleε : η ≤ ε := min_le_left ε (1 / 2 : ℝ)
-  have hη8 : 0 < η / 8 := by positivity
-  rcases eventually_atTop.1 (bfv_lower_bound_theorem (η / 8) hη8) with ⟨N₀, h202⟩
-  have hscale :=
-    Lscale_lift1190N_neg_compare
-      (a := 1 + η / 8) (b := 1 + η / 3)
-      (by positivity) (by nlinarith [hηpos])
-  have hself :=
-    self_le_lift1190N_mul_Lscale_neg
-      (a := 1 + η / 8) (by positivity) (by nlinarith [hηsmall])
-  have hdiscard :=
-    m_div_lift1190N_negligible (b := 1 + η / 3) (by nlinarith [hηsmall])
-  have hhalf := Lscale_neg_big_le_half_mid η hηpos
-  filter_upwards [Filter.eventually_ge_atTop (max 1 N₀), hscale, hself, hdiscard, hhalf]
-    with m hm hscale_m hself_m hdiscard_m hhalf_m
-  let N : ℕ := lift1190N m
-  have hm1 : 1 ≤ m := le_of_max_le_left hm
-  have hmN₀ : N₀ ≤ m := le_of_max_le_right hm
-  have hNge : N₀ ≤ N := by
-    exact hmN₀.trans (by simpa [N] using lift1190N_ge_self m)
-  have h202lower :
-      (N : ℝ) * Lscale (-(1 + η / 8)) N ≤ (f N : ℝ) :=
-    h202 N hNge
-  have hNpos_nat : 0 < N := by
-    have hmpos : 0 < m := Nat.succ_le_iff.mp hm1
-    simpa [N] using lift1190N_pos_of_pos hmpos
-  have hNpos : 0 < (N : ℝ) := by exact_mod_cast hNpos_nat
-  have hfm : m ≤ f N := by
-    have hreal : (m : ℝ) ≤ (f N : ℝ) := by
-      have hselfN :
-          (m : ℝ) ≤ (N : ℝ) * Lscale (-(1 + η / 8)) N := by
-        simpa [N] using hself_m
-      exact hselfN.trans h202lower
-    exact_mod_cast hreal
-  have hbdd := hbounds m hm1
-  have heps_base :
-      (f N : ℝ) / (N : ℝ) - (m : ℝ) / (N : ℝ) ≤ eps1190 m :=
-    f_div_sub_m_div_le_epsilon1190 m N hfm hbdd
-  have hfdiv_ge :
-      Lscale (-(1 + η / 3)) m ≤ (f N : ℝ) / (N : ℝ) := by
-    have hLN_div :
-        Lscale (-(1 + η / 8)) N ≤ (f N : ℝ) / (N : ℝ) := by
-      rw [le_div_iff₀ hNpos]
-      simpa [mul_comm] using h202lower
-    exact hscale_m.trans hLN_div
-  have htarget_eta :
-      Lscale (-(1 + η)) m ≤ (f N : ℝ) / (N : ℝ) - (m : ℝ) / (N : ℝ) := by
-    nlinarith [hfdiv_ge, hdiscard_m, hhalf_m]
-  have htarget_eps :
-      Lscale (-(1 + ε)) m ≤ Lscale (-(1 + η)) m :=
-    Lscale_mono_in_alpha (N := m) (by linarith : -(1 + ε) ≤ -(1 + η))
-  exact htarget_eps.trans (htarget_eta.trans heps_base)
+      (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop
+        (4 * Real.log 2 / c),
+      tendsto_loglog_nat_atTop.eventually_ge_atTop 1,
+      eventually_gt_atTop ⌈Real.exp 1⌉₊] with m hM hlog hll hm
+  have he : Real.exp 1 < m := (Nat.le_ceil _).trans_lt (by exact_mod_cast hm)
+  have hm0 : (0 : ℝ) < m := (Real.exp_pos 1).trans he
+  have hl1 : 1 < Real.log m := (Real.lt_log_iff_exp_lt hm0).2 he
+  have hMZ := Mscale_mul_Zscale_eq_log he
+  have hZ := Zscale_nonneg m
+  have hL : 1 ≤ Lscale 2 m := Real.one_le_exp (by positivity)
+  have hN1 : (m : ℝ) * Lscale 2 m ≤ lift1190N m := Nat.le_ceil _
+  have hN2 : (lift1190N m : ℝ) < m * Lscale 2 m + 1 := Nat.ceil_lt_add_one (by positivity)
+  have hmN := lift1190N_ge m
+  have hmL : 1 ≤ (m : ℝ) * Lscale 2 m := one_le_mul_of_one_le_of_one_le
+    (by linarith [Real.add_one_le_exp (1 : ℝ)]) hL
+  have hlogN : Real.log (lift1190N m) ≤ (1 + c) * Real.log m := by
+    have h1 : Real.log (lift1190N m) ≤ Real.log (2 * (m * Lscale 2 m)) :=
+      Real.log_le_log (by linarith) (by linarith)
+    rw [Real.log_mul two_ne_zero (by positivity), Real.log_mul hm0.ne' (Lscale_pos 2 m).ne',
+      Lscale, Real.log_exp] at h1
+    have h2 := (div_le_iff₀ hc).1 hM
+    have h3 := (div_le_iff₀ hc).1 hlog
+    simp only [Function.comp_apply] at h3
+    have h4 : 4 * Zscale m ≤ c * Real.log m := by
+      rw [← hMZ]; linarith [mul_le_mul_of_nonneg_right h2 hZ]
+    linarith
+  have hlN : 1 < Real.log (lift1190N m) := hl1.trans_le (Real.log_le_log hm0 hmN)
+  have hllN : Real.log (Real.log (lift1190N m)) ≤ (1 + c) * Real.log (Real.log m) := by
+    have h1 := Real.log_le_log (by linarith) hlogN
+    rw [Real.log_mul (by linarith) (by linarith)] at h1
+    linarith [Real.log_le_sub_one_of_pos (show 0 < 1 + c by linarith),
+      mul_le_mul_of_nonneg_left hll hc.le]
+  rw [Zscale, Zscale, ← Real.sqrt_sq (by positivity : 0 ≤ 1 + c),
+    ← Real.sqrt_mul (by positivity)]
+  apply Real.sqrt_le_sqrt
+  linarith [mul_le_mul hlogN hllN (Real.log_pos hlN).le (by positivity)]
 
 end Erdos1190
+
 
 namespace OMA
 
@@ -4131,53 +3018,69 @@ private theorem OMA.mass_le (m : ℕ) (hm : 1 ≤ m) (S : Finset ℕ) (a : ℕ �
   rw [Finset.card_univ,ZMod.card] at hc
   exact_mod_cast hc
 
-namespace Erdos1190
-open Finset Filter Erdos202
-private def rawValues (m : ℕ) : Set ℝ := {s | ∃ (S : Finset ℕ) (a : ℕ → ℤ),
-    (∀ n ∈ S, m < n) ∧
-    (∀ n ∈ S, ∀ n' ∈ S, n ≠ n' → ¬ ∃ x : ℤ, x ≡ a n [ZMOD n] ∧ x ≡ a n' [ZMOD n']) ∧
-    (∑ n ∈ S, (n:ℝ)⁻¹) = s}
 
-private theorem values_eq (m : ℕ) : reciprocalSums1190 m = rawValues m := by
-  classical
-  ext s
-  constructor
-  · rintro ⟨Q,⟨hQ,a,hd⟩,hmass⟩
-    let b := fun q : ℕ => if h : q ∈ Q then a ⟨q,h⟩ else 0
-    refine ⟨Q,b,hQ,?_,hmass⟩
-    intro u hu v hv huv h
-    obtain ⟨x,hxu,hxv⟩ := h
-    have hdis := hd (⟨u,hu⟩) (⟨v,hv⟩) (by simpa using huv)
-    have hx1 : x ∈ residueClass u (a ⟨u,hu⟩) := by simpa [residueClass,b,hu] using hxu
-    have hx2 : x ∈ residueClass v (a ⟨v,hv⟩) := by simpa [residueClass,b,hv] using hxv
-    exact (Set.disjoint_left.mp hdis) hx1 hx2
-  · rintro ⟨Q,a,hQ,hd,hmass⟩
-    refine ⟨Q,⟨hQ,fun i => a i.1,?_⟩,hmass⟩
-    intro i j hij
-    apply Set.disjoint_left.mpr
-    exact fun x hi hj => hd _ i.2 _ j.2 (fun h => hij (Subtype.ext h)) ⟨x,hi,hj⟩
-
-private theorem values_bounded (m : ℕ) (hm : 1 ≤ m) : BddAbove (reciprocalSums1190 m) := by
-  rw [values_eq]
-  refine ⟨1,?_⟩
-  rintro s ⟨S,a,hS,hd,rfl⟩
-  exact OMA.mass_le m hm S a hS hd
-
-end Erdos1190
-
-open Erdos1190 Erdos202 Filter in
+open Erdos1190 Erdos202 Filter Finset in
 theorem OMA.solution : type_of% @Erdos1190.erdos_1190.variants.lower_bound := by
   intro ε hε
-  have hlow := Erdos1190.eps1190_lower Erdos1190.values_bounded (ε/2) (by positivity)
-  filter_upwards [hlow,Erdos202.tendsto_loglog_nat_atTop.eventually_gt_atTop 0,
-    eventually_gt_atTop 1] with m h hl hm
-  have hp : 0 < Erdos202.Zscale m := Real.sqrt_pos.mpr (mul_pos
-    (Real.log_pos (by exact_mod_cast hm)) hl)
-  have he : Erdos1190.eps1190 m = Erdos1190.eps m :=
-    congrArg sSup (Erdos1190.values_eq m)
-  rw [← he]
-  apply lt_of_lt_of_le _ h
+  obtain ⟨δ, hδ0, hδ1, hδε⟩ : ∃ δ : ℝ, 0 < δ ∧ 8 * δ ≤ 1 ∧ 8 * δ ≤ ε :=
+    ⟨min ε 1 / 8, by positivity, by linarith [min_le_right ε 1], by linarith [min_le_left ε 1]⟩
+  have hlift : Tendsto lift1190N atTop atTop :=
+    tendsto_atTop_mono (fun m => by exact_mod_cast lift1190N_ge m) tendsto_id
+  filter_upwards [hlift.eventually (lowerPath_main δ hδ0), Zscale_lift1190N_le δ hδ0,
+    eventually_Zscale_ge_const_path (1 / δ), eventually_gt_atTop 0] with
+    m ⟨⟨hrange, a, ha⟩, hcard⟩ hZN hZ hm
+  set N := lift1190N m
+  set Q := lowerPathQ N
+  set S := Q.filter (m < ·)
+  have hS : (∑ n ∈ S, (n : ℝ)⁻¹) ≤ eps m := by
+    refine le_csSup ⟨1, ?_⟩ ⟨S, a, fun n hn => (mem_filter.1 hn).2,
+      fun n hn n' hn' => ha n (mem_filter.1 hn).1 n' (mem_filter.1 hn').1, rfl⟩
+    rintro s ⟨S, a, h1, h2, rfl⟩
+    exact OMA.mass_le m hm S a h1 h2
+  have hc : (Q.card : ℝ) - m ≤ S.card := by
+    have h1 := card_filter_add_card_filter_not (s := Q) (m < ·)
+    have h0 : Q.filter (¬ m < ·) ⊆ Icc 1 m := fun n hn => by
+      have := mem_filter.1 hn
+      exact mem_Icc.2 ⟨(hrange n this.1).1, not_lt.1 this.2⟩
+    have h2 : (Q.filter (¬ m < ·)).card ≤ m := (card_le_card h0).trans (by simp)
+    have h3 : (Q.card : ℝ) = S.card + (Q.filter (¬ m < ·)).card := by exact_mod_cast h1.symm
+    have h4 : ((Q.filter (¬ m < ·)).card : ℝ) ≤ m := by exact_mod_cast h2
+    linarith
+  have hN : (m : ℝ) * Real.exp (2 * Zscale m) ≤ N := Nat.le_ceil _
+  have hZ0 := Zscale_nonneg m
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hNpos : (0 : ℝ) < N := by
+    linarith [one_le_mul_of_one_le_of_one_le hm1 (Real.one_le_exp (by positivity : 0 ≤ 2 * Zscale m))]
+  have hsum := card_nsmul_le_sum S (fun n : ℕ => (n : ℝ)⁻¹) (N : ℝ)⁻¹ fun n hn =>
+    inv_anti₀ (by exact_mod_cast (hrange n (mem_filter.1 hn).1).1)
+      (by exact_mod_cast (hrange n (mem_filter.1 hn).1).2)
+  rw [nsmul_eq_mul] at hsum
+  have e0 := mul_le_mul_of_nonneg_left hZN (by positivity : 0 ≤ 1 + δ)
+  have e0' := mul_nonneg (mul_nonneg hδ0.le (by linarith : 0 ≤ 1 - δ)) hZ0
+  have e1 : Real.exp (-(1 + 3 * δ) * Zscale m) ≤ Lscale (-(1 + δ)) N :=
+    Real.exp_le_exp.2 (by linarith)
+  have e2 : Lscale (-(1 + δ)) N ≤ Q.card * (N : ℝ)⁻¹ := by
+    rw [← div_eq_mul_inv, le_div_iff₀ hNpos]; linarith
+  have e3 : Real.exp (-(2 * Zscale m)) * Real.exp (2 * Zscale m) = 1 := by
+    rw [← Real.exp_add]; simp
+  have e4 : m * (N : ℝ)⁻¹ ≤ Real.exp (-(2 * Zscale m)) := by
+    rw [← div_eq_mul_inv, div_le_iff₀ hNpos]
+    have := mul_le_mul_of_nonneg_left hN (Real.exp_pos (-(2 * Zscale m))).le
+    rw [mul_left_comm, e3, mul_one] at this
+    linarith
+  have e6 := Real.add_one_le_exp (5 * δ * Zscale m)
+  have e7 : 1 ≤ δ * Zscale m := by rwa [div_le_iff₀ hδ0, mul_comm] at hZ
+  have e10 := mul_le_mul_of_nonneg_right hδε hZ0
+  have e11 := mul_le_mul_of_nonneg_right hδ1 hZ0
+  have e8 : Real.exp (Zscale m * (-1 - ε)) ≤
+      Real.exp (-(1 + 3 * δ) * Zscale m) * Real.exp (-(5 * δ * Zscale m)) := by
+    rw [← Real.exp_add]; exact Real.exp_le_exp.2 (by linarith)
+  have e9 : Real.exp (-(2 * Zscale m)) ≤
+      Real.exp (-(1 + 3 * δ) * Zscale m) * Real.exp (-(5 * δ * Zscale m)) := by
+    rw [← Real.exp_add]; exact Real.exp_le_exp.2 (by linarith)
+  have hv : Real.exp (-(5 * δ * Zscale m)) < 1 / 2 := by
+    rw [Real.exp_neg, inv_lt_comm₀ (Real.exp_pos _) (by norm_num)]; norm_num; linarith
   rw [scaleL, ← Real.exp_mul]
-  apply Real.exp_lt_exp.mpr
-  change Erdos202.Zscale m * (-1-ε) < -(1+ε/2)*Erdos202.Zscale m
-  nlinarith [mul_pos hp hε]
+  change Real.exp (Zscale m * (-1 - ε)) < _
+  have hu := Real.exp_pos (-(1 + 3 * δ) * Zscale m)
+  linarith [mul_le_mul_of_nonneg_right hc (inv_nonneg.2 hNpos.le), mul_lt_mul_of_pos_left hv hu]

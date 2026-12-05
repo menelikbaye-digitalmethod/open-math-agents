@@ -1,490 +1,234 @@
 import FormalConjectures.GreensOpenProblems.«51»
 import Mathlib.LinearAlgebra.Dual.Lemmas
-/-!
-A dense set in a binary vector space has a sumset containing a subspace of dimension
-linear in the ambient dimension. We iterate the hyperplane restriction of Sanders,
-“Green's sumset problem at density one half”, Lemma 4.2 (arXiv:1003.5649).
--/
 
-open scoped BigOperators Pointwise
-open Finset Module
+open scoped BigOperators Pointwise Classical
+open Finset Module Filter
 
-open scoped Classical
 noncomputable section
-
-namespace DenseSumset
-
-private abbrev K := ZMod 2
-
+namespace DS51
+abbrev K := ZMod 2
 variable {V : Type*} [AddCommGroup V] [Module K V]
 
-private lemma add_self₂ (x : V) : x + x = 0 := by
-  calc
-    x + x = (2 : K) • x := (two_smul K x).symm
-    _ = 0 := by rw [show (2 : K) = 0 by decide, zero_smul]
-
-private def sign (χ : Module.Dual K V) (v : V) : ℝ :=
-  if χ v = 0 then 1 else -1
-
-private lemma sign_zero (v : V) : sign (0 : Module.Dual K V) v = 1 := by
-  simp [sign]
-
-private lemma sign_at_zero (χ : Module.Dual K V) : sign χ 0 = 1 := by
-  simp [sign]
-
-private lemma zero_or_one : ∀ a : K, a = 0 ∨ a = 1 := by decide
-
-private lemma sign_add (χ : Module.Dual K V) (v w : V) :
-    sign χ (v + w) = sign χ v * sign χ w := by
-  unfold sign
-  rw [map_add]
-  generalize χ v = a
-  generalize χ w = b
-  rcases zero_or_one a with rfl | rfl <;> rcases zero_or_one b with rfl | rfl <;>
-    simp [show (1 : K) + 1 = 0 by decide]
-
-private lemma sign_add_dual (χ ψ : Module.Dual K V) (v : V) :
-    sign (χ + ψ) v = sign χ v * sign ψ v := by
-  unfold sign
-  rw [LinearMap.add_apply]
-  generalize χ v = a
-  generalize ψ v = b
-  rcases zero_or_one a with rfl | rfl <;> rcases zero_or_one b with rfl | rfl <;>
-    simp [show (1 : K) + 1 = 0 by decide]
-
-private lemma sign_sq (χ : Module.Dual K V) (v : V) : sign χ v * sign χ v = 1 := by
-  rw [← sign_add, add_self₂, sign_at_zero]
+private lemma add2 (x : V) : x + x = 0 := by rw [← two_smul K x, show (2 : K) = 0 by decide, zero_smul]
+private def sg (χ : Dual K V) (v : V) : ℝ := if χ v = 0 then 1 else -1
+private lemma z01 : ∀ a : K, a = 0 ∨ a = 1 := by decide
+private lemma sg_add (χ : Dual K V) (v w : V) : sg χ (v + w) = sg χ v * sg χ w := by
+  unfold sg; rw [map_add]; generalize χ v = a; generalize χ w = b
+  rcases z01 a with rfl | rfl <;> rcases z01 b with rfl | rfl <;> simp [show (1 : K) + 1 = 0 by decide]
+private lemma sg_add' (χ ψ : Dual K V) (v : V) : sg (χ + ψ) v = sg χ v * sg ψ v := by
+  unfold sg; rw [LinearMap.add_apply]; generalize χ v = a; generalize ψ v = b
+  rcases z01 a with rfl | rfl <;> rcases z01 b with rfl | rfl <;> simp [show (1 : K) + 1 = 0 by decide]
 
 variable [Fintype V]
+private local instance : Finite (Dual K V) := Finite.of_injective (fun f : Dual K V => (f : V → K)) DFunLike.coe_injective
+private local instance : Fintype (Dual K V) := Fintype.ofFinite _
 
-private local instance finiteDual : Finite (Module.Dual K V) :=
-  Finite.of_injective (fun f : Module.Dual K V => (f : V → K)) DFunLike.coe_injective
-
-private local instance fintypeDual : Fintype (Module.Dual K V) := Fintype.ofFinite _
-
-private lemma dual_card : Fintype.card (Module.Dual K V) = Fintype.card V := by
-  rw [Module.card_eq_pow_finrank (K := K) (V := Module.Dual K V),
-    Module.card_eq_pow_finrank (K := K) (V := V), Subspace.dual_finrank_eq]
-
-private lemma sign_sum (v : V) :
-    ∑ χ : Module.Dual K V, sign χ v = if v = 0 then (Fintype.card V : ℝ) else 0 := by
-  classical
+private lemma sg_sum (v : V) : ∑ χ : Dual K V, sg χ v = if v = 0 then (Fintype.card V : ℝ) else 0 := by
   by_cases hv : v = 0
-  · simp [hv, sign_at_zero, dual_card]
+  · have hd : Fintype.card (Dual K V) = Fintype.card V := by
+      rw [card_eq_pow_finrank (K := K) (V := Dual K V), card_eq_pow_finrank (K := K) (V := V), Subspace.dual_finrank_eq]
+    simp [hv, sg, hd]
   · obtain ⟨χ, hχ⟩ := Projective.exists_dual_eq_one K hv
-    have hs : sign χ v = -1 := by simp [sign, hχ]
-    have hneg : (∑ ψ : Module.Dual K V, sign ψ v) = -(∑ ψ : Module.Dual K V, sign ψ v) := by
-      calc
-        _ = ∑ ψ : Module.Dual K V, sign (χ + ψ) v :=
-          (Fintype.sum_equiv (Equiv.addLeft χ) _ _ fun ψ => rfl).symm
-        _ = -(∑ ψ : Module.Dual K V, sign ψ v) := by
-          simp_rw [sign_add_dual, hs, neg_one_mul]
-          rw [sum_neg_distrib]
-    simp only [if_neg hv]
-    linarith
-
-private lemma sign_orthogonal (v w : V) :
-    ∑ χ : Module.Dual K V, sign χ v * sign χ w =
-      if v = w then (Fintype.card V : ℝ) else 0 := by
-  simp_rw [← sign_add, sign_sum]
-  congr 1
-  apply propext
-  constructor
-  · intro hvw
-    calc
-      v = (v + w) + w := by rw [add_assoc, add_self₂, add_zero]
-      _ = w := by rw [hvw, zero_add]
-  · rintro rfl
-    exact add_self₂ v
-
+    have hs : sg χ v = -1 := by simp [sg, hχ]
+    have hneg : ∑ ψ : Dual K V, sg ψ v = -(∑ ψ : Dual K V, sg ψ v) := by
+      calc _ = ∑ ψ : Dual K V, sg (χ + ψ) v := (Fintype.sum_equiv (Equiv.addLeft χ) _ _ fun _ => rfl).symm
+        _ = _ := by simp_rw [sg_add', hs, neg_one_mul]; rw [sum_neg_distrib]
+    simp only [if_neg hv]; linarith
 
 variable {G : Type*} [AddCommGroup G] [Module K G] [Fintype G]
+private local instance (W : Submodule K G) : Fintype W := Fintype.ofFinite _
 
-private def coefficient (C : V → ℝ) (χ : Module.Dual K V) : ℝ :=
-  ∑ v : V, C v * sign χ v
+private def coeff (C : V → ℝ) (χ : Dual K V) : ℝ := ∑ v : V, C v * sg χ v
+private def corr (ι : V →ₗ[K] G) (I : G → ℝ) (v : V) : ℝ := ∑ x : G, I x * I (x + ι v)
+private def ind (A : Finset G) (x : G) : ℝ := if x ∈ A then 1 else 0
+private def miss (A : Finset G) (W : Submodule K G) : Finset W := univ.filter fun v => (v : G) ∉ A + A
+private lemma mem_miss {A : Finset G} {W : Submodule K G} {v : W} : v ∈ miss A W ↔ (v : G) ∉ A + A := by simp [miss]
 
-private def correlation (ι : V →ₗ[K] G) (I : G → ℝ) (v : V) : ℝ :=
-  ∑ x : G, I x * I (x + ι v)
-
-private lemma coefficient_square (ι : V →ₗ[K] G) (I : G → ℝ)
-    (χ : Module.Dual K V) :
-    (Fintype.card V : ℝ) * coefficient (correlation ι I) χ =
-      ∑ x : G, (∑ v : V, I (x + ι v) * sign χ v) ^ 2 := by
-  let f (x : G) (v : V) := I (x + ι v) * sign χ v
-  have hrow (x : G) (u : V) :
-      (∑ v : V, f x u * f x v) =
-        ∑ w : V, I (x + ι u) * I ((x + ι u) + ι w) * sign χ w := by
-    refine (Fintype.sum_equiv (Equiv.addLeft u) _ _ ?_).symm
-    intro w
-    change I (x + ι u) * I (x + ι u + ι w) * sign χ w =
-      I (x + ι u) * sign χ u * (I (x + ι (u + w)) * sign χ (u + w))
-    rw [map_add, ← add_assoc, sign_add]
-    calc
-      _ = I (x + ι u) * I (x + ι u + ι w) * (sign χ u * sign χ u) * sign χ w := by
-        rw [sign_sq, mul_one]
-      _ = _ := by ring
-  symm
-  change (∑ x : G, (∑ v : V, f x v) ^ 2) = _
-  simp_rw [pow_two, sum_mul, mul_sum, hrow]
-  rw [sum_comm]
-  calc
-    _ = ∑ u : V, coefficient (correlation ι I) χ := by
-      apply sum_congr rfl
-      intro u _
-      calc
-        _ = ∑ x : G, ∑ w : V, I x * I (x + ι w) * sign χ w := by
-          let row (x : G) := ∑ w : V, I x * I (x + ι w) * sign χ w
-          exact Fintype.sum_equiv (Equiv.addRight (ι u)) (fun x => row (x + ι u)) row
-            (fun _ => rfl)
-        _ = _ := by
-          rw [sum_comm (s := (univ : Finset G)) (t := (univ : Finset V))]
-          simp [coefficient, correlation, sum_mul]
+private lemma coeff_sq (ι : V →ₗ[K] G) (I : G → ℝ) (χ : Dual K V) :
+    (Fintype.card V : ℝ) * coeff (corr ι I) χ = ∑ x : G, (∑ v : V, I (x + ι v) * sg χ v) ^ 2 := by
+  have hrow (x : G) (u : V) : ∑ v : V, (I (x + ι u) * sg χ u) * (I (x + ι v) * sg χ v) =
+      ∑ w : V, I (x + ι u) * I (x + ι u + ι w) * sg χ w :=
+    (Fintype.sum_equiv (Equiv.addLeft u) _ _ fun w => by
+      change I (x + ι u) * I (x + ι u + ι w) * sg χ w =
+        I (x + ι u) * sg χ u * (I (x + ι (u + w)) * sg χ (u + w))
+      rw [map_add, ← add_assoc, sg_add]
+      have hsq : sg χ u * sg χ u = 1 := by rw [← sg_add, add2]; simp [sg]
+      calc _ = I (x + ι u) * I (x + ι u + ι w) * (sg χ u * sg χ u) * sg χ w := by rw [hsq, mul_one]
+        _ = _ := by ring).symm
+  symm; simp_rw [pow_two, sum_mul, mul_sum, hrow]; rw [sum_comm]
+  calc _ = ∑ u : V, coeff (corr ι I) χ := sum_congr rfl fun u _ => by
+        calc _ = ∑ x : G, ∑ w : V, I x * I (x + ι w) * sg χ w :=
+              Fintype.sum_equiv (Equiv.addRight (ι u)) _ _ fun _ => rfl
+          _ = _ := by rw [sum_comm (s := (univ : Finset G)) (t := (univ : Finset V))]; simp [coeff, corr, sum_mul]
     _ = _ := by simp [nsmul_eq_mul]
 
-private lemma coefficient_nonneg (ι : V →ₗ[K] G) (I : G → ℝ)
-    (χ : Module.Dual K V) : 0 ≤ coefficient (correlation ι I) χ := by
-  apply nonneg_of_mul_nonneg_right ?_ (by positivity : (0 : ℝ) < Fintype.card V)
-  rw [coefficient_square]
-  exact sum_nonneg fun _ _ => sq_nonneg _
-
-private lemma coefficient_sum (C : V → ℝ) :
-    ∑ χ : Module.Dual K V, coefficient C χ = (Fintype.card V : ℝ) * C 0 := by
-  simp_rw [coefficient]
-  rw [sum_comm]
-  simp [← mul_sum, sign_sum, mul_comm]
-
-private lemma coefficient_pairing (C : V → ℝ) (S : Finset V) :
-    ∑ χ : Module.Dual K V, coefficient C χ * (∑ w ∈ S, sign χ w) =
-      (Fintype.card V : ℝ) * ∑ w ∈ S, C w := by
-  calc
-    _ = ∑ χ : Module.Dual K V, ∑ w ∈ S, ∑ v : V,
-        C v * (sign χ v * sign χ w) := by
-      simp_rw [mul_sum, coefficient, sum_mul, mul_assoc]
-    _ = ∑ w ∈ S, ∑ v : V, C v * (∑ χ : Module.Dual K V,
-        sign χ v * sign χ w) := by
-      rw [sum_comm]
-      apply sum_congr rfl
-      intro w hw
-      rw [sum_comm]
-      simp_rw [mul_sum]
-    _ = _ := by
-      simp_rw [sign_orthogonal, mul_ite, mul_zero]
-      simp [← sum_mul, mul_comm]
-
-private def indicator (A : Finset G) (x : G) : ℝ := if x ∈ A then 1 else 0
-
-omit [AddCommGroup G] [Module K G] in
-private lemma sum_indicator (A : Finset G) : ∑ x : G, indicator A x = A.card := by
-  simp [indicator]
-
-omit [Fintype V] in
-private lemma correlation_zero (ι : V →ₗ[K] G) (A : Finset G) :
-    correlation ι (indicator A) 0 = A.card := by
-  unfold correlation
-  simp_rw [map_zero, add_zero]
-  convert sum_indicator A using 1
-  apply sum_congr rfl
-  intro x hx
-  by_cases h : x ∈ A <;> simp [indicator, h]
-
-omit [Fintype V] in
-private lemma correlation_vanish (ι : V →ₗ[K] G) (A : Finset G) {v : V}
-    (hv : ι v ∉ A + A) : correlation ι (indicator A) v = 0 := by
-  unfold correlation
-  apply sum_eq_zero
-  intro x hx
-  by_cases ha : x ∈ A
-  · have hb : x + ι v ∉ A := by
-      intro h
-      apply hv
-      rw [← zero_add (ι v), ← add_self₂ x, add_assoc]
-      exact Finset.mem_add.mpr ⟨x, ha, x + ι v, h, rfl⟩
-    simp [indicator, hb]
-  · simp [indicator, ha]
-
-private lemma coefficient_zero_bound (ι : V →ₗ[K] G) (A : Finset G) (α : ℝ)
-    (hA : α * (Fintype.card G : ℝ) ≤ A.card) :
-    α * ((Fintype.card V : ℝ) * A.card) ≤ coefficient (correlation ι (indicator A)) 0 := by
-  let T (x : G) := ∑ v : V, indicator A (x + ι v)
-  have hsum : ∑ x : G, T x = (Fintype.card V : ℝ) * A.card := by
-    change (∑ x : G, ∑ v : V, indicator A (x + ι v)) = _
-    rw [sum_comm]
-    have h (v : V) : (∑ x : G, indicator A (x + ι v)) = A.card := by
-      calc
-        _ = ∑ x : G, indicator A x := Fintype.sum_equiv (Equiv.addRight (ι v)) _ _ fun _ => rfl
-        _ = _ := sum_indicator A
-    simp [h, nsmul_eq_mul]
-  have hsquare := sq_sum_le_card_mul_sum_sq (s := (univ : Finset G)) (f := T)
-  simp only [hsum, card_univ] at hsquare
-  have hcoeff := coefficient_square ι (indicator A) (0 : Module.Dual K V)
-  simp only [sign_zero, mul_one] at hcoeff
-  change (Fintype.card V : ℝ) * coefficient (correlation ι (indicator A)) 0 =
-    ∑ x : G, T x ^ 2 at hcoeff
-  rw [← hcoeff] at hsquare
-  have hV : (0 : ℝ) < Fintype.card V := by positivity
-  have hG : (0 : ℝ) < Fintype.card G := by positivity
-  have hproduct := mul_le_mul_of_nonneg_left hA
-    (show 0 ≤ (Fintype.card V : ℝ) ^ 2 * A.card by positivity)
-  apply le_of_mul_le_mul_left _ (mul_pos hG hV)
-  nlinarith only [hsquare, hproduct]
-
-omit [Fintype V] in
-private lemma sign_filter_sum (χ : Module.Dual K V) (S : Finset V) :
-    (∑ v ∈ S, sign χ v) = 2 * ((S.filter fun v => χ v = 0).card : ℝ) - S.card := by
-  have hsplit : (∑ v ∈ S with χ v = 0, sign χ v) +
-      (∑ v ∈ S with ¬χ v = 0, sign χ v) = (∑ v ∈ S, sign χ v) :=
-    sum_filter_add_sum_filter_not _ _ _
-  have hzero : (∑ v ∈ S with χ v = 0, sign χ v) = (S.filter fun v => χ v = 0).card := by
-    calc
-      _ = ∑ v ∈ S with χ v = 0, (1 : ℝ) := by
-        apply sum_congr rfl
-        intro v hv
-        simp [sign, (mem_filter.mp hv).2]
-      _ = _ := by simp
-  have hone : (∑ v ∈ S with ¬χ v = 0, sign χ v) =
-      -((S.filter fun v => ¬χ v = 0).card : ℝ) := by
-    calc
-      _ = ∑ v ∈ S with ¬χ v = 0, (-1 : ℝ) := by
-        apply sum_congr rfl
-        intro v hv
-        simp [sign, (mem_filter.mp hv).2]
-      _ = _ := by simp [nsmul_eq_mul]
-  have hcard := card_filter_add_card_filter_not (s := S) (p := fun v => χ v = 0)
-  have hcardR := congrArg (fun n : ℕ => (n : ℝ)) hcard
-  push_cast at hcardR
-  linarith
-
 private lemma find_cut (ι : V →ₗ[K] G) (A : Finset G) (S : Finset V) (α : ℝ)
-    (ha : 0 < α) (hA : α * (Fintype.card G : ℝ) ≤ A.card)
-    (hS : S.Nonempty) (hbad : ∀ v ∈ S, ι v ∉ A + A) :
-    ∃ χ : Module.Dual K V, χ ≠ 0 ∧
-      ((S.filter fun v => χ v = 0).card : ℝ) ≤ ((1 - α/2) / 2) * S.card := by
-  let c := coefficient (correlation ι (indicator A))
-  let t (χ : Module.Dual K V) := ∑ w ∈ S, sign χ w
+    (ha : 0 < α) (hA : α * (Fintype.card G : ℝ) ≤ A.card) (hS : S.Nonempty) (hbad : ∀ v ∈ S, ι v ∉ A + A) :
+    ∃ χ : Dual K V, χ ≠ 0 ∧ ((S.filter fun v => χ v = 0).card : ℝ) ≤ ((1 - α / 2) / 2) * S.card := by
+  let c := coeff (corr ι (ind A))
+  let t (χ : Dual K V) := ∑ w ∈ S, sg χ w
   let M := (Fintype.card V : ℝ) * A.card
-  have hM : 0 < M := by
-    have hg : (0 : ℝ) < Fintype.card G := by positivity
-    exact mul_pos (by positivity) ((mul_pos ha hg).trans_le hA)
+  have hM : 0 < M := mul_pos (by positivity) ((mul_pos ha (by positivity : (0 : ℝ) < Fintype.card G)).trans_le hA)
   have hcard : 0 < (S.card : ℝ) := by exact_mod_cast hS.card_pos
-  have hcn (χ : Module.Dual K V) : 0 ≤ c χ := coefficient_nonneg ι (indicator A) χ
-  have hc0 : α * M ≤ c 0 := coefficient_zero_bound ι A α hA
-  have hsc : ∑ χ : Module.Dual K V, c χ = M := by
-    rw [show c = coefficient (correlation ι (indicator A)) from rfl,
-      coefficient_sum, correlation_zero]
-  have hst : ∑ χ : Module.Dual K V, c χ * t χ = 0 := by
-    change (∑ χ : Module.Dual K V, coefficient (correlation ι (indicator A)) χ *
-      (∑ w ∈ S, sign χ w)) = 0
-    rw [coefficient_pairing, sum_eq_zero fun v hv => correlation_vanish ι A (hbad v hv), mul_zero]
-  have ht0 : t 0 = S.card := by simp [t, sign_zero]
-  have hθ : 0 < α/2 := by positivity
-  suffices ∃ χ : Module.Dual K V, χ ≠ 0 ∧ t χ ≤ -(α/2) * S.card by
+  have hcn (χ : Dual K V) : 0 ≤ c χ := nonneg_of_mul_nonneg_right (by rw [coeff_sq]; exact sum_nonneg fun _ _ => sq_nonneg _) (by positivity : (0 : ℝ) < Fintype.card V)
+  have hc0 : α * M ≤ c 0 := by
+    let T (x : G) := ∑ v : V, ind A (x + ι v)
+    have hsum : ∑ x : G, T x = M := by
+      change ∑ x : G, ∑ v : V, ind A (x + ι v) = _; rw [sum_comm]
+      have h (v : V) : ∑ x : G, ind A (x + ι v) = A.card :=
+        (Fintype.sum_equiv (Equiv.addRight (ι v)) _ _ fun _ => rfl).trans (by simp [ind])
+      simp [h, M, nsmul_eq_mul]
+    have hsq := sq_sum_le_card_mul_sum_sq (s := (univ : Finset G)) (f := T)
+    simp only [hsum, card_univ] at hsq
+    have hcf := coeff_sq ι (ind A) (0 : Dual K V); simp only [sg, LinearMap.zero_apply, ↓reduceIte, mul_one] at hcf
+    change (Fintype.card V : ℝ) * c 0 = ∑ x : G, T x ^ 2 at hcf; rw [← hcf] at hsq
+    have hp := mul_le_mul_of_nonneg_left hA (by positivity : 0 ≤ (Fintype.card V : ℝ) ^ 2 * A.card)
+    apply le_of_mul_le_mul_left _ (mul_pos (by positivity : (0 : ℝ) < Fintype.card G) (by positivity : (0 : ℝ) < Fintype.card V))
+    dsimp only [M] at hsq ⊢; nlinarith only [hsq, hp]
+  have hsc : ∑ χ : Dual K V, c χ = M := by
+    have h0 : corr ι (ind A) 0 = A.card := by
+      unfold corr; simp_rw [map_zero, add_zero]
+      convert (show ∑ x : G, ind A x = A.card by simp [ind]) using 1
+      exact sum_congr rfl fun x _ => by by_cases h : x ∈ A <;> simp [ind, h]
+    calc ∑ χ : Dual K V, c χ = (Fintype.card V : ℝ) * corr ι (ind A) 0 := by
+          simp_rw [c, coeff]; rw [sum_comm]; simp [← mul_sum, sg_sum, mul_comm]
+      _ = M := by rw [h0]
+  have hst : ∑ χ : Dual K V, c χ * t χ = 0 := by
+    have hvan {v : V} (hv : ι v ∉ A + A) : corr ι (ind A) v = 0 := sum_eq_zero fun x _ => by
+      by_cases ha : x ∈ A
+      · have hb : x + ι v ∉ A := fun h => hv <| by rw [← zero_add (ι v), ← add2 x, add_assoc]; exact mem_add.mpr ⟨x, ha, x + ι v, h, rfl⟩
+        simp [ind, hb]
+      · simp [ind, ha]
+    have hp : ∑ χ : Dual K V, c χ * t χ = (Fintype.card V : ℝ) * ∑ w ∈ S, corr ι (ind A) w := by
+      calc _ = ∑ χ : Dual K V, ∑ w ∈ S, ∑ v : V, corr ι (ind A) v * (sg χ v * sg χ w) := by
+            simp_rw [t, mul_sum, c, coeff, sum_mul, mul_assoc]
+        _ = ∑ w ∈ S, ∑ v : V, corr ι (ind A) v * ∑ χ : Dual K V, sg χ v * sg χ w := by
+            rw [sum_comm]; exact sum_congr rfl fun _ _ => by rw [sum_comm]; simp_rw [mul_sum]
+        _ = _ := by
+            have hort (v w : V) : ∑ χ : Dual K V, sg χ v * sg χ w = if v = w then (Fintype.card V : ℝ) else 0 := by
+              simp_rw [← sg_add, sg_sum]; congr 1; exact propext ⟨fun h => by rw [← add_zero v, ← add2 w, ← add_assoc, h, zero_add], fun h => h ▸ add2 v⟩
+            simp_rw [hort, mul_ite, mul_zero]; simp [mul_comm, mul_sum]
+    rw [hp, sum_eq_zero fun v hv => hvan (hbad v hv), mul_zero]
+  have ht0 : t 0 = S.card := by simp [t, sg]
+  suffices ∃ χ : Dual K V, χ ≠ 0 ∧ t χ ≤ -(α / 2) * S.card by
     obtain ⟨χ, hχ, ht⟩ := this
     refine ⟨χ, hχ, ?_⟩
-    change (∑ w ∈ S, sign χ w) ≤ _ at ht
-    rw [sign_filter_sum] at ht
-    linarith
+    have hsp := sum_filter_add_sum_filter_not S (fun v => χ v = 0) (sg χ)
+    have hz : ∑ v ∈ S with χ v = 0, sg χ v = ((S.filter fun v => χ v = 0).card : ℝ) :=
+      (sum_congr rfl fun v hv => show sg χ v = 1 by simp [sg, (mem_filter.mp hv).2]).trans (by simp)
+    have h1 : ∑ v ∈ S with ¬χ v = 0, sg χ v = -((S.filter fun v => ¬χ v = 0).card : ℝ) :=
+      (sum_congr rfl fun v hv => show sg χ v = -1 by simp [sg, (mem_filter.mp hv).2]).trans (by simp [nsmul_eq_mul])
+    have hcR : ((S.filter fun v => χ v = 0).card : ℝ) + ((S.filter fun v => ¬χ v = 0).card : ℝ) = S.card := by
+      exact_mod_cast card_filter_add_card_filter_not (s := S) (p := fun v => χ v = 0)
+    change ∑ w ∈ S, sg χ w ≤ _ at ht; linarith
   by_contra! h
-  let f (χ : Module.Dual K V) := c χ * (t χ + (α/2) * S.card)
-  have hfn (χ : Module.Dual K V) : 0 ≤ f χ := by
-    apply mul_nonneg (hcn χ)
-    by_cases hχ : χ = 0
-    · rw [hχ, ht0]
-      positivity
+  let f (χ : Dual K V) := c χ * (t χ + (α / 2) * S.card)
+  have hfn (χ : Dual K V) : 0 ≤ f χ := mul_nonneg (hcn χ) <| by
+    by_cases hχ : χ = 0; · rw [hχ, ht0]; positivity
     · linarith [h χ hχ]
-  have hsingle : f 0 ≤ ∑ χ : Module.Dual K V, f χ :=
-    single_le_sum (fun χ _ => hfn χ) (mem_univ _)
-  have hsum : ∑ χ : Module.Dual K V, f χ = M * ((α/2) * S.card) := by
-    simp only [f, mul_add, sum_add_distrib, ← sum_mul, hsc, hst, zero_add]
-  rw [hsum] at hsingle
-  have hpos : 0 < (α/2) * (M * S.card) := mul_pos hθ (mul_pos hM hcard)
-  have hle : α * M * S.card ≤ f 0 := by
-    calc
-      α * M * S.card ≤ c 0 * S.card := mul_le_mul_of_nonneg_right hc0 hcard.le
-      _ ≤ _ := by
-        change c 0 * S.card ≤ c 0 * (t 0 + (α/2) * S.card)
-        rw [ht0]
-        exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (by positivity)) (hcn 0)
-  linarith only [hsingle, hpos, hle]
+  have hsing : f 0 ≤ M * ((α / 2) * S.card) := by
+    have := single_le_sum (f := f) (fun χ _ => hfn χ) (mem_univ (0 : Dual K V))
+    simpa only [f, mul_add, sum_add_distrib, ← sum_mul, hsc, hst, zero_add] using this
+  have hle : α * M * S.card ≤ f 0 :=
+    (mul_le_mul_of_nonneg_right hc0 hcard.le).trans <| by
+      change c 0 * S.card ≤ c 0 * (t 0 + (α / 2) * S.card)
+      rw [ht0]; exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (by positivity)) (hcn 0)
+  have hpos : 0 < (α / 2) * (M * S.card) := mul_pos (by positivity) (mul_pos hM hcard)
+  linarith only [hsing, hpos, hle]
 
-private local instance fintypeSubspace (W : Submodule K G) : Fintype W := Fintype.ofFinite _
-
-private def missing (A : Finset G) (W : Submodule K G) : Finset W :=
-  univ.filter fun v => (v : G) ∉ A + A
-
-private lemma mem_missing {A : Finset G} {W : Submodule K G} {v : W} :
-    v ∈ missing A W ↔ (v : G) ∉ A + A := by simp [missing]
-
-private lemma restrict_missing (A : Finset G) (W : Submodule K G)
-    (χ : Module.Dual K W) :
-    (missing A ((LinearMap.ker χ).map W.subtype)).card =
-      ((missing A W).filter fun v => χ v = 0).card := by
-  let W' : Submodule K G := (LinearMap.ker χ).map W.subtype
-  have hle : W' ≤ W := by
-    intro v hv
-    obtain ⟨w, hw, rfl⟩ := Submodule.mem_map.mp hv
-    exact w.property
-  let e : W' ↪ W := ⟨fun v => ⟨v, hle v.property⟩,
-    fun _ _ h => Subtype.ext (congrArg (fun w : W => (w : G)) h)⟩
-  suffices h : (missing A W').map e = (missing A W).filter fun v => χ v = 0 by
-    simpa only [card_map] using congrArg card h
-  ext v
-  constructor
-  · intro hv
-    obtain ⟨w, hw, rfl⟩ := mem_map.mp hv
-    refine mem_filter.mpr ⟨mem_missing.mpr ((mem_missing (W := W')).mp hw), ?_⟩
-    obtain ⟨u, hu, hwu⟩ := Submodule.mem_map.mp w.property
-    have he : e w = u := Subtype.ext hwu.symm
-    rw [he]
-    exact LinearMap.mem_ker.mp hu
-  · intro hv
-    obtain ⟨hv, hχ⟩ := mem_filter.mp hv
-    have hvW : (v : G) ∈ W' := Submodule.mem_map.mpr ⟨v, LinearMap.mem_ker.mpr hχ, rfl⟩
-    exact mem_map.mpr ⟨⟨v, hvW⟩, mem_missing.mpr ((mem_missing (W := W)).mp hv), Subtype.ext rfl⟩
-
-private lemma restrict_rank (W : Submodule K G) (χ : Module.Dual K W) (hχ : χ ≠ 0) :
-    finrank K ((LinearMap.ker χ).map W.subtype : Submodule K G) + 1 = finrank K W := by
-  have hx : ∃ x : W, χ x = 1 := by
-    by_contra! hx
-    apply hχ
-    ext x
-    exact (zero_or_one (χ x)).resolve_right (hx x)
-  obtain ⟨x, hx⟩ := hx
-  have hsurj : Function.Surjective χ := by
-    intro y
-    rcases zero_or_one y with rfl | rfl
-    · exact ⟨0, map_zero χ⟩
-    · exact ⟨x, hx⟩
-  have hd := LinearMap.finrank_range_add_finrank_ker χ
-  rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, finrank_self] at hd
-  rw [← (Submodule.equivMapOfInjective W.subtype Subtype.val_injective _).finrank_eq,
-    add_comm]
-  exact hd
-
-private lemma sumset_restrict (A : Finset G) (α : ℝ) (ha : 0 < α)
-    (hA : α * (Fintype.card G : ℝ) ≤ A.card) (W : Submodule K G)
-    (hW : (missing A W).Nonempty) :
-    ∃ W' : Submodule K G, finrank K W' + 1 = finrank K W ∧
-      ((missing A W').card : ℝ) ≤ (1 - α/2) / 2 * (missing A W).card := by
-  obtain ⟨χ, hχ, hc⟩ := find_cut W.subtype A (missing A W) α ha hA hW
-    (fun _ h => mem_missing.mp h)
-  exact ⟨(LinearMap.ker χ).map W.subtype, restrict_rank W χ hχ,
-    (by rw [restrict_missing]; exact hc)⟩
-
-private lemma iterate_restrict (A : Finset G) (α : ℝ) (ha : 0 < α) (ha' : α ≤ 1)
+private lemma iter_rest (A : Finset G) (α : ℝ) (ha : 0 < α) (ha' : α ≤ 1)
     (hA : α * (Fintype.card G : ℝ) ≤ A.card) (i : ℕ) :
     ∃ W : Submodule K G, finrank K G - i ≤ finrank K W ∧
-      ((missing A W).card : ℝ) ≤ Fintype.card G * ((1 - α/2) / 2) ^ i := by
-  have hr : 0 ≤ (1 - α/2) / 2 := by linarith
+      ((miss A W).card : ℝ) ≤ Fintype.card G * ((1 - α / 2) / 2) ^ i := by
+  have hr : 0 ≤ (1 - α / 2) / 2 := by linarith
   induction i with
   | zero =>
-      refine ⟨⊤, by simp, ?_⟩
-      simpa using (show ((missing A (⊤ : Submodule K G)).card : ℝ) ≤ Fintype.card G by
-        exact_mod_cast (card_le_univ (s := missing A (⊤ : Submodule K G))).trans_eq
-          (Fintype.card_congr (Submodule.topEquiv : (⊤ : Submodule K G) ≃ₗ[K] G).toEquiv))
+    refine ⟨⊤, by simp, ?_⟩
+    simpa using (show ((miss A (⊤ : Submodule K G)).card : ℝ) ≤ Fintype.card G by
+      exact_mod_cast (card_le_univ (s := miss A (⊤ : Submodule K G))).trans_eq
+        (Fintype.card_congr (Submodule.topEquiv : (⊤ : Submodule K G) ≃ₗ[K] G).toEquiv))
   | succ i ih =>
-      obtain ⟨W, hd, hs⟩ := ih
-      by_cases h : (missing A W).Nonempty
-      · obtain ⟨W', hd', hs'⟩ := sumset_restrict A α ha hA W h
-        refine ⟨W', by omega, ?_⟩
-        calc
-          _ ≤ (1 - α/2) / 2 * (missing A W).card := hs'
-          _ ≤ (1 - α/2) / 2 * (Fintype.card G * ((1 - α/2) / 2) ^ i) :=
-            mul_le_mul_of_nonneg_left hs hr
-          _ = _ := by rw [pow_succ]; ring
-      · refine ⟨W, by omega, ?_⟩
-        have he := not_nonempty_iff_eq_empty.mp h
-        rw [he, card_empty, Nat.cast_zero]
-        positivity
+    obtain ⟨W, hd, hs⟩ := ih
+    by_cases h : (miss A W).Nonempty
+    · obtain ⟨χ, hχ, hc⟩ := find_cut W.subtype A (miss A W) α ha hA h fun _ hv => (mem_filter.mp hv).2
+      let W' : Submodule K G := (LinearMap.ker χ).map W.subtype
+      have hrm : (miss A W').card = ((miss A W).filter fun v => χ v = 0).card := by
+        have hle : W' ≤ W := fun _ hv => let ⟨w, _, e⟩ := Submodule.mem_map.mp hv; e ▸ w.2
+        let e : W' ↪ W := ⟨fun v => ⟨v, hle v.2⟩, fun _ _ h => Subtype.ext (congrArg (fun w : W => (w : G)) h)⟩
+        suffices (miss A W').map e = (miss A W).filter fun v => χ v = 0 by simpa only [card_map] using congrArg card this
+        ext v; refine ⟨fun hv => ?_, fun hv => ?_⟩
+        · obtain ⟨w, hw, rfl⟩ := mem_map.mp hv
+          obtain ⟨u, hu, hwu⟩ := Submodule.mem_map.mp w.2
+          exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hw).2⟩, (show e w = u from Subtype.ext hwu.symm) ▸ LinearMap.mem_ker.mp hu⟩
+        · obtain ⟨hv, hχv⟩ := mem_filter.mp hv
+          exact mem_map.mpr ⟨⟨v, Submodule.mem_map.mpr ⟨v, LinearMap.mem_ker.mpr hχv, rfl⟩⟩,
+            mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hv).2⟩, Subtype.ext rfl⟩
+      have hrk : finrank K W' + 1 = finrank K W := by
+        obtain ⟨x, hx⟩ : ∃ x : W, χ x = 1 := by by_contra! h0; exact hχ (LinearMap.ext fun x => (z01 (χ x)).resolve_right (h0 x))
+        have hsurj : Function.Surjective χ := fun y => (z01 y).elim (fun e => ⟨0, e ▸ map_zero χ⟩) (fun e => ⟨x, e ▸ hx⟩)
+        have hdim := LinearMap.finrank_range_add_finrank_ker χ
+        rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, finrank_self] at hdim
+        rwa [← (Submodule.equivMapOfInjective W.subtype Subtype.val_injective _).finrank_eq, add_comm]
+      refine ⟨W', by omega, ?_⟩
+      calc ((miss A W').card : ℝ) ≤ (1 - α / 2) / 2 * (miss A W).card := by rw [hrm]; exact hc
+        _ ≤ (1 - α / 2) / 2 * (Fintype.card G * ((1 - α / 2) / 2) ^ i) := mul_le_mul_of_nonneg_left hs hr
+        _ = _ := by rw [pow_succ]; ring
+    · refine ⟨W, by omega, ?_⟩; rw [not_nonempty_iff_eq_empty.mp h, card_empty, Nat.cast_zero]; positivity
 
-private lemma dim_vector (n : ℕ) : finrank K (𝔽₂ n) = n := by
-  rw [Module.finrank_pi, Fintype.card_fin]
+end DS51
 
-private lemma card_vector (n : ℕ) : Fintype.card (𝔽₂ n) = 2 ^ n := by
-  simp [𝔽₂, 𝔽, ZMod.card]
-
-private lemma coset_lower (n B : ℕ) (α : ℝ) (ha : 0 < α) (ha' : α ≤ 1)
-    (hB : 1 ≤ B) (hn : 2 * B ≤ n) (hp : (1 - α/2) ^ (B-1) < 1/2)
-    (A : Finset (𝔽₂ n)) (hA : α ≤ A.dens) :
-    n / B ≤ maxCosetDim K (𝔽₂ n) ↑(A + A) := by
-  let d := n / B
-  have hd : 0 < d := Nat.div_pos (by omega : B ≤ n) (by omega)
-  have hdle : d ≤ n := Nat.div_le_self n B
-  have hBd : d * B ≤ n := Nat.div_mul_le_self n B
-  have hExp : (B-1)*d ≤ n-d := by
-    have hEq : (B-1)*d + d = d*B := by
-      rw [← Nat.add_one_mul, Nat.sub_add_cancel hB, mul_comm]
-    omega
-  have hU : α * (Fintype.card (𝔽₂ n) : ℝ) ≤ A.card := by
-    have H := mul_le_mul_of_nonneg_right hA
-      (show 0 ≤ (Fintype.card (𝔽₂ n) : ℝ) by positivity)
-    exact H.trans_eq (Finset.nnratCast_dens_mul_natCast_card A)
-  obtain ⟨W, hdim, hcard⟩ := iterate_restrict A α ha ha' hU (n-d)
-  rw [dim_vector] at hdim
-  rw [card_vector, Nat.cast_pow, Nat.cast_ofNat] at hcard
-  have hr₀ : 0 ≤ 1 - α/2 := by linarith
-  have hr₁ : 1 - α/2 ≤ 1 := by linarith
-  have hratio : (2:ℝ)^n * ((1 - α/2)/2)^(n-d) = 2^d * (1-α/2)^(n-d) := by
-    rw [div_pow]
-    calc
-      _ = (2^d * 2^(n-d)) * ((1-α/2)^(n-d) / 2^(n-d)) := by
-        rw [← pow_add, Nat.add_sub_of_le hdle]
-      _ = _ := by field_simp
-  have hc : ((missing A W).card : ℝ) < 1 := by
-    calc
-      _ ≤ (2:ℝ)^n * ((1-α/2)/2)^(n-d) := hcard
-      _ = 2^d * (1-α/2)^(n-d) := hratio
-      _ ≤ 2^d * (1-α/2)^((B-1)*d) :=
-        mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hr₀ hr₁ hExp) (by positivity)
-      _ = (2 * (1-α/2)^(B-1))^d := by rw [pow_mul, mul_pow]
-      _ < 1 := by
-        simpa using pow_lt_pow_left₀ (by linarith : 2 * (1-α/2)^(B-1) < (1:ℝ))
-          (by positivity : 0 ≤ 2 * (1-α/2)^(B-1)) (Nat.ne_of_gt hd)
-  have hzero : (missing A W).card < 1 := by exact_mod_cast hc
-  have he : missing A W = ∅ := card_eq_zero.mp (by omega)
-  have hw : (W.toAffineSubspace : Set (𝔽₂ n)) ⊆ ↑(A + A) := by
-    intro x hx
-    by_contra hx'
-    have hmem : (⟨x, hx⟩ : W) ∈ missing A W := by
-      apply mem_missing.mpr
-      intro hsum
-      apply hx'
-      change x ∈ A + A
-      obtain ⟨a, ha, b, hb, hab⟩ := (@Finset.mem_add (𝔽₂ n) (Classical.decEq _) _ A A x).mp hsum
-      exact Finset.mem_add.mpr ⟨a, ha, b, hb, hab⟩
-    simp [he] at hmem
-  have hmono := maxCosetDim_mono K (𝔽₂ n) hw
-  rw [maxCosetDim_affineSubspace, Submodule.toAffineSubspace_direction] at hmono
-  exact (by omega : d ≤ finrank K W).trans hmono
-
-end DenseSumset
-
-open Filter DenseSumset
+open DS51
 
 theorem OMA.solution : type_of% @Green51.green_51.lower := by
   intro α ha ha'
-  obtain ⟨t, ht⟩ := exists_pow_lt_of_lt_one (by norm_num : (0:ℝ) < 1/2)
-    (show 1-α/2 < 1 by linarith)
-  let B := t+1
+  obtain ⟨t, ht⟩ := exists_pow_lt_of_lt_one (by norm_num : (0 : ℝ) < 1 / 2) (show 1 - α / 2 < 1 by linarith)
+  let B := t + 1
   have hB : 1 ≤ B := Nat.succ_pos _
-  have hBR : (0:ℝ) < B := by exact_mod_cast hB
-  refine ⟨1 / (2 * (B:ℝ)), by positivity, ?_⟩
+  refine ⟨1 / (2 * (B : ℝ)), by positivity, ?_⟩
   filter_upwards [eventually_ge_atTop (2 * B)] with n hn
-  have hNe : { maxCosetDim (ZMod 2) (𝔽₂ n) ↑(A + A) |
-      (A : Finset (𝔽₂ n)) (_h : A.dens ≥ α) }.Nonempty :=
+  have hNe : {maxCosetDim K (𝔽₂ n) ↑(A + A) | (A : Finset (𝔽₂ n)) (_h : A.dens ≥ α)}.Nonempty :=
     ⟨_, ⟨univ, by simpa using ha', rfl⟩⟩
-  have hlower : n / B ≤ Green51.guaranteedMaxCosetDim n α := by
-    apply le_csInf hNe
+  have hlow : n / B ≤ Green51.guaranteedMaxCosetDim n α := le_csInf hNe <| by
     rintro _ ⟨A, hA, rfl⟩
-    exact coset_lower n B α ha ha' hB hn (by simpa [B] using ht) A hA
+    let d := n / B
+    have hd : 0 < d := Nat.div_pos (by omega : B ≤ n) (by omega)
+    have hdle : d ≤ n := Nat.div_le_self n B
+    have hBd : d * B ≤ n := Nat.div_mul_le_self n B
+    have hExp : (B - 1) * d ≤ n - d := by
+      have : (B - 1) * d + d = d * B := by rw [← Nat.add_one_mul, Nat.sub_add_cancel hB, mul_comm]
+      omega
+    have hU : α * (Fintype.card (𝔽₂ n) : ℝ) ≤ A.card :=
+      (mul_le_mul_of_nonneg_right hA (by positivity)).trans_eq (nnratCast_dens_mul_natCast_card A)
+    obtain ⟨W, hdim, hcard⟩ := iter_rest A α ha ha' hU (n - d)
+    rw [finrank_pi, Fintype.card_fin] at hdim
+    rw [show Fintype.card (𝔽₂ n) = 2 ^ n by simp [𝔽₂, 𝔽, ZMod.card], Nat.cast_pow, Nat.cast_ofNat] at hcard
+    have hc : ((miss A W).card : ℝ) < 1 := calc
+      _ ≤ (2 : ℝ) ^ n * ((1 - α / 2) / 2) ^ (n - d) := hcard
+      _ = 2 ^ d * (1 - α / 2) ^ (n - d) := by
+          rw [div_pow, show (2 : ℝ) ^ n = 2 ^ d * 2 ^ (n - d) by rw [← pow_add, Nat.add_sub_of_le hdle]]; field_simp
+      _ ≤ 2 ^ d * (1 - α / 2) ^ ((B - 1) * d) := mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (by linarith) (by linarith) hExp) (by positivity)
+      _ = (2 * (1 - α / 2) ^ (B - 1)) ^ d := by rw [pow_mul, mul_pow]
+      _ < 1 := by
+          have hlt : 2 * (1 - α / 2) ^ (B - 1) < (1 : ℝ) := by simpa [B] using show 2 * (1 - α / 2) ^ t < 1 by linarith
+          simpa using pow_lt_pow_left₀ hlt (mul_nonneg (by norm_num) (pow_nonneg (by linarith) _)) (Nat.ne_of_gt hd)
+    have he : miss A W = ∅ := card_eq_zero.mp (by
+      have : (miss A W).card < 1 := by exact_mod_cast hc
+      omega)
+    have hw : (W.toAffineSubspace : Set (𝔽₂ n)) ⊆ ↑(A + A) := fun x hx => not_not.mp fun hx' => by
+      have hm : (⟨x, hx⟩ : W) ∈ miss A W := mem_miss.mpr fun hsum => hx' <| by
+        obtain ⟨a, ha, b, hb, hab⟩ := (@mem_add (𝔽₂ n) (Classical.decEq _) _ A A x).mp hsum
+        exact mem_add.mpr ⟨a, ha, b, hb, hab⟩
+      simp [he] at hm
+    have hmono := maxCosetDim_mono K (𝔽₂ n) hw
+    rw [maxCosetDim_affineSubspace, Submodule.toAffineSubspace_direction] at hmono
+    exact (by omega : d ≤ finrank K W).trans hmono
   have hdpos : 0 < n / B := Nat.div_pos (by omega : B ≤ n) (by omega)
-  have hrem := Nat.mod_lt n (by omega : 0 < B)
-  have hdecomp := Nat.mod_add_div n B
-  have hsmall : n ≤ 2 * (B * (n / B)) := by
-    have hm : B ≤ B * (n / B) := by simpa using Nat.mul_le_mul_left B hdpos
+  have hsmallN : n ≤ 2 * (B * (n / B)) := by
+    have := Nat.mod_lt n (by omega : 0 < B)
+    have := Nat.mod_add_div n B
+    have : B ≤ B * (n / B) := by simpa using Nat.mul_le_mul_left B hdpos
     omega
-  have hsmallR := Nat.cast_le (α := ℝ).mpr hsmall
-  push_cast at hsmallR
-  refine le_trans (b := ((n / B : ℕ) : ℝ)) ?_ (by exact_mod_cast hlower)
-  rw [one_div, inv_mul_eq_div]
-  apply (div_le_iff₀ (by positivity : 0 < 2 * (B:ℝ))).2
-  linarith
+  have hsmall : (n : ℝ) ≤ 2 * ((B : ℝ) * ((n / B : ℕ) : ℝ)) := by exact_mod_cast hsmallN
+  refine le_trans (b := ((n / B : ℕ) : ℝ)) ?_ (by exact_mod_cast hlow)
+  rw [one_div, inv_mul_eq_div, div_le_iff₀ (by positivity : 0 < 2 * (B : ℝ))]; linarith
+end

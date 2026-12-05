@@ -13,6 +13,8 @@ has a natural density $\delta(l)$, and $\sum_{l=0}^{\infty} \delta(l) = 1$.
 
 open Nat Filter Topology Finset
 
+abbrev UAC := UnitAddCircle
+
 namespace Erdos942DensityProof
 
 /- ### Section 1: Powerful numbers as `a ^ 2 * b ^ 3` and tail bound -/
@@ -141,8 +143,8 @@ private lemma E_unique_a {b n a₁ a₂ : ℕ} (hb : 1 ≤ b)
 
 private lemma h_zero : Erdos942.erdos_942.h 0 = 1 := by
   unfold Erdos942.erdos_942.h
-  have hIco : Finset.Ico (0 ^ 2) ((0 + 1) ^ 2) = {0} := by decide
-  rw [hIco, Finset.filter_singleton, if_pos (Nat.Full.zero_right 2)]
+  have hIco : Ico (0 ^ 2) ((0 + 1) ^ 2) = {0} := by decide
+  rw [hIco, filter_singleton, if_pos (Nat.Full.zero_right 2)]
   simp
 
 private lemma b_le_sq_mul_cube {a b : ℕ} (ha : 1 ≤ a) : b ≤ a ^ 2 * b ^ 3 := by
@@ -153,37 +155,37 @@ private lemma b_le_sq_mul_cube {a b : ℕ} (ha : 1 ≤ a) : b ≤ a ^ 2 * b ^ 3 
 private lemma h_eq_card_E {n : ℕ} (hn : 1 ≤ n) :
     Erdos942.erdos_942.h n =
       open scoped Classical in
-      ((Finset.Icc 1 ((n + 1) ^ 2)).filter (fun b => Squarefree b ∧ E b n)).card := by
+      ((Icc 1 ((n + 1) ^ 2)).filter (fun b => Squarefree b ∧ E b n)).card := by
   classical
   unfold Erdos942.erdos_942.h
   symm
-  refine Finset.card_bij
-    (fun b hb => (Classical.choose ((Finset.mem_filter.mp hb).2.2)) ^ 2 * b ^ 3) ?_ ?_ ?_
+  refine card_bij
+    (fun b hb => (Classical.choose ((mem_filter.mp hb).2.2)) ^ 2 * b ^ 3) ?_ ?_ ?_
   · intro b hb
-    obtain ⟨hbI, hsq, hE⟩ := Finset.mem_filter.mp hb
+    obtain ⟨hbI, hsq, hE⟩ := mem_filter.mp hb
     obtain ⟨ha1, hlo, hhi⟩ := Classical.choose_spec hE
-    rw [Finset.mem_filter, Finset.mem_Ico]
+    rw [mem_filter, mem_Ico]
     refine ⟨⟨hlo, hhi⟩, ?_⟩
     have hm1 : 1 ≤ Classical.choose hE ^ 2 * b ^ 3 := by
       have : 1 ≤ n ^ 2 := by nlinarith
       omega
     exact (powerful_iff_sq_mul_cube hm1).mpr ⟨Classical.choose hE, b, ha1, hsq, rfl⟩
   · intro b₁ hb₁ b₂ hb₂ heq
-    obtain ⟨_, hsq₁, hE₁⟩ := Finset.mem_filter.mp hb₁
-    obtain ⟨_, hsq₂, hE₂⟩ := Finset.mem_filter.mp hb₂
+    obtain ⟨_, hsq₁, hE₁⟩ := mem_filter.mp hb₁
+    obtain ⟨_, hsq₂, hE₂⟩ := mem_filter.mp hb₂
     have ha₁ := (Classical.choose_spec hE₁).1
     have ha₂ := (Classical.choose_spec hE₂).1
     exact (sq_mul_cube_unique ha₁ hsq₁ ha₂ hsq₂ heq).2
   · intro m hm
-    rw [Finset.mem_filter, Finset.mem_Ico] at hm
+    rw [mem_filter, mem_Ico] at hm
     obtain ⟨⟨hlo, hhi⟩, hpow⟩ := hm
     have hm1 : 1 ≤ m := by nlinarith
     obtain ⟨a, b, ha1, hsq, rfl⟩ := (powerful_iff_sq_mul_cube hm1).mp hpow
     have hb1 : 1 ≤ b := Nat.pos_of_ne_zero hsq.ne_zero
     have hb_le : b ≤ (n + 1) ^ 2 := le_of_lt (lt_of_le_of_lt (b_le_sq_mul_cube ha1) hhi)
     have hE : E b n := ⟨a, ha1, hlo, hhi⟩
-    have hmem : b ∈ (Finset.Icc 1 ((n + 1) ^ 2)).filter (fun b => Squarefree b ∧ E b n) := by
-      rw [Finset.mem_filter, Finset.mem_Icc]
+    have hmem : b ∈ (Icc 1 ((n + 1) ^ 2)).filter (fun b => Squarefree b ∧ E b n) := by
+      rw [mem_filter, mem_Icc]
       exact ⟨⟨hb1, hb_le⟩, hsq, hE⟩
     refine ⟨b, hmem, ?_⟩
     have hspec := Classical.choose_spec hE
@@ -194,37 +196,37 @@ private lemma h_eq_card_E {n : ℕ} (hn : 1 ≤ n) :
 /-- Truncated count of powerful numbers in `[n ^ 2, (n + 1) ^ 2)` coming from `b ≤ B`. -/
 private noncomputable def hTrunc (B n : ℕ) : ℕ :=
   open scoped Classical in
-  ((Finset.Icc 1 B).filter (fun b => Squarefree b ∧ E b n)).card
+  ((Icc 1 B).filter (fun b => Squarefree b ∧ E b n)).card
 
 private lemma hTrunc_le_h {B n : ℕ} (hn : 1 ≤ n) : hTrunc B n ≤ Erdos942.erdos_942.h n := by
   classical
   rw [h_eq_card_E hn, hTrunc]
-  apply Finset.card_le_card
+  apply card_le_card
   intro b hb
-  rw [Finset.mem_filter, Finset.mem_Icc] at hb ⊢
+  rw [mem_filter, mem_Icc] at hb ⊢
   obtain ⟨⟨hb1, _⟩, hsq, ⟨a, ha1, hlo, hhi⟩⟩ := hb
   exact ⟨⟨hb1, le_of_lt (lt_of_le_of_lt (b_le_sq_mul_cube ha1) hhi)⟩, hsq, ⟨a, ha1, hlo, hhi⟩⟩
 
 private lemma h_sub_hTrunc_le {B n N : ℕ} (hn : 1 ≤ n) (hnN : n < N) :
     Erdos942.erdos_942.h n - hTrunc B n ≤
       open scoped Classical in
-      ((Finset.Ioc B (N ^ 2)).filter (fun b => E b n)).card := by
+      ((Ioc B (N ^ 2)).filter (fun b => E b n)).card := by
   classical
   rw [h_eq_card_E hn, hTrunc]
-  set S₁ := (Finset.Icc 1 ((n + 1) ^ 2)).filter (fun b => Squarefree b ∧ E b n)
-  set S₂ := (Finset.Icc 1 B).filter (fun b => Squarefree b ∧ E b n)
+  set S₁ := (Icc 1 ((n + 1) ^ 2)).filter (fun b => Squarefree b ∧ E b n)
+  set S₂ := (Icc 1 B).filter (fun b => Squarefree b ∧ E b n)
   have hsub : S₂ ⊆ S₁ := by
     intro b hb
-    rw [Finset.mem_filter, Finset.mem_Icc] at hb ⊢
+    rw [mem_filter, mem_Icc] at hb ⊢
     obtain ⟨⟨hb1, _⟩, hsq, ⟨a, ha1, hlo, hhi⟩⟩ := hb
     exact ⟨⟨hb1, le_of_lt (lt_of_le_of_lt (b_le_sq_mul_cube ha1) hhi)⟩, hsq, ⟨a, ha1, hlo, hhi⟩⟩
-  rw [← Finset.card_sdiff_of_subset hsub]
-  apply Finset.card_le_card
+  rw [← card_sdiff_of_subset hsub]
+  apply card_le_card
   intro b hb
   rw [Finset.mem_sdiff] at hb
   obtain ⟨hb1, hb2⟩ := hb
-  rw [Finset.mem_filter, Finset.mem_Icc] at hb1 hb2
-  rw [Finset.mem_filter, Finset.mem_Ioc]
+  rw [mem_filter, mem_Icc] at hb1 hb2
+  rw [mem_filter, mem_Ioc]
   have hBb : B < b := by
     by_contra hle
     push Not at hle
@@ -237,7 +239,7 @@ private lemma h_sub_hTrunc_le {B n N : ℕ} (hn : 1 ≤ n) (hnN : n < N) :
 
 private lemma card_E_le {b N : ℕ} (hb : 1 ≤ b) :
     open scoped Classical in
-    (((Finset.Ico 1 N).filter (fun n => E b n)).card : ℝ) ≤
+    (((Ico 1 N).filter (fun n => E b n)).card : ℝ) ≤
       (N : ℝ) * (((b : ℝ) ^ (3 / 2 : ℝ))⁻¹) := by
   classical
   set r : ℝ := (b : ℝ) ^ (3 / 2 : ℝ)
@@ -248,15 +250,15 @@ private lemma card_E_le {b N : ℕ} (hb : 1 ≤ b) :
     rw [← Real.rpow_natCast, ← Real.rpow_mul hb_pos.le]
     norm_num
   set M : ℕ := Nat.floor ((N : ℝ) * r⁻¹)
-  have hcard : ((Finset.Ico 1 N).filter (fun n => E b n)).card ≤ (Finset.Icc 1 M).card := by
-    refine Finset.card_le_card_of_injOn
+  have hcard : ((Ico 1 N).filter (fun n => E b n)).card ≤ (Icc 1 M).card := by
+    refine card_le_card_of_injOn
       (fun n => if h : ∃ a : ℕ, 1 ≤ a ∧ n ^ 2 ≤ a ^ 2 * b ^ 3 ∧ a ^ 2 * b ^ 3 < (n + 1) ^ 2
         then Classical.choose h else 0) ?_ ?_
     · intro n hn
-      rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_Ico] at hn
+      rw [mem_coe, mem_filter, mem_Ico] at hn
       obtain ⟨⟨_, hnN⟩, hE⟩ := hn
       have hE' : ∃ a : ℕ, 1 ≤ a ∧ n ^ 2 ≤ a ^ 2 * b ^ 3 ∧ a ^ 2 * b ^ 3 < (n + 1) ^ 2 := hE
-      simp only [dif_pos hE', Finset.mem_coe, Finset.mem_Icc]
+      simp only [dif_pos hE', mem_coe, mem_Icc]
       obtain ⟨ha1, _, hhi⟩ := Classical.choose_spec hE'
       set a : ℕ := Classical.choose hE'
       refine ⟨ha1, ?_⟩
@@ -276,7 +278,7 @@ private lemma card_E_le {b N : ℕ} (hb : 1 ≤ b) :
         exact hlt.le
       exact Nat.le_floor hlt'
     · intro n₁ hn₁ n₂ hn₂ heq
-      rw [Finset.mem_coe, Finset.mem_filter] at hn₁ hn₂
+      rw [mem_coe, mem_filter] at hn₁ hn₂
       have hE₁ : ∃ a : ℕ, 1 ≤ a ∧ n₁ ^ 2 ≤ a ^ 2 * b ^ 3 ∧ a ^ 2 * b ^ 3 < (n₁ + 1) ^ 2 := hn₁.2
       have hE₂ : ∃ a : ℕ, 1 ≤ a ∧ n₂ ^ 2 ≤ a ^ 2 * b ^ 3 ∧ a ^ 2 * b ^ 3 < (n₂ + 1) ^ 2 := hn₂.2
       simp only [dif_pos hE₁, dif_pos hE₂] at heq
@@ -289,8 +291,8 @@ private lemma card_E_le {b N : ℕ} (hb : 1 ≤ b) :
         omega
       · have : (n₂ + 1) ^ 2 ≤ n₁ ^ 2 := by nlinarith
         omega
-  calc (((Finset.Ico 1 N).filter (fun n => E b n)).card : ℝ)
-      ≤ ((Finset.Icc 1 M).card : ℝ) := by exact_mod_cast hcard
+  calc (((Ico 1 N).filter (fun n => E b n)).card : ℝ)
+      ≤ ((Icc 1 M).card : ℝ) := by exact_mod_cast hcard
     _ = (M : ℝ) := by simp [Nat.card_Icc]
     _ ≤ (N : ℝ) * r⁻¹ := Nat.floor_le (by positivity)
 
@@ -306,49 +308,49 @@ private lemma summable_tail (B : ℕ) :
   summable_rpow_three_halves.comp_injective (add_right_injective (B + 1))
 
 private lemma sum_h_sub_hTrunc_le (B N : ℕ) :
-    (∑ n ∈ Finset.Ico 1 N, ((Erdos942.erdos_942.h n - hTrunc B n : ℕ) : ℝ)) ≤
+    (∑ n ∈ Ico 1 N, ((Erdos942.erdos_942.h n - hTrunc B n : ℕ) : ℝ)) ≤
       (N : ℝ) * tailSum B := by
   classical
-  have h1 : ∑ n ∈ Finset.Ico 1 N, (Erdos942.erdos_942.h n - hTrunc B n) ≤
-      ∑ n ∈ Finset.Ico 1 N, ((Finset.Ioc B (N ^ 2)).filter (fun b => E b n)).card := by
-    apply Finset.sum_le_sum
+  have h1 : ∑ n ∈ Ico 1 N, (Erdos942.erdos_942.h n - hTrunc B n) ≤
+      ∑ n ∈ Ico 1 N, ((Ioc B (N ^ 2)).filter (fun b => E b n)).card := by
+    apply sum_le_sum
     intro n hn
-    rw [Finset.mem_Ico] at hn
+    rw [mem_Ico] at hn
     exact h_sub_hTrunc_le hn.1 hn.2
-  have hswap : ∑ n ∈ Finset.Ico 1 N, ((Finset.Ioc B (N ^ 2)).filter (fun b => E b n)).card =
-      ∑ b ∈ Finset.Ioc B (N ^ 2), ((Finset.Ico 1 N).filter (fun n => E b n)).card := by
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
-  have h2 : (∑ n ∈ Finset.Ico 1 N, ((Erdos942.erdos_942.h n - hTrunc B n : ℕ) : ℝ)) ≤
-      ∑ b ∈ Finset.Ioc B (N ^ 2), (N : ℝ) * (((b : ℝ) ^ (3 / 2 : ℝ))⁻¹) := by
-    calc (∑ n ∈ Finset.Ico 1 N, ((Erdos942.erdos_942.h n - hTrunc B n : ℕ) : ℝ))
-        = ((∑ n ∈ Finset.Ico 1 N, (Erdos942.erdos_942.h n - hTrunc B n) : ℕ) : ℝ) := by
+  have hswap : ∑ n ∈ Ico 1 N, ((Ioc B (N ^ 2)).filter (fun b => E b n)).card =
+      ∑ b ∈ Ioc B (N ^ 2), ((Ico 1 N).filter (fun n => E b n)).card := by
+    simp only [card_filter]
+    exact sum_comm
+  have h2 : (∑ n ∈ Ico 1 N, ((Erdos942.erdos_942.h n - hTrunc B n : ℕ) : ℝ)) ≤
+      ∑ b ∈ Ioc B (N ^ 2), (N : ℝ) * (((b : ℝ) ^ (3 / 2 : ℝ))⁻¹) := by
+    calc (∑ n ∈ Ico 1 N, ((Erdos942.erdos_942.h n - hTrunc B n : ℕ) : ℝ))
+        = ((∑ n ∈ Ico 1 N, (Erdos942.erdos_942.h n - hTrunc B n) : ℕ) : ℝ) := by
           push_cast; rfl
-      _ ≤ ((∑ b ∈ Finset.Ioc B (N ^ 2), ((Finset.Ico 1 N).filter (fun n => E b n)).card : ℕ) : ℝ) := by
+      _ ≤ ((∑ b ∈ Ioc B (N ^ 2), ((Ico 1 N).filter (fun n => E b n)).card : ℕ) : ℝ) := by
           exact_mod_cast hswap ▸ h1
-      _ = ∑ b ∈ Finset.Ioc B (N ^ 2), (((Finset.Ico 1 N).filter (fun n => E b n)).card : ℝ) := by
+      _ = ∑ b ∈ Ioc B (N ^ 2), (((Ico 1 N).filter (fun n => E b n)).card : ℝ) := by
           push_cast; rfl
-      _ ≤ ∑ b ∈ Finset.Ioc B (N ^ 2), (N : ℝ) * (((b : ℝ) ^ (3 / 2 : ℝ))⁻¹) := by
-          apply Finset.sum_le_sum
+      _ ≤ ∑ b ∈ Ioc B (N ^ 2), (N : ℝ) * (((b : ℝ) ^ (3 / 2 : ℝ))⁻¹) := by
+          apply sum_le_sum
           intro b hb
-          rw [Finset.mem_Ioc] at hb
+          rw [mem_Ioc] at hb
           exact card_E_le (by omega)
-  calc (∑ n ∈ Finset.Ico 1 N, ((Erdos942.erdos_942.h n - hTrunc B n : ℕ) : ℝ))
-      ≤ (N : ℝ) * ∑ b ∈ Finset.Ioc B (N ^ 2), (((b : ℝ) ^ (3 / 2 : ℝ))⁻¹) := by
-        rw [Finset.mul_sum]; exact h2
+  calc (∑ n ∈ Ico 1 N, ((Erdos942.erdos_942.h n - hTrunc B n : ℕ) : ℝ))
+      ≤ (N : ℝ) * ∑ b ∈ Ioc B (N ^ 2), (((b : ℝ) ^ (3 / 2 : ℝ))⁻¹) := by
+        rw [mul_sum]; exact h2
     _ ≤ (N : ℝ) * tailSum B := by
         apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg N)
-        have hIoc : Finset.Ioc B (N ^ 2) =
-            (Finset.range (N ^ 2 - B)).image (fun k => B + 1 + k) := by
+        have hIoc : Ioc B (N ^ 2) =
+            (range (N ^ 2 - B)).image (fun k => B + 1 + k) := by
           ext b
-          simp only [Finset.mem_Ioc, Finset.mem_image, Finset.mem_range]
+          simp only [mem_Ioc, mem_image, mem_range]
           constructor
           · intro ⟨h1, h2⟩
             exact ⟨b - (B + 1), by omega, by omega⟩
           · rintro ⟨k, hk, rfl⟩
             omega
-        rw [hIoc, Finset.sum_image (by intro x _ y _ h; dsimp at h; omega)]
-        exact (summable_tail B).sum_le_tsum (Finset.range (N ^ 2 - B))
+        rw [hIoc, sum_image (by intro x _ y _ h; dsimp at h; omega)]
+        exact (summable_tail B).sum_le_tsum (range (N ^ 2 - B))
           (fun k _ => by positivity)
 
 private lemma tendsto_tailSum_zero : Tendsto tailSum atTop (𝓝 0) := by
@@ -537,7 +539,7 @@ section TorusDensity
 open ContinuousMap MeasureTheory
 
 private noncomputable def torusChar {ι : Type*} [Fintype ι] (m : ι → ℤ) :
-    C(ι → UnitAddCircle, ℂ) where
+    C(ι → UAC, ℂ) where
   toFun x := ∏ i : ι, fourier (T := (1 : ℝ)) (m i) (x i)
   continuous_toFun := continuous_finsetProd _ fun i _ =>
     (fourier (T := (1 : ℝ)) (m i)).continuous.comp (continuous_apply i)
@@ -550,7 +552,7 @@ private lemma torusChar_zero {ι : Type*} [Fintype ι] :
 private lemma torusChar_add {ι : Type*} [Fintype ι] (m₁ m₂ : ι → ℤ) :
     torusChar (m₁ + m₂) = torusChar m₁ * torusChar m₂ := by
   ext x
-  simp [torusChar, Finset.prod_mul_distrib]
+  simp [torusChar, prod_mul_distrib]
 
 private lemma torusChar_neg {ι : Type*} [Fintype ι] (m : ι → ℤ) :
     torusChar (-m) = star (torusChar m) := by
@@ -558,7 +560,7 @@ private lemma torusChar_neg {ι : Type*} [Fintype ι] (m : ι → ℤ) :
   simp [torusChar]
 
 private noncomputable def torusSubalgebra (ι : Type*) [Fintype ι] :
-    StarSubalgebra ℂ C(ι → UnitAddCircle, ℂ) where
+    StarSubalgebra ℂ C(ι → UAC, ℂ) where
   toSubalgebra := Algebra.adjoin ℂ (Set.range (torusChar (ι := ι)))
   star_mem' := by
     change Algebra.adjoin ℂ (Set.range (torusChar (ι := ι))) ≤
@@ -585,16 +587,16 @@ private lemma torusSubalgebra_separatesPoints (ι : Type*) [Fintype ι] :
   refine ⟨_, ⟨torusChar (Pi.single (M := fun _ => ℤ) i 1),
     Algebra.subset_adjoin ⟨Pi.single (M := fun _ => ℤ) i 1, rfl⟩, rfl⟩, ?_⟩
   dsimp only [torusChar, ContinuousMap.coe_mk]
-  have eval_single : ∀ z : ι → UnitAddCircle,
+  have eval_single : ∀ z : ι → UAC,
       (∏ j : ι, fourier (T := (1 : ℝ)) (Pi.single (M := fun _ => ℤ) i 1 j) (z j)) =
         AddCircle.toCircle (z i) := by
     intro z
-    rw [Finset.prod_eq_single i]
+    rw [prod_eq_single i]
     · simp
     · intro j _ hji
       simp [Pi.single_eq_of_ne hji]
     · intro hi'
-      exact absurd (Finset.mem_univ i) hi'
+      exact absurd (mem_univ i) hi'
   rw [eval_single x, eval_single y]
   contrapose hi
   exact AddCircle.injective_toCircle one_ne_zero (Subtype.ext hi)
@@ -607,26 +609,26 @@ private lemma span_torusChar_closure_eq_top (ι : Type*) [Fintype ι] :
       (torusSubalgebra ι) (torusSubalgebra_separatesPoints ι))
 
 private noncomputable def cesaroC {ι : Type*} (α : ι → ℝ)
-    (f : (ι → UnitAddCircle) → ℂ) (N : ℕ) : ℂ :=
-  (N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, f (fun i => ((n : ℝ) * α i : UnitAddCircle))
+    (f : (ι → UAC) → ℂ) (N : ℕ) : ℂ :=
+  (N : ℂ)⁻¹ * ∑ n ∈ range N, f (fun i => ((n : ℝ) * α i : UAC))
 
 private noncomputable def cesaroR {ι : Type*} (α : ι → ℝ)
-    (f : (ι → UnitAddCircle) → ℝ) (N : ℕ) : ℝ :=
-  (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, f (fun i => ((n : ℝ) * α i : UnitAddCircle))
+    (f : (ι → UAC) → ℝ) (N : ℕ) : ℝ :=
+  (N : ℝ)⁻¹ * ∑ n ∈ range N, f (fun i => ((n : ℝ) * α i : UAC))
 
 private lemma tendsto_cesaro_geom {z : ℂ} (hz_norm : ‖z‖ = 1) :
-    Tendsto (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, z ^ n) atTop
+    Tendsto (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ range N, z ^ n) atTop
       (𝓝 (if z = 1 then (1 : ℂ) else 0)) := by
   by_cases hz : z = 1
   · subst hz
-    simp only [↓reduceIte, one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+    simp only [↓reduceIte, one_pow, sum_const, card_range, nsmul_eq_mul, mul_one]
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop 1] with N hN
     have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     exact (inv_mul_cancel₀ hN0).symm
   · simp only [hz, ↓reduceIte]
     rw [tendsto_zero_iff_norm_tendsto_zero]
-    have hbd : ∀ N : ℕ, ‖(N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, z ^ n‖ ≤
+    have hbd : ∀ N : ℕ, ‖(N : ℂ)⁻¹ * ∑ n ∈ range N, z ^ n‖ ≤
         (2 / ‖z - 1‖) / (N : ℝ) := by
       intro N
       by_cases hN : N = 0
@@ -648,23 +650,23 @@ private lemma tendsto_cesaro_geom {z : ℂ} (hz_norm : ‖z‖ = 1) :
 
 private lemma exists_tendsto_cesaroC_torusChar {ι : Type*} [Fintype ι] (α : ι → ℝ) (m : ι → ℤ) :
     ∃ L : ℂ, Tendsto (cesaroC α (torusChar m)) atTop (𝓝 L) := by
-  set z : ℂ := ∏ i : ι, fourier (T := (1 : ℝ)) (m i) (α i : UnitAddCircle)
+  set z : ℂ := ∏ i : ι, fourier (T := (1 : ℝ)) (m i) (α i : UAC)
   have hz_norm : ‖z‖ = 1 := by
     dsimp [z]
     rw [norm_prod]
-    apply Finset.prod_eq_one
+    apply prod_eq_one
     intro i _
     exact Circle.norm_coe _
   refine ⟨if z = 1 then 1 else 0, ?_⟩
   refine (tendsto_cesaro_geom hz_norm).congr fun N => ?_
   dsimp [cesaroC]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro n _
-  change (∏ i : ι, fourier (T := (1 : ℝ)) (m i) (α i : UnitAddCircle)) ^ n =
-    ∏ i : ι, fourier (T := (1 : ℝ)) (m i) (((n : ℝ) * α i : ℝ) : UnitAddCircle)
-  rw [← Finset.prod_pow]
-  apply Finset.prod_congr rfl
+  change (∏ i : ι, fourier (T := (1 : ℝ)) (m i) (α i : UAC)) ^ n =
+    ∏ i : ι, fourier (T := (1 : ℝ)) (m i) (((n : ℝ) * α i : ℝ) : UAC)
+  rw [← prod_pow]
+  apply prod_congr rfl
   intro i _
   rw [fourier_coe_apply, fourier_coe_apply, ← Complex.exp_nat_mul]
   congr 1
@@ -672,7 +674,7 @@ private lemma exists_tendsto_cesaroC_torusChar {ι : Type*} [Fintype ι] (α : �
   ring
 
 private lemma exists_tendsto_cesaroC_span {ι : Type*} [Fintype ι] (α : ι → ℝ)
-    {g : C(ι → UnitAddCircle, ℂ)}
+    {g : C(ι → UAC, ℂ)}
     (hg : g ∈ Submodule.span ℂ (Set.range (torusChar (ι := ι)))) :
     ∃ L : ℂ, Tendsto (cesaroC α g) atTop (𝓝 L) := by
   induction hg using Submodule.span_induction with
@@ -681,7 +683,7 @@ private lemma exists_tendsto_cesaroC_span {ι : Type*} [Fintype ι] (α : ι →
     exact exists_tendsto_cesaroC_torusChar α m
   | zero =>
     refine ⟨0, ?_⟩
-    have heq : cesaroC α ⇑(0 : C(ι → UnitAddCircle, ℂ)) = fun _ => 0 := by
+    have heq : cesaroC α ⇑(0 : C(ι → UAC, ℂ)) = fun _ => 0 := by
       ext N
       simp [cesaroC]
     rw [heq]
@@ -692,7 +694,7 @@ private lemma exists_tendsto_cesaroC_span {ι : Type*} [Fintype ι] (α : ι →
     refine ⟨L₁ + L₂, ?_⟩
     have heq : cesaroC α ⇑(f₁ + f₂) = fun N => cesaroC α ⇑f₁ N + cesaroC α ⇑f₂ N := by
       ext N
-      simp [cesaroC, Finset.sum_add_distrib, mul_add]
+      simp [cesaroC, sum_add_distrib, mul_add]
     rw [heq]
     exact hL₁.add hL₂
   | smul c f _ ih =>
@@ -700,41 +702,41 @@ private lemma exists_tendsto_cesaroC_span {ι : Type*} [Fintype ι] (α : ι →
     refine ⟨c * L, ?_⟩
     have heq : cesaroC α ⇑(c • f) = fun N => c * cesaroC α ⇑f N := by
       ext N
-      simp [cesaroC, ← Finset.mul_sum]
+      simp [cesaroC, ← mul_sum]
       ring
     rw [heq]
     exact hL.const_mul c
 
 private lemma norm_cesaroC_sub_le {ι : Type*} [Fintype ι] (α : ι → ℝ)
-    (f g : C(ι → UnitAddCircle, ℂ)) (N : ℕ) :
+    (f g : C(ι → UAC, ℂ)) (N : ℕ) :
     ‖cesaroC α f N - cesaroC α g N‖ ≤ ‖f - g‖ := by
   by_cases hN : N = 0
   · simp [cesaroC, hN]
   · have hsub : cesaroC α f N - cesaroC α g N =
-        (N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, (f - g) (fun i => ((n : ℝ) * α i : UnitAddCircle)) := by
-      simp [cesaroC, ← mul_sub, ← Finset.sum_sub_distrib]
+        (N : ℂ)⁻¹ * ∑ n ∈ range N, (f - g) (fun i => ((n : ℝ) * α i : UAC)) := by
+      simp [cesaroC, ← mul_sub, ← sum_sub_distrib]
     rw [hsub, norm_mul, norm_inv, Complex.norm_natCast]
-    have hsum : ‖∑ n ∈ Finset.range N, (f - g) (fun i => ((n : ℝ) * α i : UnitAddCircle))‖ ≤
+    have hsum : ‖∑ n ∈ range N, (f - g) (fun i => ((n : ℝ) * α i : UAC))‖ ≤
         (N : ℝ) * ‖f - g‖ := by
-      calc ‖∑ n ∈ Finset.range N, (f - g) (fun i => ((n : ℝ) * α i : UnitAddCircle))‖
-          ≤ ∑ n ∈ Finset.range N, ‖(f - g) (fun i => ((n : ℝ) * α i : UnitAddCircle))‖ :=
+      calc ‖∑ n ∈ range N, (f - g) (fun i => ((n : ℝ) * α i : UAC))‖
+          ≤ ∑ n ∈ range N, ‖(f - g) (fun i => ((n : ℝ) * α i : UAC))‖ :=
             norm_sum_le _ _
-        _ ≤ ∑ _n ∈ Finset.range N, ‖f - g‖ :=
-            Finset.sum_le_sum fun _ _ => ContinuousMap.norm_coe_le_norm (f - g) _
+        _ ≤ ∑ _n ∈ range N, ‖f - g‖ :=
+            sum_le_sum fun _ _ => ContinuousMap.norm_coe_le_norm (f - g) _
         _ = (N : ℝ) * ‖f - g‖ := by simp
     have hN_pos : (0 : ℝ) < (N : ℝ) := by positivity
-    calc (N : ℝ)⁻¹ * ‖∑ n ∈ Finset.range N, (f - g) (fun i => ((n : ℝ) * α i : UnitAddCircle))‖
+    calc (N : ℝ)⁻¹ * ‖∑ n ∈ range N, (f - g) (fun i => ((n : ℝ) * α i : UAC))‖
         ≤ (N : ℝ)⁻¹ * ((N : ℝ) * ‖f - g‖) := mul_le_mul_of_nonneg_left hsum (by positivity)
       _ = ‖f - g‖ := by field_simp
 
 private lemma exists_tendsto_cesaroC {ι : Type*} [Fintype ι] (α : ι → ℝ)
-    (f : C(ι → UnitAddCircle, ℂ)) :
+    (f : C(ι → UAC, ℂ)) :
     ∃ L : ℂ, Tendsto (cesaroC α f) atTop (𝓝 L) := by
   apply cauchySeq_tendsto_of_complete
   rw [Metric.cauchySeq_iff]
   intro ε hε
   have hf_mem : f ∈ closure ((Submodule.span ℂ (Set.range (torusChar (ι := ι))) :
-      Submodule ℂ C(ι → UnitAddCircle, ℂ)) : Set C(ι → UnitAddCircle, ℂ)) := by
+      Submodule ℂ C(ι → UAC, ℂ)) : Set C(ι → UAC, ℂ)) := by
     change f ∈ (Submodule.span ℂ (Set.range (torusChar (ι := ι)))).topologicalClosure
     rw [span_torusChar_closure_eq_top]
     trivial
@@ -755,17 +757,17 @@ private lemma exists_tendsto_cesaroC {ι : Type*} [Fintype ι] (α : ι → ℝ)
   linarith [dist_triangle4 (cesaroC α f m) (cesaroC α g m) (cesaroC α g n) (cesaroC α f n)]
 
 private lemma exists_tendsto_cesaroR {ι : Type*} [Fintype ι] (α : ι → ℝ)
-    (f : C(ι → UnitAddCircle, ℝ)) :
+    (f : C(ι → UAC, ℝ)) :
     ∃ L : ℝ, Tendsto (cesaroR α f) atTop (𝓝 L) := by
-  let fC : C(ι → UnitAddCircle, ℂ) :=
+  let fC : C(ι → UAC, ℂ) :=
     ⟨fun x => (f x : ℂ), Complex.continuous_ofReal.comp f.continuous⟩
   obtain ⟨L, hL⟩ := exists_tendsto_cesaroC α fC
   refine ⟨L.re, ?_⟩
   have hre := (Complex.continuous_re.tendsto L).comp hL
   refine hre.congr fun N => ?_
   dsimp [Function.comp_def, cesaroC, cesaroR, fC]
-  have : ((N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, (f (fun i => ((n : ℝ) * α i : UnitAddCircle)) : ℂ)) =
-      (((N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, f (fun i => ((n : ℝ) * α i : UnitAddCircle)) : ℝ) : ℂ) := by
+  have : ((N : ℂ)⁻¹ * ∑ n ∈ range N, (f (fun i => ((n : ℝ) * α i : UAC)) : ℂ)) =
+      (((N : ℝ)⁻¹ * ∑ n ∈ range N, f (fun i => ((n : ℝ) * α i : UAC)) : ℝ) : ℂ) := by
     push_cast
     rfl
   rw [this, Complex.ofReal_re]
@@ -773,7 +775,7 @@ private lemma exists_tendsto_cesaroR {ι : Type*} [Fintype ι] (α : ι → ℝ)
 /- 1D Weyl equidistribution for irrational rotations -/
 
 private lemma integral_fourier_unitAddCircle (k : ℤ) :
-    ∫ t : UnitAddCircle, fourier (T := (1 : ℝ)) k t ∂AddCircle.haarAddCircle =
+    ∫ t : UAC, fourier (T := (1 : ℝ)) k t ∂AddCircle.haarAddCircle =
       if k = 0 then (1 : ℂ) else 0 := by
   by_cases hk : k = 0
   · subst hk
@@ -783,22 +785,22 @@ private lemma integral_fourier_unitAddCircle (k : ℤ) :
       (fourier_add_half_inv_index hk one_pos)
 
 private lemma tendsto_cesaro_1d_fourier {β : ℝ} (hβ : Irrational β) (k : ℤ) :
-    Tendsto (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ Finset.range N,
-      fourier (T := (1 : ℝ)) k (((n : ℝ) * β : ℝ) : UnitAddCircle)) atTop
-      (𝓝 (∫ t : UnitAddCircle, fourier (T := (1 : ℝ)) k t ∂AddCircle.haarAddCircle)) := by
+    Tendsto (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ range N,
+      fourier (T := (1 : ℝ)) k (((n : ℝ) * β : ℝ) : UAC)) atTop
+      (𝓝 (∫ t : UAC, fourier (T := (1 : ℝ)) k t ∂AddCircle.haarAddCircle)) := by
   rw [integral_fourier_unitAddCircle]
-  set z : ℂ := fourier (T := (1 : ℝ)) k (β : UnitAddCircle)
+  set z : ℂ := fourier (T := (1 : ℝ)) k (β : UAC)
   have hz_norm : ‖z‖ = 1 := Circle.norm_coe _
   have hconv : ∀ N : ℕ,
-      (N : ℂ)⁻¹ * ∑ n ∈ Finset.range N,
-        fourier (T := (1 : ℝ)) k (((n : ℝ) * β : ℝ) : UnitAddCircle) =
-      (N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, z ^ n := by
+      (N : ℂ)⁻¹ * ∑ n ∈ range N,
+        fourier (T := (1 : ℝ)) k (((n : ℝ) * β : ℝ) : UAC) =
+      (N : ℂ)⁻¹ * ∑ n ∈ range N, z ^ n := by
     intro N
     congr 1
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro n _
-    change fourier (T := (1 : ℝ)) k (((n : ℝ) * β : ℝ) : UnitAddCircle) =
-      (fourier (T := (1 : ℝ)) k (β : UnitAddCircle)) ^ n
+    change fourier (T := (1 : ℝ)) k (((n : ℝ) * β : ℝ) : UAC) =
+      (fourier (T := (1 : ℝ)) k (β : UAC)) ^ n
     rw [fourier_coe_apply, fourier_coe_apply, ← Complex.exp_nat_mul]
     congr 1
     push_cast
@@ -808,12 +810,12 @@ private lemma tendsto_cesaro_1d_fourier {β : ℝ} (hβ : Irrational β) (k : �
     constructor
     · intro hz1
       by_contra hk
-      have h0 : AddCircle.toCircle (k • (β : UnitAddCircle)) =
-          AddCircle.toCircle (0 : UnitAddCircle) := by
+      have h0 : AddCircle.toCircle (k • (β : UAC)) =
+          AddCircle.toCircle (0 : UAC) := by
         apply Subtype.ext
-        change (fourier (T := (1 : ℝ)) k (β : UnitAddCircle)) = (1 : ℂ) at hz1
+        change (fourier (T := (1 : ℝ)) k (β : UAC)) = (1 : ℂ) at hz1
         simpa [fourier_apply, AddCircle.toCircle_zero] using hz1
-      have hq0 : k • (β : UnitAddCircle) = 0 :=
+      have hq0 : k • (β : UAC) = 0 :=
         AddCircle.injective_toCircle one_ne_zero h0
       rw [← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq_zero_iff] at hq0
       rw [AddSubgroup.mem_zmultiples_iff] at hq0
@@ -831,11 +833,11 @@ private lemma tendsto_cesaro_1d_fourier {β : ℝ} (hβ : Irrational β) (k : �
   simpa [hiff] using tendsto_cesaro_geom hz_norm
 
 private lemma tendsto_cesaro_1d_span {β : ℝ} (hβ : Irrational β)
-    {g : C(UnitAddCircle, ℂ)}
+    {g : C(UAC, ℂ)}
     (hg : g ∈ Submodule.span ℂ (Set.range (fourier (T := (1 : ℝ))))) :
-    Tendsto (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ Finset.range N,
-      g (((n : ℝ) * β : ℝ) : UnitAddCircle)) atTop
-      (𝓝 (∫ t : UnitAddCircle, g t ∂AddCircle.haarAddCircle)) := by
+    Tendsto (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ range N,
+      g (((n : ℝ) * β : ℝ) : UAC)) atTop
+      (𝓝 (∫ t : UAC, g t ∂AddCircle.haarAddCircle)) := by
   induction hg using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨k, rfl⟩ := hx
@@ -847,41 +849,41 @@ private lemma tendsto_cesaro_1d_span {β : ℝ} (hβ : Irrational β)
       f₁.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     have hf₂ : Integrable f₂ AddCircle.haarAddCircle :=
       f₂.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-    have hint : ∫ t : UnitAddCircle, (f₁ + f₂) t ∂AddCircle.haarAddCircle =
+    have hint : ∫ t : UAC, (f₁ + f₂) t ∂AddCircle.haarAddCircle =
         (∫ t, f₁ t ∂AddCircle.haarAddCircle) + (∫ t, f₂ t ∂AddCircle.haarAddCircle) :=
       integral_add hf₁ hf₂
     rw [hint]
-    have hsum : (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ Finset.range N,
-        (f₁ + f₂) (((n : ℝ) * β : ℝ) : UnitAddCircle)) =
-        fun N : ℕ => ((N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, f₁ (((n : ℝ) * β : ℝ) : UnitAddCircle)) +
-          ((N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, f₂ (((n : ℝ) * β : ℝ) : UnitAddCircle)) := by
+    have hsum : (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ range N,
+        (f₁ + f₂) (((n : ℝ) * β : ℝ) : UAC)) =
+        fun N : ℕ => ((N : ℂ)⁻¹ * ∑ n ∈ range N, f₁ (((n : ℝ) * β : ℝ) : UAC)) +
+          ((N : ℂ)⁻¹ * ∑ n ∈ range N, f₂ (((n : ℝ) * β : ℝ) : UAC)) := by
       ext N
-      simp [Finset.sum_add_distrib, mul_add]
+      simp [sum_add_distrib, mul_add]
     rw [hsum]
     exact ih₁.add ih₂
   | smul c f _ ih =>
-    have hint : ∫ t : UnitAddCircle, (c • f) t ∂AddCircle.haarAddCircle =
+    have hint : ∫ t : UAC, (c • f) t ∂AddCircle.haarAddCircle =
         c * ∫ t, f t ∂AddCircle.haarAddCircle := by
-      simpa [smul_eq_mul] using integral_const_mul c (f : UnitAddCircle → ℂ)
+      simpa [smul_eq_mul] using integral_const_mul c (f : UAC → ℂ)
     rw [hint]
-    have hmul : (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ Finset.range N,
-        (c • f) (((n : ℝ) * β : ℝ) : UnitAddCircle)) =
-        fun N : ℕ => c * ((N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, f (((n : ℝ) * β : ℝ) : UnitAddCircle)) := by
+    have hmul : (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ range N,
+        (c • f) (((n : ℝ) * β : ℝ) : UAC)) =
+        fun N : ℕ => c * ((N : ℂ)⁻¹ * ∑ n ∈ range N, f (((n : ℝ) * β : ℝ) : UAC)) := by
       ext N
-      simp [← Finset.mul_sum]
+      simp [← mul_sum]
       ring
     rw [hmul]
     exact ih.const_mul c
 
 private lemma tendsto_cesaro_1d_complex {β : ℝ} (hβ : Irrational β)
-    (ψ : C(UnitAddCircle, ℂ)) :
-    Tendsto (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ Finset.range N,
-      ψ (((n : ℝ) * β : ℝ) : UnitAddCircle)) atTop
-      (𝓝 (∫ t : UnitAddCircle, ψ t ∂AddCircle.haarAddCircle)) := by
+    (ψ : C(UAC, ℂ)) :
+    Tendsto (fun N : ℕ => (N : ℂ)⁻¹ * ∑ n ∈ range N,
+      ψ (((n : ℝ) * β : ℝ) : UAC)) atTop
+      (𝓝 (∫ t : UAC, ψ t ∂AddCircle.haarAddCircle)) := by
   rw [Metric.tendsto_atTop]
   intro ε hε
   have hψ_mem : ψ ∈ closure ((Submodule.span ℂ (Set.range (fourier (T := (1 : ℝ)))) :
-      Submodule ℂ C(UnitAddCircle, ℂ)) : Set C(UnitAddCircle, ℂ)) := by
+      Submodule ℂ C(UAC, ℂ)) : Set C(UAC, ℂ)) := by
     change ψ ∈ (Submodule.span ℂ (Set.range (fourier (T := (1 : ℝ))))).topologicalClosure
     rw [span_fourier_closure_eq_top]
     trivial
@@ -891,57 +893,57 @@ private lemma tendsto_cesaro_1d_complex {β : ℝ} (hβ : Irrational β)
   have hg_tend := Metric.tendsto_atTop.mp (tendsto_cesaro_1d_span hβ hg_mem) (ε / 3) (by positivity)
   obtain ⟨N₀, hN₀⟩ := hg_tend
   refine ⟨N₀, fun N hN => ?_⟩
-  have h1 : dist ((N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, ψ (((n : ℝ) * β : ℝ) : UnitAddCircle))
-      ((N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, g (((n : ℝ) * β : ℝ) : UnitAddCircle)) < ε / 3 := by
+  have h1 : dist ((N : ℂ)⁻¹ * ∑ n ∈ range N, ψ (((n : ℝ) * β : ℝ) : UAC))
+      ((N : ℂ)⁻¹ * ∑ n ∈ range N, g (((n : ℝ) * β : ℝ) : UAC)) < ε / 3 := by
     rw [dist_eq_norm]
-    have hbd : ‖((N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, ψ (((n : ℝ) * β : ℝ) : UnitAddCircle)) -
-        ((N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, g (((n : ℝ) * β : ℝ) : UnitAddCircle))‖ ≤ ‖ψ - g‖ := by
+    have hbd : ‖((N : ℂ)⁻¹ * ∑ n ∈ range N, ψ (((n : ℝ) * β : ℝ) : UAC)) -
+        ((N : ℂ)⁻¹ * ∑ n ∈ range N, g (((n : ℝ) * β : ℝ) : UAC))‖ ≤ ‖ψ - g‖ := by
       by_cases hN0 : N = 0
       · simp [hN0]
-      · rw [← mul_sub, ← Finset.sum_sub_distrib, norm_mul, norm_inv, Complex.norm_natCast]
-        have hsum : ‖∑ n ∈ Finset.range N,
-            (ψ (((n : ℝ) * β : ℝ) : UnitAddCircle) - g (((n : ℝ) * β : ℝ) : UnitAddCircle))‖ ≤
+      · rw [← mul_sub, ← sum_sub_distrib, norm_mul, norm_inv, Complex.norm_natCast]
+        have hsum : ‖∑ n ∈ range N,
+            (ψ (((n : ℝ) * β : ℝ) : UAC) - g (((n : ℝ) * β : ℝ) : UAC))‖ ≤
             (N : ℝ) * ‖ψ - g‖ := by
-          calc _ ≤ ∑ n ∈ Finset.range N, ‖(ψ - g) (((n : ℝ) * β : ℝ) : UnitAddCircle)‖ :=
+          calc _ ≤ ∑ n ∈ range N, ‖(ψ - g) (((n : ℝ) * β : ℝ) : UAC)‖ :=
                 norm_sum_le _ _
-            _ ≤ ∑ _n ∈ Finset.range N, ‖ψ - g‖ :=
-                Finset.sum_le_sum fun _ _ => ContinuousMap.norm_coe_le_norm (ψ - g) _
+            _ ≤ ∑ _n ∈ range N, ‖ψ - g‖ :=
+                sum_le_sum fun _ _ => ContinuousMap.norm_coe_le_norm (ψ - g) _
             _ = (N : ℝ) * ‖ψ - g‖ := by simp
         calc (N : ℝ)⁻¹ * _ ≤ (N : ℝ)⁻¹ * ((N : ℝ) * ‖ψ - g‖) :=
               mul_le_mul_of_nonneg_left hsum (by positivity)
           _ = ‖ψ - g‖ := by field_simp
     exact lt_of_le_of_lt hbd hψg'
   have h2 := hN₀ N hN
-  have h3 : dist (∫ t : UnitAddCircle, g t ∂AddCircle.haarAddCircle)
-      (∫ t : UnitAddCircle, ψ t ∂AddCircle.haarAddCircle) < ε / 3 := by
+  have h3 : dist (∫ t : UAC, g t ∂AddCircle.haarAddCircle)
+      (∫ t : UAC, ψ t ∂AddCircle.haarAddCircle) < ε / 3 := by
     rw [_root_.dist_comm, dist_eq_norm]
     have hψ_int : Integrable ψ AddCircle.haarAddCircle :=
       ψ.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     have hg_int : Integrable g AddCircle.haarAddCircle :=
       g.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     rw [← integral_sub hψ_int hg_int]
-    have hbd : ‖∫ t : UnitAddCircle, (ψ t - g t) ∂AddCircle.haarAddCircle‖ ≤ ‖ψ - g‖ := by
+    have hbd : ‖∫ t : UAC, (ψ t - g t) ∂AddCircle.haarAddCircle‖ ≤ ‖ψ - g‖ := by
       have h := norm_integral_le_of_norm_le_const (μ := AddCircle.haarAddCircle)
         (C := ‖ψ - g‖) (f := fun t => ψ t - g t)
         (ae_of_all _ fun t => ContinuousMap.norm_coe_le_norm (ψ - g) t)
       simpa using h
     exact lt_of_le_of_lt hbd hψg'
   linarith [dist_triangle4
-    ((N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, ψ (((n : ℝ) * β : ℝ) : UnitAddCircle))
-    ((N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, g (((n : ℝ) * β : ℝ) : UnitAddCircle))
-    (∫ t : UnitAddCircle, g t ∂AddCircle.haarAddCircle)
-    (∫ t : UnitAddCircle, ψ t ∂AddCircle.haarAddCircle)]
+    ((N : ℂ)⁻¹ * ∑ n ∈ range N, ψ (((n : ℝ) * β : ℝ) : UAC))
+    ((N : ℂ)⁻¹ * ∑ n ∈ range N, g (((n : ℝ) * β : ℝ) : UAC))
+    (∫ t : UAC, g t ∂AddCircle.haarAddCircle)
+    (∫ t : UAC, ψ t ∂AddCircle.haarAddCircle)]
 
 private lemma tendsto_cesaro_1d_real {β : ℝ} (hβ : Irrational β)
-    (ψ : C(UnitAddCircle, ℝ)) :
-    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N,
-      ψ (((n : ℝ) * β : ℝ) : UnitAddCircle)) atTop
-      (𝓝 (∫ t : UnitAddCircle, ψ t)) := by
-  let ψC : C(UnitAddCircle, ℂ) := ⟨fun t => (ψ t : ℂ), Complex.continuous_ofReal.comp ψ.continuous⟩
+    (ψ : C(UAC, ℝ)) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∑ n ∈ range N,
+      ψ (((n : ℝ) * β : ℝ) : UAC)) atTop
+      (𝓝 (∫ t : UAC, ψ t)) := by
+  let ψC : C(UAC, ℂ) := ⟨fun t => (ψ t : ℂ), Complex.continuous_ofReal.comp ψ.continuous⟩
   have hC := tendsto_cesaro_1d_complex hβ ψC
   have hre := (Complex.continuous_re.tendsto _).comp hC
-  have hint : (∫ t : UnitAddCircle, ψC t ∂AddCircle.haarAddCircle).re =
-      ∫ t : UnitAddCircle, ψ t := by
+  have hint : (∫ t : UAC, ψC t ∂AddCircle.haarAddCircle).re =
+      ∫ t : UAC, ψ t := by
     have hvol : (AddCircle.haarAddCircle (T := (1 : ℝ))) = volume := by
       rw [AddCircle.volume_eq_smul_haarAddCircle]
       simp
@@ -953,13 +955,13 @@ private lemma tendsto_cesaro_1d_real {β : ℝ} (hβ : Irrational β)
   rw [hint] at hre
   refine hre.congr fun N => ?_
   dsimp [Function.comp_def, ψC]
-  have : ((N : ℂ)⁻¹ * ∑ n ∈ Finset.range N, (ψ (((n : ℝ) * β : ℝ) : UnitAddCircle) : ℂ)) =
-      (((N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, ψ (((n : ℝ) * β : ℝ) : UnitAddCircle) : ℝ) : ℂ) := by
+  have : ((N : ℂ)⁻¹ * ∑ n ∈ range N, (ψ (((n : ℝ) * β : ℝ) : UAC) : ℂ)) =
+      (((N : ℝ)⁻¹ * ∑ n ∈ range N, ψ (((n : ℝ) * β : ℝ) : UAC) : ℝ) : ℂ) := by
     push_cast
     rfl
   rw [this, Complex.ofReal_re]
 
-/- Trapezoid approximations on `UnitAddCircle` -/
+/- Trapezoid approximations on `UAC` -/
 
 private noncomputable def trapFn (a b δ t : ℝ) : ℝ :=
   max 0 (min 1 (min ((t - a) / δ) ((b - t) / δ)))
@@ -1000,7 +1002,7 @@ private lemma trapFn_eq_one_of_mem {a b δ t : ℝ} (hδ : 0 < δ) (h1 : a + δ 
   norm_num
 
 private noncomputable def phiMinus (u v δ : ℝ) (hδ : 0 < δ) (huv : v - u < 1) :
-    C(UnitAddCircle, ℝ) where
+    C(UAC, ℝ) where
   toFun := AddCircle.liftIco (1 : ℝ) u (trapFn u v δ)
   continuous_toFun := by
     apply AddCircle.liftIco_continuous
@@ -1008,7 +1010,7 @@ private noncomputable def phiMinus (u v δ : ℝ) (hδ : 0 < δ) (huv : v - u < 
     · exact (trapFn_continuous u v δ).continuousOn
 
 private noncomputable def phiPlus (u v δ : ℝ) (hδ : 0 < δ) (huv : u < v) :
-    C(UnitAddCircle, ℝ) where
+    C(UAC, ℝ) where
   toFun := AddCircle.liftIco (1 : ℝ) u (fun t => 1 - trapFn v (u + 1) δ t)
   continuous_toFun := by
     apply AddCircle.liftIco_continuous
@@ -1016,7 +1018,7 @@ private noncomputable def phiPlus (u v δ : ℝ) (hδ : 0 < δ) (huv : u < v) :
     · exact (continuous_const.sub (trapFn_continuous v (u + 1) δ)).continuousOn
 
 private lemma phiMinus_le_phiPlus {u v δ : ℝ} (hδ : 0 < δ) (huv : u < v) (huv1 : v - u < 1)
-    (z : UnitAddCircle) :
+    (z : UAC) :
     0 ≤ phiMinus u v δ hδ huv1 z ∧
     phiMinus u v δ hδ huv1 z ≤ phiPlus u v δ hδ huv z ∧
     phiPlus u v δ hδ huv z ≤ 1 := by
@@ -1037,14 +1039,14 @@ private lemma phiMinus_le_phiPlus {u v δ : ℝ} (hδ : 0 < δ) (huv : u < v) (h
 
 private lemma phi_sandwich {u v δ : ℝ} (hδ : 0 < δ)
     (hu0 : 0 ≤ u) (huv : u < v) (hv1 : v ≤ 1) (huv1 : v - u < 1) (x : ℝ) :
-    phiMinus u v δ hδ huv1 (x : UnitAddCircle) ≤
+    phiMinus u v δ hδ huv1 (x : UAC) ≤
       (if u < Int.fract x ∧ Int.fract x < v then (1 : ℝ) else 0) ∧
     (if u < Int.fract x ∧ Int.fract x < v then (1 : ℝ) else 0) ≤
-      phiPlus u v δ hδ huv (x : UnitAddCircle) := by
+      phiPlus u v δ hδ huv (x : UAC) := by
   set r : ℝ := Int.fract x
   have hr0 : 0 ≤ r := Int.fract_nonneg x
   have hr1 : r < 1 := Int.fract_lt_one x
-  have hcoe_r : (x : UnitAddCircle) = (r : UnitAddCircle) := by
+  have hcoe_r : (x : UAC) = (r : UAC) := by
     rw [QuotientAddGroup.eq]
     have : -x + r = (-⌊x⌋ : ℤ) • (1 : ℝ) := by
       simp only [r, Int.fract, zsmul_eq_mul, mul_one, Int.cast_neg]
@@ -1069,15 +1071,15 @@ private lemma phi_sandwich {u v δ : ℝ} (hδ : 0 < δ)
           rw [trapFn_eq_zero_of_ge_right hδ hvle]
       · linarith [trapFn_le_one v (u + 1) δ r]
   · push Not at hru
-    have hcoe_r1 : (r : UnitAddCircle) = ((r + 1 : ℝ) : UnitAddCircle) := by
+    have hcoe_r1 : (r : UAC) = ((r + 1 : ℝ) : UAC) := by
       rw [QuotientAddGroup.eq]
       have : -r + (r + 1) = (1 : ℤ) • (1 : ℝ) := by norm_num
       rw [this]
       exact AddSubgroup.zsmul_mem_zmultiples _ _
     have hmem : r + 1 ∈ Set.Ico u (u + 1) := ⟨by linarith, by linarith⟩
     rw [hcoe_r1]
-    change AddCircle.liftIco (1 : ℝ) u (trapFn u v δ) ((r + 1 : ℝ) : UnitAddCircle) ≤ _ ∧
-      _ ≤ AddCircle.liftIco (1 : ℝ) u (fun t => 1 - trapFn v (u + 1) δ t) ((r + 1 : ℝ) : UnitAddCircle)
+    change AddCircle.liftIco (1 : ℝ) u (trapFn u v δ) ((r + 1 : ℝ) : UAC) ≤ _ ∧
+      _ ≤ AddCircle.liftIco (1 : ℝ) u (fun t => 1 - trapFn v (u + 1) δ t) ((r + 1 : ℝ) : UAC)
     rw [AddCircle.liftIco_coe_apply hmem, AddCircle.liftIco_coe_apply hmem]
     have hnot : ¬ (u < r ∧ r < v) := fun h => by linarith
     simp only [hnot, ↓reduceIte]
@@ -1087,7 +1089,7 @@ private lemma phi_sandwich {u v δ : ℝ} (hδ : 0 < δ)
 
 private lemma integral_phiPlus_sub_phiMinus_le {u v δ : ℝ} (hδ : 0 < δ)
     (huv : 2 * δ < v - u) (huv1 : 2 * δ < 1 - (v - u)) :
-    ∫ z : UnitAddCircle, (phiPlus u v δ hδ (by linarith) z -
+    ∫ z : UAC, (phiPlus u v δ hδ (by linarith) z -
       phiMinus u v δ hδ (by linarith) z) ≤ 4 * δ := by
   rw [← AddCircle.intervalIntegral_preimage (1 : ℝ) u]
   set g : ℝ → ℝ := fun t => (1 - trapFn v (u + 1) δ t) - trapFn u v δ t
@@ -1095,8 +1097,8 @@ private lemma integral_phiPlus_sub_phiMinus_le {u v δ : ℝ} (hδ : 0 < δ)
     dsimp [g]
     exact (continuous_const.sub (trapFn_continuous _ _ _)).sub (trapFn_continuous _ _ _)
   have hcongr : ∫ a in u..u + 1,
-      (phiPlus u v δ hδ (by linarith) (a : UnitAddCircle) -
-        phiMinus u v δ hδ (by linarith) (a : UnitAddCircle)) =
+      (phiPlus u v δ hδ (by linarith) (a : UAC) -
+        phiMinus u v δ hδ (by linarith) (a : UAC)) =
       ∫ a in u..u + 1, g a := by
     apply intervalIntegral.integral_congr_ae
     have hne : ∀ᵐ a : ℝ ∂volume, a ≠ u + 1 := by
@@ -1162,18 +1164,18 @@ private lemma prod_sub_prod_le_sum {ι : Type*} (s : Finset ι) (a b : ι → �
   induction s using Finset.induction_on with
   | empty => simp
   | insert j s hj ih =>
-    rw [Finset.prod_insert hj, Finset.prod_insert hj, Finset.sum_insert hj]
-    have hj' := h j (Finset.mem_insert_self j s)
+    rw [prod_insert hj, prod_insert hj, sum_insert hj]
+    have hj' := h j (mem_insert_self j s)
     have hs' : ∀ i ∈ s, 0 ≤ a i ∧ a i ≤ b i ∧ b i ≤ 1 :=
-      fun i hi => h i (Finset.mem_insert_of_mem hi)
+      fun i hi => h i (mem_insert_of_mem hi)
     have hih := ih hs'
-    have hprod_a_nonneg : 0 ≤ ∏ i ∈ s, a i := Finset.prod_nonneg fun i hi => (hs' i hi).1
-    have hprod_b_nonneg : 0 ≤ ∏ i ∈ s, b i := Finset.prod_nonneg fun i hi =>
+    have hprod_a_nonneg : 0 ≤ ∏ i ∈ s, a i := prod_nonneg fun i hi => (hs' i hi).1
+    have hprod_b_nonneg : 0 ≤ ∏ i ∈ s, b i := prod_nonneg fun i hi =>
       le_trans (hs' i hi).1 (hs' i hi).2.1
     have hprod_a_le_b : ∏ i ∈ s, a i ≤ ∏ i ∈ s, b i :=
       Finset.prod_le_prod (fun i hi => (hs' i hi).1) (fun i hi => (hs' i hi).2.1)
     have hprod_b_le1 : ∏ i ∈ s, b i ≤ 1 :=
-      Finset.prod_le_one (fun i hi => le_trans (hs' i hi).1 (hs' i hi).2.1)
+      prod_le_one (fun i hi => le_trans (hs' i hi).1 (hs' i hi).2.1)
         (fun i hi => (hs' i hi).2.2)
     have h1 : (b j - a j) * ∏ i ∈ s, b i ≤ b j - a j := by nlinarith
     have h2 : a j * ((∏ i ∈ s, b i) - (∏ i ∈ s, a i)) ≤ (∏ i ∈ s, b i) - (∏ i ∈ s, a i) := by
@@ -1185,12 +1187,12 @@ private lemma prod_sub_prod_le_sum {ι : Type*} (s : Finset ι) (a b : ι → �
 private lemma partialDensity_eq_card_div (S : Set ℕ) (N : ℕ) :
     open scoped Classical in
     S.partialDensity Set.univ N =
-      (((Finset.range N).filter (fun n => n ∈ S)).card : ℝ) / (N : ℝ) := by
+      (((range N).filter (fun n => n ∈ S)).card : ℝ) / (N : ℝ) := by
   classical
   simp only [Set.partialDensity, Set.inter_univ]
   congr 1
   · congr 1
-    have hset : S ∩ Set.Iio N = ↑((Finset.range N).filter (fun n => n ∈ S)) := by
+    have hset : S ∩ Set.Iio N = ↑((range N).filter (fun n => n ∈ S)) := by
       ext n
       simp [Set.mem_Iio, and_comm]
     rw [hset, Set.ncard_coe_finset]
@@ -1219,10 +1221,10 @@ private lemma torusBox_hasDensity {ι : Type*} [Fintype ι]
     have hk_pos : (0 : ℝ) < (k : ℝ) := by
       have : 0 < k := Fintype.card_pos
       positivity
-    set m : ℝ := Finset.univ.inf' Finset.univ_nonempty
+    set m : ℝ := univ.inf' univ_nonempty
       (fun i : ι => min (v i - u i) (1 - (v i - u i)))
     have hm_pos : 0 < m := by
-      rw [Finset.lt_inf'_iff]
+      rw [lt_inf'_iff]
       intro i _
       have hi := huv i
       exact lt_min (by linarith) (by linarith)
@@ -1238,15 +1240,15 @@ private lemma torusBox_hasDensity {ι : Type*} [Fintype ι]
       intro i
       have hle1 : δ ≤ m / 4 := min_le_right _ _
       have hle2 : m ≤ min (v i - u i) (1 - (v i - u i)) :=
-        Finset.inf'_le _ (Finset.mem_univ i)
+        inf'_le _ (mem_univ i)
       have h1 : m ≤ v i - u i := le_trans hle2 (min_le_left _ _)
       have h2 : m ≤ 1 - (v i - u i) := le_trans hle2 (min_le_right _ _)
       constructor <;> linarith
-    let FMinus : C(ι → UnitAddCircle, ℝ) :=
+    let FMinus : C(ι → UAC, ℝ) :=
       { toFun := fun z => ∏ i : ι, phiMinus (u i) (v i) δ hδ_pos (huv i).2.2.2 (z i)
         continuous_toFun := continuous_finsetProd _ fun i _ =>
           (phiMinus (u i) (v i) δ hδ_pos (huv i).2.2.2).continuous.comp (continuous_apply i) }
-    let FPlus : C(ι → UnitAddCircle, ℝ) :=
+    let FPlus : C(ι → UAC, ℝ) :=
       { toFun := fun z => ∏ i : ι, phiPlus (u i) (v i) δ hδ_pos (huv i).2.1 (z i)
         continuous_toFun := continuous_finsetProd _ fun i _ =>
           (phiPlus (u i) (v i) δ hδ_pos (huv i).2.1).continuous.comp (continuous_apply i) }
@@ -1254,53 +1256,53 @@ private lemma torusBox_hasDensity {ι : Type*} [Fintype ι]
     obtain ⟨LPlus, hLPlus⟩ := exists_tendsto_cesaroR α FPlus
     have hL_diff : LPlus - LMinus ≤ 4 * (k : ℝ) * δ := by
       have h1d : ∀ i : ι,
-          Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N,
-            (phiPlus (u i) (v i) δ hδ_pos (huv i).2.1 (((n : ℝ) * α i : ℝ) : UnitAddCircle) -
-             phiMinus (u i) (v i) δ hδ_pos (huv i).2.2.2 (((n : ℝ) * α i : ℝ) : UnitAddCircle)))
+          Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∑ n ∈ range N,
+            (phiPlus (u i) (v i) δ hδ_pos (huv i).2.1 (((n : ℝ) * α i : ℝ) : UAC) -
+             phiMinus (u i) (v i) δ hδ_pos (huv i).2.2.2 (((n : ℝ) * α i : ℝ) : UAC)))
             atTop
-            (𝓝 (∫ t : UnitAddCircle,
+            (𝓝 (∫ t : UAC,
               (phiPlus (u i) (v i) δ hδ_pos (huv i).2.1 t -
                phiMinus (u i) (v i) δ hδ_pos (huv i).2.2.2 t))) :=
         fun i => tendsto_cesaro_1d_real (hα i)
           ((phiPlus (u i) (v i) δ hδ_pos (huv i).2.1) -
            (phiMinus (u i) (v i) δ hδ_pos (huv i).2.2.2))
-      have hsum_tend := tendsto_finsetSum Finset.univ fun i _ => h1d i
+      have hsum_tend := tendsto_finsetSum univ fun i _ => h1d i
       have hle_N : ∀ N : ℕ, cesaroR α FPlus N - cesaroR α FMinus N ≤
-          ∑ i : ι, (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N,
-            (phiPlus (u i) (v i) δ hδ_pos (huv i).2.1 (((n : ℝ) * α i : ℝ) : UnitAddCircle) -
-             phiMinus (u i) (v i) δ hδ_pos (huv i).2.2.2 (((n : ℝ) * α i : ℝ) : UnitAddCircle)) := by
+          ∑ i : ι, (N : ℝ)⁻¹ * ∑ n ∈ range N,
+            (phiPlus (u i) (v i) δ hδ_pos (huv i).2.1 (((n : ℝ) * α i : ℝ) : UAC) -
+             phiMinus (u i) (v i) δ hδ_pos (huv i).2.2.2 (((n : ℝ) * α i : ℝ) : UAC)) := by
         intro N
         dsimp [cesaroR, FPlus, FMinus]
-        rw [← mul_sub, ← Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_comm]
+        rw [← mul_sub, ← sum_sub_distrib, ← mul_sum, sum_comm]
         apply mul_le_mul_of_nonneg_left _ (by positivity)
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro n _
-        exact prod_sub_prod_le_sum Finset.univ _ _ fun i _ =>
+        exact prod_sub_prod_le_sum univ _ _ fun i _ =>
           phiMinus_le_phiPlus hδ_pos (huv i).2.1 (huv i).2.2.2 _
       have hlim_le : LPlus - LMinus ≤
-          ∑ i : ι, ∫ t : UnitAddCircle,
+          ∑ i : ι, ∫ t : UAC,
             (phiPlus (u i) (v i) δ hδ_pos (huv i).2.1 t -
              phiMinus (u i) (v i) δ hδ_pos (huv i).2.2.2 t) :=
         le_of_tendsto_of_tendsto (hLPlus.sub hLMinus) hsum_tend (Eventually.of_forall hle_N)
       calc LPlus - LMinus
-          ≤ ∑ i : ι, ∫ t : UnitAddCircle,
+          ≤ ∑ i : ι, ∫ t : UAC,
               (phiPlus (u i) (v i) δ hδ_pos (huv i).2.1 t -
                phiMinus (u i) (v i) δ hδ_pos (huv i).2.2.2 t) := hlim_le
-        _ ≤ ∑ _i : ι, (4 * δ) := Finset.sum_le_sum fun i _ =>
+        _ ≤ ∑ _i : ι, (4 * δ) := sum_le_sum fun i _ =>
               integral_phiPlus_sub_phiMinus_le hδ_pos (hδ_i i).1 (hδ_i i).2
         _ = 4 * (k : ℝ) * δ := by
-              simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, k]
+              simp only [sum_const, Finset.card_univ, nsmul_eq_mul, k]
               ring
     have hsand_N : ∀ N : ℕ,
         cesaroR α FMinus N ≤ S.partialDensity Set.univ N ∧
         S.partialDensity Set.univ N ≤ cesaroR α FPlus N := by
       intro N
-      rw [partialDensity_eq_card_div, div_eq_inv_mul, Finset.card_filter]
+      rw [partialDensity_eq_card_div, div_eq_inv_mul, card_filter]
       dsimp [cesaroR, FMinus, FPlus]
       push_cast
       constructor
       · apply mul_le_mul_of_nonneg_left _ (by positivity)
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro n _
         have hind : (if n ∈ S then (1 : ℝ) else 0) =
             ∏ i : ι, (if u i < Int.fract ((n : ℝ) * α i) ∧
@@ -1308,7 +1310,7 @@ private lemma torusBox_hasDensity {ι : Type*} [Fintype ι]
           by_cases hn : n ∈ S
           · simp only [hn, ↓reduceIte]
             symm
-            apply Finset.prod_eq_one
+            apply prod_eq_one
             intro i _
             simp [hn i]
           · simp only [hn, ↓reduceIte]
@@ -1316,7 +1318,7 @@ private lemma torusBox_hasDensity {ι : Type*} [Fintype ι]
             push Not at hn
             obtain ⟨i, hi⟩ := hn
             symm
-            apply Finset.prod_eq_zero (Finset.mem_univ i)
+            apply prod_eq_zero (mem_univ i)
             have : ¬ (u i < Int.fract ((n : ℝ) * α i) ∧ Int.fract ((n : ℝ) * α i) < v i) :=
               fun h => not_lt.mpr (hi h.1) h.2
             simp [this]
@@ -1327,7 +1329,7 @@ private lemma torusBox_hasDensity {ι : Type*} [Fintype ι]
         · intro i _
           exact (phi_sandwich hδ_pos (huv i).1 (huv i).2.1 (huv i).2.2.1 (huv i).2.2.2 _).1
       · apply mul_le_mul_of_nonneg_left _ (by positivity)
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro n _
         have hind : (if n ∈ S then (1 : ℝ) else 0) =
             ∏ i : ι, (if u i < Int.fract ((n : ℝ) * α i) ∧
@@ -1335,7 +1337,7 @@ private lemma torusBox_hasDensity {ι : Type*} [Fintype ι]
           by_cases hn : n ∈ S
           · simp only [hn, ↓reduceIte]
             symm
-            apply Finset.prod_eq_one
+            apply prod_eq_one
             intro i _
             simp [hn i]
           · simp only [hn, ↓reduceIte]
@@ -1343,7 +1345,7 @@ private lemma torusBox_hasDensity {ι : Type*} [Fintype ι]
             push Not at hn
             obtain ⟨i, hi⟩ := hn
             symm
-            apply Finset.prod_eq_zero (Finset.mem_univ i)
+            apply prod_eq_zero (mem_univ i)
             have : ¬ (u i < Int.fract ((n : ℝ) * α i) ∧ Int.fract ((n : ℝ) * α i) < v i) :=
               fun h => not_lt.mpr (hi h.1) h.2
             simp [this]
@@ -1387,36 +1389,36 @@ private lemma hasDensity_congr_ge_one {S T : Set ℕ} {d : ℝ}
       · rw [partialDensity_eq_card_div, partialDensity_eq_card_div, ← sub_div, Real.norm_eq_abs,
           abs_div, Nat.abs_cast]
         apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg N)
-        have h1 : ((Finset.range N).filter (fun n => n ∈ T)).card ≤
-            ((Finset.range N).filter (fun n => n ∈ S)).card + 1 := by
-          have hsub : (Finset.range N).filter (fun n => n ∈ T) ⊆
-              insert 0 ((Finset.range N).filter (fun n => n ∈ S)) := by
+        have h1 : ((range N).filter (fun n => n ∈ T)).card ≤
+            ((range N).filter (fun n => n ∈ S)).card + 1 := by
+          have hsub : (range N).filter (fun n => n ∈ T) ⊆
+              insert 0 ((range N).filter (fun n => n ∈ S)) := by
             intro n hn
-            rw [Finset.mem_filter] at hn
+            rw [mem_filter] at hn
             rcases Nat.eq_zero_or_pos n with rfl | hpos
-            · exact Finset.mem_insert_self _ _
-            · exact Finset.mem_insert_of_mem
-                (Finset.mem_filter.mpr ⟨hn.1, (h n hpos).mpr hn.2⟩)
-          calc _ ≤ (insert 0 ((Finset.range N).filter (fun n => n ∈ S))).card :=
-                Finset.card_le_card hsub
-            _ ≤ _ + 1 := Finset.card_insert_le _ _
-        have h2 : ((Finset.range N).filter (fun n => n ∈ S)).card ≤
-            ((Finset.range N).filter (fun n => n ∈ T)).card + 1 := by
-          have hsub : (Finset.range N).filter (fun n => n ∈ S) ⊆
-              insert 0 ((Finset.range N).filter (fun n => n ∈ T)) := by
+            · exact mem_insert_self _ _
+            · exact mem_insert_of_mem
+                (mem_filter.mpr ⟨hn.1, (h n hpos).mpr hn.2⟩)
+          calc _ ≤ (insert 0 ((range N).filter (fun n => n ∈ S))).card :=
+                card_le_card hsub
+            _ ≤ _ + 1 := card_insert_le _ _
+        have h2 : ((range N).filter (fun n => n ∈ S)).card ≤
+            ((range N).filter (fun n => n ∈ T)).card + 1 := by
+          have hsub : (range N).filter (fun n => n ∈ S) ⊆
+              insert 0 ((range N).filter (fun n => n ∈ T)) := by
             intro n hn
-            rw [Finset.mem_filter] at hn
+            rw [mem_filter] at hn
             rcases Nat.eq_zero_or_pos n with rfl | hpos
-            · exact Finset.mem_insert_self _ _
-            · exact Finset.mem_insert_of_mem
-                (Finset.mem_filter.mpr ⟨hn.1, (h n hpos).mp hn.2⟩)
-          calc _ ≤ (insert 0 ((Finset.range N).filter (fun n => n ∈ T))).card :=
-                Finset.card_le_card hsub
-            _ ≤ _ + 1 := Finset.card_insert_le _ _
-        have h1R : (((Finset.range N).filter (fun n => n ∈ T)).card : ℝ) ≤
-            (((Finset.range N).filter (fun n => n ∈ S)).card : ℝ) + 1 := by exact_mod_cast h1
-        have h2R : (((Finset.range N).filter (fun n => n ∈ S)).card : ℝ) ≤
-            (((Finset.range N).filter (fun n => n ∈ T)).card : ℝ) + 1 := by exact_mod_cast h2
+            · exact mem_insert_self _ _
+            · exact mem_insert_of_mem
+                (mem_filter.mpr ⟨hn.1, (h n hpos).mp hn.2⟩)
+          calc _ ≤ (insert 0 ((range N).filter (fun n => n ∈ T))).card :=
+                card_le_card hsub
+            _ ≤ _ + 1 := card_insert_le _ _
+        have h1R : (((range N).filter (fun n => n ∈ T)).card : ℝ) ≤
+            (((range N).filter (fun n => n ∈ S)).card : ℝ) + 1 := by exact_mod_cast h1
+        have h2R : (((range N).filter (fun n => n ∈ S)).card : ℝ) ≤
+            (((range N).filter (fun n => n ∈ T)).card : ℝ) + 1 := by exact_mod_cast h2
         rw [abs_le]
         constructor <;> linarith
     exact squeeze_zero (fun _ => norm_nonneg _) hbd tendsto_one_div_atTop_nhds_zero_nat
@@ -1432,26 +1434,26 @@ private lemma hasDensity_biUnion_finset {α : Type*} (I : Finset α)
   rw [Set.HasDensity]
   have hsum := tendsto_finsetSum I fun i hi => hdens i hi
   refine hsum.congr fun N => ?_
-  simp only [partialDensity_eq_card_div, ← Finset.sum_div]
+  simp only [partialDensity_eq_card_div, ← sum_div]
   congr 1
   norm_cast
-  have hEq : (Finset.range N).filter (fun n => n ∈ ⋃ i ∈ I, F i) =
-      I.biUnion (fun i => (Finset.range N).filter (fun n => n ∈ F i)) := by
+  have hEq : (range N).filter (fun n => n ∈ ⋃ i ∈ I, F i) =
+      I.biUnion (fun i => (range N).filter (fun n => n ∈ F i)) := by
     ext n
-    simp only [Finset.mem_filter, Set.mem_iUnion, Finset.mem_biUnion]
+    simp only [mem_filter, Set.mem_iUnion, mem_biUnion]
     tauto
-  rw [hEq, Finset.card_biUnion]
+  rw [hEq, card_biUnion]
   intro i hi j hj hij
   change Disjoint _ _
-  rw [Finset.disjoint_left]
+  rw [disjoint_left]
   intro n hni hnj
-  rw [Finset.mem_filter] at hni hnj
+  rw [mem_filter] at hni hnj
   exact Set.disjoint_left.mp (hdisj i hi j hj hij) hni.2 hnj.2
 
 private lemma exists_hasDensity_hTrunc (B l : ℕ) (hB : 1 ≤ B) :
     ∃ d : ℝ, {n : ℕ | hTrunc B n = l}.HasDensity d := by
   classical
-  set ℬ : Finset ℕ := (Finset.Icc 2 B).filter Squarefree
+  set ℬ : Finset ℕ := (Icc 2 B).filter Squarefree
   let F : Finset ℕ → Set ℕ := fun J =>
     {n : ℕ | ∀ b : {x // x ∈ ℬ},
       (if (b : ℕ) ∈ J then 1 - alpha b else 0) < Int.fract ((n : ℝ) * alpha b) ∧
@@ -1461,11 +1463,11 @@ private lemma exists_hasDensity_hTrunc (B l : ℕ) (hB : 1 ≤ B) :
     apply torusBox_hasDensity (fun b : {x // x ∈ ℬ} => alpha b)
     · intro ⟨b, hb⟩
       dsimp only
-      rw [Finset.mem_filter, Finset.mem_Icc] at hb
+      rw [mem_filter, mem_Icc] at hb
       exact irrational_alpha hb.2 (by omega)
     · intro ⟨b, hb⟩
       dsimp only
-      rw [Finset.mem_filter, Finset.mem_Icc] at hb
+      rw [mem_filter, mem_Icc] at hb
       have hpos : 0 < alpha b := alpha_pos (by omega)
       have hlt : alpha b < 1 := alpha_lt_one (by omega)
       split_ifs <;> refine ⟨by linarith, by linarith, by linarith, by linarith⟩
@@ -1478,7 +1480,7 @@ private lemma exists_hasDensity_hTrunc (B l : ℕ) (hB : 1 ≤ B) :
     intro J₁ hJ₁ J₂ hJ₂ hne
     rw [Set.disjoint_left]
     intro n hn₁ hn₂
-    rw [Finset.mem_filter, Finset.mem_powerset] at hJ₁ hJ₂
+    rw [mem_filter, mem_powerset] at hJ₁ hJ₂
     apply hne
     ext b
     by_cases hb : b ∈ ℬ
@@ -1498,10 +1500,10 @@ private lemma exists_hasDensity_hTrunc (B l : ℕ) (hB : 1 ≤ B) :
   refine hasDensity_congr_ge_one (fun n hn => ?_) hUnion
   have hsplit : hTrunc B n = (ℬ.filter (fun b => E b n)).card + 1 := by
     unfold hTrunc
-    have hEq : (Finset.Icc 1 B).filter (fun b => Squarefree b ∧ E b n) =
+    have hEq : (Icc 1 B).filter (fun b => Squarefree b ∧ E b n) =
         insert 1 (ℬ.filter (fun b => E b n)) := by
       ext b
-      simp only [ℬ, Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert]
+      simp only [ℬ, mem_filter, mem_Icc, mem_insert]
       constructor
       · intro ⟨⟨hb1, hbB⟩, hsq, hE⟩
         rcases eq_or_lt_of_le hb1 with rfl | hgt
@@ -1512,17 +1514,17 @@ private lemma exists_hasDensity_hTrunc (B l : ℕ) (hB : 1 ≤ B) :
         · exact ⟨⟨by omega, hbB⟩, hsq, hE⟩
     have h1not : 1 ∉ ℬ.filter (fun b => E b n) := by
       simp [ℬ]
-    rw [hEq, Finset.card_insert_of_notMem h1not]
-  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, I, Finset.mem_filter, Finset.mem_powerset]
+    rw [hEq, card_insert_of_notMem h1not]
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, I, mem_filter, mem_powerset]
   constructor
   · rintro ⟨J, ⟨hJsub, hJcard⟩, hnJ⟩
     have hJeq : ℬ.filter (fun b => E b n) = J := by
       ext b
-      simp only [Finset.mem_filter]
+      simp only [mem_filter]
       constructor
       · rintro ⟨hb, hE⟩
         have hb' := hb
-        rw [Finset.mem_filter, Finset.mem_Icc] at hb'
+        rw [mem_filter, mem_Icc] at hb'
         have hgt := (E_iff_fract_gt hb'.2 (by omega) hn).mp hE
         have hspec := hnJ ⟨b, hb⟩
         by_contra hnot
@@ -1531,18 +1533,18 @@ private lemma exists_hasDensity_hTrunc (B l : ℕ) (hB : 1 ≤ B) :
       · intro hbJ
         have hb : b ∈ ℬ := hJsub hbJ
         have hb' := hb
-        rw [Finset.mem_filter, Finset.mem_Icc] at hb'
+        rw [mem_filter, mem_Icc] at hb'
         have hspec := hnJ ⟨b, hb⟩
         simp only [hbJ, ↓reduceIte] at hspec
         exact ⟨hb, (E_iff_fract_gt hb'.2 (by omega) hn).mpr hspec.1⟩
     rw [hsplit, hJeq, hJcard]
   · intro hl
-    refine ⟨ℬ.filter (fun b => E b n), ⟨Finset.filter_subset _ _, by omega⟩, ?_⟩
+    refine ⟨ℬ.filter (fun b => E b n), ⟨filter_subset _ _, by omega⟩, ?_⟩
     intro ⟨b, hb⟩
     have hb' := hb
-    rw [Finset.mem_filter, Finset.mem_Icc] at hb'
+    rw [mem_filter, mem_Icc] at hb'
     by_cases hE : E b n
-    · have hmem : b ∈ ℬ.filter (fun b => E b n) := Finset.mem_filter.mpr ⟨hb, hE⟩
+    · have hmem : b ∈ ℬ.filter (fun b => E b n) := mem_filter.mpr ⟨hb, hE⟩
       simp only [hmem, ↓reduceIte]
       exact ⟨(E_iff_fract_gt hb'.2 (by omega) hn).mp hE, Int.fract_lt_one _⟩
     · have hnot : b ∉ ℬ.filter (fun b => E b n) := by
@@ -1558,55 +1560,55 @@ private lemma abs_partialDensity_h_sub_hTrunc_le (B l N : ℕ) (hN : 1 ≤ N) :
   rw [partialDensity_eq_card_div, partialDensity_eq_card_div, ← sub_div, abs_div, Nat.abs_cast]
   have hN_pos : (0 : ℝ) < (N : ℝ) := by positivity
   rw [div_le_iff₀ hN_pos]
-  set A := (Finset.range N).filter (fun n => Erdos942.erdos_942.h n = l)
-  set C := (Finset.range N).filter (fun n => hTrunc B n = l)
-  set D := (Finset.Ico 1 N).filter (fun n => hTrunc B n < Erdos942.erdos_942.h n)
+  set A := (range N).filter (fun n => Erdos942.erdos_942.h n = l)
+  set C := (range N).filter (fun n => hTrunc B n = l)
+  set D := (Ico 1 N).filter (fun n => hTrunc B n < Erdos942.erdos_942.h n)
   have hAC : A.card ≤ C.card + (D.card + 1) := by
     have hsub : A ⊆ C ∪ (D ∪ {0}) := by
       intro n hn
-      rw [Finset.mem_filter, Finset.mem_range] at hn
+      rw [mem_filter, mem_range] at hn
       rcases Nat.eq_zero_or_pos n with rfl | hpos
       · simp
       · by_cases heq : hTrunc B n = Erdos942.erdos_942.h n
-        · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hn.1, by omega⟩)
+        · exact mem_union_left _ (mem_filter.mpr ⟨mem_range.mpr hn.1, by omega⟩)
         · have hlt : hTrunc B n < Erdos942.erdos_942.h n :=
             lt_of_le_of_ne (hTrunc_le_h hpos) heq
-          exact Finset.mem_union_right _ (Finset.mem_union_left _
-            (Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hpos, hn.1⟩, hlt⟩))
-    calc A.card ≤ (C ∪ (D ∪ {0})).card := Finset.card_le_card hsub
-      _ ≤ C.card + (D ∪ {0}).card := Finset.card_union_le _ _
-      _ ≤ C.card + (D.card + ({0} : Finset ℕ).card) := by linarith [Finset.card_union_le D {0}]
+          exact mem_union_right _ (mem_union_left _
+            (mem_filter.mpr ⟨mem_Ico.mpr ⟨hpos, hn.1⟩, hlt⟩))
+    calc A.card ≤ (C ∪ (D ∪ {0})).card := card_le_card hsub
+      _ ≤ C.card + (D ∪ {0}).card := card_union_le _ _
+      _ ≤ C.card + (D.card + ({0} : Finset ℕ).card) := by linarith [card_union_le D {0}]
       _ = C.card + (D.card + 1) := by simp
   have hCA : C.card ≤ A.card + (D.card + 1) := by
     have hsub : C ⊆ A ∪ (D ∪ {0}) := by
       intro n hn
-      rw [Finset.mem_filter, Finset.mem_range] at hn
+      rw [mem_filter, mem_range] at hn
       rcases Nat.eq_zero_or_pos n with rfl | hpos
       · simp
       · by_cases heq : hTrunc B n = Erdos942.erdos_942.h n
-        · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hn.1, by omega⟩)
+        · exact mem_union_left _ (mem_filter.mpr ⟨mem_range.mpr hn.1, by omega⟩)
         · have hlt : hTrunc B n < Erdos942.erdos_942.h n :=
             lt_of_le_of_ne (hTrunc_le_h hpos) heq
-          exact Finset.mem_union_right _ (Finset.mem_union_left _
-            (Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hpos, hn.1⟩, hlt⟩))
-    calc C.card ≤ (A ∪ (D ∪ {0})).card := Finset.card_le_card hsub
-      _ ≤ A.card + (D ∪ {0}).card := Finset.card_union_le _ _
-      _ ≤ A.card + (D.card + ({0} : Finset ℕ).card) := by linarith [Finset.card_union_le D {0}]
+          exact mem_union_right _ (mem_union_left _
+            (mem_filter.mpr ⟨mem_Ico.mpr ⟨hpos, hn.1⟩, hlt⟩))
+    calc C.card ≤ (A ∪ (D ∪ {0})).card := card_le_card hsub
+      _ ≤ A.card + (D ∪ {0}).card := card_union_le _ _
+      _ ≤ A.card + (D.card + ({0} : Finset ℕ).card) := by linarith [card_union_le D {0}]
       _ = A.card + (D.card + 1) := by simp
   have hD_le : (D.card : ℝ) ≤ (N : ℝ) * tailSum B := by
-    have hD1 : D.card ≤ ∑ n ∈ Finset.Ico 1 N, (Erdos942.erdos_942.h n - hTrunc B n) := by
+    have hD1 : D.card ≤ ∑ n ∈ Ico 1 N, (Erdos942.erdos_942.h n - hTrunc B n) := by
       calc D.card = ∑ _n ∈ D, 1 := by simp
         _ ≤ ∑ n ∈ D, (Erdos942.erdos_942.h n - hTrunc B n) := by
-            apply Finset.sum_le_sum
+            apply sum_le_sum
             intro n hn
-            rw [Finset.mem_filter] at hn
+            rw [mem_filter] at hn
             omega
-        _ ≤ ∑ n ∈ Finset.Ico 1 N, (Erdos942.erdos_942.h n - hTrunc B n) :=
-            Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+        _ ≤ ∑ n ∈ Ico 1 N, (Erdos942.erdos_942.h n - hTrunc B n) :=
+            sum_le_sum_of_subset (filter_subset _ _)
     calc (D.card : ℝ)
-        ≤ ((∑ n ∈ Finset.Ico 1 N, (Erdos942.erdos_942.h n - hTrunc B n) : ℕ) : ℝ) := by
+        ≤ ((∑ n ∈ Ico 1 N, (Erdos942.erdos_942.h n - hTrunc B n) : ℕ) : ℝ) := by
           exact_mod_cast hD1
-      _ = ∑ n ∈ Finset.Ico 1 N, ((Erdos942.erdos_942.h n - hTrunc B n : ℕ) : ℝ) := by
+      _ = ∑ n ∈ Ico 1 N, ((Erdos942.erdos_942.h n - hTrunc B n : ℕ) : ℝ) := by
           push_cast; rfl
       _ ≤ (N : ℝ) * tailSum B := sum_h_sub_hTrunc_le B N
   have hAC_R : (A.card : ℝ) ≤ (C.card : ℝ) + (D.card : ℝ) + 1 := by exact_mod_cast hAC
@@ -1614,10 +1616,10 @@ private lemma abs_partialDensity_h_sub_hTrunc_le (B l N : ℕ) (hN : 1 ≤ N) :
   have hrhs : ((1 : ℝ) / (N : ℝ) + tailSum B) * (N : ℝ) = 1 + (N : ℝ) * tailSum B := by
     field_simp
   have hA_eq : ∀ inst : DecidablePred (fun n => n ∈ {n | Erdos942.erdos_942.h n = l}),
-      (@Finset.filter ℕ _ inst (Finset.range N)).card = A.card := fun _ => by
+      (@filter ℕ _ inst (range N)).card = A.card := fun _ => by
     congr 1; ext n; simp [A]
   have hC_eq : ∀ inst : DecidablePred (fun n => n ∈ {n | hTrunc B n = l}),
-      (@Finset.filter ℕ _ inst (Finset.range N)).card = C.card := fun _ => by
+      (@filter ℕ _ inst (range N)).card = C.card := fun _ => by
     congr 1; ext n; simp [C]
   rw [hA_eq, hC_eq, hrhs, abs_le]
   constructor <;> linarith
@@ -1687,119 +1689,119 @@ private lemma main_density :
     set C : ℝ := tailSum 0
     have hC_nonneg : 0 ≤ C := tsum_nonneg fun k => by positivity
     have hbounds : ∀ L : ℕ, 2 ≤ L →
-        1 - C / (L : ℝ) ≤ ∑ l ∈ Finset.range L, δ l ∧ ∑ l ∈ Finset.range L, δ l ≤ 1 := by
+        1 - C / (L : ℝ) ≤ ∑ l ∈ range L, δ l ∧ ∑ l ∈ range L, δ l ≤ 1 := by
       intro L hL
       have hsum_tend : Tendsto (fun N : ℕ =>
-          ∑ l ∈ Finset.range L,
+          ∑ l ∈ range L,
             ({n : ℕ | Erdos942.erdos_942.h n = l}).partialDensity Set.univ N)
-          atTop (𝓝 (∑ l ∈ Finset.range L, δ l)) :=
+          atTop (𝓝 (∑ l ∈ range L, δ l)) :=
         tendsto_finsetSum _ fun l _ => hδ l
       have hN_bounds : ∀ N : ℕ, 1 ≤ N →
           1 - C / (L : ℝ) ≤
-            ∑ l ∈ Finset.range L,
+            ∑ l ∈ range L,
               ({n : ℕ | Erdos942.erdos_942.h n = l}).partialDensity Set.univ N ∧
-          ∑ l ∈ Finset.range L,
+          ∑ l ∈ range L,
             ({n : ℕ | Erdos942.erdos_942.h n = l}).partialDensity Set.univ N ≤ 1 := by
         intro N hN
         have hN_pos : (0 : ℝ) < (N : ℝ) := by positivity
         have hL_pos : (0 : ℝ) < (L : ℝ) := by positivity
-        have hpart : ∑ l ∈ Finset.range L,
-            ((Finset.range N).filter (fun n => Erdos942.erdos_942.h n = l)).card +
-            ((Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card = N := by
-          have hdisj_union : (Finset.range N).filter (fun n => Erdos942.erdos_942.h n < L) =
-              (Finset.range L).biUnion (fun l =>
-                (Finset.range N).filter (fun n => Erdos942.erdos_942.h n = l)) := by
+        have hpart : ∑ l ∈ range L,
+            ((range N).filter (fun n => Erdos942.erdos_942.h n = l)).card +
+            ((range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card = N := by
+          have hdisj_union : (range N).filter (fun n => Erdos942.erdos_942.h n < L) =
+              (range L).biUnion (fun l =>
+                (range N).filter (fun n => Erdos942.erdos_942.h n = l)) := by
             ext n
-            simp only [Finset.mem_filter, Finset.mem_biUnion, Finset.mem_range]
+            simp only [mem_filter, mem_biUnion, mem_range]
             constructor
             · intro ⟨hn, hlt⟩; exact ⟨Erdos942.erdos_942.h n, hlt, hn, rfl⟩
             · rintro ⟨l, hl, hn, rfl⟩; exact ⟨hn, hl⟩
-          have hcard_lt : ((Finset.range N).filter (fun n => Erdos942.erdos_942.h n < L)).card =
-              ∑ l ∈ Finset.range L,
-                ((Finset.range N).filter (fun n => Erdos942.erdos_942.h n = l)).card := by
-            rw [hdisj_union, Finset.card_biUnion]
+          have hcard_lt : ((range N).filter (fun n => Erdos942.erdos_942.h n < L)).card =
+              ∑ l ∈ range L,
+                ((range N).filter (fun n => Erdos942.erdos_942.h n = l)).card := by
+            rw [hdisj_union, card_biUnion]
             intro l₁ _ l₂ _ hne
             change Disjoint _ _
-            rw [Finset.disjoint_left]
+            rw [disjoint_left]
             intro n h1 h2
-            rw [Finset.mem_filter] at h1 h2
+            rw [mem_filter] at h1 h2
             exact hne (h1.2.symm.trans h2.2)
           rw [← hcard_lt]
-          have hcompl : ((Finset.range N).filter (fun n => Erdos942.erdos_942.h n < L)) ∪
-              ((Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)) = Finset.range N := by
+          have hcompl : ((range N).filter (fun n => Erdos942.erdos_942.h n < L)) ∪
+              ((range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)) = range N := by
             ext n
-            simp only [Finset.mem_union, Finset.mem_filter]
+            simp only [mem_union, mem_filter]
             constructor
             · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
             · intro h
               rcases lt_or_ge (Erdos942.erdos_942.h n) L with hlt | hge
               · exact Or.inl ⟨h, hlt⟩
               · exact Or.inr ⟨h, hge⟩
-          have hdisj : Disjoint ((Finset.range N).filter (fun n => Erdos942.erdos_942.h n < L))
-              ((Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)) := by
-            rw [Finset.disjoint_left]
+          have hdisj : Disjoint ((range N).filter (fun n => Erdos942.erdos_942.h n < L))
+              ((range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)) := by
+            rw [disjoint_left]
             intro n h1 h2
-            rw [Finset.mem_filter] at h1 h2
+            rw [mem_filter] at h1 h2
             omega
-          rw [← Finset.card_union_of_disjoint hdisj, hcompl, Finset.card_range]
-        have hmarkov : (((Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) ≤
+          rw [← card_union_of_disjoint hdisj, hcompl, card_range]
+        have hmarkov : (((range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) ≤
             (N : ℝ) * C / (L : ℝ) := by
           rw [le_div_iff₀ hL_pos]
-          have hsub_ico : (Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n) ⊆
-              Finset.Ico 1 N := by
+          have hsub_ico : (range N).filter (fun n => L ≤ Erdos942.erdos_942.h n) ⊆
+              Ico 1 N := by
             intro n hn
-            rw [Finset.mem_filter, Finset.mem_range] at hn
-            rw [Finset.mem_Ico]
+            rw [mem_filter, mem_range] at hn
+            rw [mem_Ico]
             refine ⟨?_, hn.1⟩
             rcases Nat.eq_zero_or_pos n with rfl | hpos
             · rw [h_zero] at hn; omega
             · exact hpos
-          have h1 : ((Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card * L ≤
-              ∑ n ∈ Finset.Ico 1 N, Erdos942.erdos_942.h n := by
-            calc ((Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card * L
-                = ∑ _n ∈ (Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n), L := by
+          have h1 : ((range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card * L ≤
+              ∑ n ∈ Ico 1 N, Erdos942.erdos_942.h n := by
+            calc ((range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card * L
+                = ∑ _n ∈ (range N).filter (fun n => L ≤ Erdos942.erdos_942.h n), L := by
                   simp
-              _ ≤ ∑ n ∈ (Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n),
+              _ ≤ ∑ n ∈ (range N).filter (fun n => L ≤ Erdos942.erdos_942.h n),
                     Erdos942.erdos_942.h n := by
-                  apply Finset.sum_le_sum
+                  apply sum_le_sum
                   intro n hn
-                  exact (Finset.mem_filter.mp hn).2
-              _ ≤ ∑ n ∈ Finset.Ico 1 N, Erdos942.erdos_942.h n :=
-                  Finset.sum_le_sum_of_subset hsub_ico
+                  exact (mem_filter.mp hn).2
+              _ ≤ ∑ n ∈ Ico 1 N, Erdos942.erdos_942.h n :=
+                  sum_le_sum_of_subset hsub_ico
           have h0 : ∀ n, hTrunc 0 n = 0 := by
             intro n
             simp [hTrunc]
-          have h2 : (∑ n ∈ Finset.Ico 1 N, (Erdos942.erdos_942.h n : ℝ)) ≤ (N : ℝ) * C := by
+          have h2 : (∑ n ∈ Ico 1 N, (Erdos942.erdos_942.h n : ℝ)) ≤ (N : ℝ) * C := by
             have := sum_h_sub_hTrunc_le 0 N
             simpa [h0, C] using this
-          calc (((Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) * (L : ℝ)
-              ≤ ((∑ n ∈ Finset.Ico 1 N, Erdos942.erdos_942.h n : ℕ) : ℝ) := by
+          calc (((range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) * (L : ℝ)
+              ≤ ((∑ n ∈ Ico 1 N, Erdos942.erdos_942.h n : ℕ) : ℝ) := by
                 exact_mod_cast h1
-            _ = ∑ n ∈ Finset.Ico 1 N, (Erdos942.erdos_942.h n : ℝ) := by push_cast; rfl
+            _ = ∑ n ∈ Ico 1 N, (Erdos942.erdos_942.h n : ℝ) := by push_cast; rfl
             _ ≤ (N : ℝ) * C := h2
-        have hsum_eq : ∑ l ∈ Finset.range L,
+        have hsum_eq : ∑ l ∈ range L,
             ({n : ℕ | Erdos942.erdos_942.h n = l}).partialDensity Set.univ N =
-            1 - (((Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) /
+            1 - (((range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) /
               (N : ℝ) := by
           simp_rw [partialDensity_eq_card_div]
-          rw [← Finset.sum_div]
-          have hpartR : (∑ l ∈ Finset.range L,
-              (((Finset.range N).filter (fun n => Erdos942.erdos_942.h n = l)).card : ℝ)) +
-              (((Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) =
+          rw [← sum_div]
+          have hpartR : (∑ l ∈ range L,
+              (((range N).filter (fun n => Erdos942.erdos_942.h n = l)).card : ℝ)) +
+              (((range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) =
               (N : ℝ) := by exact_mod_cast hpart
           simp only [Set.mem_ofPred_eq]
           field_simp
           linarith
         rw [hsum_eq]
         constructor
-        · have : (((Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) /
+        · have : (((range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) /
               (N : ℝ) ≤ C / (L : ℝ) := by
             rw [div_le_iff₀ hN_pos]
             have : C / (L : ℝ) * (N : ℝ) = (N : ℝ) * C / (L : ℝ) := by ring
             rw [this]
             exact hmarkov
           linarith
-        · have : 0 ≤ (((Finset.range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) /
+        · have : 0 ≤ (((range N).filter (fun n => L ≤ Erdos942.erdos_942.h n)).card : ℝ) /
               (N : ℝ) := by positivity
           linarith
       exact ⟨ge_of_tendsto hsum_tend

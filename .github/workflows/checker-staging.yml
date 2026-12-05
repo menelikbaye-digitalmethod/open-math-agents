@@ -1,0 +1,41 @@
+name: checker staging
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths: &checker_paths
+      - .github/workflows/checker-staging.yml
+      - .github/workflows/check-proof.yml
+      - tools/check.sh
+      - tools/lint.py
+      - tools/oma_stage.lean
+      - tools/proof_checkout.py
+      - tests/test_check_staging.py
+  pull_request:
+    paths: *checker_paths
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /data/catalog.json
+            /data/extra.json
+            /tools/check.sh
+            /tools/lint.py
+            /tools/oma_stage.lean
+            /tools/proof_checkout.py
+            /tests/test_check_staging.py
+      - name: Install the pinned Lean toolchain
+        run: |
+          set -euo pipefail
+          pin=$(python3 -c 'import json; print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          toolchain=$(curl -fsSL --retry 3 "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/$pin/lean-toolchain")
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | bash -s -- -y --default-toolchain "$toolchain"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check a transitive import chain with real Lean
+        run: python3 -I tests/test_check_staging.py -v

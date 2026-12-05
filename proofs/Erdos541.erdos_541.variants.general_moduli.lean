@@ -9,6 +9,7 @@ Savchev and Chen's normalization (https://arxiv.org/abs/math/0602568)
 for the short-length case.
 -/
 
+open Finset
 open scoped Pointwise BigOperators
 
 namespace Graham541
@@ -31,15 +32,15 @@ theorem card_add_ge_of_unique_zero {G : Type*} [AddCommGroup G] [DecidableEq G]
         let Z := A.image (fun a => a + b)
         have hz : Z ⊆ A := by
           intro z hz
-          obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hz
+          obtain ⟨a, ha, rfl⟩ := mem_image.mp hz
           simpa [add_comm] using hstable a ha b hb
-        have hc : Z.card = A.card := Finset.card_image_of_injective _ (add_left_injective b)
-        have hζ := Finset.eq_of_subset_of_card_le hz hc.ge
-        obtain ⟨a, ha, hs⟩ := Finset.mem_image.mp (hζ.symm ▸ ha₀ : 0 ∈ Z)
+        have hc : Z.card = A.card := card_image_of_injective _ (add_left_injective b)
+        have hζ := eq_of_subset_of_card_le hz hc.ge
+        obtain ⟨a, ha, hs⟩ := mem_image.mp (hζ.symm ▸ ha₀ : 0 ∈ Z)
         exact hu a ha b hb hs
       have hb : B = {0} := by
         ext x
-        simp only [Finset.mem_singleton]
+        simp only [mem_singleton]
         exact ⟨hb_eq x, fun h => h ▸ hb₀⟩
       rw [hb]
       change A.card + 1 ≤ (A + 0).card + 1
@@ -49,46 +50,46 @@ theorem card_add_ge_of_unique_zero {G : Type*} [AddCommGroup G] [DecidableEq G]
       let T := B.image (fun z => z + e)
       let A' := A ∪ T
       let B' := B.filter (fun z => z + e ∈ A)
-      have ha' : 0 ∈ A' := Finset.mem_union.mpr (Or.inl ha₀)
-      have hb' : 0 ∈ B' := Finset.mem_filter.mpr ⟨hb₀, by simpa using he⟩
+      have ha' : 0 ∈ A' := mem_union.mpr (Or.inl ha₀)
+      have hb' : 0 ∈ B' := mem_filter.mpr ⟨hb₀, by simpa using he⟩
       have hu' (x : G) (hx : x ∈ A') (y : G) (hy : y ∈ B') (hs : x + y = 0) :
           y = 0 := by
-        obtain ⟨hyB, hyA⟩ := Finset.mem_filter.mp hy
-        rcases Finset.mem_union.mp hx with hxA | hxT
+        obtain ⟨hyB, hyA⟩ := mem_filter.mp hy
+        rcases mem_union.mp hx with hxA | hxT
         · exact hu x hxA y hyB hs
-        · obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hxT
+        · obtain ⟨z, hz, rfl⟩ := mem_image.mp hxT
           have hz₀ : z = 0 := hu (y + e) hyA z hz (by simpa [add_comm, add_left_comm, add_assoc] using hs)
           exact hu e he y hyB (by simpa [hz₀] using hs)
       have hI : B'.image (fun z => z + e) = A ∩ T := by
         ext z
         constructor
         · intro hz
-          obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hz
-          obtain ⟨hB, hA⟩ := Finset.mem_filter.mp hx
-          exact Finset.mem_inter.mpr ⟨hA, Finset.mem_image_of_mem _ hB⟩
+          obtain ⟨x, hx, rfl⟩ := mem_image.mp hz
+          obtain ⟨hB, hA⟩ := mem_filter.mp hx
+          exact mem_inter.mpr ⟨hA, mem_image_of_mem _ hB⟩
         · intro hz
-          obtain ⟨hA, hT⟩ := Finset.mem_inter.mp hz
-          obtain ⟨x, hB, rfl⟩ := Finset.mem_image.mp hT
-          exact Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hB, hA⟩)
+          obtain ⟨hA, hT⟩ := mem_inter.mp hz
+          obtain ⟨x, hB, rfl⟩ := mem_image.mp hT
+          exact mem_image_of_mem _ (mem_filter.mpr ⟨hB, hA⟩)
       have hcards : A'.card + B'.card = A.card + B.card := by
         change (A ∪ T).card + B'.card = A.card + B.card
-        rw [← Finset.card_image_of_injective B' (add_left_injective e), hI,
-          Finset.card_union_add_card_inter, show T.card = B.card from
-            Finset.card_image_of_injective B (add_left_injective e)]
+        rw [← card_image_of_injective B' (add_left_injective e), hI,
+          card_union_add_card_inter, show T.card = B.card from
+            card_image_of_injective B (add_left_injective e)]
       have hsum : A' + B' ⊆ A + B := by
         intro z hz
-        obtain ⟨x, hx, y, hy, rfl⟩ := Finset.mem_add.mp hz
-        obtain ⟨hyB, hyA⟩ := Finset.mem_filter.mp hy
-        rcases Finset.mem_union.mp hx with hxA | hxT
-        · exact Finset.mem_add.mpr ⟨x, hxA, y, hyB, rfl⟩
-        · obtain ⟨x, hxB, rfl⟩ := Finset.mem_image.mp hxT
-          exact Finset.mem_add.mpr ⟨y + e, hyA, x, hxB, by abel⟩
+        obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
+        obtain ⟨hyB, hyA⟩ := mem_filter.mp hy
+        rcases mem_union.mp hx with hxA | hxT
+        · exact mem_add.mpr ⟨x, hxA, y, hyB, rfl⟩
+        · obtain ⟨x, hxB, rfl⟩ := mem_image.mp hxT
+          exact mem_add.mpr ⟨y + e, hyA, x, hxB, by abel⟩
       have hp : B'.card < n := by
         rw [← hn]
-        exact Finset.card_lt_card (Finset.filter_ssubset.mpr ⟨b, hb, hbe⟩)
+        exact card_lt_card (filter_ssubset.mpr ⟨b, hb, hbe⟩)
       rw [← hcards]
       exact (ih B'.card hp A' B' rfl ha' hb' hu').trans
-        (Nat.add_le_add_right (Finset.card_le_card hsum) _)
+        (Nat.add_le_add_right (card_le_card hsum) _)
 
 end Graham541
 
@@ -103,14 +104,14 @@ theorem short_zero_sum_of_partition {G I : Type*} [AddCommGroup G] [Fintype G] [
   by_contra! hn
   let good (k : ℕ) (S : Finset I) :=
     Set.InjOn label (S : Set I) ∧ ∀ i ∈ S, (label i).val < k
-  let active (k : ℕ) := (Finset.univ : Finset I).filter (fun i => (label i).val < k)
-  let block (k : ℕ) := (Finset.univ : Finset I).filter (fun i => (label i).val = k)
-  let sums (k : ℕ) := (((Finset.univ : Finset I).powerset).filter (good k)).image
+  let active (k : ℕ) := (univ : Finset I).filter (fun i => (label i).val < k)
+  let block (k : ℕ) := (univ : Finset I).filter (fun i => (label i).val = k)
+  let sums (k : ℕ) := (((univ : Finset I).powerset).filter (good k)).image
     (fun S => ∑ i ∈ S, a i)
   have hmem (k : ℕ) (s : G) :
       s ∈ sums k ↔ ∃ S : Finset I, good k S ∧ ∑ i ∈ S, a i = s := by
-    simp only [sums, Finset.mem_image, Finset.mem_filter, Finset.mem_powerset,
-      Finset.subset_univ, true_and]
+    simp only [sums, mem_image, mem_filter, mem_powerset,
+      subset_univ, true_and]
   have hzero (k : ℕ) : 0 ∈ sums k :=
     (hmem k 0).mpr ⟨∅, by simp [good], by simp⟩
   have hgood_next (k : ℕ) (S : Finset I) (hS : good k S) : good (k + 1) S :=
@@ -121,57 +122,57 @@ theorem short_zero_sum_of_partition {G I : Type*} [AddCommGroup G] [Fintype G] [
     · intro i hi l hl h
       change i ∈ insert j S at hi
       change l ∈ insert j S at hl
-      rcases Finset.mem_insert.mp hi with hij | hiS
-      · rcases Finset.mem_insert.mp hl with hlj | hlS
+      rcases mem_insert.mp hi with hij | hiS
+      · rcases mem_insert.mp hl with hlj | hlS
         · exact hij.trans hlj.symm
         · rw [hij] at h
           have he := congrArg Fin.val h
           have hlk := hS.2 l hlS
           omega
-      · rcases Finset.mem_insert.mp hl with hlj | hlS
+      · rcases mem_insert.mp hl with hlj | hlS
         · rw [hlj] at h
           have he := congrArg Fin.val h
           have hik := hS.2 i hiS
           omega
         · exact hS.1 hiS hlS h
     · intro i hi
-      rcases Finset.mem_insert.mp hi with rfl | hi
+      rcases mem_insert.mp hi with rfl | hi
       · omega
       · exact (hgood_next k S hS).2 i hi
   have hsize {k : ℕ} {S : Finset I} (hS : good k S) : S.card ≤ t := by
-    rw [← Finset.card_image_of_injOn hS.1]
-    simpa using (Finset.card_le_univ (S.image label))
+    rw [← card_image_of_injOn hS.1]
+    simpa using (card_le_univ (S.image label))
   have hcount (k : ℕ) (hk : k ≤ t) : (active k).card + 1 ≤ (sums k).card := by
     induction k with
-    | zero => simpa [active] using Finset.card_pos.mpr ⟨0, hzero 0⟩
+    | zero => simpa [active] using card_pos.mpr ⟨0, hzero 0⟩
     | succ k ih =>
       have hkt : k < t := hk
       have hi := ih (Nat.le_of_lt hkt)
       let B := insert (0 : G) ((block k).image a)
-      have hB₀ : 0 ∈ B := Finset.mem_insert_self _ _
+      have hB₀ : 0 ∈ B := mem_insert_self _ _
       have hB (v : G) (hv : v ∈ B) (h : v ≠ 0) :
           ∃ j ∈ block k, a j = v := by
-        rcases Finset.mem_insert.mp hv with h0 | hv
+        rcases mem_insert.mp hv with h0 | hv
         · exact (h h0).elim
-        · exact Finset.mem_image.mp hv
+        · exact mem_image.mp hv
       have hcardB : B.card = (block k).card + 1 := by
         have hb_inj : Set.InjOn a (block k : Set I) := by
           intro u hu v hv huv
-          have h₁ := (Finset.mem_filter.mp hu).2
-          have h₂ := (Finset.mem_filter.mp hv).2
+          have h₁ := (mem_filter.mp hu).2
+          have h₂ := (mem_filter.mp hv).2
           exact hinj u v (Fin.ext (h₁.trans h₂.symm)) huv
         have hnot : (0 : G) ∉ (block k).image a := by
           intro h
-          obtain ⟨j, hj, ha⟩ := Finset.mem_image.mp h
+          obtain ⟨j, hj, ha⟩ := mem_image.mp h
           exact hn {j} (by simp) (by simp; omega) (by simpa using ha)
-        rw [Finset.card_insert_of_notMem hnot, Finset.card_image_of_injOn hb_inj]
+        rw [card_insert_of_notMem hnot, card_image_of_injOn hb_inj]
       have hvalid (u : G) (hu : u ∈ sums k) (v : G) (hv : v ∈ B) (hv₀ : v ≠ 0) :
           ∃ S : Finset I, good (k + 1) S ∧ S.Nonempty ∧ ∑ i ∈ S, a i = u + v := by
         obtain ⟨X, hX, hXsum⟩ := (hmem k u).mp hu
         obtain ⟨j, hj, haj⟩ := hB v hv hv₀
-        have ⟨hXj, hY⟩ := hnew k X hX j (Finset.mem_filter.mp hj).2
-        exact ⟨insert j X, hY, ⟨j, Finset.mem_insert_self _ _⟩,
-          by rw [Finset.sum_insert hXj, hXsum, haj, add_comm]⟩
+        have ⟨hXj, hY⟩ := hnew k X hX j (mem_filter.mp hj).2
+        exact ⟨insert j X, hY, ⟨j, mem_insert_self _ _⟩,
+          by rw [sum_insert hXj, hXsum, haj, add_comm]⟩
       have hunique (u : G) (hu : u ∈ sums k) (v : G) (hv : v ∈ B) (hsum : u + v = 0) :
           v = 0 := by
         by_contra hne
@@ -179,30 +180,30 @@ theorem short_zero_sum_of_partition {G I : Type*} [AddCommGroup G] [Fintype G] [
         exact hn Y hYne (hsize hY) (hYsum.trans hsum)
       have hinc : sums k + B ⊆ sums (k + 1) := by
         intro z hz
-        obtain ⟨u, hu, v, hv, rfl⟩ := Finset.mem_add.mp hz
+        obtain ⟨u, hu, v, hv, rfl⟩ := mem_add.mp hz
         by_cases hv₀ : v = 0
         · obtain ⟨X, hX, hXsum⟩ := (hmem k u).mp hu
           exact (hmem _ _).mpr ⟨X, hgood_next k X hX, by simpa [hv₀] using hXsum⟩
         · obtain ⟨X, hX, _, hXsum⟩ := hvalid u hu v hv hv₀
           exact (hmem _ _).mpr ⟨X, hX, hXsum⟩
       have hsum := (card_add_ge_of_unique_zero (sums k) B (hzero k) hB₀ hunique).trans
-        (Nat.add_le_add_right (Finset.card_le_card hinc) 1)
+        (Nat.add_le_add_right (card_le_card hinc) 1)
       have hActive : active (k + 1) = active k ∪ block k := by
         ext i
         simp [active, block]
         omega
-      have hDisj : Disjoint (active k) (block k) := Finset.disjoint_left.mpr (by
+      have hDisj : Disjoint (active k) (block k) := disjoint_left.mpr (by
         intro i hi hj
-        have h₁ := (Finset.mem_filter.mp hi).2
-        have h₂ := (Finset.mem_filter.mp hj).2
+        have h₁ := (mem_filter.mp hi).2
+        have h₂ := (mem_filter.mp hj).2
         omega)
-      rw [hActive, Finset.card_union_of_disjoint hDisj]
+      rw [hActive, card_union_of_disjoint hDisj]
       rw [hcardB] at hsum
       omega
-  have hAll : active t = Finset.univ := by ext i; simp [active]
+  have hAll : active t = univ := by ext i; simp [active]
   have hBig := hcount t le_rfl
-  rw [hAll, Finset.card_univ] at hBig
-  have hSmall := Finset.card_le_univ (sums t)
+  rw [hAll, card_univ] at hBig
+  have hSmall := card_le_univ (sums t)
   omega
 
 end Graham541
@@ -213,15 +214,15 @@ namespace Graham541
 whenever the sequence has at least as many entries as the group. -/
 theorem short_zero_sum {G I : Type*} [AddCommGroup G] [DecidableEq G] [Fintype G] [Fintype I]
     (a : I → G) (t : ℕ) (hcard : Fintype.card G ≤ Fintype.card I)
-    (hmult : ∀ v : G, ((Finset.univ : Finset I).filter (fun i => a i = v)).card ≤ t) :
+    (hmult : ∀ v : G, ((univ : Finset I).filter (fun i => a i = v)).card ≤ t) :
     ∃ S : Finset I, S.Nonempty ∧ S.card ≤ t ∧ (∑ i ∈ S, a i) = 0 := by
   classical
-  let fiber (v : G) := (Finset.univ : Finset I).filter (fun i => a i = v)
+  let fiber (v : G) := (univ : Finset I).filter (fun i => a i = v)
   let enc (v : G) : ↥(fiber v) ↪ Fin t :=
     (Fintype.equivFin ↥(fiber v)).toEmbedding.trans (Fin.castLEEmb (by
       simpa only [Fintype.card_coe] using hmult v))
   let val (i : I) (v : G) (h : a i = v) : Fin t :=
-    enc v ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩
+    enc v ⟨i, mem_filter.mpr ⟨mem_univ _, h⟩⟩
   have val_eq (i : I) (v w : G) (hv : a i = v) (hw : v = w) :
       val i v hv = val i w (hv.trans hw) := by subst w; rfl
   let label (i : I) : Fin t := val i (a i) rfl
@@ -236,21 +237,21 @@ theorem common_length_of_padding {G I : Type*} [AddCommGroup G] [DecidableEq G] 
     (a : I → G) (r : ℕ)
     (huniform : ∀ S : Finset I, S.Nonempty → (∑ i ∈ S, a i) = 0 → S.card = r)
     (v : G) (B : Finset I) (hB : ∀ i ∈ B, a i ≠ v)
-    (k : ℕ) (hk : k ≤ ((Finset.univ : Finset I).filter (fun i => a i = v)).card)
+    (k : ℕ) (hk : k ≤ ((univ : Finset I).filter (fun i => a i = v)).card)
     (hn : 0 < B.card + k) (hz : (∑ i ∈ B, a i) + k • v = 0) :
     B.card + k = r := by
   classical
-  obtain ⟨D, hDC, hD⟩ := Finset.exists_subset_card_eq hk
-  have hv (i : I) (hi : i ∈ D) : a i = v := (Finset.mem_filter.mp (hDC hi)).2
-  have hd : Disjoint B D := Finset.disjoint_left.mpr (fun i hiB hiD =>
+  obtain ⟨D, hDC, hD⟩ := exists_subset_card_eq hk
+  have hv (i : I) (hi : i ∈ D) : a i = v := (mem_filter.mp (hDC hi)).2
+  have hd : Disjoint B D := disjoint_left.mpr (fun i hiB hiD =>
     hB i hiB (hv i hiD))
   have hsumD : (∑ i ∈ D, a i) = k • v := by
     calc
-      (∑ i ∈ D, a i) = ∑ _i ∈ D, v := Finset.sum_congr rfl hv
+      (∑ i ∈ D, a i) = ∑ _i ∈ D, v := sum_congr rfl hv
       _ = _ := by simp [hD]
-  have hcard : (B ∪ D).card = B.card + k := by rw [Finset.card_union_of_disjoint hd, hD]
-  have hne : (B ∪ D).Nonempty := Finset.card_pos.mp (hcard.symm ▸ hn)
-  exact hcard.symm.trans (huniform (B ∪ D) hne (by rw [Finset.sum_union hd, hsumD]; exact hz))
+  have hcard : (B ∪ D).card = B.card + k := by rw [card_union_of_disjoint hd, hD]
+  have hne : (B ∪ D).Nonempty := card_pos.mp (hcard.symm ▸ hn)
+  exact hcard.symm.trans (huniform (B ∪ D) hne (by rw [sum_union hd, hsumD]; exact hz))
 
 end Graham541
 
@@ -261,7 +262,7 @@ has either full order or order exactly half the modulus. -/
 theorem order_of_frequent_value {p r : ℕ} [NeZero p] (a : Fin p → ZMod p)
     (huniform : ∀ S : Finset (Fin p), S.Nonempty → (∑ i ∈ S, a i) = 0 → S.card = r)
     (hlarge : p ≤ 2 * r) (v : ZMod p)
-    (hv : r ≤ ((Finset.univ : Finset (Fin p)).filter (fun i => a i = v)).card) :
+    (hv : r ≤ ((univ : Finset (Fin p)).filter (fun i => a i = v)).card) :
     addOrderOf v = p ∨ (addOrderOf v = r ∧ p = 2 * r) := by
   classical
   by_cases h : addOrderOf v = p
@@ -284,10 +285,10 @@ theorem order_of_frequent_value {p r : ℕ} [NeZero p] (a : Fin p → ZMod p)
         2 * addOrderOf v = addOrderOf v * 2 := Nat.mul_comm _ _
         _ ≤ addOrderOf v * d := Nat.mul_le_mul_left _ htwo
         _ = p := hd.symm
-    have hqv : addOrderOf v ≤ ((Finset.univ : Finset (Fin p)).filter
+    have hqv : addOrderOf v ≤ ((univ : Finset (Fin p)).filter
         (fun i => a i = v)).card := (show addOrderOf v ≤ r by omega).trans hv
     have hz : (∑ i ∈ (∅ : Finset (Fin p)), a i) + addOrderOf v • v = 0 := by
-      rw [Finset.sum_empty, zero_add]
+      rw [sum_empty, zero_add]
       exact addOrderOf_nsmul_eq_zero v
     have hr : addOrderOf v = r := by
       simpa using common_length_of_padding a r huniform v ∅ (by simp) (addOrderOf v)
@@ -301,12 +302,12 @@ namespace Graham541
 /-- Some value occurs at least as often as the common length of the zero-sums. -/
 theorem exists_frequent_value {p r : ℕ} [NeZero p] (a : Fin p → ZMod p)
     (huniform : ∀ S : Finset (Fin p), S.Nonempty → (∑ i ∈ S, a i) = 0 → S.card = r) :
-    ∃ v : ZMod p, r ≤ ((Finset.univ : Finset (Fin p)).filter (fun i => a i = v)).card := by
+    ∃ v : ZMod p, r ≤ ((univ : Finset (Fin p)).filter (fun i => a i = v)).card := by
   classical
-  let freq (v : ZMod p) := ((Finset.univ : Finset (Fin p)).filter (fun i => a i = v)).card
-  obtain ⟨v, _, hmax⟩ := Finset.exists_max_image Finset.univ freq Finset.univ_nonempty
+  let freq (v : ZMod p) := ((univ : Finset (Fin p)).filter (fun i => a i = v)).card
+  obtain ⟨v, _, hmax⟩ := exists_max_image univ freq univ_nonempty
   obtain ⟨S, hS, hle, hz⟩ := short_zero_sum a (freq v) (by simp [ZMod.card])
-    (fun x => hmax x (Finset.mem_univ x))
+    (fun x => hmax x (mem_univ x))
   exact ⟨v, (huniform S hS hz) ▸ hle⟩
 
 theorem isUnit_of_full_addOrder {p : ℕ} [NeZero p] (v : ZMod p) (hv : addOrderOf v = p) :
@@ -329,10 +330,10 @@ and takes the selected repeated value to one. -/
 theorem via_unit_normalization {p r : ℕ} [NeZero p] (a : Fin p → ZMod p)
     (huniform : ∀ S : Finset (Fin p), S.Nonempty → (∑ i ∈ S, a i) = 0 → S.card = r)
     (v : ZMod p) (hv : IsUnit v)
-    (hm : r ≤ ((Finset.univ : Finset (Fin p)).filter (fun i => a i = v)).card)
+    (hm : r ≤ ((univ : Finset (Fin p)).filter (fun i => a i = v)).card)
     (hsolve : ∀ b : Fin p → ZMod p,
       (∀ S : Finset (Fin p), S.Nonempty → (∑ i ∈ S, b i) = 0 → S.card = r) →
-      r ≤ ((Finset.univ : Finset (Fin p)).filter (fun i => b i = 1)).card →
+      r ≤ ((univ : Finset (Fin p)).filter (fun i => b i = 1)).card →
       (Set.range b).ncard ≤ 2) :
     (Set.range a).ncard ≤ 2 := by
   classical
@@ -347,12 +348,12 @@ theorem via_unit_normalization {p r : ℕ} [NeZero p] (a : Fin p → ZMod p)
       S.card = r := by
     apply huniform S hS
     apply hinj
-    simpa [scale, b, Finset.mul_sum] using hs
-  have hones : (Finset.univ.filter (fun i => b i = 1)) =
-      Finset.univ.filter (fun i => a i = (u : ZMod p)) := by
+    simpa [scale, b, mul_sum] using hs
+  have hones : (univ.filter (fun i => b i = 1)) =
+      univ.filter (fun i => a i = (u : ZMod p)) := by
     have hval : scale (u : ZMod p) = 1 := by simp [scale]
     ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     change scale (a i) = 1 ↔ _
     rw [← hval, hinj.eq_iff]
   have hb := hsolve b hbu (by rwa [hones])
@@ -366,63 +367,63 @@ namespace GrahamLarge541
 private theorem sum_ones {p : ℕ} (a : Fin p → ZMod p) (B : Finset (Fin p))
     (hB : ∀ i ∈ B, a i = 1) : (∑ i ∈ B, a i) = (B.card : ZMod p) := by
   calc
-    (∑ i ∈ B, a i) = ∑ _i ∈ B, (1 : ZMod p) := Finset.sum_congr rfl hB
+    (∑ i ∈ B, a i) = ∑ _i ∈ B, (1 : ZMod p) := sum_congr rfl hB
     _ = (B.card : ZMod p) := by simp
 
 private theorem pad {p : ℕ} (a : Fin p → ZMod p) (B O : Finset (Fin p))
     (hB : ∀ i ∈ B, a i ≠ 1) (hO : ∀ i ∈ O, a i = 1) (k : ℕ) (hk : k ≤ O.card) :
     ∃ T : Finset (Fin p), B ⊆ T ∧ T ⊆ B ∪ O ∧ T.card = B.card+k ∧
       (∑ i ∈ T, a i) = (∑ i ∈ B, a i) + (k : ZMod p) := by
-  obtain ⟨D,hDO,hD⟩ := Finset.exists_subset_card_eq hk
-  have hd : Disjoint B D := Finset.disjoint_left.mpr fun i hiB hiD => hB i hiB (hO i (hDO hiD))
-  refine ⟨B ∪ D,Finset.subset_union_left,Finset.union_subset_union_right hDO,?_ ,?_⟩
-  · rw [Finset.card_union_of_disjoint hd,hD]
-  · rw [Finset.sum_union hd,sum_ones a D (fun i hi => hO i (hDO hi)),hD]
+  obtain ⟨D,hDO,hD⟩ := exists_subset_card_eq hk
+  have hd : Disjoint B D := disjoint_left.mpr fun i hiB hiD => hB i hiB (hO i (hDO hiD))
+  refine ⟨B ∪ D,subset_union_left,union_subset_union_right hDO,?_ ,?_⟩
+  · rw [card_union_of_disjoint hd,hD]
+  · rw [sum_union hd,sum_ones a D (fun i hi => hO i (hDO hi)),hD]
 
 private theorem replacement_card {p r : ℕ} (a : Fin p → ZMod p)
     (hU : ∀ S : Finset (Fin p), S.Nonempty → (∑ i ∈ S, a i) = 0 → S.card = r)
     (T A B : Finset (Fin p)) (hT : T.Nonempty) (hzero : (∑ i ∈ T,a i) = 0)
     (hA : A ⊆ T) (hBT : Disjoint B T) (hB : B.Nonempty)
     (hAB : (∑ i ∈ A,a i) = ∑ i ∈ B,a i) : A.card = B.card := by
-  have hd : Disjoint (T \ A) B := Finset.disjoint_left.mpr fun i hi hiB =>
-    Finset.disjoint_left.mp hBT hiB (Finset.mem_sdiff.mp hi).1
+  have hd : Disjoint (T \ A) B := disjoint_left.mpr fun i hi hiB =>
+    disjoint_left.mp hBT hiB (mem_sdiff.mp hi).1
   have hn : (T \ A ∪ B).Nonempty :=
-    hB.mono Finset.subset_union_right
+    hB.mono subset_union_right
   have hs : (∑ i ∈ T \ A ∪ B, a i) = 0 := by
-    rw [Finset.sum_union hd, ← hAB, Finset.sum_sdiff hA,hzero]
+    rw [sum_union hd, ← hAB, sum_sdiff hA,hzero]
   have hc := hU (T \ A ∪ B) hn hs
-  rw [Finset.card_union_of_disjoint hd] at hc
-  have hc' := Finset.card_sdiff_add_card_eq_card hA
+  rw [card_union_of_disjoint hd] at hc
+  have hc' := card_sdiff_add_card_eq_card hA
   have ht := hU T hT hzero
   omega
 
 private theorem cast_sum_vals {p : ℕ} [NeZero p] (a : Fin p → ZMod p) (B : Finset (Fin p)) :
     (((∑ i ∈ B,(a i).val : ℕ) : ZMod p)) = ∑ i ∈ B,a i := by
   rw [Nat.cast_sum]
-  exact Finset.sum_congr rfl fun i _ => ZMod.natCast_zmod_val _
+  exact sum_congr rfl fun i _ => ZMod.natCast_zmod_val _
 
 
 theorem card_range_le_two {p : ℕ} [NeZero p] (a : Fin p → ZMod p) (r : ℕ)
     (hr : 2 ≤ r) (hp : p ≤ 2*r)
-    (hv : r ≤ (Finset.univ.filter (fun i => a i = 1)).card)
+    (hv : r ≤ (univ.filter (fun i => a i = 1)).card)
     (hU : ∀ S : Finset (Fin p), S.Nonempty → (∑ i ∈ S, a i) = 0 → S.card = r) :
     (Set.range a).ncard ≤ 2 := by
   classical
-  let O := Finset.univ.filter (fun i => a i = 1)
+  let O := univ.filter (fun i => a i = 1)
   let v := O.card
-  let B := Finset.univ \ O
+  let B := univ \ O
   let valSum (S : Finset (Fin p)) : ℕ := ∑ i ∈ S, (a i).val
-  have hvp : v ≤ p := by simpa [v] using Finset.card_le_univ O
+  have hvp : v ≤ p := by simpa [v] using card_le_univ O
   change r ≤ v at hv
   have hrp : r ≤ p := hv.trans hvp
   have hhalf : p ≤ 2*v := by omega
   have hO (i : Fin p) : i ∈ O ↔ a i = 1 := by simp [O]
   have hB (i : Fin p) : i ∈ B ↔ a i ≠ 1 := by simp [B,hO]
   have hBcard : B.card = p-v := by
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _),Finset.card_univ,Fintype.card_fin]
+    rw [card_sdiff_of_subset (subset_univ _),card_univ,Fintype.card_fin]
   have hnonzero (i : Fin p) : a i ≠ 0 := by
     intro hi
-    have h := hU {i} (Finset.singleton_nonempty _) (by simpa using hi)
+    have h := hU {i} (singleton_nonempty _) (by simpa using hi)
     simp at h
     omega
   have hval₂ (i : Fin p) (hi : a i ≠ 1) : 2 ≤ (a i).val := by
@@ -470,22 +471,22 @@ theorem card_range_le_two {p : ℕ} [NeZero p] (a : Fin p → ZMod p) (r : ℕ)
         (a i).val+(a j).val=p-r+2 := by
     have hsub : ({i,j} : Finset (Fin p)) ⊆ B := by
       intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx
+      rcases mem_insert.mp hx with rfl | hx
       · exact (hB _).mpr hi
-      · obtain rfl := Finset.mem_singleton.mp hx
+      · obtain rfl := mem_singleton.mp hx
         exact (hB _).mpr hj
     obtain ⟨T,hsubT,hT,hneT,hcard,hs⟩ := hfill {i,j} hsub
-      (Finset.insert_nonempty _ _) ((a i).val+(a j).val)
-      (by simp [valSum,Finset.sum_pair hne]) hlo hhi
+      (insert_nonempty _ _) ((a i).val+(a j).val)
+      (by simp [valSum,sum_pair hne]) hlo hhi
     have hc := hU T hneT hs
-    simp only [Finset.card_pair hne] at hcard
+    simp only [card_pair hne] at hcard
     exact ⟨T,hsubT,hT,hneT,hs,by omega⟩
   have hhigh (i : Fin p) (hi : a i ≠ 1) (h : p-v ≤ (a i).val) : (a i).val = p-r+1 := by
     obtain ⟨T,_,_,hn,hcard,hs⟩ := hfill {i}
-      (by simpa using (hB i).mpr hi) (Finset.singleton_nonempty _) ((a i).val)
+      (by simpa using (hB i).mpr hi) (singleton_nonempty _) ((a i).val)
       (by simp [valSum]) h (ZMod.val_lt _).le
     have hc := hU T hn hs
-    simp only [Finset.card_singleton] at hcard
+    simp only [card_singleton] at hcard
     omega
   have hsmall (i : Fin p) (hi : a i ≠ 1) : (a i).val < p-v := by
     by_contra! hlarge
@@ -503,34 +504,34 @@ theorem card_range_le_two {p : ℕ} [NeZero p] (a : Fin p → ZMod p) (r : ℕ)
     omega
   have hcB : B.card ≤ valSum B := by
     have hh : (∑ _i ∈ B, (1:ℕ)) ≤ ∑ i ∈ B,(a i).val :=
-      Finset.sum_le_sum fun i hi => (by have := hval₂ i ((hB i).mp hi); omega)
+      sum_le_sum fun i hi => (by have := hval₂ i ((hB i).mp hi); omega)
     simpa [valSum] using hh
   have hBp : 0 < p-v := by
     have hh := hsmall i₀ hi₀
     omega
   let F := B.powerset.filter fun E => p-v ≤ valSum E
   have hBF : B ∈ F :=
-    Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr le_rfl, hBcard ▸ hcB⟩
-  obtain ⟨E,hEF,hmin⟩ := Finset.exists_min_image F Finset.card ⟨B,hBF⟩
-  obtain ⟨hEB',hElo⟩ := Finset.mem_filter.mp hEF
-  have hEB := Finset.mem_powerset.mp hEB'
+    mem_filter.mpr ⟨mem_powerset.mpr le_rfl, hBcard ▸ hcB⟩
+  obtain ⟨E,hEF,hmin⟩ := exists_min_image F card ⟨B,hBF⟩
+  obtain ⟨hEB',hElo⟩ := mem_filter.mp hEF
+  have hEB := mem_powerset.mp hEB'
   have hEn : E.Nonempty := by
     by_contra hn
-    rw [Finset.not_nonempty_iff_eq_empty.mp hn] at hElo
+    rw [not_nonempty_iff_eq_empty.mp hn] at hElo
     simp [valSum] at hElo
     omega
   obtain ⟨x,hx⟩ := hEn
   have hxB := (hB x).mp (hEB hx)
   have hErase : valSum (E.erase x) < p-v := by
     by_contra! he
-    have hm : E.erase x ∈ F := Finset.mem_filter.mpr
-      ⟨Finset.mem_powerset.mpr ((Finset.erase_subset _ _).trans hEB),he⟩
+    have hm : E.erase x ∈ F := mem_filter.mpr
+      ⟨mem_powerset.mpr ((erase_subset _ _).trans hEB),he⟩
     have hn := hmin (E.erase x) hm
-    have hh := Finset.card_erase_add_one hx
+    have hh := card_erase_add_one hx
     omega
   have hEhi : valSum E ≤ p := by
     have hh : valSum (E.erase x)+(a x).val = valSum E := by
-      exact Finset.sum_erase_add E (fun i => (a i).val) hx
+      exact sum_erase_add E (fun i => (a i).val) hx
     have hval := hsmall x hxB
     omega
   obtain ⟨T,hET,_,hTn,_,hTz⟩ := hfill E hEB ⟨x,hx⟩ (valSum E) rfl hElo hEhi
@@ -538,37 +539,37 @@ theorem card_range_le_two {p : ℕ} [NeZero p] (a : Fin p → ZMod p) (r : ℕ)
   have hTin (T : Finset (Fin p)) (hTn : T.Nonempty) (hTz : (∑ i ∈ T,a i)=0)
       (i : Fin p) (hiT : i ∈ T) (hi : a i ≠ 1) : (O \ T).card < (a i).val := by
     by_contra! h
-    obtain ⟨A,hA,hcard⟩ := Finset.exists_subset_card_eq h
+    obtain ⟨A,hA,hcard⟩ := exists_subset_card_eq h
     have hsum : (∑ j ∈ A, a j) = a i := by
-      rw [sum_ones a A (fun j hj => (hO j).mp (Finset.mem_sdiff.mp (hA hj)).1),
+      rw [sum_ones a A (fun j hj => (hO j).mp (mem_sdiff.mp (hA hj)).1),
         hcard,ZMod.natCast_zmod_val]
-    have hd : Disjoint A T := Finset.disjoint_left.mpr
-      (fun j hj hjT => (Finset.mem_sdiff.mp (hA hj)).2 hjT)
-    have hAn : A.Nonempty := Finset.card_pos.mp (by have := hval₂ i hi; omega)
+    have hd : Disjoint A T := disjoint_left.mpr
+      (fun j hj hjT => (mem_sdiff.mp (hA hj)).2 hjT)
+    have hAn : A.Nonempty := card_pos.mp (by have := hval₂ i hi; omega)
     have he := replacement_card a hU T {i} A hTn hTz (by simpa using hiT) hd hAn
       (by simpa using hsum.symm)
-    simp only [Finset.card_singleton,hcard] at he
+    simp only [card_singleton,hcard] at he
     have := hval₂ i hi
     omega
   have hTout (T : Finset (Fin p)) (hTn : T.Nonempty) (hTz : (∑ i ∈ T,a i)=0)
       (j : Fin p) (hjT : j ∉ T) (hj : a j ≠ 1) : (O ∩ T).card < (a j).val := by
     by_contra! h
-    obtain ⟨A,hA,hcard⟩ := Finset.exists_subset_card_eq h
+    obtain ⟨A,hA,hcard⟩ := exists_subset_card_eq h
     have hsum : (∑ i ∈ A,a i) = a j := by
-      rw [sum_ones a A (fun i hi => (hO i).mp (Finset.mem_inter.mp (hA hi)).1),
+      rw [sum_ones a A (fun i hi => (hO i).mp (mem_inter.mp (hA hi)).1),
         hcard,ZMod.natCast_zmod_val]
-    have hd : Disjoint ({j} : Finset (Fin p)) T := Finset.disjoint_left.mpr
-      (fun i hi hT => hjT (Finset.mem_singleton.mp hi ▸ hT))
+    have hd : Disjoint ({j} : Finset (Fin p)) T := disjoint_left.mpr
+      (fun i hi hT => hjT (mem_singleton.mp hi ▸ hT))
     have he := replacement_card a hU T A {j} hTn hTz
-      (fun i hi => (Finset.mem_inter.mp (hA hi)).2) hd (Finset.singleton_nonempty _)
+      (fun i hi => (mem_inter.mp (hA hi)).2) hd (singleton_nonempty _)
       (by simpa using hsum)
-    simp only [Finset.card_singleton,hcard] at he
+    simp only [card_singleton,hcard] at he
     have := hval₂ j hj
     omega
   have hcross (T : Finset (Fin p)) (hTn : T.Nonempty) (hTz : (∑ i ∈ T,a i)=0)
       (i j : Fin p) (hiT : i ∈ T) (hjT : j ∉ T) (hi : a i ≠ 1) (hj : a j ≠ 1) :
       (a i).val+(a j).val=p-r+2 := by
-    have hsum : (O \ T).card + (O ∩ T).card = v := Finset.card_sdiff_add_card_inter O T
+    have hsum : (O \ T).card + (O ∩ T).card = v := card_sdiff_add_card_inter O T
     have hlo₁ := hTin T hTn hTz i hiT hi
     have hlo₂ := hTout T hTn hTz j hjT hj
     have hhi₁ := hsmall i hi
@@ -578,23 +579,23 @@ theorem card_range_le_two {p : ℕ} [NeZero p] (a : Fin p → ZMod p) (r : ℕ)
     exact hh
   let W := B \ T
   have hW : W.card+(O \ T).card = p-T.card := by
-    have he₁ : (Finset.univ \ T) \ O = W := by
+    have he₁ : (univ \ T) \ O = W := by
       ext i
       simp [W,B,and_comm]
-    have he₂ : (Finset.univ \ T) ∩ O = O \ T := by
+    have he₂ : (univ \ T) ∩ O = O \ T := by
       ext i
       simp [and_comm]
-    have h := Finset.card_sdiff_add_card_inter (Finset.univ \ T) O
-    rw [he₁,he₂,Finset.card_sdiff_of_subset (Finset.subset_univ _),
-      Finset.card_univ,Fintype.card_fin] at h
+    have h := card_sdiff_add_card_inter (univ \ T) O
+    rw [he₁,he₂,card_sdiff_of_subset (subset_univ _),
+      card_univ,Fintype.card_fin] at h
     exact h
-  obtain ⟨y,hy,z,hz,hyz⟩ := Finset.one_lt_card.mp (show 1 < W.card by
+  obtain ⟨y,hy,z,hz,hyz⟩ := one_lt_card.mp (show 1 < W.card by
     have hTcard := hU T hTn hTz
     have hlo := hTin T hTn hTz x hxT hxB
     have hhi := hsmall x hxB
     omega)
-  obtain ⟨hyB,hyT⟩ := Finset.mem_sdiff.mp hy
-  obtain ⟨hzB,hzT⟩ := Finset.mem_sdiff.mp hz
+  obtain ⟨hyB,hyT⟩ := mem_sdiff.mp hy
+  obtain ⟨hzB,hzT⟩ := mem_sdiff.mp hz
   have hy1 := (hB y).mp hyB
   have hz1 := (hB z).mp hzB
   have hxy : x ≠ y := fun he => hyT (he ▸ hxT)
@@ -627,7 +628,7 @@ namespace Graham541
 
 theorem range_le_two_of_half_order {p r : ℕ} [NeZero p] (a : Fin p → ZMod p)
     (hr : 2 ≤ r) (hp : p = 2 * r) (v : ZMod p) (horder : addOrderOf v = r)
-    (hmultiplicity : r ≤ (Finset.univ.filter (fun i => a i = v)).card)
+    (hmultiplicity : r ≤ (univ.filter (fun i => a i = v)).card)
     (huniform : ∀ S : Finset (Fin p), S.Nonempty → (∑ i ∈ S, a i) = 0 → S.card = r) :
     (Set.range a).ncard ≤ 2 := by
   classical
@@ -656,7 +657,7 @@ theorem range_le_two_of_half_order {p r : ℕ} [NeZero p] (a : Fin p → ZMod p)
         hmod, hz]
     have h0 : (∑ i ∈ B, a i) + (r - m) • v = 0 := by
       rw [← hmSum, ← add_nsmul, Nat.add_sub_of_le hm.le, hrzero]
-    have hBpos := Finset.card_pos.mpr hBn
+    have hBpos := card_pos.mpr hBn
     have hlen := common_length_of_padding a r huniform v B hB (r - m)
       (by omega) (by omega) h0
     have heq : m = B.card := by omega
@@ -664,13 +665,13 @@ theorem range_le_two_of_half_order {p r : ℕ} [NeZero p] (a : Fin p → ZMod p)
   have hOutside {i : Fin p} (hi : a i ≠ v) : a i ∉ H := by
     intro hin
     apply hi
-    simpa using hpad {i} (by simpa using hi) (Finset.singleton_nonempty i) (by simpa)
+    simpa using hpad {i} (by simpa using hi) (singleton_nonempty i) (by simpa)
   have hPairOff {i j : Fin p} (hi : a i ≠ v) (hj : a j ≠ v) :
       ∀ k ∈ ({i, j} : Finset (Fin p)), a k ≠ v := by
     intro k hk
-    rcases Finset.mem_insert.mp hk with rfl | hk
+    rcases mem_insert.mp hk with rfl | hk
     · exact hi
-    · rw [Finset.mem_singleton.mp hk]
+    · rw [mem_singleton.mp hk]
       exact hj
   have hPair {i j : Fin p} (hi : a i ≠ v) (hj : a j ≠ v) (hij : i ≠ j) :
       a i + a j = 2 • v := by
@@ -689,18 +690,18 @@ theorem range_le_two_of_half_order {p r : ℕ} [NeZero p] (a : Fin p → ZMod p)
     let B : Finset (Fin p) := {i, j}
     have hBcard : B.card = 2 := by simp [B, hij]
     have hBoff : ∀ k ∈ B, a k ≠ v := hPairOff hi hj
-    let D := (Finset.univ : Finset (Fin p)) \ B
+    let D := (univ : Finset (Fin p)) \ B
     have hDcard : D.card = p - 2 := by
-      rw [show D = Finset.univ \ B from rfl, Finset.card_sdiff_of_subset
-        (Finset.subset_univ B), hBcard, Finset.card_univ, Fintype.card_fin]
-    have hDsub : D ⊆ Finset.univ.filter (fun k => a k = v) := by
+      rw [show D = univ \ B from rfl, card_sdiff_of_subset
+        (subset_univ B), hBcard, card_univ, Fintype.card_fin]
+    have hDsub : D ⊆ univ.filter (fun k => a k = v) := by
       intro k hk
-      have hnot : k ∉ B := (Finset.mem_sdiff.mp hk).2
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ k, hOthers k ?_ ?_⟩
+      have hnot : k ∉ B := (mem_sdiff.mp hk).2
+      refine mem_filter.mpr ⟨mem_univ k, hOthers k ?_ ?_⟩
       · exact fun he => hnot (by simp [B, he])
       · exact fun he => hnot (by simp [B, he])
-    have hk : p - 2 ≤ (Finset.univ.filter (fun k => a k = v)).card :=
-      hDcard ▸ Finset.card_le_card hDsub
+    have hk : p - 2 ≤ (univ.filter (fun k => a k = v)).card :=
+      hDcard ▸ card_le_card hDsub
     have hSum : (∑ k ∈ B, a k) = 2 • v := by
       simpa [B, hij] using hPair hi hj hij
     have hZero : (∑ k ∈ B, a k) + (p - 2) • v = 0 := by
@@ -733,12 +734,12 @@ def Free {ι G : Type*} [AddCommMonoid G] (a : ι → G) : Prop :=
   ∀ S : Finset ι, S.Nonempty → ∑ i ∈ S, a i ≠ 0
 
 private def initial (n : ℕ) (k : Fin (n + 1)) : Finset (Fin n) :=
-  Finset.univ.filter fun i => i.val < k.val
+  univ.filter fun i => i.val < k.val
 
 private theorem initial_subset {n : ℕ} {j k : Fin (n + 1)} (h : j ≤ k) :
     initial n j ⊆ initial n k := by
   intro i hi
-  simp only [initial, Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+  simp only [initial, mem_filter, mem_univ, true_and] at hi ⊢
   exact lt_of_lt_of_le hi h
 
 private theorem prefix_injective {G : Type*} [AddCommGroup G] {n : ℕ}
@@ -753,7 +754,7 @@ private theorem prefix_injective {G : Type*} [AddCommGroup G] {n : ℕ}
     simp [S, initial, show j.val < k.val from hjk]
   apply h S hsne
   have hsplit : (∑ i ∈ S, a i) + ∑ i ∈ initial n j, a i = ∑ i ∈ initial n k, a i :=
-    Finset.sum_sdiff (initial_subset (le_of_lt hjk))
+    sum_sdiff (initial_subset (le_of_lt hjk))
   exact add_right_cancel (hsplit.trans (hs.symm.trans (zero_add _).symm))
 
 /-- Restriction and reindexing preserve the absence of nonempty zero sums. -/
@@ -761,7 +762,7 @@ theorem Free.reindex {ι κ G : Type*} [AddCommMonoid G] {a : ι → G} (h : Fre
     (e : κ ↪ ι) : Free (a ∘ e) := by
   intro S hS hs
   apply h (S.map e) hS.map
-  simpa [Finset.sum_map, Function.comp_def] using hs
+  simpa [sum_map, Function.comp_def] using hs
 
 /-- A sequence of length at least the order of its ambient group has a nonempty zero sum. -/
 theorem exists_zero_sum {G : Type*} [Fintype G] [AddCommGroup G] {n : ℕ}
@@ -796,10 +797,10 @@ private theorem adjacent_eq {G : Type*} [Fintype G] [AddCommGroup G] {n : ℕ}
   have ht : ∑ i, P i = ∑ i, Q i :=
     (prefix_total h hn).trans (prefix_total (h.reindex e.toEmbedding) hn).symm
   have ho (i : Fin (n + 1)) (hi : i ≠ j) : P i = Q i := by
-    refine (Finset.sum_equiv e ?_ ?_).symm
+    refine (sum_equiv e ?_ ?_).symm
     · intro l
       have huv : u ∈ initial n i ↔ v ∈ initial n i := by
-        simp only [initial, Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [initial, mem_filter, mem_univ, true_and]
         have hij : i.val ≠ k + 1 := fun he => hi (Fin.ext he)
         change k < i.val ↔ k + 1 < i.val
         omega
@@ -811,14 +812,14 @@ private theorem adjacent_eq {G : Type*} [Fintype G] [AddCommGroup G] {n : ℕ}
     · intro l _
       rfl
   have hterm : P j = Q j := by
-    rw [← Finset.sum_erase_add _ _ (Finset.mem_univ j),
-      ← Finset.sum_erase_add _ _ (Finset.mem_univ j)] at ht
-    have hpq : ∑ i ∈ Finset.univ.erase j, P i = ∑ i ∈ Finset.univ.erase j, Q i :=
-      Finset.sum_congr rfl fun i hi => ho i (Finset.ne_of_mem_erase hi)
+    rw [← sum_erase_add _ _ (mem_univ j),
+      ← sum_erase_add _ _ (mem_univ j)] at ht
+    have hpq : ∑ i ∈ univ.erase j, P i = ∑ i ∈ univ.erase j, Q i :=
+      sum_congr rfl fun i hi => ho i (ne_of_mem_erase hi)
     rwa [← hpq, add_right_inj] at ht
   have hinit : initial n j = insert u (initial n j₀) := by
     ext l
-    simp only [initial, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
+    simp only [initial, mem_filter, mem_univ, true_and, mem_insert]
     change l.val < k + 1 ↔ l = u ∨ l.val < k
     rw [Fin.ext_iff]
     change l.val < k + 1 ↔ l.val = k ∨ l.val < k
@@ -826,7 +827,7 @@ private theorem adjacent_eq {G : Type*} [Fintype G] [AddCommGroup G] {n : ℕ}
   have hu : u ∉ initial n j₀ := by simp [initial, u, j₀]
   have hrest := ho j₀ (by intro he; have := congrArg Fin.val he; simp [j₀, j] at this)
   dsimp only [P, Q] at hterm hrest
-  rw [hinit, Finset.sum_insert hu, Finset.sum_insert hu,
+  rw [hinit, sum_insert hu, sum_insert hu,
     show e u = v from Equiv.swap_apply_left _ _, ← hrest] at hterm
   exact add_right_cancel hterm
 
@@ -856,7 +857,7 @@ theorem exists_zero_sum_fintype {ι G : Type*} [Fintype ι] [Fintype G] [AddComm
     ∃ S : Finset ι, S.Nonempty ∧ ∑ i ∈ S, a i = 0 := by
   let e := (Fintype.equivFin ι).symm.toEmbedding
   obtain ⟨S, hS, hz⟩ := exists_zero_sum (a ∘ e) h
-  exact ⟨S.map e, hS.map, by simpa [Finset.sum_map, Function.comp_def] using hz⟩
+  exact ⟨S.map e, hS.map, by simpa [sum_map, Function.comp_def] using hz⟩
 
 private theorem card_range_le_pair {ι G : Type*} [Finite G] (a : ι → G) {x y : G}
     (h : ∀ i, a i = x ∨ a i = y) : (Set.range a).ncard ≤ 2 := by
@@ -869,20 +870,20 @@ private theorem card_range_le_pair {ι G : Type*} [Finite G] (a : ι → G) {x y
 
 private theorem erase_card {ι G : Type*} [Fintype ι] [Fintype G] [DecidableEq ι]
     (h : Fintype.card ι = Fintype.card G) (i : ι) :
-    Fintype.card ↥(Finset.univ.erase i) + 1 = Fintype.card G := by
-  rw [Fintype.card_coe, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, ← h]
+    Fintype.card ↥(univ.erase i) + 1 = Fintype.card G := by
+  rw [Fintype.card_coe, card_erase_of_mem (mem_univ i), card_univ, ← h]
   have hpos : 0 < Fintype.card ι := Fintype.card_pos_iff.mpr ⟨i⟩
   omega
 
 private theorem zero_sum_on_erasure {ι G : Type*} [Fintype ι] [AddCommMonoid G]
-    [DecidableEq ι] {a : ι → G} {i : ι} {S : Finset ↥(Finset.univ.erase i)}
+    [DecidableEq ι] {a : ι → G} {i : ι} {S : Finset ↥(univ.erase i)}
     (hS : S.Nonempty) (hz : ∑ j ∈ S, a j.val = 0) :
     ∃ T : Finset ι, T.Nonempty ∧ i ∉ T ∧ ∑ j ∈ T, a j = 0 := by
-  let e : ↥(Finset.univ.erase i) ↪ ι := ⟨Subtype.val, Subtype.val_injective⟩
-  refine ⟨S.map e, hS.map, ?_, by simpa [Finset.sum_map, e] using hz⟩
+  let e : ↥(univ.erase i) ↪ ι := ⟨Subtype.val, Subtype.val_injective⟩
+  refine ⟨S.map e, hS.map, ?_, by simpa [sum_map, e] using hz⟩
   intro hi
-  obtain ⟨j, _, hj⟩ := Finset.mem_map.mp hi
-  have hji : j.val ≠ i := Finset.ne_of_mem_erase j.property
+  obtain ⟨j, _, hj⟩ := mem_map.mp hi
+  have hji : j.val ≠ i := ne_of_mem_erase j.property
   exact hji hj
 
 /-- When all nonempty zero sums have length one, the sequence has at most two values. -/
@@ -892,19 +893,19 @@ theorem range_le_two_of_length_one {ι G : Type*} [Fintype ι] [Fintype G] [AddC
     (Set.range a).ncard ≤ 2 := by
   classical
   obtain ⟨S, hS, hz⟩ := exists_zero_sum_fintype a hn.ge
-  obtain ⟨i, rfl⟩ := Finset.card_eq_one.mp (h S hS hz)
+  obtain ⟨i, rfl⟩ := card_eq_one.mp (h S hS hz)
   have hi : a i = 0 := by simpa using hz
   have huniq (j : ι) (hj : j ≠ i) : a j ≠ 0 := by
     intro hjz
     have hp : ∑ k ∈ ({j, i} : Finset ι), a k = 0 := by
-      simp [Finset.sum_pair hj, hi, hjz]
+      simp [sum_pair hj, hi, hjz]
     have hcard := h {j, i} (by simp) hp
     simp [hj] at hcard
-  let I := Finset.univ.erase i
+  let I := univ.erase i
   have hf : Free (fun j : I => a j.val) := by
     intro U hU hu
     obtain ⟨T, hT, hni, ht⟩ := zero_sum_on_erasure hU hu
-    obtain ⟨j, rfl⟩ := Finset.card_eq_one.mp (h T hT ht)
+    obtain ⟨j, rfl⟩ := card_eq_one.mp (h T hT ht)
     exact huniq j (Ne.symm (by simpa using hni)) (by simpa using ht)
   by_cases hI : I.Nonempty
   · obtain ⟨j, hj⟩ := hI
@@ -927,15 +928,15 @@ theorem range_le_two_of_full_length {ι G : Type*} [Fintype ι] [Fintype G] [Add
     (Set.range a).ncard ≤ 2 := by
   classical
   obtain ⟨i⟩ : Nonempty ι := Fintype.card_pos_iff.mp (hn ▸ Fintype.card_pos (α := G))
-  let I := Finset.univ.erase i
+  let I := univ.erase i
   have hf : Free (fun j : I => a j.val) := by
     intro U hU hu
     obtain ⟨T, hT, hni, ht⟩ := zero_sum_on_erasure hU hu
-    have hsub : T ⊂ Finset.univ := by
-      refine Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, ?_⟩
-      exact fun he => hni (he ▸ Finset.mem_univ i)
-    have hlt := Finset.card_lt_card hsub
-    rw [Finset.card_univ, h T hT ht] at hlt
+    have hsub : T ⊂ univ := by
+      refine Finset.ssubset_iff_subset_ne.mpr ⟨subset_univ _, ?_⟩
+      exact fun he => hni (he ▸ mem_univ i)
+    have hlt := card_lt_card hsub
+    rw [card_univ, h T hT ht] at hlt
     omega
   by_cases hI : I.Nonempty
   · obtain ⟨j, hj⟩ := hI
@@ -998,7 +999,7 @@ theorem reduce_to_short
     hr S hS.ne_empty hz
   have hr₂ : 2 ≤ r := by
     obtain ⟨S,hS,hz⟩ := GrahamZeroSum.exists_zero_sum_fintype a (by simp)
-    have h := Finset.card_pos.mpr hS
+    have h := card_pos.mpr hS
     rw [hU S hS hz] at h
     omega
   by_cases hsmall : 2*r < p
@@ -1023,10 +1024,10 @@ def FreeOn (a : ι → G) (S : Finset ι) : Prop :=
 
 theorem mem_subsums {a : ι → G} {S : Finset ι} {x : G} :
     x ∈ subsums a S ↔ ∃ T ⊆ S, ∑ i ∈ T, a i = x := by
-  simp only [subsums, Finset.mem_image, Finset.mem_powerset]
+  simp only [subsums, mem_image, mem_powerset]
 
 theorem zero_mem_subsums (a : ι → G) (S : Finset ι) : 0 ∈ subsums a S :=
-  mem_subsums.mpr ⟨∅, Finset.empty_subset _, Finset.sum_empty⟩
+  mem_subsums.mpr ⟨∅, empty_subset _, sum_empty⟩
 
 theorem subsums_mono (a : ι → G) {S T : Finset ι} (h : S ⊆ T) :
     subsums a S ⊆ subsums a T := by
@@ -1047,11 +1048,11 @@ theorem FreeOn.total_not_mem {a : ι → G} {S T : Finset ι} (hf : FreeOn a T)
   have hut : U ⊆ T := hU.trans hst.subset
   have hproper : T \ U ≠ ∅ := by
     intro he
-    have htu : T ⊆ U := Finset.sdiff_eq_empty_iff_subset.mp he
+    have htu : T ⊆ U := sdiff_eq_empty_iff_subset.mp he
     exact hst.not_ge (htu.trans hU)
   have hsplit : (∑ i ∈ T \ U, a i) + ∑ i ∈ U, a i = ∑ i ∈ T, a i :=
-    Finset.sum_sdiff hut
-  exact hf (T \ U) Finset.sdiff_subset (Finset.nonempty_iff_ne_empty.mpr hproper)
+    sum_sdiff hut
+  exact hf (T \ U) sdiff_subset (nonempty_iff_ne_empty.mpr hproper)
     (add_right_cancel (hsplit.trans (hsum.symm.trans (zero_add _).symm)))
 
 /-- Translate a finite set by adding a fixed element. -/
@@ -1061,49 +1062,49 @@ theorem mem_translate {B : Finset G} {g x : G} :
     x ∈ translate B g ↔ x - g ∈ B := by
   constructor
   · intro hx
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨y, hy, rfl⟩ := mem_image.mp hx
     simpa using hy
   · intro hx
-    exact Finset.mem_image.mpr ⟨x - g, hx, sub_add_cancel _ _⟩
+    exact mem_image.mpr ⟨x - g, hx, sub_add_cancel _ _⟩
 
 theorem card_translate (B : Finset G) (g : G) :
     (translate B g).card = B.card :=
-  Finset.card_image_of_injective B (add_left_injective g)
+  card_image_of_injective B (add_left_injective g)
 
 variable [DecidableEq ι]
 
 theorem subsums_insert {a : ι → G} {S : Finset ι} {i : ι} (hi : i ∉ S) :
     subsums a (insert i S) = subsums a S ∪ translate (subsums a S) (a i) := by
   ext x
-  rw [Finset.mem_union, mem_translate, mem_subsums, mem_subsums, mem_subsums]
+  rw [mem_union, mem_translate, mem_subsums, mem_subsums, mem_subsums]
   constructor
   · rintro ⟨T, hT, hz⟩
     by_cases hit : i ∈ T
     · right
       refine ⟨T.erase i, ?_, ?_⟩
       · intro j hj
-        exact (Finset.mem_insert.mp (hT (Finset.mem_of_mem_erase hj))).resolve_left
-          (Finset.ne_of_mem_erase hj)
+        exact (mem_insert.mp (hT (mem_of_mem_erase hj))).resolve_left
+          (ne_of_mem_erase hj)
       · apply eq_sub_of_add_eq
-        rw [Finset.sum_erase_add _ _ hit, hz]
+        rw [sum_erase_add _ _ hit, hz]
     · left
-      exact ⟨T, fun j hj => (Finset.mem_insert.mp (hT hj)).resolve_left
+      exact ⟨T, fun j hj => (mem_insert.mp (hT hj)).resolve_left
         (fun h => hit (h ▸ hj)), hz⟩
   · rintro (⟨T, hT, hz⟩ | ⟨T, hT, hz⟩)
-    · exact ⟨T, hT.trans (Finset.subset_insert _ _), hz⟩
-    · refine ⟨insert i T, Finset.insert_subset_insert _ hT, ?_⟩
-      rw [Finset.sum_insert (fun hit => hi (hT hit)), add_comm, hz, sub_add_cancel]
+    · exact ⟨T, hT.trans (subset_insert _ _), hz⟩
+    · refine ⟨insert i T, insert_subset_insert _ hT, ?_⟩
+      rw [sum_insert (fun hit => hi (hT hit)), add_comm, hz, sub_add_cancel]
 
 theorem FreeOn.subsums_card_lt_insert {a : ι → G} {S : Finset ι} {i : ι}
     (hf : FreeOn a (insert i S)) (hi : i ∉ S) :
     (subsums a S).card < (subsums a (insert i S)).card := by
-  apply Finset.card_lt_card
-  refine Finset.ssubset_iff_subset_ne.mpr ⟨subsums_mono a (Finset.subset_insert _ _), ?_⟩
-  have htotal := hf.total_not_mem (Finset.ssubset_insert hi)
+  apply card_lt_card
+  refine Finset.ssubset_iff_subset_ne.mpr ⟨subsums_mono a (subset_insert _ _), ?_⟩
+  have htotal := hf.total_not_mem (ssubset_insert hi)
   intro he
   apply htotal
   rw [he]
-  exact mem_subsums.mpr ⟨_, Finset.Subset.rfl, rfl⟩
+  exact mem_subsums.mpr ⟨_, Subset.rfl, rfl⟩
 
 private def indicator (B : Finset G) (x : G) : ℤ := if x ∈ B then 1 else 0
 
@@ -1121,38 +1122,38 @@ private theorem translate_boundary {a : ι → G} {S : Finset ι} {i : ι}
   let t := ∑ j ∈ S, a j
   let C := translate B b
   have hnew : (C \ B).card = 1 := by
-    have hc := Finset.card_sdiff_add_card C B
-    rw [Finset.union_comm, ← subsums_insert hi, hone] at hc
+    have hc := card_sdiff_add_card C B
+    rw [union_comm, ← subsums_insert hi, hone] at hc
     change (C \ B).card + B.card = B.card + 1 at hc
     omega
   have hlose : (B \ C).card = 1 := by
     rw [← hnew]
-    exact Finset.card_sdiff_comm (card_translate _ _).symm
+    exact card_sdiff_comm (card_translate _ _).symm
   have htotal : t + b ∈ C \ B := by
-    apply Finset.mem_sdiff.mpr
+    apply mem_sdiff.mpr
     refine ⟨mem_translate.mpr ?_, ?_⟩
-    · simpa [t] using (mem_subsums.mpr ⟨S, Finset.Subset.rfl, rfl⟩ : t ∈ subsums a S)
-    · simpa [t, b, Finset.sum_insert hi, add_comm] using
-        hf.total_not_mem (Finset.ssubset_insert hi)
+    · simpa [t] using (mem_subsums.mpr ⟨S, Subset.rfl, rfl⟩ : t ∈ subsums a S)
+    · simpa [t, b, sum_insert hi, add_comm] using
+        hf.total_not_mem (ssubset_insert hi)
   have hz : 0 ∈ B \ C := by
-    refine Finset.mem_sdiff.mpr ⟨zero_mem_subsums a S, ?_⟩
+    refine mem_sdiff.mpr ⟨zero_mem_subsums a S, ?_⟩
     intro hz
     obtain ⟨U, hU, hu⟩ := mem_subsums.mp (mem_translate.mp hz)
-    apply hf (insert i U) (Finset.insert_subset_insert i hU) ⟨i, Finset.mem_insert_self _ _⟩
-    rw [Finset.sum_insert (fun hui => hi (hU hui)), hu, zero_sub, add_neg_cancel]
+    apply hf (insert i U) (insert_subset_insert i hU) ⟨i, mem_insert_self _ _⟩
+    rw [sum_insert (fun hui => hi (hU hui)), hu, zero_sub, add_neg_cancel]
   have hplus : C \ B = {t + b} := by
-    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp hnew
-    rw [hx, Finset.mem_singleton] at htotal
+    obtain ⟨x, hx⟩ := card_eq_one.mp hnew
+    rw [hx, mem_singleton] at htotal
     rw [hx, htotal]
   have hminus : B \ C = {0} := by
-    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp hlose
+    obtain ⟨x, hx⟩ := card_eq_one.mp hlose
     simpa [hx] using congrArg (fun z => ({z} : Finset G))
       (show x = 0 by simpa [hx, eq_comm] using hz)
   intro x
   have hp : x = t + b ↔ x - b ∈ B ∧ x ∉ B := by
-    rw [← Finset.mem_singleton, ← hplus, Finset.mem_sdiff, mem_translate]
+    rw [← mem_singleton, ← hplus, mem_sdiff, mem_translate]
   have hm : x = 0 ↔ x ∈ B ∧ x - b ∉ B := by
-    rw [← Finset.mem_singleton, ← hminus, Finset.mem_sdiff, mem_translate]
+    rw [← mem_singleton, ← hminus, mem_sdiff, mem_translate]
   change indicator B (x - b) - indicator B x = point x (t + b) - point x 0
   simp only [indicator, point, hp, hm]
   by_cases hx : x ∈ B <;> by_cases hxb : x - b ∈ B <;> simp [hx, hxb]
@@ -1167,7 +1168,7 @@ theorem one_increment_unique {a : ι → G} {S : Finset ι} {i j : ι}
   let t := ∑ k ∈ S, a k
   let b := a i
   let c := a j
-  have ht : t ≠ 0 := (hfi.mono (Finset.subset_insert _ _)) S Finset.Subset.rfl hS
+  have ht : t ≠ 0 := (hfi.mono (subset_insert _ _)) S Subset.rfl hS
   have hb (x : G) : indicator B (x - b) - indicator B x =
       point x (t + b) - point x 0 := translate_boundary hfi hi hci x
   have hc (x : G) : indicator B (x - c) - indicator B x =
@@ -1200,11 +1201,11 @@ theorem one_increment_subsums {a : ι → G} {S : Finset ι} {i : ι}
     (hc : (subsums a (insert i S)).card = (subsums a S).card + 1) :
     subsums a (insert i S) = insert (∑ j ∈ insert i S, a j) (subsums a S) := by
   symm
-  apply Finset.eq_of_subset_of_card_le
-  · exact Finset.insert_subset_iff.mpr
-      ⟨mem_subsums.mpr ⟨_, Finset.Subset.rfl, rfl⟩,
-       subsums_mono a (Finset.subset_insert _ _)⟩
-  · rw [Finset.card_insert_of_notMem (hf.total_not_mem (Finset.ssubset_insert hi)), hc]
+  apply eq_of_subset_of_card_le
+  · exact insert_subset_iff.mpr
+      ⟨mem_subsums.mpr ⟨_, Subset.rfl, rfl⟩,
+       subsums_mono a (subset_insert _ _)⟩
+  · rw [card_insert_of_notMem (hf.total_not_mem (ssubset_insert hi)), hc]
 
 /-- Additional copies of a one-increment value also increase the count by one. -/
 theorem one_increment_repeat {a : ι → G} {S : Finset ι} {i j : ι}
@@ -1215,23 +1216,23 @@ theorem one_increment_repeat {a : ι → G} {S : Finset ι} {i j : ι}
   let D := subsums a (insert i S)
   let t := ∑ k ∈ insert i S, a k
   have hd : D = insert t (subsums a S) :=
-    one_increment_subsums hi (hf.mono (Finset.subset_insert _ _)) hc
+    one_increment_subsums hi (hf.mono (subset_insert _ _)) hc
   have hsub : translate (subsums a S) (a j) ⊆ D := by
     rw [← heq]
     change translate (subsums a S) (a i) ⊆ subsums a (insert i S)
     rw [subsums_insert hi]
-    exact Finset.subset_union_right
+    exact subset_union_right
   have htrans : translate D (a j) ⊆ insert (t + a j) D := by
     intro x hx
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-    rw [hd, Finset.mem_insert] at hy
+    obtain ⟨y, hy, rfl⟩ := mem_image.mp hx
+    rw [hd, mem_insert] at hy
     rcases hy with rfl | hy
-    · exact Finset.mem_insert_self _ _
-    · exact Finset.mem_insert_of_mem (hsub (Finset.mem_image.mpr ⟨y, hy, rfl⟩))
+    · exact mem_insert_self _ _
+    · exact mem_insert_of_mem (hsub (mem_image.mpr ⟨y, hy, rfl⟩))
   have htop : subsums a (insert j (insert i S)) ⊆ insert (t + a j) D := by
     rw [subsums_insert hj]
-    exact Finset.union_subset (Finset.subset_insert _ _) htrans
-  have hle := (Finset.card_le_card htop).trans (Finset.card_insert_le _ _)
+    exact union_subset (subset_insert _ _) htrans
+  have hle := (card_le_card htop).trans (card_insert_le _ _)
   have hlt := hf.subsums_card_lt_insert hj
   change (subsums a (insert j (insert i S))).card ≤ D.card + 1 at hle
   change D.card < (subsums a (insert j (insert i S))).card at hlt
@@ -1245,28 +1246,28 @@ private theorem one_increment_after_tail {a : ι → G} {S T : Finset ι} {j : �
   induction T using Finset.induction_on generalizing S with
   | empty => simpa using hc
   | insert i T hi ih =>
-    have hiS : i ∉ S := fun hs => Finset.disjoint_left.mp hd (Finset.mem_insert_self _ _) hs
-    have hjS : j ∉ S := fun hs => hj (Finset.mem_union_left _ hs)
-    have hji : j ≠ i := fun he => hj (Finset.mem_union_right _ (he ▸ Finset.mem_insert_self _ _))
-    have haj := heq i (Finset.mem_insert_self _ _)
+    have hiS : i ∉ S := fun hs => disjoint_left.mp hd (mem_insert_self _ _) hs
+    have hjS : j ∉ S := fun hs => hj (mem_union_left _ hs)
+    have hji : j ≠ i := fun he => hj (mem_union_right _ (he ▸ mem_insert_self _ _))
+    have haj := heq i (mem_insert_self _ _)
     have hci : (subsums a (insert i S)).card = (subsums a S).card + 1 := by
       rw [subsums_insert hiS, haj, ← subsums_insert hjS]
       exact hc
     have hrewrite : S ∪ insert i T = insert i S ∪ T := by
-      rw [Finset.union_insert, Finset.insert_union]
+      rw [union_insert, insert_union]
     rw [hrewrite] at hf ⊢
     have hF : FreeOn a (insert j (insert i S)) :=
-      hf.mono (Finset.insert_subset_insert _ Finset.subset_union_left)
+      hf.mono (insert_subset_insert _ subset_union_left)
     have hcc := one_increment_repeat hiS (by simp [hji, hjS]) haj hF hci
     refine ih ?_ ?_ ?_ hf hcc
-    · apply Finset.disjoint_left.mpr
+    · apply disjoint_left.mpr
       intro l hlT hl
-      rcases Finset.mem_insert.mp hl with rfl | hl
+      rcases mem_insert.mp hl with rfl | hl
       · exact hi hlT
-      · exact Finset.disjoint_left.mp hd (Finset.mem_insert_of_mem hlT) hl
+      · exact disjoint_left.mp hd (mem_insert_of_mem hlT) hl
     · intro hj'
       exact hj (hrewrite.symm ▸ hj')
-    · exact fun l hlT => heq l (Finset.mem_insert_of_mem hlT)
+    · exact fun l hlT => heq l (mem_insert_of_mem hlT)
 
 /-- From a seed with sufficiently many subsums, some remaining term can be appended last
 with an increase of just one subsum. -/
@@ -1277,38 +1278,38 @@ theorem last_increment_one [Fintype G] {a : ι → G} {U S : Finset ι}
   classical
   let C := U.powerset.filter fun T => S ⊆ T ∧ 2 * T.card ≤ (subsums a T).card
   have hC : C.Nonempty := ⟨S, by simp [C, hSU, hspread]⟩
-  obtain ⟨B, hBC, hB⟩ := C.exists_max_image Finset.card hC
-  have hspec := Finset.mem_filter.mp hBC
-  have hBU : B ⊆ U := Finset.mem_powerset.mp hspec.1
+  obtain ⟨B, hBC, hB⟩ := C.exists_max_image card hC
+  have hspec := mem_filter.mp hBC
+  have hBU : B ⊆ U := mem_powerset.mp hspec.1
   obtain ⟨hSB, hspreadB⟩ := hspec.2
   have hBU' : B ≠ U := by
     intro he
-    have hcard := Finset.card_le_univ (subsums a U)
+    have hcard := card_le_univ (subsums a U)
     rw [he] at hspreadB
     omega
-  have hBne : (U \ B).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun he =>
-    hBU' (Finset.Subset.antisymm hBU (Finset.sdiff_eq_empty_iff_subset.mp he))
+  have hBne : (U \ B).Nonempty := nonempty_iff_ne_empty.mpr fun he =>
+    hBU' (Subset.antisymm hBU (sdiff_eq_empty_iff_subset.mp he))
   have hinc (i : ι) (hi : i ∈ U \ B) :
       (subsums a (insert i B)).card = (subsums a B).card + 1 := by
-    obtain ⟨hiU, hiB⟩ := Finset.mem_sdiff.mp hi
-    have hisub : insert i B ⊆ U := Finset.insert_subset_iff.mpr ⟨hiU, hBU⟩
+    obtain ⟨hiU, hiB⟩ := mem_sdiff.mp hi
+    have hisub : insert i B ⊆ U := insert_subset_iff.mpr ⟨hiU, hBU⟩
     have hF := hf.mono hisub
     have hlt := hF.subsums_card_lt_insert hiB
     by_contra he
-    have hcard := Finset.card_insert_of_notMem hiB
+    have hcard := card_insert_of_notMem hiB
     have hbig : 2 * (insert i B).card ≤ (subsums a (insert i B)).card := by omega
-    have hmax := hB (insert i B) (by simp [C, hisub, hSB.trans (Finset.subset_insert _ _), hbig])
+    have hmax := hB (insert i B) (by simp [C, hisub, hSB.trans (subset_insert _ _), hbig])
     omega
   obtain ⟨j, hj⟩ := hBne
-  obtain ⟨hjU, hjB⟩ := Finset.mem_sdiff.mp hj
+  obtain ⟨hjU, hjB⟩ := mem_sdiff.mp hj
   let T := (U \ B).erase j
   have hd : Disjoint T B := by
-    apply Finset.disjoint_left.mpr
+    apply disjoint_left.mpr
     intro i hi hiB
-    exact (Finset.mem_sdiff.mp (Finset.mem_of_mem_erase hi)).2 hiB
+    exact (mem_sdiff.mp (mem_of_mem_erase hi)).2 hiB
   have hBT : B ∪ T = U.erase j := by
     ext i
-    simp only [T, Finset.mem_union, Finset.mem_erase, Finset.mem_sdiff]
+    simp only [T, mem_union, mem_erase, mem_sdiff]
     constructor
     · rintro (hi | hi)
       · exact ⟨fun he => hjB (he ▸ hi), hBU hi⟩
@@ -1318,13 +1319,13 @@ theorem last_increment_one [Fintype G] {a : ι → G} {U S : Finset ι}
       · exact Or.inl hmem
       · exact Or.inr ⟨hi.1, hi.2, hmem⟩
   have hfull : insert j (B ∪ T) = U := by
-    rw [hBT, Finset.insert_erase hjU]
+    rw [hBT, insert_erase hjU]
   have hvalues (i : ι) (hi : i ∈ T) : a i = a j := by
-    have hi' : i ∈ U \ B := Finset.mem_of_mem_erase hi
-    obtain ⟨hiU, hiB⟩ := Finset.mem_sdiff.mp hi'
+    have hi' : i ∈ U \ B := mem_of_mem_erase hi
+    obtain ⟨hiU, hiB⟩ := mem_sdiff.mp hi'
     exact one_increment_unique (hS.mono hSB) hiB hjB
-      (hf.mono (Finset.insert_subset_iff.mpr ⟨hiU, hBU⟩))
-      (hf.mono (Finset.insert_subset_iff.mpr ⟨hjU, hBU⟩)) (hinc i hi') (hinc j hj)
+      (hf.mono (insert_subset_iff.mpr ⟨hiU, hBU⟩))
+      (hf.mono (insert_subset_iff.mpr ⟨hjU, hBU⟩)) (hinc i hi') (hinc j hj)
   have htail := one_increment_after_tail hd (by rw [hBT]; simp) hvalues
     (hfull.symm ▸ hf) (hinc j hj)
   rw [hfull, hBT] at htail
@@ -1334,16 +1335,16 @@ omit [DecidableEq ι] in
 theorem subsums_congr {a b : ι → G} {S : Finset ι} (he : Set.EqOn a b S) :
     subsums a S = subsums b S := by
   unfold subsums
-  refine Finset.image_congr ?_
+  refine image_congr ?_
   intro U hU
-  exact Finset.sum_congr rfl fun i hi => he (Finset.mem_powerset.mp hU hi)
+  exact sum_congr rfl fun i hi => he (mem_powerset.mp hU hi)
 
 omit [DecidableEq ι] [DecidableEq G] in
 theorem FreeOn.congr {a b : ι → G} {S : Finset ι} (hf : FreeOn a S)
     (he : Set.EqOn a b S) : FreeOn b S := by
   intro T hT hne
   have hsum : ∑ i ∈ T, a i = ∑ i ∈ T, b i :=
-    Finset.sum_congr rfl fun i hi => he (hT hi)
+    sum_congr rfl fun i hi => he (hT hi)
   rw [← hsum]
   exact hf T hT hne
 
@@ -1355,13 +1356,13 @@ theorem FreeOn.insert_of_missing {a : ι → G} {S : Finset ι} {i : ι}
   · apply hmiss
     have hsub : T.erase i ⊆ S := by
       intro j hj
-      exact (Finset.mem_insert.mp (hT (Finset.mem_of_mem_erase hj))).resolve_left
-        (Finset.ne_of_mem_erase hj)
+      exact (mem_insert.mp (hT (mem_of_mem_erase hj))).resolve_left
+        (ne_of_mem_erase hj)
     refine mem_subsums.mpr ⟨T.erase i, hsub, ?_⟩
-    have hsplit := Finset.sum_erase_add T a hit
+    have hsplit := sum_erase_add T a hit
     rw [hz, ← eq_neg_iff_add_eq_zero] at hsplit
     exact hsplit
-  · apply hf T (fun j hj => (Finset.mem_insert.mp (hT hj)).resolve_left
+  · apply hf T (fun j hj => (mem_insert.mp (hT hj)).resolve_left
       (fun he => hit (he ▸ hj))) hne hz
 
 /-- In an infinite pool of index labels, any finite zero-sum-free sequence extends
@@ -1369,17 +1370,17 @@ to one whose subsums exhaust the group. -/
 theorem exists_saturated_extension [Infinite ι] [Fintype G]
     {a : ι → G} {S : Finset ι} (hf : FreeOn a S) :
     ∃ (b : ι → G) (T : Finset ι), S ⊆ T ∧ Set.EqOn a b S ∧
-      FreeOn b T ∧ subsums b T = Finset.univ := by
+      FreeOn b T ∧ subsums b T = univ := by
   have extend (m : ℕ) (a : ι → G) (S : Finset ι) (hf : FreeOn a S)
       (hm : Fintype.card G - (subsums a S).card = m) :
       ∃ (b : ι → G) (T : Finset ι), S ⊆ T ∧ Set.EqOn a b S ∧
-        FreeOn b T ∧ subsums b T = Finset.univ := by
+        FreeOn b T ∧ subsums b T = univ := by
     induction m using Nat.strong_induction_on generalizing a S with
     | h m ih =>
-      by_cases hs : subsums a S = Finset.univ
-      · exact ⟨a, S, Finset.Subset.rfl, fun _ _ => rfl, hf, hs⟩
-      obtain ⟨x, _, hx⟩ := Finset.not_subset.mp (fun h =>
-        hs (Finset.Subset.antisymm (Finset.subset_univ _) h))
+      by_cases hs : subsums a S = univ
+      · exact ⟨a, S, Subset.rfl, fun _ _ => rfl, hf, hs⟩
+      obtain ⟨x, _, hx⟩ := not_subset.mp (fun h =>
+        hs (Subset.antisymm (subset_univ _) h))
       obtain ⟨i, hi⟩ := S.exists_notMem
       let a' := Function.update a i (-x)
       have he : Set.EqOn a a' S := by
@@ -1393,12 +1394,12 @@ theorem exists_saturated_extension [Infinite ι] [Fintype G]
         simpa [a'] using hx
       have hf' := (hf.congr he).insert_of_missing hmiss
       have hlt := hf'.subsums_card_lt_insert hi
-      have hbound := Finset.card_le_univ (subsums a' (insert i S))
+      have hbound := card_le_univ (subsums a' (insert i S))
       rw [← heD] at hlt
       have hl : Fintype.card G - (subsums a' (insert i S)).card < m := by omega
       obtain ⟨b, T, hT, heb, hb, hD⟩ := ih _ hl a' (insert i S) hf' rfl
-      refine ⟨b, T, (Finset.subset_insert _ _).trans hT, ?_, hb, hD⟩
-      exact fun j hj => (he hj).trans (heb (Finset.mem_insert_of_mem hj))
+      refine ⟨b, T, (subset_insert _ _).trans hT, ?_, hb, hD⟩
+      exact fun j hj => (he hj).trans (heb (mem_insert_of_mem hj))
   exact extend _ a S hf rfl
 
 /-- A subsequence is represented by a zero-free interval of integer coefficients,
@@ -1412,23 +1413,23 @@ omit [DecidableEq ι] [DecidableEq G] in
 private theorem sum_eq_nsmul {a : ι → G} {w : ι → ℕ} {S U : Finset ι} {g : G}
     (hw : ∀ j ∈ S, 0 < w j ∧ a j = w j • g) (hU : U ⊆ S) :
     (∑ i ∈ U, a i) = (∑ i ∈ U, w i) • g := by
-  rw [← Finset.sum_nsmul_assoc]
-  exact Finset.sum_congr rfl fun j hj => (hw j (hU hj)).2
+  rw [← sum_nsmul_assoc]
+  exact sum_congr rfl fun j hj => (hw j (hU hj)).2
 
 omit [DecidableEq ι] in
 private theorem subsums_eq_coefficient_range {a : ι → G} {w : ι → ℕ} {S : Finset ι}
     {g : G} (hw : ∀ j ∈ S, 0 < w j ∧ a j = w j • g)
     (hfill : ∀ k ≤ ∑ j ∈ S, w j, ∃ U ⊆ S, ∑ j ∈ U, w j = k) :
-    subsums a S = (Finset.range ((∑ j ∈ S, w j) + 1)).image (· • g) := by
+    subsums a S = (range ((∑ j ∈ S, w j) + 1)).image (· • g) := by
   ext x
-  rw [mem_subsums, Finset.mem_image]
+  rw [mem_subsums, mem_image]
   constructor
   · rintro ⟨U, hu, hsum⟩
-    refine ⟨∑ j ∈ U, w j, Finset.mem_range.mpr (Nat.lt_succ_of_le ?_), ?_⟩
-    · exact Finset.sum_le_sum_of_subset hu
+    refine ⟨∑ j ∈ U, w j, mem_range.mpr (Nat.lt_succ_of_le ?_), ?_⟩
+    · exact sum_le_sum_of_subset hu
     · rwa [sum_eq_nsmul hw hu] at hsum
   · rintro ⟨k, hk, rfl⟩
-    obtain ⟨U, hu, hsum⟩ := hfill k (Nat.le_of_lt_succ (Finset.mem_range.mp hk))
+    obtain ⟨U, hu, hsum⟩ := hfill k (Nat.le_of_lt_succ (mem_range.mp hk))
     exact ⟨U, hu, by rw [sum_eq_nsmul hw hu, hsum]⟩
 
 omit [DecidableEq ι] [DecidableEq G] in
@@ -1438,13 +1439,13 @@ private theorem behaves_singleton [Fintype G] {a : ι → G} {i : ι} (ha : a i 
   · simp
   · have hp := (addOrderOf_pos_iff.mpr (isOfFinAddOrder_of_finite (a i)))
     have hn : addOrderOf (a i) ≠ 1 := fun he => ha (AddMonoid.addOrderOf_eq_one_iff.mp he)
-    simp only [Finset.sum_singleton]
+    simp only [sum_singleton]
     omega
   · intro k hk
-    simp only [Finset.sum_singleton] at hk
+    simp only [sum_singleton] at hk
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hk with rfl | rfl
-    · exact ⟨∅, Finset.empty_subset _, by simp⟩
-    · exact ⟨{i}, Finset.Subset.rfl, by simp⟩
+    · exact ⟨∅, empty_subset _, by simp⟩
+    · exact ⟨{i}, Subset.rfl, by simp⟩
 
 private theorem behaves_insert {a : ι → G} {S : Finset ι} {i : ι}
     {g : G} {m : ℕ} (hi : i ∉ S) (hf : FreeOn a (insert i S))
@@ -1456,7 +1457,7 @@ private theorem behaves_insert {a : ι → G} {S : Finset ι} {i : ι}
   have hD := subsums_eq_coefficient_range hw hfill
   have hcard : (subsums a S).card ≤ q + 1 := by
     rw [hD]
-    exact Finset.card_image_le.trans_eq (Finset.card_range _)
+    exact card_image_le.trans_eq (card_range _)
   have hmq : m ≤ q + 1 := hle.trans hcard
   have hmord : m ≤ addOrderOf g := by omega
   have hbigger : q + m < addOrderOf g := by
@@ -1465,20 +1466,20 @@ private theorem behaves_insert {a : ι → G} {S : Finset ι} {i : ι}
     have hkm : k + m = addOrderOf g := Nat.sub_add_cancel hmord
     have hk : k ≤ q := by omega
     obtain ⟨U, hu, hsum⟩ := hfill k hk
-    apply hf (insert i U) (Finset.insert_subset_insert _ hu) ⟨i, Finset.mem_insert_self _ _⟩
-    rw [Finset.sum_insert (fun hiU => hi (hu hiU)), sum_eq_nsmul hw hu, hsum, ha,
+    apply hf (insert i U) (insert_subset_insert _ hu) ⟨i, mem_insert_self _ _⟩
+    rw [sum_insert (fun hiU => hi (hu hiU)), sum_eq_nsmul hw hu, hsum, ha,
       ← add_nsmul, add_comm m k, hkm, addOrderOf_nsmul_eq_zero]
   let w' := Function.update w i m
   have he (U : Finset ι) (hU : U ⊆ S) : ∑ k ∈ U, w' k = ∑ k ∈ U, w k := by
-    refine Finset.sum_congr rfl fun j hj => ?_
+    refine sum_congr rfl fun j hj => ?_
     have hj' : j ≠ i := fun he => hi (he ▸ hU hj)
     exact Function.update_of_ne hj' _ _
   have hwi : w' i = m := Function.update_self _ _ _
   have htotal' : ∑ j ∈ insert i S, w' j = m + q := by
-    rw [Finset.sum_insert hi, he S Finset.Subset.rfl, hwi]
+    rw [sum_insert hi, he S Subset.rfl, hwi]
   refine ⟨w', ?_, ?_, ?_⟩
   · intro j hj
-    rcases Finset.mem_insert.mp hj with rfl | hj
+    rcases mem_insert.mp hj with rfl | hj
     · simpa [w'] using And.intro hm ha
     · simpa [w', show j ≠ i from fun re => hi (re ▸ hj)] using hw j hj
   · rw [htotal', add_comm]
@@ -1487,40 +1488,40 @@ private theorem behaves_insert {a : ι → G} {S : Finset ι} {i : ι}
     rw [htotal'] at hk
     by_cases hkq : k ≤ q
     · obtain ⟨U, hu, hsum⟩ := hfill k hkq
-      exact ⟨U, hu.trans (Finset.subset_insert _ _), (he U hu).trans hsum⟩
+      exact ⟨U, hu.trans (subset_insert _ _), (he U hu).trans hsum⟩
     · have hkm : m ≤ k := by omega
       obtain ⟨U, hu, hsum⟩ := hfill (k - m) (by omega)
-      refine ⟨insert i U, Finset.insert_subset_insert _ hu, ?_⟩
-      rw [Finset.sum_insert (fun hiU => hi (hu hiU)), he U hu, hwi, hsum]
+      refine ⟨insert i U, insert_subset_insert _ hu, ?_⟩
+      rw [sum_insert (fun hiU => hi (hu hiU)), he U hu, hwi, hsum]
       omega
 
 omit [DecidableEq ι] in
 private theorem one_card_le_subsums (a : ι → G) (S : Finset ι) :
-    1 ≤ (subsums a S).card := Finset.card_pos.mpr ⟨0, zero_mem_subsums a S⟩
+    1 ≤ (subsums a S).card := card_pos.mpr ⟨0, zero_mem_subsums a S⟩
 
 private theorem behaves_disjoint_translate {a : ι → G} {S : Finset ι} {i : ι} {g : G}
     (hi : i ∉ S) (hf : FreeOn a (insert i S)) (hB : Behaves a S g)
     (hfail : ¬ Behaves a (insert i S) g) :
     Disjoint (subsums a S) (translate (subsums a S) (a i)) := by
-  apply Finset.disjoint_left.mpr
+  apply disjoint_left.mpr
   intro x hx hxt
   obtain ⟨w, hw, htotal, hfill⟩ := hB
   let q := ∑ j ∈ S, w j
   have hD := subsums_eq_coefficient_range hw hfill
   have hcard : (subsums a S).card = q + 1 := by
-    rw [hD, Finset.card_image_of_injOn, Finset.card_range]
+    rw [hD, card_image_of_injOn, card_range]
     intro k hk l hl he
     apply nsmul_injOn_Iio_addOrderOf _ _ he
-    · have := Finset.mem_range.mp hk
+    · have := mem_range.mp hk
       exact Set.mem_Iio.mpr (by omega)
-    · have := Finset.mem_range.mp hl
+    · have := mem_range.mp hl
       exact Set.mem_Iio.mpr (by omega)
-  obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hxt
-  rw [hD, Finset.mem_image] at hx hy
+  obtain ⟨y, hy, rfl⟩ := mem_image.mp hxt
+  rw [hD, mem_image] at hx hy
   obtain ⟨k, hk, he⟩ := hx
   obtain ⟨l, hl, rfl⟩ := hy
-  have hk' : k ≤ q := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
-  have hl' : l ≤ q := Nat.le_of_lt_succ (Finset.mem_range.mp hl)
+  have hk' : k ≤ q := Nat.le_of_lt_succ (mem_range.mp hk)
+  have hl' : l ≤ q := Nat.le_of_lt_succ (mem_range.mp hl)
   have hai : a i ≠ 0 := by
     simpa using hf {i} (by simp) (by simp)
   have hkl : k ≠ l := by
@@ -1529,8 +1530,8 @@ private theorem behaves_disjoint_translate {a : ι → G} {S : Finset ι} {i : �
     exact hai (add_left_cancel (he.symm.trans (add_zero _).symm))
   rcases lt_or_gt_of_ne hkl with hlt | hgt
   · obtain ⟨U, hu, hsum⟩ := hfill (l - k) (by omega)
-    apply hf (insert i U) (Finset.insert_subset_insert _ hu) ⟨i, Finset.mem_insert_self _ _⟩
-    rw [Finset.sum_insert (fun hiU => hi (hu hiU)), sum_eq_nsmul hw hu, hsum]
+    apply hf (insert i U) (insert_subset_insert _ hu) ⟨i, mem_insert_self _ _⟩
+    rw [sum_insert (fun hiU => hi (hu hiU)), sum_eq_nsmul hw hu, hsum]
     have hsub : l = k + (l - k) := by omega
     conv at he => rhs; lhs; rw [hsub, add_nsmul]
     rw [add_assoc] at he
@@ -1552,99 +1553,99 @@ private theorem max_behaves [Fintype G] {a : ι → G} {U : Finset ι} {g : G}
   let C := U.powerset.filter (fun S => Behaves a S g)
   obtain ⟨i, hi, rfl⟩ := hg
   have ha : a i ≠ 0 := by
-    simpa using hf {i} (Finset.singleton_subset_iff.mpr hi) (by simp)
+    simpa using hf {i} (singleton_subset_iff.mpr hi) (by simp)
   have hsing := behaves_singleton ha
-  have hC : C.Nonempty := ⟨{i}, by simp [C, Finset.singleton_subset_iff, hi, hsing]⟩
-  obtain ⟨S, hs, hmax⟩ := C.exists_max_image Finset.card hC
-  have hSU := Finset.mem_powerset.mp (Finset.mem_filter.mp hs).1
-  have hS := (Finset.mem_filter.mp hs).2
+  have hC : C.Nonempty := ⟨{i}, by simp [C, singleton_subset_iff, hi, hsing]⟩
+  obtain ⟨S, hs, hmax⟩ := C.exists_max_image card hC
+  have hSU := mem_powerset.mp (mem_filter.mp hs).1
+  have hS := (mem_filter.mp hs).2
   have hcard (T : Finset ι) (hT : T ⊆ U) (hT' : Behaves a T (a i)) : T.card ≤ S.card :=
     hmax T (by simp [C, hT, hT'])
-  have hsCard := hcard {i} (Finset.singleton_subset_iff.mpr hi) hsing
-  have hne : S.Nonempty := Finset.card_pos.mp (by simpa using hsCard)
+  have hsCard := hcard {i} (singleton_subset_iff.mpr hi) hsing
+  have hne : S.Nonempty := card_pos.mp (by simpa using hsCard)
   refine ⟨S, hSU, hne, hS, hcard, ?_⟩
   intro j hj hja
   by_contra hjS
-  have hjU : insert j S ⊆ U := Finset.insert_subset_iff.mpr ⟨hj, hSU⟩
+  have hjU : insert j S ⊆ U := insert_subset_iff.mpr ⟨hj, hSU⟩
   have hBeh := behaves_insert hjS (hf.mono hjU) hS Nat.zero_lt_one
     (one_card_le_subsums _ _) (by simpa using hja)
   have hc := hcard _ hjU hBeh
-  rw [Finset.card_insert_of_notMem hjS] at hc
+  rw [card_insert_of_notMem hjS] at hc
   omega
 
 private theorem excluded_last [Fintype G] {a : ι → G} {U : Finset ι}
-    (hf : FreeOn a U) (hD : subsums a U = Finset.univ)
+    (hf : FreeOn a U) (hD : subsums a U = univ)
     {j : ι} (hj : j ∈ U)
     (hinc : (subsums a U).card = (subsums a (U.erase j)).card + 1) :
     a j = -(∑ i ∈ U, a i) := by
-  have hd : (Finset.univ \ subsums a (U.erase j)).card = 1 := by
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ (subsums a (U.erase j))), ← hD, hinc]
+  have hd : (univ \ subsums a (U.erase j)).card = 1 := by
+    rw [card_sdiff_of_subset (subset_univ (subsums a (U.erase j))), ← hD, hinc]
     omega
-  have ht : (∑ i ∈ U, a i) ∈ Finset.univ \ subsums a (U.erase j) :=
-    Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hf.total_not_mem (Finset.erase_ssubset hj)⟩
-  have hn : -a j ∈ Finset.univ \ subsums a (U.erase j) := by
-    refine Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ?_⟩
+  have ht : (∑ i ∈ U, a i) ∈ univ \ subsums a (U.erase j) :=
+    mem_sdiff.mpr ⟨mem_univ _, hf.total_not_mem (erase_ssubset hj)⟩
+  have hn : -a j ∈ univ \ subsums a (U.erase j) := by
+    refine mem_sdiff.mpr ⟨mem_univ _, ?_⟩
     intro hz
     obtain ⟨T, hT, hsum⟩ := mem_subsums.mp hz
-    have hjT : j ∉ T := fun he => Finset.notMem_erase j U (hT he)
+    have hjT : j ∉ T := fun he => notMem_erase j U (hT he)
     have hTU : insert j T ⊆ U :=
-      Finset.insert_subset_iff.mpr ⟨hj, hT.trans (Finset.erase_subset _ _)⟩
-    apply hf _ hTU ⟨j, Finset.mem_insert_self _ _⟩
-    rw [Finset.sum_insert hjT, hsum, add_neg_cancel]
-  obtain ⟨x, hx⟩ := Finset.card_eq_one.mp hd
-  rw [hx, Finset.mem_singleton] at ht hn
+      insert_subset_iff.mpr ⟨hj, hT.trans (erase_subset _ _)⟩
+    apply hf _ hTU ⟨j, mem_insert_self _ _⟩
+    rw [sum_insert hjT, hsum, add_neg_cancel]
+  obtain ⟨x, hx⟩ := card_eq_one.mp hd
+  rw [hx, mem_singleton] at ht hn
   exact neg_eq_iff_eq_neg.mp (hn.trans ht.symm)
 
 private theorem exists_excluded_behaves [Fintype G]
     {a : ι → G} {U : Finset ι} (hf : FreeOn a U)
-    (hD : subsums a U = Finset.univ) (hU : Fintype.card G < 2 * U.card)
+    (hD : subsums a U = univ) (hU : Fintype.card G < 2 * U.card)
     {g : G} (hg : ∃ i ∈ U, a i = g) (hfail : ¬ Behaves a U g) :
     ∃ j ∈ U, a j = -(∑ i ∈ U, a i) ∧ a j ≠ g := by
   obtain ⟨S, hSU, _, hB, hmax, hall⟩ := max_behaves hf hg
   have hne : (U \ S).Nonempty := by
-    apply Finset.nonempty_iff_ne_empty.mpr
+    apply nonempty_iff_ne_empty.mpr
     intro he
-    have hEq := Finset.Subset.antisymm hSU (Finset.sdiff_eq_empty_iff_subset.mp he)
+    have hEq := Subset.antisymm hSU (sdiff_eq_empty_iff_subset.mp he)
     exact hfail (hEq ▸ hB)
   obtain ⟨i, hi⟩ := hne
-  obtain ⟨hiU, hiS⟩ := Finset.mem_sdiff.mp hi
-  have hSiU : insert i S ⊆ U := Finset.insert_subset_iff.mpr ⟨hiU, hSU⟩
+  obtain ⟨hiU, hiS⟩ := mem_sdiff.mp hi
+  have hSiU : insert i S ⊆ U := insert_subset_iff.mpr ⟨hiU, hSU⟩
   have hno : ¬ Behaves a (insert i S) g := by
     intro h
     have hc := hmax _ hSiU h
-    rw [Finset.card_insert_of_notMem hiS] at hc
+    rw [card_insert_of_notMem hiS] at hc
     omega
   have hdis := behaves_disjoint_translate hiS (hf.mono hSiU) hB hno
   have hcard : S.card + 1 ≤ (subsums a S).card := by
     obtain ⟨w, hw, htotal, hfill⟩ := hB
     have hD' := subsums_eq_coefficient_range hw hfill
     have hsum : S.card ≤ ∑ j ∈ S, w j := by
-      simpa using (Finset.sum_le_sum fun j hj => (hw j hj).1 :
+      simpa using (sum_le_sum fun j hj => (hw j hj).1 :
         (∑ _j ∈ S, (1 : ℕ)) ≤ ∑ j ∈ S, w j)
-    rw [hD', Finset.card_image_of_injOn, Finset.card_range]
+    rw [hD', card_image_of_injOn, card_range]
     · omega
     · intro k hk l hl he
       apply nsmul_injOn_Iio_addOrderOf _ _ he
-      · have := Finset.mem_range.mp hk
+      · have := mem_range.mp hk
         exact Set.mem_Iio.mpr (by omega)
-      · have := Finset.mem_range.mp hl
+      · have := mem_range.mp hl
         exact Set.mem_Iio.mpr (by omega)
   have hspread : 2 * (insert i S).card ≤ (subsums a (insert i S)).card := by
-    rw [subsums_insert hiS, Finset.card_union_of_disjoint hdis, card_translate,
-      Finset.card_insert_of_notMem hiS]
+    rw [subsums_insert hiS, card_union_of_disjoint hdis, card_translate,
+      card_insert_of_notMem hiS]
     omega
   obtain ⟨j, hjU, hjS, hinc⟩ := last_increment_one hf hU hSiU
-    ⟨i, Finset.mem_insert_self _ _⟩ hspread
+    ⟨i, mem_insert_self _ _⟩ hspread
   exact ⟨j, hjU, excluded_last hf hD hjU hinc, fun he =>
-    hjS (Finset.mem_insert_of_mem (hall j hjU he))⟩
+    hjS (mem_insert_of_mem (hall j hjU he))⟩
 
 /-- A long zero-sum-free sequence with all possible subsums has a normalized
 positive-integer representation with sum below the order of the common base. -/
 theorem saturated_behaves [Fintype G] {a : ι → G} {U : Finset ι}
-    (hf : FreeOn a U) (hD : subsums a U = Finset.univ)
+    (hf : FreeOn a U) (hD : subsums a U = univ)
     (hU : Fintype.card G < 2 * U.card) : ∃ g, Behaves a U g := by
   classical
-  have hne : U.Nonempty := Finset.card_pos.mp (by omega)
+  have hne : U.Nonempty := card_pos.mp (by omega)
   obtain ⟨i, hi⟩ := hne
   by_cases hB : Behaves a U (a i)
   · exact ⟨a i, hB⟩
@@ -1667,18 +1668,18 @@ theorem normalize_long [Fintype G] {a : ι → G} {S : Finset ι}
   let S' := S.map e
   have hf' : FreeOn a' S' := by
     intro T hT ht hz
-    have hm : T ∈ (S.map e).powersetCard T.card := Finset.mem_powersetCard.mpr ⟨hT, rfl⟩
-    rw [Finset.powersetCard_map] at hm
-    obtain ⟨U, hu, hue⟩ := Finset.mem_map.mp hm
+    have hm : T ∈ (S.map e).powersetCard T.card := mem_powersetCard.mpr ⟨hT, rfl⟩
+    rw [powersetCard_map] at hm
+    obtain ⟨U, hu, hue⟩ := mem_map.mp hm
     change U.map e = T at hue
     rw [← hue] at ht hz
-    apply hf U (Finset.mem_powersetCard.mp hu).1 (Finset.map_nonempty.mp ht)
-    simpa [a', e, Finset.sum_map] using hz
+    apply hf U (mem_powersetCard.mp hu).1 (map_nonempty.mp ht)
+    simpa [a', e, sum_map] using hz
   obtain ⟨b, U, hsub, he, hb, hU⟩ := exists_saturated_extension hf'
-  have hcard : S.card ≤ U.card := by simpa [S'] using Finset.card_le_card hsub
+  have hcard : S.card ≤ U.card := by simpa [S'] using card_le_card hsub
   obtain ⟨g, v, hv, htotal, _⟩ := saturated_behaves hb hU (by omega)
   have hsum : U.card ≤ ∑ i ∈ U, v i := by
-    simpa using (Finset.sum_le_sum fun i hi => (hv i hi).1 :
+    simpa using (sum_le_sum fun i hi => (hv i hi).1 :
       (∑ _i ∈ U, (1 : ℕ)) ≤ ∑ i ∈ U, v i)
   have hord : addOrderOf g = Fintype.card G := by
     obtain ⟨d, hd⟩ : addOrderOf g ∣ Fintype.card G := addOrderOf_dvd_card
@@ -1696,12 +1697,12 @@ theorem normalize_long [Fintype G] {a : ι → G} {S : Finset ι}
   let w : ι → ℕ := v ∘ e
   refine ⟨g, w, hord, ?_, ?_⟩
   · intro i hi
-    have hi' : e i ∈ S' := Finset.mem_map_of_mem e hi
+    have hi' : e i ∈ S' := mem_map_of_mem e hi
     have h := hv (e i) (hsub hi')
     exact ⟨h.1, (he hi').trans h.2⟩
   · have hle : (∑ i ∈ S, w i) ≤ ∑ i ∈ U, v i := by
-      simpa [S', w, Function.comp_def, Finset.sum_map] using
-        (Finset.sum_le_sum_of_subset (f := v) hsub)
+      simpa [S', w, Function.comp_def, sum_map] using
+        (sum_le_sum_of_subset (f := v) hsub)
     rw [← hord]
     exact hle.trans_lt htotal
 
@@ -1724,9 +1725,9 @@ theorem normalize_zmod {p : ℕ} [NeZero p] {a : Fin p → ZMod p} {S : Finset (
   let v : (ZMod p)ˣ := ⟨g, k.val, by rwa [mul_comm], hik⟩
   refine ⟨v⁻¹, ?_⟩
   convert htotal using 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i hi
-  have hwi := (Finset.single_le_sum (f := w) (fun j hj => Nat.zero_le (w j)) hi).trans_lt htotal
+  have hwi := (single_le_sum (f := w) (fun j hj => Nat.zero_le (w j)) hi).trans_lt htotal
   have hei := (hw i hi).2
   rw [hei, nsmul_eq_mul]
   have hunit : (↑v⁻¹ : ZMod p) * g = 1 := v.inv_mul
@@ -1755,42 +1756,42 @@ theorem crossing {ι : Type*} [DecidableEq ι] {E : Finset ι} {d : ι → ℕ}
   have hkhalf : 2 * k ≤ E.card := by omega
   have hcount : E.card + 1 ≤ 3 * k := by omega
   have hvsz : k - 1 ≤ (E.erase i₀).card := by
-    rw [Finset.card_erase_of_mem hi₀]
+    rw [card_erase_of_mem hi₀]
     omega
-  obtain ⟨V, hV, hVc⟩ := Finset.exists_subset_card_eq hvsz
-  have hiV : i₀ ∉ V := fun he => Finset.notMem_erase _ _ (hV he)
+  obtain ⟨V, hV, hVc⟩ := exists_subset_card_eq hvsz
+  have hiV : i₀ ∉ V := fun he => notMem_erase _ _ (hV he)
   let W := insert i₀ V
   have hWE : W ⊆ E :=
-    Finset.insert_subset_iff.mpr ⟨hi₀, hV.trans (Finset.erase_subset _ _)⟩
+    insert_subset_iff.mpr ⟨hi₀, hV.trans (erase_subset _ _)⟩
   have hWc : W.card = k := by
-    rw [Finset.card_insert_of_notMem hiV, hVc]
+    rw [card_insert_of_notMem hiV, hVc]
     omega
   have hWsum : r + 1 ≤ ∑ i ∈ W, d i := by
     have h₀ := hlo i₀ hi₀
     have hVsum : 3 * V.card ≤ ∑ i ∈ V, d i := by
-      simpa [Nat.mul_comm] using (Finset.sum_le_sum fun j hj =>
+      simpa [Nat.mul_comm] using (sum_le_sum fun j hj =>
         (show 3 ≤ d j from (by omega : 3 ≤ τ + 3).trans
-          (hlo j (Finset.mem_of_mem_erase (hV hj)))) :
+          (hlo j (mem_of_mem_erase (hV hj)))) :
         (∑ _j ∈ V, (3 : ℕ)) ≤ ∑ j ∈ V, d j)
-    rw [Finset.sum_insert hiV]
+    rw [sum_insert hiV]
     omega
   let C := E.powerset.filter fun U => i₀ ∈ U ∧ r + 1 ≤ ∑ i ∈ U, d i
-  have hW : W ∈ C := Finset.mem_filter.mpr
-    ⟨Finset.mem_powerset.mpr hWE, Finset.mem_insert_self _ _, hWsum⟩
-  obtain ⟨U, hU, hmin⟩ := C.exists_min_image Finset.card ⟨W, hW⟩
-  have hUE : U ⊆ E := Finset.mem_powerset.mp (Finset.mem_filter.mp hU).1
-  obtain ⟨hiU, hUsum⟩ := (Finset.mem_filter.mp hU).2
+  have hW : W ∈ C := mem_filter.mpr
+    ⟨mem_powerset.mpr hWE, mem_insert_self _ _, hWsum⟩
+  obtain ⟨U, hU, hmin⟩ := C.exists_min_image card ⟨W, hW⟩
+  have hUE : U ⊆ E := mem_powerset.mp (mem_filter.mp hU).1
+  obtain ⟨hiU, hUsum⟩ := (mem_filter.mp hU).2
   have hUc : U.card ≤ k := (hmin W hW).trans_eq hWc
   have hUne : (U.erase i₀).Nonempty := by
     by_contra hn
-    have hz : U.erase i₀ = ∅ := Finset.not_nonempty_iff_eq_empty.mp hn
-    have hsingle : U = {i₀} := by simpa [hz] using (Finset.insert_erase hiU).symm
+    have hz : U.erase i₀ = ∅ := not_nonempty_iff_eq_empty.mp hn
+    have hsingle : U = {i₀} := by simpa [hz] using (insert_erase hiU).symm
     have hless := hhi i₀ hi₀
-    rw [hsingle, Finset.sum_singleton] at hUsum
+    rw [hsingle, sum_singleton] at hUsum
     omega
   obtain ⟨j, hj⟩ := hUne
-  have hjU : j ∈ U := Finset.mem_of_mem_erase hj
-  have hji : j ≠ i₀ := Finset.ne_of_mem_erase hj
+  have hjU : j ∈ U := mem_of_mem_erase hj
+  have hji : j ≠ i₀ := ne_of_mem_erase hj
   have hjE : j ∈ E := hUE hjU
   have hhalf : 2 * d j ≤ r := by
     have hm := hmax j hjE
@@ -1799,12 +1800,12 @@ theorem crossing {ι : Type*} [DecidableEq ι] {E : Finset ι} {d : ι → ℕ}
   have hcap : ∑ i ∈ U.erase j, d i ≤ r := by
     by_contra! hbad
     have hU' : U.erase j ∈ C := by
-      simp [C, hji.symm, hiU, (Finset.erase_subset _ _).trans hUE, hbad]
+      simp [C, hji.symm, hiU, (erase_subset _ _).trans hUE, hbad]
     have hc := hmin _ hU'
-    rw [Finset.card_erase_of_mem hjU] at hc
-    have hpos : 0 < U.card := Finset.card_pos.mpr ⟨j, hjU⟩
+    rw [card_erase_of_mem hjU] at hc
+    have hpos : 0 < U.card := card_pos.mpr ⟨j, hjU⟩
     omega
-  have hsum := Finset.sum_erase_add U d hjU
+  have hsum := sum_erase_add U d hjU
   refine ⟨U, hUE, ⟨i₀, hiU⟩, hUsum, ?_, ?_⟩ <;> omega
 
 end GrahamDeficits
@@ -1829,7 +1830,7 @@ theorem normalized_complement_structure {p r : ℕ} [NeZero p] (a : Fin p → ZM
   let s := ∑ i ∈ C, (a i).val
   have hRcard := huniform R hRne hRsum
   have hCcard : C.card = p - r := by
-    have h := Finset.card_compl_add_card R
+    have h := card_compl_add_card R
     change C.card + R.card = Fintype.card (Fin p) at h
     simp only [Fintype.card_fin, hRcard] at h
     omega
@@ -1837,8 +1838,8 @@ theorem normalized_complement_structure {p r : ℕ} [NeZero p] (a : Fin p → ZM
   have hValPos (i : Fin p) : 0 < (a i).val := by
     by_contra! hval
     have hz : a i = 0 := (ZMod.val_eq_zero (a i)).mp (by omega)
-    have hlen := huniform {i} (Finset.singleton_nonempty i) (by simpa using hz)
-    simp only [Finset.card_singleton] at hlen
+    have hlen := huniform {i} (singleton_nonempty i) (by simpa using hz)
+    simp only [card_singleton] at hlen
     omega
   have hValGeTwo {i : Fin p} (hi : a i ≠ 1) : 2 ≤ (a i).val := by
     have hne : (a i).val ≠ 1 := fun h => hi ((ZMod.val_eq_one hp₁ (a i)).mp h)
@@ -1848,40 +1849,40 @@ theorem normalized_complement_structure {p r : ℕ} [NeZero p] (a : Fin p → ZM
     by_contra! hle
     obtain ⟨U, hUC, hUcard, hUval⟩ := hcover (a i).val (hValGeTwo hne) hle
     have hUdisj : Disjoint (R.erase i) U := by
-      refine Finset.disjoint_left.mpr fun j hjR hjU => ?_
-      exact (Finset.mem_compl.mp (hUC hjU)) (Finset.mem_erase.mp hjR).2
+      refine disjoint_left.mpr fun j hjR hjU => ?_
+      exact (mem_compl.mp (hUC hjU)) (mem_erase.mp hjR).2
     have hUsum : (∑ j ∈ U, a j) = a i := by
       calc
         _ = ∑ j ∈ U, ((a j).val : ZMod p) := by simp
         _ = ((∑ j ∈ U, (a j).val : ℕ) : ZMod p) := by rw [Nat.cast_sum]
         _ = _ := by rw [hUval, ZMod.natCast_zmod_val]
     have hNewSum : (∑ j ∈ R.erase i ∪ U, a j) = 0 := by
-      rw [Finset.sum_union hUdisj, hUsum, Finset.sum_erase_add R a hi, hRsum]
+      rw [sum_union hUdisj, hUsum, sum_erase_add R a hi, hRsum]
     have hNewCard : (R.erase i ∪ U).card = (r - 1) + U.card := by
-      rw [Finset.card_union_of_disjoint hUdisj, Finset.card_erase_of_mem hi, hRcard]
-    have hNewNe : (R.erase i ∪ U).Nonempty := Finset.card_pos.mp (by omega)
+      rw [card_union_of_disjoint hUdisj, card_erase_of_mem hi, hRcard]
+    have hNewNe : (R.erase i ∪ U).Nonempty := card_pos.mp (by omega)
     have hNewLen := huniform (R.erase i ∪ U) hNewNe hNewSum
     omega
   have hCnonOne : ∃ i ∈ C, a i ≠ 1 := by
     by_contra! hAll
     have hs : s = C.card := by
       unfold s
-      rw [Finset.sum_congr rfl (fun i hi => (ZMod.val_eq_one hp₁ (a i)).mpr (hAll i hi))]
+      rw [sum_congr rfl (fun i hi => (ZMod.val_eq_one hp₁ (a i)).mpr (hAll i hi))]
       simp
-    have hOnes : C ⊆ Finset.univ.filter (fun i => a i = 1) := by
+    have hOnes : C ⊆ univ.filter (fun i => a i = 1) := by
       intro i hi
       simp [hAll i hi]
     have hSame (i : Fin p) (hi : a i ≠ 1) : a i = ((p - r + 1 : ℕ) : ZMod p) := by
       have hiR : i ∈ R := by
         by_contra hir
-        exact hi (hAll i (Finset.mem_compl.mpr hir))
+        exact hi (hAll i (mem_compl.mpr hir))
       have hL := hLarge i hiR hi
       have hValLt := ZMod.val_lt (a i)
       let k := p - (a i).val
-      have hk : k ≤ (Finset.univ.filter (fun i => a i = 1)).card :=
-        (show k ≤ C.card by dsimp [k]; omega).trans (Finset.card_le_card hOnes)
+      have hk : k ≤ (univ.filter (fun i => a i = 1)).card :=
+        (show k ≤ C.card by dsimp [k]; omega).trans (card_le_card hOnes)
       have hZero : (∑ j ∈ ({i} : Finset (Fin p)), a j) + k • (1 : ZMod p) = 0 := by
-        simp only [Finset.sum_singleton, nsmul_one]
+        simp only [sum_singleton, nsmul_one]
         calc
           _ = ((a i).val : ZMod p) + (k : ZMod p) := by rw [ZMod.natCast_zmod_val]
           _ = ((p : ℕ) : ZMod p) := by
@@ -1889,7 +1890,7 @@ theorem normalized_complement_structure {p r : ℕ} [NeZero p] (a : Fin p → ZM
           _ = 0 := ZMod.natCast_self p
       have hlen := Graham541.common_length_of_padding a r huniform 1 {i}
         (by simpa using hi) k hk (by simp) hZero
-      simp only [Finset.card_singleton] at hlen
+      simp only [card_singleton] at hlen
       have hval : (a i).val = p - r + 1 := by dsimp [k] at hlen; omega
       rw [← hval, ZMod.natCast_zmod_val]
     let w : ZMod p := (p - r + 1 : ℕ)
@@ -1905,7 +1906,7 @@ theorem normalized_complement_structure {p r : ℕ} [NeZero p] (a : Fin p → ZM
   have hRnonOne : ∃ i ∈ R, a i ≠ 1 := by
     by_contra! hAll
     have hs : (∑ i ∈ R, a i) = (r : ZMod p) := by
-      rw [Finset.sum_congr rfl hAll, Finset.sum_const, hRcard, nsmul_one]
+      rw [sum_congr rfl hAll, sum_const, hRcard, nsmul_one]
     have hz : (r : ZMod p) = 0 := hs.symm.trans hRsum
     have h := congrArg ZMod.val hz
     rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at h
@@ -1913,25 +1914,25 @@ theorem normalized_complement_structure {p r : ℕ} [NeZero p] (a : Fin p → ZM
   have hCstrict : C.card < s := by
     obtain ⟨i, hi, hne⟩ := hCnonOne
     have hSum : (∑ _j ∈ C, (1 : ℕ)) < ∑ j ∈ C, (a j).val :=
-      Finset.sum_lt_sum (fun j _ => by have h := hValPos j; omega)
+      sum_lt_sum (fun j _ => by have h := hValPos j; omega)
         ⟨i, hi, by have h := hValGeTwo hne; omega⟩
     simpa [s] using hSum
   have hRtwo : 2 ≤ (R.filter (fun i => a i ≠ 1)).card := by
     by_contra! hFew
     have hAtMost : (R.filter (fun i => a i ≠ 1)).card ≤ 1 := by omega
     obtain ⟨i, hi, hne⟩ := hRnonOne
-    have hiN : i ∈ R.filter (fun i => a i ≠ 1) := Finset.mem_filter.mpr ⟨hi, hne⟩
+    have hiN : i ∈ R.filter (fun i => a i ≠ 1) := mem_filter.mpr ⟨hi, hne⟩
     have hRest : ∀ j ∈ R.erase i, a j = 1 := by
       intro j hj
       by_contra hnj
       have hjN : j ∈ R.filter (fun i => a i ≠ 1) :=
-        Finset.mem_filter.mpr ⟨(Finset.mem_erase.mp hj).2, hnj⟩
-      exact (Finset.mem_erase.mp hj).1 (Finset.card_le_one_iff.mp hAtMost hjN hiN)
+        mem_filter.mpr ⟨(mem_erase.mp hj).2, hnj⟩
+      exact (mem_erase.mp hj).1 (card_le_one_iff.mp hAtMost hjN hiN)
     have hSumRest : (∑ j ∈ R.erase i, a j) = ((r - 1 : ℕ) : ZMod p) := by
-      rw [Finset.sum_congr rfl hRest, Finset.sum_const, Finset.card_erase_of_mem hi,
+      rw [sum_congr rfl hRest, sum_const, card_erase_of_mem hi,
         hRcard, nsmul_one]
     have hsum : a i + ((r - 1 : ℕ) : ZMod p) = 0 := by
-      rw [← hSumRest, Finset.add_sum_erase R a hi, hRsum]
+      rw [← hSumRest, add_sum_erase R a hi, hRsum]
     have hzero : ((p - (r - 1) : ℕ) : ZMod p) + ((r - 1 : ℕ) : ZMod p) = 0 := by
       rw [← Nat.cast_add, Nat.sub_add_cancel (by omega), ZMod.natCast_self]
     have hiCast : a i = ((p - (r - 1) : ℕ) : ZMod p) :=
@@ -1954,7 +1955,7 @@ private def largerIn {I : Type*} (C : Finset I) (b : I → ℕ) : Finset I :=
 
 private theorem ge_two_of_mem_larger {I : Type*} {C : Finset I} {b : I → ℕ}
     (hpos : ∀ i ∈ C, 0 < b i) {i : I} (hi : i ∈ largerIn C b) : 2 ≤ b i := by
-  have h := Finset.mem_filter.mp hi
+  have h := mem_filter.mp hi
   have := hpos i h.1
   omega
 
@@ -1968,26 +1969,26 @@ private theorem split_totals {I : Type*} (C : Finset I) (b : I → ℕ)
   let B := largerIn C b
   have hUnion : O ∪ B = C := by
     ext i
-    simp only [O, B, onesIn, largerIn, Finset.mem_union, Finset.mem_filter]
+    simp only [O, B, onesIn, largerIn, mem_union, mem_filter]
     tauto
-  have hDisj : Disjoint O B := Finset.disjoint_left.mpr (fun i hiO hiB =>
-    (Finset.mem_filter.mp hiB).2 ((Finset.mem_filter.mp hiO).2))
+  have hDisj : Disjoint O B := disjoint_left.mpr (fun i hiO hiB =>
+    (mem_filter.mp hiB).2 ((mem_filter.mp hiO).2))
   have hCard : C.card = O.card + B.card := by
-    rw [← hUnion, Finset.card_union_of_disjoint hDisj]
+    rw [← hUnion, card_union_of_disjoint hDisj]
   have hOne : (∑ i ∈ O, b i) = O.card := by
     calc
-      _ = ∑ _i ∈ O, (1 : ℕ) := Finset.sum_congr rfl fun i hi => (Finset.mem_filter.mp hi).2
+      _ = ∑ _i ∈ O, (1 : ℕ) := sum_congr rfl fun i hi => (mem_filter.mp hi).2
       _ = _ := by simp
   have hSum : (∑ i ∈ C, b i) = O.card + ∑ i ∈ B, b i := by
-    rw [← hUnion, Finset.sum_union hDisj, hOne]
+    rw [← hUnion, sum_union hDisj, hOne]
   have hOther : (∑ i ∈ B, b i) = 2 * B.card + ∑ i ∈ B, (b i - 2) := by
     calc
       _ = ∑ i ∈ B, (2 + (b i - 2)) :=
-        Finset.sum_congr rfl fun i hi => (Nat.add_sub_of_le (ge_two_of_mem_larger hpos hi)).symm
+        sum_congr rfl fun i hi => (Nat.add_sub_of_le (ge_two_of_mem_larger hpos hi)).symm
       _ = _ := by
         have hTwo : (∑ _i ∈ B, (2 : ℕ)) = 2 * B.card := by
           simp [Nat.mul_comm]
-        rw [Finset.sum_add_distrib, hTwo]
+        rw [sum_add_distrib, hTwo]
   refine ⟨hSum, ?_⟩
   change (∑ i ∈ C, b i) + O.card = 2 * C.card + ∑ i ∈ B, (b i - 2)
   omega
@@ -2005,7 +2006,7 @@ private theorem value_le_ones {I : Type*} {C : Finset I} {b : I → ℕ}
     {i : I} (hi : i ∈ largerIn C b) : b i ≤ (onesIn C b).card := by
   have hi₂ := ge_two_of_mem_larger hpos hi
   have hiSum : b i - 2 ≤ ∑ j ∈ largerIn C b, (b j - 2) :=
-    Finset.single_le_sum (fun j _ => Nat.zero_le (b j - 2)) hi
+    single_le_sum (fun j _ => Nat.zero_le (b j - 2)) hi
   omega
 
 /-- Every entry larger than one is bounded by the number of ones. -/
@@ -2014,23 +2015,23 @@ theorem entry_le_ones {I : Type*} (C : Finset I) (b : I → ℕ) (p : ℕ)
     (hsum : (∑ i ∈ C, b i) + 2 ≤ p) {j : I} (hj : j ∈ C) (hbj : 2 ≤ b j) :
     b j ≤ (C.filter fun i => b i = 1).card := by
   have hbound := excess_bound C b p 2 hpos hcard hsum
-  exact value_le_ones hpos (by omega) (Finset.mem_filter.mpr ⟨hj, by omega⟩)
+  exact value_le_ones hpos (by omega) (mem_filter.mpr ⟨hj, by omega⟩)
 
 private theorem pad_ones {I : Type*} (C : Finset I) (b : I → ℕ)
     {X : Finset I} (hX : X ⊆ largerIn C b) (d : ℕ) (hd : d ≤ (onesIn C b).card) :
     ∃ U ⊆ C, U.card = X.card + d ∧ (∑ i ∈ U, b i) = (∑ i ∈ X, b i) + d := by
   classical
-  obtain ⟨D, hDO, hDcard⟩ := Finset.exists_subset_card_eq hd
+  obtain ⟨D, hDO, hDcard⟩ := exists_subset_card_eq hd
   have hSumD : (∑ i ∈ D, b i) = d := by
-    rw [Finset.sum_congr rfl (fun i hi => (Finset.mem_filter.mp (hDO hi)).2)]
+    rw [sum_congr rfl (fun i hi => (mem_filter.mp (hDO hi)).2)]
     simp [hDcard]
-  have hDisj : Disjoint X D := Finset.disjoint_left.mpr (fun i hiX hiD =>
-    (Finset.mem_filter.mp (hX hiX)).2 ((Finset.mem_filter.mp (hDO hiD)).2))
+  have hDisj : Disjoint X D := disjoint_left.mpr (fun i hiX hiD =>
+    (mem_filter.mp (hX hiX)).2 ((mem_filter.mp (hDO hiD)).2))
   refine ⟨X ∪ D, ?_, ?_, ?_⟩
-  · exact Finset.union_subset (fun _ hi => (Finset.mem_filter.mp (hX hi)).1)
-      (fun _ hi => (Finset.mem_filter.mp (hDO hi)).1)
-  · rw [Finset.card_union_of_disjoint hDisj, hDcard]
-  · rw [Finset.sum_union hDisj, hSumD]
+  · exact union_subset (fun _ hi => (mem_filter.mp (hX hi)).1)
+      (fun _ hi => (mem_filter.mp (hDO hi)).1)
+  · rw [card_union_of_disjoint hDisj, hDcard]
+  · rw [sum_union hDisj, hSumD]
 
 private theorem max_feasible_sum {I : Type*} (B : Finset I) (b : I → ℕ) (k : ℕ) :
     ∃ X ⊆ B, (∑ i ∈ X, b i) ≤ k ∧
@@ -2038,10 +2039,10 @@ private theorem max_feasible_sum {I : Type*} (B : Finset I) (b : I → ℕ) (k :
   classical
   let eligible := B.powerset.filter (fun X => (∑ i ∈ X, b i) ≤ k)
   have hne : eligible.Nonempty := ⟨∅, by simp [eligible]⟩
-  obtain ⟨X, hX, hmax⟩ := Finset.exists_max_image eligible (fun X => ∑ i ∈ X, b i) hne
-  have ⟨hXB, hXk⟩ := Finset.mem_filter.mp hX
-  refine ⟨X, Finset.mem_powerset.mp hXB, hXk, fun Y hY hYk => ?_⟩
-  exact hmax Y (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hY, hYk⟩)
+  obtain ⟨X, hX, hmax⟩ := exists_max_image eligible (fun X => ∑ i ∈ X, b i) hne
+  have ⟨hXB, hXk⟩ := mem_filter.mp hX
+  refine ⟨X, mem_powerset.mp hXB, hXk, fun Y hY hYk => ?_⟩
+  exact hmax Y (mem_filter.mpr ⟨mem_powerset.mpr hY, hYk⟩)
 
 private theorem residual_lt {I : Type*} {B X : Finset I} {b : I → ℕ} {k : ℕ}
     (hX : X ⊆ B) (hXk : (∑ i ∈ X, b i) ≤ k)
@@ -2051,8 +2052,8 @@ private theorem residual_lt {I : Type*} {B X : Finset I} {b : I → ℕ} {k : �
   classical
   by_contra! hle
   have hInsertSum : (∑ j ∈ insert i X, b j) = b i + ∑ j ∈ X, b j :=
-    Finset.sum_insert hiX
-  have hmax' := hmax (insert i X) (Finset.insert_subset hiB hX) (by omega)
+    sum_insert hiX
+  have hmax' := hmax (insert i X) (insert_subset hiB hX) (by omega)
   omega
 
 /-- Every target from two through the total has a realization using at least two entries. -/
@@ -2073,8 +2074,8 @@ theorem exists_long_realizing {I : Type*} (C : Finset I) (b : I → ℕ) (p k : 
     · dsimp [d]
       rw [hXB]
       omega
-    · obtain ⟨i, hiB, hiX⟩ := Finset.not_subset.mp
-        (fun hBX => hXB (Finset.Subset.antisymm hX hBX))
+    · obtain ⟨i, hiB, hiX⟩ := not_subset.mp
+        (fun hBX => hXB (Subset.antisymm hX hBX))
       have hlt : d < b i := residual_lt hX hXk hmax hiB hiX
         (lt_of_lt_of_le (by decide) (ge_two_of_mem_larger hpos hiB))
       exact hlt.le.trans (value_le_ones hpos hExcess hiB)
@@ -2085,19 +2086,19 @@ theorem exists_long_realizing {I : Type*} (C : Finset I) (b : I → ℕ) (p k : 
     omega
   · have hXne : X.Nonempty := by
       by_contra hn
-      have hXempty := Finset.not_nonempty_iff_eq_empty.mp hn
+      have hXempty := not_nonempty_iff_eq_empty.mp hn
       simp [hXempty, d] at hlong
       omega
-    have hXcard : X.card = 1 := by have := Finset.card_pos.mpr hXne; omega
-    obtain ⟨i, hXi⟩ := Finset.card_eq_one.mp hXcard
+    have hXcard : X.card = 1 := by have := card_pos.mpr hXne; omega
+    obtain ⟨i, hXi⟩ := card_eq_one.mp hXcard
     have hiB := hX (show i ∈ X by simp [hXi])
     have hUpper : b i ≤ O.card := value_le_ones hpos hExcess hiB
     have hEq : (∑ j ∈ X, b j) = b i := by simp [hXi]
     have hkO : k ≤ O.card := by
       dsimp [d] at hlong
       omega
-    obtain ⟨U, hUC, hUcard, hUsum⟩ := pad_ones C b (Finset.empty_subset B) k hkO
-    simp only [Finset.card_empty, Finset.sum_empty, zero_add] at hUcard hUsum
+    obtain ⟨U, hUC, hUcard, hUsum⟩ := pad_ones C b (empty_subset B) k hkO
+    simp only [card_empty, sum_empty, zero_add] at hUcard hUsum
     exact ⟨U, hUC, hUcard.symm ▸ hk₂, hUsum⟩
 
 /-- An interior target has realizations of two different lengths. -/
@@ -2112,14 +2113,14 @@ theorem exists_two_lengths {I : Type*} (C : Finset I) (b : I → ℕ) (p k : ℕ
   have hTotal : (∑ i ∈ C, b i) = O.card + ∑ i ∈ B, b i := (split_totals C b hpos).1
   have hExcess : (∑ i ∈ B, (b i - 2)) + 3 ≤ O.card := by
     simpa [B, O, Nat.add_assoc] using excess_bound C b p 2 hpos hcard hsum
-  have hjB : j ∈ B := Finset.mem_filter.mpr ⟨hj, by omega⟩
+  have hjB : j ∈ B := mem_filter.mpr ⟨hj, by omega⟩
   obtain ⟨X, hX, hXk, hmax⟩ := max_feasible_sum B b k
   have hMaxSingle : b j ≤ ∑ i ∈ X, b i := by
-    simpa only [Finset.sum_singleton] using
-      hmax {j} (Finset.singleton_subset_iff.mpr hjB) (by simpa only [Finset.sum_singleton] using hjk)
+    simpa only [sum_singleton] using
+      hmax {j} (singleton_subset_iff.mpr hjB) (by simpa only [sum_singleton] using hjk)
   have hXne : X.Nonempty := by
     by_contra hne
-    rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.sum_empty] at hMaxSingle
+    rw [not_nonempty_iff_eq_empty.mp hne, sum_empty] at hMaxSingle
     omega
   let d := k - ∑ i ∈ X, b i
   have hRemove : ∃ i ∈ X, d + b i ≤ O.card := by
@@ -2128,18 +2129,18 @@ theorem exists_two_lengths {I : Type*} (C : Finset I) (b : I → ℕ) (p k : ℕ
       dsimp [d]
       rw [hXB] at hXk ⊢
       omega
-    · obtain ⟨j', hj'B, hj'X⟩ := Finset.not_subset.mp
-        (fun hBX => hXB (Finset.Subset.antisymm hX hBX))
+    · obtain ⟨j', hj'B, hj'X⟩ := not_subset.mp
+        (fun hBX => hXB (Subset.antisymm hX hBX))
       obtain ⟨i, hiX⟩ := hXne
       have hiB := hX hiX
       have hij' : i ≠ j' := fun h => hj'X (h ▸ hiX)
       have hi₂ := ge_two_of_mem_larger hpos hiB
       have hj'₂ := ge_two_of_mem_larger hpos hj'B
       have hPair : ({i, j'} : Finset I) ⊆ B :=
-        Finset.insert_subset hiB (Finset.singleton_subset_iff.mpr hj'B)
+        insert_subset hiB (singleton_subset_iff.mpr hj'B)
       have hPairSum : (∑ u ∈ ({i, j'} : Finset I), (b u - 2)) ≤
           ∑ u ∈ B, (b u - 2) :=
-        Finset.sum_le_sum_of_subset_of_nonneg hPair (fun _ _ _ => Nat.zero_le _)
+        sum_le_sum_of_subset_of_nonneg hPair (fun _ _ _ => Nat.zero_le _)
       simp [hij'] at hPairSum
       have hlt : d < b j' := residual_lt hX hXk hmax hj'B hj'X (by omega)
       exact ⟨i, hiX, by omega⟩
@@ -2147,11 +2148,11 @@ theorem exists_two_lengths {I : Type*} (C : Finset I) (b : I → ℕ) (p k : ℕ
   have hi₂ := ge_two_of_mem_larger hpos (hX hiX)
   have hd : d ≤ O.card := by omega
   obtain ⟨U, hUC, hUcard, hUsum⟩ := pad_ones C b hX d hd
-  have hErase : X.erase i ⊆ B := (Finset.erase_subset i X).trans hX
+  have hErase : X.erase i ⊆ B := (erase_subset i X).trans hX
   obtain ⟨V, hVC, hVcard, hVsum⟩ := pad_ones C b hErase (d + b i) hdi
-  have hEraseCard := Finset.card_erase_of_mem hiX
-  have hEraseSum := Finset.sum_erase_add X b hiX
-  have hXpos := Finset.card_pos.mpr hXne
+  have hEraseCard := card_erase_of_mem hiX
+  have hEraseSum := sum_erase_add X b hiX
+  have hXpos := card_pos.mpr hXne
   dsimp [d] at hUsum hVsum
   exact ⟨U, hUC, V, hVC, by omega, by omega, by omega⟩
 
@@ -2170,7 +2171,7 @@ theorem support_of_normalized_complement {p r : ℕ} [NeZero p] (a : Fin p → Z
   let b (i : Fin p) := (a i).val
   let s := ∑ i ∈ C, b i
   have hRcard : R.card = r := uniform R hRne hRzero
-  have hCcard : C.card = p - r := by simp [C, Finset.card_compl, hRcard]
+  have hCcard : C.card = p - r := by simp [C, card_compl, hRcard]
   have hCsize : p + 1 ≤ 2 * C.card := by omega
   have hsmall' : s < p := hsmall
   have hb_lt (i : Fin p) : b i < p := ZMod.val_lt _
@@ -2194,7 +2195,7 @@ theorem support_of_normalized_complement {p r : ℕ} [NeZero p] (a : Fin p → Z
     omega
   have hsum_ge (U : Finset (Fin p)) : U.card ≤ ∑ i ∈ U, b i := by
     simpa using
-      (Finset.sum_le_sum fun i (_ : i ∈ U) => Nat.succ_le_of_lt (hpos i) :
+      (sum_le_sum fun i (_ : i ∈ U) => Nat.succ_le_of_lt (hpos i) :
         (∑ _i ∈ U, (1 : ℕ)) ≤ ∑ i ∈ U, b i)
   have hs_lower : p - r ≤ s := by simpa only [s, hCcard] using hsum_ge C
   have hcover (k : ℕ) (hk : 2 ≤ k) (hks : k ≤ s) :
@@ -2206,19 +2207,19 @@ theorem support_of_normalized_complement {p r : ℕ} [NeZero p] (a : Fin p → Z
   let O := C.filter fun i => b i = 1
   let γ := O.card
   have hm : 2 ≤ m := hheavy j hj₁
-  have hsum_erase : (∑ i ∈ C.erase j, b i) + m = s := Finset.sum_erase_add C b hj
+  have hsum_erase : (∑ i ∈ C.erase j, b i) + m = s := sum_erase_add C b hj
   have hB_lower : p - r - 1 ≤ s - m := by
     have h := hsum_ge (C.erase j)
-    rw [Finset.card_erase_of_mem hj, hCcard] at h
+    rw [card_erase_of_mem hj, hCcard] at h
     omega
   let E := R.filter fun i => a i ≠ 1
   let T := R.filter fun i => a i = 1
   let τ := T.card
   change 2 ≤ E.card at hEsize
-  have hEsub : E ⊆ R := Finset.filter_subset _ _
-  have hEnonempty : E.Nonempty := Finset.card_pos.mp (by omega)
+  have hEsub : E ⊆ R := filter_subset _ _
+  have hEnonempty : E.Nonempty := card_pos.mp (by omega)
   have hseparate (i : Fin p) (hi : i ∈ E) : s < b i :=
-    hsep i (Finset.mem_filter.mp hi).1 (Finset.mem_filter.mp hi).2
+    hsep i (mem_filter.mp hi).1 (mem_filter.mp hi).2
   have hs_margin : s + 2 ≤ p := by
     obtain ⟨i, hi⟩ := hEnonempty
     have := hseparate i hi
@@ -2228,41 +2229,41 @@ theorem support_of_normalized_complement {p r : ℕ} [NeZero p] (a : Fin p → Z
     entry_le_ones C b p (fun i _ => hpos i) hCsize hs_margin hj hm
   have hTsum : (∑ i ∈ T, a i) = (τ : ZMod p) := by
     calc
-      _ = ∑ _i ∈ T, (1 : ZMod p) := Finset.sum_congr rfl fun i hi =>
-        (Finset.mem_filter.mp hi).2
+      _ = ∑ _i ∈ T, (1 : ZMod p) := sum_congr rfl fun i hi =>
+        (mem_filter.mp hi).2
       _ = _ := by simp [τ]
   have hETcard : E.card + τ = r := by
     rw [add_comm]
-    exact (Finset.card_filter_add_card_filter_not (s := R) (fun i => a i = 1)).trans hRcard
+    exact (card_filter_add_card_filter_not (s := R) (fun i => a i = 1)).trans hRcard
   have hETsum : (∑ i ∈ E, a i) + (τ : ZMod p) = 0 := by
     have hpartition : (∑ i ∈ T, a i) + (∑ i ∈ E, a i) = ∑ i ∈ R, a i :=
-      Finset.sum_filter_add_sum_filter_not R (fun i => a i = 1) a
+      sum_filter_add_sum_filter_not R (fun i => a i = 1) a
     rw [hTsum, hRzero, add_comm] at hpartition
     exact hpartition
   have replace {X U : Finset (Fin p)} (hX : X ⊆ R) (hU : U ⊆ C) (hne : U.Nonempty)
       (heq : (∑ i ∈ X, a i) = ∑ i ∈ U, a i) : X.card = U.card := by
-    have hd : Disjoint (R \ X) U := Finset.disjoint_left.mpr fun i hi hiU =>
-      (Finset.mem_compl.mp (hU hiU)) (Finset.mem_sdiff.mp hi).1
+    have hd : Disjoint (R \ X) U := disjoint_left.mpr fun i hi hiU =>
+      (mem_compl.mp (hU hiU)) (mem_sdiff.mp hi).1
     have hsum : (∑ i ∈ (R \ X) ∪ U, a i) = 0 := by
-      rw [Finset.sum_union hd, ← heq, Finset.sum_sdiff hX, hRzero]
-    have hc := uniform ((R \ X) ∪ U) (hne.mono Finset.subset_union_right) hsum
-    rw [Finset.card_union_of_disjoint hd, Finset.card_sdiff_of_subset hX, hRcard] at hc
-    have hXcard := Finset.card_le_card hX
+      rw [sum_union hd, ← heq, sum_sdiff hX, hRzero]
+    have hc := uniform ((R \ X) ∪ U) (hne.mono subset_union_right) hsum
+    rw [card_union_of_disjoint hd, card_sdiff_of_subset hX, hRcard] at hc
+    have hXcard := card_le_card hX
     omega
   have from_ones {X : Finset (Fin p)} (hX : X ⊆ R) {k : ℕ} (hk : 0 < k)
       (hkγ : k ≤ γ) (hXsum : (∑ i ∈ X, a i) = (k : ZMod p)) : X.card = k := by
-    obtain ⟨V, hVO, hVcard⟩ := Finset.exists_subset_card_eq hkγ
+    obtain ⟨V, hVO, hVcard⟩ := exists_subset_card_eq hkγ
     have hVsum : (∑ i ∈ V, a i) = (k : ZMod p) := by
       calc
-        _ = ∑ _i ∈ V, (1 : ZMod p) := Finset.sum_congr rfl fun i hi =>
-          (hval_one i).mp (Finset.mem_filter.mp (hVO hi)).2
+        _ = ∑ _i ∈ V, (1 : ZMod p) := sum_congr rfl fun i hi =>
+          (hval_one i).mp (mem_filter.mp (hVO hi)).2
         _ = _ := by simp [hVcard]
-    have hVne : V.Nonempty := Finset.card_pos.mp (by omega)
+    have hVne : V.Nonempty := card_pos.mp (by omega)
     rw [← hVcard]
-    exact replace hX (hVO.trans (Finset.filter_subset _ _)) hVne (hXsum.trans hVsum.symm)
+    exact replace hX (hVO.trans (filter_subset _ _)) hVne (hXsum.trans hVsum.symm)
   have hcast_sum (U : Finset (Fin p)) : (↑(∑ i ∈ U, b i) : ZMod p) = ∑ i ∈ U, a i := by
     rw [Nat.cast_sum]
-    exact Finset.sum_congr rfl fun i _ => ha_eq i
+    exact sum_congr rfl fun i _ => ha_eq i
   have forbidden {X : Finset (Fin p)} (hX : X ⊆ R) {k : ℕ} (hmk : m ≤ k)
       (hkB : k ≤ s - m) (heq : (∑ i ∈ X, a i) = (k : ZMod p)) : False := by
     have hk : k + m ≤ s := by omega
@@ -2270,7 +2271,7 @@ theorem support_of_normalized_complement {p r : ℕ} [NeZero p] (a : Fin p → Z
       exists_two_lengths C b p k (fun i _ => hpos i) hCsize hs_margin hj hm hmk hk
     have sum_ne {W : Finset (Fin p)} (hW : (∑ i ∈ W, b i) = k) : W.Nonempty := by
       by_contra hn
-      rw [Finset.not_nonempty_iff_eq_empty.mp hn, Finset.sum_empty] at hW
+      rw [not_nonempty_iff_eq_empty.mp hn, sum_empty] at hW
       omega
     have hUeq : (∑ i ∈ X, a i) = ∑ i ∈ U, a i := by rw [← hcast_sum U, hUs, heq]
     have hVeq : (∑ i ∈ X, a i) = ∑ i ∈ V, a i := by rw [← hcast_sum V, hVs, heq]
@@ -2286,8 +2287,8 @@ theorem support_of_normalized_complement {p r : ℕ} [NeZero p] (a : Fin p → Z
     rw [Nat.cast_sub (hb_lt i).le, ZMod.natCast_self, zero_sub, neg_neg, ha_eq]
   have hneg_sum {X : Finset (Fin p)} :
       (∑ i ∈ X, a i) = -(↑(∑ i ∈ X, d i) : ZMod p) := by
-    rw [Nat.cast_sum, ← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun i _ => hdneg i
+    rw [Nat.cast_sum, ← sum_neg_distrib]
+    exact sum_congr rfl fun i _ => hdneg i
   have residue {X : Finset (Fin p)} (h : (∑ i ∈ X, d i) ≤ p) :
       (∑ i ∈ X, a i) = (↑(p - ∑ i ∈ X, d i) : ZMod p) := by
     rw [hneg_sum, Nat.cast_sub h, ZMod.natCast_self, zero_sub]
@@ -2298,11 +2299,11 @@ theorem support_of_normalized_complement {p r : ℕ} [NeZero p] (a : Fin p → Z
     let k := p - (d i + d l)
     have hXi : X ⊆ R := by
       intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx
+      rcases mem_insert.mp hx with rfl | hx
       · exact hEsub hi
-      · rw [Finset.mem_singleton.mp hx]
+      · rw [mem_singleton.mp hx]
         exact hEsub hl
-    have hXn : X.card = 2 := Finset.card_pair hne
+    have hXn : X.card = 2 := card_pair hne
     have hds : (∑ x ∈ X, d x) = d i + d l := by simp [X, hne]
     have hdi := hdhi i hi
     have hdl := hdhi l hl
@@ -2323,26 +2324,26 @@ theorem support_of_normalized_complement {p r : ℕ} [NeZero p] (a : Fin p → Z
   have hlow (i : Fin p) (hi : i ∈ E) : τ + 3 ≤ d i := by
     have hτd : τ < d i := by
       by_contra! hle
-      have count : d i ≤ ((Finset.univ : Finset (Fin p)).filter fun x => a x = 1).card :=
-        hle.trans (Finset.card_le_card fun x hx => Finset.mem_filter.mpr
-          ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx).2⟩)
+      have count : d i ≤ ((univ : Finset (Fin p)).filter fun x => a x = 1).card :=
+        hle.trans (card_le_card fun x hx => mem_filter.mpr
+          ⟨mem_univ _, (mem_filter.mp hx).2⟩)
       have hne (x : Fin p) (hx : x ∈ ({i} : Finset (Fin p))) : a x ≠ 1 := by
-        rw [Finset.mem_singleton.mp hx]
-        exact (Finset.mem_filter.mp hi).2
+        rw [mem_singleton.mp hx]
+        exact (mem_filter.mp hi).2
       have hz : (∑ x ∈ ({i} : Finset (Fin p)), a x) + d i • (1 : ZMod p) = 0 := by
         simp [hdneg i, nsmul_eq_mul]
       have hlen := Graham541.common_length_of_padding a r uniform 1 {i} hne (d i) count
         (by simp) hz
-      rw [Finset.card_singleton] at hlen
+      rw [card_singleton] at hlen
       omega
     by_contra! hshort_d
     let X := E.erase i
     let k := d i - τ
     have hk : 0 < k := by dsimp [k]; omega
     have hk₂ : k ≤ 2 := by dsimp [k]; omega
-    have hXsub : X ⊆ R := (Finset.erase_subset _ _).trans hEsub
+    have hXsub : X ⊆ R := (erase_subset _ _).trans hEsub
     have heq : (∑ x ∈ X, a x) = (k : ZMod p) := by
-      have he := Finset.sum_erase_add E a hi
+      have he := sum_erase_add E a hi
       rw [hdneg i] at he
       dsimp only [k]
       rw [Nat.cast_sub hτd.le]
@@ -2356,14 +2357,14 @@ theorem support_of_normalized_complement {p r : ℕ} [NeZero p] (a : Fin p → Z
     have hklt : k < p := by omega
     have hval : (∑ x ∈ X, a x).val = k := by rw [heq, ZMod.val_natCast_of_lt hklt]
     rcases (show X.card = 1 ∨ X.card = 2 by omega) with h1 | h2
-    · obtain ⟨l, hl⟩ := Finset.card_eq_one.mp h1
-      have hlE : l ∈ E := Finset.mem_of_mem_erase (show l ∈ X by simp [hl])
+    · obtain ⟨l, hl⟩ := card_eq_one.mp h1
+      have hlE : l ∈ E := mem_of_mem_erase (show l ∈ X by simp [hl])
       have hbl := hseparate l hlE
-      have hb : b l = k := by simpa only [hl, Finset.sum_singleton, b] using hval
+      have hb : b l = k := by simpa only [hl, sum_singleton, b] using hval
       omega
-    · obtain ⟨l, n, hln, hX⟩ := Finset.card_eq_two.mp h2
-      have hlE : l ∈ E := Finset.mem_of_mem_erase (show l ∈ X by simp [hX])
-      have hnE : n ∈ E := Finset.mem_of_mem_erase (show n ∈ X by simp [hX])
+    · obtain ⟨l, n, hln, hX⟩ := card_eq_two.mp h2
+      have hlE : l ∈ E := mem_of_mem_erase (show l ∈ X by simp [hX])
+      have hnE : n ∈ E := mem_of_mem_erase (show n ∈ X by simp [hX])
       obtain ⟨hle, hres⟩ := pair_residue l hlE n hnE hln
       have hp' : p - (d l + d n) < p := by
         have hlv := hb_lt l
@@ -2398,17 +2399,17 @@ theorem support_of_short_length {p r : ℕ} [NeZero p] (a : Fin p → ZMod p)
   obtain ⟨R, hRne, hRzero⟩ := GrahamZeroSum.exists_zero_sum_fintype a (by simp)
   have hRcard := uniform R hRne hRzero
   let C := Rᶜ
-  have hCcard : C.card = p - r := by simp [C, Finset.card_compl, hRcard]
+  have hCcard : C.card = p - r := by simp [C, card_compl, hRcard]
   have hCsize : p < 2 * C.card := by omega
   have free (U : Finset (Fin p)) (hU : U ⊆ C) (hUne : U.Nonempty) :
       (∑ i ∈ U, a i) ≠ 0 := by
     intro hUzero
-    have hd : Disjoint R U := Finset.disjoint_left.mpr fun i hiR hiU =>
-      Finset.mem_compl.mp (hU hiU) hiR
-    have hzero : (∑ i ∈ R ∪ U, a i) = 0 := by rw [Finset.sum_union hd, hRzero, hUzero, add_zero]
-    have hcard := uniform (R ∪ U) (hRne.mono Finset.subset_union_left) hzero
-    rw [Finset.card_union_of_disjoint hd, hRcard] at hcard
-    have := Finset.card_pos.mpr hUne
+    have hd : Disjoint R U := disjoint_left.mpr fun i hiR hiU =>
+      mem_compl.mp (hU hiU) hiR
+    have hzero : (∑ i ∈ R ∪ U, a i) = 0 := by rw [sum_union hd, hRzero, hUzero, add_zero]
+    have hcard := uniform (R ∪ U) (hRne.mono subset_union_left) hzero
+    rw [card_union_of_disjoint hd, hRcard] at hcard
+    have := card_pos.mpr hUne
     omega
   obtain ⟨u, hu⟩ := GrahamNormalization.normalize_zmod free hCsize
   let scale (x : ZMod p) := (u : ZMod p) * x
@@ -2421,9 +2422,9 @@ theorem support_of_short_length {p r : ℕ} [NeZero p] (a : Fin p → ZMod p)
       S.card = r := by
     apply uniform S hS
     apply hinj
-    simpa [scale, a', Finset.mul_sum] using hs
+    simpa [scale, a', mul_sum] using hs
   have hRzero' : (∑ i ∈ R, a' i) = 0 := by
-    simp [a', scale, ← Finset.mul_sum, hRzero]
+    simp [a', scale, ← mul_sum, hRzero]
   have h := support_of_normalized_complement a' uniform' hr hshort hRne hRzero' hu
   rwa [show Set.range a' = scale '' Set.range a from Set.range_comp _ _,
     Set.ncard_image_of_injective _ hinj] at h

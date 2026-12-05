@@ -1,259 +1,80 @@
 import FormalConjectures.ErdosProblems.«357»
 
--- Problem: Erdős Problem 357, monotone bigO version (it asks for a value).
--- Credit: @marcusbuffett (solver of record on Left to Solve).
---
--- PORT OF A PUBLIC PROOF, not a new result. Answer: n ↦ √n, which matches the known
--- lower-bound order f(n) ≥ (2+o(1))√n (Weisenberg). Distinct single-term sums force the a_i
--- to be distinct, so monotone sequences are strictly increasing here and h = f.
--- Sources, both by KitaKen1 (GitHub), Apache License 2.0:
---   github.com/KitaKen1/erdos-357-sqrt-lower-bound, commit bd84e6d71644092228b6962439db2d9d582302f9,
---     file lean/Erdos357BigOLowerBoundFC.lean (the tail construction and sqrt_isBigO_f);
---   github.com/KitaKen1/erdos-357-additional-targets, commit 9991e654ca3364601c174f476ddacd422e3c8d67,
---     file lean/Erdos357AdditionalTargetsFC.lean (the bridge h = f and sqrt_isBigO_h).
--- Copyright KitaKen1. Licensed under the Apache License, Version 2.0; you may not use this file
--- except in compliance with the License. You may obtain a copy of the License at
--- https://www.apache.org/licenses/LICENSE-2.0 . Distributed on an AS IS BASIS, WITHOUT
--- WARRANTIES OR CONDITIONS OF ANY KIND. Changes here: merged into one file, renamed the
--- namespace, removed the noncomputable section and the #check / #print lines, and stated the
--- result in the OMA.answer form.
-
-namespace OMA.E357
-
-open scoped BigOperators
-open Finset Filter Asymptotics
-
-lemma two_mul_sum_range_int (n : ℕ) :
-    2 * (∑ i ∈ range n, (i : ℤ)) = (n : ℤ) * ((n : ℤ) - 1) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-      rw [Finset.sum_range_succ, mul_add, ih]
-      push_cast
-      ring
-
-lemma two_mul_sum_Icc_int (l u : ℕ) (h : l ≤ u) :
-    2 * (∑ i ∈ Icc l u, (i : ℤ)) =
-      ((u : ℤ) + 1) * (u : ℤ) - (l : ℤ) * ((l : ℤ) - 1) := by
-  rw [← Ico_add_one_right_eq_Icc]
-  rw [Finset.sum_Ico_eq_sub (fun i : ℕ ↦ (i : ℤ)) (by omega : l ≤ u + 1)]
-  rw [mul_sub, two_mul_sum_range_int, two_mul_sum_range_int]
-  push_cast
-  ring
-
-lemma ordConnected_finset_eq_of_card_eq_sum_val_eq {k : ℕ} {J K : Finset (Fin k)}
-    (hJ : (J : Set (Fin k)).OrdConnected)
-    (hK : (K : Set (Fin k)).OrdConnected)
-    (hcard : J.card = K.card)
-    (hsum : (∑ i ∈ J, (i : ℤ)) = ∑ i ∈ K, (i : ℤ)) :
-    J = K := by
-  by_cases hJe : J = ∅
-  · subst J
-    exact (Finset.card_eq_zero.mp hcard.symm).symm
-  have hJne : J.Nonempty := Finset.nonempty_iff_ne_empty.mpr hJe
-  have hKne : K.Nonempty := by
-    rw [← Finset.card_pos, ← hcard, Finset.card_pos]
-    exact hJne
-  letI : NeZero k := ⟨by
-    intro hk
-    obtain ⟨j, _⟩ := hJne
-    subst k
-    exact Fin.elim0 j⟩
-  let jl := J.min' hJne
-  let ju := J.max' hJne
-  let kl := K.min' hKne
-  let ku := K.max' hKne
-  have hJset : (J : Set (Fin k)) = Set.Icc jl ju := by
-    simpa [jl, ju, hJne.csInf_eq_min', hJne.csSup_eq_max'] using
-      (Finset.coe_nonempty.mpr hJne).ordConnected_iff_of_bdd'.mp hJ
-  have hKset : (K : Set (Fin k)) = Set.Icc kl ku := by
-    simpa [kl, ku, hKne.csInf_eq_min', hKne.csSup_eq_max'] using
-      (Finset.coe_nonempty.mpr hKne).ordConnected_iff_of_bdd'.mp hK
-  have hJfin : J = Icc jl ju := by
-    apply Finset.coe_injective
-    simpa using hJset
-  have hKfin : K = Icc kl ku := by
-    apply Finset.coe_injective
-    simpa using hKset
-  have hjle : (jl : ℕ) ≤ ju := Finset.min'_le_max' J hJne
-  have hkle : (kl : ℕ) ≤ ku := Finset.min'_le_max' K hKne
-  have hlen : (ju : ℕ) + 1 - jl = (ku : ℕ) + 1 - kl := by
-    simpa [hJfin, hKfin, Fin.card_Icc] using hcard
-  have hsum' : (∑ i ∈ Icc (jl : ℕ) (ju : ℕ), (i : ℤ)) =
-      ∑ i ∈ Icc (kl : ℕ) (ku : ℕ), (i : ℤ) := by
-    calc
-      (∑ i ∈ Icc (jl : ℕ) (ju : ℕ), (i : ℤ)) =
-          ∑ i ∈ Icc jl ju, ((i : ℕ) : ℤ) := by
-            rw [← Fin.map_valEmbedding_Icc, Finset.sum_map]
-            rfl
-      _ = ∑ i ∈ Icc kl ku, ((i : ℕ) : ℤ) := by
-        simpa [hJfin, hKfin] using hsum
-      _ = ∑ i ∈ Icc (kl : ℕ) (ku : ℕ), (i : ℤ) := by
-        rw [← Fin.map_valEmbedding_Icc, Finset.sum_map]
-        rfl
-  have htwoJ := two_mul_sum_Icc_int (jl : ℕ) (ju : ℕ) hjle
-  have htwoK := two_mul_sum_Icc_int (kl : ℕ) (ku : ℕ) hkle
-  have hjl : (jl : ℕ) = kl := by
-    have hlenZ : ((ju : ℕ) + 1 : ℤ) - (jl : ℕ) =
-        ((ku : ℕ) + 1 : ℤ) - (kl : ℕ) := by
-      omega
-    have hposZ : 0 < ((ju : ℕ) + 1 : ℤ) - (jl : ℕ) := by omega
-    rw [hsum'] at htwoJ
-    nlinarith
-  have hju : (ju : ℕ) = ku := by omega
-  have hjlFin : jl = kl := Fin.ext hjl
-  have hjuFin : ju = ku := Fin.ext hju
-  simpa [hJfin, hKfin, hjlFin, hjuFin]
-
-def tailSequence (n : ℕ) (i : Fin n.sqrt) : ℤ :=
-  (n : ℤ) - (n.sqrt : ℤ) + 1 + (i : ℕ)
-
-lemma tailSequence_mem_Icc (n : ℕ) :
-    Set.range (tailSequence n) ⊆ Set.Icc (1 : ℤ) n := by
-  rintro _ ⟨i, rfl⟩
-  constructor
-  · simp only [tailSequence]
-    have hsqrt : n.sqrt ≤ n := Nat.sqrt_le_self n
-    omega
-  · simp only [tailSequence]
-    have hi : (i : ℕ) < n.sqrt := i.isLt
-    omega
-
-lemma tailSequence_strictMono (n : ℕ) : StrictMono (tailSequence n) := by
-  intro i j hij
-  simp only [tailSequence]
-  have hij' : (i : ℕ) < j := by simpa using hij
-  omega
-
-lemma tailSequence_hasDistinctSums (n : ℕ) :
-    Erdos357.HasDistinctSums (tailSequence n) := by
-  intro J hJ K hK hsum
-  have hcard_le (L : Finset (Fin n.sqrt)) : L.card ≤ n.sqrt := by
-    simpa using Finset.card_le_card (Finset.subset_univ L)
-  have hupper (L : Finset (Fin n.sqrt)) :
-      (∑ i ∈ L, tailSequence n i) ≤ (L.card : ℤ) * n := by
-    calc
-      (∑ i ∈ L, tailSequence n i) ≤ ∑ _i ∈ L, (n : ℤ) := by
-        apply Finset.sum_le_sum
-        intro i hi
-        simp only [tailSequence]
-        have hil : (i : ℕ) < n.sqrt := i.isLt
-        omega
-      _ = (L.card : ℤ) * n := by simp
-  have hlower (L : Finset (Fin n.sqrt)) :
-      (L.card : ℤ) * ((n : ℤ) - n.sqrt + 1) ≤ ∑ i ∈ L, tailSequence n i := by
-    calc
-      (L.card : ℤ) * ((n : ℤ) - n.sqrt + 1) =
-          ∑ _i ∈ L, ((n : ℤ) - n.sqrt + 1) := by simp
-      _ ≤ ∑ i ∈ L, tailSequence n i := by
-        apply Finset.sum_le_sum
-        intro i hi
-        simp only [tailSequence]
-        omega
-  have hcard : J.card = K.card := by
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hJK | hKJ
-    · have hsep : (J.card : ℤ) * n <
-          (K.card : ℤ) * ((n : ℤ) - n.sqrt + 1) := by
-        have hj : (J.card : ℤ) + 1 ≤ K.card := by exact_mod_cast hJK
-        have hk : (K.card : ℤ) ≤ n.sqrt := by exact_mod_cast hcard_le K
-        have hsqrt : n.sqrt * n.sqrt ≤ n := Nat.sqrt_le n
-        have hsqrtZ : (n.sqrt : ℤ) * n.sqrt ≤ n := by exact_mod_cast hsqrt
-        have hn : (0 : ℤ) ≤ n := by positivity
-        have hr : (0 : ℤ) ≤ n.sqrt := by positivity
-        nlinarith
-      have := (hupper J).trans_lt (hsep.trans_le (hlower K))
-      exact (ne_of_lt this) hsum
-    · have hsep : (K.card : ℤ) * n <
-          (J.card : ℤ) * ((n : ℤ) - n.sqrt + 1) := by
-        have hk : (K.card : ℤ) + 1 ≤ J.card := by exact_mod_cast hKJ
-        have hj : (J.card : ℤ) ≤ n.sqrt := by exact_mod_cast hcard_le J
-        have hsqrt : n.sqrt * n.sqrt ≤ n := Nat.sqrt_le n
-        have hsqrtZ : (n.sqrt : ℤ) * n.sqrt ≤ n := by exact_mod_cast hsqrt
-        have hn : (0 : ℤ) ≤ n := by positivity
-        have hr : (0 : ℤ) ≤ n.sqrt := by positivity
-        nlinarith
-      have := (hupper K).trans_lt (hsep.trans_le (hlower J))
-      exact (ne_of_lt this) hsum.symm
-  have hsumVal : (∑ i ∈ J, ((i : ℕ) : ℤ)) = ∑ i ∈ K, ((i : ℕ) : ℤ) := by
-    simp only [tailSequence, Finset.sum_add_distrib, Finset.sum_const,
-      nsmul_eq_mul] at hsum
-    rw [hcard] at hsum
-    linarith
-  exact ordConnected_finset_eq_of_card_eq_sum_val_eq hJ hK hcard hsumVal
-
-lemma sqrt_le_f (n : ℕ) : n.sqrt ≤ Erdos357.f n := by
-  let S : Set ℕ := {k : ℕ | ∃ a : Fin k → ℤ,
-    Set.range a ⊆ Set.Icc 1 n ∧ StrictMono a ∧ Erdos357.HasDistinctSums a}
-  have hsqrt_mem : n.sqrt ∈ S := by
-    exact ⟨tailSequence n, tailSequence_mem_Icc n, tailSequence_strictMono n,
-      tailSequence_hasDistinctSums n⟩
-  have hS_bdd : BddAbove S := by
-    refine ⟨n, ?_⟩
-    rintro k ⟨a, haRange, haMono, _⟩
-    have hsub : Finset.univ.image a ⊆ Finset.Icc (1 : ℤ) n := by
-      intro z hz
-      simp only [Finset.mem_image, Finset.mem_univ, true_and] at hz
-      obtain ⟨i, rfl⟩ := hz
-      rw [Finset.mem_Icc]
-      exact haRange ⟨i, rfl⟩
-    have hc := Finset.card_le_card hsub
-    rw [Finset.card_image_of_injective _ haMono.injective] at hc
-    simpa [Int.card_Icc] using hc
-  change n.sqrt ≤ sSup S
-  exact le_csSup hS_bdd hsqrt_mem
-
-theorem sqrt_isBigO_f :
-    (fun n : ℕ ↦ √(n : ℝ)) =O[atTop] (fun n ↦ (Erdos357.f n : ℝ)) := by
-  apply Asymptotics.IsBigO.of_bound 2
-  filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
-  have hsqrtPos : 0 < n.sqrt := Nat.sqrt_pos.mpr hn
-  have hsqrtLt : √(n : ℝ) < (n.sqrt : ℝ) + 1 := by
-    apply (Real.sqrt_lt' (by positivity)).2
-    have hsqrtSq : n < (n.sqrt + 1) ^ 2 := by
-      simpa [pow_two, Nat.succ_eq_add_one] using Nat.lt_succ_sqrt n
-    exact_mod_cast hsqrtSq
-  have hbound : √(n : ℝ) ≤ 2 * (Erdos357.f n : ℝ) := by
-    have hf := sqrt_le_f n
-    have hfR : (n.sqrt : ℝ) ≤ Erdos357.f n := by exact_mod_cast hf
-    have hsqrtPosR : (1 : ℝ) ≤ n.sqrt := by exact_mod_cast hsqrtPos
-    nlinarith
-  simpa [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg (n : ℝ))] using hbound
-
-
-lemma hasDistinctSums_injective {k : ℕ} {a : Fin k → ℤ}
-    (ha : Erdos357.HasDistinctSums a) : Function.Injective a := by
-  intro i j hij
-  apply Finset.singleton_injective
-  apply ha
-  · simpa using (Set.ordConnected_singleton : Set.OrdConnected ({i} : Set (Fin k)))
-  · simpa using (Set.ordConnected_singleton : Set.OrdConnected ({j} : Set (Fin k)))
-  · simp [hij]
-
-lemma strictMono_of_monotone_of_hasDistinctSums {k : ℕ} {a : Fin k → ℤ}
-    (hmono : Monotone a) (hsums : Erdos357.HasDistinctSums a) : StrictMono a :=
-  hmono.strictMono_of_injective (hasDistinctSums_injective hsums)
-
-lemma h_eq_f (n : ℕ) : Erdos357.h n = Erdos357.f n := by
-  unfold Erdos357.h Erdos357.f
-  apply congrArg sSup
-  ext k
-  simp only [Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨a, hrange, hmono, hsums⟩
-    exact ⟨a, hrange, strictMono_of_monotone_of_hasDistinctSums hmono hsums, hsums⟩
-  · rintro ⟨a, hrange, hstrict, hsums⟩
-    exact ⟨a, hrange, hstrict.monotone, hsums⟩
-
-theorem sqrt_isBigO_h :
-    (fun n : ℕ ↦ √(n : ℝ)) =O[atTop] (fun n ↦ (Erdos357.h n : ℝ)) := by
-  simpa only [h_eq_f] using sqrt_isBigO_f
-
-end OMA.E357
+/-! Shorter proof of Erdős Problem 357 (monotone `bigO` version) with answer `n ↦ √n`.
+Distinct-length contiguous sums of `n - ⌊√n⌋ + 1, ..., n` are separated by `⌊√n⌋² ≤ n`,
+and equal-length distinct intervals are strictly ordered on their symmetric differences. -/
 
 noncomputable def OMA.answer : ℕ → ℝ := fun n ↦ √(n : ℝ)
 
-theorem OMA.solution : Erdos357.erdos_357.variants.monotone.parts.ii.bigO_version.answer = OMA.answer → type_of% @Erdos357.erdos_357.variants.monotone.parts.ii.bigO_version := by
-  intro h
-  rw [h]
-  exact OMA.E357.sqrt_isBigO_h
+open Finset Filter Asymptotics in
+theorem OMA.solution : Erdos357.erdos_357.variants.monotone.parts.ii.bigO_version.answer = OMA.answer →
+    type_of% @Erdos357.erdos_357.variants.monotone.parts.ii.bigO_version := by
+  intro h; rw [h]
+  refine IsBigO.of_bound 2 ?_
+  filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
+  have hle : n.sqrt ≤ Erdos357.h n := by
+    let a : Fin n.sqrt → ℤ := fun i => (n : ℤ) - n.sqrt + 1 + i.1
+    refine le_csSup ⟨n, ?_⟩ ⟨a, ?_, ?_, ?_⟩
+    · rintro k ⟨b, hbR, _, hbS⟩
+      have hinj : Function.Injective b := fun i j hij => singleton_injective <| hbS
+        (by simpa using Set.ordConnected_singleton) (by simpa using Set.ordConnected_singleton)
+        (by simp [hij])
+      have hc := card_le_card (show univ.image b ⊆ Icc (1 : ℤ) n by
+        intro z hz; obtain ⟨i, _, rfl⟩ := mem_image.1 hz; exact mem_Icc.2 (hbR ⟨i, rfl⟩))
+      rw [card_image_of_injective _ hinj] at hc
+      simpa [Int.card_Icc] using hc
+    · rintro _ ⟨i, rfl⟩; have := Nat.sqrt_le_self n; have := i.2; simp only [a, Set.mem_Icc]; omega
+    · intro i j hij; simp only [a]; have : i.1 ≤ j.1 := hij; omega
+    · intro J hJ K hK hsum
+      have hbnd (L : Finset (Fin n.sqrt)) :
+          (L.card : ℤ) * ((n : ℤ) - n.sqrt + 1) ≤ ∑ i ∈ L, a i ∧ ∑ i ∈ L, a i ≤ (L.card : ℤ) * n :=
+        ⟨by simpa using sum_le_sum fun (i : Fin n.sqrt) _ => show (n : ℤ) - n.sqrt + 1 ≤ a i by simp [a],
+         by simpa using sum_le_sum fun (i : Fin n.sqrt) _ => show a i ≤ n by have := i.2; simp [a]; omega⟩
+      have hne_len {A B : Finset (Fin n.sqrt)} (hAB : A.card < B.card) : ∑ i ∈ A, a i ≠ ∑ i ∈ B, a i := by
+        have h1 : (A.card : ℤ) + 1 ≤ B.card := by exact_mod_cast hAB
+        have h2 : (B.card : ℤ) ≤ n.sqrt := by exact_mod_cast (by simpa using card_le_univ B : B.card ≤ n.sqrt)
+        have h3 : (n.sqrt : ℤ) * n.sqrt ≤ n := by exact_mod_cast Nat.sqrt_le n
+        nlinarith [(hbnd A).2, (hbnd B).1]
+      have hcard : J.card = K.card := by
+        rcases lt_trichotomy J.card K.card with h | h | h
+        · exact (hne_len h hsum).elim
+        · exact h
+        · exact (hne_len h hsum.symm).elim
+      by_contra hne
+      have hJK : (J \ K).Nonempty := sdiff_nonempty.2 fun h => hne (eq_of_subset_of_card_le h hcard.ge)
+      have hKJ : (K \ J).Nonempty := sdiff_nonempty.2 fun h => hne (eq_of_subset_of_card_le h hcard.le).symm
+      have hcd : (J \ K).card = (K \ J).card := by
+        have h1 := card_sdiff_add_card_inter J K
+        have h2 := card_sdiff_add_card_inter K J
+        rw [inter_comm] at h2; omega
+      have hsep {A B : Finset (Fin n.sqrt)} (hA : (A : Set (Fin n.sqrt)).OrdConnected)
+          (hAB : (A \ B).Nonempty) (hBA : (B \ A).Nonempty) (hc : (A \ B).card = (B \ A).card)
+          (hlt : (A \ B).min' hAB < (B \ A).min' hBA) : ∑ i ∈ A, a i < ∑ i ∈ B, a i := by
+        set b := (B \ A).min' hBA
+        have hltA : ∀ x ∈ A \ B, a x < a b := fun x hx => by
+          have hxb : x < b := lt_of_not_ge fun hbx => (mem_sdiff.1 (min'_mem _ hBA)).2 <|
+            hA.out (mem_sdiff.1 (min'_mem _ hAB)).1 (mem_sdiff.1 hx).1 ⟨hlt.le, hbx⟩
+          simp only [a]; have : x.1 < b.1 := hxb; omega
+        have hleB : ∀ y ∈ B \ A, a b ≤ a y := fun y hy => by
+          have hby : b ≤ y := min'_le _ _ hy
+          simp only [a]; have : b.1 ≤ y.1 := hby; omega
+        have hs1 : ∑ x ∈ A \ B, a x < (A \ B).card • a b := by
+          simpa using sum_lt_sum_of_nonempty hAB hltA
+        have hs2 : (B \ A).card • a b ≤ ∑ y ∈ B \ A, a y := by
+          simpa using sum_le_sum hleB
+        have h1 : ∑ x ∈ A \ B, a x + ∑ x ∈ A ∩ B, a x = ∑ x ∈ A, a x := by
+          rw [← sum_union (disjoint_sdiff_inter A B), sdiff_union_inter]
+        have h2 : ∑ x ∈ B \ A, a x + ∑ x ∈ B ∩ A, a x = ∑ x ∈ B, a x := by
+          rw [← sum_union (disjoint_sdiff_inter B A), sdiff_union_inter]
+        rw [inter_comm] at h2
+        linarith [hc ▸ hs1, hs2]
+      rcases lt_trichotomy ((J \ K).min' hJK) ((K \ J).min' hKJ) with h | h | h
+      · exact (hsep hJ hJK hKJ hcd h).ne hsum
+      · exact (mem_sdiff.1 (min'_mem _ hKJ)).2 (h ▸ (mem_sdiff.1 (min'_mem _ hJK)).1)
+      · exact (hsep hK hKJ hJK hcd.symm h).ne hsum.symm
+  have h1 : (1 : ℝ) ≤ n.sqrt := by exact_mod_cast Nat.sqrt_pos.2 hn
+  have h2 : √(n : ℝ) < (n.sqrt : ℝ) + 1 := (Real.sqrt_lt' (by positivity)).2 <| by
+    exact_mod_cast (show n < (n.sqrt + 1) ^ 2 by simpa [pow_two] using Nat.lt_succ_sqrt n)
+  have h3 : (n.sqrt : ℝ) ≤ Erdos357.h n := by exact_mod_cast hle
+  simpa [OMA.answer, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)] using
+    (by nlinarith : √(n : ℝ) ≤ 2 * Erdos357.h n)

@@ -1,147 +1,61 @@
 import FormalConjectures.ErdosProblems.«893»
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
-import Mathlib.Algebra.Field.ZMod
 
-/-! Cyclotomic factors with odd indices and a lower bound on the divisor count. -/
+/-! Along `n_i = 2^i * 3^(2c)`, each doubling multiplies `σ 0 (2^(n_i) - 1)` by a coprime
+factor `σ 0 (2^(n_i) + 1) ≥ 2c`, giving `(2c)^i ≤ f(n_i) ≤ c^i * f(n_0)` and a contradiction
+for `i = f(n_0)`. -/
 
-open Finset Polynomial
+open Finset ArithmeticFunction Erdos893
 open scoped ArithmeticFunction.sigma
 
-namespace OMA.Erdos893Unbounded
-
-private theorem odd_order_not_three {d : ℕ} (hd : Odd d) :
-    (2 : ZMod 3) ^ d ≠ 1 := by
-  rw [show (2 : ZMod 3) = -1 by decide, hd.neg_pow, one_pow]
-  decide
-
-private theorem odd_order_not_five {d : ℕ} (hd : Odd d) :
-    (2 : ZMod 5) ^ d ≠ 1 := by
-  intro h
-  have hs : ((2 : ZMod 5) ^ 2) ^ d = 1 := by rw [← pow_mul, mul_comm, pow_mul, h, one_pow]
-  rw [show (2 : ZMod 5) ^ 2 = -1 by decide, hd.neg_pow, one_pow] at hs
-  exact (by decide : (-1 : ZMod 5) ≠ 1) hs
-
-private theorem primitive_prime (i j : ℕ) (hi : 0 < i) :
-    ∃ p : ℕ, p.Prime ∧ IsPrimitiveRoot (2 : ZMod p) (3 ^ i * 5 ^ j) := by
-  let d := 3 ^ i * 5 ^ j
-  have hd : 1 < d := by
-    exact one_lt_mul_of_lt_of_le (one_lt_pow₀ (by decide : 1 < (3 : ℕ)) hi.ne')
-      (Nat.succ_le_of_lt (by positivity : 0 < (5 : ℕ) ^ j))
-  have hdodd : Odd d := Odd.mul (by decide : Odd (3 : ℕ)).pow (by decide : Odd (5 : ℕ)).pow
-  let z := (cyclotomic d ℤ).eval 2
-  have hz : 1 < z.natAbs := sub_one_lt_natAbs_cyclotomic_eval (q := 2) hd (by decide)
-  obtain ⟨p, hp, hdiv⟩ := Nat.exists_prime_and_dvd hz.ne'
-  let _ : Fact (Nat.Prime p) := ⟨hp⟩
-  have hzero : (z : ZMod p) = 0 :=
-    (CharP.intCast_eq_zero_iff (ZMod p) p z).mpr
-      (Int.dvd_natAbs.mp (Int.natCast_dvd_natCast.mpr hdiv))
-  have hroot : IsRoot (cyclotomic d (ZMod p)) (2 : ZMod p) := by
-    change (cyclotomic d (ZMod p)).eval 2 = 0
-    rw [← map_cyclotomic_int]
-    have he := eval_intCast_map (Int.castRingHom (ZMod p)) (cyclotomic d ℤ) 2
-    simpa only [Int.cast_ofNat] using he.trans hzero
-  have hpow : (2 : ZMod p) ^ d = 1 := by
-    have he : (X ^ d - 1 : (ZMod p)[X]).eval 2 = 0 := by
-      rw [← prod_cyclotomic_eq_X_pow_sub_one (show 0 < d by omega),
-        ← Nat.cons_self_properDivisors (show d ≠ 0 by omega), Finset.prod_cons, eval_mul, hroot.eq_zero, zero_mul]
-    simpa only [eval_sub, eval_pow, eval_X, eval_one, sub_eq_zero] using he
-  have hnd : ¬ p ∣ d := by
-    intro h
-    rcases hp.dvd_mul.mp h with h | h
-    · have e : p = 3 := (Nat.prime_dvd_prime_iff_eq hp (by decide)).mp (hp.dvd_of_dvd_pow h)
-      subst p
-      exact odd_order_not_three hdodd hpow
-    · have e : p = 5 := (Nat.prime_dvd_prime_iff_eq hp (by decide)).mp (hp.dvd_of_dvd_pow h)
-      subst p
-      exact odd_order_not_five hdodd hpow
-  let _ : NeZero (d : ZMod p) := ⟨fun h => hnd ((ZMod.natCast_eq_zero_iff d p).mp h)⟩
-  exact ⟨p, hp, isRoot_cyclotomic_iff.mp hroot⟩
-
-private theorem exponents_unique (i j i' j' : ℕ) (h : 3 ^ i * 5 ^ j = 3 ^ i' * 5 ^ j') :
-    i = i' ∧ j = j' := by
-  have hfac (i j : ℕ) : (3 ^ i * 5 ^ j).factorization =
-      Finsupp.single 3 i + Finsupp.single 5 j := by
-    rw [Nat.factorization_mul (by positivity) (by positivity),
-      Nat.Prime.factorization_pow (by decide : Nat.Prime 3),
-      Nat.Prime.factorization_pow (by decide : Nat.Prime 5)]
-  have heq := congrArg Nat.factorization h
-  rw [hfac, hfac] at heq
-  exact ⟨by simpa using DFunLike.congr_fun heq 3,
-    by simpa using DFunLike.congr_fun heq 5⟩
-
-private theorem many_factors (k : ℕ) : k * k ≤ ((2 ^ (15 ^ k) - 1 : ℕ).primeFactors).card := by
-  classical
-  have hex (w : Fin k × Fin k) := primitive_prime (w.1.val + 1) (w.2.val + 1) (by omega)
-  choose p hp hroot using hex
-  have hmem (w : Fin k × Fin k) : p w ∈ (2 ^ (15 ^ k) - 1 : ℕ).primeFactors := by
-    have hdvd : 3 ^ (w.1.val + 1) * 5 ^ (w.2.val + 1) ∣ 15 ^ k := by
-      rw [show (15 : ℕ) = 3 * 5 by decide, mul_pow]
-      exact mul_dvd_mul (Nat.pow_dvd_pow _ w.1.isLt) (Nat.pow_dvd_pow _ w.2.isLt)
-    have hpw : (2 : ZMod (p w)) ^ (15 ^ k : ℕ) = 1 :=
-      orderOf_dvd_iff_pow_eq_one.mp ((hroot w).eq_orderOf ▸ hdvd)
-    have hpow : 1 < (2 : ℕ) ^ (15 ^ k : ℕ) := one_lt_pow₀ (by decide) (by positivity)
-    refine Nat.mem_primeFactors.mpr ⟨hp w, ?_, by omega⟩
-    apply (ZMod.natCast_eq_zero_iff _ _).mp
-    rw [Nat.cast_sub hpow.le, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one, hpw, sub_self]
-  let fn (w : Fin k × Fin k) : ↥(2 ^ (15 ^ k) - 1 : ℕ).primeFactors := ⟨p w, hmem w⟩
-  have hinj : Function.Injective fn := by
-    intro w w' hh
-    have hprime : p w = p w' := congrArg Subtype.val hh
-    have ho : orderOf (2 : ZMod (p w)) = orderOf (2 : ZMod (p w')) := by rw [hprime]
-    have he := exponents_unique _ _ _ _ ((hroot w).eq_orderOf.trans (ho.trans (hroot w').eq_orderOf.symm))
-    exact Prod.ext (Fin.ext (by omega : w.1.val = w'.1.val)) (Fin.ext (by omega : w.2.val = w'.2.val))
-  simpa using Fintype.card_le_of_injective fn hinj
-
-private theorem lower (k : ℕ) : 2 ^ (k * k) ≤ Erdos893.f (15 ^ k) := by
-  let M : ℕ := 2 ^ (15 ^ k) - 1
-  have hM : M ≠ 0 := by
-    have : 1 < (2 : ℕ) ^ (15 ^ k : ℕ) := one_lt_pow₀ (by decide) (by positivity)
-    dsimp [M]
-    omega
-  have hdiv : 2 ^ (k * k) ≤ σ 0 M := calc
-    2 ^ (k * k) ≤ 2 ^ M.primeFactors.card := Nat.pow_le_pow_right (by decide) (many_factors k)
-    _ = ∏ _ ∈ M.primeFactors, 2 := by simp
-    _ ≤ σ 0 M := by
-      rw [ArithmeticFunction.sigma_zero_apply, Nat.card_divisors hM]
-      exact prod_le_prod' fun p hp => by
-        have hp' := Nat.mem_primeFactors.mp hp
-        have hx := hp'.1.factorization_pos_of_dvd hM hp'.2.1
-        omega
-  exact hdiv.trans (single_le_sum (f := fun m : ℕ => σ 0 (2 ^ m - 1))
-    (fun _ _ => Nat.zero_le _) (mem_Icc.mpr ⟨Nat.succ_le_of_lt (by positivity : 0 < (15 : ℕ) ^ k), le_rfl⟩))
-
-private theorem f_mono : Monotone Erdos893.f := by
-  intro a b hab
-  exact sum_le_sum_of_subset_of_nonneg (Finset.Icc_subset_Icc_right hab) (fun _ _ _ => Nat.zero_le _)
-
-end OMA.Erdos893Unbounded
-
-open OMA.Erdos893Unbounded in
 theorem OMA.solution : type_of% @Erdos893.erdos_893.variants.unbounded := by
-  rintro ⟨C, hC⟩
-  have hC' (n : ℕ) : (Erdos893.f (2 * n) : ℝ) / Erdos893.f n ≤ C := hC ⟨n, rfl⟩
-  have hf1 : Erdos893.f 1 = 1 := by
-    simp [Erdos893.f, ArithmeticFunction.sigma_zero_apply]
-  have hfpos (n : ℕ) (hn : 1 ≤ n) : 0 < (Erdos893.f n : ℝ) := by
-    exact_mod_cast (Nat.zero_lt_of_lt (hf1 ▸ f_mono hn : 1 ≤ Erdos893.f n))
-  have hg (i : ℕ) : (Erdos893.f (2 ^ i) : ℝ) ≤ C ^ i := by
+  rintro ⟨b, hb⟩
+  obtain ⟨c, hc⟩ := exists_nat_gt (max b 1)
+  have cpos : 0 < c := by exact_mod_cast (show (0 : ℝ) < c by linarith [le_max_right b 1])
+  have term_le {n} (hn : 0 < n) : σ 0 (2 ^ n - 1) ≤ f n :=
+    single_le_sum (f := fun j => σ 0 (2 ^ j - 1)) (fun _ _ => Nat.zero_le _) (mem_Icc.mpr ⟨hn, le_rfl⟩)
+  have term_pos {n} (hn : 0 < n) : 0 < σ 0 (2 ^ n - 1) :=
+    sigma_pos_iff.mpr (Nat.sub_pos_of_lt (Nat.one_lt_pow hn.ne' (by decide)))
+  have bound {n} (hn : 0 < n) : f (2 * n) ≤ c * f n := by
+    have hf : 0 < f n := (term_pos hn).trans_le (term_le hn)
+    exact_mod_cast (div_le_iff₀ (by exact_mod_cast hf : (0 : ℝ) < f n)).mp
+      ((hb (Set.mem_range_self n)).trans ((le_max_left ..).trans hc.le))
+  let t := 2 * c
+  let n (i : ℕ) := 2 ^ i * 3 ^ t
+  have pos (i) : 0 < n i := by dsimp [n]; positivity
+  have dbl (i) : n (i + 1) = 2 * n i := by dsimp [n]; ring
+  have low (i : ℕ) : t ^ i ≤ σ 0 (2 ^ n i - 1) := by
     induction i with
-    | zero => simp [hf1]
+    | zero => exact Nat.succ_le_of_lt (term_pos (pos 0))
     | succ i ih =>
-      rw [pow_succ', pow_succ' C]
-      exact ((div_le_iff₀ (hfpos _ (Nat.succ_le_of_lt (by positivity : 0 < (2 : ℕ) ^ i)))).mp (hC' (2 ^ i))).trans
-        (mul_le_mul_of_nonneg_left ih (by
-          have h := hC' 1
-          rw [hf1, Nat.cast_one, div_one] at h
-          exact (Nat.cast_nonneg _).trans h))
-  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (max 1 (C ^ 4)) (by norm_num : (1 : ℝ) < 2)
-  have hk0 : k ≠ 0 := by rintro rfl; simp at hk
-  have hc4 : C ^ 4 < (2 : ℝ) ^ k := (le_max_right _ _).trans_lt hk
-  have hs := pow_lt_pow_left₀ hc4 (by positivity) hk0
-  rw [← pow_mul, ← pow_mul] at hs
-  have hle : (15 : ℕ) ^ k ≤ 2 ^ (4 * k) := by
-    rw [pow_mul]
-    exact Nat.pow_le_pow_left (by decide) _
-  have hf : (Erdos893.f (15 ^ k) : ℝ) ≤ Erdos893.f (2 ^ (4 * k)) := by
-    exact_mod_cast f_mono hle
-  exact (not_lt_of_ge (le_trans (by exact_mod_cast lower k) (hf.trans (hg (4 * k))))) hs
+      have hn := pos i
+      have h2 : 2 ∣ 2 ^ n i := dvd_pow_self 2 hn.ne'
+      have h1 : 1 ≤ 2 ^ n i := Nat.one_le_two_pow
+      have cop : Nat.Coprime (2 ^ n i + 1) (2 ^ n i - 1) := by
+        rw [show 2 ^ n i + 1 = 2 + (2 ^ n i - 1) by omega, Nat.coprime_add_self_left,
+          Nat.coprime_two_left]
+        exact ⟨2 ^ n i / 2 - 1, by omega⟩
+      have hmul : σ 0 (2 ^ (2 * n i) - 1) = σ 0 (2 ^ n i + 1) * σ 0 (2 ^ n i - 1) := by
+        conv_lhs => rw [mul_comm 2, pow_mul, ← one_pow 2, Nat.sq_sub_sq]
+        exact isMultiplicative_sigma.map_mul_of_coprime cop
+      rw [dbl, hmul, pow_succ, mul_comm (t ^ i)]
+      refine Nat.mul_le_mul ?_ ih
+      let x := 2 ^ 2 ^ i
+      have hx : 1 < x := Nat.one_lt_pow (by positivity) (by decide)
+      let F (j : ℕ) := x ^ 3 ^ j + 1
+      have hinj : Function.Injective F := StrictMono.injective fun a b hab =>
+        Nat.add_lt_add_right (Nat.pow_lt_pow_right hx (Nat.pow_lt_pow_right (by decide) hab)) _
+      have hsub : (range t).image F ⊆ (F t).divisors := by
+        rintro _ h; obtain ⟨j, hj, rfl⟩ := mem_image.mp h
+        obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (mem_range.mp hj).le
+        exact Nat.mem_divisors.mpr ⟨by
+          simpa [F, hk, pow_add, pow_mul] using
+            Odd.nat_add_dvd_pow_add_pow (x ^ 3 ^ j) 1 ((by decide : Odd 3).pow (n := k)),
+          by dsimp [F]; omega⟩
+      simpa [F, x, n, pow_mul, sigma_zero_apply, card_image_of_injective _ hinj] using card_le_card hsub
+  have high (i : ℕ) : f (n i) ≤ c ^ i * f (n 0) := by
+    induction i with
+    | zero => simp
+    | succ i ih => rw [dbl, pow_succ]; exact (bound (pos i)).trans (by nlinarith)
+  have h := (low (f (n 0))).trans ((term_le (pos _)).trans (high _))
+  rw [show t ^ f (n 0) = c ^ f (n 0) * 2 ^ f (n 0) by dsimp [t]; rw [mul_pow, mul_comm]] at h
+  exact (not_le.mpr Nat.lt_two_pow_self) (Nat.le_of_mul_le_mul_left h (pow_pos cpos _))

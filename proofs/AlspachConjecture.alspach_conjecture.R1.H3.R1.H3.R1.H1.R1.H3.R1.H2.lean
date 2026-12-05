@@ -1,0 +1,2305 @@
+import OMAReductions.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H1_R1_H3_R1
+import Mathlib.Combinatorics.SimpleGraph.Circulant
+
+/-! The odd-order two-Hamilton construction. -/
+
+/- Circulant -/
+section
+open SimpleGraph AlspachConjecture
+
+namespace TwoHams
+
+def Circulant (n : ℕ) [NeZero n] (S : Finset ℕ) : SimpleGraph (Fin n) :=
+  circulantGraph {d | d.val ∈ S}
+
+open Classical in
+def Realizes {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    (m : Multiset ℕ) : Prop :=
+  ∃ C : Multiset (Cycle G), IsCycleDecomposition G C ∧ lengths C = m
+
+variable {V : Type*} {G H K : SimpleGraph V}
+
+def liftCycle (h : G ≤ K) (c : Cycle G) : Cycle K :=
+  ⟨c.base, c.walk.mapLe h, c.isCycle.map (by exact Function.injective_id)⟩
+
+@[simp] theorem lift_edges (h : G ≤ K) (c : Cycle G) :
+    (liftCycle h c).edges = c.edges := c.walk.edges_mapLe_eq_edges h
+
+@[simp] theorem lift_length (h : G ≤ K) (c : Cycle G) :
+    (liftCycle h c).length = c.length := c.walk.length_mapLe h
+
+open Classical in
+private theorem count_lift [DecidableEq V] (h : G ≤ K) (C : Multiset (Cycle G)) (e : Sym2 V) :
+    ((C.map (liftCycle h)).filter fun c => e ∈ c.edges).card =
+      (C.filter fun c => e ∈ c.edges).card := by
+  induction C using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih => by_cases he : e ∈ a.edges <;> simp [he, ih]
+
+open Classical in
+private theorem count_edges [Fintype V] [DecidableEq V] (C : Multiset (Cycle G)) (hc : IsCycleDecomposition G C)
+    (e : Sym2 V) : (C.filter fun c => e ∈ c.edges).card = if e ∈ G.edgeSet then 1 else 0 := by
+  split_ifs with he
+  · exact hc e (mem_edgeFinset.mpr he)
+  · suffices C.filter (fun c => e ∈ c.edges) = 0 by simp [this]
+    apply Multiset.eq_zero_iff_forall_notMem.mpr
+    intro c hc'
+    exact he (c.walk.edges_subset_edgeSet (Multiset.mem_filter.mp hc').2)
+
+theorem join [Fintype V] [DecidableEq V] {m r : Multiset ℕ} (hg : G ≤ K) (hh : H ≤ K)
+    (partition : ∀ e ∈ K.edgeSet, e ∈ H.edgeSet ↔ e ∉ G.edgeSet)
+    (a : Realizes G m) (b : Realizes H r) : Realizes K (m + r) := by
+  classical
+  obtain ⟨A, hA, rfl⟩ := a
+  obtain ⟨B, hB, rfl⟩ := b
+  refine ⟨A.map (liftCycle hg) + B.map (liftCycle hh), ?_, ?_⟩
+  · intro e he
+    rw [Multiset.filter_add, Multiset.card_add, count_lift, count_lift,
+      count_edges A hA, count_edges B hB]
+    have := partition e (mem_edgeFinset.mp he)
+    split_ifs <;> tauto
+  · simp [lengths, Multiset.map_map]
+
+
+end TwoHams
+end
+
+/- Difference -/
+section
+open SimpleGraph AlspachConjecture Fin.NatCast
+
+namespace TwoHams
+
+variable {n : ℕ} [NeZero n] {S : Finset ℕ}
+
+def Short (n : ℕ) (S : Finset ℕ) : Prop := ∀ d ∈ S, 0 < d ∧ 2*d < n
+
+def stepEdge (p : Fin n) (d : ℕ) : Sym2 (Fin n) := s(p, p + (d : Fin n))
+
+theorem step_unique {p q : Fin n} {d f : ℕ} (hd : 0 < d ∧ 2*d < n)
+    (hf : 0 < f ∧ 2*f < n) (he : stepEdge p d = stepEdge q f) : p = q ∧ d = f := by
+  rcases Sym2.eq_iff.mp he with ⟨rfl,h⟩ | ⟨h,h'⟩
+  · have hc := congrArg Fin.val (add_left_cancel h)
+    simp only [Fin.val_natCast, Nat.mod_eq_of_lt (show d < n by omega),
+      Nat.mod_eq_of_lt (show f < n by omega)] at hc
+    exact ⟨rfl,hc⟩
+  · have hz : ((f+d : ℕ) : Fin n) = 0 := by
+      push_cast
+      rw [h, add_assoc] at h'
+      exact add_left_cancel (h'.trans (add_zero q).symm)
+    have hz' := congrArg Fin.val hz
+    simp only [Fin.val_natCast, Nat.mod_eq_of_lt (show f+d < n by omega), Fin.val_zero] at hz'
+    omega
+
+theorem circulant_edge_iff (short : Short n S) (e : Sym2 (Fin n)) :
+    e ∈ (Circulant n S).edgeSet ↔ ∃ d ∈ S, ∃ p : Fin n, e = stepEdge p d := by
+  induction e using Sym2.ind with
+  | h a b =>
+    change (a ≠ b ∧ ((a-b).val ∈ S ∨ (b-a).val ∈ S)) ↔ _
+    constructor
+    · rintro ⟨_,hab|hba⟩
+      · exact ⟨_,hab,b,by simp [stepEdge]⟩
+      · exact ⟨_,hba,a,by simp [stepEdge]⟩
+    · rintro ⟨d,hd,p,he⟩
+      obtain ⟨dp,db⟩ := short d hd
+      have val : ((d : Fin n)).val = d := Nat.mod_eq_of_lt (by omega)
+      have nz : (d : Fin n) ≠ 0 := by intro hz; rw [hz] at val; simp at val; omega
+      rcases Sym2.eq_iff.mp he with ⟨ha,hb⟩|⟨ha,hb⟩ <;> subst a <;> subst b <;> simp_all
+
+def shift (t : Fin n) : Circulant n S →g Circulant n S where
+  toFun x := x+t
+  map_rel' := (circulantGraph_adj_translate).mpr
+
+def shiftCycle (t : Fin n) (c : Cycle (Circulant n S)) : Cycle (Circulant n S) :=
+  ⟨c.base+t, c.walk.map (shift t), c.isCycle.map (add_left_injective t)⟩
+
+@[simp] theorem shift_length (t : Fin n) (c : Cycle (Circulant n S)) :
+    (shiftCycle t c).length = c.length := c.walk.length_map _
+
+private theorem step_shift (p t : Fin n) (d : ℕ) :
+    Sym2.map (fun x => x+t) (stepEdge p d) = stepEdge (p+t) d := by
+  simp [stepEdge, add_right_comm]
+
+
+end TwoHams
+end
+
+/- Relabel -/
+section
+open SimpleGraph AlspachConjecture
+
+namespace TwoHams
+
+variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+
+def relabelCycle (f : G ≃g H) (c : Cycle G) : Cycle H :=
+  ⟨f c.base, c.walk.map f.toHom, c.isCycle.map f.injective⟩
+
+@[simp] theorem relabel_length (f : G ≃g H) (c : Cycle G) :
+    (relabelCycle f c).length = c.length := c.walk.length_map _
+
+theorem relabel_edges (f : G ≃g H) (c : Cycle G) (e : Sym2 V) :
+    Sym2.map f e ∈ (relabelCycle f c).edges ↔ e ∈ c.edges := by
+  change _ ∈ (c.walk.map f.toHom).edges ↔ _
+  rw [Walk.edges_map, List.mem_map]
+  exact ⟨fun ⟨d,hd,he⟩ => (Sym2.map.injective f.injective he) ▸ hd,
+    fun h => ⟨e,h,rfl⟩⟩
+
+
+end TwoHams
+end
+
+/- EmbeddedCycles -/
+section
+open SimpleGraph AlspachConjecture
+
+namespace TwoHams
+
+theorem realizes_map {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
+    (f : V ↪ W) {G : SimpleGraph V} {m : Multiset ℕ} (h : Realizes G m) :
+    Realizes (G.map f) m := by
+  classical
+  let hom := (Embedding.map f G).toHom
+  let move (c : Cycle G) : Cycle (G.map f) :=
+    ⟨f c.base,c.walk.map hom,c.isCycle.map f.injective⟩
+  have edge (c : Cycle G) (e : Sym2 V) :
+      f.sym2Map e ∈ (move c).edges ↔ e ∈ c.edges := by
+    change _ ∈ (c.walk.map hom).edges ↔ _
+    rw [Walk.edges_map,List.mem_map]
+    exact ⟨fun ⟨d,hd,eq⟩ => f.sym2Map.injective eq ▸ hd,fun he => ⟨_,he,rfl⟩⟩
+  obtain ⟨C,dec,rfl⟩ := h
+  refine ⟨C.map move,?_,?_⟩
+  · intro e he
+    have mem : e ∈ (G.map f).edgeSet := by
+      apply mem_edgeFinset.mp
+      convert he using 0
+      congr!
+    rw [edgeSet_map] at mem
+    obtain ⟨d,hd,rfl⟩ := mem
+    rw [Multiset.filter_map,Multiset.card_map]
+    simpa only [Function.comp_def,edge] using dec d (mem_edgeFinset.mpr hd)
+  · change Multiset.map _ (Multiset.map move C) = Multiset.map _ C
+    rw [Multiset.map_map]
+    exact congrArg (fun g => Multiset.map g C) (funext fun c => c.walk.length_map hom)
+
+end TwoHams
+end
+
+/- Tables -/
+section
+open SimpleGraph AlspachConjecture
+
+namespace TwoHams
+
+namespace Table
+
+variable {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+def follow (u b : V) : List V → Option (G.Walk u b)
+  | [] => if h : G.Adj u b then some (.cons h .nil) else none
+  | v :: vs => if h : G.Adj u v then (follow v b vs).map (.cons h) else none
+
+def cycle? : List V → Option (Cycle G)
+  | [] => none
+  | b :: vs => do
+    let p ← follow G b b vs
+    if h : p.edges.Nodup ∧ ¬ p.Nil ∧ p.support.tail.Nodup then
+      return ⟨b,p,by rw [Walk.isCycle_def, Walk.isTrail_def]; simpa only [ne_eq, Walk.eq_nil_iff_nil] using h⟩
+    else none
+
+def cycles (rows : List (List V)) := rows.filterMap (cycle? G)
+
+theorem realizes [Fintype V] (rows : List (List V)) (m : Multiset ℕ)
+    (coverage : ∀ x y, G.Adj x y →
+      ((cycles G rows).filter fun c => decide (s(x,y) ∈ c.edges)).length = 1)
+    (sizes : ((cycles G rows).map SimpleGraph.Cycle.length : Multiset ℕ) = m) : Realizes G m := by
+  have hc : IsCycleDecomposition G (cycles G rows : Multiset _) := by
+    intro e he
+    induction e using Sym2.ind with
+    | h x y => exact coverage x y (mem_edgeFinset.mp he)
+  unfold Realizes
+  refine ⟨(cycles G rows : Multiset (Cycle G)), ?_, ?_⟩
+  · convert hc using 0
+    congr!
+  · simpa only [lengths, Multiset.map_coe] using sizes
+
+end Table
+
+end TwoHams
+end
+
+/- JGraph -/
+section
+open SimpleGraph Fin.NatCast
+
+namespace TwoHams.JGraph
+
+variable {n : ℕ} [NeZero n] {S : Finset ℕ}
+
+def cell (n : ℕ) [NeZero n] (o : ℕ → ℕ) (i d : ℕ) :=
+  stepEdge ((i + o d : ℕ) : Fin n) d
+
+def block (n : ℕ) [NeZero n] (S : Finset ℕ) (o : ℕ → ℕ) (a t : ℕ) :
+    SimpleGraph (Fin n) :=
+  fromEdgeSet {e | ∃ i d, a ≤ i ∧ i < a+t ∧ d ∈ S ∧ e = cell n o i d}
+
+theorem mem_block (hs : Short n S) (o : ℕ → ℕ) (a t : ℕ) (e) :
+    e ∈ (block n S o a t).edgeSet ↔
+    ∃ i d, a ≤ i ∧ i < a+t ∧ d ∈ S ∧ e = cell n o i d := by
+  rw [block,edgeSet_fromEdgeSet]
+  refine ⟨fun h => h.1,fun h => ⟨h,?_⟩⟩
+  obtain ⟨i,d,_,_,hd,rfl⟩ := h
+  have he := (circulant_edge_iff hs (cell n o i d)).mpr ⟨d,hd,_,rfl⟩
+  exact (Circulant n S).not_isDiag_of_mem_edgeSet he
+
+theorem full (hs : Short n S) (o : ℕ → ℕ) :
+    block n S o 0 n = Circulant n S := by
+  apply edgeSet_inj.mp
+  ext e
+  rw [mem_block hs,circulant_edge_iff hs]
+  constructor
+  · rintro ⟨i,d,_,_,hd,rfl⟩
+    exact ⟨d,hd,_,rfl⟩
+  · rintro ⟨d,hd,p,rfl⟩
+    let i := p - (o d : Fin n)
+    refine ⟨i.val,d,Nat.zero_le _,by simp,hd,?_⟩
+    simp [cell,i]
+
+theorem split_block (hs : Short n S) (o : ℕ → ℕ) {a t u : ℕ} (room : a+t+u ≤ n) :
+    block n S o a (t+u) = block n S o a t ⊔ block n S o (a+t) u ∧
+    Disjoint (block n S o a t).edgeSet (block n S o (a+t) u).edgeSet := by
+  constructor
+  · apply edgeSet_inj.mp
+    ext e
+    simp only [edgeSet_sup,Set.mem_union,mem_block hs]
+    constructor
+    · rintro ⟨i,d,lo,hi,hd,h⟩
+      by_cases c : i < a+t
+      · exact Or.inl ⟨i,d,lo,c,hd,h⟩
+      · exact Or.inr ⟨i,d,by omega,by omega,hd,h⟩
+    · rintro (⟨i,d,lo,hi,hd,h⟩|⟨i,d,lo,hi,hd,h⟩) <;>
+        exact ⟨i,d,by omega,by omega,hd,h⟩
+  · apply Set.disjoint_left.mpr
+    intro e h₁ h₂
+    obtain ⟨j,f,jl,jh,hf,eq'⟩ := (mem_block hs o a t e).mp h₁
+    obtain ⟨i,d,il,ih,hd,eq⟩ := (mem_block hs o (a+t) u e).mp h₂
+    obtain ⟨p,rfl⟩ := step_unique (hs _ hd) (hs _ hf) (eq.symm.trans eq')
+    push_cast at p
+    have v := congrArg Fin.val (add_right_cancel p)
+    simp only [Fin.val_natCast,Nat.mod_eq_of_lt (show i<n by omega),
+      Nat.mod_eq_of_lt (show j<n by omega)] at v
+    omega
+
+theorem concat (hs : Short n S) (o : ℕ → ℕ) {a t u : ℕ}
+    (room : a+t+u ≤ n) {m r : Multiset ℕ}
+    (left : Realizes (block n S o a t) m)
+    (right : Realizes (block n S o (a+t) u) r) :
+    Realizes (block n S o a (t+u)) (m+r) := by
+  obtain ⟨eq,dis⟩ := split_block hs o room
+  rw [eq]
+  apply join le_sup_left le_sup_right _ left right
+  intro e he
+  rw [edgeSet_sup,Set.mem_union] at he
+  exact ⟨fun h₂ h₁ => Set.disjoint_left.mp dis h₁ h₂,he.resolve_left⟩
+
+def forward (S : Finset ℕ) (o : ℕ → ℕ) (t x y : ℕ) : Prop :=
+  x < y ∧ y-x ∈ S ∧ o (y-x) ≤ x ∧ x < t+o (y-x)
+
+instance (S : Finset ℕ) (o : ℕ → ℕ) (t x y : ℕ) : Decidable (forward S o t x y) := by
+  unfold forward; infer_instance
+
+def window (k : ℕ) (S : Finset ℕ) (o : ℕ → ℕ) (t : ℕ) : SimpleGraph (Fin k) where
+  Adj x y := forward S o t x.val y.val ∨ forward S o t y.val x.val
+  symm := ⟨fun _ _ => Or.symm⟩
+  loopless := ⟨fun _ h => by rcases h with h|h <;> exact (lt_irrefl _ h.1)⟩
+
+instance (k : ℕ) (S : Finset ℕ) (o : ℕ → ℕ) (t : ℕ) : DecidableRel (window k S o t).Adj :=
+  fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
+
+def windowEmbedding {k n : ℕ} [NeZero n] (a : ℕ) (hk : k≤n) : Fin k ↪ Fin n := {
+    toFun x := (a : Fin n) + (x.val : Fin n)
+    inj' := by
+      intro x y eq
+      have v := congrArg Fin.val (add_left_cancel eq)
+      simpa only [Fin.val_natCast,Nat.mod_eq_of_lt (x.isLt.trans_le hk),
+        Nat.mod_eq_of_lt (y.isLt.trans_le hk),Fin.val_inj] using v }
+
+theorem map_window (hs : Short n S) (o : ℕ → ℕ) {k t : ℕ} (hk : k ≤ n)
+    (bound : ∀ d ∈ S, t + o d + d ≤ k) (a : ℕ) :
+    (window k S o t).map (windowEmbedding a hk) = block n S o a t := by
+  let f := windowEmbedding a hk
+  change (window k S o t).map f = _
+  apply edgeSet_inj.mp
+  ext e
+  rw [edgeSet_map,Set.mem_image,mem_block hs]
+  have next (x y : Fin k) (d : ℕ) (eq : x.val+d=y.val) :
+      s(f x,f y) = stepEdge (f x) d := by
+    change s((a:Fin n)+(x.val:Fin n),(a:Fin n)+(y.val:Fin n)) = s((a:Fin n)+(x.val:Fin n),((a:Fin n)+(x.val:Fin n))+(d:Fin n))
+    rw [←eq,Nat.cast_add,add_assoc]
+  have fwd (x y : Fin k) (hxy : forward S o t x.val y.val) :
+      ∃ i d, a ≤ i ∧ i<a+t ∧ d∈S ∧ s(f x,f y) = cell n o i d := by
+    let d := y.val-x.val
+    obtain ⟨lt,hd,lo,hi⟩ := hxy
+    refine ⟨a+(x.val-o d),d,by omega,by dsimp [d]; omega,hd,?_⟩
+    rw [next x y d (by dsimp [d]; omega)]
+    unfold cell
+    congr 1
+    change (a:Fin n)+(x.val:Fin n) = _
+    rw [← Nat.cast_add]
+    congr 1
+    dsimp [d]
+    omega
+  constructor
+  · rintro ⟨q,hq,rfl⟩
+    induction q using Sym2.ind with
+    | h x y =>
+      rcases hq with hxy|hyx
+      · exact fwd x y hxy
+      · obtain ⟨i,d,lo,hi,hd,eq⟩ := fwd y x hyx
+        exact ⟨i,d,lo,hi,hd,Sym2.eq_swap.trans eq⟩
+  · rintro ⟨i,d,lo,hi,hd,rfl⟩
+    have lim := bound d hd
+    have pos := (hs d hd).1
+    let x : Fin k := ⟨i-a+o d,by omega⟩
+    let y : Fin k := ⟨x.val+d,by dsimp [x]; omega⟩
+    refine ⟨s(x,y),Or.inl ?_,?_⟩
+    · dsimp [forward,x,y]
+      simpa only [Nat.add_sub_cancel_left] using
+        (show i-a+o d < i-a+o d+d ∧ d∈S ∧ o d ≤ i-a+o d ∧ i-a+o d<t+o d from
+          ⟨by omega,hd,by omega,by omega⟩)
+    · change s(f x,f y) = _
+      rw [next x y d rfl]
+      unfold cell
+      congr 1
+      change (a:Fin n)+((i-a+o d : ℕ):Fin n) = _
+      rw [← Nat.cast_add]
+      congr 1
+      omega
+
+theorem place (hs : Short n S) (o : ℕ → ℕ) {k t : ℕ} (hk : k ≤ n)
+    (bound : ∀ d ∈ S, t + o d + d ≤ k) (a : ℕ) {m : Multiset ℕ}
+    (h : Realizes (window k S o t) m) : Realizes (block n S o a t) m := by
+  exact map_window hs o hk bound a ▸ realizes_map (windowEmbedding a hk) h
+
+end TwoHams.JGraph
+
+open SimpleGraph
+namespace TwoHams.JGraph.Fast
+
+def key {n : ℕ} (e : Sym2 (Fin n)) := e.inf.val * n + e.sup.val
+
+private theorem decode {n : ℕ} (a b : Fin n) :
+    (a.val*n+b.val)/n = a.val ∧ (a.val*n+b.val)%n = b.val := by
+  have pos : 0<n := Nat.zero_lt_of_lt a.isLt
+  simp [Nat.mul_comm a.val n, Nat.mul_add_div pos, Nat.div_eq_of_lt b.isLt,
+    Nat.mod_eq_of_lt b.isLt]
+
+theorem key_inj {n : ℕ} : Function.Injective (key (n:=n)) := by
+  intro e f eq
+  apply Sym2.inf_eq_inf_and_sup_eq_sup.mp
+  exact ⟨Fin.ext ((decode e.inf e.sup).1.symm.trans
+    ((congrArg (·/n) eq).trans (decode f.inf f.sup).1)),
+    Fin.ext ((decode e.inf e.sup).2.symm.trans
+    ((congrArg (·%n) eq).trans (decode f.inf f.sup).2))⟩
+
+def family {n : ℕ} {G : SimpleGraph (Fin n)} (C : Multiset (Cycle G)) : Multiset (Sym2 (Fin n)) :=
+  C.bind fun c => (c.edges : Multiset _)
+
+theorem count_family {n : ℕ} {G : SimpleGraph (Fin n)} (C : Multiset (Cycle G)) (e : Sym2 (Fin n)) :
+    (family C).count e = (C.filter fun c => e ∈ c.edges).card := by
+  induction C using Multiset.induction_on with
+  | empty => simp [family]
+  | cons c C ih =>
+    simp only [family,Multiset.cons_bind,Multiset.count_add] at ih ⊢
+    by_cases h : e ∈ c.edges
+    · simp [h,ih,Nat.add_comm]
+      exact List.count_eq_one_of_mem c.isCycle.isTrail.edges_nodup h
+    · simp [h,ih]
+
+def expected (n : ℕ) (S : Finset ℕ) (o : ℕ → ℕ) (t : ℕ) :=
+  (List.range (n*n)).filter (fun z => decide (forward S o t (z/n) (z%n)))
+
+def Valid {n : ℕ} (E : Multiset (Sym2 (Fin n))) (S : Finset ℕ) (o : ℕ → ℕ) (t : ℕ) :=
+  E.map key = (expected n S o t : Multiset ℕ)
+
+instance {n : ℕ} (E : Multiset (Sym2 (Fin n))) (S : Finset ℕ) (o : ℕ → ℕ) (t : ℕ) :
+    Decidable (Valid E S o t) := inferInstanceAs (Decidable (_ = _))
+
+theorem valid_count {n : ℕ} {E : Multiset (Sym2 (Fin n))} {S o t} (h : Valid E S o t)
+    (i j : Fin n) : E.count s(i,j) = if (window n S o t).Adj i j then 1 else 0 := by
+  rw [← Multiset.count_map_eq_count' key E key_inj s(i,j), h]
+  rw [Multiset.coe_count]
+  have count (a b : Fin n) :
+      (expected n S o t).count (a.val*n+b.val) = if forward S o t a.val b.val then 1 else 0 := by
+    have lt : a.val*n+b.val < n*n := calc
+      _ < a.val*n+n := by omega
+      _ = (a.val+1)*n := by simp [Nat.add_mul]
+      _ ≤ n*n := Nat.mul_le_mul_right _ a.isLt
+    by_cases hit : forward S o t a.val b.val
+    · simp [expected,List.count_filter, (decode a b).1,(decode a b).2,hit,lt]
+    · rw [if_neg hit,List.count_eq_zero]
+      simp [expected,(decode a b).1,(decode a b).2,hit]
+  rcases le_total i j with ij|ji
+  · have rev : ¬ forward S o t j.val i.val := fun h => (not_lt_of_ge ij) h.1
+    simpa [key,Sym2.inf_mk,Sym2.sup_mk,min_eq_left ij,max_eq_right ij,window,rev] using count i j
+  · have rev : ¬ forward S o t i.val j.val := fun h => (not_lt_of_ge ji) h.1
+    simpa [key,Sym2.inf_mk,Sym2.sup_mk,min_eq_right ji,max_eq_left ji,window,rev] using count j i
+
+end TwoHams.JGraph.Fast
+end
+
+/- Ancestor -/
+section
+namespace TwoHams
+
+abbrev rep (k d : ℕ) := Multiset.replicate k d
+
+def parts (x y z : ℕ) := rep x 3 + rep y 4 + rep z 5
+
+def middle (n : ℕ) (a : Multiset ℕ) := a.filter fun x => 6 ≤ x ∧ x < n
+
+def Ancestor (n : ℕ) (a : Multiset ℕ) : Prop :=
+  (middle n a).card ≤ 1 ∧
+  (3 ≤ a.count 5 → 2 * a.count 4 + 6 ≤ n) ∧
+  (2 ≤ a.count 5 → 3 * a.count 3 + 10 ≤ n) ∧
+  (1 ≤ a.count 4 → 1 ≤ a.count 5 → 3 * a.count 3 + 9 ≤ n) ∧
+  (1 ≤ a.count 4 → ∀ x : ℕ, n ≤ x + 2 → x < n → a.count x = 0) ∧
+  (1 ≤ a.count 5 → ∀ x : ℕ, n ≤ x + 4 → x < n → a.count x = 0)
+
+theorem normal_form {n : ℕ} {a : Multiset ℕ} (hn : 15 ≤ n)
+    (bounds : ∀ x ∈ a, 3 ≤ x ∧ x ≤ n) :
+    a = parts (a.count 3) (a.count 4) (a.count 5) + middle n a + rep (a.count n) n := by
+  ext x
+  simp only [parts, rep, middle, Multiset.count_add, Multiset.count_replicate,
+    Multiset.count_filter]
+  by_cases hx : x ∈ a
+  · obtain ⟨lo, hi⟩ := bounds x hx
+    split_ifs <;> grind
+  · have h := Multiset.count_eq_zero.mpr hx
+    split_ifs <;> simp_all
+
+theorem middle_sum_lt {n : ℕ} {a : Multiset ℕ} (hn : 0 < n)
+    (h : (middle n a).card ≤ 1) : (middle n a).sum < n := by
+  rcases Nat.eq_zero_or_pos (middle n a).card with hz | hp
+  · simp_all
+  · obtain ⟨k, hk⟩ := Multiset.card_eq_one.mp (show (middle n a).card = 1 by omega)
+    have hmem : k ∈ middle n a := by simp [hk]
+    have hlt := (Multiset.mem_filter.mp hmem).2.2
+    simpa [hk] using hlt
+
+theorem choose_two_odd {n : ℕ} (hn : Odd n) : n.choose 2 = n * (n / 2) := by
+  obtain ⟨k, rfl⟩ := hn
+  rw [Nat.choose_two_right]
+  have h : 2 * k + 1 - 1 = k * 2 := by omega
+  rw [h, ← Nat.mul_assoc, Nat.mul_div_cancel _ (by decide : 0 < 2)]
+  congr 1
+  omega
+
+@[simp] theorem sum_parts (x y z : ℕ) : (parts x y z).sum = 3*x + 4*y + 5*z := by
+  simp [parts, rep, Nat.mul_comm]
+
+theorem residual_width {n : ℕ} {a : Multiset ℕ} (ho : Odd n) (hn : 15 ≤ n)
+    (bounds : ∀ x ∈ a, 3 ≤ x ∧ x ≤ n) (total : a.sum = n.choose 2)
+    (anc : Ancestor n a) :
+    ∃ w : ℕ, 3 * (a.count 3 % n) + 4 * (a.count 4 % n) + 5 * (a.count 5 % n) +
+      (middle n a).sum = w * n ∧ w ≤ 8 ∧ (a.count 5 ≤ 2 → w ≤ 7) := by
+  have h := congrArg Multiset.sum (normal_form hn bounds)
+  simp only [Multiset.sum_add, sum_parts, rep, Multiset.sum_replicate, smul_eq_mul,
+    total, choose_two_odd ho] at h
+  let c := fun i => a.count i
+  change n * (n / 2) = 3*c 3 + 4*c 4 + 5*c 5 + (middle n a).sum + c n*n at h
+  let e := 3*(c 3 % n) + 4*(c 4 % n) + 5*(c 5 % n) + (middle n a).sum
+  let b := 3*(c 3 / n) + 4*(c 4 / n) + 5*(c 5 / n) + c n
+  have splitSum : n * (n / 2) = e + n*b := by
+    rw [h]
+    dsimp [e, b]
+    have h3 := Nat.mod_add_div (c 3) n
+    have h4 := Nat.mod_add_div (c 4) n
+    have h5 := Nat.mod_add_div (c 5) n
+    nlinarith only [h3, h4, h5]
+  have hdvd : n ∣ e := (Nat.dvd_add_iff_left (Nat.dvd_mul_right n b)).mpr
+    (splitSum ▸ Nat.dvd_mul_right n (n / 2))
+  obtain ⟨w, hw⟩ := hdvd
+  refine ⟨w, hw.trans (Nat.mul_comm ..), ?_⟩
+  have pos : 0 < n := by omega
+  have h3 := Nat.mod_lt (c 3) pos
+  have h4 := Nat.mod_lt (c 4) pos
+  have h5 := Nat.mod_lt (c 5) pos
+  have l3 := Nat.mod_le (c 3) n
+  have l4 := Nat.mod_le (c 4) n
+  have l5 := Nat.mod_le (c 5) n
+  have small := middle_sum_lt pos anc.1
+  obtain ⟨_, A, B, C, _, _⟩ := anc
+  change 3 ≤ c 5 → 2*c 4+6 ≤ n at A
+  change 2 ≤ c 5 → 3*c 3+10 ≤ n at B
+  change 1 ≤ c 4 → 1 ≤ c 5 → 3*c 3+9 ≤ n at C
+  have low (hl : c 5 ≤ 2) : e < n * 8 := by dsimp [e]; omega
+  have high : e < n * 9 := by
+    by_cases hl : c 5 ≤ 2
+    · have := low hl; omega
+    · dsimp [e]; omega
+  constructor
+  · rw [hw] at high
+    exact Nat.le_of_lt_succ (Nat.lt_of_mul_lt_mul_left high)
+  · intro hl
+    have hlow := low hl
+    rw [hw] at hlow
+    exact Nat.le_of_lt_succ (Nat.lt_of_mul_lt_mul_left hlow)
+
+end TwoHams
+end
+
+/- Selection -/
+section
+namespace TwoHams
+
+structure Selection (w p q r d : ℕ) (few other : Prop) where
+  i : ℕ
+  j : ℕ
+  k : ℕ
+  l : ℕ
+  t : ℕ
+  u : ℕ
+  v : ℕ
+  h : ℕ
+  p_eq : p = i+t
+  q_eq : q = j+u
+  r_eq : r = k+v
+  d_eq : d = l+h
+  size : ℕ
+  width : size = w + 3*i + 4*j + 5*k + l
+  range : 2 ≤ size ∧ size ≤ 8
+  low : few → size ≤ 7
+  tiny : size ≤ 3 → t = 0 ∧ u = 0 ∧ v = 0 ∧ 1 ≤ h ∧ l ≤ 1
+  two : size = 2 → l = 1
+  large : 4 ≤ size → 2 ≤ h ∧ l = 0
+  types : (few → v = 0) ∧ (¬ few → t = 0 ∧ u = 0)
+  exception : size = 5 → 0 < j ∨ 0 < k ∨ other
+
+theorem select_blocks {w p q r d : ℕ} {few other : Prop}
+    (hw : w ≤ 8) (hlow : few → w ≤ 7) (hd : 2 ≤ d)
+    (types : (few → r = 0) ∧ (¬ few → p = 0 ∧ q = 0))
+    (nontri : q = 0 → r = 0 → other)
+    (pos : other → 0 < w) (triWidth : ¬ other → w ≤ 2) :
+    Nonempty (Selection w p q r d few other) := by
+  classical
+  obtain ⟨rf, pq⟩ := types
+  by_cases big : 4 ≤ w
+  · refine ⟨⟨0,0,0,0,p,q,r,d,by omega,by omega,by omega,by omega,w,by omega,
+      by omega,hlow,?_,?_,?_,⟨rf,pq⟩,?_⟩⟩
+    all_goals grind
+  by_cases hq : 0 < q
+  · refine ⟨⟨0,1,0,0,p,q-1,r,d,by omega,by omega,by omega,by omega,w+4,by omega,
+      by omega,?_,?_,?_,?_,?_,?_⟩⟩
+    all_goals grind
+  by_cases hr : 0 < r
+  · refine ⟨⟨0,0,1,0,p,q,r-1,d,by omega,by omega,by omega,by omega,w+5,by omega,
+      by omega,?_,?_,?_,?_,?_,?_⟩⟩
+    all_goals grind
+  have ho := nontri (by omega) (by omega)
+  have hpw := pos ho
+  by_cases hp : 0 < p
+  · refine ⟨⟨1,0,0,0,p-1,q,r,d,by omega,by omega,by omega,by omega,w+3,by omega,
+      by omega,?_,?_,?_,?_,?_,?_⟩⟩
+    all_goals grind
+  by_cases addHam : w ≤ 2
+  · refine ⟨⟨0,0,0,1,p,q,r,d-1,by omega,by omega,by omega,by omega,w+1,by omega,
+      by omega,?_,?_,?_,?_,?_,?_⟩⟩
+    all_goals grind
+  · refine ⟨⟨0,0,0,0,p,q,r,d,by omega,by omega,by omega,by omega,w,by omega,
+      by omega,?_,?_,?_,?_,?_,?_⟩⟩
+    all_goals grind
+
+end TwoHams
+end
+
+/- MsLemma -/
+section
+namespace TwoHams
+
+def smallList (n x y z l : ℕ) (E : Multiset ℕ) := parts x y z + E + rep l n
+
+def bulk (n t q r h : ℕ) := parts (t*n) (q*n) (r*n) + rep h n
+
+structure Partition (n : ℕ) (a : Multiset ℕ) where
+  x : ℕ
+  y : ℕ
+  z : ℕ
+  l : ℕ
+  t : ℕ
+  q : ℕ
+  r : ℕ
+  h : ℕ
+  w : ℕ
+  split : a = smallList n x y z l (middle n a) + bulk n t q r h
+  sum_small : (smallList n x y z l (middle n a)).sum = w*n
+  widths : 2 ≤ w ∧ w ≤ 8
+  few_width : a.count 5 ≤ 2 → w ≤ 7
+  tiny : w ≤ 3 → t = 0 ∧ q = 0 ∧ r = 0 ∧ 1 ≤ h ∧ l ≤ 1
+  two : w = 2 → l = 1
+  large : 4 ≤ w → 2 ≤ h ∧ l = 0
+  types : (a.count 5 ≤ 2 → r = 0) ∧ (¬ a.count 5 ≤ 2 → t = 0 ∧ q = 0)
+  exception : w = 5 → 0 < y + z + (middle n a).sum
+
+private theorem count_split (c n i t : ℕ) (ht : c / n = i + t) :
+    c = (c % n + i*n) + t*n := by
+  have := Nat.mod_add_div c n
+  rw [ht, Nat.mul_add] at this
+  simpa [Nat.mul_comm, Nat.add_assoc] using this.symm
+
+private theorem reassemble (n x y z d i j k l t q r h : ℕ) (E : Multiset ℕ)
+    (A : x = x % n + i*n + t*n) (B : y = y % n + j*n + q*n)
+    (C : z = z % n + k*n + r*n) (D : d = l+h) :
+    parts x y z + E + rep d n =
+    smallList n (x%n+i*n) (y%n+j*n) (z%n+k*n) l E + bulk n t q r h := by
+  unfold parts smallList bulk
+  unfold parts
+  nth_rw 1 [A]
+  nth_rw 1 [B]
+  nth_rw 1 [C]
+  rw [D]
+  simp only [rep, Multiset.replicate_add]
+  abel
+
+private theorem middle_zero {n : ℕ} {a : Multiset ℕ} (h : (middle n a).card ≤ 1)
+    (hs : (middle n a).sum = 0) : middle n a = 0 := by
+  by_contra hn
+  have hc : (middle n a).card ≠ 0 := by simpa using hn
+  obtain ⟨v, hv⟩ := Multiset.card_eq_one.mp (show (middle n a).card = 1 by omega)
+  have hm : v ∈ middle n a := by simp [hv]
+  have := (Multiset.mem_filter.mp hm).2.1
+  simp [hv] at hs
+  omega
+
+
+end TwoHams
+end
+
+/- SmallSpec -/
+section
+namespace TwoHams
+
+def jumps (w : ℕ) : Finset ℕ :=
+  if w = 5 ∨ w = 6 then insert (w+1) (Finset.Icc 1 (w-1)) else Finset.Icc 1 w
+
+
+end TwoHams
+end
+
+/- JGraphPacking -/
+section
+open SimpleGraph Fin.NatCast
+
+namespace TwoHams.JGraph
+
+variable {n : ℕ} [NeZero n] {S : Finset ℕ} {o : ℕ → ℕ}
+
+def Pack (n : ℕ) [NeZero n] (S : Finset ℕ) (o : ℕ → ℕ) (t : ℕ) (m : Multiset ℕ) :=
+  ∀ a, a+t ≤ n → Realizes (block n S o a t) m
+
+theorem pack_zero (hs : Short n S) : Pack n S o 0 0 := by
+  classical
+  intro a _
+  refine ⟨0,?_,rfl⟩
+  intro e he
+  have h := (mem_block hs o a 0 e).mp (mem_edgeFinset.mp he)
+  obtain ⟨_,_,_,_,_,_⟩ := h
+  omega
+
+theorem Pack.add {t u : ℕ} {m r : Multiset ℕ} (h : Pack n S o t m)
+    (g : Pack n S o u r) (hs : Short n S) : Pack n S o (t+u) (m+r) := by
+  intro a room
+  exact concat hs o (by omega) (h a (by omega)) (g (a+t) (by omega))
+
+theorem Pack.finish {m : Multiset ℕ} (h : Pack n S o n m) (hs : Short n S) :
+    Realizes (Circulant n S) m := full hs o ▸ h 0 (by omega)
+
+theorem parts_add (x y z i j k : ℕ) :
+    parts (x+i) (y+j) (z+k) = parts x y z + parts i j k := by
+  simp only [parts,rep,Multiset.replicate_add]
+  ac_rfl
+
+theorem pack_step {t x y z b i j k : ℕ} (hs : Short n S)
+    (tile : Pack n S o b (parts i j k))
+    (bg : b ≤ t) (ix : i ≤ x) (jy : j ≤ y) (kz : k ≤ z)
+    (rest : Pack n S o (t-b) (parts (x-i) (y-j) (z-k))) :
+    Pack n S o t (parts x y z) := by
+  simpa only [←parts_add,Nat.sub_add_cancel bg,Nat.sub_add_cancel ix,
+    Nat.sub_add_cancel jy,Nat.sub_add_cancel kz] using rest.add tile hs
+
+structure ClosedTile where
+  cells : ℕ
+  x : ℕ
+  y : ℕ
+  z : ℕ
+  rows : List (List ℕ)
+  deriving DecidableEq
+
+def ClosedTile.vertices (p : ClosedTile) (k : ℕ) [NeZero k] : List (List (Fin k)) :=
+  p.rows.map (List.map fun v : ℕ => (v : Fin k))
+
+def ClosedTile.CheckedWith (p : ClosedTile) (extra : Multiset ℕ) (w pad : ℕ) (S : Finset ℕ) (o : ℕ → ℕ) : Prop :=
+  let k := p.cells+pad+1
+  let G := window k S o p.cells
+  let C := Table.cycles G (p.vertices k)
+  Fast.Valid (Fast.family (G:=G) C) S o p.cells ∧
+    (C.map SimpleGraph.Cycle.length : Multiset ℕ) = parts p.x p.y p.z + extra ∧
+    0 < p.cells ∧ 3*p.x+4*p.y+5*p.z+extra.sum=w*p.cells
+
+instance (p : ClosedTile) (extra : Multiset ℕ) (w pad : ℕ) (S : Finset ℕ) (o : ℕ → ℕ) :
+    Decidable (p.CheckedWith extra w pad S o) := by unfold ClosedTile.CheckedWith; infer_instance
+
+abbrev ClosedTile.Checked (p : ClosedTile) := p.CheckedWith 0
+
+theorem ClosedTile.packWith {p : ClosedTile} {extra : Multiset ℕ} {w pad : ℕ} (hs : Short n S)
+    (bound : ∀ d ∈ S, o d+d ≤ pad+1) (room : p.cells+pad+1 ≤ n)
+    (h : p.CheckedWith extra w pad S o) : Pack n S o p.cells (parts p.x p.y p.z + extra) := by
+  intro a _
+  apply place hs o room (fun d hd => by have := bound d hd; omega)
+  apply Table.realizes _ (p.vertices _) _ _ h.2.1
+  intro i j adj
+  simpa only [if_pos adj, Fast.count_family, Multiset.filter_coe, Multiset.coe_card] using
+    Fast.valid_count h.1 i j
+
+def ClosedTile.Usable (p : ClosedTile) (P : ℕ → ℕ → ℕ → Prop) (x y z : ℕ) : Prop :=
+  p.x ≤ x ∧ p.y ≤ y ∧ p.z ≤ z ∧ P (x-p.x) (y-p.y) (z-p.z)
+
+instance (p : ClosedTile) (P : ℕ → ℕ → ℕ → Prop) [∀ a b c, Decidable (P a b c)] (x y z : ℕ) :
+    Decidable (p.Usable P x y z) := by unfold ClosedTile.Usable; infer_instance
+
+theorem pack_available (hs : Short n S) {w pad : ℕ} (positive : 0 < w)
+    (B : List ClosedTile) (P : ℕ → ℕ → ℕ → Prop)
+    (tables : ∀ p ∈ B, p.Checked w pad S o) (available : ∀ p ∈ B, Pack n S o p.cells (parts p.x p.y p.z))
+    (peel : ∀ x y z, P x y z → 0<x+y+z → (3*x+4*y+5*z)%w=0 →
+      ∃ p ∈ B, p.Usable P x y z)
+    (t x y z : ℕ) (total : 3*x+4*y+5*z=w*t) (ok : P x y z) :
+    Pack n S o t (parts x y z) := by
+  induction t using Nat.strong_induction_on generalizing x y z with
+  | h t ih =>
+    by_cases zero : x+y+z=0
+    · obtain ⟨rfl,rfl,rfl⟩ : x=0 ∧ y=0 ∧ z=0 := by omega
+      have ht : t=0 := by simpa [Nat.ne_of_gt positive] using total.symm
+      subst t
+      simpa [parts,rep] using (pack_zero (o := o) hs)
+    obtain ⟨p,hp,hx,hy,hz,hP⟩ := peel x y z ok (by omega) (by simp [total])
+    have check := tables p hp
+    have eq : 3*p.x+4*p.y+5*p.z = w*p.cells := by simpa using check.2.2.2
+    have lower : p.cells ≤ t := by
+      by_contra! lt
+      have := Nat.mul_lt_mul_of_pos_left lt positive
+      omega
+    apply pack_step (i := p.x) (j := p.y) (k := p.z) (b := p.cells) hs (available p hp) lower hx hy hz
+    apply ih _ (by have hc : 0 < p.cells := check.2.2.1; omega) _ _ _ _ hP
+    rw [Nat.mul_sub,Nat.mul_sub,Nat.mul_sub,Nat.mul_sub]
+    omega
+
+theorem pack_tiles (hs : Short n S) {w pad : ℕ} (positive : 0 < w)
+    (B : List ClosedTile) (P : ℕ → ℕ → ℕ → Prop)
+    (bound : ∀ d ∈ S, o d+d ≤ pad+1)
+    (tables : ∀ p ∈ B, p.Checked w pad S o) (room : ∀ p ∈ B, p.cells+pad+1 ≤ n)
+    (peel : ∀ x y z, P x y z → 0<x+y+z → (3*x+4*y+5*z)%w=0 →
+      ∃ p ∈ B, p.Usable P x y z)
+    (t x y z : ℕ) (total : 3*x+4*y+5*z=w*t) (ok : P x y z) :
+    Pack n S o t (parts x y z) := by
+  apply pack_available hs positive B P tables _ peel t x y z total ok
+  intro p hp
+  simpa using ClosedTile.packWith hs bound (room p hp) (tables p hp)
+
+theorem fill_available {w pad k x y z : ℕ} {p : ClosedTile}
+    (hs : Short n S) 
+    (table : p.CheckedWith {k} w pad S o) (lower : p.cells ≤ n)
+    (placed : Pack n S o p.cells (parts p.x p.y p.z + {k}))
+    (hx : p.x ≤ x) (hy : p.y ≤ y) (hz : p.z ≤ z)
+    (total : 3*x+4*y+5*z+k=w*n)
+    (fill : ∀ t i j l, 3*i+4*j+5*l = w*t → Pack n S o t (parts i j l)) :
+    Realizes (Circulant n S) (parts x y z + {k}) := by
+  have eq : 3*p.x+4*p.y+5*p.z+k = w*p.cells := by simpa using table.2.2.2
+  have small := fill (n-p.cells) (x-p.x) (y-p.y) (z-p.z) (by
+    rw [Nat.mul_sub,Nat.mul_sub,Nat.mul_sub,Nat.mul_sub]
+    omega)
+  have both := small.add placed hs
+  rw [Nat.sub_add_cancel lower,←add_assoc,←parts_add,Nat.sub_add_cancel hx,
+    Nat.sub_add_cancel hy,Nat.sub_add_cancel hz] at both
+  exact both.finish hs
+
+theorem fill_middle {w pad k x y z : ℕ} {p : ClosedTile}
+    (hs : Short n S) (bound : ∀ d ∈ S, o d+d ≤ pad+1)
+    (table : p.CheckedWith {k} w pad S o) (room : p.cells+pad+1 ≤ n)
+    (hx : p.x ≤ x) (hy : p.y ≤ y) (hz : p.z ≤ z)
+    (total : 3*x+4*y+5*z+k=w*n)
+    (fill : ∀ t i j l, 3*i+4*j+5*l = w*t → Pack n S o t (parts i j l)) :
+    Realizes (Circulant n S) (parts x y z + {k}) := by
+  exact fill_available hs table (by omega) (ClosedTile.packWith hs bound room table)
+    hx hy hz total fill
+
+end TwoHams.JGraph
+end
+
+/- JGraphMiddle -/
+section
+namespace TwoHams.JGraph
+
+def ClosedTile.Fits (p : ClosedTile) (x y z : ℕ) :=
+  p.x ≤ x ∧ p.y ≤ y ∧ p.z ≤ z
+
+instance (p : ClosedTile) (x y z : ℕ) : Decidable (p.Fits x y z) := by
+  unfold ClosedTile.Fits; infer_instance
+
+theorem choose_middle {w k X Y Z : ℕ} (B : List ClosedTile)
+    (bounds : ∀ n x y z : ℕ, 3*x+4*y+5*z+k=w*n →
+      (n<k+5 ∨ (x<w ∧ y<w ∧ z<w)) → x<X ∧ y<Y ∧ z<Z)
+    (finite : ∀ i : Fin X, ∀ j : Fin Y, ∀ l : Fin Z,
+      let s := 3*i.val+4*j.val+5*l.val+k
+      w*k ≤ s → s%w=0 → ∃ p ∈ B, p.Fits i j l)
+    (n x y z : ℕ) (kn : k≤n) (total : 3*x+4*y+5*z+k=w*n) :
+    ∃ p ∈ B, p.Fits x y z := by
+  induction n using Nat.strong_induction_on generalizing x y z with
+  | h n ih =>
+    by_cases base : n<k+5 ∨ (x<w ∧ y<w ∧ z<w)
+    · obtain ⟨hx,hy,hz⟩ := bounds n x y z total base
+      exact finite ⟨x,hx⟩ ⟨y,hy⟩ ⟨z,hz⟩ (by
+        change w*k ≤ 3*x+4*y+5*z+k; rw [total]; exact Nat.mul_le_mul_left w kn)
+        (by change (3*x+4*y+5*z+k)%w=0; simp [total])
+    by_cases hx : w ≤ x
+    · obtain ⟨p,hp,px,py,pz⟩ := ih (n-3) (by omega) (x-w) y z (by omega) (by
+        rw [Nat.mul_sub,Nat.mul_sub,Nat.mul_comm w 3]; omega)
+      exact ⟨p,hp,by omega,py,pz⟩
+    by_cases hy : w ≤ y
+    · obtain ⟨p,hp,px,py,pz⟩ := ih (n-4) (by omega) x (y-w) z (by omega) (by
+        rw [Nat.mul_sub,Nat.mul_sub,Nat.mul_comm w 4]; omega)
+      exact ⟨p,hp,px,by omega,pz⟩
+    obtain ⟨p,hp,px,py,pz⟩ := ih (n-5) (by omega) x y (z-w) (by omega) (by
+      rw [Nat.mul_sub,Nat.mul_sub,Nat.mul_comm w 5]; omega)
+    exact ⟨p,hp,px,py,by omega⟩
+
+end TwoHams.JGraph
+end
+
+/- JGraphWrap -/
+section
+open SimpleGraph Fin.NatCast
+
+namespace TwoHams.JGraph
+
+private def rawBlock (n : ℕ) [NeZero n] (S : Finset ℕ) (o : ℕ → ℕ) (t : ℕ) :
+    SimpleGraph (Fin n) where
+  Adj x y := x ≠ y ∧ ∃ i ∈ Finset.range t, ∃ d ∈ S, s(x,y) = cell n o i d
+  symm.symm x y h := by
+    obtain ⟨ne,i,hi,d,hd,eq⟩ := h
+    exact ⟨ne.symm,i,hi,d,hd,Sym2.eq_swap.trans eq⟩
+  loopless := ⟨fun _ h => h.1 rfl⟩
+
+private def oriented {n : ℕ} [NeZero n] (o : ℕ → ℕ) (t : ℕ) (x y : Fin n) (d : ℕ) : Prop :=
+  x + (d : Fin n) = y ∧ (x - (o d : Fin n)).val < t
+
+private theorem oriented_iff {n : ℕ} [NeZero n] (o : ℕ → ℕ) (t : ℕ) (x y : Fin n) (d : ℕ) :
+    oriented o t x y d ↔ ∃ i < t, ((i + o d : ℕ) : Fin n) = x ∧ x + (d : Fin n) = y := by
+  constructor
+  · rintro ⟨step,lt⟩
+    exact ⟨_,lt,by simp,step⟩
+  · rintro ⟨i,lt,rfl,step⟩
+    refine ⟨step,?_⟩
+    simp only [Nat.cast_add,add_sub_cancel_right,Fin.val_natCast]
+    exact (Nat.mod_le _ _).trans_lt lt
+
+private theorem adj_iff_oriented {n : ℕ} [NeZero n] (S : Finset ℕ) (o : ℕ → ℕ) (t : ℕ) (x y : Fin n) :
+    (x ≠ y ∧ ∃ d ∈ S, oriented o t x y d ∨ oriented o t y x d) ↔
+      (rawBlock n S o t).Adj x y := by
+  constructor
+  · rintro ⟨ne,d,hd,h⟩
+    refine ⟨ne,?_⟩
+    rcases h with h|h
+    · obtain ⟨i,hi,e,s⟩ := (oriented_iff _ _ _ _ _).mp h
+      exact ⟨i,Finset.mem_range.mpr hi,d,hd,Sym2.eq_iff.mpr (.inl ⟨e.symm,by rw [e,s]⟩)⟩
+    · obtain ⟨i,hi,e,s⟩ := (oriented_iff _ _ _ _ _).mp h
+      exact ⟨i,Finset.mem_range.mpr hi,d,hd,Sym2.eq_iff.mpr (.inr ⟨by rw [e,s],e.symm⟩)⟩
+  · rintro ⟨ne,i,hi,d,hd,eq⟩
+    refine ⟨ne,d,hd,?_⟩
+    rcases Sym2.eq_iff.mp eq with ⟨a,b⟩|⟨a,b⟩
+    · exact Or.inl ((oriented_iff _ _ _ _ _).mpr ⟨i,Finset.mem_range.mp hi,a.symm,a ▸ b.symm⟩)
+    · exact Or.inr ((oriented_iff _ _ _ _ _).mpr ⟨i,Finset.mem_range.mp hi,b.symm,b ▸ a.symm⟩)
+
+local instance (o : ℕ → ℕ) (t : ℕ) {n : ℕ} [NeZero n] (x y : Fin n) (d : ℕ) :
+    Decidable (oriented o t x y d) := by unfold oriented; infer_instance
+
+local instance (n : ℕ) [NeZero n] (S : Finset ℕ) (o : ℕ → ℕ) (t : ℕ) :
+    DecidableRel (rawBlock n S o t).Adj :=
+  fun x y => decidable_of_iff _ (adj_iff_oriented S o t x y)
+
+private def blockKeys (n : ℕ) [NeZero n] (S : Finset ℕ) (o : ℕ → ℕ) (t : ℕ) :=
+  ((Multiset.range t).bind fun i => S.val.map fun d => Fast.key (cell n o i d)).dedup
+
+def ClosedTile.CheckedMod (p : ClosedTile) (extra : Multiset ℕ) (n : ℕ)
+    [NeZero n] (S : Finset ℕ) (o : ℕ → ℕ) : Prop :=
+  let G := rawBlock n S o p.cells
+  let C := Table.cycles G (p.vertices n)
+  (Fast.family (G:=G) C).map Fast.key = blockKeys n S o p.cells ∧
+    (C.map SimpleGraph.Cycle.length : Multiset ℕ) = parts p.x p.y p.z + extra
+
+instance (p : ClosedTile) (extra : Multiset ℕ) (n : ℕ) [NeZero n] (S : Finset ℕ) (o : ℕ → ℕ) :
+    Decidable (p.CheckedMod extra n S o) := by unfold ClosedTile.CheckedMod; infer_instance
+
+theorem ClosedTile.packMod {n : ℕ} [NeZero n] {S : Finset ℕ} {o : ℕ → ℕ}
+    {p : ClosedTile} {extra : Multiset ℕ} (hs : Short n S) (h : p.CheckedMod extra n S o) :
+    Pack n S o p.cells (parts p.x p.y p.z + extra) := by
+  intro a _
+  let f : Fin n ↪ Fin n := (Equiv.addLeft (a : Fin n)).toEmbedding
+  have shift (i d : ℕ) : f.sym2Map (cell n o i d) = cell n o (a+i) d := by
+    change s((a:Fin n)+((i+o d:ℕ):Fin n), (a:Fin n)+(((i+o d:ℕ):Fin n)+(d:Fin n))) = _
+    simp only [cell,stepEdge,Nat.cast_add,add_assoc]
+  have edge (e) : e ∈ (rawBlock n S o p.cells).edgeSet ↔
+      ∃ i < p.cells, ∃ d ∈ S, e = cell n o i d := by
+    induction e using Sym2.ind with
+    | h x y =>
+      change (_ ∧ _) ↔ _
+      simp only [Finset.mem_range]
+      apply and_iff_right_of_imp
+      rintro ⟨i,hi,d,hd,eq⟩
+      have he := (circulant_edge_iff hs s(x,y)).mpr ⟨d,hd,_,eq⟩
+      exact (Circulant n S).ne_of_adj he
+  have eq : (rawBlock n S o p.cells).map f = block n S o a p.cells := by
+    apply edgeSet_inj.mp
+    ext e
+    rw [edgeSet_map,Set.mem_image,mem_block hs]
+    simp only [edge]
+    constructor
+    · rintro ⟨_,⟨i,hi,d,hd,rfl⟩,rfl⟩
+      exact ⟨a+i,d,by omega,by omega,hd,shift i d⟩
+    · rintro ⟨i,d,lo,hi,hd,rfl⟩
+      refine ⟨_,⟨i-a,by omega,d,hd,rfl⟩,?_⟩
+      rw [shift,show a+(i-a)=i by omega]
+  apply eq ▸ realizes_map f (Table.realizes _ (p.vertices n) _ _ h.2)
+  intro u v adj
+  obtain ⟨_,i,hi,d,hd,e⟩ := adj
+  have hit : Fast.key s(u,v) ∈ blockKeys n S o p.cells := by
+    apply Multiset.mem_dedup.mpr
+    apply Multiset.mem_bind.mpr
+    exact ⟨i, Multiset.mem_range.mpr (Finset.mem_range.mp hi),Multiset.mem_map.mpr ⟨d,hd,congrArg Fast.key e.symm⟩⟩
+  have cnt : (blockKeys n S o p.cells).count (Fast.key s(u,v)) = 1 := Multiset.count_eq_one_of_mem (Multiset.nodup_dedup _) hit
+  rw [← h.1,Multiset.count_map_eq_count' _ _ Fast.key_inj] at cnt
+  simpa only [Fast.count_family, Multiset.filter_coe, Multiset.coe_card] using cnt
+
+end TwoHams.JGraph
+end
+
+/- JGraph4 -/
+section
+open SimpleGraph
+
+namespace TwoHams.JGraph.Width4
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+abbrev S : Finset ℕ := {1,2,3,4}
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+def o : ℕ → ℕ
+  | 1 => 2
+  | 2 => 2
+  | _ => 0
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private def tiles : List ClosedTile := [
+  ⟨1,0,1,0,
+    [[0,4,2,3]]⟩,
+  ⟨2,1,0,1,
+    [[0,4,1,5,3], [2,3,4]]⟩,
+  ⟨3,4,0,0,
+    [[0,4,3], [1,5,4], [2,6,4], [2,5,3]]⟩,
+  ⟨4,2,0,2,
+    [[0,4,2,5,3], [1,5,7,3,4], [2,6,3], [4,5,6]]⟩,
+  ⟨5,0,0,4,
+    [[0,4,2,5,3], [1,5,6,3,4], [2,6,4,7,3], [4,8,6,7,5]]⟩]
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private abbrev Good (_x _y _z : ℕ) : Prop :=
+  True
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem checked : ∀ p ∈ tiles, p.Checked 4 3 S o := by decide +kernel
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem peel (x y z : ℕ) (ok : Good x y z) (pos : 0 < x+y+z)
+    (eq : (3*x+4*y+5*z)%4=0) : ∃ p ∈ tiles, p.Usable Good x y z := by
+  by_cases large : 4 ≤ x
+  · refine ⟨tiles[2],by decide,?_⟩
+    change 4 ≤ x ∧ 0 ≤ y ∧ 0 ≤ z ∧ Good (x-4) (y-0) (z-0)
+    simp only [Good, and_true]
+    omega
+  by_cases large : 1 ≤ y
+  · refine ⟨tiles[0],by decide,?_⟩
+    change 0 ≤ x ∧ 1 ≤ y ∧ 0 ≤ z ∧ Good (x-0) (y-1) (z-0)
+    simp only [Good, and_true]
+    omega
+  by_cases large : 4 ≤ z
+  · refine ⟨tiles[4],by decide,?_⟩
+    change 0 ≤ x ∧ 0 ≤ y ∧ 4 ≤ z ∧ Good (x-0) (y-0) (z-4)
+    simp only [Good, and_true]
+    omega
+  have finite : ∀ i : Fin 4, ∀ j : Fin 1, ∀ k : Fin 4, Good i j k →
+      0 < i.val+j.val+k.val → (3*i.val+4*j.val+5*k.val)%4=0 →
+      ∃ p ∈ tiles, p.Usable Good i j k := by decide +kernel
+  exact finite ⟨x,by omega⟩ ⟨y,by omega⟩ ⟨z,by omega⟩ ok pos eq
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem pack345 {n : ℕ} [NeZero n] (hn : 9 ≤ n) (t x y z : ℕ)
+    (total : 3*x+4*y+5*z=4*t) : Pack n S o t (parts x y z) := by
+  have hs : Short n S := by
+    intro d hd
+    simp only [S,Finset.mem_insert,Finset.mem_singleton] at hd
+    omega
+  have fits : ∀ p ∈ tiles, p.cells+3+1 ≤ 9 := by decide
+  exact pack_tiles hs (by decide) tiles Good (by decide) checked
+    (fun p hp => (fits p hp).trans hn) peel t x y z total trivial
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem closed345 {n : ℕ} [NeZero n] (hn : 9 ≤ n) (x y z : ℕ)
+    (total : 3*x+4*y+5*z=4*n) : Realizes (Circulant n (jumps 4)) (parts x y z) := by
+  rw [show jumps 4 = S by decide]
+  apply (pack345 hn n x y z total).finish
+  intro d hd
+  simp only [S,Finset.mem_insert,Finset.mem_singleton] at hd
+  omega
+
+end TwoHams.JGraph.Width4
+end
+
+/- JGraph4Middle -/
+section
+open SimpleGraph
+
+namespace TwoHams.JGraph.Width4
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+private def bases : ℕ → List ClosedTile
+  | 6 => [
+    ⟨3,2,0,0, [[0,4,1,5,2,3], [2,6,4], [3,4,5]]⟩,
+    ⟨4,0,0,2, [[0,4,1,5,2,3], [2,6,5,3,4], [4,5,7,3,6]]⟩]
+  | 7 => [
+    
+    ⟨8,0,0,5, [[0,3,2,5,4],[1,4,3,7,11,9,5],[2,4,7,5,6],[3,5,8,4,6],[6,7,8,9,10],[6,8,10,7,9]]⟩,
+    ⟨7,2,0,3, [[0,3,2,6,5,1,4],[2,4,3,7,5],[3,5,4,7,6],[4,6,8],[5,8,9],[6,9,7,8,10]]⟩,
+    ⟨4,0,1,1, [[0,4,1,5,2,6,3], [2,3,5,6,4], [3,7,5,4]]⟩,
+    ⟨4,3,0,0, [[0,4,1,5,2,6,3], [2,3,4], [3,7,5], [4,5,6]]⟩]
+  | 8 => [
+    ⟨5,0,3,0, [[0,4,1,5,2,6,7,3], [2,3,6,4], [3,4,7,5], [4,8,6,5]]⟩,
+    ⟨5,1,1,1, [[0,4,1,5,2,6,7,3], [2,3,4], [3,6,8,4,5], [4,7,5,6]]⟩,
+    ⟨5,4,0,0, [[0,4,1,5,2,6,7,3], [2,3,4], [3,6,5], [4,8,6], [4,7,5]]⟩,
+    ⟨6,2,0,2, [[0,4,1,5,2,6,7,3], [2,3,4], [3,6,8,4,5], [4,7,9,5,6], [5,8,7]]⟩,
+    ⟨7,0,0,4, [[0,4,1,5,2,6,7,3], [2,3,5,6,4], [3,6,8,5,4], [5,9,8,4,7], [7,8,10,6,9]]⟩]
+  | 9 => [
+    ⟨6,0,0,3, [[2,6,8,4,1,5,9,7,3], [0,4,2,5,3], [3,6,7,5,4], [4,7,8,5,6]]⟩,
+    ⟨6,1,3,0, [[2,6,8,4,1,5,9,7,3], [0,4,3], [2,5,6,4], [3,6,7,5], [4,7,8,5]]⟩,
+    ⟨6,2,1,1, [[2,6,8,4,1,5,9,7,3], [0,4,2,5,3], [3,6,4], [4,7,5], [5,8,7,6]]⟩,
+    ⟨6,5,0,0, [[2,6,8,4,1,5,9,7,3], [0,4,3], [2,5,4], [3,6,5], [4,7,6], [5,8,7]]⟩,
+    ⟨7,3,0,2, [[2,3,7,9,6,10,8,5,4], [0,4,1,5,3], [2,6,5], [3,6,4], [5,9,8,4,7], [6,7,8]]⟩]
+  | 10 => [
+    ⟨7,0,2,2, [[2,3,7,9,6,10,8,5,1,4], [0,4,6,5,3], [3,6,2,5,4], [4,8,6,7], [5,9,8,7]]⟩,
+    ⟨7,1,0,3, [[2,3,7,9,6,10,8,5,1,4], [0,4,3], [2,6,4,7,5], [3,6,8,4,5], [5,9,8,7,6]]⟩,
+    ⟨7,2,3,0, [[2,3,7,9,6,10,8,5,1,4], [0,4,3], [2,6,4,5], [3,6,5], [4,8,6,7], [5,9,8,7]]⟩,
+    ⟨7,3,1,1, [[2,3,7,9,6,10,8,5,1,4], [0,4,3], [2,6,4,7,5], [3,6,5], [4,8,9,5], [6,7,8]]⟩,
+    ⟨7,6,0,0, [[2,5,1,4,8,10,6,9,7,3], [0,4,3], [3,6,5], [4,7,5], [2,6,4], [5,9,8], [6,7,8]]⟩,
+    ⟨8,4,0,2, [[2,3,5,6,9,11,7,10,8,4], [0,4,3], [1,5,2,6,4], [3,7,6], [4,7,5], [6,10,9,5,8], [7,8,9]]⟩,
+    ⟨10,0,0,6, [[4,5,7,8,11,13,9,12,10,6], [0,4,2,5,3], [1,5,6,3,4], [2,6,9,7,3], [4,8,10,11,7], [5,9,11,12,8], [6,7,10,9,8]]⟩]
+  | 11 => [
+    ⟨8,0,4,1, [[2,6,9,11,7,10,8,4,1,5,3], [0,4,6,7,3], [2,5,7,4], [3,6,5,4], [5,9,7,8], [6,10,9,8]]⟩,
+    ⟨8,1,2,2, [[2,6,9,11,7,10,8,4,1,5,3], [0,4,3], [2,5,7,6,4], [4,7,3,6,5], [5,9,7,8], [6,10,9,8]]⟩,
+    ⟨8,2,0,3, [[2,6,9,11,7,10,8,4,1,5,3], [0,4,3], [2,5,4], [3,7,5,8,6], [4,7,9,5,6], [6,10,9,8,7]]⟩,
+    ⟨8,3,3,0, [[2,6,9,11,7,10,8,4,1,5,3], [0,4,3], [2,5,4], [3,7,5,6], [4,7,6], [5,9,7,8], [6,10,9,8]]⟩,
+    ⟨8,4,1,1, [[2,6,9,11,7,10,8,4,1,5,3], [0,4,3], [2,5,4], [3,7,5,8,6], [4,7,6], [5,9,10,6], [7,8,9]]⟩,
+    ⟨8,7,0,0, [[2,6,10,8,4,1,5,9,11,7,3], [0,4,3], [3,6,5], [2,5,4], [6,9,8], [4,7,6], [5,8,7], [7,10,9]]⟩,
+    ⟨9,0,0,5, [[2,3,5,9,11,8,12,10,7,6,4], [0,4,5,6,3], [1,5,7,3,4], [2,6,9,8,5], [4,8,10,9,7], [6,10,11,7,8]]⟩,
+    ⟨9,5,0,2, [[2,3,5,9,11,8,12,10,7,6,4], [0,4,3], [1,5,4], [2,6,3,7,5], [4,8,7], [5,8,6], [7,11,10,6,9], [8,9,10]]⟩]
+  | 12 => [
+    ⟨9,0,1,4, [[2,3,6,7,10,12,8,11,9,5,1,4], [0,4,6,5,3], [2,6,9,7,5], [3,7,8,5,4], [4,8,10,11,7], [6,10,9,8]]⟩,
+    ⟨9,0,6,0, [[2,3,6,7,10,12,8,11,9,5,1,4], [0,4,5,3], [2,6,8,5], [3,7,8,4], [4,7,5,6], [6,10,8,9], [7,11,10,9]]⟩,
+    ⟨9,1,4,1, [[2,3,6,7,10,12,8,11,9,5,1,4], [0,4,3], [2,6,4,7,5], [3,7,8,5], [4,8,6,5], [6,10,8,9], [7,11,10,9]]⟩,
+    ⟨9,2,2,2, [[2,3,6,7,10,12,8,11,9,5,1,4], [0,4,3], [2,6,4,7,5], [3,7,8,4,5], [5,8,6], [6,10,8,9], [7,11,10,9]]⟩,
+    ⟨9,3,0,3, [[2,3,6,7,10,12,8,11,9,5,1,4], [0,4,3], [2,6,4,7,5], [3,7,8,4,5], [5,8,6], [6,10,9], [7,11,10,8,9]]⟩,
+    ⟨9,4,3,0, [[2,3,6,7,10,12,8,11,9,5,1,4], [0,4,3], [2,6,4,5], [3,7,5], [4,8,7], [5,8,6], [6,10,8,9], [7,11,10,9]]⟩,
+    ⟨9,5,1,1, [[2,3,6,7,10,12,8,11,9,5,1,4], [0,4,3], [2,6,4,5], [5,8,6], [3,7,5], [6,10,9], [4,8,10,11,7], [7,8,9]]⟩,
+    ⟨9,8,0,0, [[2,3,6,10,12,8,7,11,9,5,1,4], [0,4,3], [4,8,5], [3,7,5], [2,6,5], [4,7,6], [7,10,9], [6,9,8], [8,11,10]]⟩,
+    ⟨10,1,0,5, [[2,6,10,12,9,13,11,8,7,5,3,4], [0,4,6,7,3], [1,5,6,8,4], [2,5,9,6,3], [4,7,9,8,5], [8,12,11,9,10], [7,11,10]]⟩,
+    ⟨10,6,0,2, [[2,6,10,12,8,9,13,11,7,5,3,4], [0,4,6,7,3], [1,5,4], [2,5,8,6,3], [5,9,6], [4,8,7], [8,11,10], [7,10,9], [9,12,11]]⟩,
+    ⟨13,0,0,8, [[5,9,13,15,12,16,14,11,10,8,6,7], [0,4,2,5,3], [1,5,6,3,4], [2,6,9,7,3], [4,8,7,10,6], [4,7,11,8,5], [8,12,14,10,9], [9,12,10,13,11], [11,15,14,13,12]]⟩]
+  | 13 => [
+    ⟨10,0,3,3, [[2,6,10,12,9,13,11,8,7,3,5,1,4], [0,4,5,2,3], [3,6,5,7,4], [4,8,5,9,6], [6,7,9,8], [7,11,9,10], [8,12,11,10]]⟩,
+    ⟨10,1,1,4, [[2,6,10,12,9,13,11,8,7,3,5,1,4], [0,4,5,2,3], [3,6,4], [5,6,8,4,7], [5,9,7,10,8], [6,9,11,7], [8,12,11,10,9]]⟩,
+    ⟨10,1,6,0, [[2,6,10,12,9,13,11,8,7,3,5,1,4], [0,4,3], [2,5,6,3], [4,8,6,7], [4,5,9,6], [5,8,9,7], [7,11,9,10], [8,12,11,10]]⟩,
+    ⟨10,2,4,1, [[2,6,10,12,9,13,11,8,7,3,5,1,4], [0,4,5,2,3], [3,6,4], [4,8,6,7], [5,9,7], [5,8,9,6], [7,11,9,10], [8,12,11,10]]⟩,
+    ⟨10,3,2,2, [[2,6,10,12,9,13,11,8,7,3,5,1,4], [0,4,5,2,3], [3,6,4], [5,6,8,4,7], [5,9,8], [6,9,7], [7,11,9,10], [8,12,11,10]]⟩,
+    ⟨10,4,0,3, [[2,6,10,12,9,13,11,8,7,3,5,1,4], [0,4,5,2,3], [3,6,4], [5,6,8,4,7], [5,9,8], [6,9,7], [8,12,11,7,10], [9,10,11]]⟩,
+    ⟨10,5,3,0, [[2,6,10,12,9,13,11,8,7,3,5,1,4], [0,4,3], [2,5,6,3], [4,8,6], [4,7,5], [6,9,11,7], [5,9,8], [7,10,9], [8,12,11,10]]⟩,
+    ⟨10,6,1,1, [[2,6,10,12,9,13,11,8,7,3,5,1,4], [0,4,3], [2,5,6,3], [5,9,7], [4,8,5], [4,7,6], [8,12,11,7,10], [6,9,8], [9,10,11]]⟩,
+    ⟨10,9,0,0, [[2,6,10,12,8,9,13,11,7,4,1,5,3], [2,5,4], [0,4,3], [5,9,6], [3,7,6], [4,8,6], [5,8,7], [8,11,10], [7,10,9], [9,12,11]]⟩,
+    ⟨11,2,0,5, [[2,3,7,11,13,10,14,12,9,8,5,6,4], [0,4,1,5,3], [3,6,2,5,4], [4,8,6,9,7], [5,9,10,6,7], [7,10,8], [8,12,11], [9,13,12,10,11]]⟩,
+    ⟨11,7,0,2, [[2,3,7,11,13,9,10,14,12,8,5,6,4], [1,5,4], [2,6,9,7,5], [0,4,3], [3,6,8,9,5], [4,8,7], [9,12,11], [6,10,7], [8,11,10], [10,13,12]]⟩,
+    ⟨12,0,0,7, [[3,4,8,12,14,11,15,13,10,9,6,7,5], [0,4,2,6,3], [1,5,8,6,4], [2,5,4,7,3], [5,9,7,10,6], [7,11,13,9,8], [8,11,9,12,10], [10,14,13,12,11]]⟩]
+  | _ => []
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+def windowBound : ℕ → ℕ
+  | 6 => 8
+  | 7 => 12
+  | 8 => 11
+  | 9 => 11
+  | 10 => 14
+  | 11 => 13
+  | 12 => 17
+  | 13 => 16
+  | _ => 0
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+private theorem middleChecked (k : ℕ) (lo : 6 ≤ k) (hi : k ≤ 13) :
+    ∀ p ∈ bases k, p.CheckedWith {k} 4 3 S o := by
+  interval_cases k <;> decide +kernel
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+private theorem selectRow (k n x y z : ℕ) (lo : 6 ≤ k) (hi : k ≤ 13)
+    (kn : k ≤ n) (total : 3*x+4*y+5*z+k=4*n) : ∃ p ∈ bases k, p.Fits x y z := by
+  apply choose_middle (X := 19) (Y := 14) (Z := 12) (bases k) _ _ n x y z kn total
+  · intro n x y z eq small
+    omega
+  · interval_cases k <;> decide +kernel
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+private theorem wrap15 (k : ℕ) (lo : 6≤k) (hi : k≤13) (kn : k≤15) :
+    ∀ q ∈ bases k, 15 < q.cells+3+1 → q.cells ≤ 15 → q.CheckedMod {k} 15 S o := by
+  interval_cases k <;> first | omega | decide +kernel
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+private theorem wrap16 (k : ℕ) (lo : 6≤k) (hi : k≤13) (kn : k≤16) :
+    ∀ q ∈ bases k, 16 < q.cells+3+1 → q.cells ≤ 16 → q.CheckedMod {k} 16 S o := by
+  interval_cases k <;> first | omega | decide +kernel
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+theorem middle345 {n : ℕ} [NeZero n] (hn : 15 ≤ n) (k x y z : ℕ)
+    (lo : 6≤k) (hi : k≤13) (kn : k≤n)
+    (total : 3*x+4*y+5*z+k=4*n) : Realizes (Circulant n (jumps 4)) (parts x y z + {k}) := by
+  rw [show jumps 4 = S by decide]
+  obtain ⟨p,hp,hx,hy,hz⟩ := selectRow k n x y z lo hi kn total
+  have fit : ∀ q ∈ bases k, q.cells+3+1 ≤ windowBound k := by
+    interval_cases k <;> decide
+  have hs : Short n S := by
+    intro d hd
+    simp only [S,Finset.mem_insert,Finset.mem_singleton] at hd
+    omega
+  have cert := middleChecked k lo hi p hp
+  by_cases room : p.cells+3+1 ≤ n
+  · exact fill_middle hs (by decide) cert room hx hy hz total (pack345 (by omega))
+  have bound : windowBound k ≤ 17 := by interval_cases k <;> decide
+  have lim := fit p hp
+  have upper : n < 17 := by omega
+  have wt : 3*p.x+4*p.y+5*p.z+k=4*p.cells := by simpa using cert.2.2.2
+  have lower : p.cells ≤ n := by omega
+  have wrapped : p.CheckedMod {k} n S o := by
+    interval_cases n
+    · exact wrap15 k lo hi kn p hp (by omega) lower
+    · exact wrap16 k lo hi kn p hp (by omega) lower
+  exact fill_available hs cert lower (ClosedTile.packMod hs wrapped)
+    hx hy hz total (pack345 (by omega))
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+def baseRows (k : ℕ) := bases k
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
+theorem choose_base {k t x y z : ℕ} (lo : 6 ≤ k) (hi : k ≤ 13) (kt : k ≤ t)
+    (sum : 3*x+4*y+5*z+k=4*t) : ∃ r∈baseRows k, r.Fits x y z :=
+  selectRow k t x y z lo hi kt sum
+
+end TwoHams.JGraph.Width4
+end
+
+/- JGraphPaths -/
+section
+open SimpleGraph AlspachConjecture
+
+namespace TwoHams.JGraph
+
+variable {V : Type*} [DecidableEq V] {G : SimpleGraph V}
+
+structure OpenPiece (G : SimpleGraph V) (u v : V) where
+  cycles : Multiset (SimpleGraph.Cycle G)
+  path : G.Walk u v
+  simple : path.IsPath
+
+structure Arms (G : SimpleGraph V) (a u v b : V) where
+  cycles : Multiset (SimpleGraph.Cycle G)
+  left : G.Walk a u
+  right : G.Walk v b
+  leftSimple : left.IsPath
+  rightSimple : right.IsPath
+
+def OpenPiece.uses {u v} (p : OpenPiece G u v) (e : Sym2 V) : ℕ :=
+  (p.cycles.filter fun c => e ∈ c.edges).card + p.path.edges.count e
+
+def Arms.uses {a u v b} (p : Arms G a u v b) (e : Sym2 V) : ℕ :=
+  (p.cycles.filter fun c => e ∈ c.edges).card + p.left.edges.count e + p.right.edges.count e
+
+omit [DecidableEq V] in
+private theorem append_simple {u v w : V} {p : G.Walk u v} {q : G.Walk v w}
+    (hp : p.IsPath) (hq : q.IsPath) (sep : p.support.Disjoint q.support.tail) :
+    (p.append q).IsPath := by
+  rw [Walk.isPath_def,Walk.support_append,List.nodup_append']
+  exact ⟨hp.support_nodup,hq.support_nodup.tail,sep⟩
+
+def OpenPiece.extend {a u v b : V} (p : OpenPiece G u v) (q : Arms G a u v b)
+    (first : q.left.support.Disjoint p.path.support.tail)
+    (last : (q.left.append p.path).support.Disjoint q.right.support.tail) : OpenPiece G a b where
+  cycles := p.cycles+q.cycles
+  path := (q.left.append p.path).append q.right
+  simple := append_simple (append_simple q.leftSimple p.simple first) q.rightSimple last
+
+theorem OpenPiece.extend_uses {a u v b} (p : OpenPiece G u v) (q : Arms G a u v b)
+    (first last) (e : Sym2 V) :
+    (p.extend q first last).uses e = p.uses e + q.uses e := by
+  simp only [OpenPiece.extend,OpenPiece.uses,Arms.uses,Multiset.filter_add,Multiset.card_add,
+    Walk.edges_append,List.count_append]
+  omega
+
+omit [DecidableEq V] in
+theorem OpenPiece.extend_length {a u v b} (p : OpenPiece G u v) (q : Arms G a u v b)
+    (first last) :
+    (p.extend q first last).path.length = p.path.length + q.left.length + q.right.length := by
+  simp [OpenPiece.extend,add_comm]
+
+def OpenPiece.close {u v} (p : OpenPiece G u v) (q : G.Walk v u) (hq : q.IsPath)
+    (sep : p.path.support.tail.Disjoint q.support.tail)
+    (long : 1<p.path.length ∨ 1<q.length) : SimpleGraph.Cycle G :=
+  ⟨u,p.path.append q,p.simple.isCycle_append hq sep long⟩
+
+theorem OpenPiece.finish [Fintype V] {u v} (p : OpenPiece G u v) (q : G.Walk v u)
+    (hq : q.IsPath) (sep : p.path.support.tail.Disjoint q.support.tail)
+    (long : 1<p.path.length ∨ 1<q.length)
+    (cover : ∀ e ∈ G.edgeSet, p.uses e + q.edges.count e = 1) :
+    Realizes G (lengths p.cycles + {p.path.length+q.length}) := by
+  classical
+  let c := p.close q hq sep long
+  refine ⟨p.cycles+{c},?_,?_⟩
+  · intro e he
+    have cov := cover e (mem_edgeFinset.mp he)
+    have edges : c.edges = p.path.edges ++ q.edges := Walk.edges_append ..
+    dsimp only [OpenPiece.uses] at cov
+    rw [Multiset.filter_add,Multiset.card_add]
+    by_cases hit : e ∈ c.edges
+    · have nonzero := List.count_pos_iff.mpr hit
+      rw [edges,List.count_append] at nonzero
+      rw [Multiset.filter_singleton,if_pos hit,Multiset.card_singleton]
+      omega
+    · have zero := List.count_eq_zero.mpr hit
+      rw [edges,List.count_append] at zero
+      rw [Multiset.filter_singleton,if_neg hit]
+      change _ + 0 = 1
+      omega
+  · simp [lengths,c,OpenPiece.close,SimpleGraph.Cycle.length]
+
+end TwoHams.JGraph
+end
+
+/- JGraphSeam -/
+section
+open SimpleGraph AlspachConjecture
+
+namespace TwoHams.JGraph
+
+open Classical in
+noncomputable def edgeCount {V : Type*} (B : SimpleGraph V) (e : Sym2 V) : ℕ :=
+  if e ∈ B.edgeSet then 1 else 0
+
+variable {V : Type*} [DecidableEq V] {K B T : SimpleGraph V}
+
+structure Marked (K B : SimpleGraph V) (u v : V) where
+  piece : OpenPiece K u v
+  closing : K.Adj v u
+  cover (e : Sym2 V) :
+    piece.uses e + (if e=s(u,v) then 1 else 0) = edgeCount B e
+
+structure Extension (K T : SimpleGraph V) (a u v b : V) where
+  arms : Arms K a u v b
+  closing : K.Adj b a
+  cover (e : Sym2 V) :
+    arms.uses e + (if e=s(a,b) then 1 else 0) =
+      edgeCount T e + (if e=s(u,v) then 1 else 0)
+
+def Marked.extend {a u v b : V} (p : Marked K B u v) (q : Extension K T a u v b)
+    (separate : Disjoint B.edgeSet T.edgeSet)
+    (first : q.arms.left.support.Disjoint p.piece.path.support.tail)
+    (last : (q.arms.left.append p.piece.path).support.Disjoint q.arms.right.support.tail) :
+    Marked K (B ⊔ T) a b where
+  piece := p.piece.extend q.arms first last
+  closing := q.closing
+  cover e := by
+    rw [OpenPiece.extend_uses]
+    have left := p.cover e
+    have right := q.cover e
+    have total : edgeCount (B ⊔ T) e = edgeCount B e + edgeCount T e := by
+      classical
+      have dis : e ∈ B.edgeSet → e ∉ T.edgeSet := fun h => Set.disjoint_left.mp separate h
+      simp only [edgeCount,edgeSet_sup,Set.mem_union]
+      split_ifs <;> simp_all
+    omega
+
+
+theorem Marked.finish [Fintype V] {u v : V} (p : Marked K K u v)
+    (long : 1<p.piece.path.length) :
+    Realizes K (lengths p.piece.cycles+{p.piece.path.length+1}) := by
+  refine p.piece.finish p.closing.toWalk p.closing.isPath_toWalk ?_ (Or.inl long) ?_
+  · have nd := p.piece.simple.support_nodup
+    have start := p.piece.path.cons_tail_support.symm
+    rw [start] at nd
+    have fresh := (List.nodup_cons.mp nd).1
+    simpa [List.disjoint_singleton] using fresh
+  · intro e he
+    have h := p.cover e
+    rw [SimpleGraph.Adj.edges_toWalk,Sym2.eq_swap (a := v) (b := u)]
+    by_cases hit : e=s(u,v)
+    · subst e; simpa [edgeCount,he,List.count_cons] using h
+    · simpa [edgeCount,he,hit,Ne.symm hit,List.count_cons] using h
+
+end TwoHams.JGraph
+end
+
+/- JGraphMarkedRow -/
+section
+open SimpleGraph AlspachConjecture Fin.NatCast
+
+namespace TwoHams.JGraph.ClosedTile
+
+private def readRow (p : ClosedTile) (pad left right : ℕ) :=
+  let s := p.cells+pad+1
+  let a := p.cells+left
+  let b := p.cells+right
+  let cycle := p.rows.head!
+  let tail := (cycle.rotateLeft (cycle.idxOf a)).tail
+  let via := (if tail.head?=some b then tail.reverse else tail).dropLast
+  let G := completeGraph (Fin s)
+  (do
+    let q ← Table.follow G (a:Fin s) (b:Fin s) (via.map fun i => (i:Fin s))
+    if h : q.support.Nodup then
+      return ⟨Table.cycles G (p.vertices s).tail,q,by simpa only [Walk.isPath_def] using h⟩
+    else none : Option (OpenPiece G (a:Fin s) (b:Fin s)))
+
+def MarkedRow (p : ClosedTile) (w pad left right k : ℕ) (S : Finset ℕ) (o : ℕ → ℕ) : Prop :=
+  match readRow p pad left right with
+  | none => False
+  | some q =>
+    Fast.Valid (Fast.family q.cycles + (q.path.edges : Multiset _) +
+      {s(((p.cells+left:ℕ):Fin (p.cells+pad+1)),((p.cells+right:ℕ):Fin (p.cells+pad+1)))}) S o p.cells ∧
+    lengths q.cycles=parts p.x p.y p.z ∧ q.path.length+1=k ∧
+    (∀ v ∈ q.path.support, p.cells+pad+1 ≤ k+v.val) ∧ 3*p.x+4*p.y+5*p.z+k=w*p.cells
+
+instance (p : ClosedTile) (w pad left right k : ℕ) (S : Finset ℕ) (o : ℕ → ℕ) :
+    Decidable (p.MarkedRow w pad left right k S o) := by
+  unfold MarkedRow; split <;> infer_instance
+
+theorem read_mark {w pad left right k : ℕ} {S : Finset ℕ} {o : ℕ → ℕ} {r : ClosedTile}
+    (lr : left < right) (inside : right ≤ pad) (h : r.MarkedRow w pad left right k S o) :
+    ∃ p : Marked (completeGraph (Fin (r.cells+pad+1))) (window (r.cells+pad+1) S o r.cells)
+        ((r.cells+left:ℕ):Fin (r.cells+pad+1)) ((r.cells+right:ℕ):Fin (r.cells+pad+1)),
+      lengths p.piece.cycles=parts r.x r.y r.z ∧ p.piece.path.length+1=k ∧
+      (∀ v∈p.piece.path.support, r.cells+pad+1 ≤ k+v.val) ∧ 3*r.x+4*r.y+5*r.z+k=w*r.cells := by
+  unfold MarkedRow at h
+  split at h
+  · contradiction
+  next q _ =>
+    refine ⟨⟨q,?_,?_⟩,h.2⟩
+    · intro eq
+      have e := congrArg Fin.val eq
+      simp only [Fin.val_natCast,Nat.mod_eq_of_lt (show r.cells+left<r.cells+pad+1 by omega),
+        Nat.mod_eq_of_lt (show r.cells+right<r.cells+pad+1 by omega)] at e
+      omega
+    · intro e
+      induction e using Sym2.ind with
+      | h i j =>
+        have val := Fast.valid_count h.1 i j
+        simp only [Multiset.count_add,Fast.count_family,Multiset.coe_count,
+          Multiset.count_singleton] at val
+        by_cases a : (window (r.cells+pad+1) S o r.cells).Adj i j <;> simpa [edgeCount,a,OpenPiece.uses,eq_comm] using val
+
+end TwoHams.JGraph.ClosedTile
+end
+
+/- JGraph4Certificates -/
+section
+open SimpleGraph AlspachConjecture Fin.NatCast
+
+namespace TwoHams.JGraph.Width4
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 15000 in
+private theorem markedRowsChecked (k : ℕ) (lo : 9 ≤ k) (hi : k ≤ 13) :
+    ∀ r∈baseRows k, r.MarkedRow 4 3 1 3 k S o := by
+  interval_cases k <;> decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 15000 in
+theorem initial_mark {k : ℕ} (lo : 9 ≤ k) (hi : k ≤ 13) (r : ClosedTile) (hr : r∈baseRows k) :
+    ∃ p : Marked (completeGraph (Fin (r.cells+4))) (window (r.cells+4) S o r.cells)
+        ((r.cells+1:ℕ):Fin (r.cells+4)) ((r.cells+3:ℕ):Fin (r.cells+4)),
+      lengths p.piece.cycles=parts r.x r.y r.z ∧ p.piece.path.length+1=k ∧
+      (∀ v∈p.piece.path.support, r.cells+4 ≤ k+v.val) ∧ 3*r.x+4*r.y+5*r.z+k=4*r.cells :=
+  ClosedTile.read_mark (by decide) (by decide) (markedRowsChecked k lo hi r hr)
+
+end TwoHams.JGraph.Width4
+end
+
+/- JGraphTransport -/
+section
+open SimpleGraph
+
+namespace TwoHams.JGraph
+
+variable {V W : Type*} [DecidableEq V] [DecidableEq W]
+
+abbrev completeHom (f : V ↪ W) : completeGraph V →g completeGraph W where
+  toFun := f
+  map_rel' h eq := h (f.injective eq)
+
+private def moveCycle (f : V ↪ W) (c : SimpleGraph.Cycle (completeGraph V)) :
+    SimpleGraph.Cycle (completeGraph W) :=
+  ⟨f c.base,c.walk.map (completeHom f),c.isCycle.map f.injective⟩
+
+omit [DecidableEq V] [DecidableEq W] in
+private theorem move_edges (f : V ↪ W) (c : SimpleGraph.Cycle (completeGraph V)) :
+    (moveCycle f c).edges = c.edges.map f.sym2Map := c.walk.edges_map _
+
+def Arms.map {a u v b} (q : Arms (completeGraph V) a u v b) (f : V ↪ W) :
+    Arms (completeGraph W) (f a) (f u) (f v) (f b) where
+  cycles := q.cycles.map (moveCycle f)
+  left := q.left.map (completeHom f)
+  right := q.right.map (completeHom f)
+  leftSimple := q.leftSimple.map f.injective
+  rightSimple := q.rightSimple.map f.injective
+
+theorem Arms.map_uses {a u v b} (q : Arms (completeGraph V) a u v b) (f : V ↪ W) (e : Sym2 V) :
+    (q.map f).uses (f.sym2Map e) = q.uses e := by
+  simp only [Arms.uses,Arms.map,Multiset.filter_map,Multiset.card_map,Function.comp_def,
+    move_edges,List.mem_map]
+  rw [q.left.edges_map (completeHom f),q.right.edges_map (completeHom f)]
+  change _ + ((q.left.edges.map f.sym2Map).count (f.sym2Map e)) +
+    ((q.right.edges.map f.sym2Map).count (f.sym2Map e)) = _
+  simp only [f.sym2Map.injective.eq_iff,exists_eq_right,List.count_map_of_injective _ _ f.sym2Map.injective]
+
+omit [DecidableEq V] in
+theorem Arms.outside {a u v b} (q : Arms (completeGraph V) a u v b) (f : V ↪ W)
+    (e : Sym2 W) (miss : ∀ z, f.sym2Map z ≠ e) : (q.map f).uses e = 0 := by
+  have zero (L : List (Sym2 V)) : (L.map f.sym2Map).count e = 0 := by
+    apply List.count_eq_zero.mpr
+    rintro h
+    obtain ⟨z,_,eq⟩ := List.mem_map.mp h
+    exact miss z eq
+  simp only [Arms.uses,Arms.map,Multiset.filter_map,Multiset.card_map,Function.comp_def,
+    move_edges,List.mem_map]
+  rw [q.left.edges_map (completeHom f),q.right.edges_map (completeHom f)]
+  change _ + (q.left.edges.map f.sym2Map).count e + (q.right.edges.map f.sym2Map).count e = _
+  simp only [miss,and_false,exists_false,Multiset.filter_false,Multiset.card_zero,zero,Nat.zero_add]
+
+def Extension.map {T : SimpleGraph V} {a u v b} (q : Extension (completeGraph V) T a u v b)
+    (f : V ↪ W) : Extension (completeGraph W) (T.map f) (f a) (f u) (f v) (f b) where
+  arms := q.arms.map f
+  closing := fun eq => q.closing (f.injective eq)
+  cover e := by
+    classical
+    by_cases hit : ∃ z, f.sym2Map z=e
+    · obtain ⟨z,rfl⟩ := hit
+      rw [Arms.map_uses]
+      have image (x y : V) : s(f x,f y) = f.sym2Map s(x,y) := rfl
+      simpa only [image,edgeCount,edgeSet_map,Set.mem_image,f.sym2Map.injective.eq_iff,
+        exists_eq_right] using q.cover z
+    · push Not at hit
+      have ab := hit s(a,b)
+      have uv := hit s(u,v)
+      change s(f a,f b) ≠ e at ab
+      change s(f u,f v) ≠ e at uv
+      have absent : e ∉ (T.map f).edgeSet := by
+        rw [edgeSet_map,Set.mem_image]
+        rintro ⟨z,_,eq⟩
+        exact hit z eq
+      simp [Arms.outside _ _ _ hit,ab.symm,uv.symm,edgeCount,absent]
+
+private def OpenPiece.asArms {a b} (p : OpenPiece (completeGraph V) a b) :
+    Arms (completeGraph V) a b b b :=
+  ⟨p.cycles,p.path,.nil,p.simple,by simp⟩
+
+def OpenPiece.map {a b} (p : OpenPiece (completeGraph V) a b) (f : V ↪ W) :
+    OpenPiece (completeGraph W) (f a) (f b) :=
+  let q := p.asArms.map f
+  ⟨q.cycles,q.left,q.leftSimple⟩
+
+theorem OpenPiece.map_uses {a b} (p : OpenPiece (completeGraph V) a b) (f : V ↪ W) (e : Sym2 V) :
+    (p.map f).uses (f.sym2Map e) = p.uses e := by
+  simpa [OpenPiece.uses,Arms.uses,OpenPiece.map,OpenPiece.asArms,Arms.map] using p.asArms.map_uses f e
+
+omit [DecidableEq V] [DecidableEq W] in
+theorem Arms.map_lengths [Fintype V] [Fintype W] {a u v b}
+    (q : Arms (completeGraph V) a u v b) (f : V ↪ W) :
+    AlspachConjecture.lengths (q.map f).cycles = AlspachConjecture.lengths q.cycles := by
+  simp [Arms.map,AlspachConjecture.lengths,Multiset.map_map,Function.comp_def,moveCycle,
+    SimpleGraph.Cycle.length]
+  rfl
+
+omit [DecidableEq V] [DecidableEq W] in
+theorem OpenPiece.map_lengths [Fintype V] [Fintype W] {a b}
+    (p : OpenPiece (completeGraph V) a b) (f : V ↪ W) :
+    AlspachConjecture.lengths (p.map f).cycles = AlspachConjecture.lengths p.cycles :=
+  p.asArms.map_lengths f
+
+omit [DecidableEq V] [DecidableEq W] in
+theorem OpenPiece.map_support {a b} (p : OpenPiece (completeGraph V) a b) (f : V ↪ W) :
+    (p.map f).path.support = p.path.support.map f := p.path.support_map _
+
+omit [DecidableEq V] [DecidableEq W] in
+theorem OpenPiece.map_length {a b} (p : OpenPiece (completeGraph V) a b) (f : V ↪ W) :
+    (p.map f).path.length = p.path.length := p.path.length_map _
+
+omit [DecidableEq V] in
+theorem OpenPiece.outside {a b} (p : OpenPiece (completeGraph V) a b) (f : V ↪ W) (e : Sym2 W)
+    (miss : ∀ z, f.sym2Map z≠e) : (p.map f).uses e=0 := by
+  simpa [OpenPiece.uses,Arms.uses,OpenPiece.map,OpenPiece.asArms,Arms.map] using
+    p.asArms.outside f e miss
+
+def Marked.map {T : SimpleGraph V} {a b} (p : Marked (completeGraph V) T a b) (f : V ↪ W) :
+    Marked (completeGraph W) (T.map f) (f a) (f b) where
+  piece := p.piece.map f
+  closing := fun eq => p.closing (f.injective eq)
+  cover e := by
+    classical
+    by_cases hit : ∃ z, f.sym2Map z=e
+    · obtain ⟨z,rfl⟩ := hit
+      rw [OpenPiece.map_uses]
+      have image : s(f a,f b) = f.sym2Map s(a,b) := rfl
+      simpa only [image,edgeCount,edgeSet_map,Set.mem_image,f.sym2Map.injective.eq_iff,
+        exists_eq_right] using p.cover z
+    · push Not at hit
+      have ab := hit s(a,b)
+      change s(f a,f b) ≠ e at ab
+      have absent : e ∉ (T.map f).edgeSet := by
+        rw [edgeSet_map,Set.mem_image]
+        rintro ⟨z,_,eq⟩
+        exact hit z eq
+      have zero : (p.piece.map f).uses e=0 := by
+        simpa [OpenPiece.uses,Arms.uses,OpenPiece.map,OpenPiece.asArms,Arms.map] using
+          p.piece.asArms.outside f e hit
+      simp [zero,ab.symm,edgeCount,absent]
+
+def Extension.place {n k t : ℕ} [NeZero n] {S : Finset ℕ} {o : ℕ → ℕ}
+    {a u v b : Fin k}
+    (q : Extension (completeGraph (Fin k)) (window k S o t) a u v b)
+    (hs : Short n S) (hk : k≤n) (bound : ∀ d∈S, t+o d+d≤k) (start : ℕ) :
+    let f := windowEmbedding start hk
+    Extension (completeGraph (Fin n)) (block n S o start t) (f a) (f u) (f v) (f b) :=
+  map_window hs o hk bound start ▸ q.map (windowEmbedding start hk)
+
+end TwoHams.JGraph
+end
+
+/- JGraphClose -/
+section
+open SimpleGraph AlspachConjecture
+
+namespace TwoHams.JGraph
+
+variable {V : Type*} [DecidableEq V] [Fintype V] {K B : SimpleGraph V}
+
+theorem realizes_counts (C : Multiset (SimpleGraph.Cycle K))
+    (cover : ∀ e, (C.filter fun c => e ∈ c.edges).card = edgeCount B e) :
+    Realizes B (lengths C) := by
+  classical
+  have inside (c : {c // c∈C}) (e : Sym2 V) (he : e ∈ c.val.edges) : e ∈ B.edgeSet := by
+    by_contra outside
+    have hit : 0 < (C.filter fun c => e ∈ c.edges).card := Multiset.card_pos_iff_exists_mem.mpr
+      ⟨c.val,Multiset.mem_filter.mpr ⟨c.property,he⟩⟩
+    have h := cover e
+    rw [edgeCount,if_neg outside] at h
+    exact (Nat.ne_of_gt hit) h
+  let move (c : {c // c∈C}) : SimpleGraph.Cycle B :=
+    ⟨c.val.base,c.val.walk.transfer B (inside c),c.val.isCycle.transfer (inside c)⟩
+  have edges (c : {c // c∈C}) : (move c).edges = c.val.edges := Walk.edges_transfer ..
+  have len (c : {c // c∈C}) : (move c).length = c.val.length := Walk.length_transfer ..
+  refine ⟨C.attach.map move,?_,?_⟩
+  · intro e he
+    rw [Multiset.filter_map,Multiset.card_map]
+    simp only [Function.comp_def,edges]
+    rw [Multiset.filter_attach C (fun c => e ∈ c.edges),Multiset.card_map,Multiset.card_attach,cover]
+    exact if_pos (mem_edgeFinset.mp he)
+  · simp only [lengths,Multiset.map_map,Function.comp_def,len,Multiset.attach_map_val']
+
+theorem OpenPiece.finish_block {u v} (p : OpenPiece K u v) (q : K.Walk v u)
+    (hq : q.IsPath) (sep : p.path.support.tail.Disjoint q.support.tail)
+    (long : 1<p.path.length ∨ 1<q.length)
+    (cover : ∀ e, p.uses e + q.edges.count e = edgeCount B e) :
+    Realizes B (lengths p.cycles + {p.path.length+q.length}) := by
+  classical
+  let c := p.close q hq sep long
+  have h := realizes_counts (B := B) (p.cycles+{c}) (by
+    intro e
+    rw [Multiset.filter_add,Multiset.card_add,Multiset.filter_singleton]
+    have cov := cover e
+    dsimp only [OpenPiece.uses] at cov
+    have edges : c.edges = p.path.edges ++ q.edges := Walk.edges_append ..
+    by_cases hit : e ∈ c.edges
+    · have nonzero := List.count_pos_iff.mpr hit
+      rw [edges,List.count_append] at nonzero
+      have atMost : edgeCount B e ≤ 1 := by unfold edgeCount; split <;> decide
+      rw [if_pos hit,Multiset.card_singleton]
+      omega
+    · have zero := List.count_eq_zero.mpr hit
+      rw [edges,List.count_append] at zero
+      rw [if_neg hit]
+      change _ + 0 = _
+      omega)
+  simpa [lengths,c,OpenPiece.close,SimpleGraph.Cycle.length] using h
+
+theorem Marked.finish_block {u v} (p : Marked K B u v) (long : 1<p.piece.path.length) :
+    Realizes B (lengths p.piece.cycles+{p.piece.path.length+1}) := by
+  refine p.piece.finish_block p.closing.toWalk p.closing.isPath_toWalk ?_ (Or.inl long) ?_
+  · have nd := p.piece.simple.support_nodup
+    rw [←p.piece.path.cons_tail_support] at nd
+    simpa using (List.nodup_cons.mp nd).1
+  · intro e
+    rw [SimpleGraph.Adj.edges_toWalk,Sym2.eq_swap (a := v) (b := u)]
+    by_cases hit : e=s(u,v)
+    · subst e; simpa [List.count_cons] using p.cover s(u,v)
+    · simpa [hit,Ne.symm hit,List.count_cons] using p.cover e
+
+end TwoHams.JGraph
+end
+
+/- JGraph3Star -/
+section
+open SimpleGraph AlspachConjecture Fin.NatCast
+
+namespace TwoHams.JGraph.Width3
+
+def Band {n : ℕ} [NeZero n] (a b : ℕ) (v : Fin n) : Prop :=
+  ∃ i, a ≤ i ∧ i<b ∧ (i : Fin n)=v
+
+theorem band_disjoint {n a b c : ℕ} [NeZero n] {v : Fin n} (room : c ≤ a+n)
+    (h : Band a b v) (g : Band b c v) : False := by
+  obtain ⟨i,il,ih,eq⟩ := h
+  obtain ⟨j,jl,jh,eq'⟩ := g
+  have p : ((a+(i-a) : ℕ) : Fin n) = ((a+(j-a) : ℕ) : Fin n) := by
+    simpa only [show a+(i-a)=i by omega,show a+(j-a)=j by omega] using eq.trans eq'.symm
+  push_cast at p
+  have e := congrArg Fin.val (add_left_cancel p)
+  simp only [Fin.val_natCast,Nat.mod_eq_of_lt (show i-a<n by omega),
+    Nat.mod_eq_of_lt (show j-a<n by omega)] at e
+  omega
+
+end TwoHams.JGraph.Width3
+end
+
+/- JGraphRoutes -/
+section
+open SimpleGraph AlspachConjecture Fin.NatCast
+
+namespace TwoHams.JGraph
+open Width3
+
+structure Trace (V : Type*) where
+  u : V
+  v : V
+  p : OpenPiece (completeGraph V) u v
+
+def Trace.flip {V : Type*} (P : Trace V) : Trace V :=
+  ⟨P.v,P.u,⟨P.p.cycles,P.p.path.reverse,P.p.simple.reverse⟩⟩
+
+theorem Trace.flip_uses {V : Type*} [DecidableEq V] (P : Trace V) : P.flip.p.uses=P.p.uses := by
+  funext e
+  simp [flip,OpenPiece.uses]
+
+structure Lane (s : ℕ) where
+  a : Fin s
+  i : Fin s
+  j : Fin s
+  b : Fin s
+  arms : Arms (completeGraph (Fin s)) a i j b
+
+def Lane.Fresh {s} (L : Lane s) (cut : ℕ := 3) : Prop :=
+  (∀ v∈L.arms.left.support, v=L.i ∨ cut ≤ v.val) ∧
+  (∀ v∈L.arms.right.support.tail, cut ≤ v.val) ∧
+  (∀ v : Fin s, v∈L.arms.left.support → v∈L.arms.right.support.tail → False)
+
+instance {s} (L : Lane s) (cut : ℕ) : Decidable (L.Fresh cut) := by unfold Lane.Fresh; infer_instance
+
+def Lane.Within {s} (L : Lane s) (lo hi : ℕ) : Prop :=
+  ∀ v ∈ L.arms.left.support ++ L.arms.right.support, lo ≤ v.val ∧ v.val<hi
+
+instance {s} (L : Lane s) (lo hi : ℕ) : Decidable (L.Within lo hi) := by unfold Lane.Within; infer_instance
+
+theorem window_val {n s : ℕ} [NeZero n] (t : ℕ) (fit : s ≤ n) (v : Fin s) :
+    windowEmbedding t fit v=((t+v.val:ℕ):Fin n) := by
+  change (t:Fin n)+(v.val:Fin n) = _
+  rw [Nat.cast_add]
+
+def Trace.InBand {n : ℕ} [NeZero n] (P : Trace (Fin n)) (lo hi : ℕ) :=
+  ∀ v ∈ P.p.path.support, Band lo hi v
+
+theorem Lane.route {n s : ℕ} [NeZero n] {t low lo hi cut : ℕ} (L : Lane s)
+    (P : Trace (Fin n)) (fit : s ≤ n) (fresh : L.Fresh cut) (allowed : L.Within lo hi)
+    (hu : P.u=windowEmbedding t fit L.i) (hv : P.v=windowEmbedding t fit L.j)
+    (old : P.InBand low (t+cut)) (start : low ≤ t+lo) (room : t+hi ≤ low+n)
+    (roomOld : cut ≤ hi) :
+    ∃ R : Trace (Fin n), R.u=windowEmbedding t fit L.a ∧ R.v=windowEmbedding t fit L.b ∧
+      R.p.uses = P.p.uses+(L.arms.map (windowEmbedding t fit)).uses ∧
+      lengths R.p.cycles=lengths P.p.cycles+lengths L.arms.cycles ∧
+      R.p.path.length=P.p.path.length+L.arms.left.length+L.arms.right.length ∧
+      R.InBand low (t+hi) := by
+  let f := windowEmbedding t fit
+  obtain ⟨u,v,p⟩ := P
+  dsimp only at hu hv
+  subst u v
+  let Q := L.arms.map f
+  have ls : Q.left.support = L.arms.left.support.map f := L.arms.left.support_map _
+  have rs : Q.right.support = L.arms.right.support.map f := L.arms.right.support_map _
+  have rt : Q.right.support.tail = L.arms.right.support.tail.map f := by
+    rw [rs]; cases L.arms.right.support <;> rfl
+  have range (v : Fin s) (h : v∈L.arms.left.support ∨ v∈L.arms.right.support) :
+      Band low (t+hi) (f v) ∧ (cut ≤ v.val → Band (t+cut) (t+hi) (f v)) := by
+    obtain ⟨lb,ub⟩ := allowed v (List.mem_append.mpr h)
+    exact ⟨⟨_,by omega,by omega,(window_val ..).symm⟩,
+      fun h => ⟨_,by omega,by omega,(window_val ..).symm⟩⟩
+  have first : Q.left.support.Disjoint p.path.support.tail := by
+    intro v l h
+    obtain ⟨i,mem,rfl⟩ := List.mem_map.mp (ls ▸ l)
+    rcases fresh.1 i mem with e|gt
+    · subst i
+      have nd := p.simple.support_nodup
+      rw [←p.path.cons_tail_support] at nd
+      exact (List.nodup_cons.mp nd).1 h
+    · exact band_disjoint room (old _ (List.mem_of_mem_tail h)) ((range i (.inl mem)).2 gt)
+  have last : (Q.left.append p.path).support.Disjoint Q.right.support.tail := by
+    intro v h r
+    obtain ⟨i,mem,rfl⟩ := List.mem_map.mp (rt ▸ r)
+    rcases (Walk.mem_support_append_iff ..).mp h with hl|hp
+    · obtain ⟨j,hj,eq⟩ := List.mem_map.mp (ls ▸ hl)
+      exact fresh.2.2 i (f.injective eq ▸ hj) mem
+    · exact band_disjoint room (old _ hp) ((range i (.inr (List.mem_of_mem_tail mem))).2 (fresh.2.1 i mem))
+  let R := p.extend Q first last
+  refine ⟨⟨_,_,R⟩,rfl,rfl,funext (p.extend_uses Q first last),?_,?_,?_⟩
+  · change (p.cycles+Q.cycles).map _ = _
+    rw [Multiset.map_add]
+    exact congrArg (lengths p.cycles + ·) (L.arms.map_lengths f)
+  · exact (p.extend_length Q first last).trans (by
+      change _+Q.left.length+Q.right.length=_
+      rw [show Q.left.length=L.arms.left.length from Walk.length_map ..,
+        show Q.right.length=L.arms.right.length from Walk.length_map ..])
+  · intro v h
+    change v∈((Q.left.append p.path).append Q.right).support at h
+    rw [Walk.mem_support_append_iff,Walk.mem_support_append_iff,ls,rs] at h
+    rcases h with (h|h)|h
+    · obtain ⟨i,mem,rfl⟩ := List.mem_map.mp h; exact (range i (.inl mem)).1
+    · obtain ⟨i,lb,ub,eq⟩ := old _ h; exact ⟨i,lb,by omega,eq⟩
+    · obtain ⟨i,mem,rfl⟩ := List.mem_map.mp h; exact (range i (.inr mem)).1
+
+theorem Trace.align {n : ℕ} [NeZero n] (P : Trace (Fin n)) (u v : Fin n)
+    (ends : (P.u=u ∧ P.v=v) ∨ (P.u=v ∧ P.v=u)) (lo hi : ℕ) (inside : P.InBand lo hi) :
+    ∃ R : Trace (Fin n), R.u=u ∧ R.v=v ∧ R.p.uses=P.p.uses ∧
+      lengths R.p.cycles=lengths P.p.cycles ∧ R.p.path.length=P.p.path.length ∧ R.InBand lo hi := by
+  rcases ends with ⟨a,b⟩|⟨b,a⟩
+  · exact ⟨P,a,b,rfl,rfl,rfl,inside⟩
+  · exact ⟨P.flip,a,b,P.flip_uses,rfl,Walk.length_reverse _,by simpa [flip,InBand] using inside⟩
+
+
+def Lane.first {s : ℕ} (L : Lane s) := min L.a.val L.b.val
+def Lane.last {s : ℕ} (L : Lane s) := max L.a.val L.b.val
+
+theorem Lane.route_ordered {n s : ℕ} [NeZero n] {t low lo hi cut : ℕ} (L : Lane s)
+    (P : Trace (Fin n)) (fit : s ≤ n) (fresh : L.Fresh cut) (allowed : L.Within lo hi)
+    (hu : P.u=((t+L.i.val:ℕ):Fin n)) (hv : P.v=((t+L.j.val:ℕ):Fin n))
+    (old : P.InBand low (t+cut)) (start : low ≤ t+lo) (room : t+hi ≤ low+n) (sz : cut ≤ hi) :
+    ∃ R : Trace (Fin n), R.u=((t+L.first:ℕ):Fin n) ∧ R.v=((t+L.last:ℕ):Fin n) ∧
+      R.p.uses=P.p.uses+(L.arms.map (windowEmbedding t fit)).uses ∧
+      lengths R.p.cycles=lengths P.p.cycles+lengths L.arms.cycles ∧
+      R.p.path.length=P.p.path.length+(L.arms.left.length+L.arms.right.length) ∧
+      R.InBand low (t+hi) := by
+  obtain ⟨T,ta,tb,use,size,len,band⟩ := L.route P fit fresh allowed
+    (hu.trans (window_val ..).symm) (hv.trans (window_val ..).symm) old start room sz
+  rw [window_val] at ta tb
+  have ends : (T.u=((t+L.first:ℕ):Fin n) ∧ T.v=((t+L.last:ℕ):Fin n)) ∨
+      (T.u=((t+L.last:ℕ):Fin n) ∧ T.v=((t+L.first:ℕ):Fin n)) := by
+    rcases le_total L.a.val L.b.val with h|h
+    · exact Or.inl (by simpa [first,last,min_eq_left h,max_eq_right h] using And.intro ta tb)
+    · exact Or.inr (by simpa [first,last,min_eq_right h,max_eq_left h] using And.intro ta tb)
+  obtain ⟨R,u,v,e,m,l,b⟩ := T.align _ _ ends _ _ band
+  exact ⟨R,u,v,e.trans use,m.trans size,l.trans (by simpa only [add_assoc] using len),b⟩
+
+end TwoHams.JGraph
+end
+
+/- JGraphMass -/
+section
+open SimpleGraph
+
+namespace TwoHams.JGraph
+
+variable {V W : Type*} [DecidableEq V] [DecidableEq W]
+
+def atom (u v : V) (e : Sym2 V) : ℕ := if e=s(u,v) then 1 else 0
+
+open Classical in
+noncomputable def pushMass (f : V ↪ W) (F : Sym2 V → ℕ) (e : Sym2 W) :=
+  if h : ∃ z, f.sym2Map z=e then F h.choose else 0
+
+omit [DecidableEq V] [DecidableEq W] in
+theorem push_hit (f : V ↪ W) (F : Sym2 V → ℕ) (e : Sym2 V) :
+    pushMass f F (f.sym2Map e)=F e := by
+  have h : ∃ z, f.sym2Map z=f.sym2Map e := ⟨e,rfl⟩
+  simp only [pushMass,dif_pos h,f.sym2Map.injective h.choose_spec]
+
+omit [DecidableEq V] [DecidableEq W] in
+theorem push_miss (f : V ↪ W) (F : Sym2 V → ℕ) (e : Sym2 W) (h : ∀z, f.sym2Map z≠e) :
+    pushMass f F e=0 := dif_neg (by simpa using h)
+
+omit [DecidableEq V] [DecidableEq W] in
+theorem push_add (f : V ↪ W) (A B : Sym2 V → ℕ) :
+    pushMass f (A+B) = pushMass f A + pushMass f B := by
+  funext e
+  by_cases h : ∃ z, f.sym2Map z=e
+  · obtain ⟨z,rfl⟩ := h; simp only [Pi.add_apply,push_hit]
+  · push Not at h; simp only [Pi.add_apply,push_miss _ _ _ h,Nat.zero_add]
+
+theorem push_atom (f : V ↪ W) (u v : V) : pushMass f (atom u v) = atom (f u) (f v) := by
+  funext e
+  have image : s(f u,f v)=f.sym2Map s(u,v) := rfl
+  by_cases h : ∃ z, f.sym2Map z=e
+  · obtain ⟨z,rfl⟩ := h
+    simp only [push_hit,atom,image,f.sym2Map.injective.eq_iff]
+  · push Not at h
+    simp only [push_miss _ _ _ h,atom,image,if_neg (h s(u,v)).symm]
+
+omit [DecidableEq V] [DecidableEq W] in
+theorem push_graph (f : V ↪ W) (B : SimpleGraph V) :
+    pushMass f (edgeCount B)=edgeCount (B.map f) := by
+  classical
+  funext e
+  by_cases h : ∃ z, f.sym2Map z=e
+  · obtain ⟨z,rfl⟩ := h
+    simp only [push_hit,edgeCount,edgeSet_map,Set.mem_image,f.sym2Map.injective.eq_iff,exists_eq_right]
+  · push Not at h
+    simp only [push_miss _ _ _ h,edgeCount,edgeSet_map,Set.mem_image,h,and_false,exists_false,if_false]
+
+
+theorem push_arms (f : V ↪ W) {a u v b} (q : Arms (completeGraph V) a u v b) :
+    pushMass f q.uses = (q.map f).uses := by
+  funext e
+  by_cases h : ∃ z, f.sym2Map z=e
+  · obtain ⟨z,rfl⟩ := h; rw [push_hit,Arms.map_uses]
+  · push Not at h; rw [push_miss _ _ _ h,q.outside _ _ h]
+
+end TwoHams.JGraph
+end
+
+/- JGraphSingle -/
+section
+open SimpleGraph AlspachConjecture Fin.NatCast
+
+namespace TwoHams.JGraph
+open Width3 (Band)
+
+structure Boundary where
+  S : Finset ℕ
+  o : ℕ → ℕ
+  pad : ℕ
+  left : ℕ
+  right : ℕ
+  ordered : left<right
+  inside : right<pad
+  bound (d : ℕ) : d∈S → o d+d ≤ pad
+
+structure Boundary.State (J : Boundary) (n t k : ℕ) [NeZero n] (m : Multiset ℕ) where
+  mark : Marked (completeGraph (Fin n)) (block n J.S J.o 0 t)
+    ((t+J.left:ℕ):Fin n) ((t+J.right:ℕ):Fin n)
+  sizes : lengths mark.piece.cycles=m
+  length : mark.piece.path.length+1=k
+  vertices : ∀ v∈mark.piece.path.support, Band J.pad (t+J.pad) v
+
+def Lane.smallEnd {s} (L : Lane s) : Fin s := min L.a L.b
+def Lane.largeEnd {s} (L : Lane s) : Fin s := max L.a L.b
+
+theorem Lane.smallEnd_val {s} (L : Lane s) : L.smallEnd.val=L.first := by
+  rcases le_total L.a L.b with h|h
+  · simp [smallEnd,first,min_eq_left h,min_eq_left (show L.a.val ≤ L.b.val from h)]
+  · simp [smallEnd,first,min_eq_right h,min_eq_right (show L.b.val ≤ L.a.val from h)]
+theorem Lane.largeEnd_val {s} (L : Lane s) : L.largeEnd.val=L.last := by
+  rcases le_total L.a L.b with h|h
+  · simp [largeEnd,last,max_eq_right h,max_eq_right (show L.a.val ≤ L.b.val from h)]
+  · simp [largeEnd,last,max_eq_left h,max_eq_left (show L.b.val ≤ L.a.val from h)]
+
+structure Boundary.Tile (J : Boundary) (d : ℕ) (m : Multiset ℕ) where
+  L : Lane (d+J.pad)
+  src : L.i.val=J.left ∧ L.j.val=J.right
+  dest : L.first=d+J.left ∧ L.last=d+J.right
+  fresh : L.Fresh J.pad
+  sizes : lengths L.arms.cycles=m
+  length : L.arms.left.length+L.arms.right.length=d
+  cover : L.arms.uses + atom L.smallEnd L.largeEnd =
+    edgeCount (window (d+J.pad) J.S J.o d)+atom L.i L.j
+
+theorem mass_split {n t d : ℕ} [NeZero n] {S : Finset ℕ} {o : ℕ → ℕ}
+    (hs : Short n S) (room : t+d ≤ n) :
+    edgeCount (block n S o 0 (t+d))=edgeCount (block n S o 0 t)+edgeCount (block n S o t d) := by
+  obtain ⟨eq,dis⟩ := split_block hs o (a:=0) (t:=t) (u:=d) (by omega)
+  simp only [Nat.zero_add] at eq dis
+  classical
+  funext e
+  have ex : e ∈ (block n S o 0 t).edgeSet → e ∉ (block n S o t d).edgeSet := fun h => Set.disjoint_left.mp dis h
+  simp only [eq,edgeCount,edgeSet_sup,Set.mem_union,Pi.add_apply]; split_ifs <;> simp_all
+
+theorem Boundary.State.grow {J : Boundary} {n t k d : ℕ} [NeZero n] {m r : Multiset ℕ}
+    (p : J.State n t k m) (tile : J.Tile d r) (hs : Short n J.S)
+    (lo : J.pad ≤ t) (room : t+d ≤ n) : Nonempty (J.State n (t+d) (k+d) (m+r)) := by
+  let P : Trace (Fin n) := ⟨_,_,p.mark.piece⟩
+  have fit : d+J.pad ≤ n := by omega
+  let f := windowEmbedding t fit
+  obtain ⟨su,sv⟩ := tile.src
+  obtain ⟨du,dv⟩ := tile.dest
+  have all : tile.L.Within 0 (d+J.pad) := fun v _ => ⟨Nat.zero_le _,v.isLt⟩
+  obtain ⟨R,ru,rv,uses,size,len,band⟩ := tile.L.route_ordered P fit tile.fresh all
+    (by change ((t+J.left:ℕ):Fin n)=_; rw [su]) (by change ((t+J.right:ℕ):Fin n)=_; rw [sv])
+    p.vertices (by omega) (by omega) (by omega)
+  have u : R.u=((t+d+J.left:ℕ):Fin n) := by simpa only [du,Nat.add_assoc] using ru
+  have v : R.v=((t+d+J.right:ℕ):Fin n) := by simpa only [dv,Nat.add_assoc] using rv
+  have src₁ : f tile.L.i=((t+J.left:ℕ):Fin n) := by rw [window_val,su]
+  have src₂ : f tile.L.j=((t+J.right:ℕ):Fin n) := by rw [window_val,sv]
+  have end₁ : f tile.L.smallEnd=R.u := by rw [window_val,Lane.smallEnd_val,ru]
+  have end₂ : f tile.L.largeEnd=R.v := by rw [window_val,Lane.largeEnd_val,rv]
+  have neq : R.v≠R.u := by
+    rw [←end₁,←end₂]
+    intro eq
+    have h := congrArg Fin.val (f.injective eq)
+    rw [Lane.largeEnd_val,Lane.smallEnd_val,du,dv] at h
+    have := J.ordered; omega
+  have tileMass := congrArg (pushMass f) tile.cover
+  simp only [push_add,push_atom,push_graph,push_arms,src₁,src₂,end₁,end₂] at tileMass
+  have graph : (window (d+J.pad) J.S J.o d).map f=block n J.S J.o t d :=
+    map_window hs _ fit (fun a ha => by have := J.bound a ha; omega) t
+  rw [graph] at tileMass
+  let mark : Marked (completeGraph (Fin n)) (block n J.S J.o 0 (t+d)) R.u R.v := {
+    piece := R.p
+    closing := neq
+    cover e := by
+      have h₁ := p.mark.cover e
+      have h₂ := congrFun tileMass e
+      have h₃ := congrFun uses e
+      have h₄ := congrFun (mass_split (o:=J.o) hs room) e
+      change R.p.uses e+_=_
+      change R.p.uses e=p.mark.piece.uses e+(tile.L.arms.map f).uses e at h₃
+      simp only [Pi.add_apply,atom] at h₂ h₄
+      omega }
+  have sz : lengths mark.piece.cycles=m+r := size.trans (congrArg₂ (·+·) p.sizes tile.sizes)
+  have l : mark.piece.path.length+1=k+d := by
+    change R.p.path.length+1=_
+    change R.p.path.length=p.mark.piece.path.length+_ at len
+    have := p.length; have := tile.length; omega
+  have vs : ∀ i∈mark.piece.path.support, Band J.pad (t+d+J.pad) i := by
+    change R.InBand J.pad (t+d+J.pad); simpa only [Nat.add_assoc] using band
+  have ret {a b : Fin n} (M : Marked (completeGraph (Fin n)) (block n J.S J.o 0 (t+d)) a b)
+      (ha : a=((t+d+J.left:ℕ):Fin n)) (hb : b=((t+d+J.right:ℕ):Fin n))
+      (ms : lengths M.piece.cycles=m+r) (ml : M.piece.path.length+1=k+d)
+      (mv : ∀ i∈M.piece.path.support, Band J.pad (t+d+J.pad) i) :
+      Nonempty (J.State n (t+d) (k+d) (m+r)) := by subst a b; exact ⟨⟨M,ms,ml,mv⟩⟩
+  exact ret mark u v sz l vs
+
+theorem Boundary.State.finish {J : Boundary} {n t k : ℕ} [NeZero n] {m : Multiset ℕ}
+    (p : J.State n t k m) (hk : 3 ≤ k) : Realizes (block n J.S J.o 0 t) (m+{k}) := by
+  have len := p.length
+  simpa only [p.sizes,len] using p.mark.finish_block (by omega)
+
+end TwoHams.JGraph
+end
+
+/- JGraphTile -/
+section
+open SimpleGraph AlspachConjecture
+
+namespace TwoHams.JGraph
+
+theorem count_pair {V : Type*} (B : SimpleGraph V) [DecidableRel B.Adj] (u v : V) :
+    edgeCount B s(u,v) = if B.Adj u v then 1 else 0 := by
+  classical
+  by_cases h : B.Adj u v
+  · rw [if_pos h]
+    exact if_pos (show s(u,v)∈B.edgeSet from h)
+  · rw [if_neg h]
+    exact if_neg (show s(u,v)∉B.edgeSet from h)
+
+def Boundary.tile_of_lane (J : Boundary) (d : ℕ) (m : Multiset ℕ) (L : Lane (d+J.pad))
+    (src : L.i.val=J.left ∧ L.j.val=J.right)
+    (dest : L.first=d+J.left ∧ L.last=d+J.right) (fresh : L.Fresh J.pad)
+    (sizes : lengths L.arms.cycles=m) (len : L.arms.left.length+L.arms.right.length=d)
+    (edges : ∀ i j, L.arms.uses s(i,j)+atom L.smallEnd L.largeEnd s(i,j) =
+      (if (window (d+J.pad) J.S J.o d).Adj i j then 1 else 0)+atom L.i L.j s(i,j)) :
+    J.Tile d m := by
+  refine ⟨L,src,dest,fresh,sizes,len,?_⟩
+  funext e
+  induction e using Sym2.ind with
+  | h i j =>
+    change L.arms.uses s(i,j)+atom L.smallEnd L.largeEnd s(i,j) =
+      edgeCount (window (d+J.pad) J.S J.o d) s(i,j)+atom L.i L.j s(i,j)
+    rw [count_pair]
+    exact edges i j
+
+end TwoHams.JGraph
+end
+
+/- JGraph3Extensions -/
+section
+open SimpleGraph AlspachConjecture
+
+namespace TwoHams.JGraph.Width3
+
+private def readArm {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (u v : V) (via : List V) : Option (G.Walk u v) :=
+  if h : u=v ∧ via=[] then some (by rw [←h.1])
+  else Table.follow G u v via
+
+def makeArms {k : ℕ} (a u v b : Fin k)
+    (left right : List (Fin k)) (rows : List (List (Fin k))) :
+    Option (Arms (completeGraph (Fin k)) a u v b) := do
+  let l ← readArm (completeGraph (Fin k)) a u left
+  let r ← readArm (completeGraph (Fin k)) v b right
+  if h : l.support.Nodup ∧ r.support.Nodup then
+    return ⟨(Table.cycles (completeGraph (Fin k)) rows : Multiset _),l,r,by simpa only [Walk.isPath_def] using h.1,by simpa only [Walk.isPath_def] using h.2⟩
+  else none
+
+end TwoHams.JGraph.Width3
+end
+
+/- JGraph4Growth -/
+section
+open SimpleGraph
+
+namespace TwoHams.JGraph.Width4
+
+abbrev boundary : Boundary where
+  S := S
+  o := o
+  pad := 4
+  left := 1
+  right := 3
+  ordered := by decide
+  inside := by decide
+  bound d hd := by
+    simp only [S,Finset.mem_insert,Finset.mem_singleton] at hd
+    rcases hd with rfl|rfl|rfl|rfl <;> decide
+
+private def lane3 : Lane 8 :=
+  ⟨5,1,3,7,(Width3.makeArms (5:Fin 8) 1 3 7 [6,4] []
+    [[0,4,3],[1,5,3],[2,6,3],[2,5,4]]).get (by decide)⟩
+
+def grow3 : boundary.Tile 4 (parts 4 0 0) :=
+  boundary.tile_of_lane _ _ lane3 (by decide) (by decide) (by change lane3.Fresh 4; decide)
+    (by decide) (by decide) (by decide +kernel)
+
+private def lane4 : Lane 8 :=
+  ⟨5,1,3,7,(Width3.makeArms (5:Fin 8) 1 3 7 [6,4] []
+    [[0,4,2,3],[1,5,4,3],[2,6,3,5]]).get (by decide)⟩
+
+def grow4 : boundary.Tile 4 (parts 0 3 0) :=
+  boundary.tile_of_lane _ _ lane4 (by decide) (by decide) (by change lane4.Fresh 4; decide)
+    (by decide) (by decide) (by decide +kernel)
+
+private def lane5 : Lane 9 :=
+  ⟨8,1,3,6,(Width3.makeArms (8:Fin 9) 1 3 6 [4] [7,5]
+    [[0,4,2,5,3],[1,5,4,6,3],[2,6,7,4,3]]).get (by decide)⟩
+
+def grow5 : boundary.Tile 5 (parts 0 0 3) :=
+  boundary.tile_of_lane _ _ lane5 (by decide) (by decide) (by change lane5.Fresh 4; decide)
+    (by decide) (by decide) (by decide +kernel)
+
+end TwoHams.JGraph.Width4
+end
+
+/- JGraphSingleStart -/
+section
+open SimpleGraph AlspachConjecture Fin.NatCast
+
+namespace TwoHams.JGraph
+
+theorem closed_family {V : Type*} [Fintype V] [DecidableEq V] {B : SimpleGraph V}
+    {m : Multiset ℕ} (h : Realizes B m) :
+    ∃ C : Multiset (Cycle (completeGraph V)), lengths C=m ∧
+      ∀ e, (C.filter fun c => e ∈ c.edges).card=edgeCount B e := by
+  classical
+  obtain ⟨D,hD,rfl⟩ := h
+  refine ⟨D.map (liftCycle (K:=completeGraph V) le_top), by simp [lengths,Multiset.map_map],?_⟩
+  intro e
+  have same (s : Multiset (Cycle B)) :
+      ((s.map (liftCycle (K:=completeGraph V) le_top)).filter fun c => e ∈ c.edges).card =
+        (s.filter fun c => e ∈ c.edges).card := by
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons a s ih => by_cases mem : e∈a.edges <;> simp [mem,ih]
+  rw [same]
+  by_cases mem : e∈B.edgeSet
+  · simpa [edgeCount,mem] using hD e (mem_edgeFinset.mpr mem)
+  · have zero : D.filter (fun c => e∈c.edges)=0 := by
+      apply Multiset.eq_zero_iff_forall_notMem.mpr
+      intro c hc
+      exact mem (c.walk.edges_subset_edgeSet (Multiset.mem_filter.mp hc).2)
+    simp [edgeCount,mem,zero]
+
+theorem Boundary.start {J : Boundary} {n t k b s : ℕ} [NeZero n] {m r : Multiset ℕ}
+    {u v : Fin s} (p : Marked (completeGraph (Fin s)) (window s J.S J.o b) u v)
+    (sz : s=b+J.pad) (src : u.val=b+J.left) (dest : v.val=b+J.right)
+    (ml : lengths p.piece.cycles=m) (len : p.piece.path.length+1=k)
+    (vs : ∀ i∈p.piece.path.support, b+J.pad ≤ k+i.val)
+    (hs : Short n J.S) (space : s ≤ n) (kt : k ≤ t) (bt : b ≤ t) (tn : t ≤ n)
+    (initial : Realizes (block n J.S J.o 0 (t-b)) r) : Nonempty (J.State n t k (r+m)) := by
+  classical
+  let f := windowEmbedding (t-b) space
+  let q := p.map f
+  obtain ⟨C,Csize,Ccount⟩ := closed_family initial
+  have eq : (window s J.S J.o b).map f=block n J.S J.o (t-b) b :=
+    map_window hs _ space (fun d hd => by have := J.bound d hd; omega) (t-b)
+  have split := mass_split (S:=J.S) (o:=J.o) (t:=t-b) (d:=b) hs (by omega)
+  rw [Nat.sub_add_cancel bt] at split
+  let mark : Marked (completeGraph (Fin n)) (block n J.S J.o 0 t) (f u) (f v) := {
+    piece := ⟨C+q.piece.cycles,q.piece.path,q.piece.simple⟩
+    closing := q.closing
+    cover e := by
+      have H := (q.cover e).trans (congrArg (fun G => edgeCount G e) eq)
+      have M := congrFun split e
+      dsimp only [OpenPiece.uses] at H ⊢
+      rw [Multiset.filter_add,Multiset.card_add,Ccount]
+      simp only [Pi.add_apply] at M
+      omega }
+  have sizes : lengths mark.piece.cycles=r+m := by
+    change lengths (C+(p.piece.map f).cycles)=_
+    simpa [lengths,Multiset.map_add] using congrArg₂ (·+·) Csize ((p.piece.map_lengths f).trans ml)
+  have length : mark.piece.path.length+1=k := by
+    change (p.piece.map f).path.length+1=k
+    rwa [OpenPiece.map_length]
+  have vertices : ∀ i∈mark.piece.path.support, Width3.Band J.pad (t+J.pad) i := by
+    intro i hi
+    change i∈(p.piece.map f).path.support at hi
+    rw [OpenPiece.map_support,List.mem_map] at hi
+    obtain ⟨j,hj,rfl⟩ := hi
+    have h := vs j hj
+    exact ⟨t-b+j.val,by omega,by have := j.isLt; omega,(window_val ..).symm⟩
+  have ret {a c : Fin n} (M : Marked (completeGraph (Fin n)) (block n J.S J.o 0 t) a c)
+      (ha : a=((t+J.left:ℕ):Fin n)) (hc : c=((t+J.right:ℕ):Fin n))
+      (ms : lengths M.piece.cycles=r+m) (ll : M.piece.path.length+1=k)
+      (mv : ∀ i∈M.piece.path.support, Width3.Band J.pad (t+J.pad) i) :
+      Nonempty (J.State n t k (r+m)) := by subst a c; exact ⟨⟨M,ms,ll,mv⟩⟩
+  apply ret mark _ _ sizes length vertices
+  · rw [window_val,src,←Nat.add_assoc,Nat.sub_add_cancel bt]
+  · rw [window_val,dest,←Nat.add_assoc,Nat.sub_add_cancel bt]
+
+end TwoHams.JGraph
+end
+
+/- JGraphWidth4 -/
+section
+open SimpleGraph Fin.NatCast
+
+namespace TwoHams.JGraph.Width4
+
+private theorem short {n : ℕ} (hn : 15 ≤ n) : Short n S := by
+  intro d hd
+  simp only [S,Finset.mem_insert,Finset.mem_singleton] at hd
+  omega
+
+private theorem base {n : ℕ} [NeZero n] (hn : 15 ≤ n) (t k x y z : ℕ) (lo : 9 ≤ k)
+    (hi : k ≤ 13) (kt : k ≤ t) (space : t+4 ≤ n) (wt : 3*x+4*y+5*z+k=4*t) :
+    Nonempty (boundary.State n t k (parts x y z)) := by
+  obtain ⟨r,hr,hx,hy,hz⟩ := choose_base (by omega) hi kt wt
+  obtain ⟨p,ml,len,vertices,weight⟩ := initial_mark lo hi r hr
+  have bt : r.cells ≤ t := by omega
+  have rest : 3*(x-r.x)+4*(y-r.y)+5*(z-r.z)=4*(t-r.cells) := by
+    rw [Nat.mul_sub,Nat.mul_sub,Nat.mul_sub,Nat.mul_sub]; omega
+  have initial := pack345 (n:=n) (by omega) (t-r.cells) (x-r.x) (y-r.y) (z-r.z) rest 0 (by omega)
+  have h := boundary.start (t:=t) (k:=k) (b:=r.cells) p rfl
+    (by change (r.cells+1)%(r.cells+4)=_; exact Nat.mod_eq_of_lt (by omega))
+    (by change (r.cells+3)%(r.cells+4)=_; exact Nat.mod_eq_of_lt (by omega))
+    ml len vertices (short hn) (by omega) kt bt (by omega) initial
+  simpa only [←parts_add,Nat.sub_add_cancel hx,Nat.sub_add_cancel hy,Nat.sub_add_cancel hz] using h
+
+private theorem state {n : ℕ} [NeZero n] (hn : 15 ≤ n) (t k x y z : ℕ) (lo : 9 ≤ k)
+    (kt : k ≤ t) (tn : t ≤ n) (space : k ≤ 13 → t+4 ≤ n) (wt : 3*x+4*y+5*z+k=4*t) :
+    Nonempty (boundary.State n t k (parts x y z)) := by
+  induction k using Nat.strong_induction_on generalizing t x y z with
+  | h k ih =>
+    by_cases small : k ≤ 13
+    · exact base hn t k x y z lo small kt (space small) wt
+    have grow (d i j l : ℕ) (tile : boundary.Tile d (parts i j l)) (low : 4 ≤ d) (high : d ≤ 5)
+        (hx : i ≤ x) (hy : j ≤ y) (hz : l ≤ z) (budget : 3*i+4*j+5*l=3*d) :
+        Nonempty (boundary.State n t k (parts x y z)) := by
+      obtain ⟨q⟩ := ih (k-d) (by omega) (t-d) (x-i) (y-j) (z-l) (by omega)
+        (by omega) (by omega) (by omega) (by
+          rw [Nat.mul_sub,Nat.mul_sub,Nat.mul_sub,Nat.mul_sub]; omega)
+      have H := q.grow tile (short hn) (by change 4 ≤ t-d; omega) (by omega)
+      simpa only [←parts_add,Nat.sub_add_cancel hx,Nat.sub_add_cancel hy,Nat.sub_add_cancel hz,
+        Nat.sub_add_cancel (by omega : d ≤ t),Nat.sub_add_cancel (by omega : d ≤ k)] using H
+    by_cases triangles : 4 ≤ x
+    · exact grow 4 4 0 0 grow3 (by decide) (by decide) triangles (by omega) (by omega) rfl
+    by_cases squares : 3 ≤ y
+    · exact grow 4 0 3 0 grow4 (by decide) (by decide) (by omega) squares (by omega) rfl
+    exact grow 5 0 0 3 grow5 (by decide) (by decide) (by omega) (by omega) (by omega) rfl
+
+theorem all_middle {n : ℕ} [NeZero n] (hn : 15 ≤ n) (k x y z : ℕ) (lo : 6 ≤ k)
+    (hi : k ≤ n) (total : 3*x+4*y+5*z+k=4*n) :
+    Realizes (Circulant n (jumps 4)) (parts x y z+{k}) := by
+  by_cases small : k ≤ 13
+  · exact middle345 hn k x y z lo small hi total
+  obtain ⟨q⟩ := state hn n k x y z (by omega) hi le_rfl (by omega) total
+  rw [show jumps 4=S by decide,←full (o:=o) (short hn)]
+  exact q.finish (by omega)
+
+theorem small {n : ℕ} [NeZero n] (hn : 15 ≤ n) (x y z : ℕ)
+    (E : Multiset ℕ) (card : E.card ≤ 1) (bounds : ∀ k∈E, 6 ≤ k ∧ k<n)
+    (total : (smallList n x y z 0 E).sum=4*n) :
+    Realizes (Circulant n (jumps 4)) (smallList n x y z 0 E) := by
+  by_cases empty : E=0
+  · subst E
+    simpa [smallList,rep] using closed345 (by omega) x y z (by simpa [smallList,rep] using total)
+  obtain ⟨k,rfl⟩ := Multiset.card_eq_one.mp (show E.card=1 by
+    have : E.card≠0 := fun h => empty (Multiset.card_eq_zero.mp h)
+    omega)
+  obtain ⟨kl,kn⟩ := bounds k (by simp)
+  have wt : 3*x+4*y+5*z+k=4*n := by simpa [smallList,rep] using total
+  simpa [smallList,rep] using all_middle hn k x y z kl kn.le wt
+
+end TwoHams.JGraph.Width4
+end
+
+open SimpleGraph AlspachConjecture TwoHams
+open scoped Classical
+
+theorem OMA.solution : OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H1_R1_H3_R1.H2 := by
+  dsimp only [OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H1_R1_H3_R1.H2]
+  intro n odd hn inst w x y z l E ⟨lo,hi⟩ room hl card bounds nontri total
+  rcases hl with rfl | ⟨rfl,rfl⟩
+  · by_cases empty : E=0
+    · subst E
+      have eq : 3*x+4*y+5*z=w*n := by simpa [TwoHams.smallList,parts,rep,Nat.mul_comm] using total
+      have nontri' : w=5 → 0<y+z := by simpa using nontri
+      obtain ⟨k,hk⟩ := odd
+      change Realizes (Circulant n (jumps w)) (TwoHams.smallList n x y z 0 0)
+      simp only [TwoHams.smallList,rep,Multiset.replicate_zero,add_zero]
+      interval_cases w
+      · exact JGraph.Width4.closed345 (by omega) x y z eq
+    · obtain ⟨k,rfl⟩ := Multiset.card_eq_one.mp (show E.card=1 by have nz : E.card≠0 := fun h => empty (Multiset.card_eq_zero.mp h); omega)
+      obtain ⟨kl,ku⟩ := bounds k (by simp)
+      change (TwoHams.smallList n x y z 0 {k}).sum=w*n at total
+      have eq : 3*x+4*y+5*z+k=w*n := by simpa [TwoHams.smallList,rep] using total
+      change Realizes (Circulant n (jumps w)) (TwoHams.smallList n x y z 0 {k})
+      interval_cases w
+      · exact JGraph.Width4.small hn x y z {k} card bounds total
+  · omega

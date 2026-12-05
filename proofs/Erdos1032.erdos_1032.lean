@@ -102,16 +102,13 @@ private theorem implication_obstruction {U : Set L}
   classical
   by_contra! hb
   let S : Set L := {b | ∃ a ∈ U, ReflTransGen R a b}
-  have hUS : U ⊆ S := fun a ha => ⟨a, ha, .refl⟩
-  have hS : Consistent neg S := by
-    rintro b ⟨a, ha, hab⟩ ⟨c, hc, hcb⟩
-    exact hb.2 c hc a ha (hcb.trans (reach_contra contra hab))
-  have hc : Closed R S := by
-    rintro a b ⟨c, hc, hca⟩ hab
-    exact ⟨c, hc, hca.trans hab⟩
-  obtain ⟨T, hST, hT, hTc, htot⟩ := complement_assignment inv contra
-    (fun a ha => hb.1 a ha.1 ha.2) S hS hc
-  exact hn ⟨T, hUS.trans hST, hT, hTc, htot⟩
+  obtain ⟨T, hST, hT⟩ := complement_assignment inv contra
+    (fun a ha => hb.1 a ha.1 ha.2) S
+    (by
+      rintro b ⟨a, ha, hab⟩ ⟨c, hc, hcb⟩
+      exact hb.2 c hc a ha (hcb.trans (reach_contra contra hab)))
+    (fun _ _ ⟨c, hc, hca⟩ hab => ⟨c, hc, hca.trans hab⟩)
+  exact hn ⟨T, fun a ha => hST ⟨a, ha, .refl⟩, hT⟩
 
 end Implication
 
@@ -125,10 +122,7 @@ private def EdgeReach (A : Finset E) (a b : L) : Prop :=
 
 private theorem reach_mono {A B : Finset E} (h : A ⊆ B) {a b : L}
     (hab : EdgeReach step A a b) : EdgeReach step B a b := by
-  have hstep : (fun x y : L => ∃ e ∈ A, step e x y) ≤
-      (fun x y : L => ∃ e ∈ B, step e x y) :=
-    fun _ _ ⟨e, he, hr⟩ => ⟨e, h he, hr⟩
-  exact ReflTransGen.mono hstep a b hab
+  exact ReflTransGen.mono (fun _ _ ⟨e, he, hr⟩ => ⟨e, h he, hr⟩) a b hab
 
 private theorem small_support {A : Finset E} {a b : L} (h : EdgeReach step A a b) :
     ∃ B ⊆ A, B.card ≤ Fintype.card L ∧ EdgeReach step B a b := by
@@ -157,21 +151,17 @@ private theorem small_support {A : Finset E} {a b : L} (h : EdgeReach step A a b
         obtain ⟨x, y, hx, hy, e, he, hxy⟩ := frontier h hb
         let C := insert e B
         have hinc : B ⊆ C := Finset.subset_insert _ _
-        have hsubset : reachable B ⊆ reachable C := by
-          intro v hv
-          exact (mem_reachable C v).2 (reach_mono step hinc ((mem_reachable B v).1 hv))
+        have hsubset : reachable B ⊆ reachable C := fun _ hv =>
+          (mem_reachable C _).2 (reach_mono step hinc ((mem_reachable B _).1 hv))
         have hyC : y ∈ reachable C := (mem_reachable C y).2 <|
           (reach_mono step hinc hx).tail ⟨e, Finset.mem_insert_self _ _, hxy⟩
         have hcard : (reachable B).card < (reachable C).card :=
           Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
             ⟨hsubset, fun heq => hy ((mem_reachable B y).1 (heq ▸ hyC))⟩)
-        have hbound : (reachable C).card ≤ Fintype.card L := Finset.card_le_univ _
+        have := Finset.card_le_univ (reachable C)
         have hstep : Fintype.card L - (reachable C).card < m := by omega
-        have hC : C ⊆ A := Finset.insert_subset_iff.mpr ⟨he, hBA⟩
-        have hCsize : C.card < (reachable C).card := by
-          have hcard' : C.card ≤ B.card + 1 := Finset.card_insert_le _ _
-          omega
-        exact ih _ hstep C hC hCsize rfl
+        have : C.card ≤ B.card + 1 := Finset.card_insert_le _ _
+        exact ih _ hstep C (Finset.insert_subset_iff.mpr ⟨he, hBA⟩) (by omega) rfl
   exact enough ∅ (Finset.empty_subset A)
     (by simpa using Finset.card_pos.mpr ⟨a, (mem_reachable ∅ a).2 .refl⟩)
 
@@ -254,9 +244,8 @@ private theorem binary_obstruction {A : Finset E} {U : Set (W × Bool)}
       · exact ((true_opposite f a).1 (hx' h)) h
       · exact h (hy' ((true_opposite f a).2 h))
   · obtain ⟨B, hBA, hcard, hB⟩ := small_support step hab
-    refine Or.inr ⟨a, ha, b, hb, B, hBA, ?_, fun f hf hfa => ?_⟩
-    · simpa [mul_comm] using hcard
-    · exact (true_opposite f b).1 (respects_reach step hf hB hfa)
+    exact Or.inr ⟨a, ha, b, hb, B, hBA, by simpa [mul_comm] using hcard,
+      fun f hf hfa => (true_opposite f b).1 (respects_reach step hf hB hfa)⟩
 
 end Binary
 
@@ -287,18 +276,12 @@ private theorem mass_account {A B : Lists V} (h : ∀ v, A v ⊆ B v)
     (S : Finset V) (hs : ∀ v ∈ S, (A v).card < (B v).card) :
     mass A + S.card ≤ mass B := by
   classical
-  unfold mass
-  calc
-    (∑ v, (A v).card) + S.card =
-        ∑ v, ((A v).card + if v ∈ S then 1 else 0) := by
-      rw [Finset.sum_add_distrib]
-      simp
-    _ ≤ ∑ v, (B v).card := by
-      apply Finset.sum_le_sum
-      intro v _
+  have hh : (∑ v, ((A v).card + if v ∈ S then 1 else 0)) ≤ mass B :=
+    Finset.sum_le_sum fun v _ => by
       split_ifs with hv
       · exact hs v hv
       · simpa using Finset.card_le_card (h v)
+  simpa [mass, Finset.sum_add_distrib] using hh
 
 variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
@@ -322,36 +305,24 @@ private theorem propagate (A : Lists V) :
       obtain ⟨u, v, c, hadj, hau, hav⟩ := hstable
       let C := Function.update A v ((A v).erase c)
       have hC v' : C v' ⊆ A v' := by
-        by_cases he : v' = v
+        by_cases he : v' = v <;> simp [C, he, Function.update_of_ne, Finset.erase_subset]
+      have hlt : mass C + 1 ≤ mass A := by
+        simpa using mass_account hC {v} (by
+          simpa [C] using Finset.card_erase_lt_of_mem hav)
+      obtain ⟨B, S, hB, hS, hcost, hforce, hBs⟩ := ih (mass C) (by omega) C rfl
+      refine ⟨B, insert s(u,v) S, fun w => (hB w).trans (hC w),
+        Finset.insert_subset_iff.mpr ⟨by simpa using hadj, hS⟩, ?_, ?_, hBs⟩
+      · have := Finset.card_insert_le s(u,v) S
+        omega
+      · intro f hf hfits
+        apply hforce f (proper_subset (Finset.subset_insert _ _) hf)
+        intro v'
+        by_cases e : v' = v
         · subst v'
-          simpa [C] using Finset.erase_subset c (A v)
-        · simp [C, Function.update_of_ne he]
-      have hcard : (C v).card < (A v).card := by
-        simpa [C, Finset.card_erase_lt_of_mem hav]
-      have hlt := mass_account hC {v} (by simpa using hcard)
-      have hlt' : mass C < m := by
-        simp only [Finset.card_singleton] at hlt
-        omega
-      obtain ⟨B, S, hB, hS, hcost, hforce, hBs⟩ := ih _ hlt' C rfl
-      let T := insert s(u, v) S
-      have hTe : T ⊆ G.edgeFinset :=
-        Finset.insert_subset_iff.mpr ⟨by simpa using hadj, hS⟩
-      have hTc : T.card + mass B ≤ m := by
-        have hh : T.card ≤ S.card + 1 := Finset.card_insert_le _ _
-        simp only [Finset.card_singleton] at hlt
-        omega
-      refine ⟨B, T, fun v' => (hB v').trans (hC v'), hTe, hTc, ?_, hBs⟩
-      intro f hf hfits
-      apply hforce f (proper_subset (Finset.subset_insert _ _) hf)
-      intro v'
-      by_cases e : v' = v
-      · subst v'
-        have hu : f u = c := Finset.mem_singleton.mp (hau ▸ hfits u)
-        have hv : f v ≠ c := by
-          rw [← hu]
-          exact Ne.symm (hf u v (Finset.mem_insert_self _ _))
-        simpa [C, Finset.mem_erase, hv] using hfits v
-      · simpa [C, Function.update_of_ne e] using hfits v'
+          have hu : f u = c := Finset.mem_singleton.mp (hau ▸ hfits u)
+          have hv := (hf u v (Finset.mem_insert_self _ _)).symm
+          simpa [C, Finset.mem_erase, ← hu, hv] using hfits v
+        · simpa [C, Function.update_of_ne e] using hfits v'
 
 private def Cases (G : SimpleGraph V) [DecidableRel G.Adj] (A : Lists V)
     (d : ℕ) (S : Finset (Sym2 V)) (P : Fin 9 → Option (Lists V)) : Prop :=
@@ -359,7 +330,7 @@ private def Cases (G : SimpleGraph V) [DecidableRel G.Adj] (A : Lists V)
   (∀ i B, P i = some B → mass B + d ≤ mass A) ∧
   ∀ f, Fits A f → ProperOn S f → ∃ i B, P i = some B ∧ Fits B f
 
-private theorem sparse_from_cases (d : ℕ) (hd : 0 < d)
+private theorem sparse_from_cases (d : ℕ)
     (hlocal : ∀ A : Lists V, ∃ S P, Cases G A d S P) :
     ∀ (k : ℕ) (A : Lists V), mass A < (k + 1) * d →
       ∃ S ⊆ G.edgeFinset, S.card ≤ (10 ^ (k + 1)) * Fintype.card V ∧
@@ -406,12 +377,9 @@ private theorem sparse_from_cases (d : ℕ) (hd : 0 < d)
         have hsub : 10 * Fintype.card V ≤ 10 ^ (k + 1) * Fintype.card V := by
           apply Nat.mul_le_mul_right
           simpa using Nat.pow_le_pow_right (by decide : 0 < (10 : ℕ)) (show 1 ≤ k + 1 by omega)
-        rw [pow_succ]
-        calc
-          (S ∪ U).card ≤ S.card + U.card := Finset.card_union_le _ _
-          _ ≤ (10 ^ (k + 1) * Fintype.card V) +
-              9 * (10 ^ (k + 1) * Fintype.card V) := by omega
-          _ = 10 ^ (k + 1) * 10 * Fintype.card V := by ring
+        have := Finset.card_union_le S U
+        rw [pow_succ, mul_right_comm]
+        omega
       · rintro ⟨f,hf,hproper⟩
         obtain ⟨i,B,hP,hfit⟩ := hcases f hf (proper_subset Finset.subset_union_left hproper)
         apply hno i B hP
@@ -499,16 +467,14 @@ private theorem at_most_one_soft {A : Lists V} (hstable : Stable G A)
       by_contra! hm
       have hsub : A v ⊆ (Finset.univ.erase c).erase e := by
         intro b hb
-        exact Finset.mem_erase.mpr ⟨fun ht => hm.2 (ht ▸ hb),
-          Finset.mem_erase.mpr ⟨fun ht => hm.1 (ht ▸ hb), Finset.mem_univ _⟩⟩
+        simp only [Finset.mem_erase, Finset.mem_univ, and_true]
+        exact ⟨fun ht => hm.2 (ht ▸ hb), fun ht => hm.1 (ht ▸ hb)⟩
       have hg := Finset.card_le_card hsub
-      have hes : e ∈ (Finset.univ : Finset Color).erase c := by simp [hce.symm]
-      have hs : ((Finset.univ : Finset Color).erase c).card = 2 := by simp
-      rw [Finset.card_erase_of_mem hes, hs] at hg
+      rw [Finset.card_erase_of_mem (by simp [hce.symm] :
+        e ∈ (Finset.univ : Finset Color).erase c)] at hg
+      simp at hg
       omega
-    rcases hce' with h | h
-    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hv,h⟩)
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hv,h⟩)
+    simpa [colorNeighbors, hv] using hce'
   have hcov := Finset.card_le_card hcover
   have hu := Finset.card_union_le (colorNeighbors G A a c) (colorNeighbors G A a e)
   rw [SimpleGraph.card_neighborFinset_eq_degree] at hcov
@@ -546,11 +512,7 @@ private theorem branch_two {A B : Lists V} (d : ℕ) (S : Finset (Sym2 V))
     omega
   · intro i C hi
     rcases hce : assignments i with ⟨c,e⟩
-    have hh : allowed c e := by
-      by_contra hn
-      simp [children, hce, hn] at hi
-    have hC : trim G (trim G B a c) b e = C := by
-      simpa [children, hce, hh] using hi
+    by_cases hh : allowed c e <;> simp [children, hce, hh] at hi
     subst C
     have hm := mass_mono hsub
     rcases hHard c e hh with ha | hb
@@ -570,19 +532,17 @@ private theorem branch_two {A B : Lists V} (d : ℕ) (S : Finset (Sym2 V))
         (proper_subset Finset.subset_union_right hT)
 
 private theorem choose_binary (S : Finset Color) (hS : S.card = 2) :
-    ∃ c : Bool → Color, Function.Injective c ∧ ∀ a, a ∈ S ↔ ∃ b, c b = a := by
-  obtain ⟨a,b,hab,rfl⟩ := Finset.card_eq_two.mp hS
-  refine ⟨fun t => if t then a else b, ?_, ?_⟩
-  · intro s t h
-    cases s <;> cases t <;> simp_all [Ne.symm hab]
-  · intro c
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · rintro (rfl | rfl)
-      · exact ⟨true, rfl⟩
-      · exact ⟨false, rfl⟩
-    · rintro ⟨t, rfl⟩
-      cases t <;> simp
+    ∃ c : Bool → Color, ∀ a, a ∈ S ↔ ∃ b, c b = a := by
+  obtain ⟨a,b,_,rfl⟩ := Finset.card_eq_two.mp hS
+  refine ⟨fun t => if t then a else b, ?_⟩
+  intro c
+  simp only [Finset.mem_insert, Finset.mem_singleton]
+  constructor
+  · rintro (rfl | rfl)
+    · exact ⟨true, rfl⟩
+    · exact ⟨false, rfl⟩
+  · rintro ⟨t, rfl⟩
+    cases t <;> simp
 
 private theorem full_or_at_most_two (B : Lists V) (v : V) :
     B v = Finset.univ ∨ (B v).card ≤ 2 := by
@@ -602,9 +562,7 @@ private theorem blocker_of_defaults {B : Lists V} (hB : Stable G B)
   let W := {v : V // (B v).card = 2}
   have hW : Fintype.card W ≤ Fintype.card V :=
     Fintype.card_le_of_injective Subtype.val Subtype.val_injective
-  have choices : ∀ w : W, ∃ c : Bool → Color, Function.Injective c ∧
-      ∀ a, a ∈ B w.val ↔ ∃ b, c b = a := fun w => choose_binary (B w.val) w.property
-  choose c hc using choices
+  choose c hc using (fun w : W => choose_binary (B w.val) w.property)
   let pick (l : W × Bool) : Color := c l.1 l.2
   let step (e : Sym2 V) (a b : W × Bool) : Prop :=
     s(a.1.val,b.1.val) = e ∧ pick a = pick (opposite b)
@@ -632,7 +590,7 @@ private theorem blocker_of_defaults {B : Lists V} (hB : Stable G B)
       intro v
       unfold f
       split_ifs with h₂ h₃
-      · exact ((hc ⟨v,h₂⟩).2 _).2 ⟨_,rfl⟩
+      · exact (hc ⟨v,h₂⟩ _).2 ⟨_,rfl⟩
       · rw [h₃]
         exact Finset.mem_univ _
       · exact (hne v).choose_spec
@@ -655,49 +613,39 @@ private theorem blocker_of_defaults {B : Lists V} (hB : Stable G B)
       exact (true_opposite g l).1 (hU (opposite l) hneg) rfl
     have proper : ∀ u v, G.Adj u v → f u ≠ f v := by
       intro u v huv heq'
-      have hcu := Finset.card_pos.mpr (hne u)
-      have hcv := Finset.card_pos.mpr (hne v)
+      by_cases hcu : (B u).card = 1
+      · exact singleton huv hcu heq'
+      by_cases hcv : (B v).card = 1
+      · exact singleton huv.symm hcv heq'.symm
+      have hpu := Finset.card_pos.mpr (hne u)
+      have hpv := Finset.card_pos.mpr (hne v)
       rcases full_or_at_most_two B u with hu | hu <;>
         rcases full_or_at_most_two B v with hv | hv
       · exact heq ⟨u,v,hu,hv,huv,(hf₃ u hu).symm.trans (heq'.trans (hf₃ v hv))⟩
-      · by_cases hv₂ : (B v).card = 2
-        · exact full_two (v := ⟨v,hv₂⟩) huv hu heq'
-        · exact singleton huv.symm (by omega) heq'.symm
-      · by_cases hu₂ : (B u).card = 2
-        · exact full_two (v := ⟨u,hu₂⟩) huv.symm hv heq'.symm
-        · exact singleton huv (by omega) heq'
-      · by_cases hu₂ : (B u).card = 2
-        · by_cases hv₂ : (B v).card = 2
-          · let l : W × Bool := (⟨u,hu₂⟩,g ⟨u,hu₂⟩)
-            let m : W × Bool := (⟨v,hv₂⟩,g ⟨v,hv₂⟩)
-            have hstep : step s(u,v) l (opposite m) := by
-              refine ⟨rfl,?_⟩
-              rw [opposite_opposite]
-              exact (hf₂ ⟨u,hu₂⟩).symm.trans (heq'.trans (hf₂ ⟨v,hv₂⟩))
-            have hneg := hg s(u,v) (by simpa using huv) l (opposite m) hstep rfl
-            exact (true_opposite g m).1 hneg rfl
-          · exact singleton huv.symm (by omega) heq'.symm
-        · exact singleton huv (by omega) heq'
+      · exact full_two (v := ⟨v,by omega⟩) huv hu heq'
+      · exact full_two (v := ⟨u,by omega⟩) huv.symm hv heq'.symm
+      · let l : W × Bool := (⟨u,by omega⟩,g ⟨u,by omega⟩)
+        let m : W × Bool := (⟨v,by omega⟩,g ⟨v,by omega⟩)
+        have hstep : step s(u,v) l (opposite m) := by
+          refine ⟨rfl,?_⟩
+          rw [opposite_opposite]
+          exact (hf₂ l.1).symm.trans (heq'.trans (hf₂ m.1))
+        exact (true_opposite g m).1 (hg _ (by simpa using huv) _ _ hstep rfl) rfl
     exact hno ⟨SimpleGraph.Coloring.mk f (fun h => proper _ _ h)⟩
   have binary_of_fit {S : Finset (Sym2 V)} {f : V → Color}
       (hf : Fits B f) (hp : ProperOn S f) :
-      ∃ g : W → Bool, Respects step S g ∧ ∀ w : W, pick (w,g w) = f w.val := by
-    have ex (w : W) : ∃ b, c w b = f w.val :=
-      ((hc w).2 _).1 (hf w.val)
-    choose g hg using ex
-    refine ⟨g, ?_, hg⟩
+      ∃ g : W → Bool, Respects step S g ∧
+        ∀ l, TrueLiteral g l → pick l = f l.1.val := by
+    choose g hg using (fun w : W => (hc w _).1 (hf w.val))
+    have hh (l : W × Bool) (h : TrueLiteral g l) : pick l = f l.1.val := by
+      change c l.1 l.2 = _
+      rw [← show g l.1 = l.2 from h]
+      exact hg _
+    refine ⟨g, ?_, hh⟩
     intro e he a b hstep htrue
     by_contra hfalse
-    have htrue' := (true_opposite g b).2 hfalse
-    have ha : pick a = f a.1.val := by
-      change c a.1 a.2 = _
-      rw [← show g a.1 = a.2 from htrue]
-      exact hg _
-    have hb : pick (opposite b) = f b.1.val := by
-      change c b.1 (!b.2) = _
-      rw [← show g b.1 = !b.2 from htrue']
-      exact hg _
-    exact hp _ _ (hstep.1.symm ▸ he) (ha.symm.trans (hstep.2.trans hb))
+    exact hp _ _ (hstep.1.symm ▸ he)
+      ((hh a htrue).symm.trans (hstep.2.trans (hh _ ((true_opposite g b).2 hfalse))))
   rcases binary_obstruction step step_reversal no_binary with
     ⟨S,hS,hcard,hbad⟩ | ⟨a,ha,b,hb,S,hS,hcard,hbad⟩
   · refine Or.inl ⟨S,hS,hcard.trans (Nat.mul_le_mul_left _ hW),?_⟩
@@ -725,12 +673,8 @@ private theorem blocker_of_defaults {B : Lists V} (hB : Stable G B)
     have forced (l : W × Bool) (w : V) (hcol : pick (opposite l) = default w)
         (hfw : f w = default w) (he : s(w,l.1.val) ∈ T) : TrueLiteral g l := by
       by_contra hf'
-      have h := (true_opposite g l).2 hf'
-      have hcolor : pick (opposite l) = f l.1.val := by
-        change c l.1 (!l.2) = _
-        rw [← show g l.1 = !l.2 from h]
-        exact hgf _
-      exact hp w l.1.val he (hfw.trans (hcol.symm.trans hcolor))
+      exact hp w l.1.val he
+        (hfw.trans (hcol.symm.trans (hgf _ ((true_opposite g l).2 hf'))))
     exact hbad g hg (forced a u hda hdef.1 (Finset.mem_insert_self _ _))
       (forced b v hdb hdef.2 (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)))
 
@@ -793,18 +737,13 @@ private theorem all_edges_of_obstruction {n : ℕ} (G : SimpleGraph (Fin n))
   intro e he
   by_contra h
   have he' := hcrit.2 e (SimpleGraph.mem_edgeFinset.mp he)
-  have hc : (G.deleteEdges {e}).Colorable 3 := by
-    apply SimpleGraph.chromaticNumber_le_iff_colorable.mp
-    have hfour := hcrit.1.1
-    change (G.deleteEdges {e}).chromaticNumber < G.chromaticNumber at he'
-    rw [hfour] at he'
-    apply (ENat.lt_add_one_iff (by simp : (3 : ℕ∞) ≠ ⊤)).mp
-    simpa [show (3 : ℕ∞) + 1 = 4 by norm_num] using he'
-  obtain ⟨f⟩ := hc
-  apply hno
-  refine ⟨f,fun u v hmem => f.valid (SimpleGraph.deleteEdges_adj.mpr ⟨?_,?_⟩)⟩
-  · exact (SimpleGraph.mem_edgeSet G).mp (SimpleGraph.mem_edgeFinset.mp (hS hmem))
-  · simpa only [Set.mem_singleton_iff] using fun hEq : s(u,v) = e => h (hEq ▸ hmem)
+  change (G.deleteEdges {e}).chromaticNumber < G.chromaticNumber at he'
+  rw [hcrit.1.1] at he'
+  have hc := (ENat.lt_add_one_iff (by simp : (3 : ℕ∞) ≠ ⊤)).mp
+    (by simpa [show (3 : ℕ∞) + 1 = 4 by norm_num] using he')
+  obtain ⟨f⟩ := SimpleGraph.chromaticNumber_le_iff_colorable.mp hc
+  exact hno ⟨f, fun u v hmem => f.valid (SimpleGraph.deleteEdges_adj.mpr
+    ⟨by simpa using hS hmem, by simpa using fun hEq : s(u,v) = e => h (hEq ▸ hmem)⟩)⟩
 
 end Coloring
 
@@ -813,8 +752,7 @@ private theorem refutation : ¬ (type_of% @Erdos1032.erdos_1032) := by
   classical
   rintro ⟨ε,hε,hfreq⟩
   obtain ⟨k,hk⟩ := exists_nat_gt (9 / ε)
-  have hk' : (9 : ℝ) < ε * (k : ℝ) := by
-    simpa [mul_comm] using (div_lt_iff₀ hε).mp hk
+  have hk' := (div_lt_iff₀ hε).mp hk
   let C : ℕ := 10 ^ (k + 1)
   obtain ⟨N,hN⟩ := exists_nat_gt ((4 + 2 * (C : ℝ)) / ε)
   have hN' : (4 : ℝ) + 2 * (C : ℝ) < ε * (N : ℝ) := by
@@ -822,21 +760,17 @@ private theorem refutation : ¬ (type_of% @Erdos1032.erdos_1032) := by
   obtain ⟨n,hnN,G,hcrit,hmin⟩ := frequently_atTop.mp hfreq (N + 1)
   have hn : 0 < n := by omega
   have hNr : (N : ℝ) ≤ n := by exact_mod_cast (show N ≤ n by omega)
-  have hsize : (4 : ℝ) + 2 * (C : ℝ) < (G.minDegree : ℝ) :=
-    hN'.trans_le ((mul_le_mul_of_nonneg_left hNr hε.le).trans hmin)
-  have hmin2 : 2 ≤ G.minDegree := by
-    have hC : (0 : ℝ) ≤ (C : ℝ) := by positivity
-    exact_mod_cast (show (2 : ℝ) ≤ (G.minDegree : ℝ) by linarith)
+  have hsize : 4 + 2 * C < G.minDegree := by
+    exact_mod_cast (hN'.trans_le ((mul_le_mul_of_nonneg_left hNr hε.le).trans hmin))
   let d := G.minDegree / 2
-  have hd : 0 < d := by dsimp [d]; omega
-  have hthree : G.minDegree ≤ 3 * d := by dsimp [d]; omega
-  have hthree' : (G.minDegree : ℝ) ≤ 3 * (d : ℝ) := by exact_mod_cast hthree
+  have hthree' : (G.minDegree : ℝ) ≤ 3 * (d : ℝ) := by
+    exact_mod_cast (show G.minDegree ≤ 3 * d by dsimp [d]; omega)
   have hprod : 3 * n < (k + 1) * d := by
     have hn' : (0 : ℝ) < n := by exact_mod_cast hn
     have hh := mul_lt_mul_of_pos_right hk' hn'
     have hh' := mul_le_mul_of_nonneg_right (hmin.trans hthree') (Nat.cast_nonneg k)
-    have hkr : (3 : ℝ) * n < (k : ℝ) * d := by nlinarith only [hh, hh']
-    have ht : 3 * n < k * d := by exact_mod_cast hkr
+    have ht : 3 * n < k * d := by
+      exact_mod_cast (show (3 : ℝ) * n < (k : ℝ) * d by nlinarith only [hh, hh'])
     exact ht.trans_le (Nat.mul_le_mul_right _ (Nat.le_succ k))
   have hdeg : ∀ v, 2 * d ≤ G.degree v :=
     fun v => (by dsimp [d]; omega : 2 * d ≤ G.minDegree).trans (G.minDegree_le_degree v)
@@ -848,7 +782,7 @@ private theorem refutation : ¬ (type_of% @Erdos1032.erdos_1032) := by
   have hA : mass (fun _ : Fin n => (Finset.univ : Finset Color)) < (k + 1) * d := by
     simpa [mass, mul_comm] using hprod
   obtain ⟨S,hS,hcard,hob⟩ :=
-    sparse_from_cases G d hd (local_cases G d hdeg hno) k _ hA
+    sparse_from_cases G d (local_cases G d hdeg hno) k _ hA
   have hEq := all_edges_of_obstruction G hcrit S hS (by
     rintro ⟨f,h⟩
     exact hob ⟨f,(fun _ => Finset.mem_univ _),h⟩)
@@ -863,8 +797,7 @@ private theorem refutation : ¬ (type_of% @Erdos1032.erdos_1032) := by
   have hbound : G.minDegree ≤ 2 * C := by
     apply Nat.le_of_mul_le_mul_left _ hn
     simpa [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using hs
-  have hr : (G.minDegree : ℝ) ≤ 2 * (C : ℝ) := by exact_mod_cast hbound
-  linarith
+  omega
 
 
 end OMA.Erdos1032

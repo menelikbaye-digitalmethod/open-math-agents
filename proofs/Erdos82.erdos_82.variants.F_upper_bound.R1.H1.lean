@@ -3,6 +3,7 @@ import OMAReductions.R_Erdos82_erdos_82_variants_F_upper_bound_R1
 /-! Step H1 of Erdos82.erdos_82.variants.F_upper_bound.R1 -/
 
 open scoped Classical
+open Finset
 
 section Helpers
 
@@ -11,9 +12,9 @@ private lemma factorial_mul_exp_ge_pow (j : ℕ) :
   have hj_pos : (0 : ℝ) < (j.factorial : ℝ) := by positivity
   have hsum : (j : ℝ) ^ j / (j.factorial : ℝ) ≤ Real.exp (j : ℝ) := by
     have h1 : (j : ℝ) ^ j / (j.factorial : ℝ) ≤
-        ∑ i ∈ Finset.range (j + 1), (j : ℝ) ^ i / (i.factorial : ℝ) :=
-      Finset.single_le_sum (f := fun i => (j : ℝ) ^ i / (i.factorial : ℝ))
-        (fun i _ => by positivity) (Finset.mem_range.mpr (Nat.lt_succ_self j))
+        ∑ i ∈ range (j + 1), (j : ℝ) ^ i / (i.factorial : ℝ) :=
+      single_le_sum (f := fun i => (j : ℝ) ^ i / (i.factorial : ℝ))
+        (fun i _ => by positivity) (mem_range.mpr (Nat.lt_succ_self j))
     exact h1.trans (Real.sum_le_exp_of_nonneg (Nat.cast_nonneg j) (j + 1))
   have hexp : Real.exp (j : ℝ) = (Real.exp 1) ^ j := by
     rw [← mul_one (j : ℝ), Real.exp_nat_mul]
@@ -149,46 +150,46 @@ private lemma nat_succ_mul_three_quarters_le (q : ℕ) :
 
 private lemma bool_subset_card_sum {m : ℕ} (F : Finset (Fin m)) (s₀ : ℕ) :
     (∑ g : ({i : Fin m // i ∈ F} → Bool),
-      if (Finset.univ.filter (fun i => g i = true)).card = s₀ then (1 : ℝ) else 0) =
+      if (univ.filter (fun i => g i = true)).card = s₀ then (1 : ℝ) else 0) =
     (Nat.choose F.card s₀ : ℝ) := by
   let S : Finset ({i : Fin m // i ∈ F} → Bool) :=
-    Finset.univ.filter (fun g => (Finset.univ.filter (fun i => g i = true)).card = s₀)
+    univ.filter (fun g => (univ.filter (fun i => g i = true)).card = s₀)
   have h1 : (∑ g : ({i : Fin m // i ∈ F} → Bool),
-      if (Finset.univ.filter (fun i => g i = true)).card = s₀ then (1 : ℝ) else 0) =
+      if (univ.filter (fun i => g i = true)).card = s₀ then (1 : ℝ) else 0) =
       (S.card : ℝ) := by
-    rw [Finset.sum_boole]
+    rw [sum_boole]
   rw [h1]
   let e : ({i : Fin m // i ∈ F} → Bool) ≃ Finset {i : Fin m // i ∈ F} :=
-    { toFun := fun g => Finset.univ.filter (fun i => g i = true)
+    { toFun := fun g => univ.filter (fun i => g i = true)
       invFun := fun A i => decide (i ∈ A)
       left_inv := fun g => by ext i; simp
       right_inv := fun A => by ext i; simp }
-  have hcard : S.card = ((Finset.univ : Finset (Finset {i : Fin m // i ∈ F})).filter
+  have hcard : S.card = ((univ : Finset (Finset {i : Fin m // i ∈ F})).filter
       (fun A => A.card = s₀)).card := by
-    refine Finset.card_bij (fun g _ => e g) ?_ ?_ ?_
+    refine card_bij (fun g _ => e g) ?_ ?_ ?_
     · intro g hg
-      simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
+      simp only [S, mem_filter, mem_univ, true_and] at hg ⊢
       exact hg
     · intro g₁ _ g₂ _ h
       exact e.injective h
     · intro A hA
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hA
+      simp only [mem_filter, mem_univ, true_and] at hA
       refine ⟨e.symm A, ?_, e.apply_symm_apply A⟩
-      simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [S, mem_filter, mem_univ, true_and]
       change (e (e.symm A)).card = s₀
       rw [e.apply_symm_apply A]
       exact hA
   rw [hcard]
-  have hpow : (Finset.univ : Finset (Finset {i : Fin m // i ∈ F})).filter (fun A => A.card = s₀) =
-      Finset.univ.powersetCard s₀ := by
+  have hpow : (univ : Finset (Finset {i : Fin m // i ∈ F})).filter (fun A => A.card = s₀) =
+      univ.powersetCard s₀ := by
     ext A
-    simp [Finset.mem_powersetCard]
-  rw [hpow, Finset.card_powersetCard, Finset.card_univ, Fintype.card_coe]
+    simp [mem_powersetCard]
+  rw [hpow, card_powersetCard, card_univ, Fintype.card_coe]
 
 private lemma bernoulli_point_le {m : ℕ} (hm : 1 ≤ m) (p : Fin m → ℝ)
     (hp : ∀ i, 1 / 16 ≤ p i ∧ p i ≤ 9 / 16) (t : ℕ) :
     (∑ f : Fin m → Bool,
-      (if (Finset.univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
+      (if (univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
       (∏ i : Fin m, if f i = true then p i else 1 - p i)) ≤
     12 / Real.sqrt (m : ℝ) := by
   let w₃ : Fin m → Fin 3 → ℝ := fun i c =>
@@ -221,30 +222,30 @@ private lemma bernoulli_point_le {m : ℕ} (hm : 1 ≤ m) (p : Fin m → ℝ)
     intro f
     calc (∏ i : Fin m, if f i = true then p i else 1 - p i)
         = ∏ i : Fin m, ∑ c : Fin 3, w₃ i c * q₃ i c (f i) := by
-          refine Finset.prod_congr rfl fun i _ => hmix i (f i)
+          refine prod_congr rfl fun i _ => hmix i (f i)
       _ = ∑ c : Fin m → Fin 3, ∏ i : Fin m, (w₃ i (c i) * q₃ i (c i) (f i)) :=
           Fintype.prod_sum (fun i c => w₃ i c * q₃ i c (f i))
       _ = ∑ c : Fin m → Fin 3, (∏ i : Fin m, w₃ i (c i)) * (∏ i : Fin m, q₃ i (c i) (f i)) := by
-          refine Finset.sum_congr rfl fun c _ => Finset.prod_mul_distrib
+          refine sum_congr rfl fun c _ => prod_mul_distrib
   have hswap :
       (∑ f : Fin m → Bool,
-        (if (Finset.univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
+        (if (univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
         (∏ i : Fin m, if f i = true then p i else 1 - p i)) =
       ∑ c : Fin m → Fin 3, (∏ i : Fin m, w₃ i (c i)) *
         (∑ f : Fin m → Bool,
-          (if (Finset.univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
+          (if (univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
           (∏ i : Fin m, q₃ i (c i) (f i))) := by
-    simp_rw [hexpand, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun c _ => ?_
-    refine Finset.sum_congr rfl fun f _ => by ring
+    simp_rw [hexpand, mul_sum]
+    rw [sum_comm]
+    refine sum_congr rfl fun c _ => ?_
+    refine sum_congr rfl fun f _ => by ring
   have hinner : ∀ c : Fin m → Fin 3,
       (∑ f : Fin m → Bool,
-        (if (Finset.univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
+        (if (univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
         (∏ i : Fin m, q₃ i (c i) (f i))) ≤
-      1 / Real.sqrt (((Finset.univ.filter (fun i => c i = 2)).card + 1 : ℕ) : ℝ) := by
+      1 / Real.sqrt (((univ.filter (fun i => c i = 2)).card + 1 : ℕ) : ℝ) := by
     intro c
-    let F := Finset.univ.filter (fun i : Fin m => c i = 2)
+    let F := univ.filter (fun i : Fin m => c i = 2)
     let eBool : (Fin m → Bool) ≃ ({i : Fin m // i ∈ F} → Bool) × ({i : Fin m // i ∉ F} → Bool) :=
       { toFun := fun f => (fun i => f i.1, fun i => f i.1)
         invFun := fun p i => if h : i ∈ F then p.1 ⟨i, h⟩ else p.2 ⟨i, h⟩
@@ -252,31 +253,31 @@ private lemma bernoulli_point_le {m : ℕ} (hm : 1 ≤ m) (p : Fin m → ℝ)
         right_inv := fun p => by ext i <;> simp [i.2] }
     have hsum_split :
         (∑ f : Fin m → Bool,
-          (if (Finset.univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
+          (if (univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
           (∏ i : Fin m, q₃ i (c i) (f i))) =
         ∑ f_out : ({i : Fin m // i ∉ F} → Bool),
           (∏ i : {i : Fin m // i ∉ F}, q₃ i.1 (c i.1) (f_out i)) *
           (∑ f_in : ({i : Fin m // i ∈ F} → Bool),
-            (if (Finset.univ.filter (fun i => f_in i = true)).card +
-                (Finset.univ.filter (fun i => f_out i = true)).card = t then (1 : ℝ) else 0) *
+            (if (univ.filter (fun i => f_in i = true)).card +
+                (univ.filter (fun i => f_out i = true)).card = t then (1 : ℝ) else 0) *
             (1 / 2 : ℝ) ^ F.card) := by
       rw [Fintype.sum_equiv eBool _ (fun p =>
-          (if (Finset.univ.filter (fun i => (eBool.symm p) i = true)).card = t then (1 : ℝ) else 0) *
+          (if (univ.filter (fun i => (eBool.symm p) i = true)).card = t then (1 : ℝ) else 0) *
           (∏ i : Fin m, q₃ i (c i) ((eBool.symm p) i)))
         (fun f => by simp)]
-      rw [Fintype.sum_prod_type, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun f_out _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun f_in _ => ?_
+      rw [Fintype.sum_prod_type, sum_comm]
+      refine sum_congr rfl fun f_out _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun f_in _ => ?_
       let g := eBool.symm (f_in, f_out)
-      have hcard_g : (Finset.univ.filter (fun i => g i = true)).card =
-          (Finset.univ.filter (fun i => f_in i = true)).card +
-          (Finset.univ.filter (fun i => f_out i = true)).card := by
-        have hpart : Finset.univ.filter (fun i => g i = true) =
-            (Finset.univ.filter (fun i => f_in i = true)).map ⟨Subtype.val, Subtype.val_injective⟩ ∪
-            (Finset.univ.filter (fun i => f_out i = true)).map ⟨Subtype.val, Subtype.val_injective⟩ := by
+      have hcard_g : (univ.filter (fun i => g i = true)).card =
+          (univ.filter (fun i => f_in i = true)).card +
+          (univ.filter (fun i => f_out i = true)).card := by
+        have hpart : univ.filter (fun i => g i = true) =
+            (univ.filter (fun i => f_in i = true)).map ⟨Subtype.val, Subtype.val_injective⟩ ∪
+            (univ.filter (fun i => f_out i = true)).map ⟨Subtype.val, Subtype.val_injective⟩ := by
           ext i
-          simp only [Finset.mem_union, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+          simp only [mem_union, mem_map, mem_filter, mem_univ, true_and,
             Function.Embedding.coeFn_mk, g, eBool]
           constructor
           · intro hg
@@ -287,41 +288,41 @@ private lemma bernoulli_point_le {m : ℕ} (hm : 1 ≤ m) (p : Fin m → ℝ)
             · simpa [hj] using h1
             · simpa [hj] using h1
         have hdisj : Disjoint
-            ((Finset.univ.filter (fun i => f_in i = true)).map ⟨Subtype.val, Subtype.val_injective⟩)
-            ((Finset.univ.filter (fun i => f_out i = true)).map ⟨Subtype.val, Subtype.val_injective⟩) := by
-          rw [Finset.disjoint_left]
+            ((univ.filter (fun i => f_in i = true)).map ⟨Subtype.val, Subtype.val_injective⟩)
+            ((univ.filter (fun i => f_out i = true)).map ⟨Subtype.val, Subtype.val_injective⟩) := by
+          rw [disjoint_left]
           rintro x hx1 hx2
-          simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+          simp only [mem_map, mem_filter, mem_univ, true_and,
             Function.Embedding.coeFn_mk] at hx1 hx2
           rcases hx1 with ⟨⟨j1, hj1⟩, _, rfl⟩
           rcases hx2 with ⟨⟨j2, hj2⟩, _, hjeq⟩
           dsimp only at hjeq
           exact hj2 (hjeq ▸ hj1)
-        rw [hpart, Finset.card_union_of_disjoint hdisj, Finset.card_map, Finset.card_map]
+        rw [hpart, card_union_of_disjoint hdisj, card_map, card_map]
       have hprod_g : (∏ i : Fin m, q₃ i (c i) (g i)) =
           (∏ i : {i : Fin m // i ∉ F}, q₃ i.1 (c i.1) (f_out i)) * (1 / 2 : ℝ) ^ F.card := by
         have hpart : (∏ i : Fin m, q₃ i (c i) (g i)) =
-            (∏ i ∈ F, q₃ i (c i) (g i)) * (∏ i ∈ Finset.univ \ F, q₃ i (c i) (g i)) := by
-          rw [← Finset.prod_sdiff (Finset.subset_univ F)]
+            (∏ i ∈ F, q₃ i (c i) (g i)) * (∏ i ∈ univ \ F, q₃ i (c i) (g i)) := by
+          rw [← prod_sdiff (subset_univ F)]
           ring
         rw [hpart]
         have hF : (∏ i ∈ F, q₃ i (c i) (g i)) = (1 / 2 : ℝ) ^ F.card := by
           calc ∏ i ∈ F, q₃ i (c i) (g i)
               = ∏ _ ∈ F, (1 / 2 : ℝ) := by
-                refine Finset.prod_congr rfl fun i hi => ?_
-                have hc2 : c i = 2 := (Finset.mem_filter.mp hi).2
+                refine prod_congr rfl fun i hi => ?_
+                have hc2 : c i = 2 := (mem_filter.mp hi).2
                 simp [hc2, q₃]
-            _ = (1 / 2 : ℝ) ^ F.card := by rw [Finset.prod_const]
-        have hFc : (∏ i ∈ Finset.univ \ F, q₃ i (c i) (g i)) =
+            _ = (1 / 2 : ℝ) ^ F.card := by rw [prod_const]
+        have hFc : (∏ i ∈ univ \ F, q₃ i (c i) (g i)) =
             ∏ i : {i : Fin m // i ∉ F}, q₃ i.1 (c i.1) (f_out i) := by
-          rw [← Finset.prod_coe_sort (Finset.univ \ F)]
-          refine Finset.prod_bij (fun i _ => ⟨i.1, (Finset.mem_sdiff.mp i.2).2⟩) ?_ ?_ ?_ ?_
-          · intro _ _; exact Finset.mem_univ _
+          rw [← prod_coe_sort (univ \ F)]
+          refine prod_bij (fun i _ => ⟨i.1, (mem_sdiff.mp i.2).2⟩) ?_ ?_ ?_ ?_
+          · intro _ _; exact mem_univ _
           · intro a _ b _ h; exact Subtype.ext (congr_arg (fun x : {i : Fin m // i ∉ F} => x.1) h)
           · intro j _
-            refine ⟨⟨j.1, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, j.2⟩⟩, Finset.mem_univ _, rfl⟩
+            refine ⟨⟨j.1, mem_sdiff.mpr ⟨mem_univ _, j.2⟩⟩, mem_univ _, rfl⟩
           · intro ⟨i, hi⟩ _
-            have hni : i ∉ F := (Finset.mem_sdiff.mp hi).2
+            have hni : i ∉ F := (mem_sdiff.mp hi).2
             simp [g, eBool, hni]
         rw [hF, hFc, mul_comm]
       rw [hcard_g, hprod_g]
@@ -329,49 +330,49 @@ private lemma bernoulli_point_le {m : ℕ} (hm : 1 ≤ m) (p : Fin m → ℝ)
     rw [hsum_split]
     have hinner_f : ∀ f_out : ({i : Fin m // i ∉ F} → Bool),
         (∑ f_in : ({i : Fin m // i ∈ F} → Bool),
-          (if (Finset.univ.filter (fun i => f_in i = true)).card +
-              (Finset.univ.filter (fun i => f_out i = true)).card = t then (1 : ℝ) else 0) *
+          (if (univ.filter (fun i => f_in i = true)).card +
+              (univ.filter (fun i => f_out i = true)).card = t then (1 : ℝ) else 0) *
           (1 / 2 : ℝ) ^ F.card) ≤
         1 / Real.sqrt ((F.card + 1 : ℕ) : ℝ) := by
       intro f_out
-      set k_out := (Finset.univ.filter (fun i => f_out i = true)).card
+      set k_out := (univ.filter (fun i => f_out i = true)).card
       by_cases hkt : k_out ≤ t
       · have heq :
             (∑ f_in : ({i : Fin m // i ∈ F} → Bool),
-              (if (Finset.univ.filter (fun i => f_in i = true)).card + k_out = t then (1 : ℝ) else 0) *
+              (if (univ.filter (fun i => f_in i = true)).card + k_out = t then (1 : ℝ) else 0) *
               (1 / 2 : ℝ) ^ F.card) =
             (Nat.choose F.card (t - k_out) : ℝ) / (2 : ℝ) ^ F.card := by
-          rw [← Finset.sum_mul]
+          rw [← sum_mul]
           have hs : (∑ f_in : ({i : Fin m // i ∈ F} → Bool),
-              if (Finset.univ.filter (fun i => f_in i = true)).card + k_out = t then (1 : ℝ) else 0) =
+              if (univ.filter (fun i => f_in i = true)).card + k_out = t then (1 : ℝ) else 0) =
               (Nat.choose F.card (t - k_out) : ℝ) := by
             rw [← bool_subset_card_sum F (t - k_out)]
-            refine Finset.sum_congr rfl fun f_in _ => ?_
+            refine sum_congr rfl fun f_in _ => ?_
             split_ifs with h1 h2
             · rfl
-            · exact absurd (by omega : (Finset.univ.filter (fun i => f_in i = true)).card = t - k_out) h2
-            · exact absurd (by omega : (Finset.univ.filter (fun i => f_in i = true)).card + k_out = t) h1
+            · exact absurd (by omega : (univ.filter (fun i => f_in i = true)).card = t - k_out) h2
+            · exact absurd (by omega : (univ.filter (fun i => f_in i = true)).card + k_out = t) h1
             · rfl
           rw [hs, one_div, inv_pow, ← div_eq_mul_inv]
         rw [heq]
         exact choose_div_pow_le_inv_sqrt F.card (t - k_out)
       · have hzero :
             (∑ f_in : ({i : Fin m // i ∈ F} → Bool),
-              (if (Finset.univ.filter (fun i => f_in i = true)).card + k_out = t then (1 : ℝ) else 0) *
+              (if (univ.filter (fun i => f_in i = true)).card + k_out = t then (1 : ℝ) else 0) *
               (1 / 2 : ℝ) ^ F.card) = 0 := by
-          refine Finset.sum_eq_zero fun f_in _ => ?_
-          have : (Finset.univ.filter (fun i => f_in i = true)).card + k_out ≠ t := by omega
+          refine sum_eq_zero fun f_in _ => ?_
+          have : (univ.filter (fun i => f_in i = true)).card + k_out ≠ t := by omega
           rw [if_neg this, zero_mul]
         rw [hzero]
         positivity
     have hprod_out : (∑ f_out : ({i : Fin m // i ∉ F} → Bool),
         ∏ i : {i : Fin m // i ∉ F}, q₃ i.1 (c i.1) (f_out i)) ≤ 1 := by
       rw [← Fintype.prod_sum (fun (i : {i : Fin m // i ∉ F}) (b : Bool) => q₃ i.1 (c i.1) b)]
-      refine Finset.prod_le_one (fun i _ => ?_) (fun i _ => ?_)
-      · exact Finset.sum_nonneg fun b _ => hq_nonneg i.1 (c i.1) b
+      refine prod_le_one (fun i _ => ?_) (fun i _ => ?_)
+      · exact sum_nonneg fun b _ => hq_nonneg i.1 (c i.1) b
       · have hni : c i.1 ≠ 2 := by
           intro hc2
-          exact i.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc2⟩)
+          exact i.2 (mem_filter.mpr ⟨mem_univ _, hc2⟩)
         have hlt3 : (c i.1).val < 3 := (c i.1).isLt
         have h012 : c i.1 = 0 ∨ c i.1 = 1 ∨ c i.1 = 2 := by
           rcases (by omega : (c i.1).val = 0 ∨ (c i.1).val = 1 ∨ (c i.1).val = 2) with h | h | h
@@ -385,24 +386,24 @@ private lemma bernoulli_point_le {m : ℕ} (hm : 1 ≤ m) (p : Fin m → ℝ)
     calc ∑ f_out : ({i : Fin m // i ∉ F} → Bool),
           (∏ i : {i : Fin m // i ∉ F}, q₃ i.1 (c i.1) (f_out i)) *
           (∑ f_in : ({i : Fin m // i ∈ F} → Bool),
-            (if (Finset.univ.filter (fun i => f_in i = true)).card +
-                (Finset.univ.filter (fun i => f_out i = true)).card = t then (1 : ℝ) else 0) *
+            (if (univ.filter (fun i => f_in i = true)).card +
+                (univ.filter (fun i => f_out i = true)).card = t then (1 : ℝ) else 0) *
             (1 / 2 : ℝ) ^ F.card)
         ≤ ∑ f_out : ({i : Fin m // i ∉ F} → Bool),
           (∏ i : {i : Fin m // i ∉ F}, q₃ i.1 (c i.1) (f_out i)) *
           (1 / Real.sqrt ((F.card + 1 : ℕ) : ℝ)) := by
-          refine Finset.sum_le_sum fun f_out _ => ?_
+          refine sum_le_sum fun f_out _ => ?_
           refine mul_le_mul_of_nonneg_left (hinner_f f_out) ?_
-          exact Finset.prod_nonneg fun i _ => hq_nonneg i.1 (c i.1) (f_out i)
+          exact prod_nonneg fun i _ => hq_nonneg i.1 (c i.1) (f_out i)
       _ = (∑ f_out : ({i : Fin m // i ∉ F} → Bool),
             ∏ i : {i : Fin m // i ∉ F}, q₃ i.1 (c i.1) (f_out i)) *
-          (1 / Real.sqrt ((F.card + 1 : ℕ) : ℝ)) := (Finset.sum_mul _ _ _).symm
+          (1 / Real.sqrt ((F.card + 1 : ℕ) : ℝ)) := (sum_mul _ _ _).symm
       _ ≤ 1 * (1 / Real.sqrt ((F.card + 1 : ℕ) : ℝ)) :=
           mul_le_mul_of_nonneg_right hprod_out (by positivity)
       _ = 1 / Real.sqrt ((F.card + 1 : ℕ) : ℝ) := one_mul _
   rw [hswap]
   set q : ℕ := m / 16
-  let Rfn (c : Fin m → Fin 3) : ℕ := (Finset.univ.filter (fun i => c i = 2)).card
+  let Rfn (c : Fin m → Fin 3) : ℕ := (univ.filter (fun i => c i = 2)).card
   have hpoint : ∀ c : Fin m → Fin 3,
       (1 / Real.sqrt ((Rfn c + 1 : ℕ) : ℝ)) ≤
       (1 / Real.sqrt ((q + 1 : ℕ) : ℝ)) + (2 : ℝ) ^ q * (1 / 2 : ℝ) ^ Rfn c := by
@@ -426,7 +427,7 @@ private lemma bernoulli_point_le {m : ℕ} (hm : 1 ≤ m) (p : Fin m → ℝ)
       linarith
   have hsum_w : (∑ c : Fin m → Fin 3, ∏ i : Fin m, w₃ i (c i)) = 1 := by
     rw [← Fintype.prod_sum (fun (i : Fin m) (x : Fin 3) => w₃ i x)]
-    exact Finset.prod_eq_one fun i _ => hw_sum i
+    exact prod_eq_one fun i _ => hw_sum i
   have hsum_exp : (∑ c : Fin m → Fin 3, (∏ i : Fin m, w₃ i (c i)) * (1 / 2 : ℝ) ^ Rfn c) =
       (15 / 16 : ℝ) ^ m := by
     have hrw : ∀ c : Fin m → Fin 3,
@@ -434,16 +435,16 @@ private lemma bernoulli_point_le {m : ℕ} (hm : 1 ≤ m) (p : Fin m → ℝ)
         ∏ i : Fin m, w₃ i (c i) * (if c i = 2 then (1 / 2 : ℝ) else 1) := by
       intro c
       have hpow : (1 / 2 : ℝ) ^ Rfn c = ∏ i : Fin m, (if c i = 2 then (1 / 2 : ℝ) else 1) := by
-        rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]
-      rw [hpow, Finset.prod_mul_distrib]
+        rw [prod_ite, prod_const_one, mul_one, prod_const]
+      rw [hpow, prod_mul_distrib]
     simp_rw [hrw]
     rw [← Fintype.prod_sum (fun (i : Fin m) (x : Fin 3) => w₃ i x * (if x = 2 then (1 / 2 : ℝ) else 1))]
     calc ∏ i : Fin m, ∑ c : Fin 3, w₃ i c * (if c = 2 then (1 / 2 : ℝ) else 1)
         = ∏ _ : Fin m, (15 / 16 : ℝ) := by
-          refine Finset.prod_congr rfl fun i _ => ?_
+          refine prod_congr rfl fun i _ => ?_
           simp [Fin.sum_univ_three, w₃]
           ring
-      _ = (15 / 16 : ℝ) ^ m := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+      _ = (15 / 16 : ℝ) ^ m := by rw [prod_const, card_univ, Fintype.card_fin]
   have hterm1 : 1 / Real.sqrt ((q + 1 : ℕ) : ℝ) ≤ 4 / Real.sqrt (m : ℝ) := by
     have hm_lt : m < 16 * (q + 1) := by omega
     have hsqrt_le : Real.sqrt (m : ℝ) ≤ 4 * Real.sqrt ((q + 1 : ℕ) : ℝ) := by
@@ -490,19 +491,19 @@ private lemma bernoulli_point_le {m : ℕ} (hm : 1 ≤ m) (p : Fin m → ℝ)
       _ = 8 := by norm_num
   calc ∑ c : Fin m → Fin 3, (∏ i : Fin m, w₃ i (c i)) *
         (∑ f : Fin m → Bool,
-          (if (Finset.univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
+          (if (univ.filter (fun i => f i = true)).card = t then (1 : ℝ) else 0) *
           (∏ i : Fin m, q₃ i (c i) (f i)))
       ≤ ∑ c : Fin m → Fin 3, (∏ i : Fin m, w₃ i (c i)) *
           ((1 / Real.sqrt ((q + 1 : ℕ) : ℝ)) + (2 : ℝ) ^ q * (1 / 2 : ℝ) ^ Rfn c) := by
-        refine Finset.sum_le_sum fun c _ => ?_
+        refine sum_le_sum fun c _ => ?_
         refine mul_le_mul_of_nonneg_left ((hinner c).trans (hpoint c)) ?_
-        exact Finset.prod_nonneg fun i _ => hw_nonneg i (c i)
+        exact prod_nonneg fun i _ => hw_nonneg i (c i)
     _ = (∑ c : Fin m → Fin 3, ∏ i : Fin m, w₃ i (c i)) * (1 / Real.sqrt ((q + 1 : ℕ) : ℝ)) +
           (2 : ℝ) ^ q * (∑ c : Fin m → Fin 3, (∏ i : Fin m, w₃ i (c i)) * (1 / 2 : ℝ) ^ Rfn c) := by
-        simp_rw [mul_add, Finset.sum_add_distrib, ← Finset.sum_mul]
+        simp_rw [mul_add, sum_add_distrib, ← sum_mul]
         congr 1
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun c _ => by ring
+        rw [mul_sum]
+        refine sum_congr rfl fun c _ => by ring
     _ = (1 / Real.sqrt ((q + 1 : ℕ) : ℝ)) + (2 : ℝ) ^ q * (15 / 16 : ℝ) ^ m := by
         rw [hsum_w, one_mul, hsum_exp]
     _ ≤ 4 / Real.sqrt (m : ℝ) + 8 / Real.sqrt (m : ℝ) := add_le_add hterm1 hterm2
@@ -510,15 +511,15 @@ private lemma bernoulli_point_le {m : ℕ} (hm : 1 ≤ m) (p : Fin m → ℝ)
 
 private lemma sum_graph_weight_eq_one (k : ℕ) (q : Fin k → Fin k → ℝ) :
     (∑ G : SimpleGraph (Fin k),
-      ∏ e ∈ Finset.univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
+      ∏ e ∈ univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
         if G.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) = 1 := by
-  let E := Finset.univ.filter (fun p : Fin k × Fin k => p.1 < p.2)
+  let E := univ.filter (fun p : Fin k × Fin k => p.1 < p.2)
   let eGraph : SimpleGraph (Fin k) ≃ ({p : Fin k × Fin k // p ∈ E} → Bool) :=
     { toFun := fun G e => decide (G.Adj e.1.1 e.1.2)
       invFun := fun f =>
         { Adj := fun u v =>
-            if h : u < v then f ⟨(u, v), Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩ = true
-            else if h' : v < u then f ⟨(v, u), Finset.mem_filter.mpr ⟨Finset.mem_univ _, h'⟩⟩ = true
+            if h : u < v then f ⟨(u, v), mem_filter.mpr ⟨mem_univ _, h⟩⟩ = true
+            else if h' : v < u then f ⟨(v, u), mem_filter.mpr ⟨mem_univ _, h'⟩⟩ = true
             else False
           symm := ⟨by
             intro u v h
@@ -538,7 +539,7 @@ private lemma sum_graph_weight_eq_one (k : ℕ) (q : Fin k → Fin k → ℝ) :
           simp [hn, hvu, G.adj_comm]
       right_inv := fun f => by
         ext ⟨⟨u, v⟩, he⟩
-        have huv : u < v := (Finset.mem_filter.mp he).2
+        have huv : u < v := (mem_filter.mp he).2
         simp [huv] }
   let q' : {p : Fin k × Fin k // p ∈ E} → ℝ := fun e => q e.1.1 e.1.2
   have h1 :
@@ -547,38 +548,38 @@ private lemma sum_graph_weight_eq_one (k : ℕ) (q : Fin k → Fin k → ℝ) :
       ∑ f : ({p : Fin k × Fin k // p ∈ E} → Bool),
         ∏ e : {p : Fin k × Fin k // p ∈ E}, if f e = true then q' e else 1 - q' e := by
     refine Fintype.sum_equiv eGraph _ _ fun G => ?_
-    rw [← Finset.prod_coe_sort E]
-    refine Finset.prod_congr rfl fun ⟨e, he⟩ _ => ?_
+    rw [← prod_coe_sort E]
+    refine prod_congr rfl fun ⟨e, he⟩ _ => ?_
     simp [eGraph, q']
   rw [h1, ← Fintype.prod_sum (fun (e : {p : Fin k × Fin k // p ∈ E}) (b : Bool) =>
     if b = true then q' e else 1 - q' e)]
-  refine Finset.prod_eq_one fun e _ => ?_
+  refine prod_eq_one fun e _ => ?_
   simp
 
 private lemma graph_target_le : ∀ (k : ℕ), 1 ≤ k → ∀ (q : Fin k → Fin k → ℝ),
     (∀ i j, 1 / 16 ≤ q i j ∧ q i j ≤ 9 / 16) → ∀ (target : Fin k → ℕ),
     (∑ G : SimpleGraph (Fin k),
-      (if ∀ u : Fin k, (Finset.univ.filter (fun v => G.Adj u v)).card = target u then (1 : ℝ) else 0) *
-      (∏ e ∈ Finset.univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
+      (if ∀ u : Fin k, (univ.filter (fun v => G.Adj u v)).card = target u then (1 : ℝ) else 0) *
+      (∏ e ∈ univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
         if G.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2))
     ≤ (12 : ℝ) ^ (k - 1) / Real.sqrt (((k - 1).factorial : ℕ) : ℝ)
   | 0, hk, _, _, _ => by omega
   | 1, _, q, hq, target => by
     rw [Nat.sub_self, pow_zero, Nat.factorial_zero, Nat.cast_one, Real.sqrt_one, div_one]
     calc (∑ G : SimpleGraph (Fin 1),
-          (if ∀ u : Fin 1, (Finset.univ.filter (fun v => G.Adj u v)).card = target u then (1 : ℝ) else 0) *
-          (∏ e ∈ Finset.univ.filter (fun p : Fin 1 × Fin 1 => p.1 < p.2),
+          (if ∀ u : Fin 1, (univ.filter (fun v => G.Adj u v)).card = target u then (1 : ℝ) else 0) *
+          (∏ e ∈ univ.filter (fun p : Fin 1 × Fin 1 => p.1 < p.2),
             if G.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2))
         ≤ ∑ G : SimpleGraph (Fin 1),
-          (∏ e ∈ Finset.univ.filter (fun p : Fin 1 × Fin 1 => p.1 < p.2),
+          (∏ e ∈ univ.filter (fun p : Fin 1 × Fin 1 => p.1 < p.2),
             if G.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) := by
-          refine Finset.sum_le_sum fun G _ => ?_
-          have hw : 0 ≤ ∏ e ∈ Finset.univ.filter (fun p : Fin 1 × Fin 1 => p.1 < p.2),
+          refine sum_le_sum fun G _ => ?_
+          have hw : 0 ≤ ∏ e ∈ univ.filter (fun p : Fin 1 × Fin 1 => p.1 < p.2),
               if G.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2 := by
-            refine Finset.prod_nonneg fun e _ => ?_
+            refine prod_nonneg fun e _ => ?_
             have := hq e.1 e.2
             split_ifs <;> linarith
-          by_cases hcond : ∀ u : Fin 1, (Finset.univ.filter (fun v => G.Adj u v)).card = target u
+          by_cases hcond : ∀ u : Fin 1, (univ.filter (fun v => G.Adj u v)).card = target u
           · rw [if_pos hcond, one_mul]
           · rw [if_neg hcond, zero_mul]
             exact hw
@@ -623,73 +624,73 @@ private lemma graph_target_le : ∀ (k : ℕ), 1 ≤ k → ∀ (q : Fin k → Fi
     have hq_top : ∀ i, 1 / 16 ≤ q_top i ∧ q_top i ≤ 9 / 16 := fun i => hq 0 i.succ
     have hq_sub : ∀ i j, 1 / 16 ≤ q_sub i j ∧ q_sub i j ≤ 9 / 16 := fun i j => hq i.succ j.succ
     have hprod_split : ∀ (s : Fin k → Bool) (G' : SimpleGraph (Fin k)),
-        (∏ e ∈ Finset.univ.filter (fun p : Fin (k + 1) × Fin (k + 1) => p.1 < p.2),
+        (∏ e ∈ univ.filter (fun p : Fin (k + 1) × Fin (k + 1) => p.1 < p.2),
           if (eSplit.symm (s, G')).Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) =
         (∏ i : Fin k, if s i = true then q_top i else 1 - q_top i) *
-        (∏ e ∈ Finset.univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
+        (∏ e ∈ univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
           if G'.Adj e.1 e.2 then q_sub e.1 e.2 else 1 - q_sub e.1 e.2) := by
       intro s G'
-      let E := Finset.univ.filter (fun p : Fin (k + 1) × Fin (k + 1) => p.1 < p.2)
+      let E := univ.filter (fun p : Fin (k + 1) × Fin (k + 1) => p.1 < p.2)
       let E0 := E.filter (fun p => p.1 = 0)
       let E1 := E.filter (fun p => p.1 ≠ 0)
       have hpart : E = E0 ∪ E1 := by
-        ext p; simp only [E0, E1, Finset.mem_union, Finset.mem_filter]; tauto
+        ext p; simp only [E0, E1, mem_union, mem_filter]; tauto
       have hdisj : Disjoint E0 E1 := by
-        rw [Finset.disjoint_left]
+        rw [disjoint_left]
         intro p hp0 hp1
-        simp only [E0, E1, Finset.mem_filter] at hp0 hp1
+        simp only [E0, E1, mem_filter] at hp0 hp1
         exact hp1.2 hp0.2
       change (∏ e ∈ E, if (eSplit.symm (s, G')).Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) = _
-      rw [hpart, Finset.prod_union hdisj]
+      rw [hpart, prod_union hdisj]
       have hE0 : (∏ e ∈ E0, if (eSplit.symm (s, G')).Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) =
           ∏ i : Fin k, if s i = true then q_top i else 1 - q_top i := by
-        refine Finset.prod_bij (fun p hp => p.2.pred (by
-          simp only [E0, E, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+        refine prod_bij (fun p hp => p.2.pred (by
+          simp only [E0, E, mem_filter, mem_univ, true_and] at hp
           intro h0
           rw [hp.2, h0] at hp
           exact lt_irrefl 0 hp.1)) ?_ ?_ ?_ ?_
-        · intro _ _; exact Finset.mem_univ _
+        · intro _ _; exact mem_univ _
         · intro p1 hp1 p2 hp2 h
-          simp only [E0, E, Finset.mem_filter, Finset.mem_univ, true_and] at hp1 hp2
+          simp only [E0, E, mem_filter, mem_univ, true_and] at hp1 hp2
           refine Prod.ext ?_ (Fin.pred_inj.mp h)
           rw [hp1.2, hp2.2]
         · intro i _
           refine ⟨(0, i.succ), ?_, by simp⟩
-          exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.succ_pos i⟩, rfl⟩
+          exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, Fin.succ_pos i⟩, rfl⟩
         · intro p hp
-          simp only [E0, E, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+          simp only [E0, E, mem_filter, mem_univ, true_and] at hp
           have hp2 : p.2 ≠ 0 := by intro h0; rw [hp.2, h0] at hp; exact lt_irrefl 0 hp.1
           have hp1 : p.1 = 0 := hp.2
           simp only [eSplit, Equiv.coe_fn_symm_mk, hp1, hp2, ↓reduceDIte, q_top, Fin.succ_pred]
       have hE1 : (∏ e ∈ E1, if (eSplit.symm (s, G')).Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) =
-          ∏ e ∈ Finset.univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
+          ∏ e ∈ univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
             if G'.Adj e.1 e.2 then q_sub e.1 e.2 else 1 - q_sub e.1 e.2 := by
-        refine Finset.prod_bij (fun p hp => (p.1.pred (Finset.mem_filter.mp hp).2, p.2.pred (by
-          simp only [E1, E, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+        refine prod_bij (fun p hp => (p.1.pred (mem_filter.mp hp).2, p.2.pred (by
+          simp only [E1, E, mem_filter, mem_univ, true_and] at hp
           intro h0
           have : p.1 < 0 := h0 ▸ hp.1
           exact absurd this (Fin.not_lt_zero p.1)))) ?_ ?_ ?_ ?_
         · intro p hp
-          simp only [E1, E, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+          simp only [E1, E, mem_filter, mem_univ, true_and] at hp ⊢
           rw [← Fin.succ_lt_succ_iff, Fin.succ_pred, Fin.succ_pred]
           exact hp.1
         · intro p1 hp1 p2 hp2 h
           simp only [Prod.mk.injEq] at h
           exact Prod.ext (Fin.pred_inj.mp h.1) (Fin.pred_inj.mp h.2)
         · intro e he
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he
+          simp only [mem_filter, mem_univ, true_and] at he
           refine ⟨(e.1.succ, e.2.succ), ?_, by simp⟩
-          simp only [E1, E, Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [E1, E, mem_filter, mem_univ, true_and]
           exact ⟨Fin.succ_lt_succ_iff.mpr he, Fin.succ_ne_zero e.1⟩
         · intro p hp
-          simp only [E1, E, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+          simp only [E1, E, mem_filter, mem_univ, true_and] at hp
           have hp2 : p.2 ≠ 0 := by intro h0; have : p.1 < 0 := h0 ▸ hp.1; exact absurd this (Fin.not_lt_zero p.1)
           simp only [eSplit, Equiv.coe_fn_symm_mk, hp.2, hp2, ↓reduceDIte, q_sub, Fin.succ_pred]
       rw [hE0, hE1]
     have hdeg_split : ∀ (s : Fin k → Bool) (G' : SimpleGraph (Fin k)),
-        (∀ u : Fin (k + 1), (Finset.univ.filter (fun v => (eSplit.symm (s, G')).Adj u v)).card = target u) →
-        ((Finset.univ.filter (fun i : Fin k => s i = true)).card = target 0 ∧
-         ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => G'.Adj i j)).card =
+        (∀ u : Fin (k + 1), (univ.filter (fun v => (eSplit.symm (s, G')).Adj u v)).card = target u) →
+        ((univ.filter (fun i : Fin k => s i = true)).card = target 0 ∧
+         ∀ i : Fin k, (univ.filter (fun j : Fin k => G'.Adj i j)).card =
            target i.succ - (if s i = true then 1 else 0)) := by
       intro s G' hG
       have heSplit_zero : ∀ v : Fin (k + 1),
@@ -702,104 +703,104 @@ private lemma graph_target_le : ∀ (k : ℕ), 1 ≤ k → ∀ (q : Fin k → Fi
         simp only [eSplit, Equiv.coe_fn_symm_mk, Fin.succ_ne_zero, ↓reduceDIte, Fin.pred_succ]
       constructor
       · have h0 := hG 0
-        have heq : (Finset.univ.filter (fun v : Fin (k + 1) => (eSplit.symm (s, G')).Adj 0 v)).card =
-            (Finset.univ.filter (fun i : Fin k => s i = true)).card := by
-          refine Finset.card_bij (fun v hv => v.pred (by
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and, heSplit_zero] at hv
+        have heq : (univ.filter (fun v : Fin (k + 1) => (eSplit.symm (s, G')).Adj 0 v)).card =
+            (univ.filter (fun i : Fin k => s i = true)).card := by
+          refine card_bij (fun v hv => v.pred (by
+            simp only [mem_filter, mem_univ, true_and, heSplit_zero] at hv
             intro h0'; simp [h0'] at hv)) ?_ ?_ ?_
           · intro v hv
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and, heSplit_zero] at hv ⊢
+            simp only [mem_filter, mem_univ, true_and, heSplit_zero] at hv ⊢
             by_cases hv0 : v = 0
             · rw [dif_pos hv0] at hv; exact hv.elim
             · rw [dif_neg hv0] at hv; exact hv
           · intro v1 _ v2 _ h; exact Fin.pred_inj.mp h
           · intro i hi
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
+            simp only [mem_filter, mem_univ, true_and] at hi
             refine ⟨i.succ, ?_, by simp⟩
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and, heSplit_zero,
+            simp only [mem_filter, mem_univ, true_and, heSplit_zero,
               Fin.succ_ne_zero, ↓reduceDIte, Fin.pred_succ]
             exact hi
         omega
       · intro i
         have hi := hG i.succ
-        let F := Finset.univ.filter (fun v : Fin (k + 1) => (eSplit.symm (s, G')).Adj i.succ v)
-        let F' := Finset.univ.filter (fun j : Fin k => G'.Adj i j)
+        let F := univ.filter (fun v : Fin (k + 1) => (eSplit.symm (s, G')).Adj i.succ v)
+        let F' := univ.filter (fun j : Fin k => G'.Adj i j)
         have hF_split : F.card = F'.card + (if s i = true then 1 else 0) := by
           have hsub : (F.erase 0).card = F'.card := by
-            refine Finset.card_bij (fun v hv => v.pred (Finset.mem_erase.mp hv).1) ?_ ?_ ?_
+            refine card_bij (fun v hv => v.pred (mem_erase.mp hv).1) ?_ ?_ ?_
             · intro v hv
-              have hv0 : v ≠ 0 := (Finset.mem_erase.mp hv).1
-              have hvF := (Finset.mem_erase.mp hv).2
-              simp only [F, Finset.mem_filter, Finset.mem_univ, true_and, heSplit_succ,
+              have hv0 : v ≠ 0 := (mem_erase.mp hv).1
+              have hvF := (mem_erase.mp hv).2
+              simp only [F, mem_filter, mem_univ, true_and, heSplit_succ,
                 hv0, ↓reduceDIte] at hvF
-              simp only [F', Finset.mem_filter, Finset.mem_univ, true_and]
+              simp only [F', mem_filter, mem_univ, true_and]
               exact hvF
             · intro v1 _ v2 _ h; exact Fin.pred_inj.mp h
             · intro j hj
-              simp only [F', Finset.mem_filter, Finset.mem_univ, true_and] at hj
+              simp only [F', mem_filter, mem_univ, true_and] at hj
               refine ⟨j.succ, ?_, by simp⟩
-              rw [Finset.mem_erase]
+              rw [mem_erase]
               refine ⟨Fin.succ_ne_zero j, ?_⟩
-              simp only [F, Finset.mem_filter, Finset.mem_univ, true_and, heSplit_succ,
+              simp only [F, mem_filter, mem_univ, true_and, heSplit_succ,
                 Fin.succ_ne_zero, ↓reduceDIte, Fin.pred_succ]
               exact hj
           by_cases hsi : s i = true
           · have h0mem : (0 : Fin (k + 1)) ∈ F := by
-              simp only [F, Finset.mem_filter, Finset.mem_univ, true_and, heSplit_succ, ↓reduceDIte]
+              simp only [F, mem_filter, mem_univ, true_and, heSplit_succ, ↓reduceDIte]
               exact hsi
-            rw [← Finset.card_erase_add_one h0mem, hsub, if_pos hsi]
+            rw [← card_erase_add_one h0mem, hsub, if_pos hsi]
           · have h0not : (0 : Fin (k + 1)) ∉ F := by
-              simp only [F, Finset.mem_filter, Finset.mem_univ, true_and, heSplit_succ, ↓reduceDIte]
+              simp only [F, mem_filter, mem_univ, true_and, heSplit_succ, ↓reduceDIte]
               exact hsi
-            rw [← Finset.erase_eq_of_notMem h0not, hsub, if_neg hsi, add_zero]
+            rw [← erase_eq_of_notMem h0not, hsub, if_neg hsi, add_zero]
         have hF_eq : F.card = target i.succ := hi
-        have hF'_eq : F'.card = (Finset.univ.filter (fun j : Fin k => G'.Adj i j)).card := rfl
+        have hF'_eq : F'.card = (univ.filter (fun j : Fin k => G'.Adj i j)).card := rfl
         rw [hF_eq, hF'_eq] at hF_split
         omega
     have hw_nonneg_s : ∀ s : Fin k → Bool,
         0 ≤ ∏ i : Fin k, if s i = true then q_top i else 1 - q_top i := by
       intro s
-      refine Finset.prod_nonneg fun i _ => ?_
+      refine prod_nonneg fun i _ => ?_
       have := hq_top i
       split_ifs <;> linarith
     have hw_nonneg_G' : ∀ G' : SimpleGraph (Fin k),
-        0 ≤ ∏ e ∈ Finset.univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
+        0 ≤ ∏ e ∈ univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
           if G'.Adj e.1 e.2 then q_sub e.1 e.2 else 1 - q_sub e.1 e.2 := by
       intro G'
-      refine Finset.prod_nonneg fun e _ => ?_
+      refine prod_nonneg fun e _ => ?_
       have := hq_sub e.1 e.2
       split_ifs <;> linarith
     have hsplit_sum :
         (∑ G : SimpleGraph (Fin (m + 2)),
-          (if ∀ u : Fin (m + 2), (Finset.univ.filter (fun v => G.Adj u v)).card = target u then (1 : ℝ) else 0) *
-          (∏ e ∈ Finset.univ.filter (fun p : Fin (m + 2) × Fin (m + 2) => p.1 < p.2),
+          (if ∀ u : Fin (m + 2), (univ.filter (fun v => G.Adj u v)).card = target u then (1 : ℝ) else 0) *
+          (∏ e ∈ univ.filter (fun p : Fin (m + 2) × Fin (m + 2) => p.1 < p.2),
             if G.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2)) =
         ∑ s : Fin k → Bool, ∑ G' : SimpleGraph (Fin k),
-          (if ∀ u : Fin (k + 1), (Finset.univ.filter (fun v => (eSplit.symm (s, G')).Adj u v)).card = target u then (1 : ℝ) else 0) *
-          (∏ e ∈ Finset.univ.filter (fun p : Fin (k + 1) × Fin (k + 1) => p.1 < p.2),
+          (if ∀ u : Fin (k + 1), (univ.filter (fun v => (eSplit.symm (s, G')).Adj u v)).card = target u then (1 : ℝ) else 0) *
+          (∏ e ∈ univ.filter (fun p : Fin (k + 1) × Fin (k + 1) => p.1 < p.2),
             if (eSplit.symm (s, G')).Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) := by
       rw [← Fintype.sum_equiv eSplit.symm _ _ (fun _ => rfl), Fintype.sum_prod_type]
     have hstep1 :
         (∑ s : Fin k → Bool, ∑ G' : SimpleGraph (Fin k),
-          (if ∀ u : Fin (k + 1), (Finset.univ.filter (fun v => (eSplit.symm (s, G')).Adj u v)).card = target u then (1 : ℝ) else 0) *
-          (∏ e ∈ Finset.univ.filter (fun p : Fin (k + 1) × Fin (k + 1) => p.1 < p.2),
+          (if ∀ u : Fin (k + 1), (univ.filter (fun v => (eSplit.symm (s, G')).Adj u v)).card = target u then (1 : ℝ) else 0) *
+          (∏ e ∈ univ.filter (fun p : Fin (k + 1) × Fin (k + 1) => p.1 < p.2),
             if (eSplit.symm (s, G')).Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2)) ≤
         ∑ s : Fin k → Bool,
-          (if (Finset.univ.filter (fun i : Fin k => s i = true)).card = target 0 then (1 : ℝ) else 0) *
+          (if (univ.filter (fun i : Fin k => s i = true)).card = target 0 then (1 : ℝ) else 0) *
           (∏ i : Fin k, if s i = true then q_top i else 1 - q_top i) *
           (∑ G' : SimpleGraph (Fin k),
-            (if ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => G'.Adj i j)).card =
+            (if ∀ i : Fin k, (univ.filter (fun j : Fin k => G'.Adj i j)).card =
                 target i.succ - (if s i = true then 1 else 0) then (1 : ℝ) else 0) *
-            (∏ e ∈ Finset.univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
+            (∏ e ∈ univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
               if G'.Adj e.1 e.2 then q_sub e.1 e.2 else 1 - q_sub e.1 e.2)) := by
-      refine Finset.sum_le_sum fun s _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_le_sum fun G' _ => ?_
+      refine sum_le_sum fun s _ => ?_
+      rw [mul_sum]
+      refine sum_le_sum fun G' _ => ?_
       rw [hprod_split s G']
       have hwG' := hw_nonneg_G' G'
       have hws := hw_nonneg_s s
       by_cases hcond : ∀ u : Fin (k + 1),
-          (Finset.univ.filter (fun v => (eSplit.symm (s, G')).Adj u v)).card = target u
+          (univ.filter (fun v => (eSplit.symm (s, G')).Adj u v)).card = target u
       · obtain ⟨hs0, hGi⟩ := hdeg_split s G' hcond
         rw [if_pos hcond, if_pos hs0, if_pos hGi]
         ring_nf
@@ -808,14 +809,14 @@ private lemma graph_target_le : ∀ (k : ℕ), 1 ≤ k → ∀ (q : Fin k → Fi
         positivity
     have hIH : ∀ s : Fin k → Bool,
         (∑ G' : SimpleGraph (Fin k),
-          (if ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => G'.Adj i j)).card =
+          (if ∀ i : Fin k, (univ.filter (fun j : Fin k => G'.Adj i j)).card =
               target i.succ - (if s i = true then 1 else 0) then (1 : ℝ) else 0) *
-          (∏ e ∈ Finset.univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
+          (∏ e ∈ univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
             if G'.Adj e.1 e.2 then q_sub e.1 e.2 else 1 - q_sub e.1 e.2)) ≤
         (12 : ℝ) ^ (k - 1) / Real.sqrt (((k - 1).factorial : ℕ) : ℝ) :=
       fun s => graph_target_le k hk1 q_sub hq_sub (fun i => target i.succ - (if s i = true then 1 else 0))
     have houter : (∑ s : Fin k → Bool,
-          (if (Finset.univ.filter (fun i : Fin k => s i = true)).card = target 0 then (1 : ℝ) else 0) *
+          (if (univ.filter (fun i : Fin k => s i = true)).card = target 0 then (1 : ℝ) else 0) *
           (∏ i : Fin k, if s i = true then q_top i else 1 - q_top i)) ≤
         12 / Real.sqrt (k : ℝ) :=
       bernoulli_point_le hk1 q_top hq_top (target 0)
@@ -834,32 +835,32 @@ private lemma graph_target_le : ∀ (k : ℕ), 1 ≤ k → ∀ (q : Fin k → Fi
         conv_rhs => rw [hkm, pow_succ']
       rw [hk_eq, div_mul_div_comm, hpow, hsqrt_mul]
     calc (∑ G : SimpleGraph (Fin (m + 2)),
-          (if ∀ u : Fin (m + 2), (Finset.univ.filter (fun v => G.Adj u v)).card = target u then (1 : ℝ) else 0) *
-          (∏ e ∈ Finset.univ.filter (fun p : Fin (m + 2) × Fin (m + 2) => p.1 < p.2),
+          (if ∀ u : Fin (m + 2), (univ.filter (fun v => G.Adj u v)).card = target u then (1 : ℝ) else 0) *
+          (∏ e ∈ univ.filter (fun p : Fin (m + 2) × Fin (m + 2) => p.1 < p.2),
             if G.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2))
         = ∑ s : Fin k → Bool, ∑ G' : SimpleGraph (Fin k),
-            (if ∀ u : Fin (k + 1), (Finset.univ.filter (fun v => (eSplit.symm (s, G')).Adj u v)).card = target u then (1 : ℝ) else 0) *
-            (∏ e ∈ Finset.univ.filter (fun p : Fin (k + 1) × Fin (k + 1) => p.1 < p.2),
+            (if ∀ u : Fin (k + 1), (univ.filter (fun v => (eSplit.symm (s, G')).Adj u v)).card = target u then (1 : ℝ) else 0) *
+            (∏ e ∈ univ.filter (fun p : Fin (k + 1) × Fin (k + 1) => p.1 < p.2),
               if (eSplit.symm (s, G')).Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) := hsplit_sum
       _ ≤ ∑ s : Fin k → Bool,
-            (if (Finset.univ.filter (fun i : Fin k => s i = true)).card = target 0 then (1 : ℝ) else 0) *
+            (if (univ.filter (fun i : Fin k => s i = true)).card = target 0 then (1 : ℝ) else 0) *
             (∏ i : Fin k, if s i = true then q_top i else 1 - q_top i) *
             (∑ G' : SimpleGraph (Fin k),
-              (if ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => G'.Adj i j)).card =
+              (if ∀ i : Fin k, (univ.filter (fun j : Fin k => G'.Adj i j)).card =
                   target i.succ - (if s i = true then 1 else 0) then (1 : ℝ) else 0) *
-              (∏ e ∈ Finset.univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
+              (∏ e ∈ univ.filter (fun p : Fin k × Fin k => p.1 < p.2),
                 if G'.Adj e.1 e.2 then q_sub e.1 e.2 else 1 - q_sub e.1 e.2)) := hstep1
       _ ≤ ∑ s : Fin k → Bool,
-            (if (Finset.univ.filter (fun i : Fin k => s i = true)).card = target 0 then (1 : ℝ) else 0) *
+            (if (univ.filter (fun i : Fin k => s i = true)).card = target 0 then (1 : ℝ) else 0) *
             (∏ i : Fin k, if s i = true then q_top i else 1 - q_top i) *
             ((12 : ℝ) ^ (k - 1) / Real.sqrt (((k - 1).factorial : ℕ) : ℝ)) := by
-          refine Finset.sum_le_sum fun s _ => ?_
+          refine sum_le_sum fun s _ => ?_
           refine mul_le_mul_of_nonneg_left (hIH s) ?_
           exact mul_nonneg (by split_ifs <;> norm_num) (hw_nonneg_s s)
       _ = (∑ s : Fin k → Bool,
-            (if (Finset.univ.filter (fun i : Fin k => s i = true)).card = target 0 then (1 : ℝ) else 0) *
+            (if (univ.filter (fun i : Fin k => s i = true)).card = target 0 then (1 : ℝ) else 0) *
             (∏ i : Fin k, if s i = true then q_top i else 1 - q_top i)) *
-            ((12 : ℝ) ^ (k - 1) / Real.sqrt (((k - 1).factorial : ℕ) : ℝ)) := (Finset.sum_mul _ _ _).symm
+            ((12 : ℝ) ^ (k - 1) / Real.sqrt (((k - 1).factorial : ℕ) : ℝ)) := (sum_mul _ _ _).symm
       _ ≤ (12 / Real.sqrt (k : ℝ)) * ((12 : ℝ) ^ (k - 1) / Real.sqrt (((k - 1).factorial : ℕ) : ℝ)) :=
           mul_le_mul_of_nonneg_right houter (by positivity)
       _ = (12 : ℝ) ^ (m + 2 - 1) / Real.sqrt (((m + 2 - 1).factorial : ℕ) : ℝ) := hmul_eq
@@ -895,27 +896,27 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
     exact ⟨by nlinarith, by nlinarith⟩
   let q : Fin k → Fin k → ℝ := fun i j => p_edge (emb i) (emb j)
   have hq_bound : ∀ i j, 1 / 16 ≤ q i j ∧ q i j ≤ 9 / 16 := fun i j => hp_bound (emb i) (emb j)
-  let E_n := Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2)
+  let E_n := univ.filter (fun p : Fin n × Fin n => p.1 < p.2)
   let E_U := E_n.filter (fun p => p.1 ∈ U ∧ p.2 ∈ U)
   let E_out := E_n \ E_U
-  let E_k := Finset.univ.filter (fun p : Fin k × Fin k => p.1 < p.2)
+  let E_k := univ.filter (fun p : Fin k × Fin k => p.1 < p.2)
   let eEdge : {p : Fin k × Fin k // p ∈ E_k} ≃ {p : Fin n × Fin n // p ∈ E_U} :=
     { toFun := fun p => ⟨(emb p.1.1, emb p.1.2), by
-        have hp := (Finset.mem_filter.mp p.2).2
-        refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, emb.lt_iff_lt.mpr hp⟩, ?_, ?_⟩
+        have hp := (mem_filter.mp p.2).2
+        refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, emb.lt_iff_lt.mpr hp⟩, ?_, ?_⟩
         · have : emb p.1.1 ∈ Set.range emb := Set.mem_range_self _
-          rwa [Finset.range_orderEmbOfFin] at this
+          rwa [range_orderEmbOfFin] at this
         · have : emb p.1.2 ∈ Set.range emb := Set.mem_range_self _
-          rwa [Finset.range_orderEmbOfFin] at this⟩
+          rwa [range_orderEmbOfFin] at this⟩
       invFun := fun p =>
         let hmem1 : p.1.1 ∈ Set.range emb := by
-          rw [Finset.range_orderEmbOfFin]; exact (Finset.mem_filter.mp p.2).2.1
+          rw [range_orderEmbOfFin]; exact (mem_filter.mp p.2).2.1
         let hmem2 : p.1.2 ∈ Set.range emb := by
-          rw [Finset.range_orderEmbOfFin]; exact (Finset.mem_filter.mp p.2).2.2
+          rw [range_orderEmbOfFin]; exact (mem_filter.mp p.2).2.2
         ⟨(Classical.choose hmem1, Classical.choose hmem2), by
-          refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+          refine mem_filter.mpr ⟨mem_univ _, ?_⟩
           rw [← emb.lt_iff_lt, Classical.choose_spec hmem1, Classical.choose_spec hmem2]
-          exact (Finset.mem_filter.mp (Finset.mem_filter.mp p.2).1).2⟩
+          exact (mem_filter.mp (mem_filter.mp p.2).1).2⟩
       left_inv := fun ⟨⟨i, j⟩, _⟩ => by
         refine Subtype.ext (Prod.ext ?_ ?_) <;> dsimp only
         · exact emb.injective (Classical.choose_spec (show emb i ∈ Set.range emb from ⟨i, rfl⟩))
@@ -923,15 +924,15 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
       right_inv := fun ⟨⟨u, v⟩, hp⟩ => by
         refine Subtype.ext (Prod.ext ?_ ?_) <;> dsimp only
         · exact Classical.choose_spec (show u ∈ Set.range emb by
-            rw [Finset.range_orderEmbOfFin]; exact (Finset.mem_filter.mp hp).2.1)
+            rw [range_orderEmbOfFin]; exact (mem_filter.mp hp).2.1)
         · exact Classical.choose_spec (show v ∈ Set.range emb by
-            rw [Finset.range_orderEmbOfFin]; exact (Finset.mem_filter.mp hp).2.2) }
+            rw [range_orderEmbOfFin]; exact (mem_filter.mp hp).2.2) }
   let eGraph_n : SimpleGraph (Fin n) ≃ ({p : Fin n × Fin n // p ∈ E_n} → Bool) :=
     { toFun := fun G e => decide (G.Adj e.1.1 e.1.2)
       invFun := fun f =>
         { Adj := fun u v =>
-            if h : u < v then f ⟨(u, v), Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩ = true
-            else if h' : v < u then f ⟨(v, u), Finset.mem_filter.mpr ⟨Finset.mem_univ _, h'⟩⟩ = true
+            if h : u < v then f ⟨(u, v), mem_filter.mpr ⟨mem_univ _, h⟩⟩ = true
+            else if h' : v < u then f ⟨(v, u), mem_filter.mpr ⟨mem_univ _, h'⟩⟩ = true
             else False
           symm := ⟨by
             intro u v h
@@ -948,15 +949,15 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
         · have hn : ¬ u < v := lt_asymm hvu; simp [hn, hvu, G.adj_comm]
       right_inv := fun f => by
         ext ⟨⟨u, v⟩, he⟩
-        have huv : u < v := (Finset.mem_filter.mp he).2
+        have huv : u < v := (mem_filter.mp he).2
         simp only [dif_pos huv]
         cases f ⟨(u, v), he⟩ <;> simp }
   let eGraph_k : SimpleGraph (Fin k) ≃ ({p : Fin k × Fin k // p ∈ E_k} → Bool) :=
     { toFun := fun H e => decide (H.Adj e.1.1 e.1.2)
       invFun := fun f =>
         { Adj := fun u v =>
-            if h : u < v then f ⟨(u, v), Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩ = true
-            else if h' : v < u then f ⟨(v, u), Finset.mem_filter.mpr ⟨Finset.mem_univ _, h'⟩⟩ = true
+            if h : u < v then f ⟨(u, v), mem_filter.mpr ⟨mem_univ _, h⟩⟩ = true
+            else if h' : v < u then f ⟨(v, u), mem_filter.mpr ⟨mem_univ _, h'⟩⟩ = true
             else False
           symm := ⟨by
             intro u v h
@@ -973,21 +974,21 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
         · have hn : ¬ u < v := lt_asymm hvu; simp [hn, hvu, H.adj_comm]
       right_inv := fun f => by
         ext ⟨⟨u, v⟩, he⟩
-        have huv : u < v := (Finset.mem_filter.mp he).2
+        have huv : u < v := (mem_filter.mp he).2
         simp only [dif_pos huv]
         cases f ⟨(u, v), he⟩ <;> simp }
   let eFnSplit : ({p : Fin n × Fin n // p ∈ E_n} → Bool) ≃
       ({p : Fin n × Fin n // p ∈ E_U} → Bool) × ({p : Fin n × Fin n // p ∈ E_out} → Bool) :=
-    { toFun := fun f => (fun p => f ⟨p.1, (Finset.mem_filter.mp p.2).1⟩,
-        fun p => f ⟨p.1, (Finset.mem_sdiff.mp p.2).1⟩)
+    { toFun := fun f => (fun p => f ⟨p.1, (mem_filter.mp p.2).1⟩,
+        fun p => f ⟨p.1, (mem_sdiff.mp p.2).1⟩)
       invFun := fun pr p =>
         if h : p.1 ∈ E_U then pr.1 ⟨p.1, h⟩
-        else pr.2 ⟨p.1, Finset.mem_sdiff.mpr ⟨p.2, h⟩⟩
+        else pr.2 ⟨p.1, mem_sdiff.mpr ⟨p.2, h⟩⟩
       left_inv := fun f => by ext p; by_cases h : p.1 ∈ E_U <;> simp [h]
       right_inv := fun pr => by
         ext p
         · simp [p.2]
-        · have hn : p.1 ∉ E_U := (Finset.mem_sdiff.mp p.2).2
+        · have hn : p.1 ∉ E_U := (mem_sdiff.mp p.2).2
           simp [hn] }
   let eSplit : SimpleGraph (Fin n) ≃ SimpleGraph (Fin k) × ({p : Fin n × Fin n // p ∈ E_out} → Bool) :=
     eGraph_n.trans (eFnSplit.trans (Equiv.prodCongr (Equiv.arrowCongr eEdge.symm (Equiv.refl Bool) |>.trans eGraph_k.symm) (Equiv.refl _)))
@@ -995,10 +996,10 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
       (eSplit.symm (H, f_out)).Adj u v =
         (if h : u < v then
           (if hu : (u, v) ∈ E_U then decide (H.Adj (eEdge.symm ⟨(u, v), hu⟩).1.1 (eEdge.symm ⟨(u, v), hu⟩).1.2)
-           else f_out ⟨(u, v), Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩, hu⟩⟩) = true
+           else f_out ⟨(u, v), mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_univ _, h⟩, hu⟩⟩) = true
          else if h' : v < u then
           (if hv : (v, u) ∈ E_U then decide (H.Adj (eEdge.symm ⟨(v, u), hv⟩).1.1 (eEdge.symm ⟨(v, u), hv⟩).1.2)
-           else f_out ⟨(v, u), Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, h'⟩, hv⟩⟩) = true
+           else f_out ⟨(v, u), mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_univ _, h'⟩, hv⟩⟩) = true
          else False) :=
     fun _ _ _ _ => rfl
   have hadj_eq : ∀ (H : SimpleGraph (Fin k)) (f_out : {p : Fin n × Fin n // p ∈ E_out} → Bool)
@@ -1007,12 +1008,12 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
     rcases lt_trichotomy i j with hij | rfl | hji
     · have hij' : emb i < emb j := emb.lt_iff_lt.mpr hij
       have hmem : (emb i, emb j) ∈ E_U := by
-        refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hij'⟩, ?_, ?_⟩
+        refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hij'⟩, ?_, ?_⟩
         · have : emb i ∈ Set.range emb := Set.mem_range_self _
-          rwa [Finset.range_orderEmbOfFin] at this
+          rwa [range_orderEmbOfFin] at this
         · have : emb j ∈ Set.range emb := Set.mem_range_self _
-          rwa [Finset.range_orderEmbOfFin] at this
-      have he1 : eEdge.symm ⟨(emb i, emb j), hmem⟩ = ⟨(i, j), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hij⟩⟩ := by
+          rwa [range_orderEmbOfFin] at this
+      have he1 : eEdge.symm ⟨(emb i, emb j), hmem⟩ = ⟨(i, j), mem_filter.mpr ⟨mem_univ _, hij⟩⟩ := by
         rw [Equiv.symm_apply_eq]; ext <;> rfl
       rw [heSplit_adj]
       simp [hij', hmem, he1]
@@ -1020,65 +1021,65 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
     · have hji' : emb j < emb i := emb.lt_iff_lt.mpr hji
       have hij' : ¬ emb i < emb j := lt_asymm hji'
       have hmem : (emb j, emb i) ∈ E_U := by
-        refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hji'⟩, ?_, ?_⟩
+        refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hji'⟩, ?_, ?_⟩
         · have : emb j ∈ Set.range emb := Set.mem_range_self _
-          rwa [Finset.range_orderEmbOfFin] at this
+          rwa [range_orderEmbOfFin] at this
         · have : emb i ∈ Set.range emb := Set.mem_range_self _
-          rwa [Finset.range_orderEmbOfFin] at this
-      have he1 : eEdge.symm ⟨(emb j, emb i), hmem⟩ = ⟨(j, i), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hji⟩⟩ := by
+          rwa [range_orderEmbOfFin] at this
+      have he1 : eEdge.symm ⟨(emb j, emb i), hmem⟩ = ⟨(j, i), mem_filter.mpr ⟨mem_univ _, hji⟩⟩ := by
         rw [Equiv.symm_apply_eq]; ext <;> rfl
       rw [heSplit_adj]
       simp [hij', hji', hmem, he1, H.adj_comm]
   have hdeg_iff : ∀ (H : SimpleGraph (Fin k)) (f_out : {p : Fin n × Fin n // p ∈ E_out} → Bool),
       (∃ d : ℕ, ∀ u ∈ U, (U.filter (fun v => (eSplit.symm (H, f_out)).Adj u v)).card = d) ↔
-      (∃ d ∈ Finset.range k, ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => H.Adj i j)).card = d) := by
+      (∃ d ∈ range k, ∀ i : Fin k, (univ.filter (fun j : Fin k => H.Adj i j)).card = d) := by
     intro H f_out
     have hcard : ∀ i : Fin k,
         (U.filter (fun v => (eSplit.symm (H, f_out)).Adj (emb i) v)).card =
-        (Finset.univ.filter (fun j : Fin k => H.Adj i j)).card := by
+        (univ.filter (fun j : Fin k => H.Adj i j)).card := by
       intro i
-      refine Finset.card_bij (fun v hv =>
+      refine card_bij (fun v hv =>
         let hmem : v ∈ Set.range emb := by
-          rw [Finset.range_orderEmbOfFin]; exact (Finset.mem_filter.mp hv).1
+          rw [range_orderEmbOfFin]; exact (mem_filter.mp hv).1
         Classical.choose hmem) ?_ ?_ ?_
       · intro v hv
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
-        have hmem : v ∈ Set.range emb := by rw [Finset.range_orderEmbOfFin]; exact hv.1
+        simp only [mem_filter, mem_univ, true_and] at hv ⊢
+        have hmem : v ∈ Set.range emb := by rw [range_orderEmbOfFin]; exact hv.1
         have heq : emb (Classical.choose hmem) = v := Classical.choose_spec hmem
         rw [← heq] at hv
         exact (hadj_eq H f_out i _).mp hv.2
       · intro v1 hv1 v2 hv2 h
-        have h1 : v1 ∈ Set.range emb := by rw [Finset.range_orderEmbOfFin]; exact (Finset.mem_filter.mp hv1).1
-        have h2 : v2 ∈ Set.range emb := by rw [Finset.range_orderEmbOfFin]; exact (Finset.mem_filter.mp hv2).1
+        have h1 : v1 ∈ Set.range emb := by rw [range_orderEmbOfFin]; exact (mem_filter.mp hv1).1
+        have h2 : v2 ∈ Set.range emb := by rw [range_orderEmbOfFin]; exact (mem_filter.mp hv2).1
         have := congrArg emb h
         rwa [Classical.choose_spec h1, Classical.choose_spec h2] at this
       · intro j hj
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
+        simp only [mem_filter, mem_univ, true_and] at hj
         have hU : emb j ∈ U := by
-          have : emb j ∈ Set.range emb := Set.mem_range_self _; rwa [Finset.range_orderEmbOfFin] at this
-        refine ⟨emb j, Finset.mem_filter.mpr ⟨hU, (hadj_eq H f_out i j).mpr hj⟩, ?_⟩
+          have : emb j ∈ Set.range emb := Set.mem_range_self _; rwa [range_orderEmbOfFin] at this
+        refine ⟨emb j, mem_filter.mpr ⟨hU, (hadj_eq H f_out i j).mpr hj⟩, ?_⟩
         exact emb.injective (Classical.choose_spec (show emb j ∈ Set.range emb by
-          rw [Finset.range_orderEmbOfFin]; exact hU))
+          rw [range_orderEmbOfFin]; exact hU))
     constructor
     · rintro ⟨d, hd⟩
-      have hd' : ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => H.Adj i j)).card = d := by
+      have hd' : ∀ i : Fin k, (univ.filter (fun j : Fin k => H.Adj i j)).card = d := by
         intro i
         have hU : emb i ∈ U := by
-          have : emb i ∈ Set.range emb := Set.mem_range_self _; rwa [Finset.range_orderEmbOfFin] at this
+          have : emb i ∈ Set.range emb := Set.mem_range_self _; rwa [range_orderEmbOfFin] at this
         rw [← hcard i]
         exact hd (emb i) hU
       have hdlt : d < k := by
         let i0 : Fin k := ⟨0, hk1⟩
         rw [← hd' i0]
-        have hnot : i0 ∉ Finset.univ.filter (fun j : Fin k => H.Adj i0 j) := by
+        have hnot : i0 ∉ univ.filter (fun j : Fin k => H.Adj i0 j) := by
           simp
-        have hss : Finset.univ.filter (fun j : Fin k => H.Adj i0 j) ⊂ Finset.univ :=
-          Finset.ssubset_univ_iff.mpr (fun h => by rw [h] at hnot; exact hnot (Finset.mem_univ _))
-        simpa using Finset.card_lt_card hss
-      exact ⟨d, Finset.mem_range.mpr hdlt, hd'⟩
+        have hss : univ.filter (fun j : Fin k => H.Adj i0 j) ⊂ univ :=
+          ssubset_univ_iff.mpr (fun h => by rw [h] at hnot; exact hnot (mem_univ _))
+        simpa using card_lt_card hss
+      exact ⟨d, mem_range.mpr hdlt, hd'⟩
     · rintro ⟨d, _, hd⟩
       refine ⟨d, fun u hu => ?_⟩
-      have hmem : u ∈ Set.range emb := by rw [Finset.range_orderEmbOfFin]; exact hu
+      have hmem : u ∈ Set.range emb := by rw [range_orderEmbOfFin]; exact hu
       obtain ⟨i, rfl⟩ := hmem
       rw [hcard i]
       exact hd i
@@ -1091,24 +1092,24 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
       (∏ e : {p : Fin n × Fin n // p ∈ E_out},
         if f_out e = true then p_edge e.1.1 e.1.2 else 1 - p_edge e.1.1 e.1.2) := by
     intro H f_out
-    have hpart : E_n = E_U ∪ E_out := (Finset.union_sdiff_of_subset (Finset.filter_subset _ _)).symm
+    have hpart : E_n = E_U ∪ E_out := (union_sdiff_of_subset (filter_subset _ _)).symm
     have hdisj : Disjoint E_U E_out :=
-      Finset.disjoint_left.mpr fun _ hx1 hx2 => (Finset.mem_sdiff.mp hx2).2 hx1
-    rw [hpart, Finset.prod_union hdisj]
+      disjoint_left.mpr fun _ hx1 hx2 => (mem_sdiff.mp hx2).2 hx1
+    rw [hpart, prod_union hdisj]
     have hEU : (∏ e ∈ E_U, if (eSplit.symm (H, f_out)).Adj e.1 e.2 then p_edge e.1 e.2 else 1 - p_edge e.1 e.2) =
         ∏ e ∈ E_k, if H.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2 := by
-      rw [← Finset.prod_coe_sort E_U, ← Finset.prod_coe_sort E_k]
+      rw [← prod_coe_sort E_U, ← prod_coe_sort E_k]
       refine Fintype.prod_equiv eEdge.symm _ _ fun ⟨⟨u, v⟩, huv⟩ => ?_
-      have huU : u ∈ U := (Finset.mem_filter.mp huv).2.1
-      have hvU : v ∈ U := (Finset.mem_filter.mp huv).2.2
-      have hmu : u ∈ Set.range emb := by rwa [Finset.range_orderEmbOfFin]
-      have hmv : v ∈ Set.range emb := by rwa [Finset.range_orderEmbOfFin]
+      have huU : u ∈ U := (mem_filter.mp huv).2.1
+      have hvU : v ∈ U := (mem_filter.mp huv).2.2
+      have hmu : u ∈ Set.range emb := by rwa [range_orderEmbOfFin]
+      have hmv : v ∈ Set.range emb := by rwa [range_orderEmbOfFin]
       obtain ⟨i, rfl⟩ := hmu
       obtain ⟨j, rfl⟩ := hmv
       have hadj : (eSplit.symm (H, f_out)).Adj (emb i) (emb j) ↔ H.Adj i j := hadj_eq H f_out i j
       have heij : (eEdge.symm ⟨(emb i, emb j), huv⟩).1 = (i, j) := by
-        have : eEdge.symm ⟨(emb i, emb j), huv⟩ = ⟨(i, j), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-            emb.lt_iff_lt.mp (Finset.mem_filter.mp (Finset.mem_filter.mp huv).1).2⟩⟩ := by
+        have : eEdge.symm ⟨(emb i, emb j), huv⟩ = ⟨(i, j), mem_filter.mpr ⟨mem_univ _,
+            emb.lt_iff_lt.mp (mem_filter.mp (mem_filter.mp huv).1).2⟩⟩ := by
           rw [Equiv.symm_apply_eq]; ext <;> rfl
         rw [this]
       have heij1 : (eEdge.symm ⟨(emb i, emb j), huv⟩).1.1 = i := congrArg Prod.fst heij
@@ -1123,11 +1124,11 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
     have hEout : (∏ e ∈ E_out, if (eSplit.symm (H, f_out)).Adj e.1 e.2 then p_edge e.1 e.2 else 1 - p_edge e.1 e.2) =
         ∏ e : {p : Fin n × Fin n // p ∈ E_out},
           if f_out e = true then p_edge e.1.1 e.1.2 else 1 - p_edge e.1.1 e.1.2 := by
-      rw [← Finset.prod_coe_sort E_out]
-      refine Finset.prod_congr rfl fun ⟨⟨u, v⟩, huv⟩ _ => ?_
-      have huv_n : (u, v) ∈ E_n := (Finset.mem_sdiff.mp huv).1
-      have hlt : u < v := (Finset.mem_filter.mp huv_n).2
-      have hnotU : (u, v) ∉ E_U := (Finset.mem_sdiff.mp huv).2
+      rw [← prod_coe_sort E_out]
+      refine prod_congr rfl fun ⟨⟨u, v⟩, huv⟩ _ => ?_
+      have huv_n : (u, v) ∈ E_n := (mem_sdiff.mp huv).1
+      have hlt : u < v := (mem_filter.mp huv_n).2
+      have hnotU : (u, v) ∉ E_U := (mem_sdiff.mp huv).2
       rw [heSplit_adj]
       simp [hlt, hnotU]
     rw [hEU, hEout]
@@ -1136,7 +1137,7 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
         if f_out e = true then p_edge e.1.1 e.1.2 else 1 - p_edge e.1.1 e.1.2) = 1 := by
     rw [← Fintype.prod_sum (fun (e : {p : Fin n × Fin n // p ∈ E_out}) (b : Bool) =>
       if b = true then p_edge e.1.1 e.1.2 else 1 - p_edge e.1.1 e.1.2)]
-    refine Finset.prod_eq_one fun e _ => ?_
+    refine prod_eq_one fun e _ => ?_
     rw [Fintype.sum_bool]
     simp
   have hreduce :
@@ -1147,19 +1148,19 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
           then (1 / 4 + (e.1 : ℝ) / (2 * n)) * (1 / 4 + (e.2 : ℝ) / (2 * n))
           else 1 - (1 / 4 + (e.1 : ℝ) / (2 * n)) * (1 / 4 + (e.2 : ℝ) / (2 * n)))) =
       ∑ H : SimpleGraph (Fin k),
-        (if ∃ d ∈ Finset.range k, ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => H.Adj i j)).card = d
+        (if ∃ d ∈ range k, ∀ i : Fin k, (univ.filter (fun j : Fin k => H.Adj i j)).card = d
           then (1 : ℝ) else 0) *
         (∏ e ∈ E_k, if H.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) := by
     rw [← Fintype.sum_equiv eSplit.symm _ _ (fun p => by rfl)]
     rw [Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun H _ => ?_
+    refine sum_congr rfl fun H _ => ?_
     have hrw : ∀ f_out : {p : Fin n × Fin n // p ∈ E_out} → Bool,
         (if ∃ d : ℕ, ∀ u ∈ U, (U.filter (fun v => (eSplit.symm (H, f_out)).Adj u v)).card = d then (1 : ℝ) else 0) *
         (∏ e ∈ E_n,
           if (eSplit.symm (H, f_out)).Adj e.1 e.2
           then (1 / 4 + (e.1 : ℝ) / (2 * n)) * (1 / 4 + (e.2 : ℝ) / (2 * n))
           else 1 - (1 / 4 + (e.1 : ℝ) / (2 * n)) * (1 / 4 + (e.2 : ℝ) / (2 * n))) =
-        ((if ∃ d ∈ Finset.range k, ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => H.Adj i j)).card = d
+        ((if ∃ d ∈ range k, ∀ i : Fin k, (univ.filter (fun j : Fin k => H.Adj i j)).card = d
             then (1 : ℝ) else 0) *
           (∏ e ∈ E_k, if H.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2)) *
         (∏ e : {p : Fin n × Fin n // p ∈ E_out},
@@ -1167,7 +1168,7 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
       intro f_out
       have hite : (if ∃ d : ℕ, ∀ u ∈ U, (U.filter (fun v => (eSplit.symm (H, f_out)).Adj u v)).card = d
             then (1 : ℝ) else 0) =
-          if ∃ d ∈ Finset.range k, ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => H.Adj i j)).card = d
+          if ∃ d ∈ range k, ∀ i : Fin k, (univ.filter (fun j : Fin k => H.Adj i j)).card = d
             then (1 : ℝ) else 0 := by
         split_ifs with h1 h2 h2
         · rfl
@@ -1178,32 +1179,32 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
       change _ * (∏ e ∈ E_n, if (eSplit.symm (H, f_out)).Adj e.1 e.2 then p_edge e.1 e.2 else 1 - p_edge e.1 e.2) = _
       rw [hw_split H f_out]
       ring
-    simp_rw [hrw, ← Finset.mul_sum, hsum_out, mul_one]
+    simp_rw [hrw, ← mul_sum, hsum_out, mul_one]
   have hw_k_nonneg : ∀ H : SimpleGraph (Fin k),
       0 ≤ ∏ e ∈ E_k, if H.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2 := by
     intro H
-    refine Finset.prod_nonneg fun e _ => ?_
+    refine prod_nonneg fun e _ => ?_
     have := hq_bound e.1 e.2
     split_ifs <;> linarith
   have hsum_d :
       (∑ H : SimpleGraph (Fin k),
-        (if ∃ d ∈ Finset.range k, ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => H.Adj i j)).card = d
+        (if ∃ d ∈ range k, ∀ i : Fin k, (univ.filter (fun j : Fin k => H.Adj i j)).card = d
           then (1 : ℝ) else 0) *
         (∏ e ∈ E_k, if H.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2)) ≤
-      ∑ d ∈ Finset.range k, ∑ H : SimpleGraph (Fin k),
-        (if ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => H.Adj i j)).card = d then (1 : ℝ) else 0) *
+      ∑ d ∈ range k, ∑ H : SimpleGraph (Fin k),
+        (if ∀ i : Fin k, (univ.filter (fun j : Fin k => H.Adj i j)).card = d then (1 : ℝ) else 0) *
         (∏ e ∈ E_k, if H.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) := by
-    rw [Finset.sum_comm]
-    refine Finset.sum_le_sum fun H _ => ?_
-    rw [← Finset.sum_mul]
+    rw [sum_comm]
+    refine sum_le_sum fun H _ => ?_
+    rw [← sum_mul]
     refine mul_le_mul_of_nonneg_right ?_ (hw_k_nonneg H)
-    by_cases hH : ∃ d ∈ Finset.range k, ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => H.Adj i j)).card = d
+    by_cases hH : ∃ d ∈ range k, ∀ i : Fin k, (univ.filter (fun j : Fin k => H.Adj i j)).card = d
     · obtain ⟨d, hd, hdi⟩ := hH
       rw [if_pos ⟨d, hd, hdi⟩]
-      refine le_trans ?_ (Finset.single_le_sum (fun d' _ => by split_ifs <;> norm_num) hd)
+      refine le_trans ?_ (single_le_sum (fun d' _ => by split_ifs <;> norm_num) hd)
       rw [if_pos hdi]
     · rw [if_neg hH]
-      exact Finset.sum_nonneg fun d' _ => by split_ifs <;> norm_num
+      exact sum_nonneg fun d' _ => by split_ifs <;> norm_num
   have hbound_k : (k : ℝ) * ((12 : ℝ) ^ (k - 1) / Real.sqrt (((k - 1).factorial : ℕ) : ℝ)) ≤
       (n : ℝ) * (1000 / (k : ℝ)) ^ ((k : ℝ) / 2) := by
     have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk1
@@ -1287,15 +1288,15 @@ theorem OMA.solution : OMA.R_Erdos82_erdos_82_variants_F_upper_bound_R1.H1 := by
           then (1 / 4 + (e.1 : ℝ) / (2 * n)) * (1 / 4 + (e.2 : ℝ) / (2 * n))
           else 1 - (1 / 4 + (e.1 : ℝ) / (2 * n)) * (1 / 4 + (e.2 : ℝ) / (2 * n))))
       = ∑ H : SimpleGraph (Fin k),
-          (if ∃ d ∈ Finset.range k, ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => H.Adj i j)).card = d
+          (if ∃ d ∈ range k, ∀ i : Fin k, (univ.filter (fun j : Fin k => H.Adj i j)).card = d
             then (1 : ℝ) else 0) *
           (∏ e ∈ E_k, if H.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) := hreduce
-    _ ≤ ∑ d ∈ Finset.range k, ∑ H : SimpleGraph (Fin k),
-          (if ∀ i : Fin k, (Finset.univ.filter (fun j : Fin k => H.Adj i j)).card = d then (1 : ℝ) else 0) *
+    _ ≤ ∑ d ∈ range k, ∑ H : SimpleGraph (Fin k),
+          (if ∀ i : Fin k, (univ.filter (fun j : Fin k => H.Adj i j)).card = d then (1 : ℝ) else 0) *
           (∏ e ∈ E_k, if H.Adj e.1 e.2 then q e.1 e.2 else 1 - q e.1 e.2) := hsum_d
-    _ ≤ ∑ _ ∈ Finset.range k, (12 : ℝ) ^ (k - 1) / Real.sqrt (((k - 1).factorial : ℕ) : ℝ) :=
-        Finset.sum_le_sum fun d _ => graph_target_le k hk1 q hq_bound (fun _ => d)
+    _ ≤ ∑ _ ∈ range k, (12 : ℝ) ^ (k - 1) / Real.sqrt (((k - 1).factorial : ℕ) : ℝ) :=
+        sum_le_sum fun d _ => graph_target_le k hk1 q hq_bound (fun _ => d)
     _ = (k : ℝ) * ((12 : ℝ) ^ (k - 1) / Real.sqrt (((k - 1).factorial : ℕ) : ℝ)) := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+        rw [sum_const, card_range, nsmul_eq_mul]
     _ ≤ (n : ℝ) * (1000 / (k : ℝ)) ^ ((k : ℝ) / 2) := hbound_k
 

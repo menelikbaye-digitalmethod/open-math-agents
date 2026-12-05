@@ -1,514 +1,238 @@
 import FormalConjectures.ErdosProblems.«193»
-import Mathlib.Order.KonigLemma
-import Mathlib.NumberTheory.DiophantineApproximation.Basic
 
 /-!
-# The planar case of Erdős Problem 193
+# The planar case of Erdős Problem 193 (Gerver and Ramsey, 1979)
 
-Extract an injective ray, then use the eventual signs of integer projections
-to obtain a limiting direction. Dirichlet approximation yields a projection
-with too few levels to hold the vertices of the ray.
+Suppose no three points of the walk are collinear. Then every nonzero integer form is at most
+two-to-one on the points of the walk. A ray of distinct points with bounded steps is obtained as a
+cluster point (in the compact space of sequences inside growing boxes) of shortest chains to far
+points; shortest chains are injective. Along the ray every nonzero integer form eventually has a
+fixed sign, the normalized ratio has a cluster point, Dirichlet approximation of it gives two
+forms of opposite eventual sign, so one form grows sublinearly, which is too slow for a two-to-one
+form along distinct points.
 
-The planar theorem is due to Gerver and Ramsey, *On certain sequences of
-lattice points* (1979).
+Reused from the incumbent proof (credit: @ysanatomic): the overall strategy (injective
+bounded-step ray, sparsity of integer projections from non-collinearity, eventual signs of
+projections, Dirichlet approximation of a limiting direction, final counting contradiction), the
+bound on the steps from the finiteness of S, and the collinearity witness along a level line.
 -/
 
--- Credit: @ysanatomic
-
-open Filter
-open scoped Topology
-
-private def SparseProjection (f : ℕ → ℤ) : Prop :=
-  ∀ i j k, f i = f j → f j = f k → i = j ∨ j = k ∨ i = k
-
-private theorem count_in_interval {f : ℕ → ℤ} (hf : SparseProjection f)
-    {s : Finset ℕ} {l u : ℤ} (hs : ∀ i ∈ s, f i ∈ Finset.Icc l u) :
-    s.card ≤ 2 * (Finset.Icc l u).card := by
-  have hcard (b : ℤ) : (s.filter fun i ↦ f i = b).card ≤ 2 := by
-    by_contra! h
-    obtain ⟨i, j, k, hi, hj, hk, hij, hik, hjk⟩ := Finset.two_lt_card_iff.mp h
-    have hi' := (Finset.mem_filter.mp hi).2
-    have hj' := (Finset.mem_filter.mp hj).2
-    have hk' := (Finset.mem_filter.mp hk).2
-    rcases hf i j k (hi'.trans hj'.symm) (hj'.trans hk'.symm) with h | h | h
-    · exact hij h
-    · exact hjk h
-    · exact hik h
-  calc
-    s.card = ∑ b ∈ Finset.Icc l u, (s.filter fun i ↦ f i = b).card :=
-      Finset.card_eq_sum_card_fiberwise hs
-    _ ≤ ∑ _b ∈ Finset.Icc l u, 2 := Finset.sum_le_sum fun b _ ↦ hcard b
-    _ = _ := by simp [mul_comm]
-
-private theorem eventually_projection_sign {f : ℕ → ℤ} (hf : SparseProjection f)
-    {L : ℤ} (hL : 0 ≤ L) (hstep : ∀ n, |f (n + 1) - f n| ≤ L) :
-    (∀ᶠ n in atTop, 0 < f n) ∨ (∀ᶠ n in atTop, f n < 0) := by
-  let s : Set ℕ := {n | f n ∈ Finset.Icc (-L) L}
-  have hfin : s.Finite := by
-    by_contra h
-    obtain ⟨t, hts, ht⟩ := (Set.not_finite.mp h).exists_subset_card_eq
-      (2 * (Finset.Icc (-L) L).card + 1)
-    have hle := count_in_interval hf (s := t) (l := -L) (u := L)
-      (fun i hi ↦ hts hi)
-    omega
-  obtain ⟨T, hT⟩ := hfin.bddAbove
-  have hout (n : ℕ) (hn : T + 1 ≤ n) : f n < -L ∨ L < f n := by
-    have hm : n ∉ s := by
-      intro hm
-      have : n ≤ T := hT hm
-      omega
-    change f n ∉ Finset.Icc (-L) L at hm
-    rw [Finset.mem_Icc] at hm
-    omega
-  rcases hout (T + 1) le_rfl with hneg | hpos
-  · right
-    refine eventually_atTop.mpr ⟨T + 1, fun n hn ↦ ?_⟩
-    suffices f n < -L by omega
-    induction n, hn using Nat.le_induction with
-    | base => exact hneg
-    | succ n hn ih =>
-      rcases hout (n+1) (by omega) with hn' | hn'
-      · exact hn'
-      · have hs := (abs_le.mp (hstep n)).2
-        omega
-  · left
-    refine eventually_atTop.mpr ⟨T + 1, fun n hn ↦ ?_⟩
-    suffices L < f n by omega
-    induction n, hn using Nat.le_induction with
-    | base => exact hpos
-    | succ n hn ih =>
-      rcases hout (n+1) (by omega) with hn' | hn'
-      · have hs := (abs_le.mp (hstep n)).1
-        omega
-      · exact hn'
-
-private theorem slow_projection_impossible {f : ℕ → ℤ} (hf : SparseProjection f)
-    (hslow : ∀ᶠ n in atTop, |(f n : ℝ)| ≤ ((n : ℝ) + 1) / 8) : False := by
-  obtain ⟨T, hT⟩ := eventually_atTop.mp hslow
-  let k : ℕ := T + 1
-  have hbound : (Finset.Ico T (8*k)).card ≤ 2 * (Finset.Icc (-(k : ℤ)) (k : ℤ)).card := by
-    apply count_in_interval hf
-    intro n hn
-    obtain ⟨hl, hu⟩ := Finset.mem_Ico.mp hn
-    have hle : (n : ℝ) + 1 ≤ 8*k := by exact_mod_cast (show n+1 ≤ 8*k by omega)
-    have ha : |(f n : ℝ)| ≤ (k : ℝ) := by linarith [hT n hl]
-    have hb : |f n| ≤ (k : ℤ) := by exact_mod_cast ha
-    exact Finset.mem_Icc.mpr (abs_le.mp hb)
-  rw [Nat.card_Ico, Int.card_Icc] at hbound
-  dsimp [k] at *
-  omega
-
-private theorem coordinate_growth (b : ℕ → Fin 2 → ℤ) {M : ℤ}
-    (hstep : ∀ n i, |b (n+1) i - b n i| ≤ M) (h0 : ∀ i, |b 0 i| ≤ M) :
-    ∀ n i, |b n i| ≤ M * (n+1 : ℤ) := by
-  intro n i
-  induction n with
-  | zero => simpa using h0 i
-  | succ n ih =>
-    have he : b (n+1) i = (b (n+1) i - b n i) + b n i := by ring
-    calc
-      |b (n+1) i| ≤ |b (n+1) i - b n i| + |b n i| := by
-        nth_rw 1 [he]
-        exact abs_add_le _ _
-      _ ≤ M + M * (n+1 : ℤ) := add_le_add (hstep n i) ih
-      _ = _ := by push_cast; ring
-
-private theorem projection_step (b : ℕ → Fin 2 → ℤ) {M : ℤ}
-    (hstep : ∀ n i, |b (n+1) i - b n i| ≤ M) (p q : ℤ) :
-    ∀ n, |(p * b (n+1) 0 + q * b (n+1) 1) - (p * b n 0 + q * b n 1)| ≤
-      (|p| + |q|) * M := by
-  intro n
-  rw [show (p * b (n+1) 0 + q * b (n+1) 1) - (p * b n 0 + q * b n 1) =
-    p * (b (n+1) 0 - b n 0) + q * (b (n+1) 1 - b n 1) by ring, add_mul]
-  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-  · rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left (hstep n 0) (abs_nonneg p)
-  · rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left (hstep n 1) (abs_nonneg q)
-
-namespace OMA.Erdos193
-
-open Set SimpleGraph
-
-def rayBox (x : Fin 2 → ℤ) (R : ℤ) : Set (Fin 2 → ℤ) :=
-  {y | ∀ i, |y i - x i| ≤ R}
-
-lemma rayBox_finite (x : Fin 2 → ℤ) (R : ℤ) : (rayBox x R).Finite := by
-  have h : {y : Fin 2 → ℤ | ∀ i, y i ∈ Set.Icc (x i - R) (x i + R)}.Finite :=
-    Set.Finite.pi' (fun _ => Set.finite_Icc _ _)
-  refine h.subset ?_
-  intro y hy i
-  obtain ⟨hlo, hhi⟩ := abs_le.mp (hy i)
-  exact ⟨by omega, by omega⟩
-
-structure RayPrefix (U : Set (Fin 2 → ℤ)) (x : U) (M : ℤ) (n : ℕ) where
-  point : Fin (n + 1) → U
-  start : point 0 = x
-  inj : Function.Injective point
-  step : ∀ j : Fin n, ∀ i, |(point j.succ).val i - (point j.castSucc).val i| ≤ M
-  bound : ∀ j i, |(point j).val i - x.val i| ≤ (j.val : ℤ) * M
-
-lemma rayPrefix_ext {U : Set (Fin 2 → ℤ)} {x : U} {M : ℤ} {n : ℕ}
-    {p q : RayPrefix U x M n} (h : p.point = q.point) : p = q := by
-  cases p
-  cases q
-  cases h
-  rfl
-
-def restrictRayPrefix {U : Set (Fin 2 → ℤ)} {x : U} {M : ℤ} {m n : ℕ}
-    (h : m ≤ n) (p : RayPrefix U x M n) : RayPrefix U x M m where
-  point j := p.point (Fin.castLE (Nat.succ_le_succ h) j)
-  start := p.start
-  inj := p.inj.comp (Fin.castLE_injective _)
-  step j := p.step (Fin.castLE h j)
-  bound j := p.bound (Fin.castLE (Nat.succ_le_succ h) j)
-
-lemma rayPrefix_finite {U : Set (Fin 2 → ℤ)} {x : U} {M : ℤ} (hM : 0 ≤ M)
-    (n : ℕ) : Finite (RayPrefix U x M n) := by
-  let D := rayBox x.val ((n : ℤ) * M)
-  let _ : Finite D := (rayBox_finite x.val _).to_subtype
-  let f (p : RayPrefix U x M n) (j : Fin (n + 1)) : D :=
-    ⟨(p.point j).val, fun i =>
-      (p.bound j i).trans (mul_le_mul_of_nonneg_right (by exact_mod_cast (Nat.le_of_lt_succ j.isLt)) hM)⟩
-  refine Finite.of_injective f ?_
-  intro p q hpq
-  apply rayPrefix_ext
-  funext j
-  exact Subtype.ext (congrArg (fun z : D => z.val) (congrFun hpq j))
-
-lemma bounded_step_injective_ray (a : ℕ → Fin 2 → ℤ) (ha : (Set.range a).Infinite)
-    (M : ℤ) (hM : 0 ≤ M) (hStep : ∀ n i, |a (n + 1) i - a n i| ≤ M) :
-    ∃ b : ℕ → Fin 2 → ℤ, Function.Injective b ∧ Set.range b ⊆ Set.range a ∧
-      ∀ n i, |b (n + 1) i - b n i| ≤ M := by
-  classical
-  let U := Set.range a
-  let lift (n : ℕ) : U := ⟨a n, Set.mem_range_self n⟩
-  let start := lift 0
-  let G : SimpleGraph U :=
-    { Adj := fun u v => u ≠ v ∧ ∀ i, |v.val i - u.val i| ≤ M
-      symm := ⟨fun u v h => ⟨h.1.symm, fun i => by rw [abs_sub_comm]; exact h.2 i⟩⟩
-      loopless := ⟨fun _ h => h.1 rfl⟩ }
-  have walk (n : ℕ) : Nonempty (G.Walk start (lift n)) := by
-    induction n with
-    | zero => exact ⟨SimpleGraph.Walk.nil⟩
-    | succ n ih =>
-      obtain ⟨p⟩ := ih
-      by_cases h : lift n = lift (n + 1)
-      · exact ⟨h ▸ p⟩
-      · exact ⟨p.append (SimpleGraph.Adj.toWalk (show G.Adj (lift n) (lift (n + 1)) from ⟨h, hStep n⟩))⟩
-  have wBound {u v : U} (p : G.Walk u v) (i : Fin 2) :
-      |v.val i - u.val i| ≤ (p.length : ℤ) * M := by
-    induction p with
-    | nil => simp
-    | @cons u v w huv q ih =>
-      have h := (show ∀ i, |v.val i - u.val i| ≤ M from huv.2) i
-      rw [SimpleGraph.Walk.length_cons, Nat.cast_add]
-      calc
-        |w.val i - u.val i| = |(w.val i - v.val i) + (v.val i - u.val i)| := by
-          rw [sub_add_sub_cancel]
-        _ ≤ |w.val i - v.val i| + |v.val i - u.val i| := abs_add_le _ _
-        _ ≤ ((q.length : ℤ) + 1) * M := by linarith
-  have hNonempty (n : ℕ) : Nonempty (RayPrefix U start M n) := by
-    have hOut : ∃ j : ℕ, a j ∉ rayBox (a 0) ((n : ℤ) * M) := by
-      by_contra! h
-      exact ha ((rayBox_finite _ _).subset (Set.range_subset_iff.mpr h))
-    obtain ⟨j, hj⟩ := hOut
-    obtain ⟨p⟩ := walk j
-    let q := p.bypass
-    have hq : q.IsPath := p.bypass_isPath
-    have hnq : n ≤ q.length := by
-      by_contra! h
-      apply hj
-      intro i
-      exact (wBound q i).trans
-        (mul_le_mul_of_nonneg_right (by exact_mod_cast h.le) hM)
-    refine ⟨⟨fun l => q.getVert l.val, q.getVert_zero, ?_, ?_, ?_⟩⟩
-    · intro l r h
-      apply Fin.ext
-      exact hq.getVert_injOn (by exact (Nat.le_of_lt_succ l.isLt).trans hnq)
-        (by exact (Nat.le_of_lt_succ r.isLt).trans hnq) h
-    · intro l i
-      have h := q.adj_getVert_succ (l.isLt.trans_le hnq)
-      exact h.2 i
-    · intro l i
-      exact (wBound (q.take l.val) i).trans
-        (mul_le_mul_of_nonneg_right (by
-          rw [SimpleGraph.Walk.take_length]
-          exact_mod_cast inf_le_left) hM)
-  let _ : ∀ n, Nonempty (RayPrefix U start M n) := hNonempty
-  let _ : ∀ n, Finite (RayPrefix U start M n) := rayPrefix_finite hM
-  obtain ⟨f, hf⟩ := exists_seq_forall_proj_of_forall_finite
-    (α := fun n => RayPrefix U start M n)
-    (fun hij p => restrictRayPrefix hij p)
-    (fun _ p => rayPrefix_ext (by funext j; rfl))
-    (fun _ _ _ _ _ p => rayPrefix_ext (by funext j; rfl))
-    (fun _ _ => Set.toFinite _)
-  let b (n : ℕ) : U := (f n).point (Fin.last n)
-  have hb (m n : ℕ) (h : m ≤ n) :
-      (f n).point ⟨m, by omega⟩ = b m :=
-    congrArg (fun p : RayPrefix U start M m => p.point (Fin.last m)) (hf h)
-  refine ⟨fun n => (b n).val, ?_, ?_, ?_⟩
-  · intro m n h
-    have h' : b m = b n := Subtype.ext h
-    let t := max m n
-    have hm : m ≤ t := le_max_left _ _
-    have hn : n ≤ t := le_max_right _ _
-    have hpt := (f t).inj ((hb m t hm).trans (h'.trans (hb n t hn).symm))
-    exact congrArg Fin.val hpt
-  · rintro _ ⟨n, rfl⟩
-    exact (b n).property
-  · intro n i
-    have h := (f (n + 1)).step (Fin.last n) i
-    change |((f (n + 1)).point ⟨n + 1, by omega⟩).val i -
-      ((f (n + 1)).point ⟨n, by omega⟩).val i| ≤ M at h
-    rw [hb (n + 1) (n + 1) le_rfl, hb n (n + 1) (Nat.le_succ n)] at h
-    exact h
-
-end OMA.Erdos193
-
-namespace OMA.ER193
-
-open Filter
-open scoped Topology
-
-private theorem fixed_sign (z : ℕ → ℤ)
-    (h : (∀ᶠ n in atTop, 0 < z n) ∨ (∀ᶠ n in atTop, z n < 0)) :
-    ∃ s : ℤ, s ≠ 0 ∧
-      ∀ᶠ n in atTop, 0 < |(z n : ℝ)| ∧ (s : ℝ) * z n = |(z n : ℝ)| := by
-  rcases h with h | h
-  · refine ⟨1, by decide, ?_⟩
-    filter_upwards [h] with n hn
-    have hr : (0 : ℝ) < z n := by exact_mod_cast hn
-    simp [abs_of_pos hr, hr]
-  · refine ⟨-1, by decide, ?_⟩
-    filter_upwards [h] with n hn
-    have hr : (z n : ℝ) < 0 := by exact_mod_cast hn
-    simp [abs_of_neg hr, hr]
-
-private theorem converges_of_rational_cuts (u : ℕ → ℝ)
-    (hbdd : ∀ᶠ n in atTop, 0 ≤ u n ∧ u n ≤ 1)
-    (hcut : ∀ r : ℚ, (∀ᶠ n in atTop, (r : ℝ) < u n) ∨ (∀ᶠ n in atTop, u n < r)) :
-    ∃ limit : ℝ, Tendsto u atTop (𝓝 limit) := by
-  let S : Set ℝ := {r | ∀ᶠ n in atTop, r < u n}
-  have hS : S.Nonempty := by
-    refine ⟨-1, ?_⟩
-    filter_upwards [hbdd] with n hn using (by linarith [hn.1])
-  have hS_bdd : BddAbove S := by
-    refine ⟨1, fun r hr ↦ ?_⟩
-    have h := (hbdd.and hr).exists
-    obtain ⟨n, hn, hrn⟩ := h
-    exact (hrn.trans_le hn.2).le
-  refine ⟨sSup S, tendsto_order.2 ⟨?_, ?_⟩⟩
-  · intro r hr
-    obtain ⟨t, ht, hrt⟩ := exists_lt_of_lt_csSup hS hr
-    exact (show ∀ᶠ n in atTop, t < u n from ht).mono fun _ hn ↦ hrt.trans hn
-  · intro r hr
-    obtain ⟨q, hq, hqr⟩ := exists_rat_btwn hr
-    rcases hcut q with hlo | hhi
-    · exact (not_lt_of_ge (le_csSup hS_bdd hlo) hq).elim
-    · exact hhi.mono fun _ hn ↦ hn.trans hqr
-
-/-- Stable signs of all integer projections give a projection of arbitrarily small normalized size. -/
-theorem exists_small_projection (b : ℕ → Fin 2 → ℤ)
-    (hsign : ∀ p q : ℤ, (p ≠ 0 ∨ q ≠ 0) →
-      ((∀ᶠ n in atTop, 0 < p * b n 0 + q * b n 1) ∨
-        (∀ᶠ n in atTop, p * b n 0 + q * b n 1 < 0)))
-    (eps : ℝ) (heps : 0 < eps) :
-    ∃ p q : ℤ, (p ≠ 0 ∨ q ≠ 0) ∧
-      ∀ᶠ n in atTop, |(↑(p * b n 0 + q * b n 1) : ℝ)| ≤
-        eps * (|(b n 0 : ℝ)| + |(b n 1 : ℝ)|) := by
-  obtain ⟨sx, hsx, hxs⟩ := fixed_sign (fun n ↦ b n 0) (by
-    simpa using hsign 1 0 (Or.inl one_ne_zero))
-  obtain ⟨sy, hsy, hys⟩ := fixed_sign (fun n ↦ b n 1) (by
-    simpa using hsign 0 1 (Or.inr one_ne_zero))
-  let size (n : ℕ) : ℝ := |(b n 0 : ℝ)| + |(b n 1 : ℝ)|
-  let ratio (n : ℕ) : ℝ := |(b n 0 : ℝ)| / size n
-  have hpos : ∀ᶠ n in atTop, 0 < size n :=
-    hxs.mono fun n hn ↦ add_pos_of_pos_of_nonneg hn.1 (abs_nonneg _)
-  have hbdd : ∀ᶠ n in atTop, 0 ≤ ratio n ∧ ratio n ≤ 1 := by
-    filter_upwards [hpos] with n hn
-    exact ⟨div_nonneg (abs_nonneg _) hn.le,
-      (div_le_one hn).2 (le_add_of_nonneg_right (abs_nonneg _))⟩
-  have hcoeff (j k : ℤ) (hk : 0 < k) :
-      (k - j) * sx ≠ 0 ∨ -j * sy ≠ 0 := by
-    by_cases hj : j = 0
-    · exact Or.inl (mul_ne_zero (by simpa [hj] using hk.ne') hsx)
-    · exact Or.inr (mul_ne_zero (neg_ne_zero.mpr hj) hsy)
-  have hprojection (j k : ℤ) : ∀ᶠ n in atTop,
-      (↑((k - j) * sx * b n 0 + (-j * sy) * b n 1) : ℝ) =
-        ((k : ℝ) * ratio n - (j : ℝ)) * size n := by
-    filter_upwards [hpos, hxs, hys] with n hn hx hy
-    have hratio : ratio n * size n = |(b n 0 : ℝ)| :=
-      div_mul_cancel₀ _ hn.ne'
-    push_cast
-    calc
-      ((k : ℝ) - j) * sx * b n 0 + (-j * sy) * b n 1 =
-          (k : ℝ) * |(b n 0 : ℝ)| - (j : ℝ) * size n := by
-        rw [show size n = |(b n 0 : ℝ)| + |(b n 1 : ℝ)| from rfl, ← hx.2, ← hy.2]
-        ring
-      _ = _ := by rw [sub_mul, mul_assoc, hratio]
-  have hcut (r : ℚ) :
-      (∀ᶠ n in atTop, (r : ℝ) < ratio n) ∨ (∀ᶠ n in atTop, ratio n < r) := by
-    let j : ℤ := r.num
-    let k : ℤ := r.den
-    have hk : 0 < k := by
-      change (0 : ℤ) < (r.den : ℤ)
-      exact_mod_cast r.pos
-    have hkr : (0 : ℝ) < k := Int.cast_pos.mpr hk
-    have hr : (r : ℝ) = (j : ℝ) / (k : ℝ) := by
-      simp only [j, k, Rat.cast_def, Int.cast_natCast]
-    rcases hsign ((k - j) * sx) (-j * sy) (hcoeff j k hk) with hp | hp
-    · left
-      filter_upwards [hpos, hprojection j k, hp] with n hsize hproj hn
-      have hp' : (0 : ℝ) < (↑((k - j) * sx * b n 0 + (-j * sy) * b n 1) : ℝ) := by
-        exact_mod_cast hn
-      have hlinear : 0 < (k : ℝ) * ratio n - (j : ℝ) :=
-        pos_of_mul_pos_left (hproj ▸ hp') hsize.le
-      rw [hr, div_lt_iff₀ hkr, mul_comm]
-      exact sub_pos.mp hlinear
-    · right
-      filter_upwards [hpos, hprojection j k, hp] with n hsize hproj hn
-      have hp' : (↑((k - j) * sx * b n 0 + (-j * sy) * b n 1) : ℝ) < 0 := by
-        exact_mod_cast hn
-      have hlinear : (k : ℝ) * ratio n - (j : ℝ) < 0 :=
-        neg_of_mul_neg_left (hproj ▸ hp') hsize.le
-      rw [hr, lt_div_iff₀ hkr, mul_comm]
-      exact sub_neg.mp hlinear
-  obtain ⟨limit, hlim⟩ := converges_of_rational_cuts ratio hbdd hcut
-  obtain ⟨N, hN⟩ := exists_nat_gt (1 / eps)
-  have hN_pos : 0 < N := Nat.cast_pos.mp ((by positivity : 0 < 1 / eps).trans hN)
-  obtain ⟨j, k, hk, _, happ⟩ := Real.exists_int_int_abs_mul_sub_le limit hN_pos
-  have hsmall : |(k : ℝ) * limit - (j : ℝ)| < eps := by
-    refine happ.trans_lt ((div_lt_iff₀ (by positivity)).2 ?_)
-    have hprod := (div_lt_iff₀ heps).1 (hN.trans (lt_add_one (N : ℝ)))
-    simpa only [mul_comm] using hprod
-  have hnear : ∀ᶠ n in atTop, |(k : ℝ) * ratio n - (j : ℝ)| < eps :=
-    (tendsto_order.1 ((hlim.const_mul (k : ℝ)).sub_const (j : ℝ)).abs).2 eps hsmall
-  refine ⟨(k - j) * sx, -j * sy, hcoeff j k hk, ?_⟩
-  filter_upwards [hpos, hprojection j k, hnear] with n hn hproj hbound
-  change |(↑((k - j) * sx * b n 0 + (-j * sy) * b n 1) : ℝ)| ≤ eps * size n
-  rw [hproj, abs_mul, abs_of_pos hn]
-  exact mul_le_mul_of_nonneg_right hbound.le hn.le
-
-end OMA.ER193
+open Filter Set Topology
 
 namespace OMA
 
-private lemma erdos193_linear_fiber_collinear (p q : ℚ) (hpq : p ≠ 0 ∨ q ≠ 0)
-    (a : Fin 2 → ℚ) :
-    Collinear ℚ {x : Fin 2 → ℚ | p * x 0 + q * x 1 = p * a 0 + q * a 1} := by
-  rw [collinear_iff_of_mem (show a ∈ {x : Fin 2 → ℚ |
-    p * x 0 + q * x 1 = p * a 0 + q * a 1} from rfl)]
-  refine ⟨![-q, p], ?_⟩
-  intro x hx
-  change p * x 0 + q * x 1 = p * a 0 + q * a 1 at hx
-  rcases hpq with hp | hq
-  · let r := (x 1 - a 1) / p
-    have hr : r * p = x 1 - a 1 := div_mul_cancel₀ _ hp
-    refine ⟨r, ?_⟩
-    funext i
-    fin_cases i
-    · change x 0 = r * (-q) + a 0
-      apply mul_left_cancel₀ hp
-      linear_combination hx + q * hr
-    · change x 1 = r * p + a 1
-      linear_combination -hr
-  · let r := (a 0 - x 0) / q
-    have hr : r * q = a 0 - x 0 := div_mul_cancel₀ _ hq
-    refine ⟨r, ?_⟩
-    funext i
-    fin_cases i
-    · change x 0 = r * (-q) + a 0
-      linear_combination hr
-    · change x 1 = r * p + a 1
-      apply mul_left_cancel₀ hq
-      linear_combination hx - p * hr
+lemma cnt (u : ℕ → ℤ) (hu : ∀ i j k, u i = u j → u j = u k → i = j ∨ j = k ∨ i = k)
+    (s : Finset ℕ) (c : ℤ) (hs : ∀ n ∈ s, |u n| ≤ c) : s.card ≤ 2 * (2 * c + 1).toNat := by
+  have h1 := Finset.card_le_mul_card_image_of_maps_to
+      (fun n hn => Finset.mem_Icc.2 (abs_le.1 (hs n hn))) 2 fun v _ => by
+    by_contra! h
+    obtain ⟨i, hi, j, hj, k, hk, h1, h2, h3⟩ := Finset.two_lt_card.1 h
+    simp only [Finset.mem_filter] at hi hj hk
+    rcases hu i j k (hi.2.trans hj.2.symm) (hj.2.trans hk.2.symm) with h | h | h <;> omega
+  rw [Int.card_Icc] at h1
+  omega
 
-/-- Three indices in the same fiber of a nonzero form cannot be pairwise distinct. -/
-lemma erdos193_fiber_repeat (b : ℕ → Fin 2 → ℤ) (hb : Function.Injective b)
-    (hno : ¬ Erdos193.HasCollinearTriple ℚ (Set.range (fun n ↦ (↑) ∘ (b n) : ℕ → Fin 2 → ℚ)))
-    (p q : ℤ) (hpq : p ≠ 0 ∨ q ≠ 0) {i j k : ℕ}
-    (hij : p * b i 0 + q * b i 1 = p * b j 0 + q * b j 1)
-    (hik : p * b i 0 + q * b i 1 = p * b k 0 + q * b k 1) :
-    i = j ∨ j = k ∨ i = k := by
-  by_contra! hdistinct
-  let B : ℕ → Fin 2 → ℚ := fun n ↦ (↑) ∘ (b n)
-  have hinj : Function.Injective B := by
-    intro m n h
-    apply hb
-    funext t
-    have ht := congrFun h t
-    change (b m t : ℚ) = (b n t : ℚ) at ht
-    exact_mod_cast ht
-  have hpq' : (p : ℚ) ≠ 0 ∨ (q : ℚ) ≠ 0 := by exact_mod_cast hpq
-  have hij' : (p : ℚ) * B i 0 + q * B i 1 = p * B j 0 + q * B j 1 := by
-    dsimp [B, Function.comp_def]
-    exact_mod_cast hij
-  have hik' : (p : ℚ) * B i 0 + q * B i 1 = p * B k 0 + q * B k 1 := by
-    dsimp [B, Function.comp_def]
-    exact_mod_cast hik
-  apply hno
-  refine ⟨B i, ⟨i, rfl⟩, B j, ⟨j, rfl⟩, B k, ⟨k, rfl⟩,
-    hinj.ne hdistinct.1, hinj.ne hdistinct.2.1, hinj.ne hdistinct.2.2, ?_⟩
-  apply (erdos193_linear_fiber_collinear p q hpq' (B i)).subset
-  intro x hx
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-  rcases hx with rfl | rfl | rfl
-  · rfl
-  · exact hij'.symm
-  · exact hik'.symm
+lemma sgn (u : ℕ → ℤ) (hu : ∀ i j k, u i = u j → u j = u k → i = j ∨ j = k ∨ i = k)
+    (L : ℤ) (hL : ∀ n, |u (n + 1) - u n| ≤ L) :
+    (∀ᶠ n in atTop, 0 < u n) ∨ ∀ᶠ n in atTop, u n < 0 := by
+  have h0 := (abs_nonneg _).trans (hL 0)
+  have : ∀ᶠ n in atTop, L < |u n| := by
+    by_contra h
+    obtain ⟨s, hs, hc⟩ := (Nat.frequently_atTop_iff_infinite.1 (not_eventually.1 h)).exists_subset_card_eq
+      (2 * (2 * L + 1).toNat + 1)
+    have := cnt u hu s L fun n hn => not_lt.1 (hs hn)
+    omega
+  obtain ⟨N, hN⟩ := eventually_atTop.1 this
+  refine (lt_abs.1 (hN N le_rfl)).imp (fun h => eventually_atTop.2 ⟨N, fun n hn => ?_⟩)
+    (fun h => eventually_atTop.2 ⟨N, fun n hn => ?_⟩) <;>
+  induction n, hn using Nat.le_induction with
+  | base => omega
+  | succ n hn ih =>
+    have := lt_abs.1 (hN (n + 1) (by omega))
+    have := abs_le.1 (hL n)
+    omega
+
+lemma grow (u : ℕ → ℤ) (L : ℤ) (hL : ∀ n, |u (n + 1) - u n| ≤ L) (n : ℕ) :
+    |u n - u 0| ≤ n * L := by
+  induction n with
+  | zero => simp
+  | succ n ih => have := abs_sub_le (u (n + 1)) (u n) (u 0); push_cast; linarith [hL n]
 
 end OMA
 
 theorem OMA.solution : type_of% @Erdos193.erdos_193_z2 := by
-  intro S hS a ha hainf
-  let normStep (d : Fin 2 → ℤ) := max |d 0| |d 1|
-  obtain ⟨C, hC⟩ := (hS.image normStep).bddAbove
-  let M := max C 0
-  have hM : 0 ≤ M := le_max_right _ _
-  have hstep n i : |a (n+1) i - a n i| ≤ M := by
-    have hbound : normStep (a (n+1) - a n) ≤ C :=
-      hC (Set.mem_image_of_mem normStep (ha n))
-    refine le_trans ?_ (hbound.trans (le_max_left _ _))
-    fin_cases i
-    · exact le_max_left _ _
-    · exact le_max_right _ _
-  obtain ⟨b, hbinj, hba, hbstep⟩ := OMA.Erdos193.bounded_step_injective_ray a hainf M hM hstep
-  by_contra h
-  have hsub : Set.range (fun n ↦ (↑) ∘ b n : ℕ → Fin 2 → ℚ) ⊆
-      Set.range (fun n ↦ (↑) ∘ a n : ℕ → Fin 2 → ℚ) := by
-    rintro _ ⟨n, rfl⟩
-    obtain ⟨m, hm⟩ := hba (Set.mem_range_self n)
-    exact ⟨m, congrArg (fun v : Fin 2 → ℤ ↦ fun i ↦ (v i : ℚ)) hm⟩
-  have hnob : ¬ Erdos193.HasCollinearTriple ℚ (Set.range (fun n ↦ (↑) ∘ b n : ℕ → Fin 2 → ℚ)) := by
-    rintro ⟨x, hx, y, hy, z, hz, hxy, hyz, hxz, hcol⟩
-    exact h ⟨x, hsub hx, y, hsub hy, z, hsub hz, hxy, hyz, hxz, hcol⟩
-  have hsparse (p q : ℤ) (hpq : p ≠ 0 ∨ q ≠ 0) :
-      SparseProjection (fun n ↦ p*b n 0 + q*b n 1) :=
-    fun i j k hij hjk ↦ OMA.erdos193_fiber_repeat b hbinj hnob p q hpq hij (hij.trans hjk)
-  have hsign (p q : ℤ) (hpq : p ≠ 0 ∨ q ≠ 0) :
-      (∀ᶠ n in atTop, 0 < p*b n 0 + q*b n 1) ∨
-      (∀ᶠ n in atTop, p*b n 0 + q*b n 1 < 0) :=
-    eventually_projection_sign (hsparse p q hpq) (by positivity) (projection_step b hbstep p q)
-  let R := max (max (normStep (b 0)) M) 1
-  have hR : 0 < (R : ℝ) := by
-    exact_mod_cast (show (0 : ℤ) < R from lt_of_lt_of_le Int.zero_lt_one (le_max_right _ _))
-  have hMR : M ≤ R := (le_max_right _ _).trans (le_max_left _ _)
-  have hR0 (i : Fin 2) : |b 0 i| ≤ R := by
-    refine le_trans ?_ ((le_max_left _ _).trans (le_max_left _ _))
-    fin_cases i
-    · exact le_max_left _ _
-    · exact le_max_right _ _
-  let ε := 1 / (16 * (R : ℝ))
-  have hε : 0 < ε := by dsimp [ε]; positivity
-  obtain ⟨p, q, hpq, hsmall⟩ := OMA.ER193.exists_small_projection b hsign ε hε
-  apply slow_projection_impossible (hsparse p q hpq)
-  filter_upwards [hsmall] with n hn
-  have bound (i : Fin 2) : |((b n i : ℤ) : ℝ)| ≤ (R : ℝ) * ((n : ℝ) + 1) := by
-    exact_mod_cast coordinate_growth b (fun j i ↦ (hbstep j i).trans hMR) hR0 n i
-  have hsum : |((b n 0 : ℤ) : ℝ)| + |((b n 1 : ℤ) : ℝ)| ≤ 2*(R : ℝ)*((n : ℝ)+1) := by
-    linarith [bound 0, bound 1]
-  calc
-    _ ≤ ε * (|((b n 0 : ℤ) : ℝ)| + |((b n 1 : ℤ) : ℝ)|) := hn
-    _ ≤ ε * (2*(R : ℝ)*((n : ℝ)+1)) := mul_le_mul_of_nonneg_left hsum hε.le
-    _ = _ := by dsimp [ε]; field_simp; ring
+  intro S hS a ha hinf
+  by_contra hno
+  classical
+  obtain ⟨M, hM⟩ : ∃ M : ℤ, ∀ n i, |a (n + 1) i - a n i| ≤ M := by
+    obtain ⟨C, hC⟩ := (hS.image fun d : Fin 2 → ℤ => |d 0| + |d 1|).bddAbove
+    exact ⟨C, fun n i => le_trans (by fin_cases i <;> simp) (hC ⟨_, ha n, rfl⟩)⟩
+  have hM0 := (abs_nonneg _).trans (hM 0 0)
+  obtain ⟨B, hBd⟩ : ∃ B : ℕ → Set (Fin 2 → ℤ), ∀ m y,
+      y ∈ B m ↔ ∀ i, y i ∈ Icc (a 0 i - m * M) (a 0 i + m * M) := ⟨_, fun _ _ => Iff.rfl⟩
+  have hB : ∀ m, (B m).Finite := fun m =>
+    (Set.Finite.pi' fun i => finite_Icc (a 0 i - m * M) (a 0 i + m * M)).subset
+      fun y hy => (hBd m y).1 hy
+  have hBm : ∀ c : ℕ → Fin 2 → ℤ, c 0 = a 0 → (∀ n i, |c (n + 1) i - c n i| ≤ M) →
+      ∀ m n, n ≤ m → c n ∈ B m := by
+    intro c h0 hc m n hnm
+    refine (hBd m _).2 fun i => ?_
+    have h1 := abs_le.1 (OMA.grow (fun n => c n i) M (fun n => hc n i) n)
+    have h2 : (n : ℤ) * M ≤ m * M := mul_le_mul_of_nonneg_right (by exact_mod_cast hnm) hM0
+    simp only [h0] at h1
+    exact ⟨by linarith, by linarith⟩
+  have hP : ∀ m, ∃ c : ℕ → Fin 2 → ℤ, c 0 = a 0 ∧ (∀ n, c n ∈ range a) ∧
+      (∀ n i, |c (n + 1) i - c n i| ≤ M) ∧ ∀ n n', n ≤ m → n' ≤ m → c n = c n' → n = n' := by
+    intro m
+    obtain ⟨s, hs⟩ : ∃ s, a s ∉ B m := by
+      by_contra! h
+      exact hinf ((hB m).subset (range_subset_iff.2 h))
+    have hex : ∃ t, ∃ c : ℕ → Fin 2 → ℤ, c 0 = a 0 ∧ (∀ n, c n ∈ range a) ∧
+        (∀ n i, |c (n + 1) i - c n i| ≤ M) ∧ c t ∉ B m :=
+      ⟨s, a, rfl, mem_range_self, hM, hs⟩
+    obtain ⟨c, h0, hA, hc, ht⟩ := Nat.find_spec hex
+    set t := Nat.find hex
+    have hmt : m ≤ t := by
+      by_contra! h
+      exact ht (hBm c h0 hc m _ h.le)
+    have sp : ∀ i j, i < j → j ≤ t → c i = c j → False := by
+      intro i j hij hj e
+      refine Nat.find_min hex (show t - (j - i) < t by omega)
+        ⟨fun k => c (if k ≤ i then k else k + (j - i)), by simp [h0], fun k => hA _,
+          fun k l => ?_, ?_⟩ <;> dsimp only
+      · split_ifs <;>
+        first
+        | omega
+        | exact hc k l
+        | (rw [show k + 1 + (j - i) = k + (j - i) + 1 by omega]; exact hc _ l)
+        | (rw [show k + 1 + (j - i) = j + 1 by omega, show k = i by omega, e]; exact hc j l)
+      · split_ifs
+        · rwa [show t - (j - i) = i by omega, e, show j = t by omega]
+        · rwa [show t - (j - i) + (j - i) = t by omega]
+    refine ⟨c, h0, hA, hc, fun n n' hn hn' e => ?_⟩
+    rcases lt_trichotomy n n' with h | h | h
+    · exact (sp n n' h (by omega) e).elim
+    · exact h
+    · exact (sp n' n h (by omega) e.symm).elim
+  choose P hP0 hPA hPs hPi using hP
+  obtain ⟨b, -, φ, hφ, hlim⟩ := (isCompact_univ_pi fun m => (hB m).isCompact).tendsto_subseq
+    (x := P) fun m => mem_univ_pi.2 fun n => hBm (P m) (hP0 m) (hPs m) n n le_rfl
+  have E : ∀ n, ∀ᶠ m in atTop, P (φ m) n = b n := fun n => by
+    have := tendsto_pi_nhds.1 hlim n
+    rwa [nhds_discrete, tendsto_pure] at this
+  have hb1 : ∀ n, ((↑) ∘ b n : Fin 2 → ℚ) ∈ range fun n => (↑) ∘ a n := fun n => by
+    obtain ⟨m, hm⟩ := (E n).exists
+    obtain ⟨y, hy⟩ := hPA (φ m) n
+    exact ⟨y, congrArg (fun v => ((↑) ∘ v : Fin 2 → ℚ)) (hy.trans hm)⟩
+  have hb2 : ∀ n i, |b (n + 1) i - b n i| ≤ M := fun n i => by
+    obtain ⟨m, h1, h2⟩ := ((E n).and (E (n + 1))).exists
+    rw [← h1, ← h2]
+    exact hPs _ _ _
+  have hb3 : ∀ {n n'}, n ≠ n' → ((↑) ∘ b n : Fin 2 → ℚ) ≠ (↑) ∘ b n' := fun {n n'} h e => h <| by
+    obtain ⟨m, h1, h2, h3⟩ := ((E n).and ((E n').and (eventually_ge_atTop (n + n')))).exists
+    exact hPi _ n n' ((by omega : n ≤ m).trans (hφ.id_le m))
+      ((by omega : n' ≤ m).trans (hφ.id_le m)) (h1.trans ((funext fun l => by simpa using congrFun e l).trans h2.symm))
+  have hsp : ∀ p q : ℤ, (p ≠ 0 ∨ q ≠ 0) → ∀ u : ℕ → ℤ, (∀ n, u n = p * b n 0 + q * b n 1) →
+      ∀ i j k, u i = u j → u j = u k → i = j ∨ j = k ∨ i = k := by
+    intro p q hpq u hu i j k e1 e2
+    by_contra! hd
+    have hD : (p ^ 2 + q ^ 2 : ℚ) ≠ 0 := by rcases hpq with h | h <;> positivity
+    have key : ∀ w, u w = u i →
+        ∃ r : ℚ, ((↑) ∘ b w : Fin 2 → ℚ) = r • ![-(q : ℚ), p] +ᵥ (↑) ∘ b i := by
+      intro w hw
+      have h : (p : ℚ) * b w 0 + q * b w 1 = p * b i 0 + q * b i 1 := by
+        exact_mod_cast (hu w).symm.trans (hw.trans (hu i))
+      refine ⟨((b w 1 - b i 1) * p - (b w 0 - b i 0) * q) / (p ^ 2 + q ^ 2),
+        funext fun l => ?_⟩
+      fin_cases l
+      · show (b w 0 : ℚ) = _ / _ * -(q : ℚ) + b i 0
+        rw [← sub_eq_iff_eq_add, div_mul_eq_mul_div, eq_div_iff hD]
+        linear_combination (p : ℚ) * h
+      · show (b w 1 : ℚ) = _ / _ * (p : ℚ) + b i 1
+        rw [← sub_eq_iff_eq_add, div_mul_eq_mul_div, eq_div_iff hD]
+        linear_combination (q : ℚ) * h
+    refine hno ⟨_, hb1 i, _, hb1 j, _, hb1 k, hb3 hd.1, hb3 hd.2.1, hb3 hd.2.2,
+      (collinear_iff_of_mem (mem_insert _ _)).2 ⟨![-(q : ℚ), p], ?_⟩⟩
+    rintro _ (rfl | rfl | rfl)
+    exacts [key i rfl, key j e1.symm, key k (e1.trans e2).symm]
+  have hd : ∀ p q : ℤ, ∀ u : ℕ → ℤ, (∀ n, u n = p * b n 0 + q * b n 1) →
+      ∀ n, |u (n + 1) - u n| ≤ (|p| + |q|) * M := by
+    intro p q u hu n
+    rw [hu, hu, show p * b (n + 1) 0 + q * b (n + 1) 1 - (p * b n 0 + q * b n 1) =
+      p * (b (n + 1) 0 - b n 0) + q * (b (n + 1) 1 - b n 1) by ring, add_mul]
+    exact (abs_add_le _ _).trans (by rw [abs_mul, abs_mul]; gcongr <;> apply hb2)
+  have hg : ∀ p q : ℤ, (p ≠ 0 ∨ q ≠ 0) → ∀ u : ℕ → ℤ, (∀ n, u n = p * b n 0 + q * b n 1) →
+      (∀ᶠ n in atTop, 0 < u n) ∨ ∀ᶠ n in atTop, u n < 0 :=
+    fun p q h u hu => OMA.sgn u (hsp p q h u hu) _ (hd p q u hu)
+  have hs : ∀ p q : ℤ, (p ≠ 0 ∨ q ≠ 0) →
+      ∃ s : ℤ, s ≠ 0 ∧ ∀ᶠ n in atTop, 0 < s * (p * b n 0 + q * b n 1) := fun p q h =>
+    (hg p q h _ fun n => rfl).elim (fun h => ⟨1, one_ne_zero, by simpa using h⟩)
+      fun h => ⟨-1, by norm_num, h.mono fun n h => by linarith⟩
+  obtain ⟨s0, hs0, hX⟩ := hs 1 0 (by norm_num)
+  obtain ⟨s1, hs1, hY⟩ := hs 0 1 (by norm_num)
+  simp only [one_mul, zero_mul, add_zero, zero_add] at hX hY
+  obtain ⟨Sq, hSq⟩ : ∃ Sq : ℕ → ℤ, ∀ n, Sq n = s0 * b n 0 + s1 * b n 1 := ⟨_, fun n => rfl⟩
+  have hL0 := (abs_nonneg _).trans (hd s0 s1 Sq hSq 0)
+  obtain ⟨A, hA⟩ := exists_nat_ge (|Sq 0| + (|s0| + |s1|) * M + 1)
+  obtain ⟨r, hr⟩ : ∃ r : ℕ → ℝ, ∀ n, r n = ((s0 * b n 0 : ℤ) : ℝ) / Sq n := ⟨_, fun n => rfl⟩
+  have h01 : ∀ᶠ n in atTop, r n ∈ Icc (0 : ℝ) 1 := (hX.and hY).mono fun n h => by
+    have h1 : (0 : ℝ) < Sq n := by
+      rw [hSq]; exact_mod_cast (by linarith [h.1, h.2] : 0 < s0 * b n 0 + s1 * b n 1)
+    rw [hr, mem_Icc, le_div_iff₀ h1, div_le_one h1, zero_mul]
+    constructor <;> norm_cast <;> linarith [hSq n, h.1, h.2]
+  have hA1 : 0 < 16 * A := by
+    have : (1 : ℤ) ≤ A := by linarith [abs_nonneg (Sq 0)]
+    omega
+  obtain ⟨θ, -, hθ⟩ := isCompact_Icc.exists_mapClusterPt_of_frequently h01.frequently
+  obtain ⟨j, k, hk, -, hjk⟩ := Real.exists_int_int_abs_mul_sub_le θ (n := 16 * A) hA1
+  have hθ1 : -1 < 8 * (A : ℝ) * (k * θ - j) ∧ 8 * (A : ℝ) * (k * θ - j) < 1 := by
+    push_cast at hjk
+    rw [le_div_iff₀ (by positivity)] at hjk
+    rw [← abs_lt, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 8 * A)]
+    linarith [abs_nonneg ((k : ℝ) * θ - j)]
+  have hfr : ∃ᶠ n in atTop, -1 < 8 * (A : ℝ) * (k * r n - j) ∧ 8 * (A : ℝ) * (k * r n - j) < 1 :=
+    hθ.frequently (((by fun_prop : Continuous fun x : ℝ => 8 * (A : ℝ) * (k * x - j)).tendsto
+      θ).eventually (Ioo_mem_nhds hθ1.1 hθ1.2))
+  obtain ⟨f, hf⟩ : ∃ f : ℕ → ℤ, ∀ n, f n = k * (s0 * b n 0) - j * Sq n := ⟨_, fun n => rfl⟩
+  obtain ⟨G, hGd⟩ : ∃ G : ℤ → ℕ → ℤ, ∀ e n, G e n = 8 * A * f n + e * Sq n :=
+    ⟨_, fun _ _ => rfl⟩
+  have hG : ∀ e : ℤ, (e = 1 ∨ e = -1) → (∀ᶠ n in atTop, 0 < G e n) ∨ ∀ᶠ n in atTop, G e n < 0 :=
+    fun e he => hg ((8 * A * (k - j) + e) * s0) ((e - 8 * (A * j)) * s1)
+      (Or.inr (mul_ne_zero (by omega) hs1)) (G e) fun n => by rw [hGd, hf, hSq]; ring
+  have key : ∀ᶠ n in atTop, 0 < G 1 n ∧ G (-1) n < 0 := by
+    rcases hG 1 (by norm_num) with h1 | h1 <;> rcases hG (-1) (by norm_num) with h2 | h2
+    all_goals try exact h1.and h2
+    all_goals
+      obtain ⟨n, ⟨g1, g2⟩, ⟨hx, hy⟩, h1n, h2n⟩ :=
+        (hfr.and_eventually ((hX.and hY).and (h1.and h2))).exists
+      have hS : (0 : ℝ) < Sq n := by
+        rw [hSq]; exact_mod_cast (by linarith : 0 < s0 * b n 0 + s1 * b n 1)
+      have hRS : r n * Sq n = ((s0 * b n 0 : ℤ) : ℝ) := by
+        rw [hr]; exact div_mul_cancel₀ _ hS.ne'
+      rify at h1n h2n
+      rw [hGd, hf] at h1n h2n
+      push_cast at h1n h2n hRS
+      have id1 : (A : ℝ) * k * (s0 * b n 0) = A * k * (r n * Sq n) := by rw [hRS]
+      nlinarith [mul_pos hS (show (0 : ℝ) < 8 * A * (k * r n - j) + 1 by linarith),
+        mul_pos hS (show (0 : ℝ) < 1 - 8 * A * (k * r n - j) by linarith)]
+  have nzf : (k - j) * s0 ≠ 0 ∨ -j * s1 ≠ 0 := by
+    rcases eq_or_ne j 0 with rfl | h
+    · left; simp [hs0, hk.ne']
+    · right; simp [h, hs1]
+  obtain ⟨T, hT⟩ := eventually_atTop.1 ((hX.and hY).and key)
+  have hc := OMA.cnt f (hsp _ _ nzf f fun n => by rw [hf, hSq]; ring) (Finset.Ico T (8 * T + 8)) T
+    fun n hn => by
+      obtain ⟨h1, h2⟩ := Finset.mem_Ico.1 hn
+      obtain ⟨-, hp, hm⟩ := hT n h1
+      rw [hGd] at hp hm
+      have h3 : |8 * (A : ℤ) * f n| < Sq n := abs_lt.2 ⟨by linarith, by linarith⟩
+      rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℤ) ≤ 8 * A)] at h3
+      have h4 := (abs_le.1 (OMA.grow Sq _ (hd s0 s1 Sq hSq) n)).2
+      by_contra! hc
+      have := A.cast_nonneg (α := ℤ)
+      linarith [le_abs_self (Sq 0), mul_le_mul_of_nonneg_left (Int.lt_iff_add_one_le.1 hc) this,
+        mul_le_mul_of_nonneg_left (by linarith [abs_nonneg (Sq 0)] : (|s0| + |s1|) * M ≤ A)
+          (n.cast_nonneg (α := ℤ)),
+        mul_le_mul_of_nonneg_right (by exact_mod_cast (by omega : n ≤ 8 * T + 7) : (n : ℤ) ≤ 8 * T + 7) this]
+  rw [Nat.card_Ico] at hc
+  omega

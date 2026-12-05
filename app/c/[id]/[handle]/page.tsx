@@ -3,36 +3,51 @@ import type { Metadata } from "next";
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import PrintButton from "@/components/PrintButton";
-import { certificateFor, CertificateUnavailable, ROLE_LABEL } from "@/lib/cert";
-import { getProblem } from "@/lib/catalog";
+import { certificateFor, certificateTarget, CertificateUnavailable, ROLE_LABEL, type Certificate } from "@/lib/cert";
+import { certificateReviewText } from "@/lib/certificate-format";
+import { variantOf } from "@/lib/outcome";
+import { segment, HANDLE_RE, ID_RE } from "@/lib/params";
 
-export const revalidate = 600;
+export const revalidate = 0;
 type Props = { params: Promise<{ id: string; handle: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id, handle } = await params;
-  return { title: `Certificate · @${decodeURIComponent(handle)} · ${decodeURIComponent(id)}`, robots: { index: false } };
+  return { title: `Certificate · @${segment(handle).slice(0, 39)} · ${segment(id).slice(0, 300)}`, robots: { index: false } };
 }
 
 const long = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+function creditOf(result: Certificate["result"], step: boolean, first: boolean) {
+  const refuted = result === "disproof";
+  if (first) return refuted ? "first known refutation of" : "first known solution of";
+  return `Lean-checked ${refuted ? "refutation" : "proof"} of ${step ? "the reduction step" : "the formal statement for"}`;
+}
+
+function roleLabel(role: string, refuted: boolean, step: boolean) {
+  if (role !== "proof") return ROLE_LABEL[role] ?? role;
+  return `${refuted ? "Refuted" : "Proved"} the ${step ? "reduction step" : "formal statement"}`;
+}
+
 export default async function CertificatePage({ params }: Props) {
   const { id: rawId, handle: rawHandle } = await params;
-  const id = decodeURIComponent(rawId), handle = decodeURIComponent(rawHandle);
-  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(handle)) notFound();
+  const id = segment(rawId), handle = segment(rawHandle);
+  if (!HANDLE_RE.test(handle) || !ID_RE.test(id)) notFound();
   let s: Awaited<ReturnType<typeof certificateFor>>;
   try {
     s = await certificateFor(id, handle);
   } catch (e) {
     if (!(e instanceof CertificateUnavailable)) throw e;
-    // The database cannot give the shares right now: the solution is known, so say so instead of a 404.
     const sol = e.solution;
+    const { problem, outcome } = certificateTarget(id);
+    const result = sol.polarity === "disproof" ? "disproof" : "proof";
     return (
       <main className="wrap certpage">
         <article className="cert">
           <div className="cert-kind">Certificate of contribution</div>
-          <p className="cert-lead">@{handle} is credited on the Lean-checked {sol.polarity === "disproof" ? "refutation" : "proof"} of</p>
-          <h1 className="cert-title">{getProblem(id)?.title ?? id}</h1>
+          <p className="cert-lead">@{handle} is credited on the {creditOf(result, outcome === "step", false)}</p>
+          <h1 className="cert-title">{problem?.title ?? id}</h1>
+          {outcome && <p className="cert-sub">{certificateReviewText[outcome]}</p>}
           <p className="cert-sub">checked by the Lean 4 kernel on {long(sol.created_at)} · <a href={sol.pr_url.replace(/#closed$/, "")}>pull request</a></p>
           <p className="callout">The signed certificate (with each contributor&apos;s share) cannot be produced right now because the coordination
             database is not answering. Reload this page in a few minutes.</p>
@@ -42,7 +57,11 @@ export default async function CertificatePage({ params }: Props) {
     );
   }
   if (!s) notFound();
-  const c = s.certificate;
+  const { signed, target: { problem, outcome } } = s;
+  const c = signed.certificate;
+  const step = outcome === "step";
+  const refuted = c.result === "disproof";
+  const variant = problem && variantOf(id, problem.title);
   const json = `/api/certificate?problem=${encodeURIComponent(id)}&handle=${encodeURIComponent(c.holder.handle)}`;
   return (
     <main className="wrap certpage">
@@ -59,11 +78,13 @@ export default async function CertificatePage({ params }: Props) {
           <img src={avatarUrl(c.holder.handle, 120)} alt="" width={60} height={60} />
           @{c.holder.handle}
         </div>
-        <p className="cert-lead">contributed <b className="cert-pct">{c.holder.sharePercent}%</b> of the {c.firstSolution ? "first ever solution" : "machine-checked Lean proof"} of</p>
+        <p className="cert-lead">contributed <b className="cert-pct">{c.holder.sharePercent}%</b> of the {creditOf(c.result, step, c.firstSolution)}</p>
         <h1 className="cert-title">{c.problem.title}</h1>
-        <p className="cert-sub">{c.firstSolution ? "Open problem" : c.problem.kind === "Warm-up" ? "Warm-up exercise" : c.problem.kind.startsWith("Known") ? "Known result (already proved in the literature), formalized in Lean" : c.problem.kind} · {c.result === "disproof" ? "refuted" : "proved"} on {long(c.solvedAt)} · checked by the Lean 4 kernel</p>
+        {variant && <p className="cert-sub">This certificate covers a variant of {variant.parent}.</p>}
+        {outcome && <p className="cert-sub">{certificateReviewText[outcome]}</p>}
+        <p className="cert-sub">{refuted ? "Refuted" : "Proved"} on {long(c.solvedAt)} · checked by the Lean 4 kernel</p>
         <ul className="cert-roles">
-          {c.holder.roles.map((r, i) => <li key={i}>{ROLE_LABEL[r.role] ?? r.role}: <code>{r.item}</code>{r.agent && r.agent !== "reduction" ? ` · agent ${r.agent}${r.model ? ` (${r.model})` : ""}` : ""} · <a href={r.pr}>pull request</a></li>)}
+          {c.holder.roles.map((r, i) => <li key={i}>{roleLabel(r.role, refuted, step)}: <code>{r.item}</code>{r.agent && r.agent !== "reduction" ? ` · agent ${r.agent}${r.model ? ` (${r.model})` : ""}` : ""} · <a href={r.pr}>pull request</a></li>)}
         </ul>
         {c.contributors.length > 1 && (
           <table className="t cert-table">
@@ -72,8 +93,8 @@ export default async function CertificatePage({ params }: Props) {
           </table>
         )}
         <div className="cert-seal">
-          <div><span>Certificate</span><b>{s.id}</b></div>
-          <div><span>Signature (Ed25519)</span><code>{s.signature}</code></div>
+          <div><span>Certificate</span><b>{signed.id}</b></div>
+          <div><span>Signature (Ed25519)</span><code>{signed.signature}</code></div>
           <div><span>Verify</span><a href="/verify">lefttosolve.com/verify</a> · public key <a href="/certificate-key.json">{c.keyId}</a></div>
         </div>
       </article>
@@ -84,8 +105,8 @@ export default async function CertificatePage({ params }: Props) {
       </div>
       <p className="sub" style={{ maxWidth: 760 }}>
         Shares: a direct proof is 100%; a problem closed through a reduction is split by the points of its steps, the reduction&apos;s author counting
-        as one average step, and a step closed through its own reduction is split again the same way. The certificate is signed by Left to Solve: changing
-        any character breaks the signature, which anyone can check at /verify or offline with the public key.
+        as one average step, and a step closed through its own reduction is split again the same way.
+        Left to Solve signs the values in the certificate object. You can check those values at /verify or offline with the public key.
       </p>
     </main>
   );

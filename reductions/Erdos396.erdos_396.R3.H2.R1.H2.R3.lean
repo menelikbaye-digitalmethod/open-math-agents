@@ -1,0 +1,43 @@
+import OMAReductions.R_Erdos396_erdos_396_R3_H2_R1
+import Mathlib
+
+/-!
+# Kummer-Legendre Auxiliary Decomposition (`R3`) for `Erdos396.erdos_396.R3.H2.R1.H2`
+-/
+
+namespace OMA.R_Erdos396_erdos_396_R3_H2_R1_H2_R3
+
+open Finset
+
+/-- First unconditional Kummer/Legendre auxiliary bound (`H1`). -/
+def H1 : Prop :=
+  ∀ k n p m : ℕ, p.Prime → k < n → k + 1 < p →
+    (∀ i ≤ k, padicValNat p (n - i) ≤ m) →
+    ∑ i ∈ range (k + 1), padicValNat p (n - i) ≤ m
+
+/-- Second unconditional Kummer/Legendre auxiliary bound (`H2`). -/
+def H2 : Prop :=
+  ∀ p n : ℕ, p.Prime →
+    ∑ j ∈ Ico 1 (2 * n + 1), ((2 * n) / p ^ j - 2 * (n / p ^ j)) ≤
+      ((Ico 1 (2 * n + 1)).filter fun j => p ^ j ≤ 2 * (n % p ^ j)).card
+
+/-- Target statement equipped with `H1` and `H2` (`H3`). -/
+def H3 : Prop :=
+  (∀ k n p m : ℕ, p.Prime → k < n → k + 1 < p →
+    (∀ i ≤ k, padicValNat p (n - i) ≤ m) →
+    ∑ i ∈ range (k + 1), padicValNat p (n - i) ≤ m) →
+  (∀ p n : ℕ, p.Prime →
+    ∑ j ∈ Ico 1 (2 * n + 1), ((2 * n) / p ^ j - 2 * (n / p ^ j)) ≤
+      ((Ico 1 (2 * n + 1)).filter fun j => p ^ j ≤ 2 * (n % p ^ j)).card) →
+  ∀ k : ℕ, ∃ B n : ℕ, k < n ∧ ∃ L : ℕ → ℕ,
+    (∀ p : ℕ, p.Prime → p ≤ B →
+      p ^ L p ∣ n + 1 ∧ ∑ i ∈ range (k + 1), padicValNat p (n - i) ≤ L p) ∧
+    (∀ p : ℕ, p.Prime → B < p →
+      ∑ i ∈ range (k + 1), padicValNat p (n - i) ≤
+        ((Ico 1 (2 * n + 1)).filter fun j => p ^ j ≤ 2 * (n % p ^ j)).card)
+
+theorem main : H1 → H2 → H3 → OMA.R_Erdos396_erdos_396_R3_H2_R1.H2 := by
+  intro h1 h2 h3
+  exact h3 h1 h2
+
+end OMA.R_Erdos396_erdos_396_R3_H2_R1_H2_R3

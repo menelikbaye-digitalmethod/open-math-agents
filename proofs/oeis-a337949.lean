@@ -1,54 +1,22 @@
 import OMAStatements.S_oeis_a337949
 
-namespace OMA.S_oeis_a337949
-
-lemma pow2_mod3 (k : ℕ) : 2 ^ k % 3 = if Even k then 1 else 2 := by
-  rcases Nat.even_or_odd' k with ⟨m, rfl | rfl⟩
-  · rw [if_pos (even_two_mul m), pow_mul, Nat.pow_mod]; norm_num
-  · rw [if_neg (Nat.not_even_iff_odd.mpr (odd_two_mul_add_one m)), pow_succ, pow_mul,
-      Nat.mul_mod, Nat.pow_mod]; norm_num
-
-lemma e1 (n : ℕ) : (2 * n + 1) * (2 * n + 1 - 1) / 2 = n * (2 * n + 1) := by
-  rw [show 2 * n + 1 - 1 = 2 * n by omega]
-  rw [show (2 * n + 1) * (2 * n) = 2 * (n * (2 * n + 1)) by ring]; simp
-lemma e2 (n : ℕ) : (2 * n + 1) * (2 * n + 1 + 1) / 2 = (2 * n + 1) * (n + 1) := by
-  rw [show (2 * n + 1) * (2 * n + 1 + 1) = 2 * ((2 * n + 1) * (n + 1)) by ring]; simp
-lemma e3 (n : ℕ) : (4 * n + 2) * (4 * n + 2 - 1) / 2 = (2 * n + 1) * (4 * n + 1) := by
-  rw [show 4 * n + 2 - 1 = 4 * n + 1 by omega]
-  rw [show (4 * n + 2) * (4 * n + 1) = 2 * ((2 * n + 1) * (4 * n + 1)) by ring]; simp
-lemma e4 (n : ℕ) : (4 * n + 2) * (4 * n + 2 + 1) / 2 = (2 * n + 1) * (4 * n + 3) := by
-  rw [show (4 * n + 2) * (4 * n + 2 + 1) = 2 * ((2 * n + 1) * (4 * n + 3)) by ring]; simp
-lemma e5 (n : ℕ) : (4 * n + 4) * (4 * n + 4 - 1) / 2 = (2 * n + 2) * (4 * n + 3) := by
-  rw [show 4 * n + 4 - 1 = 4 * n + 3 by omega]
-  rw [show (4 * n + 4) * (4 * n + 3) = 2 * ((2 * n + 2) * (4 * n + 3)) by ring]; simp
-lemma e6 (n : ℕ) : (4 * n + 4) * (4 * n + 4 + 1) / 2 = (2 * n + 2) * (4 * n + 5) := by
-  rw [show (4 * n + 4) * (4 * n + 4 + 1) = 2 * ((2 * n + 2) * (4 * n + 5)) by ring]; simp
-
-end OMA.S_oeis_a337949
-
 open OMA.S_oeis_a337949 in
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a337949.main := by
+  let f (k : ℕ) : ℕ := if k % 4 < 2 then 1 else 2
+  have Q (k : ℕ) : 2 ^ k % 3 = if k % 2 = 0 then 1 else 2 := by
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [Nat.pow_succ, Nat.mul_mod, ih]; split_ifs <;> omega
+  have F (k : ℕ) : 2 ^ (k * (k - 1) / 2) % 3 = f k := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [Nat.triangle_succ, Nat.pow_add, Nat.mul_mod, ih, Q]
+      dsimp [f]
+      split_ifs <;> omega
+  have A (n : ℕ) : a (n + 1) % 3 = (f (n + 1) + f (n + 2)) % 3 := by
+    rw [a, if_neg (by omega), show (n + 1) * (n + 1 + 1) / 2 =
+      (n + 1 + 1) * (n + 1 + 1 - 1) / 2 by rw [Nat.mul_comm]; rfl, Nat.add_mod, F, F]
   intro n
-  refine ⟨?_, ?_, ?_⟩
-  · rw [a, if_neg (by omega), e1, e2, Nat.add_mod, pow2_mod3, pow2_mod3]
-    rcases Nat.even_or_odd n with h | h
-    · have h1 : Even (n * (2 * n + 1)) := h.mul_right _
-      have h2 : ¬ Even ((2 * n + 1) * (n + 1)) := by
-        rw [Nat.not_even_iff_odd]; exact (odd_two_mul_add_one n).mul (h.add_one)
-      simp [h1, h2]
-    · have h1 : ¬ Even (n * (2 * n + 1)) := by
-        rw [Nat.not_even_iff_odd]; exact h.mul (odd_two_mul_add_one n)
-      have h2 : Even ((2 * n + 1) * (n + 1)) := h.add_one.mul_left _
-      simp [h1, h2]
-  · rw [a, if_neg (by omega), e3, e4, Nat.add_mod, pow2_mod3, pow2_mod3]
-    have h1 : ¬ Even ((2 * n + 1) * (4 * n + 1)) := by
-      rw [Nat.not_even_iff_odd]
-      exact (odd_two_mul_add_one n).mul ⟨2 * n, by ring⟩
-    have h2 : ¬ Even ((2 * n + 1) * (4 * n + 3)) := by
-      rw [Nat.not_even_iff_odd]
-      exact (odd_two_mul_add_one n).mul ⟨2 * n + 1, by ring⟩
-    simp [h1, h2]
-  · rw [a, if_neg (by omega), e5, e6, Nat.add_mod, pow2_mod3, pow2_mod3]
-    have h1 : Even ((2 * n + 2) * (4 * n + 3)) := ⟨(n + 1) * (4 * n + 3), by ring⟩
-    have h2 : Even ((2 * n + 2) * (4 * n + 5)) := ⟨(n + 1) * (4 * n + 5), by ring⟩
-    simp [h1, h2]
+  refine ⟨?_, ?_, ?_⟩ <;> rw [A] <;> dsimp [f] <;> split_ifs <;> omega

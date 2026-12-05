@@ -1,158 +1,72 @@
 import FormalConjectures.ErdosProblems.«554»
-import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 
-/-! The lower-bound coloring uses binary labels on blocks of size twice the cycle parameter. -/
+/-!
+Lower bound: label the vertices `x < n * 2 ^ k` by numbers and colour `x y` with the least `i` such that `x` and `y`
+lie in the same block of length `n * 2 ^ (i + 1)`. A connected set in colour `0` stays inside one block of length
+`2 * n`, too small for the cycle; a colour `i > 0` is two-coloured by the parity of the block of length `n * 2 ^ i`.
+Finiteness: a vertex count argument produces, for every total `r`, cliques in all colours whose sizes add up to `r`.
+
+Reused from the incumbent: the reduction through `le_csInf` with nonemptiness from Ramsey's theorem; replacing
+`k` by `k + 1`; the binary-label colouring on blocks of size `2 * n` with one colour for equal labels; the
+colour-`0` case by walk induction along `cycleGraph_preconnected` and an injection into `Fin (2 * n)`; the other
+colours by a two-colouring against `chromaticNumber_cycleGraph_of_odd`; `EdgeLabeling.mk` and `labelGraph_adj`.
+New here: the block colouring through `sInf` of division equalities, and the single-induction Ramsey argument.
+-/
 
 open SimpleGraph Finset
 
-namespace OMA
-
-theorem finiteMulticolorClique (t k : ℕ) : ∃ N : ℕ,
-    ∀ {m : ℕ} (c : Finset (Fin m) → Fin (k + 1)) (V : Finset (Fin m)), N ≤ V.card →
-      ∃ i : Fin (k + 1), ∃ S ⊆ V, S.card = t ∧ ∀ e ⊆ S, e.card = 2 → c e = i := by
-  classical
-  induction k with
-  | zero =>
-    refine ⟨t, fun c V hV ↦ ?_⟩
-    obtain ⟨S, hSV, hS⟩ := Finset.exists_subset_card_eq hV
-    refine ⟨0, S, hSV, hS, fun e he hcard ↦ Fin.ext ?_⟩
-    have := (c e).isLt
-    change (c e).val = 0
-    omega
-  | succ k ih =>
-    obtain ⟨N, hN⟩ := ih
-    refine ⟨(N + t).choose N, fun c V hV ↦ ?_⟩
-    let isLast (e : Finset _) := decide ((c e).val = k + 1)
-    rcases Combinatorics.Diagonal.hasRamseyProperty_choose N t isLast V hV with
-      ⟨U, hUV, hU, hu⟩ | ⟨S, hSV, hS, hs⟩
-    · let lowColor (e : Finset _) : Fin (k + 1) :=
-        if h : (c e).val < k + 1 then ⟨(c e).val, h⟩ else 0
-      obtain ⟨i, S, hSU, hS, hs⟩ := hN lowColor U hU.ge
-      refine ⟨i.castSucc, S, hSU.trans hUV, hS, fun e he hcard ↦ ?_⟩
-      have hlast : (c e).val ≠ k + 1 := of_decide_eq_false (hu e (he.trans hSU) hcard)
-      have hlt := (c e).isLt
-      have hlow : (c e).val < k + 1 := by omega
-      apply Fin.ext
-      simpa only [lowColor, dif_pos hlow, Fin.val_castSucc] using congrArg Fin.val (hs e he hcard)
-    · refine ⟨Fin.last (k + 1), S, hSV, hS, fun e he hcard ↦ Fin.ext ?_⟩
-      exact of_decide_eq_true (hs e he hcard)
-
-noncomputable def cliqueEdgeColor {m k : ℕ} (C : TopEdgeLabeling (Fin m) (Fin (k + 1)))
-    (s : Finset (Fin m)) : Fin (k + 1) :=
-  if hs : s.Nonempty then
-    if h : s.min' hs ≠ s.max' hs then C.get (s.min' hs) (s.max' hs) h else 0
-  else 0
-
-theorem cliqueEdgeColor_pair {m k : ℕ} (C : TopEdgeLabeling (Fin m) (Fin (k + 1)))
-    {x y : Fin m} (h : x ≠ y) : cliqueEdgeColor C {x, y} = C.get x y h := by
-  classical
-  unfold cliqueEdgeColor
-  rw [dif_pos (Finset.insert_nonempty _ _)]
-  by_cases hxy : x ≤ y
-  · simp [min_eq_left hxy, max_eq_right hxy, h]
-  · have hyx : y ≤ x := le_of_not_ge hxy
-    simpa [Finset.min'_pair, Finset.max'_pair, min_eq_right hyx, max_eq_left hyx, h.symm] using
-      (EdgeLabeling.get_comm (C := C) x y h.symm)
-
-theorem cycleRamseyFinite (t k : ℕ) :
-    {N : ℕ | ∀ C : TopEdgeLabeling (Fin N) (Fin (k + 1)),
-      ∃ i, (cycleGraph t).IsContained (C.labelGraph i)}.Nonempty := by
-  obtain ⟨N, hN⟩ := finiteMulticolorClique t k
-  refine ⟨N, fun C ↦ ?_⟩
-  obtain ⟨i, S, _, hS, hs⟩ := hN (cliqueEdgeColor C) Finset.univ (by simp)
-  let f : Fin t ≃ S := Fintype.equivOfCardEq (by simpa using hS.symm)
-  refine ⟨i, (isContained_iff_exists_le_comap).mpr ⟨f.toEmbedding.trans
-    (Function.Embedding.subtype _), fun v w hvw ↦ ?_⟩⟩
-  rw [comap_adj, TopEdgeLabeling.labelGraph_adj]
-  change ∃ h : (f v).val ≠ (f w).val, C.get (f v).val (f w).val h = i
-  have hne : (f v).val ≠ (f w).val :=
-    fun h ↦ hvw.ne (f.injective (Subtype.ext h))
-  refine ⟨hne, ?_⟩
-  rw [← cliqueEdgeColor_pair C hne]
-  exact hs _ (Finset.insert_subset (f v).property (Finset.singleton_subset_iff.mpr (f w).property))
-    (Finset.card_pair hne)
-
-noncomputable def bitDifferences {k : ℕ} (a b : Fin k → Bool) : Finset (Fin k) :=
-  Finset.univ.filter (fun i ↦ a i ≠ b i)
-
-noncomputable def bitColor {k : ℕ} (a b : Fin k → Bool) : Fin (k + 1) :=
-  if h : (bitDifferences a b).Nonempty then ((bitDifferences a b).min' h).succ else 0
-
-theorem bitColor_symm {k : ℕ} (a b : Fin k → Bool) : bitColor b a = bitColor a b := by
-  have h : bitDifferences b a = bitDifferences a b := by
-    ext i
-    simp [bitDifferences, ne_comm]
-  simp [bitColor, h]
-
-theorem bitColor_zero {k : ℕ} {a b : Fin k → Bool} (h : bitColor a b = 0) : a = b := by
-  classical
-  by_contra hn
-  have hd : (bitDifferences a b).Nonempty := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hn
-    exact ⟨i, by simp [bitDifferences, hi]⟩
-  simp [bitColor, hd] at h
-
-theorem bitColor_succ {k : ℕ} {a b : Fin k → Bool} {i : Fin k}
-    (h : bitColor a b = i.succ) : a i ≠ b i := by
-  classical
-  by_cases hd : (bitDifferences a b).Nonempty
-  · have hi : (bitDifferences a b).min' hd = i := by simpa [bitColor, hd] using h
-    have hmem := Finset.min'_mem (bitDifferences a b) hd
-    rw [hi] at hmem
-    simpa [bitDifferences] using hmem
-  · simp only [bitColor, dif_neg hd] at h
-    exact (Fin.succ_ne_zero _ h.symm).elim
-
-theorem oddCycleBadColoring {n k N : ℕ} (hn : 1 ≤ n) (hN : N ≤ n * 2 ^ (k + 1)) :
-    ∃ C : TopEdgeLabeling (Fin N) (Fin (k + 1)),
-      ∀ i, ¬ (cycleGraph (2 * n + 1)).IsContained (C.labelGraph i) := by
-  classical
-  have hcard : Fintype.card (Fin (2 * n) × (Fin k → Bool)) = n * 2 ^ (k + 1) := by
-    simp [pow_succ]
-    ring
-  let e : Fin N ↪ (Fin (2 * n) × (Fin k → Bool)) :=
-    (Fin.castLEEmb (hN.trans hcard.symm.le)).trans (Fintype.equivFin _).symm.toEmbedding
-  let C : TopEdgeLabeling (Fin N) (Fin (k + 1)) :=
-    EdgeLabeling.mk (fun x y _ ↦ bitColor (e x).2 (e y).2) (fun x y _ ↦ bitColor_symm _ _)
-  refine ⟨C, fun i hi ↦ ?_⟩
-  obtain ⟨f⟩ := hi
-  have hcolor {v w : Fin (2 * n + 1)} (hvw : (cycleGraph (2 * n + 1)).Adj v w) :
-      bitColor (e (f v)).2 (e (f w)).2 = i := by
-    obtain ⟨h, hh⟩ := (TopEdgeLabeling.labelGraph_adj _ _).mp (f.toHom.map_adj hvw)
-    simpa [C, EdgeLabeling.get_mk] using hh
-  refine Fin.cases (motive := fun j ↦
-    (∀ {v w : Fin (2 * n + 1)}, (cycleGraph (2 * n + 1)).Adj v w →
-      bitColor (e (f v)).2 (e (f w)).2 = j) → False) ?_ (fun j ↦ ?_) i hcolor
-  · intro h
-    have hsame (v w : Fin (2 * n + 1)) : (e (f v)).2 = (e (f w)).2 := by
-      obtain ⟨p⟩ := cycleGraph_preconnected v w
+theorem OMA.solution : type_of% @Erdos554.erdos_554.variants.lower_bound := by
+  rintro n hn (_ | k) l
+  · omega
+  refine le_csInf ?_ fun N h ↦ by_contra fun l ↦ ?_
+  · have ⟨N, H⟩ : ∃ N, ∀ {m} (C : TopEdgeLabeling (Fin m) (Fin (k + 1))) (V : Finset _),
+        N < #V → ∃ h : _ → ℕ, ∑ i, h i = (k + 1) * (2 * n + 1) ∧
+          ∀ i, ∃ S ⊆ V, (C.labelGraph i).IsNClique (h i) S := by
+      induction (k + 1) * (2 * n + 1) with
+      | zero => exact ⟨0, fun _ _ _ ↦ ⟨0, by simp, fun _ ↦ ⟨∅, by simp⟩⟩⟩
+      | succ r H =>
+        have ⟨N, H⟩ := H
+        refine ⟨(k + 1) * N + 1, fun C V l ↦ ?_⟩
+        have ⟨v, q⟩ := card_pos.1 (by omega : 0 < #V)
+        choose f g using fun x ↦ show ∃ i, v ≠ x → (C.labelGraph i).Adj v x by
+          by_cases v = x <;> simp [*]
+        have ⟨i, _, p⟩ := exists_lt_card_fiber_of_mul_lt_card_of_maps_to
+          (s := V.erase v) (t := univ) (f := f) (n := N) (by simp) (by simp [q]; omega)
+        obtain ⟨h, rfl, p⟩ := H C _ p
+        refine ⟨h + Pi.single i 1, by simp [sum_add_distrib], fun j ↦ ?_⟩
+        have ⟨S, a, b⟩ := p j
+        obtain rfl | e := eq_or_ne j i
+        · exact ⟨insert v S, by grind, by simpa using b.insert (by grind)⟩
+        · exact ⟨S, by grind, by simpa [e]⟩
+    exact ⟨N + 1, fun C ↦
+      have ⟨h, a, b⟩ := H C univ (by simp)
+      have ⟨i, _, q⟩ := exists_le_of_sum_le univ_nonempty (f := fun _ ↦ 2 * n + 1) (g := h)
+        (by simp [a])
+      have ⟨_, _, s⟩ := b i
+      ⟨i, .mono_left le_top ((not_cliqueFree_iff_top_isContained _).1 (·.mono q _ s))⟩⟩
+  let S (x y : Fin N) := {i | x.1 / (n * 2 ^ (i + 1)) = y / (n * 2 ^ (i + 1))}
+  have u x y : k ∈ S x y := by
+    simp [S, fun x : Fin N ↦ Nat.div_eq_of_lt (by omega : x.1 < n * 2 ^ (k + 1))]
+  obtain ⟨i, ⟨f, g⟩, t⟩ := h (.mk (fun x y _ ↦ ⟨sInf (S x y), Nat.lt_succ_of_le (Nat.sInf_le (u x y))⟩)
+    fun _ _ _ ↦ by simp only [S, eq_comm])
+  have a {v w} (q : (cycleGraph (2 * n + 1)).Adj v w) : IsLeast (S (f v) (f w)) i := by
+    obtain ⟨_, rfl⟩ := (TopEdgeLabeling.labelGraph_adj _ _).1 (g q)
+    exact isLeast_csInf ⟨k, u _ _⟩
+  obtain ⟨_ | j, _⟩ := i
+  · have c v w : 0 ∈ S (f v) (f w) := by
+      have ⟨p⟩ := cycleGraph_preconnected v w
       induction p with
       | nil => rfl
-      | cons hvw _ ih => exact (bitColor_zero (h hvw)).trans ih
-    have hinj : Function.Injective (fun v ↦ (e (f v)).1) := by
-      intro v w heq
-      exact f.injective (e.injective (Prod.ext heq (hsame v w)))
-    have hle := Fintype.card_le_of_injective _ hinj
-    simp at hle
-  · intro h
-    have hproper : (cycleGraph (2 * n + 1)).Colorable 2 := by
-      let col (v : Fin (2 * n + 1)) : Fin 2 := if (e (f v)).2 j then 1 else 0
-      refine ⟨SimpleGraph.Coloring.mk col fun {v w} hvw hEq ↦ ?_⟩
-      have hj := bitColor_succ (h hvw)
-      by_cases hv : (e (f v)).2 j <;> by_cases hw : (e (f w)).2 j <;> simp_all [col]
-    have hle := hproper.chromaticNumber_le
-    rw [chromaticNumber_cycleGraph_of_odd _ (by omega) (by exact ⟨n, by omega⟩)] at hle
-    norm_num at hle
-
-end OMA
-
-theorem OMA.solution : type_of% @Erdos554.erdos_554.variants.lower_bound := by
-  intro n hn k hk
-  obtain ⟨k, rfl⟩ : ∃ k' : ℕ, k = k' + 1 := ⟨k - 1, by omega⟩
-  unfold multicolourGraphRamsey
-  refine le_csInf (OMA.cycleRamseyFinite (2 * n + 1) k) ?_
-  intro N hN
-  by_contra! hlt
-  obtain ⟨C, hbad⟩ := OMA.oddCycleBadColoring hn (by omega : N ≤ n * 2 ^ (k + 1))
-  obtain ⟨i, hi⟩ := hN C
-  exact hbad i hi
+      | cons q _ p => exact (a q).1.trans p
+    have := Fintype.card_le_of_injective
+      (fun v ↦ (⟨_, Nat.mod_lt (f v) (by omega)⟩ : Fin (n * 2)))
+      fun v w e ↦ t (Fin.ext (Nat.ext_div_mod (c v w) (Fin.mk.inj e)))
+    simp at this
+    omega
+  · have := (Coloring.mk (fun v ↦ f v / n / 2 ^ (j + 1) % 2 = 0) fun q ↦ by
+      have ⟨b, c⟩ := a q
+      have c := mt (@c j) (by simp)
+      simp only [S, Set.mem_setOf_eq, pow_succ _ (j + 1), ← Nat.div_div_eq_div_mul] at b c
+      grind).colorable.chromaticNumber_le
+    rw [chromaticNumber_cycleGraph_of_odd _ (by omega) ⟨n, rfl⟩] at this
+    norm_num at this

@@ -1,7 +1,5 @@
 import OMAStatements.S_oeis_a191993
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
-
+import Mathlib
 open OMA.S_oeis_a191993
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a191993.main := by
@@ -13,4 +11,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a191993.main := by
   have h2 := step (t + 2)
   push_cast at h1 h2
   simp [a, pow_add]
-  linear_combination (t : ℚ) / 2 * h2 - 3 / 2 * ((t : ℚ) + 1) * h1
+  grind

@@ -1,241 +1,138 @@
 import FormalConjectures.ErdosProblems.«712»
 
--- Problem: Erdős Problem 712 — graph case
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/712.lean:65 (declaration Erdos712.erdos_712.variants.graph_case)
--- Credit: @michielkosters (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+/-! Biject 2-uniform hypergraphs with simple graphs and pass from `n²` to `n.choose 2`. -/
 
 open Filter
 open scoped Topology
-
-private lemma sym2_toFinset_inj {α : Type*} [DecidableEq α] {z₁ z₂ : Sym2 α}
-    (h₁ : ¬ z₁.IsDiag) (h₂ : ¬ z₂.IsDiag) (heq : z₁.toFinset = z₂.toFinset) : z₁ = z₂ := by
-  induction z₁ with | h a₁ b₁ =>
-  induction z₂ with | h a₂ b₂ =>
-  simp only [Sym2.mk_isDiag_iff] at h₁ h₂
-  simp only [Sym2.toFinset_mk_eq] at heq
-  have ha : a₁ ∈ ({a₂, b₂} : Finset α) := heq ▸ Finset.mem_insert_self a₁ {b₁}
-  have hb : b₁ ∈ ({a₂, b₂} : Finset α) :=
-    heq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b₁)
+private lemma sym2_inj {α : Type*} [DecidableEq α] {x y : Sym2 α}
+    (hx : ¬ x.IsDiag) (hy : ¬ y.IsDiag) (h : x.toFinset = y.toFinset) : x = y := by
+  induction x with | h a b =>
+  induction y with | h c d =>
+  simp only [Sym2.mk_isDiag_iff, Sym2.toFinset_mk_eq] at hx hy h
+  have ha : a ∈ ({c, d} : Finset α) := h ▸ Finset.mem_insert_self a {b}
+  have hb : b ∈ ({c, d} : Finset α) := h ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b)
   simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
-  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
-  · exact (h₁ rfl).elim
-  · rfl
-  · exact Sym2.eq_swap
-  · exact (h₁ rfl).elim
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
+    first | rfl | exact Sym2.eq_swap | exact (hx rfl).elim
 
 open scoped Classical in
-private lemma cliqueExtremalNumber_two (n k : ℕ) (hk : 2 ≤ k) :
+private lemma ex2_eq (n k : ℕ) (hk : 2 ≤ k) :
     Hypergraph.cliqueExtremalNumber n 2 k = (SimpleGraph.turanGraph n (k - 1)).edgeFinset.card := by
-  apply le_antisymm
-  · unfold Hypergraph.cliqueExtremalNumber Hypergraph.extremalNumber
-    apply Finset.sup_le
-    intro H hH
-    simp only [Finset.mem_filter, Finset.mem_powerset] at hH
-    rcases hH with ⟨hHsub, hHcf⟩
+  have cEq (G : SimpleGraph (Fin n)) [Fintype G.edgeSet] :
+      (G.edgeFinset.image Sym2.toFinset).card = G.edgeFinset.card :=
+    Finset.card_image_of_injOn fun _ hx _ hy =>
+      sym2_inj (G.not_isDiag_of_mem_edgeFinset hx) (G.not_isDiag_of_mem_edgeFinset hy)
+  unfold Hypergraph.cliqueExtremalNumber Hypergraph.extremalNumber
+  refine le_antisymm (Finset.sup_le fun H hH => ?_) ?_
+  · simp only [Finset.mem_filter, Finset.mem_powerset] at hH
+    rcases hH with ⟨hsub, hcf⟩
     let G : SimpleGraph (Fin n) :=
-      { Adj := fun u v ↦ u ≠ v ∧ ({u, v} : Finset (Fin n)) ∈ H
-        symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [Finset.pair_comm]; exact h.2⟩⟩
-        loopless := ⟨fun _ h ↦ h.1 rfl⟩ }
+      { Adj u v := u ≠ v ∧ ({u, v} : Finset (Fin n)) ∈ H
+        symm := ⟨fun u v h => ⟨h.1.symm, Finset.pair_comm u v ▸ h.2⟩⟩
+        loopless := ⟨fun _ h => h.1 rfl⟩ }
     have himg : G.edgeFinset.image Sym2.toFinset = H := by
-      ext e
-      simp only [Finset.mem_image, SimpleGraph.mem_edgeFinset]
+      ext e; simp only [Finset.mem_image, SimpleGraph.mem_edgeFinset]
       constructor
       · rintro ⟨z, hz, rfl⟩
         induction z with | h u v =>
-        rw [SimpleGraph.mem_edgeSet] at hz
-        simpa [Sym2.toFinset_mk_eq] using hz.2
+        rw [SimpleGraph.mem_edgeSet] at hz; simpa [Sym2.toFinset_mk_eq] using hz.2
       · intro he
-        have hcard : e.card = 2 := (Finset.mem_powersetCard.mp (hHsub he)).2
-        obtain ⟨u, v, huv, rfl⟩ := Finset.card_eq_two.mp hcard
+        obtain ⟨u, v, huv, rfl⟩ := Finset.card_eq_two.1 (Finset.mem_powersetCard.1 (hsub he)).2
         exact ⟨s(u, v), ⟨huv, he⟩, Sym2.toFinset_mk_eq⟩
-    have hcard_eq : H.card = G.edgeFinset.card := by
-      conv_lhs => rw [← himg]
-      apply Finset.card_image_of_injOn
-      intro z₁ hz₁ z₂ hz₂ heq
-      exact sym2_toFinset_inj (G.not_isDiag_of_mem_edgeFinset hz₁)
-        (G.not_isDiag_of_mem_edgeFinset hz₂) heq
-    have hcf : G.CliqueFree (k - 1 + 1) := by
+    have hG : G.CliqueFree (k - 1 + 1) := by
       rw [show k - 1 + 1 = k by omega]
-      intro S hS
-      apply hHcf
-      refine ⟨S, hS.card_eq, ?_⟩
-      intro e he
-      rw [Finset.mem_powersetCard] at he
-      obtain ⟨u, v, huv, rfl⟩ := Finset.card_eq_two.mp he.2
-      have hu : u ∈ S := he.1 (Finset.mem_insert_self u {v})
-      have hv : v ∈ S := he.1 (Finset.mem_insert_of_mem (Finset.mem_singleton_self v))
-      exact (hS.isClique hu hv huv).2
-    have hle := hcf.card_edgeFinset_le
+      refine fun S hS => hcf ⟨S, hS.card_eq, fun e he => ?_⟩
+      obtain ⟨hSe, hc2⟩ := Finset.mem_powersetCard.1 he
+      obtain ⟨u, v, huv, rfl⟩ := Finset.card_eq_two.1 hc2
+      exact (hS.isClique (hSe (by simp)) (hSe (by simp)) huv).2
+    have hle := hG.card_edgeFinset_le
     dsimp only at hle
     rw [Fintype.card_fin, ← SimpleGraph.card_edgeFinset_turanGraph] at hle
-    exact hcard_eq.trans_le hle
+    rw [← himg, cEq G]; exact hle
   · let T := SimpleGraph.turanGraph n (k - 1)
-    let H := T.edgeFinset.image Sym2.toFinset
-    have hHcard : H.card = T.edgeFinset.card := by
-      apply Finset.card_image_of_injOn
-      intro z₁ hz₁ z₂ hz₂ heq
-      exact sym2_toFinset_inj (T.not_isDiag_of_mem_edgeFinset hz₁)
-        (T.not_isDiag_of_mem_edgeFinset hz₂) heq
-    have hHmem : H ∈ ((Finset.univ : Finset (Fin n)).powersetCard 2).powerset.filter
-        (fun H ↦ ¬ H.ContainsCompleteHypergraph 2 k) := by
+    have hmem : T.edgeFinset.image Sym2.toFinset ∈
+        ((Finset.univ : Finset (Fin n)).powersetCard 2).powerset.filter
+          (fun H => ¬ H.ContainsCompleteHypergraph 2 k) := by
       rw [Finset.mem_filter, Finset.mem_powerset]
-      refine ⟨?_, ?_⟩
-      · intro e he
-        obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp he
-        rw [Finset.mem_powersetCard]
-        exact ⟨Finset.subset_univ _,
+      refine ⟨fun e he => ?_, fun ⟨S, hSc, hSs⟩ => ?_⟩
+      · obtain ⟨z, hz, rfl⟩ := Finset.mem_image.1 he
+        exact Finset.mem_powersetCard.2 ⟨Finset.subset_univ _,
           Sym2.card_toFinset_of_not_isDiag _ (T.not_isDiag_of_mem_edgeFinset hz)⟩
-      · rintro ⟨S, hScard, hSsub⟩
-        have hcf : T.CliqueFree k := by
-          rw [show k = (k - 1) + 1 by omega]
-          exact SimpleGraph.turanGraph_cliqueFree (by omega)
-        apply hcf S
-        refine ⟨?_, hScard⟩
-        intro u hu v hv huv
-        have he : ({u, v} : Finset (Fin n)) ∈ S.powersetCard 2 := by
-          rw [Finset.mem_powersetCard]
-          refine ⟨?_, Finset.card_pair huv⟩
-          intro x hx
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-          rcases hx with rfl | rfl <;> assumption
-        obtain ⟨z, hz, hzeq⟩ := Finset.mem_image.mp (hSsub he)
-        have hze : z = s(u, v) :=
-          sym2_toFinset_inj (T.not_isDiag_of_mem_edgeFinset hz)
-            (by simpa [Sym2.mk_isDiag_iff] using huv) (hzeq.trans Sym2.toFinset_mk_eq.symm)
-        rw [hze, SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet] at hz
+      · have hcf : T.CliqueFree k := by
+          rw [show k = k - 1 + 1 by omega]; exact SimpleGraph.turanGraph_cliqueFree (by omega)
+        refine hcf S ⟨fun u hu v hv huv => ?_, hSc⟩
+        have he : ({u, v} : Finset (Fin n)) ∈ S.powersetCard 2 :=
+          Finset.mem_powersetCard.2 ⟨fun x hx => by simp at hx; rcases hx with rfl | rfl <;> assumption,
+            Finset.card_pair huv⟩
+        obtain ⟨z, hz, hze⟩ := Finset.mem_image.1 (hSs he)
+        rw [sym2_inj (T.not_isDiag_of_mem_edgeFinset hz) (by simpa [Sym2.mk_isDiag_iff] using huv)
+          (hze.trans Sym2.toFinset_mk_eq.symm), SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet] at hz
         exact hz
-    unfold Hypergraph.cliqueExtremalNumber Hypergraph.extremalNumber
-    exact hHcard.symm.trans_le (Finset.le_sup (f := Finset.card) (by convert hHmem))
-
-private lemma tendsto_cliqueExtremalNumber_div_sq (k : ℕ) (hk : 2 ≤ k) :
-    Tendsto (fun n : ℕ ↦ (Hypergraph.cliqueExtremalNumber n 2 k : ℝ) / (n : ℝ) ^ 2)
-      atTop (𝓝 ((1 / 2) * (1 - 1 / ((k : ℝ) - 1)))) := by
-  have hk1_pos : (0 : ℝ) < (k : ℝ) - 1 := by
-    have : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-    linarith
-  have hk1_ne : (k : ℝ) - 1 ≠ 0 := hk1_pos.ne'
-  let c : ℝ := ((k : ℝ) - 2) / (2 * ((k : ℝ) - 1))
-  have hc_eq : (1 / 2 : ℝ) * (1 - 1 / ((k : ℝ) - 1)) = c := by
-    dsimp [c]
-    field_simp
-    ring
-  rw [hc_eq]
-  let C : ℝ := ((k : ℝ) - 1) * ((k : ℝ) - 2) / 2 + 1
-  have h_upper : ∀ n : ℕ, (Hypergraph.cliqueExtremalNumber n 2 k : ℝ) ≤ c * (n : ℝ) ^ 2 := by
-    intro n
-    rw [cliqueExtremalNumber_two n k hk]
-    have hnat : 2 * (k - 1) * (SimpleGraph.turanGraph n (k - 1)).edgeFinset.card ≤ (k - 1 - 1) * n ^ 2 :=
-      SimpleGraph.mul_card_edgeFinset_turanGraph_le
-    have hreal : (2 * ((k : ℝ) - 1)) * ((SimpleGraph.turanGraph n (k - 1)).edgeFinset.card : ℝ) ≤
-        ((k : ℝ) - 2) * (n : ℝ) ^ 2 := by
-      have hk1 : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by rw [Nat.cast_sub (by omega)]; norm_num
-      have hk2 : ((k - 1 - 1 : ℕ) : ℝ) = (k : ℝ) - 2 := by
-        rw [show k - 1 - 1 = k - 2 by omega, Nat.cast_sub (by omega)]; norm_num
-      have hcast : ((2 * (k - 1) * (SimpleGraph.turanGraph n (k - 1)).edgeFinset.card : ℕ) : ℝ) ≤
-          (((k - 1 - 1) * n ^ 2 : ℕ) : ℝ) := by exact_mod_cast hnat
-      push_cast [hk1, hk2] at hcast
-      linarith
-    dsimp [c]
-    rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-    linarith
-  have h_lower : ∀ n : ℕ, c * (n : ℝ) ^ 2 - C ≤ (Hypergraph.cliqueExtremalNumber n 2 k : ℝ) := by
-    intro n
-    rw [cliqueExtremalNumber_two n k hk]
-    let r := k - 1
-    have hr_pos : 0 < r := by omega
-    have hcard := SimpleGraph.card_edgeFinset_turanGraph (n := n) (r := r)
-    have hdiv_le : (n ^ 2 - (n % r) ^ 2) * (r - 1) / (2 * r) ≤
-        (SimpleGraph.turanGraph n r).edgeFinset.card := by
-      rw [hcard]
-      exact Nat.le_add_right _ _
-    have hmul_div : (n ^ 2 - (n % r) ^ 2) * (r - 1) ≤
-        2 * r * (SimpleGraph.turanGraph n r).edgeFinset.card + 2 * r := by
-      have h1 : (n ^ 2 - (n % r) ^ 2) * (r - 1) <
-          2 * r * ((n ^ 2 - (n % r) ^ 2) * (r - 1) / (2 * r)) + 2 * r := by
-        have hdm := Nat.div_add_mod ((n ^ 2 - (n % r) ^ 2) * (r - 1)) (2 * r)
-        have hml := Nat.mod_lt ((n ^ 2 - (n % r) ^ 2) * (r - 1)) (by positivity : 0 < 2 * r)
-        omega
-      have h2 := Nat.mul_le_mul_left (2 * r) hdiv_le
-      omega
-    have hmod_sq : (n % r) ^ 2 ≤ n ^ 2 := Nat.pow_le_pow_left (Nat.mod_le n r) 2
-    have hmod_lt : ((n % r : ℕ) : ℝ) ≤ (k : ℝ) - 1 := by
-      have : n % r ≤ r := (Nat.mod_lt n hr_pos).le
-      have : ((n % r : ℕ) : ℝ) ≤ (r : ℝ) := by exact_mod_cast this
-      have hk1 : (r : ℝ) = (k : ℝ) - 1 := by dsimp [r]; rw [Nat.cast_sub (by omega)]; norm_num
-      linarith
-    have hcast : ((n : ℝ) ^ 2 - ((n % r : ℕ) : ℝ) ^ 2) * ((k : ℝ) - 2) ≤
-        2 * ((k : ℝ) - 1) * ((SimpleGraph.turanGraph n r).edgeFinset.card : ℝ) + 2 * ((k : ℝ) - 1) := by
-      have hk1 : (r : ℝ) = (k : ℝ) - 1 := by dsimp [r]; rw [Nat.cast_sub (by omega)]; norm_num
-      have hk2 : ((r - 1 : ℕ) : ℝ) = (k : ℝ) - 2 := by
-        have hr1 : r - 1 = k - 2 := by dsimp [r]; omega
-        rw [hr1, Nat.cast_sub (by omega)]; norm_num
-      have hnat_real : (((n ^ 2 - (n % r) ^ 2) * (r - 1) : ℕ) : ℝ) ≤
-          ((2 * r * (SimpleGraph.turanGraph n r).edgeFinset.card + 2 * r : ℕ) : ℝ) := by
-        exact_mod_cast hmul_div
-      rw [Nat.cast_mul, Nat.cast_sub hmod_sq] at hnat_real
-      push_cast [hk1, hk2] at hnat_real
-      exact hnat_real
-    have hmod_sq_real : ((n % r : ℕ) : ℝ) ^ 2 ≤ ((k : ℝ) - 1) ^ 2 := by
-      nlinarith [show (0 : ℝ) ≤ (n % r : ℕ) from Nat.cast_nonneg _]
-    have hk2_nonneg : (0 : ℝ) ≤ (k : ℝ) - 2 := by
-      have : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-      linarith
-    have hbound : ((n : ℝ) ^ 2 - ((k : ℝ) - 1) ^ 2) * ((k : ℝ) - 2) ≤
-        2 * ((k : ℝ) - 1) * ((SimpleGraph.turanGraph n r).edgeFinset.card : ℝ) + 2 * ((k : ℝ) - 1) := by
-      nlinarith
-    dsimp [c, C]
-    have hden_pos : (0 : ℝ) < 2 * ((k : ℝ) - 1) := by positivity
-    rw [sub_le_iff_le_add, div_mul_eq_mul_div, div_le_iff₀ hden_pos]
-    linarith
-  have h_tend_sq : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ 2) atTop atTop :=
-    (tendsto_pow_atTop (by norm_num : 2 ≠ 0)).comp tendsto_natCast_atTop_atTop
-  have h_tend_low : Tendsto (fun n : ℕ ↦ c - C / (n : ℝ) ^ 2) atTop (𝓝 c) := by
-    have hdiv : Tendsto (fun n : ℕ ↦ C / (n : ℝ) ^ 2) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop h_tend_sq
-    have hsub : Tendsto (fun n : ℕ ↦ c - C / (n : ℝ) ^ 2) atTop (𝓝 (c - 0)) :=
-      tendsto_const_nhds.sub hdiv
-    simpa using hsub
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h_tend_low tendsto_const_nhds ?_ ?_
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn_pos : (0 : ℝ) < (n : ℝ) ^ 2 := by positivity
-    have h := div_le_div_of_nonneg_right (h_lower n) hn_pos.le
-    rw [sub_div, mul_div_assoc, div_self hn_pos.ne', mul_one] at h
-    exact h
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn_pos : (0 : ℝ) < (n : ℝ) ^ 2 := by positivity
-    rw [div_le_iff₀ hn_pos]
-    exact h_upper n
+    exact (cEq T).symm.trans_le (Finset.le_sup (f := Finset.card) (by convert hmem))
 
 theorem OMA.solution : type_of% @Erdos712.erdos_712.variants.graph_case := by
   intro k hk
-  have hk1_ne : (k : ℝ) - 1 ≠ 0 := by
-    have : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-    linarith
-  have h_div_sq := tendsto_cliqueExtremalNumber_div_sq k hk
-  have h_factor : Tendsto (fun n : ℕ ↦ (2 : ℝ) / (1 - 1 / (n : ℝ))) atTop (𝓝 2) := by
-    have hinv : Tendsto (fun n : ℕ ↦ (1 : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-    have hsub : Tendsto (fun n : ℕ ↦ (1 : ℝ) - 1 / (n : ℝ)) atTop (𝓝 1) := by
-      have h1 : Tendsto (fun n : ℕ ↦ (1 : ℝ) - 1 / (n : ℝ)) atTop (𝓝 (1 - 0)) :=
-        tendsto_const_nhds.sub hinv
-      simpa using h1
-    have hdiv : Tendsto (fun n : ℕ ↦ (2 : ℝ) / (1 - 1 / (n : ℝ))) atTop (𝓝 ((2 : ℝ) / 1)) :=
-      tendsto_const_nhds.div hsub one_ne_zero
-    simpa using hdiv
-  have h_prod := h_div_sq.mul h_factor
-  have h_lim : (1 / 2 : ℝ) * (1 - 1 / ((k : ℝ) - 1)) * 2 = 1 - 1 / ((k : ℝ) - 1) := by ring
-  rw [h_lim] at h_prod
-  refine h_prod.congr' ?_
+  let r := k - 1
+  have hr : 1 ≤ r := by omega
+  have hrR : (r : ℝ) = k - 1 := by dsimp [r]; rw [Nat.cast_sub (by omega)]; norm_num
+  have hr1 : ((r - 1 : ℕ) : ℝ) = r - 1 := by rw [Nat.cast_sub hr]; norm_num
+  let c : ℝ := (r - 1) / (2 * r)
+  let C : ℝ := r ^ 2 + 1
+  have hsq : Tendsto (fun n : ℕ => (Hypergraph.cliqueExtremalNumber n 2 k : ℝ) / n ^ 2) atTop (𝓝 c) := by
+    have hlow : Tendsto (fun n : ℕ => c - C / (n : ℝ) ^ 2) atTop (𝓝 c) := by
+      simpa using (tendsto_const_nhds (x := c)).sub ((tendsto_const_nhds (x := C)).div_atTop
+        ((tendsto_pow_atTop (by norm_num : 2 ≠ 0)).comp tendsto_natCast_atTop_atTop))
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow tendsto_const_nhds ?_ ?_
+    · filter_upwards [eventually_ge_atTop 1] with n hn
+      rw [ex2_eq n k hk]
+      have h1 := SimpleGraph.card_edgeFinset_turanGraph (n := n) (r := r)
+      set X := (n ^ 2 - (n % r) ^ 2) * (r - 1)
+      have hd : 2 * r * (X / (2 * r)) ≤ 2 * r * (SimpleGraph.turanGraph n r).edgeFinset.card :=
+        Nat.mul_le_mul_left _ (h1 ▸ Nat.le_add_right _ _)
+      have h2 := Nat.div_add_mod X (2 * r)
+      have h3 := Nat.mod_lt X (by omega : 0 < 2 * r)
+      have h5 : (n % r) ^ 2 ≤ r ^ 2 := Nat.pow_le_pow_left (Nat.mod_lt n hr).le 2
+      have h6 : (n % r) ^ 2 ≤ n ^ 2 := Nat.pow_le_pow_left (Nat.mod_le n r) 2
+      have h7 : X + (n % r) ^ 2 * (r - 1) = (r - 1) * n ^ 2 := by
+        dsimp [X]; rw [← add_mul, Nat.sub_add_cancel h6, mul_comm]
+      have h8 : (n % r) ^ 2 * (r - 1) ≤ r ^ 2 * r := Nat.mul_le_mul h5 (by omega)
+      have hN : ((r - 1 : ℕ) : ℝ) * n ^ 2 ≤
+          2 * r * (SimpleGraph.turanGraph n r).edgeFinset.card + (r : ℝ) ^ 2 * r + 2 * r := by
+        exact_mod_cast (by nlinarith : (r - 1) * n ^ 2 ≤
+          2 * r * (SimpleGraph.turanGraph n r).edgeFinset.card + r ^ 2 * r + 2 * r)
+      rw [hr1] at hN
+      have hn2 : (0 : ℝ) < n ^ 2 := by positivity
+      have hr2 : (0 : ℝ) < 2 * r := by positivity
+      rw [le_div_iff₀ hn2, sub_mul, div_mul_cancel₀ _ hn2.ne']
+      dsimp [c, C, r] at hN ⊢
+      rw [div_mul_eq_mul_div, sub_le_iff_le_add, div_le_iff₀ hr2]
+      nlinarith
+    · filter_upwards [eventually_ge_atTop 1] with n hn
+      rw [ex2_eq n k hk, div_le_iff₀ (by positivity)]
+      have hN : ((2 * r * (SimpleGraph.turanGraph n r).edgeFinset.card : ℕ) : ℝ) ≤
+          ((r - 1 : ℕ) : ℝ) * n ^ 2 := by
+        exact_mod_cast (SimpleGraph.mul_card_edgeFinset_turanGraph_le (n := n) (r := r))
+      push_cast [hr1] at hN
+      dsimp [c, r] at hN ⊢
+      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+      linarith
+  have hfac : Tendsto (fun n : ℕ => (2 : ℝ) / (1 - 1 / (n : ℝ))) atTop (𝓝 2) := by
+    have h1 : Tendsto (fun n : ℕ => (1 : ℝ) - 1 / (n : ℝ)) atTop (𝓝 1) := by
+      simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub
+        ((tendsto_const_nhds (x := (1 : ℝ))).div_atTop tendsto_natCast_atTop_atTop)
+    have h2 : Tendsto (fun n : ℕ => (2 : ℝ) / (1 - 1 / (n : ℝ))) atTop (𝓝 ((2 : ℝ) / 1)) :=
+      tendsto_const_nhds.div h1 one_ne_zero
+    simpa using h2
+  have hp := hsq.mul hfac
+  rw [show c * 2 = 1 - 1 / ((k : ℝ) - 1) by
+    have : (0 : ℝ) < r := by positivity
+    dsimp [c]; rw [← hrR]; field_simp] at hp
+  refine hp.congr' ?_
   filter_upwards [eventually_ge_atTop 2] with n hn
-  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-  have hn1_pos : (0 : ℝ) < (n : ℝ) - 1 := by
-    have : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hn1 : (0 : ℝ) < (n : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
-  have hchoose : (n.choose 2 : ℝ) = (n : ℝ) * ((n : ℝ) - 1) / 2 := by
-    rw [Nat.choose_two_right]
-    have hdvd : 2 ∣ n * (n - 1) := (Nat.even_mul_pred_self n).two_dvd
-    rw [Nat.cast_div hdvd two_ne_zero, Nat.cast_mul, Nat.cast_sub (by omega)]
-    norm_num
-  rw [hchoose]
-  field_simp
+  rw [Nat.choose_two_right, Nat.cast_div (Nat.even_mul_pred_self n).two_dvd (by norm_num),
+    Nat.cast_mul, Nat.cast_sub (by omega)]
+  push_cast; field_simp

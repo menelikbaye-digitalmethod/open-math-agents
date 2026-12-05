@@ -1,31 +1,17 @@
 import OMAReductions.R_Erdos835_erdos_835_variants_johnson_R2
 
-/-! The complement of the common intersection has exactly p vertices. The
-surjective extension-color map from this complement is therefore a bijection. -/
 open Finset
 
 theorem OMA.solution : OMA.R_Erdos835_erdos_835_variants_johnson_R2.H2 := by
   classical
-  intro p _ hp c coverage A B hA hB hAB
-  let T := A ∩ B
-  have ht : T.card = p-3 := hAB
-  let f (x : (Tᶜ : Finset (Fin (2*p-3)))) := c (insert x.val T)
-  have onto : Function.Surjective f := by
-    intro i
-    obtain ⟨v,hv,he⟩ := coverage T ht i
-    exact ⟨⟨v, mem_compl.mpr hv⟩,he⟩
-  have hc : Fintype.card (↑(Tᶜ : Finset (Fin (2*p-3)))) = Fintype.card (Fin p) := by
-    rw [Fintype.card_coe,card_compl,Fintype.card_fin,Fintype.card_fin,ht]
-    omega
-  let E := Fintype.equivOfCardEq hc.symm
-  have inj : Function.Injective (E ∘ f) := Finite.injective_iff_surjective.mpr (E.surjective.comp onto)
-  obtain ⟨a,ha,ea⟩ := exists_eq_insert_iff.mpr (show T ⊆ A ∧ T.card+1=A.card from ⟨inter_subset_left,by omega⟩)
-  obtain ⟨b,hb,eb⟩ := exists_eq_insert_iff.mpr (show T ⊆ B ∧ T.card+1=B.card from ⟨inter_subset_right,by omega⟩)
-  intro h
-  let a' : (Tᶜ : Finset (Fin (2*p-3))) := ⟨a,mem_compl.mpr ha⟩
-  let b' : (Tᶜ : Finset (Fin (2*p-3))) := ⟨b,mem_compl.mpr hb⟩
-  have eq : f a' = f b' := by change c (insert a T) = c (insert b T); rwa [ea,eb]
-  have hab : a=b := congrArg Subtype.val (inj (congrArg E eq))
-  have eAB : A=B := by rw [← ea, ← eb, hab]
-  rw [← eAB,inter_self,hA] at hAB
+  intro p _ hp c cov A B hA hB hAB h
+  obtain ⟨a, ha, ea⟩ := (exists_eq_insert_iff (s := A ∩ B) (t := A)).2 ⟨inter_subset_left, by omega⟩
+  obtain ⟨b, hb, eb⟩ := (exists_eq_insert_iff (s := A ∩ B) (t := B)).2 ⟨inter_subset_right, by omega⟩
+  have := inj_on_of_surj_on_of_card_le (t := univ) (fun y (_ : y ∈ (A ∩ B)ᶜ) => c (insert y (A ∩ B)))
+    (fun _ _ => mem_univ _) (fun g _ => by obtain ⟨y, hy, e⟩ := cov _ hAB g; exact ⟨y, mem_compl.2 hy, e⟩)
+    (by rw [card_compl, card_univ, Fintype.card_fin, Fintype.card_fin]; omega)
+    (mem_compl.2 ha) (mem_compl.2 hb) (by beta_reduce; rw [ea, eb, h])
+  rw [this] at ea
+  obtain rfl := ea.symm.trans eb
+  rw [inter_self] at hAB
   omega

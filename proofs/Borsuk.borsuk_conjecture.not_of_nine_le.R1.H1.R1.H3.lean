@@ -3724,2239 +3724,755 @@ lemma f3348 : H a 5292154806019 := seed 234913287 rfl
 lemma f3349 : H a 5842044837635 := seed 218152455 rfl
 lemma f3350 : H a 6941556530947 := seed 184630791 rfl
 lemma f3351 : H a 7010829790979 := seed 117587462 rfl
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3352 : H a 30 := rup [pack f1,pack f2] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3353 : H a 46 := rup [pack f1,pack f4] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3354 : H a 54 := rup [pack f1,pack f41] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3355 : H a 58 := rup [pack f1,pack f227] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3356 : H a 3843 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3348,pack f3349,pack f3350,pack f3351] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3357 : H a 3715 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3344,pack f3345,pack f3346,pack f3347] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3358 : H a 3459 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3340,pack f3341,pack f3342,pack f3343] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3359 : H a 2947 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3336,pack f3337,pack f3338,pack f3339] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3360 : H a 1923 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3332,pack f3333,pack f3334,pack f3335] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3361 : H a 3651 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3328,pack f3329,pack f3330,pack f3331] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3362 : H a 3395 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3324,pack f3325,pack f3326,pack f3327] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3363 : H a 2883 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3320,pack f3321,pack f3322,pack f3323] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3364 : H a 1859 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3316,pack f3317,pack f3318,pack f3319] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3365 : H a 3267 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3312,pack f3313,pack f3314,pack f3315] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3366 : H a 2755 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3308,pack f3309,pack f3310,pack f3311] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3367 : H a 1731 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3304,pack f3305,pack f3306,pack f3307] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3368 : H a 2499 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3300,pack f3301,pack f3302,pack f3303] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3369 : H a 1475 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3296,pack f3297,pack f3298,pack f3299] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3370 : H a 963 := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3292,pack f3293,pack f3294,pack f3295] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3371 : H a 0x17415c1d4151158954554 := rup [pack f1,pack f479,pack f482] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3372 : H a 0x1d415115c1582852891742a1 := rup [pack f1,pack f2792,pack f2801,pack f3371] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3373 : H a 1306672419 := rup [pack f1,pack f3353,pack f3352,pack f3356,pack f3358,pack f3362,pack f3255,pack f3257,pack f3291,pack f3261,pack f48,pack f3290,pack f3267,pack f233,pack f3269,pack f3259,pack f20,pack f3268,pack f3258,pack f12,pack f777,pack f2719,pack f769,pack f3247,pack f3239,pack f3245,pack f3241,pack f894,pack f999,pack f2549,pack f1012,pack f1028,pack f5,pack f96,pack f2900,pack f3372,pack f2520,pack f1835,pack f770] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3374 : H a 0xe23192d24c34c64ca4382 := rup [pack f1,pack f3352,pack f3255,pack f1558,pack f2292,pack f647] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3375 : H a 0xc92cc1cc0dc0d08cc0ec := rup [pack f1,pack f333,pack f339] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3376 : H a 0xe011c21890d08901510560dcc8c341072d018acc27 := rup [pack f1,pack f3354,pack f2305,pack f782,pack f2293,pack f126,pack f221,pack f1547,pack f1553,pack f2002,pack f2464,pack f2079,pack f2444,pack f389,pack f3375] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3377 : H a 0xc52c81c80d80d08c80e8 := rup [pack f1,pack f136,pack f143] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3378 : H a 0xe2319210e0d0890151d2420e474874c64c82 := rup [pack f1,pack f3352,pack f3355,pack f3255,pack f2705,pack f3291,pack f3261,pack f47,pack f3290,pack f3267,pack f232,pack f777,pack f1140,pack f1851,pack f1560,pack f744,pack f746,pack f750,pack f787,pack f2559,pack f2549,pack f3374,pack f438,pack f798,pack f856,pack f436,pack f888,pack f1486,pack f2177,pack f1572,pack f3376,pack f647,pack f318,pack f431,pack f2256,pack f2266,pack f2268,pack f2274,pack f1326,pack f1778,pack f1400,pack f1746,pack f189,pack f3377] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3379 : H a 0x4de2320e0c6ca4 := rup [pack f1,pack f3352,pack f3357,pack f3358,pack f3365,pack f777,pack f3257,pack f3269,pack f3268,pack f13,pack f17,pack f3258,pack f3373,pack f2570,pack f2579,pack f3058,pack f3378,pack f894,pack f781,pack f3264,pack f1544,pack f3255,pack f3291,pack f3261,pack f3275,pack f2558,pack f2544,pack f3290,pack f1851,pack f1140,pack f440,pack f436,pack f2705,pack f3267,pack f647,pack f2264,pack f2266,pack f2877,pack f2491,pack f1805,pack f743] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3380 : H a 5352118608070 := rup [pack f1,pack f3352,pack f3269,pack f3268,pack f2579,pack f2570,pack f777,pack f3257,pack f13,pack f17,pack f3258,pack f3373,pack f3058,pack f3378,pack f894,pack f2558,pack f3255,pack f3291,pack f1140,pack f3290,pack f1851,pack f2544,pack f440,pack f2643,pack f3261,pack f3267,pack f2588,pack f3264,pack f3286,pack f1887,pack f3275,pack f3283,pack f1164,pack f1866,pack f3379,pack f3154,pack f3162,pack f2675,pack f2686,pack f1916,pack f1939,pack f452,pack f228] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3381 : H a 0xc605a1c21190c90d114504d18509a10e116ca45a40952c113c43b := rup [pack f1,pack f3352,pack f1508,pack f1544,pack f19,pack f241,pack f233,pack f1908,pack f1910,pack f1913,pack f1915,pack f1916,pack f1917,pack f2935,pack f2603,pack f1010,pack f1189,pack f2101,pack f2567,pack f2151,pack f3013,pack f3122,pack f3055,pack f1523,pack f581,pack f121,pack f118,pack f560,pack f579,pack f558,pack f2016,pack f2035,pack f254,pack f245] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3382 : H a 0xd00780c605aa21e011c20c914520d18515159410e1165a42c127417483b := rup [pack f1,pack f3354,pack f3358,pack f3360,pack f3369,pack f1081,pack f1991,pack f2293,pack f232,pack f231,pack f322,pack f469,pack f1924,pack f1926,pack f1929,pack f1934,pack f1935,pack f1939,pack f1738,pack f2451,pack f2332,pack f791,pack f2574,pack f793,pack f2075,pack f2547,pack f721,pack f3375,pack f2161,pack f2568,pack f436,pack f337,pack f2481,pack f380] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3383 : H a 0x780c60c904d14a13808e333 := rup [pack f1,pack f2643,pack f2644,pack f2647,pack f2653,pack f2655,pack f787,pack f1175,pack f798,pack f1156,pack f1210,pack f1192,pack f42] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3384 : H a 0xc620d08e245533 := rup [pack f1,pack f2671,pack f2673] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3385 : H a 0xc611920d1b413808eca4c9415133417413b := rup [pack f1,pack f3357,pack f3358,pack f3365,pack f451,pack f1807,pack f747,pack f743,pack f1879,pack f3384,pack f452,pack f2684,pack f2685] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3386 : H a 0xd00c6e2304d1742c1 := rup [pack f1,pack f3353,pack f3352,pack f3264,pack f3380,pack f777,pack f2588,pack f3255,pack f3286,pack f1164,pack f3268,pack f3165,pack f2875,pack f3263,pack f3257,pack f3284,pack f3279,pack f3277,pack f3265,pack f3273,pack f45,pack f3383,pack f3385,pack f3087,pack f3281,pack f636,pack f2832,pack f239,pack f3276,pack f3266,pack f231,pack f3287,pack f3260,pack f782,pack f3381,pack f2558,pack f1887,pack f228,pack f3382] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3387 : H a 0xd00c6e2304d174 := rup [pack f1,pack f3352,pack f3264,pack f3277,pack f3265,pack f3273,pack f45,pack f3380,pack f3165,pack f3268,pack f17,pack f3255,pack f3286,pack f3263,pack f3257,pack f3284,pack f3291,pack f3373,pack f3276,pack f232,pack f231,pack f3287,pack f3260,pack f777,pack f3386,pack f781,pack f799,pack f801,pack f2704,pack f2286,pack f892,pack f894,pack f2545,pack f784,pack f786,pack f710,pack f746,pack f787,pack f2559,pack f2566,pack f2573,pack f2177,pack f647,pack f436,pack f3376] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3388 : H a 0xd02c80c6e2304d := rup [pack f1,pack f3352,pack f3353,pack f3354,pack f3357,pack f3361,pack f3356,pack f3358,pack f3362,pack f3366,pack f3367,pack f3370,pack f3264,pack f3277,pack f3265,pack f242,pack f3276,pack f3266,pack f3255,pack f3287,pack f3260,pack f646,pack f1104,pack f3286,pack f3263,pack f3257,pack f3268,pack f3373,pack f3380,pack f3279,pack f3273,pack f3281,pack f3284,pack f15,pack f2903,pack f343,pack f3387,pack f439,pack f453,pack f542,pack f2550,pack f1137,pack f1849,pack f2542,pack f2457,pack f2466,pack f2488,pack f787,pack f2191,pack f778,pack f2289,pack f2067,pack f535,pack f2910,pack f2914,pack f2912,pack f2911,pack f2141,pack f1843,pack f2013,pack f2502,pack f2511,pack f2528,pack f2398,pack f396,pack f764,pack f428,pack f370,pack f781,pack f2929,pack f2732,pack f653] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3389 : H a 0xe231190d111619114920dc54d02c282b4c82 := rup [pack f1,pack f3352,pack f3361,pack f3362,pack f3365,pack f3240,pack f3049,pack f777,pack f1151,pack f3285,pack f3277,pack f3265,pack f239,pack f750,pack f787,pack f888,pack f2612,pack f2636,pack f2712,pack f2590,pack f647,pack f445,pack f2269,pack f2279,pack f444,pack f2396,pack f1693,pack f706] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3390 : H a 0xc6e2305514918ac64d24c28c81c2cca4 := rup [pack f1,pack f3352,pack f3357,pack f3358,pack f3365,pack f3264,pack f3277,pack f3265,pack f647,pack f2706,pack f2707,pack f1801,pack f2486,pack f749,pack f743] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3391 : H a 0xe80c6e2304e20d2c1 := rup [pack f1,pack f3353,pack f3352,pack f3255,pack f3287,pack f3260,pack f3270,pack f2823,pack f3240,pack f3256,pack f3049,pack f777,pack f3264,pack f3276,pack f3278,pack f1151,pack f3285,pack f3266,pack f3289,pack f3272,pack f7,pack f3277,pack f3265,pack f990,pack f3286,pack f3263,pack f1164,pack f782,pack f1544,pack f1508,pack f1519,pack f2599,pack f1411,pack f3389,pack f788,pack f890,pack f1176,pack f2291,pack f1494,pack f3390,pack f3149,pack f3154,pack f3159,pack f1428,pack f1442,pack f1198,pack f1219,pack f1451,pack f42,pack f104,pack f97] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3392 : H a 0xe80c6e2304e20d := rup [pack f1,pack f3352,pack f3353,pack f3356,pack f3358,pack f3362,pack f777,pack f3264,pack f3276,pack f3278,pack f1151,pack f3266,pack f3256,pack f3289,pack f3255,pack f3287,pack f3260,pack f3270,pack f3272,pack f3277,pack f239,pack f3049,pack f3240,pack f2904,pack f3391,pack f781,pack f799,pack f801,pack f2704,pack f2286,pack f892,pack f894,pack f2545,pack f784,pack f786,pack f2600,pack f750,pack f2602,pack f2631,pack f647,pack f446,pack f1545,pack f1546,pack f444,pack f1837,pack f2530,pack f764] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3393 : H a 0xe230c90d119105508d18a152c34ca4d01c2c0b2d24 := rup [pack f1,pack f3356,pack f3358,pack f3362,pack f777,pack f892,pack f710,pack f647,pack f1545,pack f1546,pack f1548,pack f1837,pack f2530,pack f2906,pack f764] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3394 : H a 3336712898 := rup [pack f1,pack f3352,pack f3255,pack f3287,pack f3260,pack f137,pack f140,pack f3388,pack f138,pack f3392,pack f3166,pack f2633,pack f2609,pack f2705,pack f28,pack f777,pack f3264,pack f3276,pack f3278,pack f1151,pack f3272,pack f2124,pack f3256,pack f3282,pack f3285,pack f3266,pack f3289,pack f3277,pack f239,pack f3270,pack f3274,pack f7,pack f990,pack f2916,pack f3286,pack f657,pack f781,pack f2286,pack f892,pack f2138,pack f2600,pack f2589,pack f445,pack f444,pack f3393,pack f3242,pack f3244,pack f3252,pack f2957,pack f2943,pack f2155,pack f2186,pack f1029,pack f1013,pack f536,pack f292,pack f5] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3395 : H a 0xc909a13811614508d07c18517423c1b4c63 := rup [pack f1,pack f239,pack f710,pack f3051,pack f3055,pack f2645,pack f2676,pack f2687,pack f1916,pack f1939,pack f452,pack f228] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3396 : H a 814627 := rup [pack f1,pack f3352,pack f3361,pack f3362,pack f3365,pack f140,pack f138,pack f137,pack f777,pack f3255,pack f3264,pack f3286,pack f3287,pack f3388,pack f3276,pack f3277,pack f1164,pack f3263,pack f3260,pack f3256,pack f3272,pack f3274,pack f3278,pack f3270,pack f3392,pack f231,pack f3266,pack f239,pack f3285,pack f1151,pack f2548,pack f2705,pack f2609,pack f2633,pack f3166,pack f3394,pack f782,pack f3238,pack f1544,pack f2599,pack f2544,pack f1887,pack f446,pack f444,pack f3395,pack f647,pack f2254,pack f2267,pack f2269,pack f2278,pack f797,pack f2824,pack f2396,pack f1692,pack f706] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3397 : H a 48940098339532 := rup [pack f1,pack f3366,pack f3367,pack f3370,pack f658,pack f653] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3398 : H a 0x51031091013012019010d := rup [pack f1,pack f18,pack f23] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3399 : H a 0x120261292130310510910c63 := rup [pack f1,pack f561,pack f570,pack f3048,pack f1069,pack f3398] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3400 : H a 0xc6d02c2bca41c2 := rup [pack f1,pack f3353,pack f3370,pack f3367,pack f3366,pack f331,pack f318,pack f2736,pack f140,pack f781,pack f3397,pack f655,pack f553,pack f538,pack f349,pack f336,pack f639,pack f928,pack f2261,pack f769,pack f3396,pack f779,pack f2259,pack f2283,pack f2281,pack f2282,pack f990,pack f1104,pack f2265,pack f1552,pack f1115,pack f1122,pack f3399,pack f2708,pack f640] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3401 : H a 0xc6d02c2bca4 := rup [pack f1,pack f3353,pack f3370,pack f3367,pack f3366,pack f331,pack f318,pack f2736,pack f140,pack f781,pack f3397,pack f655,pack f553,pack f538,pack f336,pack f639,pack f928,pack f2258,pack f769,pack f3396,pack f3400,pack f1554,pack f2711,pack f780,pack f800,pack f802,pack f2260,pack f2288,pack f640,pack f1877,pack f2017,pack f2272,pack f989,pack f1107,pack f561,pack f570,pack f3050,pack f1121,pack f1069,pack f1977,pack f2034,pack f1114,pack f2023,pack f3398,pack f250,pack f245,pack f3063] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3402 : H a 48507395058731 := rup [pack f1,pack f3352,pack f779,pack f802,pack f800,pack f2203,pack f1500,pack f476,pack f783,pack f782,pack f893,pack f2961,pack f891,pack f3069,pack f798,pack f431,pack f639,pack f2287,pack f3401,pack f2253,pack f2664,pack f1259,pack f1243,pack f3198,pack f3233,pack f590,pack f3153,pack f598,pack f897,pack f1272,pack f1288,pack f46,pack f43] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3403 : H a 32168249967048 := rup [pack f1,pack f3370,pack f3369,pack f3368,pack f648,pack f652] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3404 : H a 7534890035 := rup [pack f1,pack f3355,pack f3354,pack f466,pack f475,pack f1567,pack f2302,pack f3403] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3405 : H a 0xe24c340e1d24c2cc28420820b01220ca3 := rup [pack f1,pack f590,pack f596,pack f644,pack f897,pack f930,pack f561,pack f3,pack f912] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3406 : H a 0xe020d21c82c1 := rup [pack f1,pack f3370,pack f3369,pack f3368,pack f3352,pack f779,pack f477,pack f3403,pack f335,pack f650,pack f537,pack f1377,pack f1370,pack f573,pack f362,pack f3404,pack f777,pack f782,pack f3238,pack f800,pack f3402,pack f1554,pack f954,pack f973,pack f891,pack f783,pack f1178,pack f938,pack f3405,pack f642,pack f638,pack f2294,pack f2918,pack f1260,pack f1304,pack f73,pack f66] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3407 : H a 0xe02c341cb1e3238220ca4c64c2cc82 := rup [pack f1,pack f779,pack f335,pack f537,pack f1377,pack f1370,pack f342,pack f777,pack f787,pack f1556,pack f645,pack f638,pack f2294,pack f2918,pack f1258,pack f1344,pack f72,pack f66] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3408 : H a 0xe02c341cb1e3d01ca4c64c2c := rup [pack f1,pack f537,pack f933,pack f335,pack f1174,pack f779,pack f1377,pack f1370,pack f362,pack f777,pack f3407,pack f889,pack f797,pack f1557,pack f645,pack f638,pack f2294,pack f2918,pack f1303,pack f1342,pack f70,pack f66] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3409 : H a 0xe020d21c8ca4c64 := rup [pack f1,pack f3370,pack f3369,pack f3368,pack f3406,pack f781,pack f779,pack f477,pack f3403,pack f335,pack f650,pack f537,pack f1389,pack f573,pack f362,pack f3404,pack f777,pack f772,pack f3408,pack f2285,pack f2262,pack f2260,pack f2280,pack f1547,pack f1136,pack f640,pack f3243,pack f2922,pack f2299,pack f1808,pack f1694,pack f225,pack f220] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3410 : H a 0xe020d21c8ca4 := rup [pack f1,pack f3370,pack f3369,pack f3368,pack f3352,pack f477,pack f779,pack f3403,pack f650,pack f537,pack f3406,pack f781,pack f933,pack f544,pack f362,pack f342,pack f335,pack f3404,pack f476,pack f777,pack f773,pack f3409,pack f561,pack f570,pack f641,pack f710,pack f3047,pack f3053,pack f1301,pack f1131,pack f969,pack f2051,pack f1127,pack f950,pack f2040,pack f929,pack f915,pack f889,pack f841,pack f840,pack f2917,pack f3,pack f787,pack f790,pack f792,pack f1297,pack f1162,pack f6,pack f230,pack f901,pack f902,pack f1556,pack f1318,pack f1330,pack f3251,pack f52,pack f642,pack f2272,pack f2275,pack f2236,pack f2228,pack f2376,pack f2373,pack f2462,pack f2447,pack f3049,pack f426,pack f417,pack f413,pack f419,pack f2926] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3411 : H a 60163957192 := rup [pack f1,pack f3368,pack f3369,pack f3370,pack f3352,pack f477,pack f476,pack f779,pack f777,pack f3403,pack f335,pack f342,pack f362,pack f650,pack f537,pack f573,pack f3406,pack f781,pack f933,pack f3410,pack f590,pack f596,pack f643,pack f750,pack f3148,pack f3157,pack f1253,pack f970,pack f951,pack f930,pack f903,pack f889,pack f813,pack f814,pack f2917,pack f3,pack f797,pack f794,pack f796,pack f1243,pack f1150,pack f11,pack f238,pack f911,pack f1266,pack f1284,pack f2692,pack f2701,pack f3196,pack f3226,pack f1526,pack f1537,pack f3019,pack f3042,pack f43,pack f2227,pack f2234,pack f625,pack f624,pack f634,pack f628,pack f917] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3412 : H a 0xd01d24d14d08 := rup [pack f1,pack f3356,pack f3358,pack f3362,pack f767,pack f764] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3413 : H a 57738339337044 := rup [pack f1,pack f3370,pack f3364,pack f3363,pack f669,pack f677] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3414 : H a 0xa2ca21b24a34e24a28aa4 := rup [pack f1,pack f628,pack f632] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3415 : H a 0xd8060158055858458258 := rup [pack f1,pack f43,pack f46] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3416 : H a 0xd0256485728954c077702 := rup [pack f1,pack f3362,pack f3364,pack f3369,pack f866,pack f1275,pack f1142,pack f1638,pack f2789,pack f678] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3417 : H a 0x56485728954c077701541 := rup [pack f1,pack f3362,pack f3364,pack f3369,pack f864,pack f1278,pack f1145,pack f1639,pack f2790,pack f678] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3418 : H a 0x29028938c2ac68ca8c29c := rup [pack f1,pack f366,pack f370] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3419 : H a 0xd0252285754c077 := rup [pack f1,pack f3354,pack f51,pack f92,pack f2452,pack f2412,pack f1280,pack f608,pack f3416,pack f1276,pack f1143,pack f295,pack f391,pack f3417,pack f1990,pack f1076,pack f3418] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3420 : H a 8745643 := rup [pack f1,pack f492,pack f167,pack f92,pack f51,pack f2142,pack f2144,pack f2145,pack f2146] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3421 : H a 90333214524048 := rup [pack f1,pack f3354,pack f3420,pack f51,pack f92,pack f2452,pack f2412,pack f1280,pack f3418,pack f374,pack f424,pack f739,pack f2461,pack f336,pack f349,pack f2305,pack f1199,pack f1172,pack f2355,pack f865,pack f866,pack f1206,pack f3419,pack f796,pack f1292,pack f1153,pack f1188,pack f42] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3422 : H a 90333214472843 := rup [pack f1,pack f3353,pack f3356,pack f3358,pack f3362,pack f3354,pack f15,pack f31,pack f2904,pack f3420,pack f167,pack f92,pack f51,pack f613,pack f2461,pack f2469,pack f2470,pack f1076,pack f2465,pack f2076,pack f2099,pack f2463,pack f3412,pack f208,pack f224,pack f765,pack f1870,pack f1896,pack f2156,pack f2230,pack f2131,pack f2200,pack f2526,pack f2527,pack f2531,pack f2532,pack f2236,pack f2180,pack f1842,pack f310,pack f292,pack f291,pack f1840,pack f309] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3423 : H a 0x5222cb541096701 := rup [pack f1,pack f3354,pack f2376,pack f2305,pack f2088,pack f790,pack f786,pack f864,pack f853,pack f850,pack f1961,pack f1053,pack f2338,pack f2372,pack f350] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3424 : H a 90333214523542 := rup [pack f1,pack f3353,pack f3354,pack f3362,pack f3364,pack f3369,pack f3421,pack f51,pack f92,pack f2452,pack f2412,pack f3420,pack f3422,pack f367,pack f2305,pack f2310,pack f2306,pack f468,pack f2308,pack f77,pack f2307,pack f59,pack f1076,pack f15,pack f31,pack f2785,pack f1280,pack f608,pack f53,pack f3423,pack f785,pack f1275,pack f1291,pack f1180,pack f1282,pack f1281,pack f42,pack f1147,pack f3416,pack f1638,pack f682] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3425 : H a 22054007452 := rup [pack f1,pack f3353,pack f3354,pack f3362,pack f3364,pack f3369,pack f3420,pack f51,pack f92,pack f2452,pack f2412,pack f608,pack f3421,pack f15,pack f31,pack f2785,pack f3422,pack f367,pack f2305,pack f1076,pack f3424,pack f2361,pack f680,pack f678] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3426 : H a 92931890615628 := rup [pack f1,pack f3369,pack f3364,pack f3362,pack f678,pack f684] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3427 : H a 22054010114 := rup [pack f1,pack f3355,pack f3362,pack f3364,pack f3369,pack f3425,pack f261,pack f242,pack f1633,pack f492,pack f167,pack f92,pack f608,pack f1981,pack f1989,pack f1990,pack f1986,pack f1984,pack f790,pack f1776,pack f1983,pack f3426,pack f344,pack f402,pack f682,pack f2356,pack f1298,pack f1460,pack f483,pack f2365,pack f1072,pack f2358,pack f2783,pack f1702,pack f1769,pack f174,pack f173] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3428 : H a 0x505528548708518d08588 := rup [pack f1,pack f199,pack f200] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3429 : H a 5384279 := rup [pack f1,pack f3355,pack f3356,pack f3358,pack f3362,pack f3354,pack f613,pack f607,pack f51,pack f92,pack f492,pack f2412,pack f2452,pack f3420,pack f3425,pack f242,pack f261,pack f1633,pack f1838,pack f3427,pack f2305,pack f3412,pack f525,pack f534,pack f768,pack f1075,pack f2526,pack f2527,pack f368,pack f2521,pack f2522,pack f391,pack f2461,pack f2469,pack f2465,pack f1348,pack f2907,pack f1984,pack f1734,pack f1827,pack f3428] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3430 : H a 0x23c32c2ac26ca2c22962c := rup [pack f1,pack f309,pack f310] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3431 : H a 0xec4ac0bc0a98ac2ac1ac := rup [pack f1,pack f291,pack f292] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3432 : H a 0xa64a4ca41a48 := rup [pack f1,pack f3361,pack f3363,pack f3366,pack f703,pack f697] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3433 : H a 0x52c5a4534521724528d24 := rup [pack f1,pack f606,pack f609] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3434 : H a 45141488947 := rup [pack f1,pack f698,pack f215,pack f169,pack f159,pack f2665,pack f2667,pack f2670,pack f2672,pack f2674] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3435 : H a 0xa88a94aa4a81 := rup [pack f1,pack f3366,pack f3359,pack f3357,pack f738,pack f740] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3436 : H a 0x8d4891a94898c948b4994 := rup [pack f1,pack f510,pack f511] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3437 : H a 0xc94ca4c88c81 := rup [pack f1,pack f3365,pack f3358,pack f3357,pack f743,pack f747] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3438 : H a 0x11915c51c12013c31c91c := rup [pack f1,pack f252,pack f245] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3439 : H a 0x708610e08605648688628 := rup [pack f1,pack f209,pack f210] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3440 : H a 0x610708605648688e08 := rup [pack f1,pack f3368,pack f3359,pack f3358,pack f3363,pack f3362,pack f3366,pack f3365,pack f3370,pack f3369,pack f3352,pack f3354,pack f3353,pack f3439,pack f114,pack f125,pack f211,pack f2334,pack f2724,pack f2744,pack f2798,pack f2849,pack f2370,pack f2443,pack f2300,pack f74,pack f83,pack f2956,pack f2923,pack f3007,pack f3108,pack f668,pack f649,pack f688,pack f727,pack f667,pack f3403,pack f686,pack f726,pack f785,pack f871,pack f809,pack f867] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3441 : H a 0x99498c981988 := rup [pack f1,pack f3358,pack f3359,pack f3368,pack f729,pack f726] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3442 : H a 0xe0119c99498c98183b190588198581 := rup [pack f1,pack f3353,pack f3354,pack f3358,pack f3360,pack f3369,pack f794,pack f2293,pack f2719,pack f796,pack f839,pack f1928,pack f2595,pack f2133,pack f713,pack f714,pack f364,pack f500,pack f725,pack f717] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3443 : H a 62137644356500 := rup [pack f1,pack f3370,pack f3360,pack f3359,pack f711,pack f716] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3444 : H a 0x89c83c85ca1cc1c81991c := rup [pack f1,pack f270,pack f272] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3445 : H a 0xa2cc2c8298ac86c83c92c := rup [pack f1,pack f319,pack f321] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3446 : H a 0x8aba2b981e01 := rup [pack f1,pack f794,pack f2178,pack f2239,pack f783,pack f870,pack f791,pack f780,pack f882,pack f2240,pack f2177,pack f2185] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3447 : H a 37239306625 := rup [pack f1,pack f794,pack f2178,pack f2239,pack f820,pack f3446,pack f779,pack f806,pack f2241,pack f2182] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3448 : H a 9091627 := rup [pack f1,pack f3355,pack f3353,pack f3352,pack f298,pack f314,pack f1839,pack f2905,pack f3447,pack f793,pack f2179,pack f2238,pack f784,pack f821,pack f875,pack f2236,pack f2180,pack f3412,pack f3249] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3449 : H a 0x8ab54864882f6415424c1 := rup [pack f1,pack f388,pack f594,pack f789,pack f1271,pack f1023,pack f825,pack f1033,pack f707,pack f797,pack f2188,pack f1060,pack f1430,pack f163,pack f161] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3450 : H a 0x8ab54864882f641542 := rup [pack f1,pack f3361,pack f3362,pack f3365,pack f298,pack f2180,pack f1023,pack f3449,pack f822,pack f1025,pack f1686,pack f2403,pack f3065,pack f709,pack f706] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3451 : H a 0x8ab54835471464882f641 := rup [pack f1,pack f2179,pack f1022,pack f63,pack f499,pack f3450,pack f821,pack f827,pack f2190,pack f1025,pack f2018,pack f2657,pack f517,pack f515] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3452 : H a 0xc48c64c41c4c := rup [pack f1,pack f3365,pack f3362,pack f3361,pack f706,pack f709] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3453 : H a 0xa982f6421154c2 := rup [pack f1,pack f1021,pack f824,pack f1025,pack f3064,pack f2401,pack f1686,pack f3452] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3454 : H a 0x8ab54864882f642541 := rup [pack f1,pack f298,pack f2178,pack f3453,pack f388,pack f594,pack f793,pack f1270,pack f1021,pack f823,pack f1032,pack f707,pack f797,pack f2189,pack f1058,pack f1429,pack f163,pack f161] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3455 : H a 0x83c829c2c86c92c8ab := rup [pack f1,pack f3353,pack f3355,pack f3352,pack f3354,pack f3361,pack f3362,pack f3365,pack f298,pack f388,pack f594,pack f1636,pack f2764,pack f2787,pack f2892,pack f2806,pack f1656,pack f3448,pack f326,pack f3451,pack f793,pack f2178,pack f1021,pack f1270,pack f3454,pack f789,pack f826,pack f2180,pack f1023,pack f2571,pack f1964,pack f3059,pack f2397,pack f1029,pack f3452,pack f478,pack f708,pack f490] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3456 : H a 0x83ca2b186c47 := rup [pack f1,pack f3355,pack f314,pack f222,pack f1690,pack f1691,pack f1688,pack f293,pack f302,pack f2249,pack f2250,pack f780,pack f1894,pack f796,pack f1850,pack f228,pack f1912] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3457 : H a 0xc41186c48192 := rup [pack f1,pack f798,pack f3067,pack f2404,pack f3452] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3458 : H a 0xa2182538238c1861901acc63 := rup [pack f1,pack f570,pack f641,pack f3066,pack f1978,pack f2435,pack f2303,pack f365,pack f359] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3459 : H a 0xa09a2180d825c411861a8190c481ac := rup [pack f1,pack f3352,pack f3354,pack f2407,pack f3069,pack f798,pack f3458,pack f3452,pack f358,pack f432,pack f2405,pack f2592,pack f3097,pack f2927,pack f576,pack f571] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3460 : H a 0x83c829a2b82fc41 := rup [pack f1,pack f3355,pack f128,pack f38,pack f629,pack f421,pack f798,pack f1019,pack f2243,pack f1455,pack f1068,pack f3456,pack f3457,pack f1654,pack f1022,pack f793,pack f3459,pack f294,pack f304,pack f361,pack f572,pack f2125,pack f2128,pack f2129,pack f1618,pack f1574,pack f1673,pack f1250,pack f1417,pack f1049,pack f152] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3461 : H a 0x82f5881c81851901a8192 := rup [pack f1,pack f3355,pack f497,pack f1021,pack f1742,pack f171,pack f170] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3462 : H a 0x5484d44c855480dc4218f := rup [pack f1,pack f3352,pack f3362,pack f3364,pack f3365,pack f3367,pack f3369,pack f14,pack f24,pack f2990,pack f2941,pack f682,pack f663,pack f3426,pack f659,pack f822] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3463 : H a 0xa2b82f5484c8c483814584c2 := rup [pack f1,pack f1020,pack f783,pack f1025,pack f2248,pack f1432,pack f1061,pack f165,pack f161] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3464 : H a 84957813544140 := rup [pack f1,pack f3365,pack f3367,pack f3369,pack f666,pack f659] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3465 : H a 0xc2c82983c86c92c8ac := rup [pack f1,pack f3354,pack f3369,pack f3367,pack f3365,pack f3353,pack f3355,pack f3445,pack f314,pack f330,pack f1637,pack f1717,pack f2742,pack f1590,pack f2788,pack f2840,pack f1564,pack f2727,pack f38,pack f128,pack f3460,pack f707,pack f797,pack f1264,pack f1020,pack f2242,pack f3462,pack f3463,pack f2239,pack f1026,pack f62,pack f516,pack f3464,pack f2317,pack f2320,pack f663,pack f2316,pack f1974,pack f2937,pack f105,pack f2589,pack f3461,pack f501,pack f496] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3466 : H a 0x829c2c83c86c92c := rup [pack f1,pack f3455,pack f3465] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3467 : H a 39386789058 := rup [pack f1,pack f3353,pack f3355,pack f3352,pack f3354,pack f3365,pack f3366,pack f3368,pack f308,pack f314,pack f1691,pack f1603,pack f2745,pack f783,pack f2238,pack f2219,pack f3059,pack f2397,pack f2955,pack f2333,pack f3452,pack f667,pack f797,pack f785,pack f862] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3468 : H a 39386787990 := rup [pack f1,pack f3467,pack f2217,pack f2236,pack f821] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3469 : H a 35057220139 := rup [pack f1,pack f3353,pack f3365,pack f3367,pack f3369,pack f3355,pack f308,pack f1758,pack f2807,pack f2741,pack f1589,pack f1574,pack f617,pack f314,pack f629,pack f2788,pack f1265,pack f2825,pack f3467,pack f2220,pack f3464,pack f71,pack f2326,pack f2327,pack f2313,pack f663,pack f2314,pack f2938,pack f2939,pack f3468,pack f2218,pack f2237,pack f826,pack f1071,pack f1459,pack f798,pack f1696,pack f176,pack f173,pack f1963,pack f2569,pack f2223,pack f489] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3470 : H a 0x2c8688298394a229881a88984980d88b4a0a89c2a81b41901d459419c2905881c88d4c94542 := rup [pack f1,pack f633,pack f789,pack f914,pack f1155,pack f55,pack f501,pack f171,pack f512,pack f176,pack f3435] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3471 : H a 0x92b2c84c84d468882f4c1 := rup [pack f1,pack f3365,pack f3367,pack f3369,pack f3354,pack f3355,pack f128,pack f38,pack f617,pack f407,pack f308,pack f784,pack f2220,pack f1026,pack f3464,pack f71,pack f516,pack f2321,pack f2322,pack f2330,pack f353,pack f2326,pack f2325,pack f663,pack f2328,pack f2317,pack f2319,pack f1744,pack f1454,pack f2936,pack f1327,pack f1314,pack f1229,pack f2312,pack f2331,pack f472,pack f2323,pack f559,pack f2947,pack f2948,pack f2949,pack f2005,pack f111,pack f454,pack f24,pack f2725,pack f2839,pack f1975,pack f1073,pack f1731,pack f1568,pack f2746,pack f2887,pack f3470,pack f1776,pack f1032,pack f175,pack f173,pack f2223] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3472 : H a 0x92b82f541832286 := rup [pack f1,pack f3362,pack f3364,pack f3369,pack f1024,pack f790,pack f2357,pack f2997,pack f2226,pack f3426,pack f1027,pack f680,pack f519] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3473 : H a 0x458445648c484c8450468 := rup [pack f1,pack f161,pack f164] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3474 : H a 0x4c8648b01311458445381 := rup [pack f1,pack f3355,pack f1684,pack f1061,pack f1432,pack f3473] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3475 : H a 0x92b2d42c84c864882fb01311541 := rup [pack f1,pack f407,pack f617,pack f1274,pack f128,pack f790,pack f1024,pack f2221,pack f3474,pack f1019,pack f841,pack f2224,pack f3397,pack f3472,pack f2309] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3476 : H a 0x92b2d42c84c84d468864882f := rup [pack f1,pack f308,pack f3471,pack f783,pack f2219,pack f1025,pack f3475,pack f1023,pack f822,pack f1687,pack f3065,pack f2403,pack f3452] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3477 : H a 0x92b8ab2914c2 := rup [pack f1,pack f3355,pack f2222,pack f2183,pack f308,pack f298,pack f1689,pack f2219,pack f2181,pack f3065,pack f2403,pack f822,pack f3452] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3478 : H a 0x92b4c84d48ab4c1 := rup [pack f1,pack f3355,pack f3353,pack f3365,pack f3367,pack f3369,pack f3356,pack f3357,pack f3361,pack f308,pack f298,pack f2913,pack f1848,pack f784,pack f2220,pack f3464,pack f2180,pack f338,pack f663,pack f790,pack f821,pack f539,pack f887,pack f2178,pack f2537,pack f3263,pack f771] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3479 : H a 0x82983cc2c86c := rup [pack f1,pack f3355,pack f3353,pack f3466,pack f308,pack f2735,pack f1574,pack f1589,pack f2741,pack f1758,pack f1657,pack f3469,pack f3476,pack f328,pack f298,pack f1689,pack f3478,pack f2219,pack f3477,pack f2181,pack f2221,pack f820,pack f822,pack f2225,pack f2223,pack f2184,pack f3060,pack f2399,pack f3452] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3480 : H a 0x86b92b2984986184c2 := rup [pack f1,pack f3353,pack f3355,pack f289,pack f308,pack f1798,pack f2879,pack f617,pack f407,pack f563,pack f355,pack f783,pack f2219,pack f1274,pack f1232,pack f2110,pack f795,pack f842,pack f844,pack f884,pack f1351,pack f1296,pack f792,pack f2108,pack f788,pack f3437,pack f596,pack f643,pack f3157,pack f953,pack f918,pack f1190,pack f1157,pack f86,pack f58,pack f52,pack f75,pack f2116] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3481 : H a 35056433451 := rup [pack f1,pack f3353,pack f3355,pack f3352,pack f289,pack f308,pack f2863,pack f1780,pack f1299,pack f1309,pack f1367,pack f3480,pack f784,pack f2220,pack f2109,pack f796,pack f843,pack f883,pack f2215,pack f2107,pack f3435,pack f3143] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3482 : H a 0x83cc2c86b58868892c4c1498581 := rup [pack f1,pack f784,pack f796,pack f2110,pack f845,pack f843,pack f883,pack f744,pack f787,pack f791,pack f2107,pack f790,pack f2239,pack f2180,pack f324,pack f1026,pack f1017,pack f2112,pack f1478,pack f1090,pack f183,pack f177] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3483 : H a 0x86b3943884c1582682 := rup [pack f1,pack f3354,pack f3352,pack f2109,pack f795,pack f724,pack f720,pack f2506,pack f784,pack f563,pack f355,pack f733,pack f736,pack f791,pack f848,pack f2107,pack f2122,pack f2123,pack f834,pack f2153,pack f1482,pack f2622,pack f1095,pack f1996,pack f788,pack f2338,pack f2119,pack f2315,pack f2942,pack f2483,pack f3168,pack f2115,pack f2206,pack f2020,pack f1108,pack f797,pack f78,pack f85,pack f375,pack f579,pack f54,pack f57,pack f3443,pack f1213,pack f1241,pack f1286,pack f1361,pack f1381,pack f896,pack f964,pack f1256,pack f396,pack f87,pack f3415,pack f2501] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3484 : H a 0x588688498c884854904a8 := rup [pack f1,pack f183,pack f177] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3485 : H a 0x83cc2c86b92c6818ac312151 := rup [pack f1,pack f2108,pack f2121,pack f2120,pack f2246,pack f1018,pack f324] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3486 : H a 0xa413121524a7 := rup [pack f1,pack f1467,pack f1474] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3487 : H a 0x83cc2c86b58868892c498a41681c888ac485 := rup [pack f1,pack f2113,pack f3485,pack f3486,pack f3484,pack f1078,pack f1083] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3488 : H a 0x83cc2c86b58839438868892c4c1498 := rup [pack f1,pack f3353,pack f3355,pack f3354,pack f784,pack f289,pack f3482,pack f795,pack f2109,pack f3483,pack f792,pack f847,pack f2108,pack f869,pack f744,pack f794,pack f2178,pack f3487,pack f2112,pack f1026,pack f324,pack f314,pack f2234,pack f2850,pack f1745,pack f2442,pack f3441] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3489 : H a 35056432279 := rup [pack f1,pack f563,pack f355,pack f289,pack f1308,pack f1309,pack f1310,pack f1311] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3490 : H a 0x86b3946947143887086884c212a14a30a := rup [pack f1,pack f3359,pack f3370,pack f3356,pack f3364,pack f3352,pack f3357,pack f3360,pack f3367,pack f1374,pack f305,pack f563,pack f355,pack f395,pack f397,pack f1215,pack f1328,pack f1388,pack f716,pack f3443,pack f756,pack f797,pack f2111,pack f752,pack f1302,pack f1340,pack f785,pack f2105,pack f1290,pack f1501,pack f1373,pack f831,pack f2658,pack f1186,pack f943,pack f3219,pack f2117,pack f2968,pack f598,pack f70,pack f791,pack f61,pack f65,pack f1272,pack f966,pack f909,pack f1230,pack f87,pack f3415,pack f2453,pack f3125,pack f730] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3491 : H a 0x6946886816a4 := rup [pack f1,pack f3357,pack f3360,pack f3367,pack f734,pack f730] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3492 : H a 0xa18918815838858820898 := rup [pack f1,pack f94,pack f87] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3493 : H a 0x86ba189186a38158388ab056 := rup [pack f1,pack f355,pack f289,pack f51,pack f3116,pack f3135,pack f271,pack f3492,pack f2177,pack f1323] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3494 : H a 0xa189186a381586b8388ab := rup [pack f1,pack f3352,pack f3493,pack f3124] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3495 : H a 0x83cc2c86b69468892c4c2a1814a309681 := rup [pack f1,pack f3357,pack f3360,pack f3367,pack f289,pack f792,pack f2108,pack f1354,pack f2238,pack f3491,pack f737,pack f3118,pack f3139,pack f372,pack f415,pack f1018,pack f1220,pack f324,pack f3494] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3496 : H a 0x86b309115a64216609289 := rup [pack f1,pack f2952,pack f3052,pack f1441,pack f2582,pack f564,pack f3002,pack f3000,pack f3008] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3497 : H a 0xc2c86b394714388708309115342a64216d242c1ca4815289 := rup [pack f1,pack f3356,pack f3360,pack f3364,pack f3352,pack f3354,pack f3052,pack f3496,pack f416,pack f756,pack f752,pack f2105,pack f855,pack f3271,pack f3443,pack f1559,pack f2717,pack f2412,pack f2408,pack f638] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3498 : H a 83728286763287 := rup [pack f1,pack f791,pack f736,pack f783,pack f665,pack f205,pack f523,pack f1363,pack f2173,pack f2628,pack f1484,pack f587,pack f579] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3499 : H a 0x94194c948954 := rup [pack f1,pack f3368,pack f3363,pack f3362,pack f686,pack f693] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3500 : H a 0x86b39438894c68228a := rup [pack f1,pack f3359,pack f3360,pack f3370,pack f3352,pack f2107,pack f791,pack f736,pack f355,pack f369,pack f371,pack f716,pack f3443,pack f797,pack f2111,pack f2601,pack f1464,pack f3144,pack f2930,pack f577,pack f2802,pack f1649,pack f3499] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3501 : H a 0x83cc2c86b39469471438870868892c4c212a14a := rup [pack f1,pack f3356,pack f3360,pack f3364,pack f3352,pack f1374,pack f783,pack f665,pack f345,pack f3490,pack f3495,pack f791,pack f846,pack f842,pack f2107,pack f870,pack f874,pack f788,pack f3020,pack f2110,pack f2103,pack f769,pack f781,pack f3156,pack f3500,pack f3052,pack f3496,pack f3497,pack f416,pack f756,pack f752,pack f2105,pack f855,pack f3014,pack f3443,pack f2572,pack f1431,pack f560,pack f2409,pack f558] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3502 : H a 0xc2c86b7147084e4b01149682c81a64216198518289309 := rup [pack f1,pack f3356,pack f3360,pack f3364,pack f3352,pack f791,pack f1194,pack f2107,pack f3052,pack f874,pack f781,pack f769,pack f870,pack f2103,pack f1176,pack f289,pack f1333,pack f788,pack f736,pack f355,pack f1144,pack f3496,pack f414,pack f416,pack f756,pack f752,pack f785,pack f2105,pack f881,pack f855,pack f1227,pack f1530,pack f2694,pack f3271,pack f3014,pack f1151,pack f2572,pack f1431,pack f1559,pack f2717,pack f624,pack f644,pack f560,pack f42,pack f558,pack f638,pack f931,pack f1242,pack f1365,pack f60] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3503 : H a 0x39471438870834230a := rup [pack f1,pack f3356,pack f3360,pack f3364,pack f395,pack f397,pack f3443,pack f756,pack f855,pack f752] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3504 : H a 0x498518438618415c18458 := rup [pack f1,pack f75,pack f76] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3505 : H a 0x829c2c86b4c2149682 := rup [pack f1,pack f3353,pack f3355,pack f3352,pack f355,pack f289,pack f1368,pack f783,pack f665,pack f3489,pack f1823,pack f1698,pack f2891,pack f2829,pack f791,pack f846,pack f842,pack f870,pack f874,pack f788,pack f3020,pack f2110,pack f793,pack f781,pack f1295,pack f1347,pack f3503,pack f3502,pack f371,pack f3500,pack f3443,pack f408,pack f2111,pack f1204,pack f2367,pack f1394,pack f1268,pack f3504] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3506 : H a 0x83c829c2c12a := rup [pack f1,pack f3353,pack f3355,pack f3479,pack f289,pack f1716,pack f2829,pack f1698,pack f1757,pack f3481,pack f3489,pack f3488,pack f783,pack f1823,pack f2891,pack f2858,pack f355,pack f303,pack f3501,pack f3505,pack f2108,pack f3491,pack f3119,pack f3132,pack f3133,pack f7,pack f3113,pack f231,pack f3122,pack f2078,pack f2104,pack f290,pack f2089,pack f2090,pack f849] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3507 : H a 0x829c2c86b4c22d42c8654648298618149 := rup [pack f1,pack f3357,pack f3360,pack f3367,pack f3353,pack f3355,pack f3354,pack f289,pack f1757,pack f2858,pack f355,pack f3505,pack f2108,pack f3491,pack f63,pack f588,pack f737,pack f3119,pack f3132,pack f3133,pack f1375,pack f382,pack f2453,pack f10,pack f3113,pack f235,pack f3122,pack f3117,pack f2446,pack f1416,pack f2560,pack f1181,pack f941,pack f70,pack f66,pack f2109,pack f2114,pack f2118,pack f2808,pack f1664,pack f849,pack f2345,pack f486,pack f157,pack f787,pack f3413] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3508 : H a 0x83cc2c86b69468892c4c212914a681 := rup [pack f1,pack f3357,pack f3360,pack f3367,pack f289,pack f792,pack f2108,pack f1354,pack f3491,pack f2238,pack f737,pack f3118,pack f3137,pack f3139,pack f2451,pack f1018,pack f468,pack f324,pack f298,pack f3494,pack f1376] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3509 : H a 35374930988 := rup [pack f1,pack f3355,pack f3353,pack f3479,pack f289,pack f1716,pack f2829,pack f2858,pack f1698,pack f1757,pack f3481,pack f3489,pack f3488,pack f3506,pack f2735,pack f1574,pack f2807,pack f1657,pack f1299,pack f2879,pack f1798,pack f1367,pack f3507,pack f3508,pack f846,pack f842,pack f3437,pack f2110,pack f3156] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3510 : H a 0xc2b3943883543481d41c814a := rup [pack f1,pack f3368,pack f3369,pack f3363,pack f3364,pack f3370,pack f3352,pack f431,pack f341,pack f342,pack f343,pack f3403,pack f652,pack f3413,pack f677,pack f779,pack f1391,pack f1222,pack f1200,pack f2259,pack f787,pack f2255,pack f807,pack f890,pack f2557,pack f1409,pack f2991,pack f2273,pack f3006,pack f2270,pack f792,pack f797,pack f540,pack f64,pack f65,pack f50,pack f51,pack f3443,pack f959,pack f1371,pack f1329,pack f1378,pack f1317,pack f3504,pack f2413,pack f3492] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3511 : H a 0xc2b149c81215 := rup [pack f1,pack f3354,pack f788,pack f2255,pack f2338,pack f639,pack f2260,pack f2295,pack f2080,pack f2360,pack f2369,pack f779,pack f1957,pack f1042,pack f340] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3512 : H a 0x83c829682c81 := rup [pack f1,pack f3355,pack f3353,pack f791,pack f3509,pack f318,pack f2830,pack f1699,pack f2765,pack f1619,pack f2728,pack f1565,pack f3510,pack f788,pack f2255,pack f3511,pack f2259,pack f780,pack f810,pack f878,pack f881,pack f3411,pack f2180,pack f2218,pack f786,pack f2106,pack f2288,pack f1016,pack f2257,pack f804,pack f332,pack f2239] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3513 : H a 0x815c18838820898858918 := rup [pack f1,pack f87,pack f93] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3514 : H a 0xc2b394388438898a42215249838261420c18820498618115 := rup [pack f1,pack f2271,pack f2258,pack f50,pack f51,pack f2253,pack f816,pack f82,pack f3443,pack f1359,pack f3504,pack f2413,pack f3513] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3515 : H a 0xc2b394388542438096898a42215249309363838c18820498618 := rup [pack f1,pack f789,pack f546,pack f945,pack f600,pack f554,pack f3514,pack f64,pack f65,pack f2257,pack f79,pack f3504,pack f782,pack f2970,pack f866,pack f3513,pack f1289] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3516 : H a 35374929538 := rup [pack f1,pack f3355,pack f3353,pack f3363,pack f3364,pack f3370,pack f3509,pack f318,pack f2830,pack f1699,pack f2765,pack f1619,pack f2728,pack f1565,pack f3510,pack f791,pack f3512,pack f787,pack f848,pack f812,pack f808,pack f3413,pack f1201,pack f2256,pack f1326,pack f796,pack f2259,pack f351,pack f393,pack f673,pack f1209,pack f546,pack f554,pack f1390,pack f962,pack f1372,pack f1306,pack f3515] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3517 : H a 0xc2b149942ca4c8c498161c182584cc4e43184384204904b44a849c4580554ac215 := rup [pack f1,pack f3352,pack f3354,pack f639,pack f1298,pack f2260,pack f3089,pack f2426,pack f2271,pack f809,pack f589,pack f579,pack f383,pack f375,pack f64,pack f1379,pack f939,pack f1179,pack f84,pack f66] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3518 : H a 0x83c829341581 := rup [pack f1,pack f3352,pack f3354,pack f3370,pack f3364,pack f3363,pack f3355,pack f3353,pack f3509,pack f318,pack f2830,pack f1699,pack f2765,pack f1619,pack f2728,pack f1565,pack f3510,pack f3413,pack f673,pack f546,pack f1390,pack f600,pack f393,pack f2256,pack f1306,pack f2471,pack f3148,pack f788,pack f3516,pack f792,pack f639,pack f431,pack f796,pack f1247,pack f843,pack f833,pack f828,pack f662,pack f665,pack f783,pack f798,pack f1343,pack f786,pack f1197,pack f949,pack f1097,pack f2625,pack f1483,pack f1997,pack f1273,pack f2253,pack f2105,pack f2235,pack f2150,pack f2216,pack f3517,pack f74,pack f2259,pack f82,pack f3504,pack f780,pack f806,pack f2290,pack f2970,pack f3411,pack f2180,pack f2263,pack f2965,pack f332,pack f1031,pack f2983] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3519 : H a 0x83c829341216 := rup [pack f1,pack f3355,pack f3516,pack f3509,pack f3518,pack f795,pack f815,pack f2257,pack f2108,pack f788,pack f844,pack f2239,pack f2256,pack f819,pack f2217,pack f318,pack f1565,pack f2259,pack f780,pack f806,pack f879,pack f3411,pack f2180,pack f1016,pack f332] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3520 : H a 35374928705 := rup [pack f1,pack f3355,pack f3353,pack f3363,pack f3364,pack f3370,pack f3354,pack f3516,pack f792,pack f3509,pack f639,pack f318,pack f2830,pack f1699,pack f2765,pack f1619,pack f2728,pack f1565,pack f3510,pack f1298,pack f788,pack f2471,pack f1306,pack f3413,pack f351,pack f673,pack f546,pack f554,pack f1390,pack f3518,pack f720,pack f795,pack f844,pack f819,pack f815,pack f1203,pack f1995,pack f955,pack f1094,pack f1350,pack f1335,pack f793,pack f2257,pack f1245,pack f2152,pack f3519,pack f2260,pack f2271,pack f2315,pack f809,pack f50,pack f383,pack f375,pack f1379,pack f84,pack f1179,pack f67,pack f66] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3521 : H a 8636457 := rup [pack f1,pack f3355,pack f3370,pack f3369,pack f3368,pack f3353,pack f3509,pack f318,pack f431,pack f639,pack f2830,pack f1699,pack f2765,pack f1575,pack f1619,pack f2728,pack f1565,pack f3510,pack f3516,pack f792,pack f3520,pack f787,pack f811,pack f2255,pack f807,pack f1259,pack f847,pack f849,pack f790,pack f1776,pack f1540,pack f1380,pack f780,pack f1845,pack f3403,pack f660,pack f783,pack f718,pack f3411,pack f335,pack f362,pack f650,pack f2276,pack f2284,pack f2288,pack f2277,pack f1820,pack f1830,pack f537,pack f573,pack f2264,pack f2261,pack f781,pack f804,pack f841,pack f1117,pack f1510,pack f1132,pack f1349,pack f1843,pack f1266,pack f1061,pack f1432,pack f1422,pack f1055,pack f1684,pack f201,pack f216,pack f165,pack f152] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3522 : H a 0x868838830c28a288258a8 := rup [pack f1,pack f127,pack f133] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3523 : H a 0x9481451581503481c8168 := rup [pack f1,pack f144,pack f151] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3524 : H a 0xb08b01b24b0c := rup [pack f1,pack f3363,pack f3359,pack f3356,pack f757,pack f762] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3525 : H a 0xa63b23b0b0d1486 := rup [pack f1,pack f3355,pack f631,pack f1113,pack f3207,pack f425,pack f1507,pack f704,pack f1353,pack f1703,pack f3215,pack f2509,pack f3036,pack f1841,pack f1825,pack f3428,pack f201] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3526 : H a 0x4c8a2ca8ca630a049ce0c942342b23b0b4580d1 := rup [pack f1,pack f3352,pack f3020,pack f2508,pack f3207,pack f120,pack f2001,pack f1982,pack f33,pack f3024,pack f3525,pack f3216,pack f3030,pack f2510,pack f232,pack f251,pack f1128,pack f240,pack f237,pack f3214,pack f3031,pack f2050,pack f2513,pack f426,pack f3026,pack f2380,pack f1661,pack f1695,pack f3473] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3527 : H a 0xb01a2ca8ca63b23b0b := rup [pack f1,pack f3355,pack f3353,pack f3352,pack f604,pack f784,pack f3020,pack f844,pack f788,pack f842,pack f792,pack f704,pack f886,pack f773,pack f2831,pack f631,pack f2000,pack f921,pack f1580,pack f398,pack f425,pack f1273,pack f1353,pack f3526,pack f3206,pack f3234,pack f2514,pack f2515,pack f3218,pack f2021,pack f2668,pack f2908,pack f2893,pack f3021,pack f520,pack f518] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3528 : H a 0xa63b23b0c0d2 := rup [pack f1,pack f3352,pack f704,pack f763,pack f884,pack f789,pack f739,pack f886,pack f779,pack f773,pack f3203,pack f477,pack f3206,pack f3234,pack f3233,pack f3411,pack f3404,pack f3033,pack f3218,pack f3217,pack f1189,pack f2693,pack f1909,pack f148,pack f2567,pack f3022,pack f3021,pack f3205,pack f2665,pack f2247,pack f2054,pack f465,pack f1130,pack f462,pack f423,pack f1561,pack f419] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3529 : H a 0xa63b230d1a090c5 := rup [pack f1,pack f763,pack f704,pack f1161,pack f1205,pack f3207,pack f886,pack f3213,pack f3231,pack f3227,pack f3228,pack f3043,pack f1163,pack f1141,pack f1184,pack f1221,pack f42] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3530 : H a 0xa63b23b0ca2ca09 := rup [pack f1,pack f3352,pack f3528,pack f704,pack f763,pack f884,pack f739,pack f886,pack f779,pack f773,pack f3529,pack f1877,pack f3212,pack f3028,pack f3222,pack f3223,pack f1850,pack f3215,pack f239,pack f3214,pack f3031,pack f1940,pack f2050,pack f1895,pack f228,pack f463,pack f1129,pack f423,pack f419] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3531 : H a 0xa63b230d1a0a0c6 := rup [pack f1,pack f3352,pack f3368,pack f3369,pack f3370,pack f763,pack f1010,pack f704,pack f886,pack f779,pack f884,pack f3203,pack f139,pack f3212,pack f3232,pack f3222,pack f3040,pack f1189,pack f1529,pack f1551,pack f3211,pack f1504,pack f1424,pack f2919,pack f123,pack f118,pack f2720,pack f3403,pack f650] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3532 : H a 0xa63b230d1a0a05a := rup [pack f1,pack f3352,pack f3020,pack f3203,pack f844,pack f788,pack f704,pack f763,pack f886,pack f884,pack f1173,pack f1149,pack f3207,pack f3531,pack f3213,pack f3228,pack f3227,pack f3043,pack f1184,pack f1152,pack f1221,pack f42,pack f1195,pack f842,pack f792,pack f1193,pack f3209,pack f1488,pack f1458,pack f3024,pack f1010,pack f1504,pack f1449,pack f3215,pack f3224,pack f3229,pack f3030,pack f1427,pack f1527,pack f1549,pack f984,pack f1396,pack f119,pack f101] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3533 : H a 0xa63b230d1a0a := rup [pack f1,pack f3352,pack f3207,pack f3024,pack f763,pack f1010,pack f704,pack f886,pack f779,pack f884,pack f3203,pack f3531,pack f1909,pack f2284,pack f2232,pack f3213,pack f3231,pack f3227,pack f3228,pack f334,pack f3210,pack f3209,pack f3025,pack f2126,pack f2209,pack f2102,pack f316,pack f3532,pack f3216,pack f3230,pack f3221,pack f3225,pack f3237,pack f3036,pack f3220,pack f992,pack f239,pack f7,pack f1030,pack f1004,pack f2147,pack f2187,pack f5,pack f292] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3534 : H a 44622297868 := rup [pack f1,pack f3352,pack f3203,pack f3020,pack f3528,pack f3207,pack f3024,pack f3533,pack f3530,pack f2252,pack f2245] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3535 : H a 10894115 := rup [pack f1,pack f3352,pack f3355,pack f704,pack f1703,pack f3020,pack f631,pack f568,pack f557,pack f604,pack f621,pack f763,pack f3203,pack f1316,pack f1086,pack f1580,pack f884,pack f739,pack f3534,pack f425,pack f3527,pack f1485,pack f314,pack f329,pack f2251,pack f1812,pack f1771,pack f177] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3536 : H a 0xa21b0be02a2b := rup [pack f1,pack f3353,pack f3355,pack f3354,pack f779,pack f314,pack f329,pack f2727,pack f3521,pack f1564,pack f469,pack f3411,pack f3403,pack f2508,pack f2302,pack f2296,pack f2298,pack f2304] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3537 : H a 44622199347 := rup [pack f1,pack f3354,pack f3352,pack f760,pack f2935,pack f704,pack f425,pack f2630,pack f1485,pack f2506,pack f3078,pack f3020,pack f528,pack f2696,pack f2697,pack f2176,pack f3164,pack f3023,pack f3123,pack f579,pack f2518] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3538 : H a 10894091 := rup [pack f1,pack f3354,pack f3352,pack f3535,pack f704,pack f3078,pack f3020,pack f631,pack f425,pack f760,pack f2506,pack f1485,pack f2630,pack f2935,pack f886,pack f884,pack f777,pack f742,pack f3536,pack f3537,pack f3414,pack f214,pack f1531,pack f1534,pack f2175,pack f3174,pack f3030,pack f3128,pack f579,pack f2517] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3539 : H a 44622158375 := rup [pack f1,pack f3352,pack f3363,pack f3359,pack f3356,pack f3535,pack f3538,pack f3524,pack f759,pack f784,pack f3020,pack f1531,pack f1534,pack f1829,pack f3030,pack f2898] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3540 : H a 44622158387 := rup [pack f1,pack f3352,pack f3363,pack f3359,pack f3356,pack f3535,pack f3538,pack f3524,pack f759,pack f784,pack f3020,pack f2696,pack f2697,pack f2895,pack f3023,pack f1833] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3541 : H a 10894081 := rup [pack f1,pack f3356,pack f3359,pack f3363,pack f3355,pack f3538,pack f3535,pack f704,pack f631,pack f886,pack f884,pack f3524,pack f777,pack f742,pack f789,pack f218,pack f759,pack f530,pack f2366,pack f3539,pack f3540,pack f3414,pack f314,pack f329,pack f421,pack f1637,pack f2998,pack f3426] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3542 : H a 10893867 := rup [pack f1,pack f3353,pack f3355,pack f3365,pack f3367,pack f3369,pack f3352,pack f3541,pack f783,pack f704,pack f1703,pack f631,pack f568,pack f557,pack f314,pack f329,pack f2742,pack f1590,pack f1315,pack f3521,pack f3464,pack f273,pack f469,pack f1933,pack f663,pack f2329,pack f2944,pack f1087,pack f1770,pack f1812,pack f3029,pack f181,pack f177] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3543 : H a 0xa63a2883b485 := rup [pack f1,pack f3352,pack f3357,pack f3358,pack f3365,pack f3020,pack f1927,pack f3542,pack f3541,pack f783,pack f3535,pack f3030,pack f1949,pack f1925,pack f848,pack f1938,pack f1937,pack f3142,pack f3396,pack f632,pack f461,pack f2696,pack f2478,pack f2877,pack f3170,pack f3437,pack f745] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3544 : H a 44621269051 := rup [pack f1,pack f3352,pack f3541,pack f783,pack f704,pack f3078,pack f3020,pack f273,pack f1927,pack f1933,pack f197,pack f3543,pack f180,pack f1930,pack f3029,pack f788,pack f3148,pack f2620,pack f2168,pack f2944,pack f3130,pack f579,pack f2778,pack f2354,pack f3413] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3545 : H a 0xa6382a486c82 := rup [pack f1,pack f3352,pack f3361,pack f3363,pack f3366,pack f3354,pack f3356,pack f3358,pack f3362,pack f3020,pack f3046,pack f3023,pack f25,pack f3029,pack f3039,pack f239,pack f3040,pack f268,pack f267,pack f3045,pack f3025,pack f3035,pack f3034,pack f557,pack f1357,pack f2757,pack f3541,pack f1852,pack f1246,pack f322,pack f783,pack f704,pack f2418,pack f3078,pack f787,pack f848,pack f1960,pack f2563,pack f1902,pack f819,pack f815,pack f1214,pack f228,pack f695,pack f656,pack f781,pack f302,pack f451,pack f1886,pack f1881,pack f1879,pack f488,pack f1277,pack f1668,pack f2989,pack f3189,pack f705,pack f352,pack f2388,pack f2389,pack f2395,pack f2678,pack f1331,pack f1393,pack f2909,pack f107,pack f2359,pack f2500,pack f975,pack f3513,pack f2210,pack f614,pack f404,pack f3412,pack f765] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3546 : H a 0xa6382a486ca4 := rup [pack f1,pack f3352,pack f3357,pack f3358,pack f3365,pack f3020,pack f3045,pack f3025,pack f3541,pack f3545,pack f788,pack f859,pack f786,pack f2229,pack f857,pack f798,pack f2139,pack f2951,pack f3047,pack f783,pack f847,pack f2583,pack f3046,pack f1407,pack f2207,pack f1008,pack f3029,pack f1413,pack f2961,pack f3039,pack f1423,pack f239,pack f3040,pack f1398,pack f267,pack f3023,pack f3035,pack f1852,pack f187,pack f323,pack f322,pack f3542,pack f3437,pack f513,pack f533,pack f749,pack f978,pack f2092,pack f392,pack f434,pack f312,pack f1143,pack f228,pack f99,pack f1886,pack f1882,pack f569,pack f2989,pack f2921,pack f2551,pack f2082,pack f550] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3547 : H a 44619179142 := rup [pack f1,pack f3352,pack f323,pack f3541,pack f783,pack f3020,pack f3029,pack f3545,pack f788,pack f847,pack f857,pack f859,pack f2583,pack f3047,pack f2951,pack f3546,pack f3176,pack f1437,pack f3003,pack f569] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3548 : H a 0xb0282a3224e4306 := rup [pack f1,pack f3365,pack f3367,pack f3369,pack f783,pack f2737,pack f2329,pack f661,pack f3464] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3549 : H a 0xa6382ac81ca3 := rup [pack f1,pack f3352,pack f568,pack f3541,pack f788,pack f859,pack f913,pack f2951,pack f857,pack f947,pack f3047,pack f3547,pack f3030,pack f783,pack f847,pack f1436,pack f791,pack f323,pack f631,pack f927,pack f590,pack f596,pack f940,pack f898,pack f3,pack f958,pack f977,pack f539,pack f3548,pack f2586,pack f3163,pack f569,pack f3177,pack f3004] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3550 : H a 0xa6348549868849032205a := rup [pack f1,pack f3355,pack f3541,pack f704,pack f1703,pack f1465,pack f1782,pack f3484] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3551 : H a 0xa6382ac8181f := rup [pack f1,pack f3352,pack f3355,pack f704,pack f568,pack f3541,pack f783,pack f847,pack f791,pack f1095,pack f731,pack f788,pack f1305,pack f859,pack f857,pack f1605,pack f3547,pack f758,pack f3020,pack f271,pack f958,pack f977,pack f976,pack f1496,pack f539,pack f1341,pack f1110,pack f3548,pack f3550,pack f1697,pack f1821,pack f193] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3552 : H a 0x4200a0820120220060 := rup [pack f1,pack f3] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3553 : H a 0x1302308300704300b0 := rup [pack f1,pack f5] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3554 : H a 0x1382388380780b8438 := rup [pack f1,pack f42] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3555 : H a 0x7c23c13c83c43c0bc := rup [pack f1,pack f228] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3556 : H a 31344203481547 := rup [pack f1,pack f3370,pack f3369,pack f3368,pack f650] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3557 : H a 31619081339347 := rup [pack f1,pack f3370,pack f3369,pack f3368,pack f651] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3558 : H a 86057325216979 := rup [pack f1,pack f3369,pack f3367,pack f3365,pack f664] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3559 : H a 58013536109383 := rup [pack f1,pack f3370,pack f3364,pack f3363,pack f671] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3560 : H a 57738658202443 := rup [pack f1,pack f3370,pack f3364,pack f3363,pack f673] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3561 : H a 59662602126163 := rup [pack f1,pack f3370,pack f3364,pack f3363,pack f675] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3562 : H a 58563090498403 := rup [pack f1,pack f3370,pack f3364,pack f3363,pack f677] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3563 : H a 94855767557451 := rup [pack f1,pack f3369,pack f3364,pack f3362,pack f682] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3564 : H a 0x96494c954947 := rup [pack f1,pack f3368,pack f3363,pack f3362,pack f688] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3565 : H a 0x94895494b964 := rup [pack f1,pack f3368,pack f3363,pack f3362,pack f689] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3566 : H a 0x94896494c953 := rup [pack f1,pack f3368,pack f3363,pack f3362,pack f691] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3567 : H a 0xa54a64a41a48a4c := rup [pack f1,pack f3366,pack f3363,pack f3361,pack f697] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3568 : H a 0xa64a4ca54a47 := rup [pack f1,pack f3366,pack f3363,pack f3361,pack f699] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3569 : H a 0xa64a48a54a4b := rup [pack f1,pack f3366,pack f3363,pack f3361,pack f701] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3570 : H a 0xa48a63a54a4c := rup [pack f1,pack f3366,pack f3363,pack f3361,pack f705] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3571 : H a 0x5815a458c594588 := rup [pack f1,pack f3369,pack f3360,pack f3358,pack f717] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3572 : H a 99254753904007 := rup [pack f1,pack f3369,pack f3360,pack f3358,pack f719] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3573 : H a 98155175232907 := rup [pack f1,pack f3369,pack f3360,pack f3358,pack f721] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3574 : H a 99254753854867 := rup [pack f1,pack f3369,pack f3360,pack f3358,pack f723] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3575 : H a 98155175134627 := rup [pack f1,pack f3369,pack f3360,pack f3358,pack f725] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3576 : H a 0x99498898c9a3 := rup [pack f1,pack f3368,pack f3359,pack f3358,pack f729] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3577 : H a 0x6816886a469468c := rup [pack f1,pack f3367,pack f3360,pack f3357,pack f730] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3578 : H a 0x6a468c694687 := rup [pack f1,pack f3367,pack f3360,pack f3357,pack f732] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3579 : H a 0x6886946a468b := rup [pack f1,pack f3367,pack f3360,pack f3357,pack f734] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3580 : H a 0x6a468868c693 := rup [pack f1,pack f3367,pack f3360,pack f3357,pack f735] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3581 : H a 0x68869468c6a3 := rup [pack f1,pack f3367,pack f3360,pack f3357,pack f737] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3582 : H a 0xa88a94aa4a8b := rup [pack f1,pack f3366,pack f3359,pack f3357,pack f740] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3583 : H a 0xca4c8cc94c87 := rup [pack f1,pack f3365,pack f3358,pack f3357,pack f745] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3584 : H a 0xca4c88c8cc93 := rup [pack f1,pack f3365,pack f3358,pack f3357,pack f749] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3585 : H a 0xca3c8cc88c94 := rup [pack f1,pack f3365,pack f3358,pack f3357,pack f751] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3586 : H a 0xb0bb24b08b14 := rup [pack f1,pack f3363,pack f3359,pack f3356,pack f761] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3587 : H a 0xd14d08d0cd23 := rup [pack f1,pack f3362,pack f3358,pack f3356,pack f770] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3588 : H a 0xe14e24e08e01e0c := rup [pack f1,pack f3361,pack f3357,pack f3356,pack f771] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3589 : H a 0xe24e08e14e0b := rup [pack f1,pack f3361,pack f3357,pack f3356,pack f774] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3590 : H a 0xe0ce08e24e13 := rup [pack f1,pack f3361,pack f3357,pack f3356,pack f776] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3591 : H a 14688706 := rup [pack f1,pack f779] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3592 : H a 14684609 := rup [pack f1,pack f780] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3593 : H a 13640386 := rup [pack f1,pack f781] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3594 : H a 13636289 := rup [pack f1,pack f782] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3595 : H a 11543746 := rup [pack f1,pack f783] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3596 : H a 11539649 := rup [pack f1,pack f784] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3597 : H a 7350466 := rup [pack f1,pack f785] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3598 : H a 7346369 := rup [pack f1,pack f786] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3599 : H a 13116226 := rup [pack f1,pack f787] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3600 : H a 13112129 := rup [pack f1,pack f788] (by dsimp only [pack,List.map]; decide +kernel)
 end BorsukCert
 
 namespace BorsukCert
 variable {a : ℕ → Bool} [Legal a]
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3601 : H a 11019586 := rup [pack f1,pack f789] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3602 : H a 6826306 := rup [pack f1,pack f791] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3603 : H a 6822209 := rup [pack f1,pack f792] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3604 : H a 9971266 := rup [pack f1,pack f793] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3605 : H a 9967169 := rup [pack f1,pack f794] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3606 : H a 5777986 := rup [pack f1,pack f795] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3607 : H a 5773889 := rup [pack f1,pack f796] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3608 : H a 3681346 := rup [pack f1,pack f797] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3609 : H a 3677249 := rup [pack f1,pack f798] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3610 : H a 20436492994 := rup [pack f1,pack f799] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3611 : H a 37617410498 := rup [pack f1,pack f801] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3612 : H a 20436494530 := rup [pack f1,pack f803] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3613 : H a 20443833026 := rup [pack f1,pack f804] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3614 : H a 13997711810 := rup [pack f1,pack f805] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3615 : H a 14001906114 := rup [pack f1,pack f807] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3616 : H a 13985124801 := rup [pack f1,pack f808] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3617 : H a 39763846466 := rup [pack f1,pack f809] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3618 : H a 39750734273 := rup [pack f1,pack f810] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3619 : H a 13980932417 := rup [pack f1,pack f812] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3620 : H a 13998760642 := rup [pack f1,pack f813] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3621 : H a 14002954946 := rup [pack f1,pack f814] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3622 : H a 44043604673 := rup [pack f1,pack f815] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3623 : H a 44063531714 := rup [pack f1,pack f816] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3624 : H a 44046750401 := rup [pack f1,pack f817] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3625 : H a 14002955842 := rup [pack f1,pack f818] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3626 : H a 44043605569 := rup [pack f1,pack f819] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3627 : H a 20441212226 := rup [pack f1,pack f820] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3628 : H a 20423382593 := rup [pack f1,pack f821] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3629 : H a 20440165442 := rup [pack f1,pack f822] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3630 : H a 20447503938 := rup [pack f1,pack f824] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3631 : H a 52653466946 := rup [pack f1,pack f826] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3632 : H a 22578206273 := rup [pack f1,pack f827] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3633 : H a 44049897665 := rup [pack f1,pack f829] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3634 : H a 39774857410 := rup [pack f1,pack f830] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3635 : H a 44066155586 := rup [pack f1,pack f832] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3636 : H a 39772761154 := rup [pack f1,pack f833] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3637 : H a 15059128769 := rup [pack f1,pack f835] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3638 : H a 23657720194 := rup [pack f1,pack f836] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3639 : H a 7538743681 := rup [pack f1,pack f837] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3640 : H a 23665845122 := rup [pack f1,pack f838] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3641 : H a 23660865154 := rup [pack f1,pack f842] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3642 : H a 27939050881 := rup [pack f1,pack f843] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3643 : H a 23660866690 := rup [pack f1,pack f844] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3644 : H a 53708854657 := rup [pack f1,pack f845] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3645 : H a 20441476226 := rup [pack f1,pack f846] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3646 : H a 20430984833 := rup [pack f1,pack f847] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3647 : H a 23662701698 := rup [pack f1,pack f848] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3648 : H a 53710689665 := rup [pack f1,pack f849] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3649 : H a 37625538946 := rup [pack f1,pack f850] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3650 : H a 40828148353 := rup [pack f1,pack f851] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3651 : H a 53713049985 := rup [pack f1,pack f852] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3652 : H a 53731666114 := rup [pack f1,pack f853] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3653 : H a 53714884993 := rup [pack f1,pack f854] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3654 : H a 13979096833 := rup [pack f1,pack f856] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3655 : H a 47281611650 := rup [pack f1,pack f857] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3656 : H a 47264830337 := rup [pack f1,pack f858] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3657 : H a 47281612546 := rup [pack f1,pack f859] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3658 : H a 47264831233 := rup [pack f1,pack f860] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3659 : H a 47281874690 := rup [pack f1,pack f861] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3660 : H a 47268762497 := rup [pack f1,pack f862] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3661 : H a 23663224130 := rup [pack f1,pack f863] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3662 : H a 30103842050 := rup [pack f1,pack f866] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3663 : H a 30095185217 := rup [pack f1,pack f867] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3664 : H a 23669516034 := rup [pack f1,pack f868] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3665 : H a 47287904642 := rup [pack f1,pack f869] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3666 : H a 39771974914 := rup [pack f1,pack f871] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3667 : H a 39755193601 := rup [pack f1,pack f872] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3668 : H a 47287905538 := rup [pack f1,pack f873] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3669 : H a 47288167682 := rup [pack f1,pack f875] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3670 : H a 47271386369 := rup [pack f1,pack f876] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3671 : H a 27940624129 := rup [pack f1,pack f877] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3672 : H a 27965531714 := rup [pack f1,pack f878] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3673 : H a 26891790082 := rup [pack f1,pack f879] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3674 : H a 30096234049 := rup [pack f1,pack f880] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3675 : H a 27948750593 := rup [pack f1,pack f882] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3676 : H a 44067990274 := rup [pack f1,pack f883] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3677 : H a 44051733121 := rup [pack f1,pack f884] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3678 : H a 60173855490 := rup [pack f1,pack f885] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3679 : H a 44051734017 := rup [pack f1,pack f886] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3680 : H a 47292885634 := rup [pack f1,pack f887] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3681 : H a 55864204801 := rup [pack f1,pack f892] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3682 : H a 53735337218 := rup [pack f1,pack f893] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3683 : H a 14684615 := rup [pack f1,pack f3355,pack f1560] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3684 : H a 34781032985 := rup [pack f1,pack f3355,pack f1563] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3685 : H a 13636295 := rup [pack f1,pack f3355,pack f1572] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3686 : H a 4722889415 := rup [pack f1,pack f3355,pack f1573] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3687 : H a 35183071943 := rup [pack f1,pack f3355,pack f1576] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3688 : H a 11539655 := rup [pack f1,pack f3355,pack f1580] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3689 : H a 34780320967 := rup [pack f1,pack f3355,pack f1586] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3690 : H a 34781369543 := rup [pack f1,pack f3355,pack f1587] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3691 : H a 7346375 := rup [pack f1,pack f3355,pack f1602] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3692 : H a 13112135 := rup [pack f1,pack f3355,pack f1605] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3693 : H a 34779796295 := rup [pack f1,pack f3355,pack f1616] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3694 : H a 34783466311 := rup [pack f1,pack f3355,pack f1617] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3695 : H a 35182547783 := rup [pack f1,pack f3355,pack f1623] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3696 : H a 35186217799 := rup [pack f1,pack f3355,pack f1624] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3697 : H a 11015495 := rup [pack f1,pack f3355,pack f1630] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3698 : H a 34784702617 := rup [pack f1,pack f3355,pack f1634] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3699 : H a 34784703001 := rup [pack f1,pack f3355,pack f1635] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3700 : H a 9967175 := rup [pack f1,pack f3355,pack f1651] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3701 : H a 4722890311 := rup [pack f1,pack f3355,pack f1655] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3702 : H a 35183072839 := rup [pack f1,pack f3355,pack f1658] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3703 : H a 5773895 := rup [pack f1,pack f3355,pack f1664] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3704 : H a 4725174425 := rup [pack f1,pack f3355,pack f1672] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3705 : H a 4983528007 := rup [pack f1,pack f3355,pack f1673] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3706 : H a 4987198023 := rup [pack f1,pack f3355,pack f1674] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3707 : H a 3677255 := rup [pack f1,pack f3355,pack f1684] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3708 : H a 34779534215 := rup [pack f1,pack f3355,pack f1697] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3709 : H a 10753415 := rup [pack f1,pack f3355,pack f1703] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3710 : H a 23748252185 := rup [pack f1,pack f3355,pack f1713] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3711 : H a 23742025833 := rup [pack f1,pack f3355,pack f1715] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3712 : H a 9417814129 := rup [pack f1,pack f3355,pack f1723] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3713 : H a 23748350065 := rup [pack f1,pack f3355,pack f1724] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3714 : H a 23748350513 := rup [pack f1,pack f3355,pack f1725] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3715 : H a 6560135 := rup [pack f1,pack f3355,pack f1742] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3716 : H a 9705095 := rup [pack f1,pack f3355,pack f1749] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3717 : H a 34779534983 := rup [pack f1,pack f3355,pack f1755] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3718 : H a 34780321415 := rup [pack f1,pack f3355,pack f1756] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3719 : H a 35182286471 := rup [pack f1,pack f3355,pack f1763] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3720 : H a 35183072903 := rup [pack f1,pack f3355,pack f1764] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3721 : H a 3415175 := rup [pack f1,pack f3355,pack f1781] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3722 : H a 1494326407 := rup [pack f1,pack f3355,pack f1794] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3723 : H a 1495374983 := rup [pack f1,pack f3355,pack f1795] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3724 : H a 9010519175 := rup [pack f1,pack f3355,pack f1796] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3725 : H a 9279020167 := rup [pack f1,pack f3355,pack f1799] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3726 : H a 9413270663 := rup [pack f1,pack f3355,pack f1804] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3727 : H a 34779535111 := rup [pack f1,pack f3355,pack f1821] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3728 : H a 34779797255 := rup [pack f1,pack f3355,pack f1822] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3729 : H a 2891015 := rup [pack f1,pack f3355,pack f1834] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3730 : H a 1842695 := rup [pack f1,pack f3355,pack f1845] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3731 : H a 14684619 := rup [pack f1,pack f3354,pack f2293] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3732 : H a 35186217419 := rup [pack f1,pack f3354,pack f2302] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3733 : H a 20594184741 := rup [pack f1,pack f3354,pack f2317] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3734 : H a 14143869989 := rup [pack f1,pack f3354,pack f2346] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3735 : H a 35185275057 := rup [pack f1,pack f3354,pack f2347] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3736 : H a 35185275953 := rup [pack f1,pack f3354,pack f2348] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3737 : H a 35182548299 := rup [pack f1,pack f3354,pack f2363] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3738 : H a 39915246629 := rup [pack f1,pack f3354,pack f2370] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3739 : H a 5773899 := rup [pack f1,pack f3354,pack f2375] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3740 : H a 44212310181 := rup [pack f1,pack f3354,pack f2387] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3741 : H a 35182286219 := rup [pack f1,pack f3354,pack f2427] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3742 : H a 9420608907 := rup [pack f1,pack f3354,pack f2428] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3743 : H a 6560139 := rup [pack f1,pack f3354,pack f2439] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3744 : H a 4922585189 := rup [pack f1,pack f3354,pack f2454] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3745 : H a 3415179 := rup [pack f1,pack f3354,pack f2471] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3746 : H a 53872840805 := rup [pack f1,pack f3354,pack f2484] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3747 : H a 53872841253 := rup [pack f1,pack f3354,pack f2485] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3748 : H a 53873938737 := rup [pack f1,pack f3354,pack f2489] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3749 : H a 4987659 := rup [pack f1,pack f3354,pack f2506] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3750 : H a 2891019 := rup [pack f1,pack f3354,pack f2519] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3751 : H a 1426677003 := rup [pack f1,pack f3354,pack f2526] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3752 : H a 1842699 := rup [pack f1,pack f3354,pack f2536] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3753 : H a 5131776177 := rup [pack f1,pack f3354,pack f2540] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3754 : H a 14684627 := rup [pack f1,pack f3353,pack f2719] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3755 : H a 35051966931 := rup [pack f1,pack f3353,pack f2728] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3756 : H a 34981696211 := rup [pack f1,pack f3353,pack f2733] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3757 : H a 34981696723 := rup [pack f1,pack f3353,pack f2738] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3758 : H a 34982745299 := rup [pack f1,pack f3353,pack f2739] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3759 : H a 7346387 := rup [pack f1,pack f3353,pack f2743] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3760 : H a 13112147 := rup [pack f1,pack f3353,pack f2747] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3761 : H a 34578420563 := rup [pack f1,pack f3353,pack f2758] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3762 : H a 34582090579 := rup [pack f1,pack f3353,pack f2759] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3763 : H a 2772587347 := rup [pack f1,pack f3353,pack f2760] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3764 : H a 34981172051 := rup [pack f1,pack f3353,pack f2761] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3765 : H a 34984842067 := rup [pack f1,pack f3353,pack f2762] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3766 : H a 35051090089 := rup [pack f1,pack f3353,pack f2764] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3767 : H a 35051967315 := rup [pack f1,pack f3353,pack f2765] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3768 : H a 35048297811 := rup [pack f1,pack f3353,pack f2787] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3769 : H a 6822227 := rup [pack f1,pack f3353,pack f2793] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3770 : H a 2369837395 := rup [pack f1,pack f3353,pack f2797] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3771 : H a 17868429651 := rup [pack f1,pack f3353,pack f2799] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3772 : H a 34981697107 := rup [pack f1,pack f3353,pack f2804] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3773 : H a 5773907 := rup [pack f1,pack f3353,pack f2808] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3774 : H a 4523896973 := rup [pack f1,pack f3353,pack f2814] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3775 : H a 4523897869 := rup [pack f1,pack f3353,pack f2815] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3776 : H a 17801304659 := rup [pack f1,pack f3353,pack f2816] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3777 : H a 12850067 := rup [pack f1,pack f3353,pack f2827] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3778 : H a 10753427 := rup [pack f1,pack f3353,pack f2831] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3779 : H a 34980910483 := rup [pack f1,pack f3353,pack f2837] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3780 : H a 34982745491 := rup [pack f1,pack f3353,pack f2838] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3781 : H a 6560147 := rup [pack f1,pack f3353,pack f2846] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3782 : H a 28237254757 := rup [pack f1,pack f3353,pack f2855] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3783 : H a 28244594981 := rup [pack f1,pack f3353,pack f2856] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3784 : H a 3415187 := rup [pack f1,pack f3353,pack f2866] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3785 : H a 54007058981 := rup [pack f1,pack f3353,pack f2876] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3786 : H a 54006288681 := rup [pack f1,pack f3353,pack f2879] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3787 : H a 54008123689 := rup [pack f1,pack f3353,pack f2880] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3788 : H a 4987667 := rup [pack f1,pack f3353,pack f2894] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3789 : H a 2891027 := rup [pack f1,pack f3353,pack f2899] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3790 : H a 14684643 := rup [pack f1,pack f3352,pack f2916] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3791 : H a 17601278489 := rup [pack f1,pack f3352,pack f2924] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3792 : H a 34781147673 := rup [pack f1,pack f3352,pack f2925] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3793 : H a 34713195235 := rup [pack f1,pack f3352,pack f2931] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3794 : H a 4722889443 := rup [pack f1,pack f3352,pack f2934] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3795 : H a 11539683 := rup [pack f1,pack f3352,pack f2935] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3796 : H a 4722889955 := rup [pack f1,pack f3352,pack f2944] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3797 : H a 34784293401 := rup [pack f1,pack f3352,pack f2945] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3798 : H a 7346403 := rup [pack f1,pack f3352,pack f2951] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3799 : H a 4515223779 := rup [pack f1,pack f3352,pack f2954] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3800 : H a 17600452835 := rup [pack f1,pack f3352,pack f2958] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3801 : H a 17601501411 := rup [pack f1,pack f3352,pack f2959] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3802 : H a 13112163 := rup [pack f1,pack f3352,pack f2961] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3803 : H a 14546457621 := rup [pack f1,pack f3352,pack f2968] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3804 : H a 2508280675 := rup [pack f1,pack f3352,pack f2969] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3805 : H a 34782720153 := rup [pack f1,pack f3352,pack f2976] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3806 : H a 34782721049 := rup [pack f1,pack f3352,pack f2977] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3807 : H a 9009993059 := rup [pack f1,pack f3352,pack f2992] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3808 : H a 34779796835 := rup [pack f1,pack f3352,pack f2993] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3809 : H a 34781369699 := rup [pack f1,pack f3352,pack f2994] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3810 : H a 6822243 := rup [pack f1,pack f3352,pack f2999] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3811 : H a 40319946905 := rup [pack f1,pack f3352,pack f3009] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3812 : H a 34713196131 := rup [pack f1,pack f3352,pack f3015] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3813 : H a 4722890339 := rup [pack f1,pack f3352,pack f3018] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3814 : H a 5773923 := rup [pack f1,pack f3352,pack f3020] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3815 : H a 3677283 := rup [pack f1,pack f3352,pack f3047] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3816 : H a 4515224675 := rup [pack f1,pack f3352,pack f3057] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3817 : H a 4727386265 := rup [pack f1,pack f3352,pack f3061] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3818 : H a 12850083 := rup [pack f1,pack f3352,pack f3069] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3819 : H a 34779534243 := rup [pack f1,pack f3352,pack f3075] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3820 : H a 10753443 := rup [pack f1,pack f3352,pack f3078] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3821 : H a 34578159011 := rup [pack f1,pack f3352,pack f3088] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3822 : H a 1434539427 := rup [pack f1,pack f3352,pack f3090] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3823 : H a 8950732195 := rup [pack f1,pack f3352,pack f3091] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3824 : H a 34779534755 := rup [pack f1,pack f3352,pack f3094] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3825 : H a 9017857443 := rup [pack f1,pack f3352,pack f3095] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3826 : H a 6560163 := rup [pack f1,pack f3352,pack f3107] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3827 : H a 17601501603 := rup [pack f1,pack f3352,pack f3109] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3828 : H a 9705123 := rup [pack f1,pack f3352,pack f3112] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3829 : H a 34779535011 := rup [pack f1,pack f3352,pack f3129] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3830 : H a 4722890403 := rup [pack f1,pack f3352,pack f3130] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3831 : H a 5511843 := rup [pack f1,pack f3352,pack f3140] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3832 : H a 4718697123 := rup [pack f1,pack f3352,pack f3145] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3833 : H a 3415203 := rup [pack f1,pack f3352,pack f3148] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3834 : H a 54275395661 := rup [pack f1,pack f3352,pack f3164] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3835 : H a 54275428437 := rup [pack f1,pack f3352,pack f3167] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3836 : H a 54275428885 := rup [pack f1,pack f3352,pack f3168] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3837 : H a 4714765475 := rup [pack f1,pack f3352,pack f3174] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3838 : H a 54274658841 := rup [pack f1,pack f3352,pack f3175] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3839 : H a 4727648793 := rup [pack f1,pack f3352,pack f3176] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3840 : H a 9180963 := rup [pack f1,pack f3352,pack f3185] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3841 : H a 1493800739 := rup [pack f1,pack f3352,pack f3192] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3842 : H a 34779535139 := rup [pack f1,pack f3352,pack f3193] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3843 : H a 34779797283 := rup [pack f1,pack f3352,pack f3194] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3844 : H a 4987683 := rup [pack f1,pack f3352,pack f3203] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3845 : H a 47836139673 := rup [pack f1,pack f3352,pack f3223] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3846 : H a 2891043 := rup [pack f1,pack f3352,pack f3238] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3847 : H a 1293999395 := rup [pack f1,pack f3352,pack f3247] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3848 : H a 1428249891 := rup [pack f1,pack f3352,pack f3248] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3849 : H a 2569116963 := rup [pack f1,pack f3352,pack f3250] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3850 : H a 1842723 := rup [pack f1,pack f3352,pack f3255] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3851 : H a 4729221273 := rup [pack f1,pack f3352,pack f3277] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3852 : H a 0xb08348328059305318310819 := rup [pack f1,pack f3708,pack f3727,pack f193] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3853 : H a 0x58848534249868849032281a := rup [pack f1,pack f1470,pack f1581,pack f3484,pack f188] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3854 : H a 0xa6382ac81322305 := rup [pack f1,pack f704,pack f3709,pack f3547,pack f3600,pack f1305,pack f3541,pack f3595,pack f3646,pack f731,pack f568,pack f3602,pack f1095,pack f3853,pack f3550,pack f599,pack f3551,pack f3657,pack f913,pack f3798,pack f3655,pack f947,pack f3815,pack f3030,pack f1436,pack f3692,pack f323,pack f631,pack f927,pack f758,pack f2586,pack f569,pack f549,pack f618,pack f934,pack f3552,pack f906,pack f898,pack f896,pack f1339,pack f1110,pack f3852] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3855 : H a 0xa6382ac81322 := rup [pack f1,pack f3549,pack f3600,pack f3854,pack f2888,pack f2496,pack f3437,pack f3583] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3856 : H a 44619181185 := rup [pack f1,pack f3547,pack f3030,pack f3814,pack f1246,pack f323,pack f631,pack f3541,pack f3595,pack f927,pack f704,pack f3709,pack f568,pack f557,pack f3600,pack f3646,pack f3655,pack f3657,pack f1305,pack f731,pack f3602,pack f1436,pack f3815,pack f947,pack f3798,pack f913,pack f1095,pack f3551,pack f3855,pack f900,pack f3552,pack f258,pack f934,pack f1469,pack f3004,pack f3484,pack f569,pack f188,pack f1812,pack f1813,pack f1814,pack f470,pack f2585,pack f1582,pack f1584,pack f1596,pack f1591,pack f457,pack f1336,pack f1369,pack f1300,pack f527,pack f67] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3857 : H a 0xa41485c886814904988a8c410e8873 := rup [pack f1,pack f3709,pack f443,pack f470,pack f493,pack f2575,pack f2577,pack f2581,pack f3719,pack f987,pack f1456,pack f1460,pack f1154,pack f3484,pack f101] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3858 : H a 0xa6382a321701868 := rup [pack f1,pack f704,pack f3547,pack f3856,pack f744,pack f3814,pack f3647,pack f557,pack f3599,pack f1094,pack f1322,pack f3030,pack f3626,pack f1487,pack f3603,pack f3598,pack f3634,pack f3675,pack f1396,pack f3857,pack f777,pack f772,pack f3622,pack f3611,pack f1332,pack f1102,pack f3593,pack f3663,pack f3654,pack f3798,pack f3541,pack f3595,pack f967,pack f1543,pack f3604,pack f3810,pack f955,pack f919,pack f750,pack f331,pack f323,pack f320,pack f631,pack f927,pack f569,pack f561,pack f3054,pack f935,pack f3552,pack f230,pack f908,pack f907,pack f904,pack f905,pack f1512,pack f3246,pack f1364,pack f1124,pack f3429,pack f1134,pack f1384,pack f1685,pack f1395,pack f1139,pack f642,pack f91,pack f225,pack f39,pack f220,pack f36,pack f3404,pack f135,pack f3522,pack f2726] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3859 : H a 0xa6382a321701 := rup [pack f1,pack f704,pack f3856,pack f3599,pack f3622,pack f3593,pack f3626,pack f3604,pack f3814,pack f3647,pack f3603,pack f325,pack f320,pack f3820,pack f3598,pack f3654,pack f3675,pack f3634,pack f3611,pack f715,pack f3858,pack f168,pack f1435,pack f1437,pack f1438,pack f1443,pack f1444,pack f1448,pack f2597,pack f2135,pack f1875,pack f3031,pack f1452,pack f3028,pack f3791,pack f3827,pack f3027,pack f1011,pack f1006,pack f985,pack f998,pack f2077,pack f571,pack f2140,pack f297,pack f3553,pack f3431,pack f2392,pack f2819,pack f979,pack f982,pack f1666,pack f3570] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3860 : H a 0xa6382a702867 := rup [pack f1,pack f3814,pack f3661,pack f3547,pack f3030,pack f704,pack f3856,pack f3599,pack f3622,pack f1543,pack f3626,pack f1487,pack f320,pack f3541,pack f3595,pack f631,pack f131,pack f1434,pack f1437,pack f1631,pack f1533,pack f3807,pack f1515,pack f3426,pack f132,pack f2364,pack f468] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3861 : H a 0xa6382a702219099 := rup [pack f1,pack f3541,pack f3595,pack f1515,pack f3860,pack f3814,pack f3661,pack f3831,pack f3659,pack f3815,pack f3547,pack f3030,pack f704,pack f3856,pack f3599,pack f3626,pack f1487,pack f3647,pack f2691,pack f3810,pack f750,pack f327,pack f325,pack f323,pack f3535,pack f631,pack f1631,pack f3032,pack f3807,pack f3849,pack f3426,pack f2587,pack f620,pack f344,pack f569,pack f2638,pack f595] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3862 : H a 0xa6382a702219 := rup [pack f1,pack f3860,pack f3547,pack f3030,pack f704,pack f3856,pack f3599,pack f3626,pack f3604,pack f3597,pack f3650,pack f1424,pack f3541,pack f3659,pack f3815,pack f3622,pack f1543,pack f3814,pack f3647,pack f3810,pack f3603,pack f557,pack f1322,pack f1094,pack f744,pack f323,pack f3709,pack f1506,pack f3861,pack f3041,pack f3031,pack f1522,pack f3028,pack f3801,pack f3038,pack f3037,pack f3044,pack f569,pack f77,pack f32,pack f2578,pack f123,pack f212,pack f3484] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3863 : H a 44619178785 := rup [pack f1,pack f3814,pack f3856,pack f3647,pack f3603,pack f704,pack f557,pack f3599,pack f1322,pack f1094,pack f744,pack f3547,pack f3030,pack f2031,pack f322,pack f3541,pack f3595,pack f3709,pack f967,pack f1969,pack f3859,pack f3659,pack f2073,pack f3862,pack f263,pack f1468,pack f277,pack f3444,pack f3484,pack f1588,pack f186] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3864 : H a 44619179778 := rup [pack f1,pack f3856,pack f3863,pack f899,pack f704,pack f3599,pack f3622,pack f1346,pack f3626,pack f3604,pack f694,pack f3814,pack f3647,pack f3603,pack f557,pack f1322,pack f1094,pack f955,pack f919,pack f744,pack f3547,pack f3030,pack f631,pack f3541,pack f3595,pack f927,pack f3709,pack f568,pack f753,pack f3597,pack f3659,pack f3862,pack f3650,pack f1116,pack f3707,pack f258,pack f1468,pack f1424,pack f3552,pack f3484,pack f271,pack f974,pack f960,pack f971,pack f186,pack f3717,pack f1835,pack f1059,pack f1267,pack f163,pack f1504,pack f201] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3865 : H a 44619178522 := rup [pack f1,pack f704,pack f3547,pack f3856,pack f744,pack f3814,pack f3647,pack f557,pack f3599,pack f1094,pack f1322,pack f3030,pack f3626,pack f1487,pack f3603,pack f3864,pack f3598,pack f3634,pack f3675,pack f1396,pack f3857,pack f3798,pack f3863,pack f899,pack f3810,pack f955,pack f919,pack f323,pack f631,pack f3541,pack f3595,pack f927,pack f258,pack f1437,pack f3552,pack f569,pack f958,pack f3062,pack f539,pack f3056,pack f3548] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3866 : H a 0x588485c88341490498219819 := rup [pack f1,pack f3690,pack f1471,pack f186,pack f3484] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3867 : H a 10893354 := rup [pack f1,pack f631,pack f3541,pack f3595,pack f927,pack f704,pack f3709,pack f3814,pack f557,pack f3547,pack f3030,pack f3856,pack f744,pack f3599,pack f3647,pack f919,pack f955,pack f1094,pack f3626,pack f3622,pack f1322,pack f3603,pack f694,pack f3604,pack f3593,pack f3863,pack f899,pack f3864,pack f3598,pack f3654,pack f3663,pack f3634,pack f3652,pack f1263,pack f1062,pack f679,pack f3865,pack f1426,pack f3866,pack f271,pack f1581,pack f3552,pack f166,pack f942,pack f3473,pack f1777,pack f3142,pack f2865,pack f3435] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3868 : H a 2659 := rup [pack f1,pack f631,pack f3541,pack f3595,pack f3867,pack f3521,pack f469,pack f3544,pack f1600,pack f116,pack f134,pack f3758,pack f3733,pack f3464] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3869 : H a 0xc88342322306 := rup [pack f1,pack f3599,pack f2888,pack f2496,pack f3437,pack f3585] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3870 : H a 0x5884c8c88485490498688 := rup [pack f1,pack f181,pack f3484] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3871 : H a 8558215 := rup [pack f1,pack f3521,pack f469,pack f273,pack f3716,pack f1761,pack f1770,pack f1774] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3872 : H a 0x6882195884c81e4564c88485342364490 := rup [pack f1,pack f3599,pack f1402,pack f3004,pack f3870,pack f503,pack f179,pack f2083,pack f1469,pack f543,pack f540,pack f1320] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3873 : H a 0x829219c88485 := rup [pack f1,pack f3521,pack f273,pack f3809,pack f3792,pack f3690,pack f3710,pack f3871,pack f1931,pack f2967,pack f3004,pack f3599,pack f1402,pack f3872,pack f16,pack f34,pack f376,pack f3770,pack f2554,pack f541,pack f540,pack f1088,pack f1091,pack f1081,pack f1469,pack f1079,pack f1085,pack f178,pack f1307,pack f356,pack f3499,pack f3564] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3874 : H a 0x83b219486941 := rup [pack f1,pack f1930,pack f3833,pack f3600,pack f180,pack f273,pack f3825,pack f3797,pack f3603,pack f3828,pack f1925,pack f1950,pack f2615,pack f2163,pack f1928,pack f579,pack f156,pack f2778,pack f2354,pack f3413] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3875 : H a 79591132923042 := rup [pack f1,pack f3600,pack f2778,pack f2354,pack f3413] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3876 : H a 0x4e45a44a8ca44a14ac4b4 := rup [pack f1,pack f589,pack f579] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3877 : H a 0x83b2191464b3 := rup [pack f1,pack f273,pack f3809,pack f3792,pack f3684,pack f3699,pack f469,pack f447,pack f464,pack f3737,pack f3732,pack f3426,pack f3557,pack f1943,pack f3403] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3878 : H a 35049804934 := rup [pack f1,pack f3521,pack f273,pack f3825,pack f3797,pack f180,pack f1930,pack f3833,pack f3874,pack f690,pack f3602,pack f1235,pack f1926,pack f150,pack f3875,pack f3877,pack f3876,pack f296,pack f315,pack f582,pack f2160,pack f3766,pack f3768,pack f3755,pack f3829,pack f233,pack f480,pack f3371] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3879 : H a 35049804971 := rup [pack f1,pack f3878,pack f3873,pack f3723,pack f233,pack f1786,pack f542,pack f3521,pack f1931,pack f1815,pack f296,pack f315,pack f3768,pack f1237,pack f3771,pack f3755,pack f3371] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3880 : H a 0x8292194a8ca41c2 := rup [pack f1,pack f3868,pack f3879,pack f3878,pack f3521,pack f1931,pack f3873,pack f1786,pack f1815,pack f2244,pack f1814,pack f2699,pack f191,pack f273,pack f3825,pack f3809,pack f3797,pack f3699,pack f469,pack f3614,pack f3615,pack f1941,pack f3831,pack f3426,pack f1539,pack f2613,pack f3288,pack f635,pack f3563,pack f3737,pack f3876,pack f3414,pack f3768,pack f2780,pack f2786,pack f1648,pack f2371,pack f2800,pack f3499] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3881 : H a 31344203403732 := rup [pack f1,pack f3556,pack f3403] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3882 : H a 0x8292198204a8ca4 := rup [pack f1,pack f3879,pack f3878,pack f3873,pack f3723,pack f1782,pack f3521,pack f1931,pack f1786,pack f1815,pack f1814,pack f3724,pack f273,pack f3825,pack f3792,pack f3797,pack f3684,pack f469,pack f3880,pack f3592,pack f3730,pack f1936,pack f1538,pack f3411,pack f1135,pack f3881,pack f498,pack f3557,pack f2730,pack f3755,pack f2721,pack f2731,pack f1063,pack f335,pack f362,pack f3732,pack f2297,pack f1490,pack f1218,pack f1604,pack f1325,pack f128,pack f1101,pack f1118,pack f1387,pack f1355,pack f1279,pack f464,pack f1748,pack f93,pack f40,pack f3876,pack f192,pack f1665,pack f1828,pack f217] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3883 : H a 0x83b21934216205a11a23c820ca3 := rup [pack f1,pack f255,pack f253,pack f236,pack f235,pack f3160,pack f3162,pack f3159,pack f3172,pack f1925,pack f2066,pack f2008,pack f27,pack f3603,pack f274,pack f2041,pack f1987,pack f264] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3884 : H a 1156263 := rup [pack f1,pack f3868,pack f100,pack f122,pack f1466,pack f3776,pack f3740,pack f3568,pack f3567] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3885 : H a 35049807012 := rup [pack f1,pack f3878,pack f3873,pack f3724,pack f3884,pack f1783,pack f3723,pack f1782,pack f3521,pack f273,pack f3792,pack f3684,pack f3882,pack f3880,pack f972,pack f3592,pack f1936,pack f3881,pack f2731] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3886 : H a 8557081 := rup [pack f1,pack f3521,pack f273,pack f3797,pack f3825,pack f3878,pack f1931,pack f3873,pack f1786,pack f3723,pack f3724,pack f1814,pack f1815,pack f1791,pack f458,pack f3879,pack f3884,pack f3885,pack f3159,pack f3883,pack f3877,pack f37,pack f591,pack f3115] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3887 : H a 0x8194a8ca36482c82502586a481fc87 := rup [pack f1,pack f3868,pack f88,pack f37,pack f750,pack f3802,pack f590,pack f1609,pack f3833,pack f191,pack f223,pack f3017,pack f2561,pack f2093,pack f2933,pack f552,pack f551,pack f160,pack f961,pack f1783,pack f1816,pack f152,pack f3607,pack f3796,pack f3081,pack f2619,pack f2167,pack f591] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3888 : H a 0x83b4a8ca36a480d119 := rup [pack f1,pack f3833,pack f273,pack f3796,pack f3161,pack f1927,pack f3183,pack f3607,pack f3079,pack f2167,pack f2619,pack f591] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3889 : H a 0x8294a8ca381f := rup [pack f1,pack f3521,pack f273,pack f3886,pack f3158,pack f3121,pack f3833,pack f1930,pack f750,pack f3802,pack f596,pack f643,pack f1254,pack f469,pack f1048,pack f1578,pack f1659,pack f37,pack f3887,pack f3888,pack f3160,pack f3177,pack f1938,pack f1937,pack f3171,pack f3170,pack f3216,pack f1493,pack f3163,pack f3819,pack f3842,pack f2652,pack f2199,pack f598,pack f3869] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3890 : H a 0x829ca382011a := rup [pack f1,pack f3521,pack f3833,pack f1930,pack f750,pack f3802,pack f3886,pack f3158,pack f590,pack f258,pack f273,pack f246,pack f3160,pack f3177,pack f1938,pack f1937,pack f3171,pack f3170,pack f3216,pack f1493,pack f1829,pack f3819,pack f3842,pack f2652,pack f44,pack f2199,pack f2512,pack f598,pack f3524,pack f956,pack f920,pack f3552] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3891 : H a 35052489891 := rup [pack f1,pack f3868,pack f3886,pack f258,pack f3521,pack f273,pack f596,pack f750,pack f3833,pack f3802,pack f1930,pack f3889,pack f3890,pack f3813,pack f3794,pack f3161,pack f1413,pack f3837,pack f1927,pack f1946,pack f1944,pack f230,pack f2564,pack f2097,pack f3605,pack f926,pack f3594,pack f551,pack f946,pack f910,pack f3552] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3892 : H a 0x83bca4119342246 := rup [pack f1,pack f3868,pack f3599,pack f1413,pack f1930,pack f676,pack f273,pack f3794,pack f3813,pack f1927,pack f2564,pack f2097,pack f551,pack f2495,pack f2886,pack f3437,pack f3583] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3893 : H a 0x83b348249948b08c93 := rup [pack f1,pack f469,pack f273,pack f513,pack f533,pack f2869,pack f1826,pack f1641,pack f1038,pack f1405,pack f1569,pack f1701,pack f1499,pack f1106,pack f146,pack f195,pack f3523,pack f193,pack f2878] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3894 : H a 0x8294a8119342262c87 := rup [pack f1,pack f3521,pack f3891,pack f3892,pack f1928,pack f3606,pack f273,pack f3083,pack f670,pack f3796,pack f3886,pack f3722,pack f1816,pack f1817,pack f2618,pack f2166,pack f3876,pack f1644,pack f1828,pack f3893,pack f3583,pack f392,pack f434,pack f2476,pack f1338,pack f1238,pack f1498,pack f1824,pack f1640,pack f1700,pack f1404,pack f1566,pack f145,pack f3523,pack f194,pack f2487,pack f193] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3895 : H a 0x829ca4119342c88 := rup [pack f1,pack f3521,pack f3892,pack f3599,pack f1413,pack f670,pack f273,pack f3701,pack f3686,pack f469,pack f3437,pack f513,pack f533,pack f3584,pack f1046,pack f392,pack f434,pack f1251,pack f160,pack f152] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3896 : H a 0x8294a8119342 := rup [pack f1,pack f3891,pack f3895,pack f1784,pack f3894] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3897 : H a 0x83b4a8ca44e46a43414a1245 := rup [pack f1,pack f273,pack f1928,pack f3083,pack f3606,pack f2620,pack f2168,pack f579] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3898 : H a 0x83b4a8ca44e46a4341245 := rup [pack f1,pack f3868,pack f1931,pack f1928,pack f3897,pack f3606,pack f2822,pack f2395,pack f3568,pack f3567] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3899 : H a 57257420538708 := rup [pack f1,pack f3413,pack f3560] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3900 : H a 0x8294a8119364 := rup [pack f1,pack f3521,pack f3896,pack f1931,pack f3891,pack f273,pack f3796,pack f3830,pack f3898,pack f156,pack f3875,pack f469,pack f3899,pack f3561,pack f3767,pack f3736,pack f315,pack f464,pack f587,pack f3876] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3901 : H a 0x829820119c8258113c51cc1c19c89c91c := rup [pack f1,pack f3886,pack f263,pack f262,pack f3521,pack f274,pack f1968,pack f1953,pack f3438,pack f247] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3902 : H a 0x819c8248616896424658136391b226 := rup [pack f1,pack f2028,pack f2033,pack f2032,pack f3642,pack f2920,pack f2988,pack f2084,pack f2555,pack f547] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3903 : H a 0x8294a8820119 := rup [pack f1,pack f3891,pack f3886,pack f3521,pack f273,pack f3796,pack f3830,pack f3896,pack f3600,pack f1931,pack f1401,pack f3003,pack f3898,pack f156,pack f1927,pack f1879,pack f3875,pack f3900,pack f3806,pack f3805,pack f268,pack f269,pack f241,pack f244,pack f3901,pack f3902,pack f2029,pack f3595,pack f1932,pack f2172,pack f2624,pack f587,pack f3876] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3904 : H a 0x82982012019c341246225c1b := rup [pack f1,pack f3521,pack f1927,pack f3607,pack f1931,pack f156,pack f3875,pack f184,pack f3600,pack f3886,pack f258,pack f469,pack f273,pack f269,pack f430,pack f2057,pack f2059,pack f2060,pack f3806,pack f3591,pack f895,pack f3899,pack f3561,pack f3767,pack f3766,pack f2777,pack f2756,pack f2771,pack f2773,pack f2763,pack f3736,pack f2353,pack f2848,pack f1293,pack f2794,pack f390,pack f948,pack f3738,pack f1066,pack f1650,pack f3499,pack f3442,pack f3552,pack f3636,pack f3666,pack f922] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3905 : H a 0x82934124689b := rup [pack f1,pack f3521,pack f1927,pack f3607,pack f156,pack f1931,pack f184,pack f3600,pack f469,pack f273,pack f244,pack f387,pack f2003,pack f2002,pack f3698,pack f3843,pack f3728,pack f3808,pack f3805,pack f124,pack f3899,pack f3561,pack f3767,pack f3766,pack f2777,pack f2771,pack f2766,pack f3735,pack f317,pack f1345,pack f2901,pack f435,pack f2666,pack f1111,pack f203,pack f3587,pack f3433,pack f610] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3906 : H a 0x83b4a8ca434124685b := rup [pack f1,pack f1931,pack f156,pack f3875,pack f1927,pack f273,pack f236,pack f1973,pack f3824,pack f3829,pack f3602,pack f1925,pack f2615,pack f2163,pack f3876,pack f585] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3907 : H a 0x8294a8820341246 := rup [pack f1,pack f3903,pack f255,pack f251,pack f246,pack f3891,pack f3886,pack f263,pack f3871,pack f3521,pack f3905,pack f3906,pack f274,pack f2057,pack f3904,pack f2058,pack f2063,pack f2064,pack f1942,pack f3782,pack f3744,pack f1925,pack f3581,pack f3577] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3908 : H a 0x8294a8820341 := rup [pack f1,pack f3868,pack f3903,pack f3891,pack f3521,pack f273,pack f3600,pack f1931,pack f1412,pack f3907,pack f1928,pack f3083,pack f1947,pack f1945,pack f3606,pack f1948,pack f2563,pack f2096,pack f696,pack f657,pack f2620,pack f2168,pack f1933,pack f555,pack f197,pack f3899,pack f3875,pack f3561,pack f2777,pack f3876,pack f2353,pack f1681,pack f2940,pack f3432,pack f422,pack f3569,pack f2950,pack f529] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3909 : H a 0x83b4a8ca43425a44e3 := rup [pack f1,pack f1930,pack f273,pack f665,pack f3795,pack f2939,pack f1949,pack f2171,pack f2623,pack f736,pack f585] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3910 : H a 0x8194a8ca43425a44e44a14ac := rup [pack f1,pack f3876,pack f583,pack f2606,pack f3828,pack f3121,pack f3138,pack f3115] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3911 : H a 0x82915cc814852454ab := rup [pack f1,pack f3521,pack f1928,pack f3606,pack f296,pack f315,pack f379,pack f2154,pack f2152,pack f3768,pack f1237,pack f3771,pack f3755,pack f2554,pack f2158,pack f3371] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3912 : H a 0x8294a8820245 := rup [pack f1,pack f3868,pack f3521,pack f3908,pack f1930,pack f3599,pack f3903,pack f249,pack f3891,pack f3871,pack f469,pack f273,pack f2836,pack f1928,pack f3083,pack f2424,pack f3572,pack f3606,pack f3909,pack f3911,pack f3910,pack f1665,pack f3432,pack f357,pack f422,pack f3569,pack f1313,pack f1593,pack f495,pack f529,pack f1084,pack f3870,pack f188] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3913 : H a 96849505174924 := rup [pack f1,pack f3574,pack f3571] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3914 : H a 0x829354258a5427490658b593251066 := rup [pack f1,pack f3521,pack f469,pack f3741,pack f3886,pack f260,pack f2432,pack f2433,pack f2434,pack f2834,pack f2805,pack f484,pack f2734] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3915 : H a 35052488736 := rup [pack f1,pack f3891,pack f3886,pack f3521,pack f3903,pack f3908,pack f674,pack f3599,pack f1930,pack f3912,pack f154,pack f155,pack f1927,pack f1946,pack f1944,pack f3607,pack f3773,pack f3644,pack f3648,pack f2564,pack f3605,pack f3715,pack f1929,pack f3594,pack f3729,pack f2167,pack f2619,pack f665,pack f3498,pack f1514,pack f736,pack f1436,pack f1425,pack f172,pack f1397,pack f587,pack f579,pack f1644,pack f1123,pack f207,pack f204,pack f3913,pack f381,pack f3573,pack f2437,pack f1148,pack f506,pack f3914,pack f983,pack f1407,pack f95] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3916 : H a 96849706403236 := rup [pack f1,pack f3913,pack f3572] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3917 : H a 35358110278 := rup [pack f1,pack f88,pack f37,pack f1927,pack f3607,pack f962,pack f2845,pack f2438,pack f3916,pack f3821,pack f3822,pack f3092] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3918 : H a 35052487490 := rup [pack f1,pack f3521,pack f273,pack f3915,pack f3917,pack f3083,pack f3891,pack f3599,pack f1930,pack f3896,pack f964,pack f3909,pack f249,pack f3910,pack f3911] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3919 : H a 8557736 := rup [pack f1,pack f3521,pack f3891,pack f3915,pack f3917,pack f3918,pack f965,pack f584,pack f588,pack f3898] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3920 : H a 2089 := rup [pack f1,pack f3868,pack f3521,pack f273,pack f3886,pack f263,pack f3919,pack f100,pack f180,pack f1471,pack f3884,pack f2967,pack f3599,pack f1467,pack f1473,pack f3813,pack f3794,pack f1413,pack f3606,pack f3625,pack f3621,pack f236,pack f1928,pack f2564,pack f2097,pack f1929,pack f2027,pack f1934,pack f3917,pack f551,pack f2062,pack f2006,pack f274] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3921 : H a 2095 := rup [pack f1,pack f3920,pack f320] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3922 : H a 2107 := rup [pack f1,pack f3920,pack f322] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3923 : H a 2155 := rup [pack f1,pack f3920,pack f323] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3924 : H a 2219 := rup [pack f1,pack f3920,pack f325] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3925 : H a 2347 := rup [pack f1,pack f3920,pack f327] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3926 : H a 2603 := rup [pack f1,pack f3920,pack f329] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3927 : H a 3115 := rup [pack f1,pack f3920,pack f331] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3928 : H a 2385063 := rup [pack f1,pack f3868,pack f3922,pack f156,pack f155,pack f100,pack f122,pack f180,pack f580,pack f3884,pack f3763,pack f3734,pack f1467,pack f3413,pack f3562,pack f3606,pack f3625,pack f3599,pack f1470,pack f2055,pack f2564,pack f2097,pack f1971,pack f2027,pack f3813,pack f3794,pack f551,pack f2069,pack f2009,pack f3444] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3929 : H a 0x2463424854c86886642e4581 := rup [pack f1,pack f3920,pack f3922,pack f3868,pack f1305,pack f3599,pack f676,pack f3928,pack f155,pack f3607,pack f1903,pack f1862,pack f2564,pack f2097,pack f3625,pack f1871,pack f1920,pack f3555,pack f551,pack f1885,pack f1093,pack f191,pack f185,pack f177] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3930 : H a 0x4984a84856885884c8490 := rup [pack f1,pack f177,pack f188] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3931 : H a 0x2463424a1485119819 := rup [pack f1,pack f3920,pack f3868,pack f1305,pack f3928,pack f159,pack f3689,pack f3718,pack f3813,pack f3794,pack f3929,pack f718,pack f3606,pack f3432,pack f3569,pack f2820,pack f376,pack f3930] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3932 : H a 0xa483424a148511991c582 := rup [pack f1,pack f3921,pack f3923,pack f3868,pack f3926,pack f3599,pack f2019,pack f1956,pack f3606,pack f1884,pack f925,pack f3432,pack f3438,pack f352,pack f3569,pack f2386,pack f2393,pack f2379,pack f2391,pack f268,pack f254,pack f2820,pack f2390,pack f1489,pack f3832,pack f3800,pack f241,pack f1213,pack f1445,pack f1541,pack f1545,pack f3817,pack f3851,pack f3811,pack f3845,pack f3522,pack f565,pack f562,pack f630,pack f2024,pack f3414] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3933 : H a 0x2463424a1485119 := rup [pack f1,pack f3599,pack f3928,pack f159,pack f3931,pack f278,pack f3082,pack f3932,pack f3607,pack f3644,pack f3648,pack f2167,pack f2619,pack f665,pack f736,pack f3876,pack f591] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3934 : H a 0x24634248513c581 := rup [pack f1,pack f3922,pack f3599,pack f3607,pack f1903,pack f1862,pack f1871,pack f1920,pack f3555] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3935 : H a 40008732513413 := rup [pack f1,pack f3868,pack f3599,pack f159,pack f3933,pack f248,pack f3160,pack f3934,pack f3606,pack f3432,pack f2386,pack f2393,pack f2479,pack f508,pack f3437,pack f3583] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3936 : H a 40008732515492 := rup [pack f1,pack f3868,pack f3935,pack f187,pack f3599,pack f676,pack f155,pack f3437,pack f508,pack f3584,pack f2886,pack f2868,pack f2872,pack f2885,pack f1517,pack f1120,pack f384,pack f2474,pack f2479,pack f2494,pack f1747,pack f1844,pack f3786,pack f1356,pack f1832,pack f1650,pack f3748,pack f204,pack f288,pack f459,pack f3016,pack f2932,pack f551] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3937 : H a 0x348c814a1486b24305145150158491c8b := rup [pack f1,pack f384,pack f2482,pack f1832,pack f1650,pack f1407,pack f2509,pack f3523,pack f3524,pack f3683,pack f149,pack f3680,pack f3697] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3938 : H a 0x5944984a191010e918b24964491928c93126988d08b14954489 := rup [pack f1,pack f1832,pack f1650,pack f204,pack f3586,pack f3565,pack f3499,pack f2740,pack f2857,pack f3524,pack f1998,pack f2627,pack f509] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3939 : H a 40008732513425 := rup [pack f1,pack f3920,pack f3868,pack f3936,pack f3182,pack f3155,pack f61,pack f3183,pack f3151,pack f22,pack f3160,pack f3839,pack f3158,pack f3935,pack f3003,pack f3837,pack f3162,pack f3215,pack f1356,pack f1119,pack f187,pack f184,pack f1305,pack f3599,pack f2835,pack f159,pack f156,pack f1517,pack f3937,pack f3585,pack f2886,pack f2869,pack f2874,pack f2871,pack f1747,pack f1844,pack f2896,pack f2795,pack f3938,pack f381,pack f2810,pack f3575,pack f3569,pack f3916,pack f3567,pack f3606] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3940 : H a 9767756961 := rup [pack f1,pack f3868,pack f3922,pack f159,pack f3935,pack f187,pack f3936,pack f3160,pack f3183,pack f3837,pack f3839,pack f231,pack f259,pack f3939,pack f508,pack f3585,pack f2476,pack f2383,pack f3432,pack f1871,pack f1920,pack f1883,pack f3555] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3941 : H a 9767758996 := rup [pack f1,pack f3868,pack f3940,pack f590,pack f3599,pack f159,pack f3437,pack f187,pack f3583,pack f2495,pack f2479,pack f1784,pack f2386,pack f248,pack f3432,pack f3934,pack f3606] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3942 : H a 2384706 := rup [pack f1,pack f3868,pack f3920,pack f2835,pack f159,pack f3940,pack f586,pack f3941,pack f2886,pack f2868,pack f2872,pack f2809,pack f3786,pack f3787,pack f3569,pack f3567,pack f1718,pack f3606,pack f3573,pack f3916] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3943 : H a 0x246a4258b587816a1cc218a16102904924300b006a := rup [pack f1,pack f3921,pack f3926,pack f994,pack f2423,pack f202,pack f2306,pack f172,pack f2374,pack f3942,pack f3600,pack f3741,pack f1103,pack f1711,pack f2437,pack f3606,pack f700,pack f153,pack f283,pack f1719,pack f1707,pack f1734,pack f3553,pack f1728,pack f2420,pack f937,pack f2504,pack f2415,pack f2039,pack f1984,pack f29,pack f1007,pack f1002,pack f2460,pack f2231,pack f2148,pack f2507,pack f418,pack f374,pack f420] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3944 : H a 40038794925218 := rup [pack f1,pack f3920,pack f3925,pack f3606,pack f3942,pack f3600,pack f1879,pack f2835,pack f156,pack f586,pack f3875,pack f3916,pack f381,pack f3573,pack f2423,pack f3741,pack f3742,pack f2437,pack f2422,pack f2419,pack f2425,pack f1518,pack f1706,pack f1721,pack f1711,pack f2344,pack f439,pack f460,pack f279,pack f1165,pack f2677,pack f2593,pack f3413,pack f456,pack f481,pack f3561,pack f2775,pack f2749,pack f3762,pack f3761,pack f2774,pack f1126,pack f1072,pack f2980,pack f32,pack f12,pack f3943,pack f1708,pack f3711,pack f1736,pack f1720,pack f1730,pack f1732,pack f2429,pack f313,pack f566,pack f1492,pack f3110,pack f3253,pack f3076,pack f3200,pack f622,pack f601] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3945 : H a 40018379412900 := rup [pack f1,pack f3920,pack f3942,pack f2835,pack f156,pack f3916,pack f381,pack f3573,pack f2423,pack f184,pack f2344,pack f2776,pack f3413] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3946 : H a 0x2464a1489831485 := rup [pack f1,pack f3942,pack f156,pack f2776,pack f2344,pack f3413] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3947 : H a 0xc34874a348388318b4 := rup [pack f1,pack f3922,pack f467,pack f473] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3948 : H a 9775096417 := rup [pack f1,pack f3920,pack f3606,pack f3942,pack f2835,pack f156,pack f3944,pack f3945,pack f3082,pack f3103,pack f1706,pack f1209,pack f3575,pack f363,pack f381,pack f403,pack f2423,pack f3741,pack f3742,pack f443,pack f461,pack f3946,pack f2757,pack f3413,pack f343,pack f393,pack f2710,pack f2635,pack f3947] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3949 : H a 0xc8234b48505a58731c861845838889c091384380b8072 := rup [pack f1,pack f437,pack f1103,pack f1727,pack f3554,pack f2196,pack f2416,pack f2505,pack f1185,pack f394,pack f411] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3950 : H a 2386498 := rup [pack f1,pack f3920,pack f3942,pack f3600,pack f2835,pack f156,pack f3606,pack f3948,pack f554,pack f2438,pack f3899,pack f3916,pack f485,pack f3561,pack f2757,pack f586,pack f3082,pack f3824,pack f3825,pack f3103,pack f3575,pack f3079,pack f2341,pack f2776,pack f2344,pack f233,pack f262,pack f1401,pack f1705,pack f3084,pack f1209,pack f2767,pack f2768,pack f1168,pack f2349,pack f2350,pack f2754,pack f1196,pack f1156,pack f2752,pack f3949,pack f1712,pack f3712,pack f1735,pack f1729,pack f1741,pack f2781,pack f2720,pack f1036,pack f1646,pack f286,pack f494,pack f3098,pack f2996,pack f1642,pack f2928,pack f1570,pack f146,pack f482,pack f3001,pack f543] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3951 : H a 9772958853 := rup [pack f1,pack f3868,pack f3920,pack f3950,pack f3942,pack f159,pack f3432,pack f3569,pack f487,pack f1092,pack f495,pack f352,pack f1203,pack f1160,pack f1321,pack f3600,pack f3607,pack f3643,pack f3596,pack f357,pack f3647,pack f1167,pack f3709,pack f3721,pack f3928,pack f2813,pack f3484,pack f186,pack f1752,pack f1759,pack f1751,pack f1765,pack f1601,pack f437,pack f1182,pack f3554] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3952 : H a 2385030 := rup [pack f1,pack f3868,pack f3920,pack f3942,pack f3950,pack f3622,pack f656,pack f3626,pack f695,pack f159,pack f3432,pack f3569,pack f3607,pack f3600,pack f154,pack f2757,pack f1960,pack f2563,pack f488] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3953 : H a 582 := rup [pack f1,pack f3868,pack f159,pack f3928,pack f3942,pack f3600,pack f3721,pack f3950,pack f3607,pack f3709,pack f3432,pack f3626,pack f3622,pack f3647,pack f352,pack f357,pack f3569,pack f1321,pack f487,pack f495,pack f1092,pack f3952,pack f2386,pack f2813,pack f3484,pack f3951,pack f186,pack f1773,pack f1768,pack f1767,pack f1216,pack f1211,pack f1597,pack f936,pack f902,pack f952,pack f916,pack f960,pack f2817,pack f3552,pack f19] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3954 : H a 0x831485a4158212a4905882494a89a4d24353 := rup [pack f1,pack f3925,pack f2682,pack f674,pack f3760,pack f3721,pack f1321,pack f3647,pack f3643,pack f3484,pack f3810,pack f3844,pack f3720,pack f1768,pack f616,pack f615] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3955 : H a 0x83734ca53354c82 := rup [pack f1,pack f3953,pack f3920,pack f702,pack f3773,pack f1208,pack f2618,pack f3778,pack f90,pack f468,pack f529,pack f2324,pack f495,pack f2459,pack f1084,pack f487,pack f2166,pack f2424,pack f129,pack f746,pack f748,pack f3599,pack f378,pack f1214,pack f3413,pack f1321,pack f2810,pack f1611,pack f3783,pack f3757,pack f502] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3956 : H a 35287226963 := rup [pack f1,pack f3953,pack f3924,pack f3921,pack f468,pack f2344,pack f90,pack f487,pack f495,pack f529,pack f702,pack f3773,pack f2813,pack f2212,pack f3101,pack f1084,pack f1733,pack f1208,pack f1480,pack f2678,pack f3181,pack f3111,pack f3254,pack f1509,pack f3954,pack f3955,pack f3600,pack f1213,pack f2820,pack f1518,pack f2811,pack f2809,pack f2818,pack f3774,pack f3775,pack f3433,pack f2632,pack f755,pack f3840,pack f612,pack f3188,pack f3195,pack f3197,pack f3798,pack f1435,pack f3202,pack f685,pack f2987,pack f3807,pack f2995,pack f3199,pack f1533,pack f3831,pack f1550,pack f593,pack f130] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3957 : H a 44369713736 := rup [pack f1,pack f3868,pack f3432,pack f3569] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3958 : H a 0x837485a47c8113212a := rup [pack f1,pack f3953,pack f3868,pack f3600,pack f1213,pack f2562,pack f3802,pack f169,pack f129,pack f215,pack f2022,pack f1976,pack f90,pack f2362,pack f2301,pack f2414,pack f2503,pack f3956,pack f3568,pack f468,pack f2424,pack f304,pack f307,pack f1667,pack f1679,pack f1681,pack f1680,pack f2378,pack f2377,pack f2381,pack f1418,pack f2095,pack f3793,pack f3812,pack f551,pack f2521,pack f2440,pack f401,pack f360,pack f400,pack f359,pack f1676] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3959 : H a 0x837485354582c81 := rup [pack f1,pack f3920,pack f3953,pack f3868,pack f3956,pack f3606,pack f3957,pack f215,pack f90,pack f169,pack f2211,pack f2130,pack f129,pack f2022,pack f1976,pack f2362,pack f2301,pack f2414,pack f2503,pack f3568,pack f1208,pack f2682,pack f2594,pack f2678,pack f1884,pack f1246,pack f468,pack f2424,pack f3600,pack f1166,pack f1213,pack f2554,pack f2562,pack f2660,pack f449,pack f3958,pack f3706,pack f3705,pack f1668,pack f1669,pack f1666,pack f2383,pack f2384,pack f1678,pack f2382,pack f1958,pack f3756,pack f3772,pack f484,pack f2441,pack f2523,pack f360,pack f401,pack f359,pack f400,pack f1675] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3960 : H a 0x49c4ac58c4cc48968cc8c := rup [pack f1,pack f375,pack f377] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3961 : H a 0x837485354582 := rup [pack f1,pack f3953,pack f3868,pack f3956,pack f468,pack f2424,pack f129,pack f90,pack f3606,pack f3957,pack f169,pack f215,pack f3568,pack f2455,pack f2318,pack f2157,pack f1993,pack f3959,pack f2386,pack f746,pack f1670,pack f3960] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3962 : H a 0x485a4224a4984a86884c8132 := rup [pack f1,pack f1077,pack f1792,pack f3930,pack f185] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3963 : H a 0x837485581489 := rup [pack f1,pack f3920,pack f3953,pack f1209,pack f468,pack f1045,pack f3703,pack f3607,pack f1214,pack f1613,pack f1226,pack f1225,pack f3599,pack f1305,pack f1481,pack f731,pack f660,pack f1257,pack f1419,pack f3962,pack f3687,pack f3702,pack f152] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3964 : H a 0x8374853544c2 := rup [pack f1,pack f468,pack f2344,pack f3961,pack f3963,pack f1213,pack f3413,pack f3695,pack f447,pack f3559,pack f600,pack f3600,pack f1629,pack f197,pack f1970,pack f3833,pack f379,pack f129,pack f1959,pack f3607,pack f3956,pack f90,pack f665,pack f3595,pack f3645,pack f1215,pack f1853,pack f897,pack f1965,pack f1952,pack f3769,pack f2584,pack f1287,pack f1954,pack f1483,pack f2826,pack f2746,pack f229,pack f491,pack f3876,pack f3106,pack f3086,pack f3093] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3965 : H a 35287225172 := rup [pack f1,pack f3956,pack f468,pack f2344,pack f129,pack f90,pack f3961,pack f1959,pack f3963,pack f376,pack f1213,pack f3600,pack f3721,pack f3413,pack f150,pack f3559,pack f1629,pack f2048,pack f546,pack f3804,pack f56,pack f3964,pack f3788,pack f3642,pack f2702,pack f1383,pack f1901,pack f2014,pack f944,pack f731,pack f3602,pack f1207,pack f1477,pack f2042,pack f1988,pack f2864,pack f2915,pack f3484,pack f257,pack f526,pack f3714,pack f1730] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3966 : H a 0x8374855814c1 := rup [pack f1,pack f3953,pack f3925,pack f1209,pack f3607,pack f3965,pack f485,pack f3760,pack f129,pack f2756,pack f2779,pack f1119,pack f2030,pack f3764,pack f100,pack f468,pack f674,pack f1080,pack f3721,pack f3749,pack f3642,pack f731,pack f3602,pack f1207,pack f1319,pack f3484,pack f3714,pack f1740,pack f185,pack f2445,pack f2535,pack f1584,pack f409,pack f405] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3967 : H a 35287225729 := rup [pack f1,pack f3920,pack f3953,pack f3965,pack f129,pack f3765,pack f2753,pack f3764,pack f2751,pack f2769,pack f3760,pack f2756,pack f2779,pack f100,pack f674,pack f3833,pack f485,pack f2165,pack f468,pack f2344,pack f90,pack f3966,pack f665,pack f3595,pack f3645,pack f1334,pack f1503,pack f2662,pack f1215,pack f1853,pack f3656,pack f3658,pack f2584,pack f2625,pack f712,pack f715,pack f2569,pack f753,pack f755,pack f2546,pack f3876,pack f3083,pack f3822,pack f3096,pack f45,pack f3208,pack f2191,pack f2552,pack f442,pack f436,pack f601,pack f1103,pack f1831,pack f3561,pack f198] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3968 : H a 8615045 := rup [pack f1,pack f3953,pack f3925,pack f468,pack f129,pack f90,pack f3965,pack f485,pack f674,pack f3760,pack f3764,pack f1080,pack f100,pack f3967,pack f718,pack f3606,pack f1208,pack f3647,pack f3643,pack f1884,pack f2132,pack f2212,pack f3111,pack f3254,pack f2081,pack f2194,pack f301,pack f3954,pack f299] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3969 : H a 35288261441 := rup [pack f1,pack f3953,pack f3922,pack f3606,pack f3968,pack f3600,pack f1214,pack f3626,pack f3622,pack f1872,pack f1921,pack f1902,pack f1861,pack f2821,pack f1211,pack f1216,pack f3555,pack f3957,pack f1677,pack f302] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3970 : H a 79621199010388 := rup [pack f1,pack f3868,pack f3957,pack f3568,pack f1671,pack f2385] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3971 : H a 8615298 := rup [pack f1,pack f3953,pack f3968,pack f187,pack f3606,pack f1208,pack f3969,pack f3599,pack f1213,pack f3970,pack f487,pack f2812,pack f3181,pack f2873,pack f3437] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3972 : H a 2103 := rup [pack f1,pack f3920,pack f3953,pack f3923,pack f90,pack f129,pack f468,pack f2424,pack f3968,pack f184,pack f2757,pack f3971,pack f3607,pack f1209,pack f2091,pack f1959,pack f3913,pack f351,pack f586,pack f3083,pack f3104,pack f3822,pack f3823,pack f3079,pack f3575,pack f1119,pack f275,pack f2966,pack f44,pack f506,pack f2833,pack f3780,pack f3779,pack f3559,pack f96,pack f3413,pack f3599,pack f1213,pack f1224,pack f1223,pack f3648,pack f1041,pack f1518,pack f1832,pack f1650,pack f1357,pack f3605,pack f3715,pack f1212,pack f3594,pack f3729,pack f1217,pack f1207,pack f204,pack f2103,pack f1962,pack f362,pack f2074,pack f1951,pack f402,pack f1856,pack f287,pack f234,pack f346,pack f340] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3973 : H a 0xc88c81c8cca4 := rup [pack f1,pack f3437,pack f3584] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3974 : H a 0xc8858134212a48924a := rup [pack f1,pack f3972,pack f3953,pack f3923,pack f3926,pack f3599,pack f1187,pack f1148,pack f305,pack f303,pack f3607,pack f3621,pack f3594,pack f3625,pack f3605,pack f348,pack f1159,pack f1202,pack f3554,pack f59,pack f450,pack f2480,pack f3973,pack f3585,pack f3835,pack f3836,pack f508,pack f2227,pack f2137,pack f2103,pack f2074,pack f1009,pack f983,pack f285,pack f282,pack f312,pack f2881,pack f3430] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3975 : H a 0xa42342130249ca3 := rup [pack f1,pack f3953,pack f3921,pack f3599,pack f3161,pack f3181,pack f3155,pack f3179,pack f3180,pack f986,pack f1015,pack f1000,pack f980,pack f3553] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3976 : H a 0xc8858134212a249 := rup [pack f1,pack f3953,pack f3923,pack f3926,pack f305,pack f303,pack f300,pack f3607,pack f3621,pack f3594,pack f3625,pack f3605,pack f3599,pack f3975,pack f3437,pack f3973,pack f508,pack f2869,pack f2882,pack f2480,pack f2492,pack f2098,pack f1009,pack f983,pack f2475,pack f2473,pack f2103,pack f2074,pack f2227,pack f2137,pack f285,pack f282,pack f312,pack f2881,pack f3430] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3977 : H a 79600796573994 := rup [pack f1,pack f3925,pack f3953,pack f3607,pack f3621,pack f3789,pack f3846,pack f3594,pack f3625,pack f2689,pack f2036,pack f3781,pack f3826,pack f3605,pack f3599,pack f3648,pack f3644,pack f670,pack f3703,pack f187,pack f3976,pack f347,pack f3974,pack f2897,pack f3236,pack f3011,pack f2803,pack f1520,pack f1362,pack f522,pack f615,pack f1415,pack f1249,pack f1579,pack f1663,pack f152] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3978 : H a 0xa4234207823813824a := rup [pack f1,pack f3972,pack f1159,pack f1202,pack f3554] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3979 : H a 19433788226 := rup [pack f1,pack f3953,pack f3972,pack f3607,pack f187,pack f672,pack f676,pack f3599,pack f3625,pack f3621,pack f3644,pack f3648,pack f3595,pack f3977,pack f2873,pack f1324,pack f1385,pack f3437,pack f590,pack f3161,pack f3585,pack f253,pack f384,pack f392,pack f2480,pack f1285,pack f1382,pack f1148,pack f1187,pack f1169,pack f455,pack f3978,pack f1360,pack f3975,pack f89,pack f3513,pack f20,pack f103,pack f993,pack f994,pack f996,pack f997,pack f2193,pack f3834,pack f3746,pack f1497,pack f1105,pack f1832,pack f2498,pack f3070,pack f2410,pack f3186,pack f399,pack f605,pack f3524] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3980 : H a 79591134237540 := rup [pack f1,pack f3920,pack f2757,pack f3899,pack f3559,pack f1613,pack f2343] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3981 : H a 0x81982089cc1c91ca1c := rup [pack f1,pack f3922,pack f276,pack f3444] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3982 : H a 19433788553 := rup [pack f1,pack f3920,pack f3953,pack f3922,pack f3979,pack f3600,pack f3607,pack f1883,pack f2757,pack f184,pack f3980,pack f554,pack f2982,pack f2966,pack f2965,pack f962,pack f2962,pack f3083,pack f3806,pack f3805,pack f2974,pack f2975,pack f3913,pack f3573,pack f2010,pack f2070,pack f268,pack f1453,pack f241,pack f1505,pack f2424,pack f2436,pack f2421,pack f2431,pack f2430,pack f2844,pack f2343,pack f991,pack f2015,pack f1955,pack f1403,pack f1497,pack f1165,pack f3413,pack f108,pack f102,pack f1628,pack f924,pack f256,pack f3981,pack f280,pack f2046,pack f1972,pack f3642] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3983 : H a 0x831c348b4934874 := rup [pack f1,pack f3922,pack f3972,pack f474,pack f3947] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3984 : H a 4744577 := rup [pack f1,pack f3920,pack f3953,pack f3922,pack f3972,pack f2757,pack f184,pack f3607,pack f1883,pack f3979,pack f3600,pack f3982,pack f381,pack f2981,pack f2659,pack f2553,pack f1168,pack f3913,pack f3899,pack f586,pack f3083,pack f3575,pack f150,pack f3559,pack f1612,pack f1621,pack f1620,pack f343,pack f351,pack f2341,pack f3736,pack f3735,pack f2591,pack f2669,pack f2712,pack f2636,pack f2844,pack f3102,pack f3100,pack f3099,pack f1066,pack f1111,pack f456,pack f923,pack f991,pack f1037,pack f1105,pack f26,pack f3398,pack f3983,pack f2574,pack f471,pack f3642,pack f2697] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3985 : H a 4744001 := rup [pack f1,pack f3920,pack f3953,pack f3922,pack f3984,pack f1246,pack f3606,pack f2757,pack f3600,pack f3626,pack f3622,pack f1872,pack f1921,pack f3643,pack f1960,pack f1902,pack f2563,pack f1861,pack f695,pack f656,pack f3555,pack f488,pack f1886,pack f3957,pack f215] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3986 : H a 79597578496583 := rup [pack f1,pack f3953,pack f3922,pack f3920,pack f3985,pack f3599,pack f3646,pack f3672,pack f3731,pack f3754,pack f3596,pack f3655,pack f3604,pack f3637,pack f3602,pack f3667,pack f1911,pack f3609,pack f3631,pack f1294,pack f3620,pack f3657,pack f3598,pack f3984,pack f2583,pack f1852,pack f1880,pack f3606,pack f722,pack f720,pack f169,pack f215,pack f1874,pack f1980,pack f2136,pack f2598,pack f3555,pack f1892,pack f1905,pack f1889,pack f1890,pack f1887,pack f2642,pack f206,pack f2713,pack f2828,pack f2688,pack f501,pack f3983,pack f3441,pack f1067,pack f2411,pack f365] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3987 : H a 19433002562 := rup [pack f1,pack f3920,pack f3868,pack f3953,pack f3985,pack f3596,pack f3657,pack f3691,pack f3599,pack f3646,pack f670,pack f3984,pack f1246,pack f3606,pack f182,pack f694,pack f3672,pack f3683,pack f3986,pack f3432,pack f3957,pack f422,pack f2395,pack f2394,pack f2385,pack f529,pack f2812,pack f2821,pack f1399,pack f1051,pack f1418,pack f1034,pack f1228,pack f141,pack f152] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3988 : H a 19433003592 := rup [pack f1,pack f3920,pack f3868,pack f3953,pack f3987,pack f3628,pack f679,pack f3984,pack f3606,pack f3624,pack f654,pack f3985,pack f3596,pack f3657,pack f3598,pack f3605,pack f3649,pack f3655,pack f3707,pack f3599,pack f670,pack f1246,pack f182,pack f3432,pack f3957,pack f422,pack f2395,pack f2394,pack f2385,pack f529,pack f2812,pack f2821,pack f1433,pack f1051,pack f1418,pack f1056,pack f1262,pack f165,pack f152] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3989 : H a 4744385 := rup [pack f1,pack f3953,pack f3922,pack f3920,pack f3985,pack f3599,pack f1880,pack f3984,pack f3606,pack f722,pack f720,pack f3596,pack f3646,pack f3655,pack f3657,pack f1852,pack f3602,pack f2583,pack f3609,pack f3598,pack f3987,pack f3605,pack f3624,pack f1873,pack f3628,pack f3638,pack f3669,pack f3649,pack f1346,pack f681,pack f683,pack f3988,pack f169,pack f215,pack f1922,pack f2026,pack f2214,pack f2680,pack f3555,pack f1906,pack f1889,pack f1898,pack f1888,pack f1899,pack f208,pack f2637,pack f2690,pack f2890,pack f2716,pack f521,pack f3983,pack f3412,pack f1112,pack f2499,pack f3587,pack f404] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3990 : H a 19438794305 := rup [pack f1,pack f3922,pack f3953,pack f3920,pack f3924,pack f3927,pack f3984,pack f3989,pack f3641,pack f3985,pack f3599,pack f1880,pack f1900,pack f3595,pack f3606,pack f215,pack f1923,pack f1876,pack f3555,pack f1857,pack f208,pack f187,pack f1854,pack f3869,pack f1859,pack f231,pack f1999,pack f3677,pack f3434,pack f169,pack f3679,pack f3591,pack f777,pack f3601,pack f742,pack f3603,pack f722,pack f3605,pack f3826,pack f3624,pack f3632,pack f3671,pack f3640,pack f3666,pack f3649,pack f2043,pack f1346,pack f710,pack f754,pack f2641,pack f1860,pack f1966,pack f1542,pack f2071,pack f2716,pack f957,pack f2025,pack f2782,pack f265,pack f521,pack f1488,pack f2953,pack f3412,pack f597,pack f645] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3991 : H a 0x3283643a432133472432c := rup [pack f1,pack f598,pack f605] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3992 : H a 4745799 := rup [pack f1,pack f3953,pack f3922,pack f3920,pack f3984,pack f3606,pack f3989,pack f3595,pack f3677,pack f3601,pack f741,pack f3679,pack f1900,pack f3985,pack f3599,pack f1880,pack f676,pack f722,pack f187,pack f169,pack f215,pack f1923,pack f1876,pack f3555,pack f231,pack f284,pack f1854,pack f1855,pack f1493,pack f3869,pack f3990,pack f3604,pack f1294,pack f3630,pack f3673,pack f3651,pack f3670,pack f1863,pack f1858,pack f3818,pack f3777,pack f2597,pack f1979,pack f3759,pack f1323,pack f2642,pack f2012,pack f1864,pack f2722,pack f501,pack f514,pack f3436,pack f2663,pack f2208,pack f3201,pack f3991] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3993 : H a 1158 := rup [pack f1,pack f3868,pack f3953,pack f3925,pack f3984,pack f3606,pack f3985,pack f3599,pack f1880,pack f3989,pack f3641,pack f3992,pack f3432,pack f3957,pack f2394,pack f487,pack f2812,pack f995,pack f2085,pack f2132,pack f2212,pack f306,pack f299] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3994 : H a 0x342b23702641c05aa4a41 := rup [pack f1,pack f3993,pack f3953,pack f3868,pack f3926,pack f3922,pack f3597,pack f763,pack f1853,pack f3216,pack f3844,pack f3599,pack f1880,pack f3607,pack f3679,pack f1873,pack f3633,pack f1531,pack f3664,pack f777,pack f1907,pack f635,pack f3555,pack f2703,pack f2698,pack f1919] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3995 : H a 0x34232133432832c724 := rup [pack f1,pack f3920,pack f3953,pack f3925,pack f3922,pack f3993,pack f1969,pack f1305,pack f3599,pack f676,pack f3991,pack f574,pack f578,pack f715,pack f3818,pack f602,pack f2061,pack f621,pack f763,pack f3844,pack f3216,pack f3688,pack f3660,pack f3629,pack f3630,pack f3073,pack f3831,pack f963,pack f3826,pack f3994,pack f3606,pack f3621,pack f3636,pack f3648,pack f3846,pack f2036,pack f2689,pack f3716,pack f1099,pack f1511,pack f622,pack f549,pack f3004,pack f2049,pack f277,pack f3981,pack f1470,pack f1714,pack f3930] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3996 : H a 0x3427233a39a4e021ac1b40bca8156417416805a := rup [pack f1,pack f3953,pack f3993,pack f3922,pack f3840,pack f3818,pack f3634,pack f1891,pack f3635,pack f3820,pack f3599,pack f1880,pack f676,pack f231,pack f3190,pack f1449,pack f3555,pack f2086,pack f575,pack f267,pack f1922,pack f545,pack f3811,pack f3189] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3997 : H a 0x3420603287233a3858641 := rup [pack f1,pack f3920,pack f3953,pack f3868,pack f3840,pack f3818,pack f3634,pack f3603,pack f1234,pack f3635,pack f3607,pack f1246,pack f3828,pack f755,pack f715,pack f3660,pack f3595,pack f578,pack f611,pack f3599,pack f676,pack f3605,pack f3826,pack f3628,pack f3674,pack f3624,pack f2134,pack f2596,pack f1873,pack f3669,pack f3649,pack f3638,pack f685,pack f777,pack f657,pack f1231,pack f1269,pack f3415,pack f2227,pack f3071,pack f3187,pack f1422,pack f2565,pack f1183,pack f2556,pack f1408,pack f3996,pack f3074,pack f3841,pack f3191,pack f1457,pack f3077,pack f1532,pack f2695,pack f2100,pack f1003,pack f115,pack f627,pack f556] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3998 : H a 0x7233a3642d241b4934610059 := rup [pack f1,pack f3920,pack f3953,pack f3925,pack f715,pack f3604,pack f3637,pack f1366,pack f3840,pack f3818,pack f3634,pack f3603,pack f3672,pack f3790,pack f694,pack f3716,pack f3635,pack f3820,pack f755,pack f3660,pack f763,pack f574,pack f1846,pack f1450,pack f3074,pack f3841,pack f1521,pack f3077,pack f1513,pack f213,pack f2127,pack f3440,pack f575,pack f3005,pack f620] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f3999 : H a 0x3423213343287233a3 := rup [pack f1,pack f3993,pack f3920,pack f3953,pack f3922,pack f3840,pack f755,pack f626,pack f611,pack f3599,pack f900,pack f1880,pack f676,pack f574,pack f715,pack f3818,pack f1283,pack f3635,pack f3634,pack f3607,pack f3820,pack f3603,pack f1891,pack f1246,pack f1234,pack f3997,pack f3604,pack f3620,pack f3672,pack f3653,pack f1911,pack f1267,pack f3846,pack f2679,pack f2213,pack f3790,pack f1233,pack f3415,pack f3071,pack f2591,pack f1171,pack f2557,pack f1409,pack f456,pack f449,pack f1125,pack f3998,pack f231,pack f3073,pack f1504,pack f3555,pack f2087,pack f612,pack f239,pack f1867,pack f548,pack f3811,pack f3072] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4000 : H a 0xc81b231c1885642 := rup [pack f1,pack f3993,pack f3953,pack f3922,pack f3868,pack f3926,pack f3850,pack f3592,pack f763,pack f1853,pack f3216,pack f3844,pack f1880,pack f3604,pack f3627,pack f3639,pack f1911,pack f1904,pack f3831,pack f1531,pack f3555,pack f635,pack f1865,pack f2703,pack f2698] (by dsimp only [pack,List.map]; decide +kernel)
 end BorsukCert
 
 namespace BorsukCert
 variable {a : ℕ → Bool} [Legal a]
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4001 : H a 0x34232133432832c := rup [pack f1,pack f3920,pack f3953,pack f3925,pack f3922,pack f3993,pack f1969,pack f1305,pack f3599,pack f676,pack f3995,pack f611,pack f626,pack f755,pack f3840,pack f2004,pack f3999,pack f603,pack f621,pack f763,pack f3844,pack f3216,pack f3688,pack f3612,pack f3613,pack f3190,pack f968,pack f3594,pack f3846,pack f4000,pack f3605,pack f3826,pack f3671,pack f2036,pack f2689,pack f3666,pack f731,pack f1511,pack f622,pack f1099,pack f549,pack f3004,pack f2049,pack f281,pack f3444,pack f1470,pack f1714,pack f3930] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4002 : H a 3416875 := rup [pack f1,pack f3953,pack f3922,pack f3993,pack f3599,pack f1880,pack f305,pack f313,pack f2192,pack f2196,pack f2205,pack f2206,pack f2873,pack f3725,pack f2201,pack f2202,pack f504,pack f2195,pack f665,pack f3595,pack f2193,pack f3437,pack f2198,pack f2197,pack f1853,pack f3161,pack f1869,pack f1914,pack f3884,pack f3555,pack f259,pack f1889,pack f1891,pack f1893,pack f3085,pack f2162,pack f3127,pack f591] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4003 : H a 53707177096 := rup [pack f1,pack f106,pack f112,pack f3747,pack f3785,pack f3437,pack f3585] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4004 : H a 0x25c31c22014616223ca1b := rup [pack f1,pack f2052,pack f2053,pack f2045,pack f2047,pack f3618,pack f2038,pack f1982,pack f264] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4005 : H a 53707150119 := rup [pack f1,pack f3953,pack f3993,pack f3922,pack f1969,pack f106,pack f112,pack f196,pack f1493,pack f1958,pack f3785,pack f3747,pack f2065,pack f2007,pack f4003,pack f3583,pack f590,pack f3161,pack f3172,pack f3173,pack f2030,pack f2019,pack f1797,pack f1783,pack f27,pack f28,pack f68,pack f3159,pack f1786,pack f1812,pack f311,pack f4004,pack f3444,pack f1495,pack f1462,pack f1525,pack f3644,pack f1531,pack f1414,pack f113] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4006 : H a 3416883 := rup [pack f1,pack f3953,pack f3922,pack f3993,pack f3599,pack f1880,pack f455,pack f460,pack f2643,pack f2649,pack f2660,pack f2661,pack f2480,pack f3726,pack f2654,pack f2656,pack f379,pack f2648,pack f665,pack f3595,pack f2646,pack f3973,pack f2651,pack f2650,pack f1853,pack f3161,pack f1869,pack f1914,pack f3884,pack f3555,pack f259,pack f1889,pack f1891,pack f1893,pack f3085,pack f2614,pack f3126,pack f591] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4007 : H a 57365878160523 := rup [pack f1,pack f3920,pack f3953,pack f3993,pack f3161,pack f4006,pack f4002,pack f3599,pack f4003,pack f4001,pack f3869,pack f3163,pack f3177,pack f3159,pack f3173,pack f3156,pack f3172,pack f3152,pack f3884,pack f1305,pack f2480,pack f2493,pack f2472,pack f2497,pack f2482,pack f2477,pack f1772,pack f3178,pack f1595,pack f1726,pack f3870,pack f178] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4008 : H a 14005341347 := rup [pack f1,pack f3920,pack f3953,pack f3993,pack f4006,pack f4002,pack f3599,pack f4003,pack f4001,pack f3869,pack f1305,pack f3161,pack f3163,pack f3172,pack f3173,pack f3884,pack f3177,pack f3152,pack f3156,pack f3159,pack f4007,pack f3585,pack f2873,pack f2884,pack f2889,pack f2883,pack f2874,pack f2870,pack f2869,pack f1772,pack f1592,pack f1719,pack f3870,pack f178] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4009 : H a 3419272 := rup [pack f1,pack f3953,pack f3920,pack f3993,pack f4006,pack f4002,pack f1305,pack f3599,pack f4003,pack f4001,pack f3869,pack f4008,pack f3437,pack f3973,pack f2873,pack f2883,pack f2874,pack f2869,pack f2480,pack f2476,pack f1759,pack f1597,pack f1709,pack f1479,pack f3870,pack f178] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4010 : H a 13995486347 := rup [pack f1,pack f3953,pack f3993,pack f3923,pack f3868,pack f3926,pack f4009,pack f1818,pack f1793,pack f439,pack f1782,pack f3722,pack f1783,pack f249,pack f2577,pack f1819,pack f604,pack f384,pack f2480,pack f2472,pack f2492,pack f2496,pack f2490,pack f2474,pack f1439,pack f1806,pack f3146,pack f3280,pack f3747,pack f3068,pack f2960,pack f2368,pack f1647,pack f1810,pack f61,pack f567,pack f1536,pack f630,pack f3414,pack f3566,pack f2791,pack f2729,pack f3371] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4011 : H a 14005453602 := rup [pack f1,pack f3953,pack f3920,pack f3993,pack f3923,pack f3868,pack f4009,pack f1782,pack f1818,pack f1819,pack f3722,pack f2577,pack f1787,pack f4010,pack f3583,pack f508,pack f2873,pack f2867,pack f2888,pack f2881,pack f1440,pack f1800,pack f2859,pack f1759,pack f3131,pack f3068,pack f2960,pack f2796,pack f1645,pack f567,pack f3491,pack f3565,pack f3499,pack f3602] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4012 : H a 3416865 := rup [pack f1,pack f4006,pack f4002,pack f3599,pack f4005,pack f4001] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4013 : H a 3416617 := rup [pack f1,pack f3953,pack f3927,pack f3924,pack f4012,pack f4009,pack f1818,pack f4011,pack f1819,pack f3184,pack f2011,pack f2072,pack f1787,pack f286,pack f3150,pack f8,pack f1782,pack f3722,pack f1783,pack f249,pack f1793,pack f3153,pack f4010,pack f223,pack f191,pack f672,pack f3725,pack f1803,pack f1810,pack f1790,pack f2784,pack f2723,pack f1800,pack f1788,pack f1809,pack f3154,pack f2467,pack f2541,pack f3157,pack f2445,pack f2535,pack f2335,pack f2400,pack f386,pack f429,pack f428,pack f385,pack f2917,pack f1562,pack f2986,pack f1632,pack f3556,pack f3563,pack f346,pack f340] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4014 : H a 834 := rup [pack f1,pack f3953,pack f3927,pack f3924,pack f3868,pack f676,pack f4009,pack f4012,pack f1782,pack f1818,pack f1819,pack f4010,pack f4011,pack f3722,pack f3838,pack f3153,pack f1793,pack f1787,pack f3184,pack f1783,pack f3158,pack f1785,pack f441,pack f288,pack f2072,pack f2011,pack f4013,pack f1802,pack f1789,pack f1811,pack f3155,pack f3181,pack f2543,pack f2468,pack f3169,pack f2444,pack f2529,pack f2402,pack f2336,pack f386,pack f429,pack f428,pack f385,pack f2929,pack f3012,pack f552,pack f551] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4015 : H a 3201 := rup [pack f1,pack f4014,pack f3600] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4016 : H a 3235 := rup [pack f1,pack f4014,pack f3833] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4017 : H a 3219 := rup [pack f1,pack f4014,pack f3784] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4018 : H a 3211 := rup [pack f1,pack f4014,pack f3745] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4019 : H a 3207 := rup [pack f1,pack f4014,pack f3721] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4020 : H a 0x4c84a8490588688 := rup [pack f1,pack f3993,pack f4019,pack f179,pack f3870] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4021 : H a 14566081364 := rup [pack f1,pack f4014,pack f3899,pack f3559] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4022 : H a 58562165642084 := rup [pack f1,pack f4014,pack f3993,pack f3923,pack f3868,pack f3920,pack f4017,pack f3899,pack f4021,pack f150,pack f197,pack f1611,pack f393,pack f2342,pack f2344,pack f2351,pack f2612,pack f3068,pack f2960,pack f1440,pack f2577,pack f1606,pack f2339,pack f567,pack f562,pack f243,pack f56,pack f2861,pack f2843,pack f505,pack f502] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4023 : H a 23250942890313 := rup [pack f1,pack f3920,pack f4014,pack f4019,pack f3993,pack f1752,pack f481,pack f4022,pack f546,pack f600,pack f2967,pack f1318,pack f1096,pack f3484,pack f3870,pack f3884,pack f1472,pack f1475,pack f1594] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4024 : H a 5676499729 := rup [pack f1,pack f4014,pack f3953,pack f3993,pack f3923,pack f3920,pack f4017,pack f1752,pack f481,pack f4023,pack f343,pack f345,pack f4021,pack f3413,pack f554,pack f600,pack f2967,pack f197,pack f1611,pack f1608,pack f1621,pack f1628,pack f1994,pack f1969,pack f2406,pack f2337,pack f2962,pack f1064,pack f2393,pack f1615,pack f2964,pack f382,pack f3114,pack f354,pack f447,pack f56,pack f3580,pack f2841,pack f505,pack f502] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4025 : H a 5676499788 := rup [pack f1,pack f4014,pack f3920,pack f4019,pack f3993,pack f4024,pack f1583,pack f1752,pack f481,pack f4021,pack f3413,pack f2967,pack f1611,pack f1608,pack f1621,pack f1628,pack f2964,pack f376,pack f56,pack f3870] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4026 : H a 0x6885884c8149363 := rup [pack f1,pack f4019,pack f3993,pack f4014,pack f546,pack f554,pack f600,pack f1318,pack f3870,pack f1097,pack f1086,pack f1100,pack f1082] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4027 : H a 1385864 := rup [pack f1,pack f4014,pack f3920,pack f3993,pack f4019,pack f1752,pack f481,pack f4024,pack f1583,pack f4025,pack f343,pack f2344,pack f4026,pack f3899,pack f1611,pack f1626,pack f2352,pack f2340,pack f580,pack f80,pack f3484,pack f178] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4028 : H a 5672047460 := rup [pack f1,pack f4014,pack f3993,pack f3920,pack f4017,pack f4027,pack f1752,pack f481,pack f3899,pack f4021,pack f4022,pack f150,pack f197,pack f1611,pack f393,pack f2344,pack f1583,pack f2612,pack f2352,pack f2342,pack f1737,pack f584,pack f588,pack f2449,pack f2313,pack f1308,pack f1992,pack f3558,pack f3580,pack f507,pack f502] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4029 : H a 1384777 := rup [pack f1,pack f3993,pack f3920,pack f4014,pack f3972,pack f4027,pack f1709,pack f481,pack f2699,pack f4028,pack f554,pack f2967,pack f1739,pack f1722,pack f351,pack f1710,pack f1712,pack f3413,pack f3696,pack f3695,pack f443,pack f466,pack f448,pack f3947] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4030 : H a 338 := rup [pack f1,pack f3920,pack f4014,pack f3972,pack f481,pack f4027,pack f172,pack f202,pack f1709,pack f4029,pack f343,pack f4021,pack f3413,pack f554,pack f150,pack f197,pack f1739,pack f2700,pack f2709,pack f2580,pack f2634,pack f1710,pack f3947] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4031 : H a 0xc10c1cd0cc09e0c := rup [pack f1,pack f3927,pack f4018,pack f428,pack f433] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4032 : H a 14559527751 := rup [pack f1,pack f3993,pack f3953,pack f4014,pack f3920,pack f4030,pack f554,pack f2070,pack f546,pack f1138,pack f2967,pack f150,pack f1621,pack f2543,pack f4031] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4033 : H a 22691978968073 := rup [pack f1,pack f4030,pack f4015,pack f3920,pack f3953,pack f4014,pack f3972,pack f3993,pack f343,pack f554,pack f1709,pack f2535,pack f4032,pack f3413,pack f718,pack f2967,pack f1722,pack f1146,pack f1739,pack f1165,pack f2070,pack f546,pack f1138,pack f1175,pack f1156,pack f2752,pack f2964,pack f4031,pack f3554,pack f2911,pack f3262,pack f77,pack f3589,pack f2973,pack f226] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4034 : H a 5540033927 := rup [pack f1,pack f3993,pack f3953,pack f4014,pack f3920,pack f2967,pack f554,pack f343,pack f1709,pack f1721,pack f1722,pack f2436,pack f2535,pack f4032,pack f3413,pack f4033,pack f2768,pack f2842,pack f3079,pack f3572] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4035 : H a 5540035594 := rup [pack f1,pack f3920,pack f4015,pack f4014,pack f4030,pack f3993,pack f4019,pack f4034,pack f546,pack f1089,pack f2967,pack f343,pack f2963,pack f1621,pack f2979,pack f2984,pack f2985,pack f2978,pack f2972,pack f3803,pack f2971,pack f3413,pack f2754,pack f1985,pack f2143,pack f1074,pack f3115,pack f2851,pack f190,pack f80,pack f3141,pack f2748,pack f122,pack f2862,pack f2311,pack f2417,pack f3484,pack f3582,pack f373,pack f3578] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4036 : H a 5540033363 := rup [pack f1,pack f4014,pack f3953,pack f3993,pack f4019,pack f4030,pack f3922,pack f4035,pack f2964,pack f3262,pack f56,pack f4034,pack f554,pack f2070,pack f546,pack f1138,pack f1089,pack f485,pack f2752,pack f2535,pack f100,pack f2911,pack f4031,pack f3484,pack f3589,pack f773,pack f3752,pack f2539,pack f2543,pack f2538,pack f3716,pack f219,pack f1878,pack f1851,pack f3617,pack f1897,pack f1918,pack f1868,pack f3555] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4037 : H a 1352547 := rup [pack f1,pack f4014,pack f3920,pack f3993,pack f3925,pack f3953,pack f3868,pack f345,pack f343,pack f554,pack f2967,pack f2031,pack f4036,pack f3413,pack f1611,pack f1608,pack f4032,pack f2393,pack f1120,pack f2516,pack f3750,pack f412,pack f2535,pack f3743,pack f487,pack f3623,pack f3568,pack f3957] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4038 : H a 5550159898 := rup [pack f1,pack f4015,pack f3953,pack f3993,pack f4014,pack f3925,pack f3972,pack f3920,pack f343,pack f4037,pack f4021,pack f485,pack f2535,pack f2521,pack f3751,pack f45,pack f435,pack f2525,pack f2524,pack f2533,pack f1337,pack f2534,pack f1236,pack f923,pack f3750,pack f1346,pack f1156,pack f3561,pack f1611,pack f1175,pack f345,pack f278,pack f1608,pack f1620,pack f2516,pack f1119,pack f1358,pack f1196,pack f412,pack f3554,pack f3743,pack f60,pack f1294] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4039 : H a 1355019 := rup [pack f1,pack f3920,pack f4015,pack f3993,pack f3953,pack f3925,pack f343,pack f4037,pack f4021,pack f3561,pack f1611,pack f485,pack f435,pack f766,pack f3750,pack f2535,pack f2524,pack f4038,pack f1609,pack f3693,pack f3694,pack f1622,pack f2749,pack f2779,pack f2772,pack f1836,pack f1516,pack f1743,pack f390,pack f3762,pack f2681,pack f3235,pack f3010,pack f2902,pack f2847,pack f3412,pack f3576,pack f623] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4040 : H a 5544974474 := rup [pack f1,pack f3993,pack f4015,pack f3920,pack f3926,pack f343,pack f4037,pack f4021,pack f3561,pack f150,pack f3121,pack f1609,pack f2779,pack f2756,pack f2852,pack f1613,pack f1753,pack f3579,pack f3577,pack f3647,pack f3739,pack f1611,pack f3645,pack f1133,pack f2056,pack f3749,pack f2749,pack f3762,pack f35,pack f3694,pack f269,pack f4039,pack f391,pack f2770,pack f427,pack f4031] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4041 : H a 1353753 := rup [pack f1,pack f4015,pack f4030,pack f3993,pack f3920,pack f3926,pack f4014,pack f343,pack f4037,pack f4021,pack f3561,pack f1611,pack f150,pack f1609,pack f3694,pack f3121,pack f2779,pack f266,pack f1607,pack f2756,pack f1613,pack f2852,pack f1753,pack f3579,pack f3577,pack f3602,pack f3645,pack f3647,pack f3619,pack f3616,pack f1891,pack f2233,pack f2149,pack f2204,pack f2094,pack f3601,pack f1366,pack f3430,pack f1386,pack f4040,pack f2754,pack f1196,pack f1614,pack f1271,pack f1352,pack f2862,pack f81,pack f3504,pack f1779,pack f3435,pack f3141] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4042 : H a 0x6a44a14ac4a84b44e4 := rup [pack f1,pack f4016,pack f579,pack f587] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4043 : H a 330 := rup [pack f1,pack f4014,pack f3953,pack f3920,pack f3993,pack f3925,pack f343,pack f345,pack f4037,pack f4021,pack f485,pack f3561,pack f2165,pack f1611,pack f4039,pack f4041,pack f278,pack f1608,pack f1621,pack f2750,pack f2516,pack f1119,pack f2752,pack f1615,pack f410,pack f100,pack f447,pack f405,pack f3134,pack f2946,pack f4042] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4044 : H a 2611 := rup [pack f1,pack f4043,pack f3993,pack f2699] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4045 : H a 1191 := rup [pack f1,pack f4043,pack f4030,pack f4014,pack f1476] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4046 : H a 3111 := rup [pack f1,pack f4043,pack f4030,pack f4014,pack f1555] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4047 : H a 2215 := rup [pack f1,pack f4043,pack f4014,pack f4030,pack f1491] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4048 : H a 28527178923 := rup [pack f1,pack f3953,pack f4014,pack f4030,pack f3920,pack f3083,pack f3820,pack f2159,pack f2164,pack f2169,pack f2170,pack f2854,pack f3602,pack f3105,pack f3491,pack f1760] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4049 : H a 5911779 := rup [pack f1,pack f3953,pack f4043,pack f4030,pack f4014,pack f3993,pack f4019,pack f4045,pack f3920,pack f3972,pack f3083,pack f3820,pack f724,pack f665,pack f3795,pack f3642,pack f3676,pack f3678,pack f731,pack f3602,pack f1191,pack f1151,pack f1319,pack f1090,pack f3484,pack f1721,pack f1722,pack f1177,pack f1170,pack f1146,pack f3554] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4050 : H a 19887965603 := rup [pack f1,pack f4045,pack f3953,pack f4014,pack f4043,pack f3920,pack f3820,pack f3083,pack f4048,pack f4049,pack f4042,pack f2607,pack f2617,pack f2608,pack f2616,pack f2626,pack f3080,pack f2860,pack f1762,pack f3602,pack f2621,pack f2456,pack f3577] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4051 : H a 6964403 := rup [pack f1,pack f3953,pack f4043,pack f4014,pack f3923,pack f3868,pack f4044,pack f3972,pack f3920,pack f2607,pack f2608,pack f2620,pack f2604,pack f2616,pack f2626,pack f2629,pack f2605,pack f2860,pack f3606,pack f2611,pack f692,pack f3602,pack f2610,pack f3656,pack f3658,pack f2576,pack f3799,pack f3816,pack f2718,pack f2640,pack f1447,pack f3491,pack f562,pack f3947,pack f1769] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4052 : H a 19887965356 := rup [pack f1,pack f4016,pack f4045,pack f4051,pack f4050,pack f585,pack f4042] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4053 : H a 4855460 := rup [pack f1,pack f4045,pack f4016,pack f3953,pack f4030,pack f4014,pack f4050,pack f4051,pack f4052,pack f2164,pack f2154,pack f582,pack f2174,pack f3795] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4054 : H a 1185 := rup [pack f1,pack f4043,pack f4015,pack f3920,pack f3993,pack f4030,pack f4014,pack f3953,pack f4045,pack f4016,pack f4046,pack f3921,pack f4047,pack f3972,pack f4053,pack f3828,pack f3136,pack f3115,pack f150,pack f3120,pack f2967,pack f3083,pack f3829,pack f3830,pack f3899,pack f1492,pack f1412,pack f485,pack f3561,pack f2776,pack f2767,pack f2768,pack f2165,pack f351,pack f2352,pack f381,pack f2755,pack f1179,pack f1524,pack f1461,pack f2617,pack f506,pack f1001,pack f589,pack f3572,pack f3571,pack f117,pack f3797,pack f1437,pack f3522] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4055 : H a 1699 := rup [pack f1,pack f4054,pack f588] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4056 : H a 0x2582c8648250a48268 := rup [pack f1,pack f3953,pack f157,pack f152] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4057 : H a 0x942b02912687 := rup [pack f1,pack f4015,pack f4043,pack f3920,pack f4054,pack f3602,pack f3595,pack f3642,pack f1052,pack f1246,pack f3665,pack f3700,pack f3668,pack f3685,pack f1754,pack f1769,pack f1775,pack f1750,pack f1420,pack f1665,pack f4056] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4058 : H a 39773546770 := rup [pack f1,pack f3993,pack f4019,pack f4045,pack f4055,pack f4043,pack f3920,pack f4014,pack f3602,pack f3595,pack f3642,pack f3606,pack f718,pack f1098,pack f4057,pack f3491,pack f3484,pack f4020,pack f3580,pack f2853,pack f2861,pack f1321,pack f1308,pack f1312,pack f1585,pack f2458,pack f2447] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4059 : H a 9710338 := rup [pack f1,pack f3993,pack f3920,pack f4015,pack f4054,pack f4043,pack f4030,pack f3922,pack f3602,pack f3595,pack f3668,pack f3665,pack f3642,pack f2037,pack f3685,pack f3700,pack f1246,pack f1052,pack f4058,pack f1421,pack f1002,pack f981,pack f4056,pack f160,pack f1683,pack f1682,pack f1665,pack f3704,pack f1608,pack f3694,pack f1535,pack f1406,pack f1502,pack f1446,pack f1528,pack f1463,pack f244,pack f1423,pack f269,pack f1398,pack f110,pack f109,pack f97,pack f95,pack f1967,pack f2044,pack f3444] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4060 : H a 0x942911d01250268258 := rup [pack f1,pack f4030,pack f3953,pack f3972,pack f4044,pack f4015,pack f3993,pack f4043,pack f4014,pack f3920,pack f4054,pack f3921,pack f4059,pack f3656,pack f3596,pack f3594,pack f3610,pack f2714,pack f3602,pack f3643,pack f2584,pack f3607,pack f3623,pack f2639,pack f3947,pack f1057,pack f1112,pack f1014,pack f1035,pack f988,pack f3685,pack f981,pack f3703,pack f3608,pack f932,pack f1109,pack f4056,pack f158,pack f1652,pack f1653,pack f1660,pack f1662,pack f1611,pack f1627,pack f1625,pack f1610,pack f1005,pack f1065,pack f902,pack f406,pack f1070,pack f3553,pack f9,pack f21] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4061 : H a 0x581d01e24c34257 := rup [pack f1,pack f4054,pack f4046,pack f4016,pack f3927,pack f49,pack f69,pack f1244,pack f1252,pack f1255,pack f3848,pack f1248,pack f642,pack f638] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4062 : H a 27943572071 := rup [pack f1,pack f4015,pack f4030,pack f4055,pack f98,pack f1412,pack f2448,pack f1766,pack f3580,pack f3577] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4063 : H a 39771512065 := rup [pack f1,pack f4015,pack f4014,pack f4043,pack f4054,pack f4046,pack f4016,pack f3927,pack f3602,pack f4062,pack f4059,pack f3656,pack f3608,pack f3596,pack f3643,pack f3594,pack f3681,pack f3610,pack f777,pack f2714,pack f4061,pack f4060,pack f10,pack f30,pack f1054,pack f1047,pack f3847,pack f642,pack f638] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4064 : H a 0xe08e01e24e0c := rup [pack f1,pack f3588,pack f3590] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4065 : H a 0xd02aa4a2824f := rup [pack f1,pack f4015,pack f4054,pack f4043,pack f3868,pack f3926,pack f4044,pack f3682,pack f10,pack f1043,pack f1044,pack f1050,pack f3204,pack f1847,pack f3753,pack f637,pack f4064] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4066 : H a 0xa48268d02648832250c22 := rup [pack f1,pack f4015,pack f3920,pack f1261,pack f1577,pack f4056] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4067 : H a 0xd24c34c21e24 := rup [pack f1,pack f4046,pack f4016,pack f3927,pack f642,pack f638] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4068 : H a 9709841 := rup [pack f1,pack f4015,pack f3993,pack f3953,pack f4014,pack f4044,pack f3972,pack f4043,pack f4030,pack f3920,pack f4055,pack f3602,pack f4059,pack f3596,pack f3643,pack f2584,pack f3703,pack f3658,pack f4062,pack f4063,pack f769,pack f3593,pack f3662,pack f3666,pack f2715,pack f3831,pack f2638,pack f1539,pack f3700,pack f3947,pack f4065,pack f4066,pack f4067,pack f3288,pack f2854,pack f2450,pack f3491,pack f3578] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4069 : H a 27942658374 := rup [pack f1,pack f3920,pack f4055,pack f2854,pack f2450,pack f3491,pack f3578] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4070 : H a 9710850 := rup [pack f1,pack f3993,pack f4015,pack f3953,pack f4014,pack f4043,pack f4030,pack f3868,pack f4044,pack f3926,pack f3920,pack f4068,pack f524,pack f3602,pack f4059,pack f3596,pack f3643,pack f2584,pack f3658,pack f687,pack f769,pack f3593,pack f3682,pack f3662,pack f2715,pack f3683,pack f3831,pack f2638,pack f1539,pack f3983,pack f4069,pack f3288,pack f635,pack f3414,pack f4067,pack f1643,pack f1040,pack f1240,pack f1627,pack f147,pack f3523] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4071 : H a 2370 := rup [pack f1,pack f3993,pack f3953,pack f3972,pack f4030,pack f4043,pack f4014,pack f3868,pack f4016,pack f4047,pack f3924,pack f4044,pack f3926,pack f4017,pack f3920,pack f4015,pack f687,pack f3602,pack f4059,pack f3596,pack f3656,pack f3643,pack f3608,pack f3607,pack f2584,pack f4068,pack f525,pack f4070,pack f3594,pack f3670,pack f3681,pack f3623,pack f3610,pack f728,pack f775,pack f777,pack f2639,pack f1538,pack f2714,pack f1392,pack f3947,pack f4069,pack f3147,pack f2068,pack f595,pack f635,pack f532,pack f592,pack f3414,pack f531,pack f1239,pack f1626,pack f1039,pack f1571,pack f1410,pack f3523] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4072 : H a 1665 := rup [pack f1,pack f4071,pack f3603] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4073 : H a 1671 := rup [pack f1,pack f4071,pack f3716] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4074 : H a 1175 := rup [pack f1,pack f4071,pack f4043,pack f4014,pack f1319] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4075 : H a 1167 := rup [pack f1,pack f4071,pack f4014,pack f4030,pack f1090] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4076 : H a 1079 := rup [pack f1,pack f4071,pack f4043,pack f4014,pack f1201] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4077 : H a 183 := rup [pack f1,pack f4071,pack f4043,pack f4014,pack f1158] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4078 : H a 1218 := rup [pack f1,pack f4072,pack f4015,pack f3645] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4079 : H a 1416 := rup [pack f1,pack f4074,pack f4075,pack f4045,pack f4073,pack f4019,pack f3993,pack f3484] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4080 : H a 2851 := rup [pack f1,pack f4078,pack f3844] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4081 : H a 594 := rup [pack f1,pack f4079,pack f3920,pack f1709] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4082 : H a 1224 := rup [pack f1,pack f4079,pack f4073,pack f4075,pack f4019,pack f4045,pack f4074,pack f185] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4083 : H a 198 := rup [pack f1,pack f4082,pack f142] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4084 : H a 1094 := rup [pack f1,pack f4082,pack f162] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4085 : H a 2355 := rup [pack f1,pack f4084,pack f3953,pack f4083,pack f2683] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4086 : H a 2098 := rup [pack f1,pack f3920,pack f4082,pack f4079,pack f4081,pack f3953,pack f4072,pack f4085,pack f3925,pack f4080,pack f1599,pack f1710,pack f1598,pack f1704,pack f3111,pack f3254,pack f1511,pack f619,pack f615] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4087 : H a 561 := rup [pack f1,pack f4086,pack f4079,pack f3714] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4088 : H a 113 := rup [pack f1,pack f4086,pack f4079,pack f3713] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4089 : H a 585 := rup [pack f1,pack f4086,pack f4079,pack f1711] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4090 : H a 567 := rup [pack f1,pack f4087,pack f457] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4091 : H a 119 := rup [pack f1,pack f4088,pack f437] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4092 : H a 311 := rup [pack f1,pack f4089,pack f4015,pack f1165] (by dsimp only [pack,List.map]; decide +kernel)
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
 lemma f4093 : H a 0 := rup [pack f1,pack f4091,pack f4090,pack f4076,pack f4092,pack f3972,pack f4077,pack f3554] (by dsimp only [pack,List.map]; decide +kernel)
 end BorsukCert
 

@@ -1,43 +1,19 @@
 import OMAReductions.R_Erdos931_erdos_931_variants_exists_prime_R1
 import Mathlib
 
--- Step Erdos931.erdos_931.variants.exists_prime.R1.H1: hypothesis H1 of reduction Erdos931.erdos_931.variants.exists_prime.R1
--- Credit: @ivillar
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
-
-/-! A prime in (n₂, n₂ + k₂] divides the second product, so it would divide some factor n₁ + i
-of the first product, which is smaller than it. A common prime factor q divides some n₁ + i and
-some n₂ + j, hence their positive difference, which is at most n₂ + k₂ - n₁ - 1. -/
-
 open Finset
 
+theorem L {q n k} :
+    q ∈ (∏ i ∈ Icc 1 k, (n + i)).primeFactors ↔ q.Prime ∧ ∃ i, (1 ≤ i ∧ i ≤ k) ∧ q ∣ n + i := by
+  simp +contextual [Nat.prime_iff, Prime.dvd_finsetProd_iff, prod_ne_zero_iff]
+  omega
+
 theorem OMA.solution : OMA.R_Erdos931_erdos_931_variants_exists_prime_R1.H1 := by
-  intro k₁ k₂ n₁ n₂ hle heq
-  have hne1 : (∏ i ∈ Icc 1 k₁, (n₁ + i)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun i hi => by have := (mem_Icc.mp hi).1; omega
-  have hne2 : (∏ j ∈ Icc 1 k₂, (n₂ + j)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun i hi => by have := (mem_Icc.mp hi).1; omega
-  constructor
-  · intro q hq h1 h2
-    have hmem2 : q ∈ (∏ j ∈ Icc 1 k₂, (n₂ + j)).primeFactors := by
-      rw [Nat.mem_primeFactors]
-      refine ⟨hq, ?_, hne2⟩
-      have hj : q - n₂ ∈ Icc 1 k₂ := mem_Icc.mpr ⟨by omega, by omega⟩
-      have := Finset.dvd_prod_of_mem (fun j => n₂ + j) hj
-      rw [show n₂ + (q - n₂) = q by omega] at this
-      exact this
-    rw [← heq, Nat.mem_primeFactors] at hmem2
-    obtain ⟨i, hi, hdvd⟩ := (hq.prime.dvd_finsetProd_iff _).mp hmem2.2.1
-    have hi' := mem_Icc.mp hi
-    have := Nat.le_of_dvd (by omega) hdvd
-    omega
-  · intro q hq1
-    have hq2 : q ∈ (∏ j ∈ Icc 1 k₂, (n₂ + j)).primeFactors := heq ▸ hq1
-    rw [Nat.mem_primeFactors] at hq1 hq2
-    obtain ⟨i, hi, hdi⟩ := (hq1.1.prime.dvd_finsetProd_iff _).mp hq1.2.1
-    obtain ⟨j, hj, hdj⟩ := (hq1.1.prime.dvd_finsetProd_iff _).mp hq2.2.1
-    have hi' := mem_Icc.mp hi
-    have hj' := mem_Icc.mp hj
-    have hsub : q ∣ (n₂ + j) - (n₁ + i) := Nat.dvd_sub hdj hdi
-    have := Nat.le_of_dvd (by omega) hsub
+  intro _ _ _ n h e
+  simp only [Finset.ext_iff, L] at *
+  refine ⟨fun q p a b => ?_, fun q ⟨p, i, x, d⟩ => ?_⟩
+  · have ⟨_, i, _, d⟩ := (e q).2 ⟨p, q - n, by omega, by simp [a.le]⟩
+    linarith [Nat.le_of_dvd (by omega) d]
+  · have ⟨_, j, _, f⟩ := (e q).1 ⟨p, i, x, d⟩
+    have := Nat.le_of_dvd (by omega) (Nat.dvd_sub f d)
     omega

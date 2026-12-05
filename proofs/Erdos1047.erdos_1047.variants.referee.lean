@@ -1,12 +1,14 @@
 import FormalConjectures.ErdosProblems.«1047»
 import Mathlib.Analysis.Complex.OpenMapping
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
 The referee's lemniscate example reported by A. W. Goodman in On the convexity
-of the level curves of a polynomial, p. 361.
+of the level curves of a polynomial, p. 361 (doi:10.1090/S0002-9939-1966-0188408-3).
+Based on @amp2600's merged proof (#1054). The component image is relatively closed
+in the target disk by the polynomial closed-map theorem. The convexity argument
+uses the limiting endpoints of the two rays.
 -/
 
 namespace OMA.Erdos1047Referee
@@ -43,9 +45,7 @@ theorem threshold_eq : 5 * (6 : ℝ) ^ (-(6 : ℝ) / 5) = 5 * radius / 6 := by
 
 def region : Set ℂ := {z | ‖curvePolynomial.eval z‖ < 5 * radius / 6}
 
-theorem continuous_eval : Continuous curvePolynomial.eval := by
-  simp_rw [eval_curvePolynomial]
-  fun_prop
+theorem continuous_eval : Continuous curvePolynomial.eval := curvePolynomial.continuous
 
 theorem region_open : IsOpen region :=
   isOpen_lt continuous_eval.norm continuous_const
@@ -64,21 +64,6 @@ theorem avoids_radius {z : ℂ} (hz : z ∈ region) : ‖z‖ ≠ radius := by
   have hmul := mul_le_mul_of_nonneg_left h radius_pos.le
   linarith
 
-theorem region_subset_ball : region ⊆ closedBall (0 : ℂ) 2 := by
-  intro z hz
-  rw [mem_closedBall, dist_zero_right]
-  by_contra! h
-  have hp := pow_le_pow_left₀ (by norm_num : 0 ≤ (2 : ℝ)) h.le 5
-  have hb : ‖z‖ ^ 5 - 1 ≤ ‖z ^ 5 - 1‖ := by
-    simpa only [Complex.norm_pow, norm_one] using norm_sub_norm_le (z ^ (5 : ℕ)) (1 : ℂ)
-  have h₁ : (1 : ℝ) ≤ ‖z ^ 5 - 1‖ := by norm_num at hp; linarith
-  have h₂ : (1 : ℝ) ≤ ‖z‖ := by linarith
-  have hlower : (1 : ℝ) ≤ ‖z‖ * ‖z ^ 5 - 1‖ := by
-    simpa only [one_mul] using mul_le_mul h₂ h₁ zero_le_one (norm_nonneg z)
-  change ‖curvePolynomial.eval z‖ < 5 * radius / 6 at hz
-  rw [norm_eval] at hz
-  linarith [radius_lt_one]
-
 theorem eval_open_map : IsOpenMap curvePolynomial.eval := by
   obtain ⟨c, hc⟩ | hopen :=
     (AnalyticOnNhd.eval_polynomial curvePolynomial).is_constant_or_isOpenMap
@@ -86,50 +71,39 @@ theorem eval_open_map : IsOpenMap curvePolynomial.eval := by
     norm_num [eval_curvePolynomial] at h
   · exact hopen
 
--- The minimum of the modulus on the closure of a component lies in the open
--- sublevel. The open mapping theorem forces this minimum to be zero.
+-- The image of a component is open and relatively closed in the target disk.
 theorem component_has_root {z : ℂ} (hz : z ∈ region) :
     ∃ w ∈ connectedComponentIn region z, curvePolynomial.eval w = 0 := by
   let T := connectedComponentIn region z
+  let D := ball (0 : ℂ) (5 * radius / 6)
+  have hD (w : ℂ) : curvePolynomial.eval w ∈ D ↔ w ∈ region := by
+    change dist (curvePolynomial.eval w) 0 < _ ↔ ‖curvePolynomial.eval w‖ < _
+    rw [dist_zero_right]
   have hzT : z ∈ T := mem_connectedComponentIn hz
   have hTS : T ⊆ region := connectedComponentIn_subset _ _
-  have hT : IsPreconnected T := isPreconnected_connectedComponentIn
-  have hcompact : IsCompact (closure T) := (isCompact_closedBall (0 : ℂ) 2).of_isClosed_subset
-    isClosed_closure (closure_minimal (hTS.trans region_subset_ball) isClosed_closedBall)
-  obtain ⟨w, hwc, hwmin⟩ :=
-    hcompact.exists_isMinOn ⟨z, subset_closure hzT⟩ continuous_eval.norm.continuousOn
-  have hwS : w ∈ region := by
-    change ‖curvePolynomial.eval w‖ < 5 * radius / 6
-    exact lt_of_le_of_lt (hwmin (subset_closure hzT)) hz
   have hpre : IsPreconnected (closure T ∩ region) :=
-    hT.subset_closure (fun _ ht => ⟨subset_closure ht, hTS ht⟩) inter_subset_left
-  have hwT : w ∈ T := hpre.subset_connectedComponentIn
-    ⟨subset_closure hzT, hz⟩ inter_subset_right ⟨hwc, hwS⟩
-  refine ⟨w, hwT, ?_⟩
-  by_contra hn
-  have hpos : 0 < ‖curvePolynomial.eval w‖ := norm_pos_iff.mpr hn
-  have hin : curvePolynomial.eval w ∈ closure (ball (0 : ℂ) ‖curvePolynomial.eval w‖) := by
-    rw [closure_ball _ hpos.ne']
-    simp [mem_closedBall, dist_zero_right]
-  obtain ⟨_, ⟨v, hv, rfl⟩, hvball⟩ := _root_.mem_closure_iff.mp hin _
-    (eval_open_map _ region_open.connectedComponentIn) ⟨w, hwT, rfl⟩
-  rw [mem_ball, dist_zero_right] at hvball
-  exact (not_lt_of_ge (hwmin (subset_closure hv))) hvball
+    isPreconnected_connectedComponentIn.subset_closure
+      (fun _ ht => ⟨subset_closure ht, hTS ht⟩) inter_subset_left
+  have hsurj : D ⊆ curvePolynomial.eval '' T := by
+    refine (convex_ball (0 : ℂ) _).isPreconnected.subset_of_closure_inter_subset
+      (eval_open_map T region_open.connectedComponentIn) ?_ ?_
+    · exact ⟨curvePolynomial.eval z, (hD z).mpr hz, ⟨z, hzT, rfl⟩⟩
+    · rw [curvePolynomial.isClosedMap_eval.closure_image_eq_of_continuous continuous_eval]
+      rintro _ ⟨⟨w, hw, rfl⟩, hwD⟩
+      exact ⟨w, hpre.subset_connectedComponentIn
+        ⟨subset_closure hzT, hz⟩ inter_subset_right ⟨hw, (hD w).mp hwD⟩, rfl⟩
+  exact hsurj (mem_ball_self (by linarith [radius_pos]))
 
 theorem same_side {z w : ℂ} (hw : w ∈ connectedComponentIn region z) :
     ‖w‖ < radius ↔ ‖z‖ < radius := by
   let T := connectedComponentIn region z
   have hz : z ∈ T :=
     mem_connectedComponentIn (connectedComponentIn_nonempty_iff.mp ⟨w, hw⟩)
-  have ht : OrdConnected ((fun x : ℂ => ‖x‖) '' T) :=
-    (isPreconnected_connectedComponentIn.image _ continuous_norm.continuousOn).ordConnected
-  have hside {a b : ℂ} (ha : a ∈ T) (hb : b ∈ T) (ha' : ‖a‖ < radius) :
-      ‖b‖ < radius := by
-    by_contra! hb'
-    have hr := ht.out (mem_image_of_mem _ ha) (mem_image_of_mem _ hb) ⟨ha'.le, hb'⟩
-    obtain ⟨x, hx, hxr⟩ := hr
-    exact avoids_radius (connectedComponentIn_subset _ _ hx) hxr
-  exact ⟨hside hw hz, hside hz hw⟩
+  have staysInside {a b : ℂ} (ha : a ∈ T) (hb : b ∈ T) (hlt : ‖a‖ < radius) :
+      ‖b‖ < radius :=
+    isPreconnected_connectedComponentIn.gt_of_ne continuous_norm.continuousOn
+      (fun _ h => avoids_radius (connectedComponentIn_subset _ _ h)) ⟨a, ha, hlt⟩ hb
+  exact ⟨staysInside hw hz, staysInside hz hw⟩
 
 def fifthRoots : Set ℂ := {z | z ^ 5 = 1}
 
@@ -145,10 +119,8 @@ theorem fifthRoots_card : fifthRoots.ncard = 5 := by
   rw [fifthRoots_eq, ncard_coe_finset]
   exact (Complex.isPrimitiveRoot_exp 5 (by norm_num)).card_nthRootsFinset
 
-theorem norm_of_fifthRoot {z : ℂ} (hz : z ^ 5 = 1) : ‖z‖ = 1 := by
-  apply (pow_left_inj₀ (norm_nonneg z) (by norm_num : 0 ≤ (1 : ℝ))
-    (by norm_num : (5 : ℕ) ≠ 0)).mp
-  simpa only [norm_pow, norm_one, one_pow] using congrArg norm hz
+theorem norm_of_fifthRoot {z : ℂ} (hz : z ^ 5 = 1) : ‖z‖ = 1 :=
+  Complex.norm_eq_one_of_pow_eq_one hz (by norm_num)
 
 noncomputable def fifthRoot (z : ℂ) : ℂ := z ^ ((5 : ℂ)⁻¹)
 
@@ -250,41 +222,44 @@ theorem component_card : (Erdos1047.componentsIn region).ncard = 6 := by
   rw [himage, component_injective.ncard_image,
     ncard_insert_of_notMem (by simp [fifthRoots]) fifthRoots_finite, fifthRoots_card]
 
-theorem radial_mono : StrictMonoOn (fun t : ℝ => t - t ^ 6) (Icc 0 radius) := by
-  refine strictMonoOn_of_deriv_pos (convex_Icc _ _) (by fun_prop) ?_
-  intro t ht
-  rw [interior_Icc] at ht
-  have hderiv : HasDerivAt (fun x : ℝ => x - x ^ 6) (1 - 6 * t ^ 5) t := by
-    have hid : HasDerivAt (fun x : ℝ => x) (1 : ℝ) t := hasDerivAt_id t
-    simpa using hid.fun_sub (hid.fun_pow 6)
-  rw [hderiv.deriv]
-  have hp := pow_lt_pow_left₀ ht.2 ht.1.le (by norm_num : (5 : ℕ) ≠ 0)
-  rw [radius_pow] at hp
-  linarith
+-- The factor has a double zero at the critical radius.
+theorem radial_lt {t : ℝ} (ht : 0 ≤ t) (htr : t < radius) :
+    t - t ^ 6 < 5 * radius / 6 := by
+  have hgap : 0 < (radius - t) ^ 2 *
+      (t ^ 4 + 2 * radius * t ^ 3 + 3 * radius ^ 2 * t ^ 2 +
+        4 * radius ^ 3 * t + 5 * radius ^ 4) := by
+    have hr : 0 < radius := radius_pos
+    have hd : 0 < radius - t := sub_pos.mpr htr
+    positivity
+  have heq : 5 * radius / 6 - (t - t ^ 6) = (radius - t) ^ 2 *
+      (t ^ 4 + 2 * radius * t ^ 3 + 3 * radius ^ 2 * t ^ 2 +
+        4 * radius ^ 3 * t + 5 * radius ^ 4) := by
+    linear_combination (6 * t - 5 * radius) * radius_pow
+  rwa [← heq, sub_pos] at hgap
 
-theorem radial_mem_component {ζ : ℂ} (hζ : ζ ^ 5 = 1) {a : ℝ} (ha : 0 ≤ a)
-    (har : a < radius) : (a : ℂ) * ζ ∈ connectedComponentIn region 0 := by
+theorem critical_point_mem_closure {ζ : ℂ} (hζ : ζ ^ 5 = 1) :
+    (radius : ℂ) * ζ ∈ closure (connectedComponentIn region 0) := by
   let ray : ℝ → ℂ := fun t => (t : ℂ) * ζ
-  have hzero : (0 : ℂ) ∈ ray '' Icc 0 a := ⟨0, ⟨le_rfl, ha⟩, by simp [ray]⟩
-  have hpre : IsPreconnected (ray '' Icc 0 a) :=
-    (isPreconnected_Icc.image ray (by unfold ray; fun_prop))
-  have hsub : ray '' Icc 0 a ⊆ region := by
+  have hc : Continuous ray := Complex.continuous_ofReal.mul_const ζ
+  have hsub : ray '' Ico 0 radius ⊆ region := by
     rintro _ ⟨t, ht, rfl⟩
-    have htr : t < radius := ht.2.trans_lt har
     have htp : t ^ 5 ≤ (1 : ℝ) := by
-      simpa using pow_le_pow_left₀ ht.1 (htr.trans radius_lt_one).le 5
-    have hh := radial_mono (show t ∈ Icc 0 radius from ⟨ht.1, htr.le⟩)
-      (show radius ∈ Icc 0 radius from ⟨radius_pos.le, le_rfl⟩) htr
+      simpa using pow_le_pow_left₀ ht.1 (ht.2.trans radius_lt_one).le 5
     change ‖curvePolynomial.eval ((t : ℂ) * ζ)‖ < 5 * radius / 6
     rw [norm_eval, norm_mul, norm_of_fifthRoot hζ, mul_one, mul_pow, hζ, mul_one]
     simp only [← Complex.ofReal_pow, ← Complex.ofReal_one, ← Complex.ofReal_sub,
       Complex.norm_real, Real.norm_eq_abs]
     rw [abs_of_nonneg ht.1, abs_of_nonpos (sub_nonpos.mpr htp)]
-    have hrp : radius ^ 6 = radius / 6 := by rw [pow_succ, radius_pow]; ring
-    change t - t ^ 6 < radius - radius ^ 6 at hh
-    rw [hrp] at hh
-    nlinarith only [hh]
-  exact hpre.subset_connectedComponentIn hzero hsub ⟨a, ⟨ha, le_rfl⟩, rfl⟩
+    linarith only [radial_lt ht.1 ht.2]
+  have hzero : (0 : ℂ) ∈ ray '' Ico 0 radius :=
+    ⟨0, ⟨le_rfl, radius_pos⟩, by simp [ray]⟩
+  have hpre : IsPreconnected (ray '' Ico 0 radius) :=
+    isPreconnected_Ico.image ray hc.continuousOn
+  have hr : radius ∈ closure (Ico 0 radius) := by
+    rw [closure_Ico radius_pos.ne]
+    exact right_mem_Icc.mpr radius_pos.le
+  exact closure_mono (hpre.subset_connectedComponentIn hzero hsub)
+    (mem_closure_image hc.continuousAt hr)
 
 theorem norm_eval_neg_real {b : ℝ} (hb : 0 ≤ b) :
     ‖curvePolynomial.eval ((-b : ℝ) : ℂ)‖ = b * (b ^ 5 + 1) := by
@@ -294,8 +269,8 @@ theorem norm_eval_neg_real {b : ℝ} (hb : 0 ≤ b) :
   rw [abs_neg, abs_of_nonneg hb, show (-b)^5 - 1 = -(b^5 + 1) by ring,
     abs_neg, abs_of_nonneg (by positivity : 0 ≤ b ^ 5 + 1)]
 
--- Two points of radius 199/200 of the separating radius on the adjacent
--- fifth-root rays about the negative real axis have a midpoint outside.
+-- Two adjacent critical points about the negative real axis have a
+-- midpoint outside even the closed sublevel set.
 theorem component_zero_nonconvex : ¬ Convex ℝ (connectedComponentIn region 0) := by
   let ζ : ℂ := Complex.exp ((↑(4 * Real.pi / 5 : ℝ) : ℂ) * Complex.I)
   have hζ : ζ ^ 5 = 1 := by
@@ -310,46 +285,38 @@ theorem component_zero_nonconvex : ¬ Convex ℝ (connectedComponentIn region 0)
     rw [← map_pow, hζ, map_one]
   let c := Real.cos (Real.pi / 5)
   have hrec : ζ.re = -c := by
-    dsimp [ζ,c]
+    dsimp [ζ, c]
     rw [Complex.exp_ofReal_mul_I_re, show 4 * Real.pi / 5 = Real.pi - Real.pi / 5 by ring,
       Real.cos_pi_sub]
   have hc : (4 : ℝ) / 5 < c := by
     dsimp [c]
     rw [Real.cos_pi_div_five]
     have hn : (11 : ℝ) / 5 < Real.sqrt 5 := by
-      have hs := Real.sq_sqrt (by norm_num : 0 ≤ (5 : ℝ))
-      have hs0 := Real.sqrt_nonneg 5
-      by_contra! h
-      have hp := pow_le_pow_left₀ hs0 h 2
-      rw [hs] at hp
-      norm_num at hp
+      rw [Real.lt_sqrt] <;> norm_num
     linarith
-  let a := radius * (199 / 200)
-  let k := (199 / 200) * c
-  have ha : 0 ≤ a := mul_nonneg radius_pos.le (by norm_num)
-  have har : a < radius := by dsimp [a]; nlinarith [radius_pos]
-  have hx := radial_mem_component hζ ha har
-  have hy := radial_mem_component hη ha har
-  have hk : (199 : ℝ) / 250 < k := by dsimp [k]; linarith
-  have hk0 : 0 ≤ k := by linarith
-  have hk6 : ((199 : ℝ) / 250) ^ 6 ≤ k ^ 6 :=
-    pow_le_pow_left₀ (by norm_num) hk.le 6
-  have htest : (5 : ℝ) / 6 < (199 / 250 : ℝ) + (199 / 250 : ℝ) ^ 6 / 6 := by norm_num
-  have hbound : (5 : ℝ) / 6 < k * ((1 / 6) * k ^ 5 + 1) :=
-    by nlinarith only [htest, hk, hk6]
+  have hc0 : 0 ≤ c := by linarith
+  have hc6 := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 4 / 5) hc.le 6
+  have hbound : (5 : ℝ) / 6 < c * ((1 / 6) * c ^ 5 + 1) := by
+    norm_num at hc6
+    nlinarith only [hc, hc6]
   intro hconv
-  have hmid := hconv hx hy (by norm_num : 0 ≤ (1 / 2 : ℝ))
+  have hmid := hconv.closure (critical_point_mem_closure hζ)
+    (critical_point_mem_closure hη) (by norm_num : 0 ≤ (1 / 2 : ℝ))
     (by norm_num : 0 ≤ (1 / 2 : ℝ)) (by norm_num : (1 / 2 : ℝ) + 1 / 2 = 1)
-  have hmean : (1 / 2 : ℝ) • ((a : ℂ) * ζ) + (1 / 2 : ℝ) • ((a : ℂ) * η) =
-      ((-(radius * k) : ℝ) : ℂ) := by
+  have hmean : (1 / 2 : ℝ) • ((radius : ℂ) * ζ) + (1 / 2 : ℝ) • ((radius : ℂ) * η) =
+      ((-(radius * c) : ℝ) : ℂ) := by
     apply Complex.ext
-    · simp [η, Complex.mul_re, hrec, a, k]
+    · simp [η, Complex.mul_re, hrec]
       ring
     · simp [η, Complex.mul_im]
   rw [hmean] at hmid
-  have hmem := connectedComponentIn_subset region 0 hmid
-  change ‖curvePolynomial.eval ((-(radius * k) : ℝ) : ℂ)‖ < 5 * radius / 6 at hmem
-  rw [norm_eval_neg_real (mul_nonneg radius_pos.le hk0), mul_pow, radius_pow] at hmem
+  have hclosed : IsClosed {w : ℂ | ‖curvePolynomial.eval w‖ ≤ 5 * radius / 6} :=
+    isClosed_le continuous_eval.norm continuous_const
+  have hsub : region ⊆ {w : ℂ | ‖curvePolynomial.eval w‖ ≤ 5 * radius / 6} :=
+    fun w hw => (show ‖curvePolynomial.eval w‖ < _ from hw).le
+  have hmem := closure_minimal ((connectedComponentIn_subset region 0).trans hsub) hclosed hmid
+  change ‖curvePolynomial.eval ((-(radius * c) : ℝ) : ℂ)‖ ≤ 5 * radius / 6 at hmem
+  rw [norm_eval_neg_real (mul_nonneg radius_pos.le hc0), mul_pow, radius_pow] at hmem
   have hh := mul_lt_mul_of_pos_left hbound radius_pos
   nlinarith only [hh, hmem]
 

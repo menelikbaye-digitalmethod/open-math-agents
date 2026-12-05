@@ -3,6 +3,11 @@ import OMAReductions.R_Erdos1013_erdos_1013_variants_lower_R1
 -- Adapted from the proof of Erdos1104.erdos_1104.variants.upper by @irwincollin
 -- (open-math-agents pull request 7358): the same Davies-Illingworth bound, with the
 -- maximum chromatic number written inline as in this step. Only the final statement changed.
+-- Changes in this version (all statements unchanged): a lemma validPart_eq was added, and
+-- validPart_card, chernoff_upper_indep, log_ge_two_of_ge_16, di_remove_nbhd, two counting steps of
+-- list_colorable_of_small_deg, a bound in molloy_params_exists, the triangle step of
+-- molloy_fiber_bound, the fiber sums and final colouring of molloy_triangle_free, and the final
+-- theorem were reproved more compactly.
 
 /-!
 Upper bound for Erdős Problem 1104 (Davies–Illingworth 2022):
@@ -344,51 +349,14 @@ theorem list_colorable_of_small_deg {V C : Type*} [Fintype V] [DecidableEq V]
       simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, e]
       tauto
     have hcard_good : (good A T).card = ℓ * ℓ * goodW.card := by
-      have h1 : (good A T).card =
-          (Finset.univ.filter (fun p : α u × α v × ΩW => p.2.2 ∈ goodW)).card := by
-        refine Finset.card_bij (fun ω _ => e ω) ?_ ?_ ?_
-        · intro ω hω; simpa [hgood_iff] using hω
-        · intro ω₁ _ ω₂ _ heq; exact e.injective heq
-        · intro p hp
-          refine ⟨e.symm p, ?_, e.apply_symm_apply p⟩
-          rw [hgood_iff, e.apply_symm_apply]
-          simpa using hp
-      have h2 : Finset.univ.filter (fun p : α u × α v × ΩW => p.2.2 ∈ goodW) =
-          (Finset.univ : Finset (α u)) ×ˢ ((Finset.univ : Finset (α v)) ×ˢ goodW) := by
-        ext ⟨xu, xv, ωW⟩
-        simp
-      rw [h1, h2, Finset.card_product, Finset.card_product, Finset.card_univ, Finset.card_univ,
-        Fintype.card_coe, Fintype.card_coe, hL'card u, hL'card v, mul_assoc]
+      rw [Finset.card_equiv e (t := Finset.univ ×ˢ (Finset.univ ×ˢ goodW)) fun ω => by
+        simp [hgood_iff]]
+      simp [α, hL'card, mul_assoc]
     have hcard_bad : (A i ∩ good A T).card = goodW.card := by
-      have hcu : (Finset.univ.filter (fun x : α u => x.1 = c)).card = 1 := by
-        rw [Finset.card_eq_one]
-        refine ⟨⟨c, i.2.2.1⟩, ?_⟩
-        ext x
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-        exact ⟨fun h => Subtype.ext h, fun h => congrArg Subtype.val h⟩
-      have hcv : (Finset.univ.filter (fun x : α v => x.1 = c)).card = 1 := by
-        rw [Finset.card_eq_one]
-        refine ⟨⟨c, i.2.2.2⟩, ?_⟩
-        ext x
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-        exact ⟨fun h => Subtype.ext h, fun h => congrArg Subtype.val h⟩
-      have h1 : (A i ∩ good A T).card =
-          (Finset.univ.filter (fun p : α u × α v × ΩW =>
-            p.1.1 = c ∧ p.2.1.1 = c ∧ p.2.2 ∈ goodW)).card := by
-        refine Finset.card_bij (fun ω _ => e ω) ?_ ?_ ?_
-        · intro ω hω; simpa [hA_iff] using hω
-        · intro ω₁ _ ω₂ _ heq; exact e.injective heq
-        · intro p hp
-          refine ⟨e.symm p, ?_, e.apply_symm_apply p⟩
-          rw [hA_iff, e.apply_symm_apply]
-          simpa using hp
-      have h2 : Finset.univ.filter (fun p : α u × α v × ΩW =>
-            p.1.1 = c ∧ p.2.1.1 = c ∧ p.2.2 ∈ goodW) =
-          (Finset.univ.filter (fun x : α u => x.1 = c)) ×ˢ
-            ((Finset.univ.filter (fun x : α v => x.1 = c)) ×ˢ goodW) := by
-        ext ⟨xu, xv, ωW⟩
-        simp
-      rw [h1, h2, Finset.card_product, Finset.card_product, hcu, hcv, one_mul, one_mul]
+      rw [Finset.card_equiv e (t := {⟨c, i.2.2.1⟩} ×ˢ ({⟨c, i.2.2.2⟩} ×ˢ goodW)) fun ω => by
+        rw [hA_iff, Finset.mem_product, Finset.mem_product, Finset.mem_singleton,
+          Finset.mem_singleton, Subtype.ext_iff, Subtype.ext_iff]]
+      simp
     rw [hcard_bad, hcard_good]
     push_cast
     rw [one_div_mul_eq_div, le_div_iff₀ (sq_pos_of_pos hℓpos)]
@@ -411,31 +379,18 @@ private def validPart {S C : Type*} [Fintype S] [DecidableEq S] [Fintype C] [Dec
     (A : S → Finset C) : Finset (S → Option C) :=
   Finset.univ.filter (fun ω => ∀ s c, ω s = some c → c ∈ A s)
 
+private lemma validPart_eq {S C : Type*} [Fintype S] [DecidableEq S] [Fintype C] [DecidableEq C]
+    (A : S → Finset C) :
+    validPart A = Fintype.piFinset fun s => insert none ((A s).image some) := by
+  ext ω
+  simp only [validPart, Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset,
+    Finset.mem_insert, Finset.mem_image]
+  exact forall_congr' fun s => by cases ω s <;> simp
+
 private lemma validPart_card {S C : Type*} [Fintype S] [DecidableEq S] [Fintype C] [DecidableEq C]
     (A : S → Finset C) :
     (validPart A).card = ∏ s : S, ((A s).card + 1) := by
-  let optA (s : S) : Finset (Option C) := insert none ((A s).image some)
-  have heq : validPart A = Fintype.piFinset optA := by
-    ext ω
-    simp only [validPart, Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset,
-      optA, Finset.mem_insert, Finset.mem_image]
-    constructor
-    · intro h s
-      cases hs : ω s with
-      | none => left; rfl
-      | some c => right; exact ⟨c, h s c hs, rfl⟩
-    · intro h s c hsc
-      rcases h s with h0 | ⟨d, hd, hdeq⟩
-      · simp [hsc] at h0
-      · rw [hsc] at hdeq
-        cases hdeq
-        exact hd
-  rw [heq, Fintype.card_piFinset]
-  refine Finset.prod_congr rfl fun s _ => ?_
-  have hnot : none ∉ (A s).image some := by simp
-  dsimp only [optA]
-  rw [Finset.card_insert_of_notMem hnot,
-    Finset.card_image_of_injective _ (Option.some_injective C), add_comm]
+  simp [validPart_eq, Fintype.card_piFinset, Finset.card_image_of_injective _ (Option.some_injective C)]
 
 private lemma validPart_card_pos {S C : Type*} [Fintype S] [DecidableEq S]
     [Fintype C] [DecidableEq C] (A : S → Finset C) :
@@ -451,98 +406,38 @@ theorem chernoff_upper_indep {S C : Type*} [Fintype S] [DecidableEq S]
         t ≤ ((Finset.univ.filter (fun s : S => ω s = none)).card : ℝ))).card : ℝ)
       ≤ Real.exp (μ - Real.log 2 * t) * ((validPart A).card : ℝ) := by
   let X : (S → Option C) → ℕ := fun ω => (Finset.univ.filter (fun s : S => ω s = none)).card
-  let optA (s : S) : Finset (Option C) := insert none ((A s).image some)
-  have hpi : validPart A = Fintype.piFinset optA := by
-    ext ω
-    simp only [validPart, Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset,
-      optA, Finset.mem_insert, Finset.mem_image]
-    constructor
-    · intro h s
-      cases hs : ω s with
-      | none => left; rfl
-      | some c => right; exact ⟨c, h s c hs, rfl⟩
-    · intro h s c hsc
-      rcases h s with h0 | ⟨d, hd, hdeq⟩
-      · simp [hsc] at h0
-      · rw [hsc] at hdeq
-        cases hdeq
-        exact hd
-  have hexp_sum : ∑ ω ∈ validPart A, (2 : ℝ) ^ (X ω) =
-      ∏ s : S, (((A s).card : ℝ) + 2) := by
-    have hterm : ∀ ω : S → Option C, (2 : ℝ) ^ (X ω) =
-        ∏ s : S, if ω s = none then (2 : ℝ) else 1 := by
-      intro ω
+  have hsum : ∑ ω ∈ validPart A, (2 : ℝ) ^ (X ω) = ∏ s : S, (((A s).card : ℝ) + 2) := by
+    have (ω : S → Option C) : (2 : ℝ) ^ (X ω) = ∏ s, if ω s = none then (2 : ℝ) else 1 := by
       rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]
-    simp_rw [hterm, hpi]
-    rw [← Finset.prod_univ_sum optA (fun _ x => if x = none then (2 : ℝ) else 1)]
+    simp_rw [this]
+    rw [validPart_eq, ← Finset.prod_univ_sum (fun s => insert none ((A s).image some))
+      (fun _ x => if x = none then (2 : ℝ) else 1)]
     refine Finset.prod_congr rfl fun s _ => ?_
-    have hnot : none ∉ (A s).image some := by simp
-    dsimp only [optA]
-    rw [Finset.sum_insert hnot]
-    simp only [↓reduceIte]
-    have hs2 : ∑ x ∈ (A s).image some, (if x = none then (2 : ℝ) else (1 : ℝ)) =
-        ((A s).card : ℝ) := by
-      rw [Finset.sum_image (fun a _ b _ h => Option.some_injective C h)]
-      simp
-    linarith
-  have hprod_bound : (∏ s : S, (((A s).card : ℝ) + 2)) ≤
-      Real.exp μ * ((validPart A).card : ℝ) := by
-    have hcardΩ : ((validPart A).card : ℝ) = ∏ s : S, (((A s).card : ℝ) + 1) := by
-      rw [validPart_card]
-      push_cast
-      rfl
-    have hfac : (∏ s : S, (((A s).card : ℝ) + 2)) =
-        (∏ s : S, (1 + (1 : ℝ) / ((A s).card + 1 : ℝ))) *
-          (∏ s : S, (((A s).card : ℝ) + 1)) := by
-      rw [← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun s _ => ?_
-      have hpos : (0 : ℝ) < ((A s).card : ℝ) + 1 := by positivity
-      field_simp
-      ring
-    have hexp_prod : (∏ s : S, (1 + (1 : ℝ) / ((A s).card + 1 : ℝ))) ≤ Real.exp μ := by
-      calc (∏ s : S, (1 + (1 : ℝ) / ((A s).card + 1 : ℝ)))
-          ≤ ∏ s : S, Real.exp ((1 : ℝ) / ((A s).card + 1 : ℝ)) := by
-            refine Finset.prod_le_prod (fun s _ => by positivity) fun s _ => ?_
-            linarith [Real.add_one_le_exp ((1 : ℝ) / ((A s).card + 1 : ℝ))]
-        _ = Real.exp (∑ s : S, (1 : ℝ) / ((A s).card + 1 : ℝ)) := by
-            rw [Real.exp_sum]
-        _ ≤ Real.exp μ := Real.exp_le_exp.mpr hμ
-    rw [hfac, hcardΩ]
-    exact mul_le_mul_of_nonneg_right hexp_prod
-      (Finset.prod_nonneg fun s _ => Nat.cast_add_one_pos ((A s).card) |>.le)
-  have hmarkov : (2 : ℝ) ^ t *
-      (((validPart A).filter (fun ω => t ≤ (X ω : ℝ))).card : ℝ) ≤
-      ∑ ω ∈ validPart A, (2 : ℝ) ^ (X ω) := by
-    calc (2 : ℝ) ^ t * (((validPart A).filter (fun ω => t ≤ (X ω : ℝ))).card : ℝ)
-        = ∑ _ω ∈ (validPart A).filter (fun ω => t ≤ (X ω : ℝ)), (2 : ℝ) ^ t := by
-          rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
-      _ ≤ ∑ ω ∈ (validPart A).filter (fun ω => t ≤ (X ω : ℝ)), (2 : ℝ) ^ (X ω) := by
-          refine Finset.sum_le_sum fun ω hω => ?_
-          simp only [Finset.mem_filter] at hω
-          have hpow : (2 : ℝ) ^ (X ω) = (2 : ℝ) ^ (X ω : ℝ) := (Real.rpow_natCast 2 (X ω)).symm
-          rw [hpow]
-          exact Real.rpow_le_rpow_of_exponent_le (by norm_num) hω.2
-      _ ≤ ∑ ω ∈ validPart A, (2 : ℝ) ^ (X ω) :=
-          Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun _ _ _ => by positivity
-  have hrpow : (2 : ℝ) ^ t = Real.exp (Real.log 2 * t) := by
+    rw [Finset.sum_insert (by simp), Finset.sum_image (fun a _ b _ h => Option.some_injective C h)]
+    simp [add_comm]
+  have hprod : ∏ s : S, (((A s).card : ℝ) + 2) ≤ Real.exp μ * ∏ s : S, (((A s).card : ℝ) + 1) := by
+    calc ∏ s : S, (((A s).card : ℝ) + 2)
+        ≤ ∏ s : S, (Real.exp (1 / ((A s).card + 1 : ℝ)) * ((A s).card + 1)) := by
+          refine Finset.prod_le_prod (fun s _ => by positivity) fun s _ => ?_
+          have h := Real.add_one_le_exp (1 / ((A s).card + 1 : ℝ))
+          calc ((A s).card : ℝ) + 2 = (1 / ((A s).card + 1 : ℝ) + 1) * ((A s).card + 1) := by
+                field_simp; ring
+            _ ≤ _ := by gcongr
+      _ ≤ _ := by
+          rw [Finset.prod_mul_distrib, ← Real.exp_sum]
+          exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 hμ) (Finset.prod_nonneg fun _ _ => by positivity)
+  have hm := Finset.card_nsmul_le_sum ((validPart A).filter fun ω => t ≤ (X ω : ℝ))
+    (fun ω => (2 : ℝ) ^ (X ω)) ((2 : ℝ) ^ t) fun ω hω => by
+      rw [← Real.rpow_natCast]
+      exact Real.rpow_le_rpow_of_exponent_le (by norm_num) (Finset.mem_filter.1 hω).2
+  have hs := Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset (fun ω => t ≤ (X ω : ℝ))
+    (validPart A)) fun ω _ _ => (by positivity : 0 ≤ (2 : ℝ) ^ (X ω))
+  have h2 : (2 : ℝ) ^ t = Real.exp (Real.log 2 * t) := by
     rw [Real.rpow_def_of_pos (by norm_num), mul_comm]
-  have hrpow_pos : (0 : ℝ) < (2 : ℝ) ^ t := Real.rpow_pos_of_pos (by norm_num) t
-  have hsum_le : ∑ ω ∈ validPart A, (2 : ℝ) ^ (X ω) ≤
-      Real.exp μ * ((validPart A).card : ℝ) := by
-    rw [hexp_sum]
-    exact hprod_bound
-  have h1 : (2 : ℝ) ^ t *
-      (((validPart A).filter (fun ω => t ≤ (X ω : ℝ))).card : ℝ) ≤
-      Real.exp μ * ((validPart A).card : ℝ) := hmarkov.trans hsum_le
-  have hdiv : (((validPart A).filter (fun ω => t ≤ (X ω : ℝ))).card : ℝ) ≤
-      Real.exp μ * ((validPart A).card : ℝ) / (2 : ℝ) ^ t :=
-    (le_div_iff₀' hrpow_pos).mpr h1
-  calc (((validPart A).filter (fun ω => t ≤ (X ω : ℝ))).card : ℝ)
-      ≤ Real.exp μ * ((validPart A).card : ℝ) / (2 : ℝ) ^ t := hdiv
-    _ = (Real.exp μ / Real.exp (Real.log 2 * t)) * ((validPart A).card : ℝ) := by
-        rw [hrpow]; ring
-    _ = Real.exp (μ - Real.log 2 * t) * ((validPart A).card : ℝ) := by
-        rw [Real.exp_sub]
+  rw [nsmul_eq_mul, h2] at hm
+  rw [validPart_card, Real.exp_sub, div_mul_eq_mul_div, le_div_iff₀ (Real.exp_pos _)]
+  push_cast
+  nlinarith
 
 private def availColors {S C : Type*} [Fintype S] [Fintype C] [DecidableEq C]
     (ω : S → Option C) : Finset C :=
@@ -1177,17 +1072,8 @@ private lemma molloy_params_exists (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) 
   have hexp_a : Real.exp ((ℓ : ℝ) * Real.log 2 - (ℓ : ℝ)) ≤ 1 / (32 * (Δ : ℝ) ^ 3) := by
     have hlog2 : Real.log 2 < 3 / 4 := by linarith [Real.log_two_lt_d9]
     have hlog32 : Real.log 32 ≤ 4 := by
-      have h32 : (32 : ℝ) ≤ Real.exp 4 := by
-        have he : (2.71 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-        have he4 : Real.exp 4 = (Real.exp 1) ^ 4 := by
-          rw [← Real.exp_nat_mul]; norm_num
-        rw [he4]
-        have hpow : (2.71 : ℝ) ^ 4 ≤ (Real.exp 1) ^ 4 :=
-          pow_le_pow_left₀ (by norm_num) he 4
-        have hnum32 : (32 : ℝ) ≤ (2.71 : ℝ) ^ 4 := by norm_num
-        exact hnum32.trans hpow
-      calc Real.log 32 ≤ Real.log (Real.exp 4) := Real.log_le_log (by norm_num) h32
-        _ = 4 := Real.log_exp 4
+      rw [show (32 : ℝ) = 2 ^ 5 by norm_num, Real.log_pow, Nat.cast_ofNat]
+      linarith
     have h12 : Real.log 32 + 3 * Real.log (Δ : ℝ) ≤ (1 / 4 : ℝ) * (ℓ : ℝ) := by
       calc Real.log 32 + 3 * Real.log (Δ : ℝ)
           ≤ 4 + 3 * Real.log (Δ : ℝ) := by linarith
@@ -1688,28 +1574,8 @@ private lemma molloy_fiber_bound {V : Type*} [Fintype V] [DecidableEq V]
     let S := {v : V // G.Adj u v}
     let A : S → Finset (Fin k) := fun v =>
       Finset.univ.filter (fun c => ∀ w : {w : V // ¬ G.Adj u w}, G.Adj v.1 w.1 → J w ≠ some c)
-    have hno_edge_S : ∀ v₁ v₂ : S, ¬ G.Adj v₁.1 v₂.1 := by
-      intro v₁ v₂ hadj
-      apply htf {u, v₁.1, v₂.1}
-      refine ⟨?_, ?_⟩
-      · intro x hx y hy hxy
-        simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-          Set.mem_singleton_iff] at hx hy
-        rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl
-        · exact (hxy rfl).elim
-        · exact v₁.2
-        · exact v₂.2
-        · exact v₁.2.symm
-        · exact (hxy rfl).elim
-        · exact hadj
-        · exact v₂.2.symm
-        · exact hadj.symm
-        · exact (hxy rfl).elim
-      · have huv1 : u ≠ v₁.1 := v₁.2.ne
-        have huv2 : u ≠ v₂.1 := v₂.2.ne
-        have hv12 : v₁.1 ≠ v₂.1 := hadj.ne
-        rw [Finset.card_insert_of_notMem (by simp [huv1, huv2]),
-          Finset.card_insert_of_notMem (by simp [hv12]), Finset.card_singleton]
+    have hno_edge_S : ∀ v₁ v₂ : S, ¬ G.Adj v₁.1 v₂.1 := fun v₁ v₂ h =>
+      htf _ (is3Clique_triple_iff.2 ⟨v₁.2, v₂.2, h⟩)
     let toS : PartialColoring G k → (S → Option (Fin k)) := fun f v => f.1 v.1
     have hbij_mem : ∀ f ∈ fiber, toS f ∈ validPart A := by
       intro f hf
@@ -1864,57 +1730,29 @@ theorem molloy_triangle_free (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) :
     let Out := {w : V // ¬ G.Adj u w}
     let proj : PartialColoring G k → (Out → Option (Fin k)) := fun f w => f.1 w.1
     let fibers := (good (badEvent G k ℓ) T).image proj
-    have hgood_fib : ((good (badEvent G k ℓ) T).card : ℝ) =
-        ∑ J ∈ fibers, ((Finset.univ.filter (fun f : PartialColoring G k => proj f = J)).card : ℝ) := by
-      have h1 : (good (badEvent G k ℓ) T).card =
-          ∑ J ∈ fibers, ((good (badEvent G k ℓ) T).filter (fun f => proj f = J)).card := by
-        exact Finset.card_eq_sum_card_fiberwise (fun f hf => Finset.mem_image_of_mem proj hf)
-      rw [h1]
+    have key : ∀ X : Finset (PartialColoring G k), ((X ∩ good (badEvent G k ℓ) T).card : ℝ) =
+        ∑ J ∈ fibers, ((X ∩ Finset.univ.filter (fun f => proj f = J)).card : ℝ) := by
+      intro X
+      rw [Finset.card_eq_sum_card_fiberwise (f := proj) (t := fibers)
+        (fun f hf => Finset.mem_image_of_mem proj (Finset.mem_inter.1 hf).2)]
       push_cast
-      refine Finset.sum_congr rfl fun J hJ => congrArg Nat.cast (congrArg Finset.card ?_)
-      obtain ⟨f₀, hf₀_good, hf₀_proj⟩ := Finset.mem_image.mp hJ
-      ext f
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · intro hf; exact hf.2
-      · intro hf_proj
-        refine ⟨?_, hf_proj⟩
-        simp only [good, Finset.mem_filter, Finset.mem_univ, true_and] at hf₀_good ⊢
-        intro v hvT
-        have hvu : v ≠ u := fun h => huT (h ▸ hvT)
-        have hcongr := mem_badEvent_congr G k ℓ u v hvu (hTΓ v hvT) f f₀
-          (fun w hw => congrFun (hf_proj.trans hf₀_proj.symm) ⟨w, hw⟩)
-        rw [hcongr]
-        exact hf₀_good v hvT
-    have hbad_fib : ((badEvent G k ℓ u ∩ good (badEvent G k ℓ) T).card : ℝ) =
-        ∑ J ∈ fibers, ((badEvent G k ℓ u ∩
-          Finset.univ.filter (fun f : PartialColoring G k => proj f = J)).card : ℝ) := by
-      have h1 : (badEvent G k ℓ u ∩ good (badEvent G k ℓ) T).card =
-          ∑ J ∈ fibers, ((badEvent G k ℓ u ∩ good (badEvent G k ℓ) T).filter
-            (fun f => proj f = J)).card := by
-        refine Finset.card_eq_sum_card_fiberwise (fun f hf => ?_)
-        exact Finset.mem_image_of_mem proj (Finset.mem_inter.mp hf).2
-      rw [h1]
-      push_cast
-      refine Finset.sum_congr rfl fun J hJ => congrArg Nat.cast (congrArg Finset.card ?_)
-      obtain ⟨f₀, hf₀_good, hf₀_proj⟩ := Finset.mem_image.mp hJ
+      refine Finset.sum_congr rfl fun J hJ => ?_
+      congr 2
       ext f
       simp only [Finset.mem_filter, Finset.mem_inter, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨⟨hfbad, _⟩, hfproj⟩; exact ⟨hfbad, hfproj⟩
-      · rintro ⟨hfbad, hfproj⟩
-        refine ⟨⟨hfbad, ?_⟩, hfproj⟩
-        simp only [good, Finset.mem_filter, Finset.mem_univ, true_and] at hf₀_good ⊢
-        intro v hvT
-        have hvu : v ≠ u := fun h => huT (h ▸ hvT)
-        have hcongr := mem_badEvent_congr G k ℓ u v hvu (hTΓ v hvT) f f₀
-          (fun w hw => congrFun (hfproj.trans hf₀_proj.symm) ⟨w, hw⟩)
-        rw [hcongr]
-        exact hf₀_good v hvT
-    rw [hbad_fib, hgood_fib, Finset.mul_sum]
+      obtain ⟨f₀, hf₀, rfl⟩ := Finset.mem_image.mp hJ
+      refine ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, ?_⟩, h.2⟩⟩
+      simp only [good, Finset.mem_filter, Finset.mem_univ, true_and] at hf₀ ⊢
+      intro v hvT
+      rw [mem_badEvent_congr G k ℓ u v (fun h => huT (h ▸ hvT)) (hTΓ v hvT) f f₀
+        (fun w hw => congrFun h.2 ⟨w, hw⟩)]
+      exact hf₀ v hvT
+    have := key Finset.univ
+    rw [Finset.univ_inter] at this
+    rw [key, this, Finset.mul_sum]
     refine Finset.sum_le_sum fun J hJ => ?_
     obtain ⟨f₀, _, hf₀_proj⟩ := Finset.mem_image.mp hJ
-    exact molloy_fiber_bound G htf Δ k ℓ hdeg hΔ16 hℓ4 hk1 hk32 hexp_k hexp_a hexp_b u J ⟨f₀, hf₀_proj⟩
+    simpa using molloy_fiber_bound G htf Δ k ℓ hdeg hΔ16 hℓ4 hk1 hk32 hexp_k hexp_a hexp_b u J ⟨f₀, hf₀_proj⟩
   obtain ⟨f, hf⟩ := lll_symmetric (badEvent G k ℓ) (molloyGamma G)
     (1 / (16 * (Δ : ℝ) ^ 3)) (3 * Δ ^ 3) hp0 hpd hΓ_card hlop
   let U := {u : V // f.1 u = none}
@@ -1948,34 +1786,16 @@ theorem molloy_triangle_free (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) :
   let col : V → Fin k := fun v =>
     if h : f.1 v = none then g ⟨v, h⟩
     else (f.1 v).get (Option.isSome_iff_ne_none.mpr h)
-  refine ⟨SimpleGraph.Coloring.mk col ?_⟩
-  intro u v huv heq
+  have hL : ∀ (x : U) y, G.Adj x.1 y → f.1 y ≠ some (g x) := fun x y h =>
+    (Finset.mem_filter.1 (hg_mem x)).2 y h
+  refine ⟨SimpleGraph.Coloring.mk col fun {u v} huv heq => ?_⟩
   dsimp only [col] at heq
-  by_cases hu : f.1 u = none <;> by_cases hv : f.1 v = none
-  · simp only [hu, hv, ↓reduceDIte] at heq
-    exact hg_adj ⟨u, hu⟩ ⟨v, hv⟩ huv heq
-  · obtain ⟨cv, hcv⟩ := Option.ne_none_iff_exists'.mp hv
+  by_cases hu : f.1 u = none <;> by_cases hv : f.1 v = none <;>
     simp only [hu, hv, ↓reduceDIte] at heq
-    have hmem : g ⟨u, hu⟩ ∈ LU ⟨u, hu⟩ := hg_mem ⟨u, hu⟩
-    simp only [LU, remList, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
-    have hget : (f.1 v).get (Option.isSome_iff_ne_none.mpr hv) = cv := by simp [hcv]
-    rw [hget] at heq
-    exact hmem v huv (by rw [hcv, heq])
-  · obtain ⟨cu, hcu⟩ := Option.ne_none_iff_exists'.mp hu
-    simp only [hu, hv, ↓reduceDIte] at heq
-    have hmem : g ⟨v, hv⟩ ∈ LU ⟨v, hv⟩ := hg_mem ⟨v, hv⟩
-    simp only [LU, remList, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
-    have hget : (f.1 u).get (Option.isSome_iff_ne_none.mpr hu) = cu := by simp [hcu]
-    rw [hget] at heq
-    exact hmem u huv.symm (by rw [hcu, heq])
-  · obtain ⟨cu, hcu⟩ := Option.ne_none_iff_exists'.mp hu
-    obtain ⟨cv, hcv⟩ := Option.ne_none_iff_exists'.mp hv
-    simp only [hu, hv, ↓reduceDIte] at heq
-    have hgetu : (f.1 u).get (Option.isSome_iff_ne_none.mpr hu) = cu := by simp [hcu]
-    have hgetv : (f.1 v).get (Option.isSome_iff_ne_none.mpr hv) = cv := by simp [hcv]
-    rw [hgetu, hgetv] at heq
-    exact f.2 u v cu huv hcu (by rw [hcv, heq])
-
+  · exact hg_adj ⟨u, hu⟩ ⟨v, hv⟩ huv heq
+  · exact hL ⟨u, hu⟩ v huv (by rw [heq, Option.some_get])
+  · exact hL ⟨v, hv⟩ u huv.symm (by rw [← heq, Option.some_get])
+  · exact f.2 u v _ huv (Option.some_get _).symm (by rw [heq, Option.some_get])
 end Molloy
 
 section DaviesIllingworth
@@ -1983,17 +1803,9 @@ section DaviesIllingworth
 private def diFun (x : ℝ) : ℝ := Real.sqrt (x / Real.log x)
 
 private lemma log_ge_two_of_ge_16 {x : ℝ} (hx : 16 ≤ x) : 2 ≤ Real.log x := by
-  have he : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
-  have he2 : Real.exp 2 < 16 := by
-    have h2 : Real.exp 2 = (Real.exp 1) ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num
-    rw [h2]
-    have hpow : (Real.exp 1) ^ 2 ≤ (2.72 : ℝ) ^ 2 :=
-      pow_le_pow_left₀ (Real.exp_pos 1).le he 2
-    linarith [show (2.72 : ℝ) ^ 2 < 16 by norm_num]
-  have hex : Real.exp 2 ≤ x := le_trans he2.le hx
-  calc (2 : ℝ) = Real.log (Real.exp 2) := (Real.log_exp 2).symm
-    _ ≤ Real.log x := Real.log_le_log (Real.exp_pos 2) hex
+  have := Real.log_le_log (by norm_num) hx
+  rw [show (16 : ℝ) = 2 ^ 4 by norm_num, Real.log_pow, Nat.cast_ofNat] at this
+  linarith [Real.log_two_gt_d9]
 
 private lemma diFun_hasDerivAt {x : ℝ} (hx : 16 ≤ x) :
     HasDerivAt diFun (((Real.log x - 1) / (Real.log x) ^ 2) / (2 * Real.sqrt (x / Real.log x))) x := by
@@ -2235,67 +2047,18 @@ private lemma di_remove_nbhd {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G
     ∃ (G' : SimpleGraph (Fin (n - m))), G'.CliqueFree 3 ∧
       ∀ k' : ℕ, G'.Colorable k' → G.Colorable (k' + 1) := by
   intro m
-  let R := Finset.univ.filter (fun w : Fin n => ¬ G.Adj v w)
-  have hmR : m + R.card = n := by
-    have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin n)))
-      (p := fun w => G.Adj v w)
-    simpa [m, R] using h
-  have hcard_R : R.card = n - m := by omega
-  have hcard_sub : Fintype.card {w : Fin n // ¬ G.Adj v w} = n - m := by
-    rw [Fintype.card_subtype]
-    exact hcard_R
-  let e : {w : Fin n // ¬ G.Adj v w} ≃ Fin (n - m) := Fintype.equivFinOfCardEq hcard_sub
-  let G' : SimpleGraph (Fin (n - m)) := SimpleGraph.comap (fun i => (e.symm i).1) G
-  refine ⟨G', ?_, ?_⟩
-  · intro s hs
-    apply htf (s.image (fun i => (e.symm i).1))
-    refine ⟨?_, ?_⟩
-    · intro x hx y hy hxy
-      rw [Finset.mem_coe, Finset.mem_image] at hx hy
-      obtain ⟨i, hi, rfl⟩ := hx
-      obtain ⟨j, hj, rfl⟩ := hy
-      have hij : i ≠ j := fun heq => hxy (by rw [heq])
-      exact hs.1 hi hj hij
-    · rw [Finset.card_image_of_injective _ (fun i j heq =>
-        e.symm.injective (Subtype.ext heq))]
-      exact hs.2
-  · intro k' ⟨c'⟩
-    let col : Fin n → Fin (k' + 1) := fun w =>
-      if h : G.Adj v w then Fin.last k'
-      else (c' (e ⟨w, h⟩)).castSucc
-    refine ⟨SimpleGraph.Coloring.mk col ?_⟩
-    intro x y hxy heq
-    dsimp only [col] at heq
-    by_cases hx : G.Adj v x <;> by_cases hy : G.Adj v y
-    · apply htf {v, x, y}
-      refine ⟨?_, ?_⟩
-      · intro a ha b hb hab
-        simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-          Set.mem_singleton_iff] at ha hb
-        rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl
-        · exact (hab rfl).elim
-        · exact hx
-        · exact hy
-        · exact hx.symm
-        · exact (hab rfl).elim
-        · exact hxy
-        · exact hy.symm
-        · exact hxy.symm
-        · exact (hab rfl).elim
-      · have hvx : v ≠ x := hx.ne
-        have hvy : v ≠ y := hy.ne
-        have hxy_ne : x ≠ y := hxy.ne
-        rw [Finset.card_insert_of_notMem (by simp [hvx, hvy]),
-          Finset.card_insert_of_notMem (by simp [hxy_ne]), Finset.card_singleton]
-    · simp only [hx, hy, ↓reduceDIte] at heq
-      exact (Fin.castSucc_lt_last _).ne heq.symm
-    · simp only [hx, hy, ↓reduceDIte] at heq
-      exact (Fin.castSucc_lt_last _).ne heq
-    · simp only [hx, hy, ↓reduceDIte] at heq
-      have hceq : c' (e ⟨x, hx⟩) = c' (e ⟨y, hy⟩) := Fin.castSucc_injective k' heq
-      have hadj' : G'.Adj (e ⟨x, hx⟩) (e ⟨y, hy⟩) := by
-        simpa [G'] using hxy
-      exact c'.valid hadj' hceq
+  have hc : Fintype.card {w // ¬ G.Adj v w} = n - m := by
+    rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_subtype]
+  let E := Fintype.equivFinOfCardEq hc
+  let e := E.symm.toEmbedding.trans (Function.Embedding.subtype _)
+  refine ⟨G.comap e, htf.comap ⟨(Embedding.comap e G).toCopy⟩, fun k' ⟨c'⟩ => ⟨Coloring.mk (fun w =>
+    if h : G.Adj v w then Fin.last k' else (c' (E ⟨w, h⟩)).castSucc) ?_⟩⟩
+  intro x y hxy heq
+  by_cases hx : G.Adj v x <;> by_cases hy : G.Adj v y <;> simp only [hx, hy, ↓reduceDIte] at heq
+  · exact htf _ (is3Clique_triple_iff.2 ⟨hx, hy, hxy⟩)
+  · exact (Fin.castSucc_lt_last _).ne heq.symm
+  · exact (Fin.castSucc_lt_last _).ne heq
+  · exact c'.valid (by simpa [e] using hxy) (Fin.castSucc_injective k' heq)
 
 private lemma di_induction (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1 / 2) :
     ∃ N₀ : ℕ, 16 ≤ N₀ ∧ ∀ n : ℕ, ∀ G : SimpleGraph (Fin n), G.CliqueFree 3 →
@@ -2404,89 +2167,23 @@ end Erdos1104Upper
 
 theorem OMA.solution : OMA.R_Erdos1013_erdos_1013_variants_lower_R1.H1 := by
   intro ε hε
-  let δ := min (ε / 5) (1 / 2)
-  have hδ0 : 0 < δ := lt_min (by linarith) (by norm_num)
-  have hδ1 : δ ≤ 1 / 2 := min_le_right _ _
-  have h4δ : 4 * δ ≤ (4 / 5) * ε := by
-    have : δ ≤ ε / 5 := min_le_left _ _
-    linarith
-  obtain ⟨N₀, hN₀16, hcol_bound⟩ := Erdos1104Upper.di_induction δ hδ0 hδ1
-  have ho_half : ∀ᶠ x : ℝ in Filter.atTop,
-      ‖Real.log x‖ ≤ ((ε / (5 * max (N₀ : ℝ) 1)) ^ 2 / 2 : ℝ) * ‖x ^ (1 / 2 : ℝ)‖ :=
-    (isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)).bound (by positivity)
-  have hevR : ∀ᶠ x : ℝ in Filter.atTop,
-      16 ≤ x ∧
-        Real.log x ≤ (ε / (5 * max (N₀ : ℝ) 1)) ^ 2 * Real.sqrt x := by
-    filter_upwards [Filter.eventually_ge_atTop 16, ho_half] with x hx16 hlog
-    have hlognn : 0 ≤ Real.log x := Real.log_nonneg (by linarith)
-    rw [Real.norm_of_nonneg hlognn, ← Real.sqrt_eq_rpow,
-      Real.norm_of_nonneg (Real.sqrt_nonneg x)] at hlog
-    have hnn : 0 ≤ (ε / (5 * max (N₀ : ℝ) 1)) ^ 2 * Real.sqrt x := by positivity
-    exact ⟨hx16, by linarith⟩
-  have hevN : ∀ᶠ n : ℕ in Filter.atTop,
-      16 ≤ (n : ℝ) ∧
-        Real.log (n : ℝ) ≤ (ε / (5 * max (N₀ : ℝ) 1)) ^ 2 * Real.sqrt (n : ℝ) :=
-    tendsto_natCast_atTop_atTop.eventually hevR
-  filter_upwards [hevN] with n ⟨hn16R, hlogn_le⟩
-  have hn16 : 16 ≤ n := by exact_mod_cast hn16R
-  have hn_not_lt : ¬ n < 16 := not_lt.mpr hn16
-  have hnpos : (0 : ℝ) < (n : ℝ) := by linarith
-  have hlog_ge2 : 2 ≤ Real.log (n : ℝ) := by
-    have he : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
-    have he2 : Real.exp 2 < 16 := by
-      have h2 : Real.exp 2 = (Real.exp 1) ^ 2 := by
-        rw [← Real.exp_nat_mul]; norm_num
-      rw [h2]
-      have hpow : (Real.exp 1) ^ 2 ≤ (2.72 : ℝ) ^ 2 :=
-        pow_le_pow_left₀ (Real.exp_pos 1).le he 2
-      linarith [show (2.72 : ℝ) ^ 2 < 16 by norm_num]
-    calc (2 : ℝ) = Real.log (Real.exp 2) := (Real.log_exp 2).symm
-      _ ≤ Real.log (n : ℝ) := Real.log_le_log (Real.exp_pos 2) (le_trans he2.le hn16R)
-  have hlogpos : 0 < Real.log (n : ℝ) := by linarith
-  have hdi_eq : Erdos1104Upper.diFun (n : ℝ) = Real.sqrt (n : ℝ) / Real.sqrt (Real.log (n : ℝ)) :=
-    Real.sqrt_div hnpos.le _
-  have hN₀_le : (N₀ : ℝ) ≤ (ε / 5) * Erdos1104Upper.diFun (n : ℝ) := by
-    let c := ε / (5 * max (N₀ : ℝ) 1)
-    have hc_pos : 0 < c := by positivity
-    have hsqrt_le_n : Real.sqrt (n : ℝ) ≤ (n : ℝ) := by
-      calc Real.sqrt (n : ℝ) ≤ Real.sqrt ((n : ℝ) ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
-        _ = (n : ℝ) := Real.sqrt_sq hnpos.le
-    have hsq : (1 / c) ^ 2 ≤ (Erdos1104Upper.diFun (n : ℝ)) ^ 2 := by
-      rw [Erdos1104Upper.diFun, Real.sq_sqrt (div_nonneg hnpos.le hlogpos.le), le_div_iff₀ hlogpos]
-      calc (1 / c) ^ 2 * Real.log (n : ℝ)
-          ≤ (1 / c) ^ 2 * (c ^ 2 * Real.sqrt (n : ℝ)) :=
-            mul_le_mul_of_nonneg_left hlogn_le (by positivity)
-        _ = Real.sqrt (n : ℝ) := by field_simp [hc_pos.ne']
-        _ ≤ (n : ℝ) := hsqrt_le_n
-    have h1c : 1 / c ≤ Erdos1104Upper.diFun (n : ℝ) := by
-      have h1 := Real.sqrt_le_sqrt hsq
-      rw [Real.sqrt_sq (by positivity)] at h1
-      change 1 / c ≤ Real.sqrt (Real.sqrt ((n : ℝ) / Real.log (n : ℝ)) ^ 2) at h1
-      rwa [Real.sqrt_sq (Real.sqrt_nonneg _)] at h1
-    have hmul := mul_le_mul_of_nonneg_left h1c (by positivity : 0 ≤ ε / 5)
-    have hmax : (ε / 5) * (1 / c) = max (N₀ : ℝ) 1 := by
-      dsimp only [c]
-      field_simp [hε.ne']
-    have hN₀_max : (N₀ : ℝ) ≤ max (N₀ : ℝ) 1 := le_max_left _ _
-    linarith
-  set K := Nat.floor ((2 + ε) * Real.sqrt (n : ℝ) / Real.sqrt (Real.log (n : ℝ)))
-  have hK_le : (K : ℝ) ≤ (2 + ε) * Real.sqrt (n : ℝ) / Real.sqrt (Real.log (n : ℝ)) :=
-    Nat.floor_le (by positivity)
-  have hsup_le : (sSup {χ : ℕ | ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧ G.chromaticNumber = χ} : ℕ) ≤ K := by
-    refine csSup_le' ?_
-    rintro χ ⟨G, htf, hchr⟩
-    obtain ⟨k, hGcol, hk_le⟩ := hcol_bound n G htf
-    simp only [hn_not_lt, ↓reduceIte] at hk_le
-    have hdi_nn : 0 ≤ Erdos1104Upper.diFun (n : ℝ) := Real.sqrt_nonneg _
-    have hk_bound : (k : ℝ) ≤ (2 + ε) * Real.sqrt (n : ℝ) / Real.sqrt (Real.log (n : ℝ)) := by
-      rw [mul_div_assoc, ← hdi_eq]
-      nlinarith
-    have hk_le_K : k ≤ K := Nat.le_floor hk_bound
-    have hGcolK : G.Colorable K := hGcol.mono hk_le_K
-    have hchr_le : G.chromaticNumber ≤ (K : ℕ∞) :=
-      SimpleGraph.chromaticNumber_le_iff_colorable.mpr hGcolK
-    rw [hchr] at hchr_le
-    exact_mod_cast hchr_le
-  have hsup_leR : ((sSup {χ : ℕ | ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧ G.chromaticNumber = χ} : ℕ) : ℝ) ≤ (K : ℝ) := by
-    exact_mod_cast hsup_le
-  exact hsup_leR.trans hK_le
+  have hδ : min (ε / 5) (1 / 2) ≤ ε / 5 := min_le_left _ _
+  obtain ⟨N₀, -, hcol⟩ := Erdos1104Upper.di_induction (min (ε / 5) (1 / 2)) (by positivity) (min_le_right _ _)
+  have hc : (0 : ℝ) < (5 * N₀ / ε) ^ 2 + 1 := by positivity
+  filter_upwards [Filter.eventually_ge_atTop 16, tendsto_natCast_atTop_atTop.eventually
+    (Real.isLittleO_log_id_atTop.bound (inv_pos.2 hc))] with n hn hlog
+  have h2 := Erdos1104Upper.log_ge_two_of_ge_16 (by exact_mod_cast hn : (16 : ℝ) ≤ n)
+  rw [Real.norm_of_nonneg (by linarith), id, Real.norm_natCast, inv_mul_eq_div,
+    le_div_iff₀ hc] at hlog
+  have hdi : Erdos1104Upper.diFun n = √n / √(Real.log n) := Real.sqrt_div (by positivity) _
+  have hd : 5 * N₀ / ε ≤ Erdos1104Upper.diFun n :=
+    Real.le_sqrt_of_sq_le (by rw [le_div_iff₀ (by linarith)]; nlinarith)
+  rw [div_le_iff₀ hε] at hd
+  refine le_trans (Nat.cast_le.2 (csSup_le' ?_)) (Nat.floor_le (by positivity))
+  rintro χ ⟨G, htf, hχ⟩
+  obtain ⟨k, hk, hkle⟩ := hcol n G htf
+  simp only [show ¬ n < 16 by omega, if_false] at hkle
+  have : (χ : ℕ∞) ≤ k := hχ ▸ hk.chromaticNumber_le
+  refine (ENat.natCast_le_natCast.1 this).trans (Nat.le_floor ?_)
+  rw [mul_div_assoc, ← hdi]
+  nlinarith [mul_le_mul_of_nonneg_right hδ (Real.sqrt_nonneg (n / Real.log n))]

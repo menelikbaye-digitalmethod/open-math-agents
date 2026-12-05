@@ -1,0 +1,220 @@
+import OMAReductions.R_oeis_a159804_R1
+
+namespace OddSquareIntervals
+
+private def Fits (n q : ℕ) : Prop :=
+  q.Prime ∧ (2*n-1)^2+1 ≤ q ∧ q+(2*n-1) < (2*n)^2
+
+private def primeTest (q : ℕ) : Bool :=
+  if q ≤ 2000 then decide q.Prime
+  else decide (q ≤ 4000000 ∧ q.gcd (Nat.factorialBinarySplitting 2000) = 1)
+
+private theorem prime_of_test {q : ℕ} (h : primeTest q = true) : q.Prime := by
+  unfold primeTest at h
+  split at h
+  · exact of_decide_eq_true h
+  · obtain ⟨upper, cop⟩ := of_decide_eq_true h
+    rw [← Nat.factorial_eq_factorialBinarySplitting] at cop
+    by_contra bad
+    have p := Nat.minFac_prime (n:=q) (by omega)
+    have sq := Nat.minFac_sq_le_self (n:=q) (by omega) bad
+    have small : q.minFac ≤ 2000 := by
+      by_contra! big
+      nlinarith [Nat.mul_le_mul big big]
+    have dv := Nat.dvd_gcd (Nat.minFac_dvd q) (Nat.dvd_factorial p.pos small)
+    rw [cop] at dv
+    exact p.not_dvd_one dv
+
+private def verify (n : ℕ) : List ℕ → Bool
+  | [] => true
+  | q :: qs => (primeTest q && decide ((2*n-1)^2+1 ≤ q ∧ q+(2*n-1) < (2*n)^2)) && verify (n+1) qs
+
+private def Covered (a b : ℕ) := ∀ n, a ≤ n → n < b → ∃ q, Fits n q
+
+private theorem of_table (n : ℕ) (qs : List ℕ) (ok : verify n qs = true) :
+    Covered n (n+qs.length) := by
+  induction qs generalizing n with
+  | nil => intro m lo hi; simp at hi; omega
+  | cons q qs ih =>
+    simp only [verify, Bool.and_eq_true, decide_eq_true_eq] at ok
+    intro m lo hi
+    by_cases eq : m = n
+    · exact eq ▸ ⟨q, prime_of_test ok.1.1, ok.1.2⟩
+    · apply ih (n+1) ok.2 m (by omega)
+      simp only [List.length_cons] at hi
+      omega
+
+private theorem join {a b c : ℕ} (x : Covered a b) (y : Covered b c) : Covered a c := by
+  intro n lo hi
+  by_cases h : n < b
+  · exact x n lo h
+  · exact y n (by omega) hi
+
+set_option maxRecDepth 4096 in
+private theorem block0 : Covered 1 26 :=
+  of_table 1 [2, 11, 29, 53, 83, 127, 173, 227, 293, 367, 443, 541, 631, 733, 853, 967, 1091, 1229, 1373, 1523, 1693, 1861, 2027, 2213, 2411] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block1 : Covered 26 51 :=
+  of_table 26 [2609, 2819, 3037, 3251, 3491, 3727, 3989, 4229, 4493, 4783, 5051, 5333, 5639, 5939, 6247, 6563, 6899, 7229, 7573, 7927, 8287, 8663, 9029, 9413, 9803] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block2 : Covered 51 76 :=
+  of_table 51 [10211, 10613, 11027, 11467, 11887, 12323, 12781, 13229, 13691, 14173, 14653, 15131, 15629, 16139, 16649, 17167, 17707, 18229, 18773, 19333, 19889, 20477, 21031, 21611, 22229] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block3 : Covered 76 101 :=
+  of_table 76 [22807, 23417, 24029, 24659, 25301, 25931, 26573, 27239, 27893, 28571, 29243, 29947, 30631, 31333, 32051, 32771, 33493, 34231, 34981, 35729, 36493, 37253, 38039, 38821, 39607] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block4 : Covered 101 126 :=
+  of_table 101 [40423, 41213, 42043, 42853, 43691, 44531, 45377, 46229, 47093, 47963, 48847, 49739, 50627, 51539, 52453, 53377, 54293, 55229, 56171, 57131, 58099, 59051, 60029, 61027, 62003] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block5 : Covered 126 151 :=
+  of_table 126 [63029, 64013, 65027, 66067, 67103, 68141, 69191, 70229, 71293, 72367, 73453, 74531, 75629, 76733, 77849, 78977, 80107, 81233, 82373, 83537, 84691, 85853, 87037, 88211, 89413] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block6 : Covered 151 176 :=
+  of_table 151 [90617, 91811, 93047, 94253, 95483, 96731, 97973, 99233, 100493, 101771, 103043, 104347, 105649, 106937, 108247, 109567, 110899, 112237, 113591, 114941, 116293, 117659, 119027, 120413, 121843] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block7 : Covered 176 201 :=
+  of_table 176 [123203, 124633, 126031, 127453, 128903, 130337, 131771, 133241, 134699, 136163, 137653, 139133, 140627, 142151, 143651, 145177, 146701, 148229, 149771, 151337, 152897, 154459, 156041, 157627, 159209] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block8 : Covered 201 226 :=
+  of_table 201 [160807, 162413, 164039, 165653, 167309, 168937, 170579, 172243, 173891, 175573, 177257, 178931, 180629, 182333, 184043, 185767, 187507, 189229, 190979, 192737, 194483, 196271, 198031, 199811, 201611] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block9 : Covered 226 251 :=
+  of_table 226 [203417, 205211, 207029, 208877, 210709, 212557, 214373, 216233, 218107, 219971, 221849, 223747, 225629, 227531, 229459, 231367, 233293, 235231, 237173, 239137, 241093, 243073, 245029, 247031, 249017] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block10 : Covered 251 276 :=
+  of_table 251 [251003, 253013, 255043, 257053, 259099, 261127, 263171, 265231, 267299, 269377, 271451, 273551, 275641, 277741, 279847, 281971, 284093, 286243, 288383, 290527, 292693, 294859, 297049, 299213, 301403] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block11 : Covered 276 301 :=
+  of_table 276 [303613, 305821, 308027, 310273, 312509, 314723, 316991, 319237, 321509, 323767, 326057, 328331, 330641, 332933, 335249, 337583, 339907, 342233, 344587, 346933, 349291, 351653, 354031, 356441, 358811] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block12 : Covered 301 326 :=
+  of_table 301 [361211, 363611, 366029, 368453, 370883, 373327, 375773, 378229, 380707, 383171, 385657, 388133, 390647, 393137, 395657, 398171, 400703, 403241, 405781, 408337, 410899, 413461, 416071, 418631, 421207] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block13 : Covered 326 351 :=
+  of_table 326 [423803, 426421, 429043, 431657, 434293, 436957, 439573, 442229, 444893, 447569, 450257, 452953, 455627, 458333, 461051, 463763, 466517, 469229, 471997, 474737, 477497, 480287, 483031, 485819, 488603] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block14 : Covered 351 376 :=
+  of_table 351 [491417, 494213, 497041, 499853, 502687, 505523, 508373, 511237, 514093, 516973, 519863, 522737, 525641, 528559, 531457, 534367, 537307, 540233, 543187, 546137, 549089, 552053, 555029, 558017, 561019] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block15 : Covered 376 401 :=
+  of_table 376 [564013, 567011, 570029, 573101, 576089, 579133, 582173, 585251, 588293, 591377, 594449, 597539, 600631, 603731, 606847, 609979, 613097, 616229, 619373, 622529, 625697, 628861, 632029, 635249, 638423] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block16 : Covered 401 426 :=
+  of_table 401 [641623, 644837, 648029, 651251, 654491, 657743, 660973, 664243, 667501, 670763, 674057, 677333, 680633, 683933, 687277, 690583, 693943, 697259, 700571, 703943, 707293, 710663, 714029, 717413, 720829] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block17 : Covered 426 451 :=
+  of_table 426 [724211, 727613, 731033, 734471, 737887, 741337, 744791, 748249, 751691, 755171, 758671, 762187, 765649, 769147, 772649, 776173, 779693, 783227, 786803, 790327, 793889, 797473, 801037, 804611, 808211] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block18 : Covered 451 476 :=
+  of_table 451 [811819, 815411, 819029, 822667, 826283, 829949, 833593, 837257, 840907, 844601, 848251, 851953, 855641, 859361, 863047, 866777, 870491, 874229, 877997, 881729, 885487, 889261, 893029, 896837, 900607] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block19 : Covered 476 501 :=
+  of_table 476 [904441, 908213, 912031, 915851, 919691, 923539, 927373, 931237, 935093, 938963, 942847, 946733, 950633, 954539, 958459, 962363, 966293, 970231, 974177, 978149, 982087, 986053, 990037, 994013, 998009] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block20 : Covered 501 526 :=
+  of_table 501 [1002017, 1006021, 1010033, 1014061, 1018091, 1022123, 1026197, 1030241, 1034309, 1038383, 1042451, 1046557, 1050631, 1054733, 1058861, 1062977, 1067137, 1071227, 1075391, 1079527, 1083689, 1087861, 1092041, 1096219, 1100419] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block21 : Covered 526 551 :=
+  of_table 526 [1104613, 1108817, 1113029, 1117253, 1121509, 1125739, 1129991, 1134239, 1138519, 1142773, 1147043, 1151333, 1155629, 1159967, 1164253, 1168619, 1172893, 1177237, 1181573, 1185929, 1190291, 1194659, 1199039, 1203421, 1207841] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block22 : Covered 551 576 :=
+  of_table 551 [1212221, 1216619, 1221029, 1225459, 1229897, 1234333, 1238771, 1243271, 1247693, 1252177, 1256659, 1261133, 1265639, 1270141, 1274671, 1279163, 1283701, 1288247, 1292783, 1297333, 1301887, 1306451, 1311029, 1315621, 1320211] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block23 : Covered 576 601 :=
+  of_table 576 [1324819, 1329437, 1334057, 1338653, 1343299, 1347937, 1352597, 1357333, 1361903, 1366577, 1371259, 1375937, 1380629, 1385333, 1390043, 1394777, 1399493, 1404229, 1408987, 1413749, 1418491, 1423259, 1428029, 1432813, 1437607] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block24 : Covered 601 626 :=
+  of_table 601 [1442411, 1447213, 1452047, 1456867, 1461683, 1466533, 1471397, 1476227, 1481099, 1486003, 1490843, 1495751, 1500643, 1505563, 1510469, 1515377, 1520291, 1525229, 1530173, 1535123, 1540087, 1545059, 1550027, 1555013, 1560007] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block25 : Covered 626 651 :=
+  of_table 626 [1565009, 1570043, 1575029, 1580053, 1585093, 1590131, 1595173, 1600241, 1605299, 1610369, 1615447, 1620539, 1625629, 1630763, 1635863, 1640971, 1646101, 1651229, 1656383, 1661549, 1666711, 1671907, 1677031, 1682237, 1687421] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block26 : Covered 651 676 :=
+  of_table 651 [1692629, 1697827, 1703041, 1708283, 1713493, 1718723, 1723973, 1729229, 1734497, 1739767, 1745057, 1750351, 1755629, 1760947, 1766243, 1771607, 1776913, 1782239, 1787573, 1792927, 1798289, 1803667, 1809029, 1814413, 1819819] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block27 : Covered 676 701 :=
+  of_table 676 [1825207, 1830613, 1836031, 1841473, 1846903, 1852327, 1857773, 1863229, 1868693, 1874177, 1879643, 1885151, 1890631, 1896133, 1901651, 1907189, 1912693, 1918237, 1923781, 1929329, 1934887, 1940453, 1946029, 1951627, 1957243] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block28 : Covered 701 726 :=
+  of_table 701 [1962809, 1968427, 1974029, 1979683, 1985287, 1990927, 1996573, 2002229, 2007899, 2013589, 2019257, 2024933, 2030627, 2036339, 2042059, 2047781, 2053507, 2059231, 2064971, 2070737, 2076539, 2082253, 2088061, 2093813, 2099611] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block29 : Covered 726 751 :=
+  of_table 726 [2105407, 2111231, 2117039, 2122853, 2128697, 2134529, 2140387, 2146231, 2152093, 2157989, 2163851, 2169749, 2175629, 2181539, 2187457, 2193371, 2199299, 2205233, 2211179, 2217143, 2223101, 2229083, 2235031, 2241011, 2247019] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block30 : Covered 751 776 :=
+  of_table 751 [2253023, 2259029, 2265049, 2271053, 2277083, 2283137, 2289179, 2295233, 2301293, 2307367, 2313461, 2319533, 2325629, 2331733, 2337851, 2343967, 2350093, 2356259, 2362411, 2368523, 2374699, 2380853, 2387039, 2393233, 2399407] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block31 : Covered 776 801 :=
+  of_table 776 [2405621, 2411821, 2418037, 2424259, 2430487, 2436739, 2442971, 2449231, 2455499, 2461769, 2468047, 2474383, 2480663, 2486951, 2493259, 2499577, 2505901, 2512229, 2518577, 2524927, 2531293, 2537653, 2544029, 2550437, 2556803] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block32 : Covered 801 826 :=
+  of_table 801 [2563207, 2569649, 2576033, 2582491, 2588893, 2595323, 2601773, 2608237, 2614691, 2621167, 2627657, 2634131, 2640643, 2647133, 2653681, 2660173, 2666693, 2673227, 2679773, 2686337, 2692891, 2699453, 2706029, 2712613, 2719207] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block33 : Covered 826 851 :=
+  of_table 826 [2725817, 2732437, 2739031, 2745661, 2752307, 2758937, 2765579, 2772227, 2778901, 2785577, 2792249, 2798933, 2805631, 2812331, 2819051, 2825773, 2832491, 2839271, 2845979, 2852743, 2859491, 2866261, 2873029, 2879819, 2886607] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block34 : Covered 851 876 :=
+  of_table 851 [2893409, 2900237, 2907029, 2913863, 2920691, 2927531, 2934401, 2941231, 2948119, 2954977, 2961851, 2968733, 2975639, 2982557, 2989447, 2996377, 3003307, 3010279, 3017171, 3024137, 3031103, 3038071, 3045041, 3052033, 3059003] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block35 : Covered 876 901 :=
+  of_table 876 [3066017, 3073013, 3080029, 3087053, 3094099, 3101141, 3108173, 3115237, 3122299, 3129383, 3136447, 3143533, 3150643, 3157751, 3164851, 3171967, 3179107, 3186229, 3193381, 3200543, 3207689, 3214867, 3222031, 3229231, 3236407] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block36 : Covered 901 926 :=
+  of_table 901 [3243613, 3250811, 3258029, 3265331, 3272491, 3279737, 3286991, 3294233, 3301499, 3308777, 3316057, 3323399, 3330641, 3337931, 3345247, 3352571, 3359899, 3367253, 3374599, 3381923, 3389299, 3396661, 3404033, 3411433, 3418829] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block37 : Covered 926 951 :=
+  of_table 926 [3426217, 3433613, 3441041, 3448453, 3455887, 3463333, 3470821, 3478229, 3485701, 3493163, 3500671, 3508139, 3515639, 3523141, 3530647, 3538187, 3545693, 3553229, 3560779, 3568337, 3575893, 3583529, 3591047, 3598613, 3606209] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block38 : Covered 951 976 :=
+  of_table 951 [3613807, 3621461, 3629027, 3636667, 3644297, 3651929, 3659587, 3667231, 3674897, 3682571, 3690251, 3697933, 3705629, 3713387, 3721049, 3728779, 3736501, 3744227, 3752009, 3759727, 3767483, 3775297, 3783041, 3790889, 3798629] (by decide +kernel)
+
+set_option maxRecDepth 4096 in
+private theorem block39 : Covered 976 1001 :=
+  of_table 976 [3806423, 3814211, 3822029, 3829853, 3837689, 3845537, 3853379, 3861233, 3869101, 3876973, 3884843, 3892741, 3900649, 3908537, 3916453, 3924409, 3932303, 3940231, 3948173, 3956143, 3964087, 3972071, 3980027, 3988021, 3996007] (by decide +kernel)
+
+theorem all_intervals : OMA.R_oeis_a159804_R1.H1 := by
+  intro n hn hi
+  have cover : Covered 1 1001 := (join (join (join (join (join block0 block1) (join block2 (join block3 block4))) (join (join block5 block6) (join block7 (join block8 block9)))) (join (join (join block10 block11) (join block12 (join block13 block14))) (join (join block15 block16) (join block17 (join block18 block19))))) (join (join (join (join block20 block21) (join block22 (join block23 block24))) (join (join block25 block26) (join block27 (join block28 block29)))) (join (join (join block30 block31) (join block32 (join block33 block34))) (join (join block35 block36) (join block37 (join block38 block39))))))
+  exact cover n hn (by omega)
+
+end OddSquareIntervals
+
+theorem OMA.solution : OMA.R_oeis_a159804_R1.H1 := OddSquareIntervals.all_intervals

@@ -1,0 +1,7 @@
+# Trusted reviewers: GitHub logins whose /confirm, /object and pull request reviews count in the community votes
+# (tools/proposal_vote.py qualifies(), used by tools/review_vote.py and tools/physics_review_vote.py) without the
+# contributor requirements (an account at least 60 days old with pull requests merged here on 2 different days, the
+# first at least 3 days ago, by default: MIN_MERGED_DAYS and MIN_FIRST_MERGE_DAYS). For people the maintainers know and
+# vouch for, such as mathematicians who check results without submitting proofs. One login per line; '#' starts a
+# comment. Changes to this file are merged by a maintainer only: the automated merges accept a single proof,
+# reduction, statement, proposal or write-up file, never this one.

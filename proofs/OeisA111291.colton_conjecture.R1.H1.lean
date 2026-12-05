@@ -1,2734 +1,528 @@
 import OMAReductions.R_OeisA111291_colton_conjecture_R1
 import Mathlib
 
--- Credit: @Genbox
--- PLift batches elaborate sequentially so that independent kernel
--- computations stay within the checker's memory budget.
+namespace OMA_COLTON_H1
+open Nat Finset
 
+def P (s n : ℕ) := ((1 <<< (s * n)) - 1) / ((1 <<< s) - 1)
+def E (s n : ℕ) (f : ℕ → ℕ) := ∑ j ∈ range n, f j * 2 ^ (s * j)
+lemma p2 {a b : ℕ} (h : a ≤ b) : 2 ^ a ≤ 2 ^ b := Nat.pow_le_pow_right (by decide) h
 
-/-! A kernel-reducible segmented bitset sieve for exact prime counting. -/
+lemma Pg {s : ℕ} (hs : 0 < s) (n : ℕ) : P s n = ∑ j ∈ range n, 2 ^ (s * j) := by
+  have h : 2 ≤ 2 ^ s := by simpa using p2 hs
+  simp only [P, shiftLeft_eq, one_mul, pow_mul, ← geomSum_eq h]
 
-namespace ColtonSieve
+lemma El {s n : ℕ} {f : ℕ → ℕ} (hf : ∀ j < n, f j < 2 ^ s) : E s n f < 2 ^ (s * n) := by
+  induction n with
+  | zero => simp [E]
+  | succ n ih =>
+    have a := ih fun j h => hf j (lt_succ_of_lt h)
+    have b := mul_le_mul_right (2 ^ (s * n)) (hf n (lt_succ_self n))
+    simp only [E, sum_range_succ, mul_succ, pow_add] at a ⊢
+    rw [succ_mul, mul_comm (2 ^ s)] at b; omega
 
-open Finset
+lemma Eb {s : ℕ} (hs : 0 < s) (n k : ℕ) {f : ℕ → ℕ} (hf : ∀ j < n, f j < 2 ^ s) :
+    (E s n f).testBit k = (decide (k / s < n) && (f (k / s)).testBit (k % s)) := by
+  induction n with
+  | zero => simp [E]
+  | succ n ih =>
+    have hf' := fun j h => hf j (lt_succ_of_lt h)
+    have hsp : E s (n + 1) f = (f n <<< (s * n)) ||| E s n f := by
+      rw [← shiftLeft_add_eq_or_of_lt (El hf')]; simp [E, sum_range_succ, add_comm, shiftLeft_eq]
+    rw [hsp, testBit_or, testBit_shiftLeft, ih hf']
+    by_cases hk : k < s * n
+    · have a := (div_lt_iff_lt_mul hs).mpr (mul_comm n s ▸ hk)
+      simp [a, lt_succ_of_lt a, show ¬ s * n ≤ k by omega]
+    · have d := (le_div_iff_mul_le hs).mpr (by rw [mul_comm]; omega : n * s ≤ k)
+      simp [show s * n ≤ k by omega, show ¬ k / s < n by omega]
+      by_cases e : k / s = n
+      · have := div_add_mod k s; have : s * (k / s) = s * n := by rw [e]
+        simp [e, show k - s * n = k % s by omega]
+      · have := div_add_mod k s; have : s * (n + 1) ≤ s * (k / s) := mul_le_mul_left s (by omega)
+        rw [mul_succ] at this
+        have l : f n < 2 ^ (k - s * n) := (hf n (lt_succ_self n)).trans_le (p2 (by omega))
+        simp [show ¬ k / s ≤ n by omega, testBit_lt_two_pow l]
 
-/-- The first entries of a periodic mask have no gaps in units of its stride. -/
-def pulses (step len : Nat) : Nat :=
-  ((2 ^ step) ^ len - 1) / (2 ^ step - 1)
+lemma Eg {s n j : ℕ} (hs : 0 < s) (hj : j < n) {f : ℕ → ℕ} (hf : ∀ i < n, f i < 2 ^ s) :
+    ((E s n f >>> (s * j)) &&& (2 ^ s - 1)) = f j := by
+  refine eq_of_testBit_eq fun k => ?_
+  rw [testBit_and, testBit_shiftRight, Eb hs n _ hf, testBit_two_pow_sub_one]
+  by_cases hk : k < s
+  · rw [mul_add_div hs, div_eq_of_lt hk, add_zero, mul_add_mod, mod_eq_of_lt hk]; simp [hj, hk]
+  · have l : f j < 2 ^ k := (hf j hj).trans_le (p2 (by omega)); simp [hk, testBit_lt_two_pow l]
 
-lemma pulses_succ {step : Nat} (hs : 0 < step) (len : Nat) :
-    pulses step (len+1) = (pulses step len <<< step) ||| 1 := by
-  have hbase : 2 ≤ (2 : Nat)^step := by
-    simpa using Nat.pow_le_pow_right (by decide : 0 < (2 : Nat)) (show 1 ≤ step by omega)
-  unfold pulses
-  rw [← Nat.geomSum_eq hbase, ← Nat.geomSum_eq hbase, geom_sum_succ]
-  rw [← Nat.shiftLeft_add_eq_or_of_lt (show 1 < (2 : Nat)^step by omega)]
-  rw [Nat.shiftLeft_eq, Nat.mul_comm]
+lemma Pb {s : ℕ} (hs : 0 < s) (n k : ℕ) : (P s n).testBit k = true ↔ k % s = 0 ∧ k / s < n := by
+  have a : P s n = E s n fun _ => 1 := by rw [Pg hs]; simp [E]
+  have b : 2 ≤ 2 ^ s := by simpa using p2 hs
+  rw [a, Eb hs n k fun _ _ => by omega]; simp [testBit_one_eq_true_iff_self_eq_zero, and_comm]
 
-theorem pulses_bit {step : Nat} (hs : 0 < step) (len i : Nat) :
-    (pulses step len).testBit i = true ↔ ∃ j < len, i = step * j := by
-  induction len generalizing i with
-  | zero => simp [pulses]
-  | succ len ih =>
-    rw [pulses_succ hs, Nat.testBit_or, Nat.testBit_shiftLeft, Bool.or_eq_true,
-      Bool.and_eq_true, decide_eq_true_eq, ih, Nat.testBit_one_eq_true_iff_self_eq_zero]
-    constructor
-    · rintro (⟨hi, j, hj, h⟩ | rfl)
-      · refine ⟨j+1, by omega, ?_⟩
-        rw [Nat.mul_succ]
-        omega
-      · exact ⟨0, by omega, by simp⟩
-    · rintro ⟨j, hj, h⟩
-      cases j with
-      | zero => exact Or.inr (by simpa using h)
-      | succ j =>
-        rw [Nat.mul_succ] at h
-        exact Or.inl ⟨by omega, j, by omega, by omega⟩
+def σ (s M w : ℕ) := let m := ((1 <<< s) - 1) * P (2 * s) M; (w &&& m) + ((w >>> s) &&& m)
 
-/-- Offset from the segment start to the first multiple of p. -/
-def phase (lo p : Nat) : Nat := p * ((lo+p-1)/p) - lo
+lemma sE {s M : ℕ} (hs : 0 < s) {f : ℕ → ℕ} (hf : ∀ j < 2 * M, f j < 2 ^ s) :
+    σ s M (E s (2 * M) f) = E (2 * s) M fun j => f (2 * j) + f (2 * j + 1) := by
+  have hs2 : 0 < 2 * s := by omega
+  have hp := p2 (show s ≤ 2 * s by omega)
+  have h2p : 0 < 2 ^ s := by positivity
+  have hm : ((1 <<< s) - 1) * P (2 * s) M = E (2 * s) M fun _ => 2 ^ s - 1 := by
+    rw [Pg hs2, Finset.mul_sum]; simp [E, shiftLeft_eq]
+  have hh (o : ℕ) (ho : o < 2) :
+      ((E s (2 * M) f >>> (o * s)) &&& (((1 <<< s) - 1) * P (2 * s) M)) = E (2 * s) M fun j => f (2 * j + o) := by
+    refine eq_of_testBit_eq fun k => ?_
+    rw [testBit_and, testBit_shiftRight, hm, Eb hs _ _ hf, Eb hs2 _ _ (fun _ _ => by omega),
+      Eb hs2 _ _ (fun j h => (hf _ (by omega)).trans_le hp), testBit_two_pow_sub_one]
+    by_cases q : k / (2 * s) < M
+    · by_cases r : k % (2 * s) < s
+      · have d := div_add_mod k (2 * s)
+        have e : o * s + k = s * (2 * (k / (2 * s)) + o) + k % (2 * s) := by ring_nf at d ⊢; omega
+        rw [e, mul_add_div hs, div_eq_of_lt r, add_zero, mul_add_mod, mod_eq_of_lt r]
+        simp [q, r, show 2 * (k / (2 * s)) + o < 2 * M by omega]
+      · have l : f (2 * (k / (2 * s)) + o) < 2 ^ (k % (2 * s)) := (hf _ (by omega)).trans_le (p2 (by omega))
+        simp [q, r, testBit_lt_two_pow l]
+    · simp [q]
+  have a := hh 0 (by decide); have b := hh 1 (by decide)
+  simp only [zero_mul, shiftRight_zero, add_zero, one_mul] at a b
+  unfold σ; dsimp only; rw [a, b]; unfold E; rw [← sum_add_distrib]
+  exact sum_congr rfl fun j _ => (add_mul _ _ _).symm
 
-lemma phase_bounds {p : Nat} (hp : 0 < p) (lo : Nat) :
-    phase lo p < p ∧ p ∣ lo + phase lo p := by
-  have hmod := Nat.mod_lt (lo+p-1) hp
-  have hdiv := Nat.mod_add_div (lo+p-1) p
-  unfold phase
+lemma Em {s n : ℕ} (hs : 2 ≤ s) {f : ℕ → ℕ} (h : ∑ j ∈ range n, f j < 2 ^ s - 1) :
+    E s n f % (2 ^ s - 1) = ∑ j ∈ range n, f j := by
+  have hb : 4 ≤ 2 ^ s := by simpa using p2 hs
+  have hm : 2 ^ s ≡ 1 [MOD 2 ^ s - 1] := by
+    rw [show 2 ^ s = 2 ^ s - 1 + 1 by omega]; exact (modEq_zero_iff_dvd.mpr dvd_rfl).add_right 1
+  have hr : E s n f ≡ ∑ j ∈ range n, f j [MOD 2 ^ s - 1] := by
+    induction n with
+    | zero => simp [E, ModEq]
+    | succ n ih =>
+      simp only [E, sum_range_succ] at *
+      exact (ih (by omega)).add (by rw [pow_mul]; simpa using (hm.pow n).mul_left (f n))
+  exact Eq.trans hr (mod_eq_of_lt h)
+
+lemma sP (n : ℕ) (f : ℕ → ℕ) : ∑ j ∈ range n, (f (2 * j) + f (2 * j + 1)) = ∑ i ∈ range (2 * n), f i := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [sum_range_succ, ih, show 2 * (n + 1) = 2 * n + 1 + 1 by omega, sum_range_succ, sum_range_succ, add_assoc]
+
+def N : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0, _, _, w => w
+  | k + 1, s, K, w => N k (2 * s) K (σ s (2 ^ k * K) w)
+
+lemma Nk (k s K C : ℕ) (hs : 0 < s) (hC : C < 2 ^ s) (f : ℕ → ℕ) (hf : ∀ j < 2 ^ k * K, f j ≤ C) :
+    ∃ g, N k s K (E s (2 ^ k * K) f) = E (2 ^ k * s) K g ∧ ∑ j ∈ range K, g j = ∑ i ∈ range (2 ^ k * K), f i := by
+  induction k generalizing s C f with
+  | zero => exact ⟨f, by simp [N], by simp⟩
+  | succ k ih =>
+    have hp : 2 * C < 2 ^ (2 * s) := by
+      have : 2 * 2 ^ s ≤ 2 ^ (2 * s) := by rw [← Nat.pow_succ']; exact p2 (by omega)
+      omega
+    have e : 2 ^ (k + 1) * K = 2 * (2 ^ k * K) := by rw [Nat.pow_succ', mul_assoc]
+    have w := sE hs (M := 2 ^ k * K) (f := f) fun j h => (hf j (e ▸ h)).trans_lt hC
+    obtain ⟨g, eg, sg⟩ := ih (2 * s) (2 * C) (by omega) hp (fun j => f (2 * j) + f (2 * j + 1))
+      fun j h => by have := hf (2 * j) (by omega); have := hf (2 * j + 1) (by omega); omega
+    exact ⟨g, by rw [N, e, w, eg, show 2 ^ k * (2 * s) = 2 ^ (k + 1) * s by rw [pow_succ]; ring], by rw [sg, sP, ← e]⟩
+
+def ρ (K w : ℕ) := N 5 1 K w % 4294967295
+
+lemma ρq {K w : ℕ} (hw : w < 2 ^ (32 * K)) (hK : 32 * K < 4294967295) :
+    ρ K w = ∑ i ∈ range (32 * K), (w.testBit i).toNat := by
+  let f := fun i => (w.testBit i).toNat
+  have b : ∀ i, f i ≤ 1 := fun i => by dsimp [f]; cases w.testBit i <;> decide
+  have hw0 : w = E 1 (2 ^ 5 * K) f := by
+    refine eq_of_testBit_eq fun k => ?_
+    rw [Eb (by decide) _ _ fun j _ => by have := b j; omega]; simp only [Nat.div_one, mod_one]
+    by_cases hk : k < 32 * K
+    · simp only [show k < 2 ^ 5 * K by omega, decide_true, Bool.true_and, f]; cases w.testBit k <;> rfl
+    · have l : w < 2 ^ k := hw.trans_le (p2 (by omega)); simp [hk, testBit_lt_two_pow l]
+  obtain ⟨g, eg, sg⟩ := Nk 5 1 K 1 (by decide) (by decide) f fun j _ => b j
+  have hl : ∑ j ∈ range K, g j < 2 ^ 32 - 1 := by
+    rw [sg]; have h := sum_le_sum fun i (_ : i ∈ range (2 ^ 5 * K)) => b i
+    simp only [sum_const, card_range, smul_eq_mul, mul_one] at h; omega
+  unfold ρ; conv_lhs => rw [hw0, eg]
+  exact (Em (s := 32) (by decide) hl).trans sg
+
+def μ (a L p : ℕ) := let y := (2 * a + p) / p; P p (L / p + 1) <<< ((max 3 (y + 1 - y % 2) * p - (2 * a + 1)) / 2)
+
+lemma mb {a L p i : ℕ} (hp : 3 ≤ p) (ho : p % 2 = 1) (hi : i < L) :
+    (μ a L p).testBit i = true ↔ p ∣ (2 * (a + i) + 1) ∧ p ≠ 2 * (a + i) + 1 := by
+  let y := (2 * a + p) / p; let m := max 3 (y + 1 - y % 2); let q := (m * p - (2 * a + 1)) / 2
+  have mo : m % 2 = 1 := by
+    dsimp [m]; rcases max_choice 3 (y + 1 - y % 2) with h | h
+    · rw [h]
+    · rw [h]; omega
+  have mg : 2 * a + 1 ≤ m * p := by
+    have := div_add_mod (2 * a + p) p; have := mod_lt (2 * a + p) (by omega : 0 < p)
+    have h1 : p * y ≤ p * m := mul_le_mul_left p (by dsimp [m]; omega)
+    dsimp [y] at h1; nlinarith
+  have mpo : (m * p) % 2 = 1 := by rw [mul_mod, mo, ho]
+  have hq : m * p = 2 * a + 1 + 2 * q := by dsimp [q]; omega
+  change (P p (L / p + 1) <<< q).testBit i = true ↔ _
+  rw [testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq, Pb (by omega)]
   constructor
-  · omega
-  · refine ⟨(lo+p-1)/p, ?_⟩
+  · rintro ⟨le, md, _⟩
+    let j := (i - q) / p; have := div_add_mod (i - q) p
+    have hij : i = q + p * j := by dsimp [j]; omega
+    exact ⟨⟨m + 2 * j, by nlinarith⟩, by have : 3 ≤ m := le_max_left _ _; nlinarith⟩
+  · rintro ⟨⟨k, hk⟩, hne⟩
+    have ko : k % 2 = 1 := by
+      by_contra h; have : (p * k) % 2 = 0 := by rw [mul_mod, show k % 2 = 0 by omega]; simp
+      omega
+    have k3 : 3 ≤ k := by rcases k with _ | _ | k <;> omega
+    have yk : y ≤ k := by
+      have := div_add_mod (2 * a + p) p; have h3 : p * y < p * (k + 1) := by dsimp [y]; rw [mul_succ]; omega
+      have := lt_of_mul_lt_mul_left h3; omega
+    have mk : m ≤ k := by dsimp [m]; omega
+    let j := (k - m) / 2
+    have hkj : k = m + 2 * j := by dsimp [j]; omega
+    have hij : i = q + p * j := by nlinarith
+    refine ⟨by omega, by rw [show i - q = p * j by omega, mul_mod_right], ?_⟩
+    rw [show i - q = p * j by omega, Nat.mul_div_cancel_left j (by omega)]
+    have : j ≤ L / p := (le_div_iff_mul_le (by omega)).mpr (by rw [mul_comm]; omega)
     omega
 
-lemma divides_phase {p : Nat} (hp : 0 < p) (lo i : Nat) :
-    p ∣ lo+i ↔ ∃ j, i = phase lo p + p*j := by
-  have ⟨hbound, q, hq⟩ := phase_bounds hp lo
-  constructor
-  · rintro ⟨r, hr⟩
-    have hqr : q ≤ r := by
-      by_contra! h
-      have hm := Nat.mul_le_mul_left p (show r+1 ≤ q by omega)
-      rw [Nat.mul_succ] at hm
-      omega
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hqr
-    rw [Nat.mul_add] at hr
-    exact ⟨j, by omega⟩
-  · rintro ⟨j, rfl⟩
-    refine ⟨q+j, ?_⟩
-    rw [Nat.mul_add]
-    omega
+def O : List ℕ :=
+  let F := factorial 61
+  (List.range 1600).filterMap fun k => let p := 2 * k + 3; if p ≤ 61 || Nat.gcd p F == 1 then some p else none
 
-/-- Bit zero describes lo. Wider bit positions reserve unused bits for digit sums. -/
-def progressionMask (width lo len p : Nat) : Nat :=
-  pulses (width*p) (len/p+1) <<< (width * phase lo p)
+lemma Ok : (∀ p ∈ O, 3 ≤ p ∧ p % 2 = 1) ∧ O.Pairwise (· < ·) ∧ (∀ p, p.Prime → p % 2 = 1 → p < 3203 → p ∈ O) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro p h; rw [O, List.mem_filterMap] at h; obtain ⟨k, _, h⟩ := h; dsimp at h
+    split at h <;> simp at h; omega
+  · refine List.Pairwise.filterMap _ (fun a b hab x hx y hy => ?_) List.pairwise_lt_range
+    dsimp at hx hy; split at hx <;> simp at hx; split at hy <;> simp at hy; omega
+  · intro p hp ho hl; rw [O, List.mem_filterMap]; have := hp.two_le
+    refine ⟨(p - 3) / 2, List.mem_range.mpr (by omega), ?_⟩
+    dsimp; rw [show 2 * ((p - 3) / 2) + 3 = p by omega]
+    by_cases h : p ≤ 61
+    · simp [h]
+    · simp [hp.coprime_iff_not_dvd.mpr (by rw [hp.dvd_factorial]; omega)]
 
-lemma progression_bit {width p : Nat} (hw : 0 < width) (hp : 0 < p)
-    (lo len i : Nat) (hi : i < len) :
-    (progressionMask width lo len p).testBit (width*i) = true ↔ p ∣ lo+i := by
-  rw [progressionMask, Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq,
-    pulses_bit (Nat.mul_pos hw hp), divides_phase hp]
-  constructor
-  · rintro ⟨hle, j, _, he⟩
-    have hle' : phase lo p ≤ i := Nat.le_of_mul_le_mul_left hle hw
-    have he' : width * (i-phase lo p) = width * (p*j) := by
-      simpa only [Nat.mul_sub, Nat.mul_assoc] using he
-    exact ⟨j, by have := Nat.eq_of_mul_eq_mul_left hw he'; omega⟩
-  · rintro ⟨j, rfl⟩
-    have hj : j < len/p+1 := by
-      have h : p*j ≤ len := by omega
-      exact Nat.lt_succ_of_le ((Nat.le_div_iff_mul_le hp).mpr (by simpa [Nat.mul_comm] using h))
-    refine ⟨Nat.mul_le_mul_left _ (Nat.le_add_right _ _), j, hj, ?_⟩
-    simp [Nat.mul_add, Nat.mul_assoc]
-
-private lemma pulses_lt (step len : Nat) : pulses step len < 2^(step*len) := by
-  unfold pulses
-  rw [Nat.pow_mul]
-  have hp : 0 < (2^step : Nat)^len := by positivity
-  exact (Nat.div_le_self _ _).trans_lt (by omega)
-
-private def encoded (width len : Nat) (f : Nat → Bool) : Nat :=
-  ∑ i ∈ range len, if f i then 2^(width*i) else 0
-
-private lemma encoded_bound {width len : Nat} (hw : 0 < width) (f : Nat → Bool) :
-    encoded width len f < 2^(width*len) := by
-  have h2 : 2 ≤ (2 : Nat)^width := by
-    simpa using Nat.pow_le_pow_right (by decide : 0 < (2 : Nat)) (show 1 ≤ width by omega)
-  refine lt_of_le_of_lt ?_ (pulses_lt width len)
-  unfold pulses encoded
-  rw [← Nat.geomSum_eq h2]
-  refine sum_le_sum fun i hi => ?_
-  rw [← Nat.pow_mul]
-  split <;> simp
-
-private lemma encoded_bit {width : Nat} (hw : 0 < width) (len i : Nat) (f : Nat → Bool) :
-    (encoded width len f).testBit i = true ↔ ∃ j < len, i = width*j ∧ f j = true := by
-  induction len generalizing i with
-  | zero => simp [encoded]
-  | succ len ih =>
-    have hsplit : encoded width (len+1) f =
-        (((f len).toNat <<< (width*len)) ||| encoded width len f) := by
-      rw [← Nat.shiftLeft_add_eq_or_of_lt (encoded_bound hw f)]
-      unfold encoded
-      rw [sum_range_succ, Nat.add_comm]
-      cases h : f len <;> simp [Nat.shiftLeft_eq]
-    rw [hsplit, Nat.testBit_or, Nat.testBit_shiftLeft,
-      Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, ih]
-    constructor
-    · rintro (⟨hi,hbit⟩ | ⟨j,hj,he,hf⟩)
-      · have h : f len = true := by
-          cases h : f len <;> simp [h] at hbit ⊢
-        have he : i = width*len := by
-          rw [h] at hbit
-          change (1 : Nat).testBit (i-width*len) = true at hbit
-          have hz := Nat.testBit_one_eq_true_iff_self_eq_zero.mp hbit
-          omega
-        exact ⟨len, by omega, he, h⟩
-      · exact ⟨j, by omega, he, hf⟩
-    · rintro ⟨j,hj,he,hf⟩
-      by_cases h : j = len
-      · subst j
-        rw [he, hf]
-        simp
-      · exact Or.inr ⟨j, by omega, he, hf⟩
-
-private lemma encoded_mod {width len : Nat} (hw : 2 ≤ width)
-    (hlen : len < 2^width-1) (f : Nat → Bool) :
-    encoded width len f % (2^width-1) = ∑ i ∈ range len, (f i).toNat := by
-  let b : Nat := 2^width
-  have hb : 4 ≤ b := by
-    simpa [b] using Nat.pow_le_pow_right (by decide : 0 < (2 : Nat)) hw
-  have hm : b ≡ 1 [MOD b-1] := by
-    have he : b-1+1 = b := by omega
-    calc
-      b = b-1+1 := he.symm
-      _ ≡ 0+1 [MOD b-1] := (Nat.modEq_zero_iff_dvd.mpr (dvd_refl (b-1))).add_right 1
-  have hrel : encoded width len f ≡ (∑ i ∈ range len, (f i).toNat) [MOD b-1] := by
-    induction len with
-    | zero => simp [encoded, Nat.ModEq]
-    | succ len ih =>
-      have hi : encoded width len f ≡ (∑ i ∈ range len, (f i).toNat) [MOD b-1] :=
-        ih (by omega)
-      unfold encoded at *
-      rw [sum_range_succ, sum_range_succ]
-      apply hi.add
-      cases hf : f len
-      · simp [Nat.ModEq]
-      · simp only [if_true, Bool.toNat_true]
-        rw [Nat.pow_mul]
-        have hp := hm.pow len
-        simpa [b] using hp
-  have hs : (∑ i ∈ range len, (f i).toNat) ≤ len := by
-    calc
-      _ ≤ ∑ i ∈ range len, (1:Nat) := sum_le_sum <| fun i hi => by cases f i <;> decide
-      _ = len := by simp
-  unfold Nat.ModEq at hrel
-  exact hrel.trans (Nat.mod_eq_of_lt (hs.trans_lt hlen))
-
-private def eligibleDivisors : List Nat :=
-  (List.range 3201).filter (fun p => decide (2 ≤ p ∧ (p ≤ 64 ∨ Nat.Coprime p (Nat.factorial 64))))
-
-private def smallDivisors : List Nat := [
-  2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
-  20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
-  38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55,
-  56, 57, 58, 59, 60, 61, 62, 63, 64, 67, 71, 73, 79, 83, 89, 97, 101, 103,
-  107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197,
-  199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307,
-  311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419,
-  421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523,
-  541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643,
-  647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761,
-  769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883,
-  887, 907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019,
-  1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129,
-  1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279,
-  1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423, 1427,
-  1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531, 1543,
-  1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663,
-  1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789, 1801,
-  1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877, 1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951,
-  1973, 1979, 1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087,
-  2089, 2099, 2111, 2113, 2129, 2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239,
-  2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357, 2371,
-  2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503, 2521,
-  2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671,
-  2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741, 2749, 2753, 2767, 2777, 2789,
-  2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879, 2887, 2897, 2903, 2909, 2917, 2927,
-  2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083,
-  3089, 3109, 3119, 3121, 3137, 3163, 3167, 3169, 3181, 3187, 3191]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private theorem smallDivisors_eq : smallDivisors = eligibleDivisors := by decide +kernel
-
-private lemma mem_smallDivisors {p : Nat} :
-    p ∈ smallDivisors ↔ p < 3201 ∧ 2 ≤ p ∧ (p ≤ 64 ∨ Nat.Coprime p (Nat.factorial 64)) := by
-  rw [smallDivisors_eq, eligibleDivisors, List.mem_filter, List.mem_range, decide_eq_true_eq]
-
-private lemma prime_mem_smallDivisors {p : Nat} (hp : p.Prime) (hb : p < 3201) :
-    p ∈ smallDivisors := by
-  refine mem_smallDivisors.mpr ⟨hb,hp.two_le,?_⟩
-  by_cases h : p ≤ 64
-  · exact Or.inl h
-  · exact Or.inr (hp.coprime_factorial_of_lt (by omega))
-
-private def properMask (width lo len p : Nat) : Nat :=
-  progressionMask width lo len p ^^^
-    (if lo ≤ p ∧ p < lo+len then (1 : Nat) <<< (width*(p-lo)) else 0)
-
-private lemma properMask_bit {width lo len p i : Nat} (hw : 0 < width) (hp : 0 < p)
-    (hi : i < len) :
-    (properMask width lo len p).testBit (width*i) = true ↔ p ∣ lo+i ∧ p ≠ lo+i := by
-  have singleton :
-      (if lo ≤ p ∧ p < lo+len then (1 : Nat) <<< (width*(p-lo)) else 0).testBit
-        (width*i) = true ↔ p = lo+i := by
-    split
-    · next h =>
-      rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq,
-        Nat.testBit_one_eq_true_iff_self_eq_zero]
-      constructor
-      · rintro ⟨hle,hzero⟩
-        have he : width*i = width*(p-lo) := by omega
-        have hi := Nat.eq_of_mul_eq_mul_left hw he
-        omega
-      · intro he
-        have hi : p-lo = i := by omega
-        simp [hi]
-    · next h =>
-      simp only [Nat.zero_testBit, Bool.false_eq_true, false_iff]
-      omega
-  unfold properMask
-  rw [Nat.testBit_xor]
-  by_cases h : p = lo+i
-  · have hm := (progression_bit hw hp lo len i hi).mpr (h ▸ (dvd_rfl : p ∣ p))
-    rw [hm, singleton.mpr h]
-    simp [h]
-  · have hs : (if lo ≤ p ∧ p < lo+len then (1 : Nat) <<< (width*(p-lo)) else 0).testBit
-          (width*i) = false := Bool.eq_false_iff.mpr (h ∘ singleton.mp)
-    rw [hs, Bool.xor_false, progression_bit hw hp lo len i hi]
-    simp [h]
-
-private def rejectMask (width lo len : Nat) : List Nat → Nat
+def Λ (a L lim : ℕ) : List ℕ → ℕ
   | [] => 0
-  | p :: ps => (properMask width lo len p) ||| rejectMask width lo len ps
+  | p :: ps => if p * p < lim then μ a L p ||| Λ a L lim ps else 0
 
-private lemma rejectMask_bit {width lo len i : Nat} (hw : 0 < width) (hi : i < len)
-    (ps : List Nat) (hps : ∀ p ∈ ps, 0 < p) :
-    (rejectMask width lo len ps).testBit (width*i) = true ↔ ∃ p ∈ ps, p ∣ lo+i ∧ p ≠ lo+i := by
+lemma rb {a L lim i : ℕ} (hi : i < L) (ps : List ℕ) (hp : ∀ p ∈ ps, 3 ≤ p ∧ p % 2 = 1) (hs : ps.Pairwise (· < ·)) :
+    (Λ a L lim ps).testBit i = true ↔ ∃ p ∈ ps, p * p < lim ∧ p ∣ (2 * (a + i) + 1) ∧ p ≠ 2 * (a + i) + 1 := by
   induction ps with
-  | nil => simp [rejectMask]
+  | nil => simp [Λ]
   | cons p ps ih =>
-    rw [rejectMask, Nat.testBit_or, Bool.or_eq_true, properMask_bit hw (hps p (by simp)) hi,
-      ih (fun q hq => hps q (List.mem_cons_of_mem _ hq))]
-    simp only [List.mem_cons]
-    constructor
-    · rintro (hp | ⟨q,hq,hd⟩)
-      · exact ⟨p, Or.inl rfl, hp⟩
-      · exact ⟨q, Or.inr hq, hd⟩
-    · rintro ⟨q,rfl | hq, hd⟩
-      · exact Or.inl hd
-      · exact Or.inr ⟨q,hq,hd⟩
+    rw [List.pairwise_cons] at hs; have h0 := hp p (by simp)
+    unfold Λ; split
+    · next s =>
+      rw [testBit_or, Bool.or_eq_true, mb h0.1 h0.2 hi, ih (fun q h => hp q (by simp [h])) hs.2]
+      exact ⟨by rintro (h | ⟨q, hq, h2⟩); exact ⟨p, by simp, s, h⟩; exact ⟨q, by simp [hq], h2⟩,
+        by rintro ⟨q, hq, h2, h3⟩; rcases List.mem_cons.mp hq with rfl | hq'; exact Or.inl h3; exact Or.inr ⟨q, hq', h2, h3⟩⟩
+    · next s =>
+      simp only [zero_testBit, Bool.false_eq_true, false_iff, not_exists, not_and]
+      intro q hq qs; rcases List.mem_cons.mp hq with rfl | hq'
+      · exact absurd qs s
+      · have := hs.1 q hq'; nlinarith
 
-private def intervalDivisors (limit : Nat) : List Nat :=
-  smallDivisors.filter (fun p => decide (p^2 < limit))
+def M (ps : List ℕ) (a L : ℕ) := let b := (1 <<< L) - 1; b ^^^ (b &&& Λ a L (2 * (a + L) + 1) ps)
 
-private lemma mem_intervalDivisors {limit p : Nat} :
-    p ∈ intervalDivisors limit ↔ p ∈ smallDivisors ∧ p^2 < limit := by
-  rw [intervalDivisors, List.mem_filter, decide_eq_true_eq]
+lemma Mb {a L i : ℕ} (ha : 1 ≤ a) (hh : 2 * (a + L) + 1 ≤ 10240000) (hi : i < L) :
+    (M O a L).testBit i = true ↔ (2 * (a + i) + 1).Prime := by
+  have ⟨h1, h2, h3⟩ := Ok
+  have hb : ((1 <<< L) - 1).testBit i = true := by simp [shiftLeft_eq, testBit_two_pow_sub_one, hi]
+  rw [M, testBit_xor, testBit_and, hb, Bool.true_and, Bool.true_xor, Bool.not_eq_true', ← Bool.not_eq_true, rb hi O h1 h2]
+  set n := 2 * (a + i) + 1
+  refine ⟨fun h => by_contra fun hn => ?_, fun hp ⟨p, h, _, d, ne⟩ => ne ((dvd_prime_two_le hp (by have := (h1 p h).1; omega)).mp d)⟩
+  have hp := minFac_prime (by omega : n ≠ 1)
+  have sq : n.minFac * n.minFac ≤ n := by simpa [sq] using minFac_sq_le_self (by omega) hn
+  have ho : n.minFac % 2 = 1 := by by_contra h; have : 2 ∣ n := (dvd_of_mod_eq_zero (by omega)).trans n.minFac_dvd; omega
+  have hl : n.minFac < 3203 := by
+    by_contra h; have := mul_le_mul (show 3203 ≤ n.minFac by omega) (show 3203 ≤ n.minFac by omega); omega
+  exact h ⟨n.minFac, h3 _ hp ho hl, by omega, n.minFac_dvd, Nat.ne_of_lt ((not_prime_iff_minFac_lt (by omega)).mp hn)⟩
 
-private lemma no_small_factor {n limit : Nat} (hlo : 2 ≤ n) (hn : n < limit) (hhi : limit ≤ 10240000) :
-    (¬ ∃ p ∈ intervalDivisors limit, p ∣ n ∧ p ≠ n) ↔ n.Prime := by
-  constructor
-  · intro h
-    by_contra hnot
-    have hp : n.minFac.Prime := Nat.minFac_prime (by omega)
-    have hs := Nat.minFac_sq_le_self (by omega : 0 < n) hnot
-    have hmin : n.minFac < 3201 := by
-      by_contra! h
-      have := Nat.pow_le_pow_left h 2
-      norm_num at this
-      omega
-    exact h ⟨n.minFac, mem_intervalDivisors.mpr ⟨prime_mem_smallDivisors hp hmin, hs.trans_lt hn⟩, n.minFac_dvd,
-      ne_of_lt ((Nat.not_prime_iff_minFac_lt hlo).mp hnot)⟩
-  · intro h hn
-    obtain ⟨p, hp, hd, hne⟩ := hn
-    obtain ⟨hbound,hp,_⟩ := mem_smallDivisors.mp (mem_intervalDivisors.mp hp).1
-    exact hne ((Nat.dvd_prime_two_le h hp).mp hd)
-
-private def liveMask (width lo len : Nat) : Nat :=
-  let box := pulses width len
-  box ^^^ (box &&& rejectMask width lo len (intervalDivisors (lo+len)))
-
-private lemma liveMask_eq {width lo len : Nat} (hw : 0 < width)
-    (hlo : 2 ≤ lo) (hhi : lo+len ≤ 10240000) :
-    liveMask width lo len = encoded width len (fun i => decide ((lo+i).Prime)) := by
-  apply Nat.eq_of_testBit_eq
-  intro j
-  have he :
-      (liveMask width lo len).testBit j = true ↔
-        ∃ i < len, j = width*i ∧ (lo+i).Prime := by
-    unfold liveMask
-    rw [Nat.testBit_xor, Nat.testBit_and]
-    cases h : (pulses width len).testBit j
-    · simp only [Bool.false_and, Bool.false_xor, Bool.false_eq_true, false_iff]
-      rintro ⟨i, hi, hj, _⟩
-      have htrue := (pulses_bit hw len j).mpr ⟨i,hi,hj⟩
-      rw [h] at htrue
-      cases htrue
-    · simp only [Bool.true_and, Bool.true_xor]
-      obtain ⟨i,hi,rfl⟩ := (pulses_bit hw len j).mp h
-      have hit := rejectMask_bit (lo := lo) hw hi (intervalDivisors (lo+len))
-          (fun p hp => Nat.lt_of_lt_of_le (by decide : 0 < 2) (mem_smallDivisors.mp (mem_intervalDivisors.mp hp).1).2.1)
-      have hbool :
-          (!(rejectMask width lo len (intervalDivisors (lo+len))).testBit (width*i)) = true ↔
-          (rejectMask width lo len (intervalDivisors (lo+len))).testBit (width*i) = false := by
-        cases (rejectMask width lo len (intervalDivisors (lo+len))).testBit (width*i) <;> decide
-      have hnn : (rejectMask width lo len (intervalDivisors (lo+len))).testBit (width*i) = false
-          ↔ ¬ ∃ p ∈ intervalDivisors (lo+len), p ∣ lo+i ∧ p ≠ lo+i := by
-        rw [← Bool.not_eq_true, hit]
-      rw [hbool, hnn, no_small_factor (by omega) (by omega) hhi]
-      constructor
-      · intro hp
-        exact ⟨i,hi,rfl,hp⟩
-      · rintro ⟨k,hk,hik,hp⟩
-        have heq := Nat.eq_of_mul_eq_mul_left hw hik
-        simpa only [heq] using hp
-  apply Bool.eq_iff_iff.mpr
-  rw [he, encoded_bit hw]
-  simp only [decide_eq_true_eq]
-
-/-- Unwidened packed prime flags for a segment starting at two or later. -/
-def primeMask (lo len : Nat) : Nat := liveMask 1 lo len
-
-theorem primeMask_bit {lo len i : Nat} (hlo : 2 ≤ lo) (hhi : lo+len ≤ 10240000)
-    (hi : i < len) : (primeMask lo len).testBit i = true ↔ (lo+i).Prime := by
-  unfold primeMask
-  rw [liveMask_eq (by decide) hlo hhi, encoded_bit (by decide : 0 < 1)]
-  simp only [one_mul, decide_eq_true_eq]
-  constructor
-  · rintro ⟨j,hj,rfl,hp⟩
-    exact hp
-  · intro h
-    exact ⟨i,hi,rfl,h⟩
-
-/-- A rank difference for a segment shorter than 16383 integers. -/
-def blockCount (lo len : Nat) : Nat := liveMask 14 lo len % (2^14-1)
-
-private theorem count_add_range (lo len : Nat) :
-    Nat.primeCounting' (lo+len) = Nat.primeCounting' lo +
-      ∑ i ∈ range len, (decide ((lo+i).Prime)).toNat := by
-  induction len with
-  | zero => simp
-  | succ len ih =>
-    rw [← Nat.add_assoc, Nat.primeCounting', Nat.count_succ, ← Nat.primeCounting', ih,
-      sum_range_succ, Nat.add_assoc]
-    congr 1
-    by_cases hp : (lo+len).Prime <;> simp [hp]
-
-theorem blockCount_correct {lo len : Nat} (hlen : len < 16383)
-    (hlo : 2 ≤ lo) (hhi : lo+len ≤ 10240000) :
-    Nat.primeCounting' (lo+len) = Nat.primeCounting' lo + blockCount lo len := by
-  rw [blockCount, liveMask_eq (by decide) hlo hhi,
-    encoded_mod (by decide) hlen, count_add_range]
-
-end ColtonSieve
-
-
-/- A small verified population-count table for packed prime flags. -/
-
-namespace ColtonPop
-
-open Finset
-
-def popByte (word : Nat) : Nat :=
-  (0x8776766576656554766565546554544376656554655454436554544354434332766565546554544365545443544343326554544354434332544343324332322176656554655454436554544354434332655454435443433254434332433232216554544354434332544343324332322154434332433232214332322132212110 >>> (4*(word%256))) % 16
-
-private lemma popByte_checked : ∀ b : Fin 256,
-    popByte b.val = ∑ i ∈ range 8, (b.val.testBit i).toNat := by
-  decide +kernel
-
-private lemma popByte_eq (word : Nat) :
-    popByte word = ∑ i ∈ range 8, (word.testBit i).toNat := by
-  have h := popByte_checked ⟨word % 256, Nat.mod_lt _ (by decide)⟩
-  have hp : popByte (word%256) = popByte word := by simp [popByte]
-  change popByte (word % 256) = ∑ i ∈ range 8, ((word % 256).testBit i).toNat at h
-  rw [hp] at h
-  rw [h]
-  refine sum_congr rfl fun i hi => ?_
-  have hlt := mem_range.mp hi
-  rw [show (256:Nat) = 2^8 by decide, Nat.testBit_mod_two_pow]
-  simp [hlt]
-
-def popBytes : Nat → Nat → Nat
-  | 0, _ => 0
-  | len+1, word => popByte word + popBytes len (word >>> 8)
-
-private lemma popBytes_eq (len word : Nat) :
-    popBytes len word = ∑ i ∈ range (8*len), (word.testBit i).toNat := by
-  induction len generalizing word with
-  | zero => simp [popBytes]
-  | succ len ih =>
-    rw [popBytes, popByte_eq, ih]
-    rw [show 8*(len+1) = 8 + 8*len by omega, sum_range_add]
-    simp [Nat.testBit_shiftRight, Nat.add_comm]
-
-/-- Counts the bits strictly below the given index. -/
-def popPrefix (word len : Nat) : Nat :=
-  popBytes (len/8) word + popByte ((word >>> (8*(len/8))) % (2^(len%8)))
-
-theorem popPrefix_eq (word len : Nat) :
-    popPrefix word len = ∑ i ∈ range len, (word.testBit i).toNat := by
-  unfold popPrefix
-  rw [popBytes_eq, popByte_eq]
-  let base := 8*(len/8)
-  let tail := len%8
-  have hsum : base+tail=len := by
-    dsimp [base,tail]
+lemma Ml (ps : List ℕ) (a L : ℕ) : M ps a L < 2 ^ L := by
+  have h : (1 <<< L) - 1 < 2 ^ L := by
+    simp only [shiftLeft_eq, one_mul]
+    have : 0 < 2 ^ L := by positivity
     omega
-  conv_rhs => rw [← hsum, sum_range_add]
-  apply congrArg (fun x : Nat => (∑ i ∈ range base, (word.testBit i).toNat) + x)
-  rw [← sum_filter_add_sum_filter_not (s := range 8) (p := fun i => i < tail)]
-  rw [show (range 8).filter (fun i => i < tail) = range tail by
-    ext i
-    rw [mem_filter, mem_range, mem_range]
-    dsimp [tail]
-    omega]
-  have hz : (∑ i ∈ (range 8).filter (fun i => ¬ i < tail),
-      (((word >>> base) % (2 ^ tail)).testBit i).toNat) = 0 := by
-    apply sum_eq_zero
-    intro i hi
-    have hi' := (mem_filter.mp hi).2
-    simp [Nat.testBit_mod_two_pow, hi']
-  rw [hz, add_zero]
-  refine sum_congr rfl fun i hi => ?_
-  have h : i < len % 8 := mem_range.mp hi
-  simp [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, h, base, Nat.add_comm]
-
-end ColtonPop
-
-namespace ColtonSmall
-
-open Finset
-
-def window (masks : Array Nat) (row len : Nat) : Nat :=
-  ColtonPop.popPrefix (masks[row/32]! >>> (256*(row%32))) len
-
-def rank (masks : Array Nat) (prefixes : Nat → Nat) (n : Nat) : Nat :=
-  if n < 2 then 0
-  else prefixes ((n-1)/256) + window masks ((n-1)/256) ((n-1)%256)
-
-private theorem count_add_range (lo len : Nat) :
-    Nat.primeCounting' (lo+len) = Nat.primeCounting' lo +
-      ∑ i ∈ range len, (decide ((lo+i).Prime)).toNat := by
-  induction len with
-  | zero => simp
-  | succ len ih =>
-    rw [← Nat.add_assoc, Nat.primeCounting', Nat.count_succ, ← Nat.primeCounting', ih,
-      sum_range_succ, Nat.add_assoc]
-    congr 1
-    by_cases hp : (lo+len).Prime <;> simp [hp]
-
-theorem window_correct {masks : Array Nat}
-    (hmask : ∀ j < 157, masks[j]! = ColtonSieve.primeMask (2+8192*j) 8192)
-    {row len : Nat} (hrow : row < 5000) (hlen : len ≤ 256) :
-    Nat.primeCounting' ((2+256*row)+len) =
-      Nat.primeCounting' (2+256*row) + window masks row len := by
-  rw [count_add_range, window, ColtonPop.popPrefix_eq]
-  congr 1
-  apply sum_congr rfl
-  intro i hi
-  have hilt := mem_range.mp hi
-  have hbase : 32*(row/32)+row%32=row := by omega
-  have hc : row/32 < 157 := by omega
-  rw [hmask _ hc, Nat.testBit_shiftRight]
-  have hbit : 256*(row%32)+i < 8192 := by omega
-  have hlo : 2 ≤ 2+8192*(row/32) := by omega
-  have hhi : 2+8192*(row/32)+8192 ≤ 10240000 := by omega
-  have hh := ColtonSieve.primeMask_bit hlo hhi hbit
-  have hidx : (2+8192*(row/32))+(256*(row%32)+i) = (2+256*row)+i := by omega
-  rw [hidx] at hh
-  by_cases hp : ((2+256*row)+i).Prime
-  · rw [hh.mpr hp]
-    simp [hp]
-  · have hf : (ColtonSieve.primeMask (2+8192*(row/32)) 8192).testBit
-          (256*(row%32)+i) = false := Bool.eq_false_iff.mpr (hp ∘ hh.mp)
-    rw [hf]
-    simp [hp]
-
-theorem rank_correct {masks : Array Nat} {prefixes : Nat → Nat}
-    (hmask : ∀ j < 157, masks[j]! = ColtonSieve.primeMask (2+8192*j) 8192)
-    (hzero : prefixes 0 = 0)
-    (hstep : ∀ row < 5000, prefixes (row+1) = prefixes row + window masks row 256)
-    {n : Nat} (hn : n ≤ 1280000) : rank masks prefixes n = n.primeCounting := by
-  have hpref : ∀ row ≤ 5000, prefixes row = Nat.primeCounting' (2+256*row) := by
-    intro row
-    induction row with
-    | zero =>
-      intro _
-      rw [hzero]
-      decide
-    | succ row ih =>
-      intro hm
-      have hrow := window_correct hmask (show row < 5000 by omega) (by omega : 256 ≤ 256)
-      rw [hstep _ (by omega), ih (by omega)]
-      rw [show 2+256*(row+1) = 2+256*row+256 by omega, hrow]
-  unfold rank
-  split
-  · next h =>
-    have he : n = 0 ∨ n = 1 := by omega
-    rcases he with rfl | rfl <;> decide
-  · next h =>
-    let row := (n-1)/256
-    let len := (n-1)%256
-    have hrow : row < 5000 := by dsimp [row]; omega
-    have hlen : len ≤ 256 := by dsimp [len]; omega
-    have he : (2+256*row)+len = n+1 := by
-      dsimp [row,len]
-      omega
-    change prefixes row + window masks row len = Nat.primeCounting' (n+1)
-    rw [hpref _ (by omega), ← window_correct hmask hrow hlen, he]
-
-end ColtonSmall
-
-namespace ColtonSmallCertificate
-
-private def masks : Array Nat := #[
-  0x20020220800200000208200808a08008020800200000828000800000020028008820200208000228820008008008208000008800000028800800220800220220808800008220000800220028208800a00a08808208020200a08800028200008000820000800000800028000a00800a00800200000008220808020a20008200800020200000a08008200000200800800220020208008820208220a00a00000008220200020028208000808a20000200a00a00028000008800200828028020800a08000800020020200008828200a20000808000000200808800028000020800000808020820a08020808208200a00200828208020000808820228000008020020200a00808008028020820008220808000220000208000000800200220000208000a00a08828220020808208020220000000828800008200808820008028a20a00020000000200808820800000220a00228000228200000828820028820208208000000220008020008208000a08008000008a20000800808020220008200000020820a00208800020200200028028220820008a00820208a00200820008008200800000020008800a08a20000020200008828000200200208020828228000800020820200020800a00000228820008028000208220800028008008200008020808028020000000808200a00a08028028028200800000800028800208a00020020a00208000828000020a08228008000020000220028228220000808800200a20008028000208800200a08000020820200808820008a00200020820208820008028020028020a08a00820020200000a28808000800008200028000a00a00220028220820a00000020028a00000808808200220800a20000008000a00800008220020800808800220200a00000028208800200200808208020200008820208800200028828008020008808028020a20208a20820228020008008808000a00200000828220200800020000008820200208800208200208828820008220a08000028008820808a00020228000808220000020000808028828000a00200a28008200800200a00820228820208000028000a00008208008028a20800200020200200800a20800020820808028008028800000a20800008020a08a08800220220208820020200200208a28020020a20208a20008020000808208000000020a00228828228000200800828208800808208020200a00000820808208a20000828028020a00a08800820208220008208808020220000228800228800200a28028008020008808820220820200808020208800a08228020028820a08200828208020800028008220220200228808220a00a00808808220820208a00820008a20008028828208200a08a20020028a00a08220828028220008a28808220a20a08228828228a2b,
-  0x800828008020800200008000000820008800028208000008a20000000000a00200020208220008a28800000800000208020000a00200000800220820800a08800020000000020808208220008208008028a20000000000220220800a28008020020800028008020200800200020008800008208020220020008008020208800a00800028020820200a00828220000808200800020820008008008028200800208020208800808000020008800000020008008220200820000008220200a00020200220808000800220220208208820208800200020008008800208a08000000a00000028828208800200020008020000800a00820220220800a00008000020800228000200800800000028200000800200800008800208820000000020000228020008200008800028028000000220000000a00808228000228800200008028000020200808000228200000828028008a20a00800008000820208000820008020008000800200800200200808208200800008820028000800200000028220008800820000020200808008028000000220820220220000208008220800000020008208800000a28000220820208008000228220208800000000800800828008020200800020800220000808020808000200208208800020a00800820808000820a00200820208220208000820008800808808020028800000220008200000800808808200a00a00200020208000000028808200000208a08800000a00000828800000220000208028020800a08220008208020000220000020a20808208008228000000020020028000a00808800008000008008800008820200000028000020200020828200220000220800200200208020008000a00000808820020020208008820220000008000800008a00a00800020028800008220028028020000200000200820208000808028000000820028200020a08200820000000200808020000800208820028000220000220820020220008208808000020200000028000800a00200800228800008a00000020200000800800208a00808028008000a20208220000200200008008808220200a08000020220a00200a08000028000000a00000000820000808028200020800220020028200208800820200220800a00008220800a00000808028000800820028220800800200000000220208008020008200208228000028a00a08020820008200000828800220200008028800008000a00208008220020808008820008820000820020000020200828008000a20a00000028200200808820000000820000228008028200a00220000220000808208820020820208808808200020800a20008028000808020000228020808008000000020800220028220000000a00808200800000800820008a20008820000208a00a008000,
-  0x20000220008200808020000808800000220000a08200020020a00200000808008000000008000000220200820000208000a00800020008800808a20820208200800820008220020808008820008000000800828020820208800800000a20208008008000820808228000020000000a00828200000008a20008220800800228808028200000800800000800200200020008000200000028008000208208020008a00200800020000020000828808000820200020020008000200208020228800a00a08820200800008028000208000800208000008200a08000000008220000220808000200a00208808028200200800020228000a08000000000a20000828020000200800028008000820808000008008200800a00008200000000220020228a00200200008000000008800020028820008820028000a00208220020028220008020820008000800020808000200008008020220200a00008800220020008200820028020008008000200800800a00000008a00a00a00808228000000828800220a20800200000000800200208820228000000208000228800000020808000020000208020000a20200820808220000800208008000020a00000020228a00800028000220020200808000228020208000808000000000a00008000a00208a20020028020008008000200000a00200020020800000020028200800800a00000228000000028020000220208800008028820808220000008020000808008000a00200008000208800800a20008208820800800020200220000828020008a00208028008008020208000028000020808028000020800808000800220a00200200808028020800008000000000000820800208200208028020000020800820828208020808a28800200220a08000000000800200808008000820200800820020a20000028000208000a00008000000020a08800020008200008808000020800200200000028a00200000008020000200000000208820008000808200200208008020020200800000800008000008220000000800a00028800200800800008820220820008008800020220008008008000a20800a00008008a00008820820020200800800008200a20a00000808008000a00a28000000800000a08820028000200828028200200800020020028020000200028200000800a00808000820000028008028000000220008028000a08800020020000200800828208220000820020028000808a20800020200808208800020a00000000800020200000a20028200020200000800208020208000800000820808a08020000820a00020000208220800028008220200000020028200200000200000220020800800000220a00008008828000a00200220000000820808200008020000008208800000a2000820882000000,
-  0x800000028820008200000000820008008028200020208828000008a00000220820020020000028008200a00800008828220800800228008228000000008820008800008020028200800200028000028000200820808228200000a00008200200808020800000000000200020200800200a00000008000208000028000200800a28000020020000220808200020000208000200820000228020008a00000808808000000000000000008a20200000800008820a00200000008220208a00820220000008828800020a20200028000000200a00820020020800208000000208200000808820000200008008028020a00a00800808200000808020800000020008220808008200800820820000000008000800028800200800808008a00000a00008000220000020028000020000208000220820008000028020800800020020208020800808000028800208820828000200200200008000a00000820000020020000208800000000a08220020008800200020008000000a08008000208000000020028200000808800020020020808a00000008220000008000200800008020808200200a00a20000200020208200020208020000800020200200800a08020020820008200828200000800000800220000008228808000000200008008000820800808000020220200020800008820008800020020a00000820020208020000828808200220a00220820020a00200a08800008800208000800200020208800028200820000000028000000200a00808228000000000008020200800028000200200000020028028020800800820000220200008800200020808228000028000808020000000220000220808220a00208220028228800000008828000800008200020008200000028000000200a00a00008000020a00000808008220000a00800000020800000808000000200028820020800a00000020008200200000000200020000a20020008820a00020020008200008208000020a20000208000200a00a00028008020800808008000208000200000828208a00a08228008000020808200000008200008008800020000008008808020000200800820208020208200020008020200008808008800000228028008020000820008208200808008000020a20200020000000800800808800228000800800020220a00208020008000820000a08000020000a08000020220020808000800200800208200800220800800828008228000800008800200000000000028208820200020028000200008200808220000800a28000000000808220808020000000820028200820000208820008020008000800008a00008000008028220008020000228020000800800020220800008008020800800220008000800000800820208200200000020200200008000,
-  0x8008020820000020800220020008a08008220800800200020220200200000008028800000000000028020000800820208000200020028020020208220020020000008a20000000020000008820200000000000008208000008008820000800008800808200a00000a20020020820000020000028200008800008220200008000808000000800220808208020a00a08000020200200808008000820200820000020220200000020220020000008008200200800008028220000000008020220000200800800200a20200028000208800808000000000200a08a00808020200800028800020800208220808020000000228000220000008000820020800008028800200200008208020020800800020020200020000a00808200a20208000828000a00200800028200800000a08800200000000008000000000a08a00020000000008000820000200008a08800220020808008000028200200008808208020008800000020800000020008000820200000020008a20000220820000000000200808020200808200020000a00200028000000020000000800020a00000020808200800200200028020a20800a00808008220808820000200020800020008008000200828800028000808a00000008800008020000208000a00808020020000200020800008020000008808020000a08020800020800000220028220800a00200820008020008008008000a20a00208008020000808800820208200008020808000020200220020220200800a20000008800208a00820000800000000008200800008028000020820208000808200200800800808000220000008020008200000a00800200820800000800008a20208020808200200008020020028000200820020028200000828800000200208200028000000000000820000000000000800208a00008800000208a20800a00020000000800a00800220020808008000200800200220820000200a00200820000020800008000000200208808008008220200828008020a00000220000000000800028008020000208000800208200000a28000020020000008000228020200808000200820208200028000200008220028200000000820800020a00a00220028008000200808000200000800a08020008020208028800200820a08000020008a00000020020028020800a20000000000000008800020a00200000800000020800008820200200008800020208200000a00028008200008a00828020000808020000020000000208808228800a00a08808200020008808000200820200808800000020008820020008000208a20028008200800a00000000020000020020220200a00008028000000208200020200a00008800808200800208220028008000a08000828000020000800000220a000000288082202,
-  0x200028808200000800800800208a00200820028000800008200000000020000820028028020000028808020020a00208820000a00000000000028800800a00000220200008800020200000a08220000008220a08020008008000008a00800200200008008800000a00200008020020020200008000008820200020800000200a00800020020800000800008208000000008808200220208000820200000800800800208000200a00820028000000028800008a00a00008000028800200820008020200800820000200820808208820000000200008020028020000a08000200a00200000808208820200800020008000800200008000000800a20808220200008200000028200800000800008800000000800000800200008008008020808000028028220000000028008220000220000200220a00020008220800200008028000820200800000200220200800820008220a00000020020000800000028008020000a08000020a00800000808020000200228020000820808000000220a00008008028000020800000008020200208820000000000008200008200800808228800000000200220820008000000200820008820200008020000800200a00008008800808020000208200800000000020820008020008008000800028808028020008808000220020008000000008200a00008000028220a00000000208000808000000000820000220020220800200200808000820200200020220000200800808008a00008008008000200a00220000008220808028800000020200020008208a00200208820200000008800000008000000828020008200000000000000800a08a20808000000800228008020200200000028220200800a00020020800800a08800008220008828020200800008000028000020008000000000000808a28800020800000008820000200000808028000820008a00820028800000028000008000200208000008200800200020228200000000000000200a08000020200200800000800200020800800800020200008000800200800000220028008000208020008020020808020808200000a00000000220800a00808000008820008200020208020200828808208020000828000000200000800828008000008000008020220008228820208800000a20820020800200800820200020208028000008000200228008008820a00800800020200000008008200a00800020000228800200028008028820800200020208820200020028200000008808000008200a00000808020000000208008020220800208828208800200000008220000a08200020020020008020000000a00200a08000008200808000000020000800820800200a2080802800822800080082802000880000000880000822020002082000080000800,
-  0x28000000800220028020200800028000200a00208020008220200200200808008800200208800000000208820000208200800828028008a00008000800200020808a00000220820000200820000a00800208020220000008800020028200000800000200a20200828008028820008020820008000808020808020000008000020020000000a20008028000000a00800020220000800020200800a08208000000800a00000008208020000200008000a20800028808000200000820808228820208200000200000008008820008200808228000020a00a00820008020000000208008000200800200008008000a00000020020000808000020228a00008000020000000200820008028820800000020200020000200808200000208008828000000800808000220800200808000028020000008808000200008800000020020208200020000020808800000020820000200028208000800028800220020a00008800228800000800008208000a08828000008220800200020220200008200808000200000000800000800800220020020800800008020200000200800800000a00808200000020200200220800028220800008808000200208000020208800200000020028000208008000008800208820828008a00000800028000020000220000020000008008800020220800008800020800000220008020000a00a00000020a00000008808000a00800a00008008800808a00808000220000000800220000808220820008000200028008220000a00000800008820000020008008020008208028008200008200000020220000800000220220808028008008200800800000008800008000000000220200828000000000808008028000020208800800200000800828800200820000208000200000800a00820000020800800020008a00000808008000820208000028020800200a00800208020000a00008000000a08000020220800200200820000820208008800200200200008820200020a08008008028220a08200000200000800a28008000020000220000208000a00800800228800000800820008a00000800000000200a00220020000000808800028008200000820008000a00008200808020800800000008008820008008000200020000020020000220000200000020a20800000028220020008020800000000a00008000208200000220800220000808808020000220008028000000220800200000008000208200028220200808200808000a20008028000020a00000000800228020a00000020008200008020020200220800a20000008020a00200020008000800a20000020820008020800000000200a00828200000200008800220200008800828000a00000a20000020a00000200800028000808000000200220a08000828008,
-  0x8000a00000800020000000a00800220820008008020008800000220008000820000a00800020000008020000220a20000208008220200a00800020200800008a00020208000000800020008020a00008020028200008800000008200008028000200020000000808000800200228000000820808808020028020008000000000800200820000000a00208000000220000808000000000820200028000220200000000820208000000a00020008a00000020008000200800220000008800208200800008000000800008000820800000000208800a00020008220800808008000208020200820828000220200a00008008220a00a00800020000808208000020820008220000220000a00800828008020808200820008a00200008800000020800000020028000200000008000220008020800020820200000028000000000a28028000000200a08000208000008808020000020200008020000800808020020200000800220000020800208200800208200800020008020800000208800208820200000000208000800020000000220000220020228000008000000000800208208028000200000028828020000200008020008820200000820200220a00208008000820000800000020200800020800020800000008000008200000820800200020808200820208220008820000200000a08220000020220008220028200000800000808200000a00020800220a00000000820200000808000020200200000000008000a00800808000020200000000820200220000208000000000808020800228800a00a00008020000000008020000800208028800008820200020008020000a00a00820208220800800000000000200208008008800000000808200020008000800200800008020820008000008800020028200000020808000000000a08008020820000228028208000000008808008800200008020008200000808000000020200020000000800000800820020200008220008200020208000028220200000a08820000000800208800020000008800800000a20008228000028020208200808028200808000000000000808020000220800a00a00800200020200808000220820008020808200a00000828028008200200220000208000808a08808000000000000020000000000a00020208000808200020020820200008800000200008028000020820000820800000200000008800000a00a00200820200a00200a20000008000808800000000200000020828008220208800028000a20000800028020000008208808200220008000020008800000220000208000a00008000020820200800008200a20808000020008220208800808020020008808800000000808200020028000000a00000200820000200800000020008000808200820000a,
-  0x208008020800a08000020208000008a00808200200808200008208000000020820020800008008800000020200828020000220000820020008000200020800000000000808000000000808208000000200200028000228000208800800008800208800820200220808820028020000000020800008000000220000020820200208008020a00800a20000208800000000800020220008000000208800800a08000000200800000000220020008008800000820000200828000a00000a28020000000008a08000020000000828028008800008220020020000208220020200020808000808020020a00208008208000800a00008008000800008000020a20208000020200020008000000008800000820028008020000020000220a00008020808020a00200a00000220820a08a00800000820000028808008800000800020000220808220008020000000808008020000200020020028200a00800828008000a08008020028020008828000200000008020008000800000800808000020000220800020020a00200008200a00000800808000020800a08000028200200820000000800a08000020000020808800808000200000808808200020a00028800208000a00028820020000200208020020000200828820000000200008028000200200000800028020008a08008000000200228000028000000800820008000808000000200000008000000008000200000000028a00808220800020220000028008220200000008800008800000000000228020208008000208a00000020028200020200800000000820800000028020200808000000200020000200808228200a00020000000000a08000020008220000820808000a00200220008020000208000020008000800200000220200800208028208800000a20800000000200800020000200000800020000000a00008000020020208a00000000200800208000000a00200200020020800800020000000820200208800220a20000008020200020008020008020020800820800228200808020008020000200000020000200200208008028020200200820200200208808800000820008a08028020200000800008220000000200008000a00800200020028a00000a08008008800a00808000200000208008808200800800020000008800200a20020220000000820800200a00800008008008200000020028020800808008800200000008020008008000808200028000800808820008020200000220808000200008020000208800a00220800000000808000020000000200008000000200208808000008000000a20008200220000208808000000008028000208200000a08000020000800200020228220000800008008000800000028028820a00200800008220008800808020020a0002082022,
-  0x20000a00020008000820200000800020000008808008008020000228008008220000a00808020200000000008220a20008200808000000000020800020000800808000000a00208820020000020208028000000000208020000228000808020800000200200008800208200000a28020228800800800000200800008820828008000000020008000a00200820008228000800a00800000800800228828008200000a08020220000000200800008020008000028000a00000a00008000020000200008200020800800808000020208020020020a00800a00020008820008a08000000220000000820000200200008000028020208200000220000000228008000820800228008208a00800000808008000000000000028a20000800800000a20808808008020000a00800820000000008008000000200008220020028800200200808008800200808000220800200008028000000808208000020a20208000020200020000020000220200000000008028000000008008020000808a00800008800200020008208220a00000000008000808200820000000008820000200020008020828000800a00000828008020200200000028020000008000000020000208000008220800020800020000808800000200a00208220800028000800008000020000200808020008020200020808000200008800000020800000220008020000008008800200800800220020220a00200a08000020020800008820000220008820828200020808800028028200000200020028000000020808020220200020800000200200a28008228000008008020000220008008800000000808008008000020800820800200200000028008200000208200000200a00000200828020000800008820008800008000800008000208200028000200000220800020000800028800020220008208020200000800028000200020200a00000200800000020008200000a08820020000820000000000228020000820000220200a00000000020200000028828220020000008820000800000020008000800008008000008820808200000200200800a20008220000208008008028200000020820008800a08208020200000200000000008200000228028008020008200808200020000800808000800200220828000800800a08008000800000800000220000000008808008a00000000000020000808820000208220008808800200220800000800020200a00200028028820200200000000800000020028008020008208020000220800a00008000200008808000020a00000028800208800000020820008820200000800000200200828808008020a00820020000000a08000820000220000208800020000008008020220000000200800208020200a00000220000000020020008200000,
-  0x200008000a20208000020228220800820800220000200020808028200000200008020800a00800800220020208000000000000000808028028800008200020228200000228000000820a08008020008000200820020008800208208020200000000800800200800008808000008220008820008000000008000800220820800220028008200800008808208800000800020008000200020800200820808020000028a20a08800020000020800808000000000800228820200000000a00028000000000200000200800208000028200000000220020008000200000000028020800008008000000a00008800200200000000808000000000800800000800200800000008000200228020008800a00020020008200000208808000800008000020208800000200020220000a00008820220200000828028200800000a20000028820a00020828000200808000000200820800220000200000200000800208800208008800008a00000028020000020a00000028000800a00220000200200000808800000a00008008008020200200a20000000000000808820208000008000000200220008020008020200008800800000000000a00000020020208008000020a00000808020008020808008000200800200808028008a00800020020008a20000820808220000000808800220200800020820008a00000020808000000000a00820020200000000000000a00000820008000000008220828028000008008000000200008000820200200000a08000220020a00208800008200000800020208800000200008000a20200a00020000000800828000000a00008020800000000200220808200800a08000000020020008008008200a20800008008008020800800020028020800200000020800000000028028000000200028000820000008020008200208008820000800208800028000000000800000020200008028008220000800220808208200800208028008000000a00000028820200000000200020200828020020200a00020000208220800000008000020a08200000008200000220008000000208008020200200008800800200800008000020008800800000800028000800800000200800a00008808008200200028800008000000000800008200200820820208020a00820000008000a00000020020000008a00800200a20a00220000008000000000800008000808800820220020000020008208000800020000020000008020028200000000200800000a00208208000228000000a28000020000000000820000800208808020000220a00800028000020208220028208000000008000000820008008028020000000208000020020800008820228020008820020200800a00800000000000008200020028200808a20000000a200080208280,
-  0x28000000800820000020808200000020000000020008200000800008000008020800000828000020008208000200220200000000220200a00a28008000800000a00820000000000800020000020008000028000000008a00000228200808a00000200200a00000000220800800820000008020a08a00000000020000028000200000200008020000800000200828028200000200800200000808000000020000800228808020800208000020000220008000000008220000228000028020200820808028200000020800000220800020000000000800a08000008800000200800008820200808820200200200008000008000008000828200000008808008220000008028020020000a00200808008000000000800020000208020000008800800a00020028020000820820000200808800800000000208028028200800000200820208820800000000000200008808800208000800808008020220000200000220220800028008020800808020008000000200200820000020208208800020a00208020028008000008020020000220808a20020200000000208008220800000008028000800000220008000800000a08800220200008808820000020000220008000820000000028000000808020800200800a00228028000800000020800200020a08208000028000200000028200220800a00020000800808000008020020800000008000a00000008828020000200020808000800000a00800220220000808800200a00808a00020000200000200028000020000028000020000200028000200000000000808000020800008000228800000820000208a20a00020000000020200200000208200000000808220020000228000208a00a00800000020020200800020020a00008020808208000208200000000000808200000028200800208000020800000228808000200800808028020020808000800208020208028028008020a00220000000800800a00820000000000220008020020a00000020020800a00228808208820008000820008000000800020208820a00020008028800008020000020220000020800000200808000008208000000a08820220000800800000000820000008800200a20800008020008800008000020200200008000000020200800000020208a00000008008000800208000000228800008020020008820808a00000000200000820820200000008820808000000208020000220a00a00a08000028000a00000000000800200800808008200000200020008220800200000200020808028000200820000000008000200000820800028000200208020028000200020000000020008a20020020000808800000028000000228800020a0020800000000080000080802020002020020080022822000802000800002080,
-  0x200000000a00808200820008200008220808000200a00220820028800800020000028820000a08000200000000828008200020000000000000a00208000800208220008020008000820200020020200000000800800000000000a08020000820000008020200820008800000020820800000000208000808a00808220200000200008008000000208808020820a00008820220000000000808200a00200a00020020000008200000208000000200800000200000000820220000200200020020820008000820000200200800028000220000028008020800a00020008208220808028800020200200020000008800200008028208020008000020020a00200000000008000208028008000020000220028008020800000000220a00000200000220800800a00000220820000a00000020820008008008208a00a00a20020000000208020008000020000028800000a00800200008000000000020000220020800800820200000208000020208820808800008000200000020020008200000028008020a20000000808000800200200028000000000000820008000000020820000000800020000020a20200a00008200000000208000200020008000028000a00000008820020000800800020008800000828000000000000008000028820008220000000220008200000220220208020000228000800008020008800000a00800000020200000808008000a08000000020a00808800800228200800008008020000800228000028200a00020020220800a00200800208000200808800000200208820000028800000200808000200000a08800220000808008000200800800200020220000808008000008a20008028008208020000800008020200200020800220020808020000000820a08200000000000800a20800200800a00808000028a20000808000200200000208008020020800000800208220008200000000000008200008200200a00200008000020808000000220800008800008000000808800020000000200a00800228200808020008020020000000820200a00200028800200800008000820020220000000800000820008820008000a00000800008200000000800808200000200020028000200800000008200020800008820020000208820808000820000208000000800a08a00008020020800020000200220000008820220200000a20000008020000800000020200000808820008220000a00000008000000800800028200808020000000200808000008028a00200820008220000008008000208800208008000200820200a00028028820008a00008008000000a08000020800000000828008a00000800008200000a00208000008000008028000200800200200020020820208020008020220000a00808000020000228800,
-  0x8020200a00828000008800a08000820000820000000000000820208200020000000200200000008200000020008020200200008808020000000808800228800000208800200000008000008208820000028020000800800820008208020008008008220200000000000208000200800800228000a00800020228000000020000008020000028000000200000200800028000008008808000020008000800008000000028020228000800a00000000020200000000000820008800008008a20a08a20020208200008828000200200a00228820008000200200020020020a08808000008000200020020000020200200020028000800000000000220000020800200000800028008208a00200020000000020800008000020000000800000208000000028008028220000020828020000808a08800200820200008000200800200808020208020000a08000000200200000800008800208800000020800008000028208020008a08000020200a08200020000a00800000800000020208008800200200208008800000000208008008008a20000200000220220000800000000800000208800208000800000028200800000a00820000220000000008200020a00820020000000008820028000000000800808000220208228808020000a00020008000000a08200000008200008800028000200000008000000220800820008208020808a20800200820000028020028000200008820020000000000000020000200028020000200808808020008800800000000200000800000008020000000020008220200200020800000020000008000208000208020820200800200a28028020020008800000000200800008800000000008028000020000a00800808220020000208800028020000008028000a00808020000008220200220800000200808020800020020008000008000200a00000028020020a08008020208000008020008008000008008020000220a00a20008208020008228808200000000208000220a00000808020020020000a00000008000000820820000000000200020008800808800800228000000028800020000808008000028000200220000000000808a00020200020008020820200a20200008000020220000a00008020000800008800200a20200008020000200800220000208000808200800228020000000020008800800208000028800208200020000020800008008220000800020000000000000a00000000820008808000000000000000800008220200020008000000208800020200020000808800200200000000800220000a00800828008800008008000000800200028808008000800220000008220a08000000200000800228000020a20200208000220800800828808008020a000000200000000000288200000008,
-  0xa08008020820200000008008000808028000020000808000000200a00000000028028000200008800000820000828808008200008820000000000a08a00000200020000228000020000208220020000200200a28000000820000a00020008000200008008000a00a08a08020008800000220028008200800800008200020008020000000000000a00000200000000208020008020000008000008a00800a00020028200208200020200020808200008000820a00008000200000200a00828200820808800020200220200000008000000000808028008200200020000000000800228000020000a08208800008000000228808028020200800820200220008820820000000200220008028000808800028008200800208000220020000200808208200200000020200000008000000000220008008820200200000800020020000208020800000020008020008020800800220800000000800020820028020000a08000008200008028020200800000828000000200800800028020220008800800200a00200200800200000a00a00820028800008200820000200000820828000800008020008000000000200008028000000800000220000000008020028a00000200000208820000000020220800200000028000020a00a20008008020208200000000000008200000000220008228820000800800020020020000a00200000008220200000808000220808808000000800a00020008200200000820008000000008000020208800000820028020020008808000200000000000800008800208a00000020a00000800028200020000200000000800800008820208800000000028028800200000800008200200828800000200a08000028008020208020820000220800828000020a00200020000028000000000820200000a00800820228000000000000208220008000008000a00808000028020020000008008020200a00020008200a00000220000000820200808000000200008028800208000008808008020800008a20020200000800200008000820200020828000000000208020020020000a08000208000200000000000800200000008028a00000200020200200800220800200200000208020020200800800000000800208800800220000000008028008020200008020000820a00800000000020800200008000020a00020000000a00000028020228800a08800820200220008028828208200808200000000800200020800008200008028808000200808200000200800200000028020000000808000020000000028000208220a00828000020000200800800200200800020000200a00008220800020000200208800000000a0800880000082000000800000080080082000002002000820000802800080880880820000000800002,
-  0x20220000800020028000020808800800000020000000000000800200028008008220000220008000000000800000020820800000828220a00a00000008020000008200020208800000820808008020200020028020000200a20008208000000220000020020a08008000200200a00020020000020000208000020020208800820200020800020000000220208000800028000808200000000800800000000200800000820808008800200200000000200000028028000020008a08000000800208a00808028200000808808220000200028000020000800208000000800008a08800200000000828008008820000800000000020a08000808200000800800800200200808228028020200a00020000200000208008800008a00208000000000020800a00000008000008020808228000000808000220200000020028000000a00800008208820800800820000a00208800800000220a00208020000220008000800028000808028008000800208200000020a00200000000000820008008000008000208000020000200808000000008820200820800028020000008000200020208200828200200a00820808208000000a08820220000000808008000020008208000000820000020000220000008020000200200800008828008200800a08000028020000800000208000208020000200000a00000020008a00000000008000020800820000200800000000000028200200220000000000800008820220800208020020200000008008020000a00800020000000220800000800020a20808008800200800800000800000000200808800208220000000020008000808a20020020000008000020200220000200800020020000208820220a00800000000220000808a08000028020000020000000000808020028008000008020820008220008220008020200a00208800008200000000020020020000a00800000200008008008200020200220020000800200800020220020000808000200200a00208800200000000808020028820808000000200800000800800200220a00000020000000200a00800000000008200000220000208028828020800200008800220800208800000200800000008000008020800028008000800008800820020020008a00000000000000220028228000000828820008000000a00020000800208028020000820208028000008020000200000000000800008808220800008008020200200000200000200800008808800200220000000800008a20200208000008020808000820020000808028000000a20000200800220a00200000808020820200208800028800000008000200220000800008020000200800808200200000800000200020808000020208000200800020008020800000020208800200808000000220,
-  0x8000000000a00200808000000008028008000200200200000000800800000000008020200000800208000208820008200000800808000028800000020000020220000000000220000800208808008000200208828220020000000820008800000808028000820000228008000a00000800800220200000820000000220a00000008008200a00020800220000008208000028200208008000000020208020000008020808200028000000008a00008000220000020020008200000020800200820200000000020800208020000008820008200000008000200200020208000008220800000800208220008220800a00008000200000208000020020000200808820208000008220020028000000a00800000000000800000020a20208020028200000000000808220000a00808000000a00000000808000a00208200028000a00000000828000000800228000000800200208820220200800028020200820000808800228800208008020208820200820000008800800200800208020008800800200000208000020020800000a00800200820008000000028000000000808000a00208200000020200800800000020020800000800200220a00008800000200800a00800208820a08808020020000008000020008000200a28008000a20000820028000020008a00008020000800028820008000800008028008800808000020000200200008008008000200820008028020200800000000220000028808000020008200820028000000200008008000008008020000020200028808000000200000008008a20800000000000000008220008000200000020800008000a00000028220800a08200000000a20000820800200020208200020008200808000008000000008a08800020820208000000020800a00220008000000200000000008800008020020000a00800008008000000008020828008200008800808000a00000000800200200200028000020000208008000000220200000800200220200000028008020a00020000228200808008000000800800220008008800000008808208020008800020020800008000008000220808a00008000200008200000228200008000800000000000028828020000800a08808020020800200820220220000800000000020808a20020020200000800000028000800820000200220800200028000800200220000208020808800000020000008800820008000008820000000200200a00000020000800000008020020a08200008020a00000008008028000000000800228200200820020000a20800200020000000a00200820000200800008000200000200208808028000000a08820000800000008020208000000008820208800000200028000200808020000000200000820008000a008000000,
-  0x828000000200808820008000008208020020200208820000200800000a08028008000200020020028000000200808200800000200028000200000a20800000800808008800000a00000000808208800200208000008020000820000020000800028808000020200000808200000800020000220020a08000000008000000800800208020000828008020020000020808028200008000008020000808020820000800800008000008000208000800228200008028028000220000a20008000a00000020800020000800000008220020200000820028800000028008200020a00008000208800000028008008000000a20020008a00800200820220200808020800020200800008008000000000220008200020208000000020820008000800000000208008008000200000820000208200800a00000200820800008020008000200a20000000020200800800000200208020820008200200808000000220200000008000200008820808200000a00000020008000a00008020020020008a00000220000000808000200220200800020020820800020000200000008a28000020000000020000000a00800000820000800200008820000820000000008000000a08000000000a20808200820020000000020008020200200200808000a00000800808000800008a00020008020208828008208020800020000020800800200000008000008800000000220800028808220000000000800008000200008800000a20008000000200800000000000000800a08820008020000000220800000a20000008800000200200a00020028000008000020028000008000800000000200a08028000820208220808000000800000008000800008208000200200800800800000020200000800000200000000820208200008820008028200000020020028000000208808020200200200020000200a00008820008020000000020200a00008800020200800008a08000000200200a00808028220008800808220800800200000000200200800028028000800008000220000008020800000200208000000020220800020808208000808028008020000a00008800000200800208000020820800008000200000000820800000000200800008008a00000a20000028220008000800020800a00008028008000000828800220000200a00820200820000000828000820800000000008800008820000228220800008000200200208008800008000800820008008020800200820008220200020000200200000000028008800000000008020220800a00000220000800208020200200800000820000800800200000020820200808008208000800028000000020200800828000200000200800000200808220000028000200820008008820000a0800022080000882882000082,
-  0x208008020800a00800800028000800808000000800808020000200800200228820000000008200800220200000800020000200200828020000220808000800020000000228008000020000200808200200800000000208820000000800208a00000808000200020200a00008000820008220000020200800a00000200000a08000028020a00000020000200000808200000020000200020808000020008800020020800808020020028020000220008000a00000028000028800000200020008020a08208800200020000008820000000008a08008000a00000a00820000000800000800000000000020808220800200008008000000000808000200220000800000208000008828028020020000800808208020800a00000020200208020800020800000208828020020000000000000200000000020008800008200008008a20200000000000000808808000020820a00000008028000200000820228800a00800020208020008000008208000000008020008000a00820800028000000220000020a00200008000000000a00028008228020008808800200000000000020008820000200008020200208020808200000000200000200200008028800200000a00a00800200000000a00000028000000828800200200000a08000008800200220028000000008800800200820808200020208200000a20800020800808800820208020200020820000200008820000008200a00000800228000000020008020800008228800000800800800028208800800008000000200000000828000020008a00028020020a00000008020020808828008000020008200000008200200a00000200000800200800000000200800000008220000a20020020200008020800208000008000000020220008208000228800000020008200000a00200000000020200028828208800000800020000200000200828208020808008000000200808000028000800200008028020800008208000028020000020020000220200800028008a00000800000000000000a20000200000200028020200a00a00020828000000200008000228200208008820000200808020008008020000800828020000008000800200800a08020000020a00a00200808028800008208020008200000008808000a20808000020000820a08000008008000008028000200020000228020000a00000a20000020820000800000020800000800820008800800020028008000200800020220020800208000020200000028000020000000820008000020a08000020008a20200020000000200208028000000000808000800008000000800800020000000008000220800000200020020820208808000220020000820008000a00800200008008820000020020008220800000800200020800000,
-  0x8000020200000808020000800808800000008000208008000208820808008000000820800020000008000000228808000000008000828200800000220020008020800a00000000000200820000200200208008028000220000a00808000000000028000000020a00020808000a00000200800008020800808000020820200828000000220200000028020220008820020208200000808008200200808000800208800000a20800020800008000820020000208000028000000200020000000000008a00808208200000808008000000000000000200000200800020020000208000000008220200020828008020000028020000000a08800000020200000200000220a00808028028008000000020000020000a00200020020200008828000200220800220000000200a08000000000220000200800200000a08020008200000800220000008800800008000000020200808800200000008200020020820208000808008000800a00000000800000220000228000800008008008820000808000008a00200020028008020800820028028020a00020020220000008008000000020200028000000800800020008208020008200800200000208800000000000008020020008020800020008220000800000800000a20a08000008000a00200808000028000000000820000200200000028008800208000020020a20208820000028000800208800200a20000000028208000000800028200800a00008000220200008820800008200800220008000000800a00800020200008200000000000008220008020a00200a08800000000208000800020800200000000208800008008000020000800220008000000800220008200000000020020008200a00a00020000000200000000208020008008820008200808220020008020200200008000000000820008020020008000020228200800800000200800000808000200a20000808008000000800028008000800000000820000020000800808220200000000020000a00000208808008020000008820200800208000028000020208008000000000200a00008028020000000000020200a00020000220800000820800008000008a00020000800000020028000020800220020028a00208220028028220000808800200000808200008200000800008828008000208200000020220000028000000800a00200000000000808020800028000800000008000820200220020228200200008020220000808800800000000200008020000a20000200000008000a00000000000200808200008020020000000008028800800a00800000000000000820020220200800008000200a00008000020220000000000000000000008000000a200000280280008008008088002088000002080202280202088000202088,
-  0x220800808000000000000200808208000000808808200200000220020220800000028800000800208200800020a00208008808008000000020020020800a00800800000200808a00008020020000028000200000000008008008000208000020200a00008000000200000200a28000000200000020020028000008a20008200020000000020008800000208000020020808000820208020008808000008820a00808000000220800800008000020808200008200000200000820028000000820800200800000208000000800008820028200a20800200000020800200220008220220008200808020020000008000200200a00008000208020000808000200220000000820208800208800028000000200020820208000000820808000a00008000008000a00800208808020820000200020200020008000020200000808820020008000000200008020000008808000220020a08200000200000200828000028000200008800020200000800020008800200a20008000000200a20020008000000020800000800a08200008200200000000000200000800808000208200208000800008800000020028008000a00000000020000808220000020200800020828000800000800020000000008200020200000008008808200820000200020008800000000020200020000800008200220000020808200800000200020000800000000820020220208028000000000000808000028200200200008000200000020800200000808228020008800000000000208000800000020200200000828808200820008008000000000a00800828000000000a08008000000808000820008800200800000028820200208820000220208028808000020208200008000200200800000000220808a28000200020200028000000000a00020000200800200a00800200220208828800000220800008000000000000200020008000000800808220800000020828000000200028808000800200200800020020000820008008220000000000020000800020000200220808000000200000800208020000000800220800008000008800820020000200000008000000a08a28000000820008000000008200800a00008020a00808220020000000200820808208000000000820220020000820020008a00008200000000020008800020200000808008000000800000020008220000200a08800000000a00200000200800000000020000800800000000028200800800008000220000020008000020800020800200800000228800020020800800000000200008020000008200000a20028020800000200820208000800008008020200200200028020a00000808020200800000a00000008800008800020008200200020020008a20a08000000000020000808000200200a0820,
-  0x8020000000a00008000008000000000800008a00008020000200020a00808008008a20200020808228000000000008000820a08208000020000000820800028000008a00020028200008020000200a00a08020008000820200000800220200808008808000220008028008008200000208800000020800808000200800008820000000820800020000020220200820000008200808808000000020008000020020a00800a20808008800208000020028820208008000008800000000000008a00800000000220020808828800000220a00000820000800800a08008000020a00000800208800000008028000820000208008000000a00a00020200020000220008000200800200800200a00000a00000028000800008000020020008820008008820008a20000000000a00020020008220000028000220000000000020028000000200000200000800800000000800208000020000820808200000000a20800800000220000000200800220000800020008008000200020828000000008200000000220008808020000000000020000020a20000820800000200008228000220020000000808000000200a00828028000008208000000a00200000800000200800800028028200008000828008200800a20808000020a00000020028800800820008008820008a08800220000000008000208020808208020020000a08000008200000000a08000200a20800028800000a00200028008028000200800820000800208020808000200000028000028800000220008020220008020008000a00800008000000800000020000220000208008000200820008000020200a00000008008000820000820020008020800000008000200000000000000000800800000200000a00a08000020000008020028000000200020028008020808000800020200000808000020000008228008008000800020000020800208800820008800200020028000000008200000000220800a00800200200008200008000020000200828000200200808000228000800008000008000000800808208000800008020028220800a00000028020008008808000000008020808008200000208020020020200200000228800000028008000820200220028020220000800800020000008008008220200000008820200800000000028000000000000000028020000000008008a00008220008000000200a00028208000000808800000000200208000020800200028000020820808800000000800000000000208220208800008000020800200000020200800008808000020808020808200800200220808200800808008000028020000800000000000a08228020020000008000820200200808200800220000200020000228800200008028008820000200000008800200800008000,
-  0x8020800800008020200008020820220200808008008000000000000808020200200220800000020000000000000000000808820000020008020020000220800a00800208200800020000200000008200000200200000008020020020000808020028a00000000800000800200200020000820000000828200000808020808000820208208008028000000020000008800000000800228200008808820200000a08a20020000200808a00008200020000820000000000200200000008000000820828020000800000000020800008028800200820000a08008020200008a00008020000800228008000200000000000000000a00800020008000200000820028000000020000008200a00020020020820200a00020000220000028808000000208220800000200000808800220820008200020028220000020800208800008800008000a00a08000808000020008a00800200220208028800000200800008000020800000a00820220a20200000020208020000008008000000800000028220000000220008220200000200000200800800000008208020808800820200000200800828208200000208000028800000a00808000000008028000020000200020828200000000000800000800008208020200820000800028000a20000a00000008220208000000208200000a00800200020800000808000000000800020008800800800020020a00200008020000200200a08000008800008000820000020808000800220200008220000020a00200820000028020000008820000000000820008008000000028000000000008a00820200000800000800000200008208828000000000220028228020208008020028000000000808208800800820008028020a00820000220020000000000200200000200020000000200000028000020200208800200000200008008008800008a08000020820000200820020000808020008020800000200000000a00800208000028800a00200800220820200008008008000200820008000a20008020020208000000a00000000800a08000008008000200008000220800000808000028020200008028200220a00800000028020800a00028008000800200800200220208020028000a00000000800000800000a00800228200200808820000800000a00000020000200a20000000000008800800200800a00000000028000200008008028020000008000000000000028800208800008020000020a00a08020000008000800020000000020800028000020200200028000000000200800000000020000020020000020000000020028800208000028000200000008000020020000200008208000000000008200020a08000020208200008020000008000208000020020200800200820008220000a08000220020a080,
-  0x800220000800828000220000a00000800020800200800000000020200000000008200000220020028200000200000000000808208828020000200000820000020808000020220800000020820008a20000000028020820008220008200000000000808000220800008020228a00000800820008000200000000000000208008000000000a00200020008800200800800200020008208008000000208028008020200000008820020800800800000208800000028800008220800020008008200008a20008200000000808800200000008000820020200000a28000020020208800000000220000800008208820000228020020820000000008000200800800000200020800200000220200000020020000800000000820000800000020008000000000a20000020000000020800020020000808000020800808220028008000000200800200800200000820228000000000020208a00a00208000000a00208800020208200800220000200000200020008000000200228800008800200808000000820008000008200220808020000000820a08200800008020000008000200000800220000000000800828000200820208000000000800008000820200200008820020028200800800020208000000a20800020820008000820020200800200808208000000000800008020000000828008a00800228020008820200800000028000000028000000200000200020208800000228000228020000000020220200208800000000a20008008008000800808020820000000008220808000820200000808000800000800020220000000008000008a20000028020200800000a00000008020208800828008000000208000020000200028020008a00200a00820000820a08a08000000800000000000000800a00000000028000800000028008220000000008000800800028800220000200800020008020208208000008000200000000000000808808028000200000020808200220008220008220800000000828020000000a00808020800008200020228800000020808200020000000020000000000000008200220000a00800020200808008800200200800820000000020000008000020020000808000008800000020020000220000000808208020800a00008000800800208800020a00000020800028000000200800200800008008820000200808020000028800208020000020020000820808000a00208220000028800800208028008000808a00800000220000000020008a00200820000020020000800028020020000000000000020800028000028200200020000008800a08200020000200000828800200a2000000802002002000800000802022080820880000080000800800820000020002000000082020000002020080020002082000,
-  0x8a00800000028000800200200000020020000008000200800a00220000208000000008828000020800008000228220000000800008220a08000028020200a00000000000200008000000000000008028020208800000208000000020200200000220820200800828000820000008028008000008800800200000800a00008000a20800000000000800000000008228800800200800000200200820008000200000000000000000a00800028028000008228000200a00a00028828000800200000008000820808a00000200800000008000008000000000000008200200020820020020808200008000a00800200008028000200008000208000200000800008a20008800800000800200208000028020808000020008020000800008020000008008020000000800000008200820800008800220020000800028008000000020020020000800220000000000000a08008020020000228008000200800008800020800808200800220220008808000000020008a28008008220800a00800200200000808000200820808000008200200200808800008020000000820028a00008000028008000008028008000000200000808000020000208000000220008000028200800000220020020000a00208000000800000800820000220000a20020000000000a00008220200800a08000200000000200808020200000000020200800200800020008000200000008008220208800000000000008000000200020800020800000020800028020208200800820000008800008000800008220000008020208200208000020008000000200000200000808820808220000000208000000a00800800008008800008000020020a20200020800000a00a00808000008020208800800008000800028000200020200000000200000a00a20000008820000800820220000208000800208000808000008000020800200000000220008008000000a00000000008200000800000008028800800000800008220208028808000000a00000000020200a08a20820000000000808000000800200008008000800200208800200800208800020000800008800000200200200828000028020008800820008000000a00800200800800008800028200800028000008800208000000020020000800820200800000220020008800000000028228020008208008000a20000000000008200000220000020820208008000000a00200820800000220800008008028000008a00020020000800200000020000008008000220000000828028020020a00000020028800208808800200800800220000000000a00200800208000800820800220000008020008200a00000008000000020200208000020a00008000820008000200000028000200200200808020020800028800200000008,
-  0x208008000000000020808208000808a00020208020000008020008000000000000000000800020828000200008200000000820208008800000000000208000020020808200800220200000020008000800000000000008800800000000220020000a20000200020800008020208000200008000008000200800000008000200800008200a20000000028028820200000000008200800808800000020800220020000a00800028800220000200000800200a00200020000000020a08000008008000808200000200000008800008020800208000820200200000208028028800208200800000a00000800000008800008228028020000000200000000020800020008200a20800000008008800200220028200000008008000020200208800000000200200020020020000a00000000008000008220000020220800208000008000800228020000000a00200000228000200020800208020808800008000a20008800800220220008808800000200008000820020200000220820020800200a00800000020000008820008000a08808008000220000020000028020800200008020020200028000008000a00a20008200800200000800008200200808020000000808008020028820008200820020000000a20808000820808028008020800200200000200000000800020200000200808000008a00000028000000a20000200028008000000020800000020200200000020000200808000028020008200800000220000800028008000008000008020a00a08800008228000808000008000a20200200000008800200800020228000808000020208820000800000000020a00808020020000008200808008000000828800000a20008208020200000000000808000020008008020028000000820000200000a00800000020a00808020008020000008800008200220800028828008200a00820800200800000808000008220000028028000020808200008008000a00200000028220000800000020020808000000020800800008808008800008000000000a00208020828008020200000000000020a08220000220000000800000000000200000000000200a00220000208800000000020200020200008008208020800200000020a20200020008000220800000000220200a08020028008800800820820228000008000000200000000028808000220208208008000a00800220828008000008000000220000000200800208000000020000220000000008000200000000028820000820200220008000000208800808020020008220800200800808228800028200000000800020020200200800000020008000800200a00800200020008200808800020208000800820000200a002000000002208000002000202088000002000200280000000080002,
-  0xa00200000000000000808220828020020000008000000000008000000020a00200228808028800a00008000000220008820020008020000008008020020808220000000000008000008020800208020808000a00000000028000020000008020220200008808820000820000208020020000000020000008000000800808200220800020000000000000020800000000a08800000228200208028820008200000808020000220200820008028020000228808000220800200008228000000a00008020820200200800000020008820800200200000220020008800000a00008008200808000000000a00808008800000200000020800000020000800000200800200020820200200208008020028000808a00028200020800020000000020008000808220800200800800200000800800800228200000008800008200800a20020020200200000028000220808800000020000a08200800228000800808020208000000000000000020200000008000820008000020000200000820820008220000228808000020000008000200000a00800000008800000a08000000000200800008200000008008020000020208200800008220800208000200000200000000028800a00000000028000200800000208000200808028008020000a28020028800208a00000000200008008008220020a00000008208000000008820000000800800800000820000028020000820000200000028200a00000800020200800800000200220a00008820200200200020000020000808a08000008020000000828000a00000020008000800800000020000200800008800020a00000200008028000000800000220000008000820000000208000808000820208220020000200800000800200000000028000020800200208008020800000020820200820000008800000220008000800200000008a08000020800000000800000020008020000000200800220800200200a00220000008000208808000020a00000800808008000208008008020000000000820220000808028000200000000200800200200000000000000820000200000220000008000020200020008800020008220000a20020220000808820000000200008220820020200000220008000000a00008020028020200028008208200208000000020200808020020000000000800800200000200020800020a00000800800200020808800000000220000820020200a00800a20008008800008a20008020000800208000020020008208000020200000000020008020808000000000000200808800200a00200800000008800208020000000200800208008000000000200820200000a00800808020020000a08000200820000820808200800808000008020a0020000082002002000002000822000020,
-  0x8000020200000800800000200020808a00800208800200808020008800208220000000800800000000008020000020008200000a08000008200a00800228008020820800800000028800008000820008a00008200000008000000200800028200808208800020000200028828000000200808820200020a00800000200000208008820000220a00008000008200008020020228000800000000020220008020800008000800800000200800008800800000220000000000000800008800008000020000000808000000000020008020020208000020200a00000a00028208800800a08000008a00200008808000a20208000020020020208200820200000000000000220000800200820000a00200200028008020208200020000a00008808000000800000200020000200000000000208000008228000000200000020000228800200820808000800800000000008200000820808208200800808000000200008a00020000200000220000200a00008200008008000a00200800008000008200000200020000008020008000a00820008000000808820000220020000020000000020008208008208000800828020020000000800020020000200808008000000a00a00028000800800000808200200000000808020a00800028008000000000a20008220800200008800000220000000000200a00008a28000000020200a00000208000800228800000000000228808200800200800008028020800000800200000008000808000220000808028008200800820000000200008000800000200200020808008200200020808000000008800820200200200820000000020008008020000820800820008200000800000000220200000200808220200000208020020800800808800008200008800028000800800000028008020808200020020000000820000020000a00020000000000000828828200000000008000028820000000020008000a00200000008800800000008008000000a20008000020008008008200000a00820000200000800208000028200208020020208800208228008028220000000000000200008800000220020000028028008000200a00020028020008208020020800000020800208000a00020000020a20208000000000200008200000020000200220000020800800200000008800008200020020800000008000008000200020008020020800a00808208200008800008000020000000000028800000028028008020008a00000000820200028008200220200a00000008a00800000008000200008000008000220008200800000800000200808228820000000820028800000028000200020800200008028000000800808008200808200000000a00a08000000000000000200820200000800008020020820200828800,
-  0x200020000000008000020000200000000000000808000020800800020020020800800220820008000008000800200000208028820208000000000028000a20008020000020200008028000000020000000808008a00a00a00000000000008200000220a00000800808200820a00008000020800800200008000000008020008000020200220000028200800800008000020200208800000000208820000008820000008000000200200a00000000020008020008000220000200808200800000008800008000200200020000020200008028008200000800000000a00008a20000000220000020000020000208028000000000800208020008000208008800220800008820000000020a00000000008000000800008008000000a00008000800000028020000200200008820020000000000820020200000800820200000008a20008028020a00200020008020008000008200220008000028220200800800008200820808000000200800208000008000800200a00020000020a00a00020020000008228800000200000000000200000800028020228000008208020020000200000820208a20800208008020200800020008200020000020008000020008020008000000a00028820000000a00008020008000000000000008000200220000000800008a20008200000800008808020200000000828000000000800008008000000000800228020000000020008820800a20000008800200200020020200800008000200800a00028000008800000020028000000000008000000020000028000008000200208020008200808200000220200800000800000a00800000028020000800820000200800800200820000220000800000200800200200000028200208000828000200800220800000800000220000000000200000000008020000a00020000800000800808200200a08000028000000008220000000020800220000220000808000820020000a00228008020000200000000000000200808000008000800020020000a20200800020220220008800000200800a00028000200a00200800000020020200a00020208000208800828000000800020000008000000800000000200000a00000020020008008020028000a00000808020000a08800000000200008028008000820200200000020a20800020008020000008020000200820000000020008000000228020020000000208000020220008800020000000008a20008008800a00200028200200808000800020820808020008000000000820800208020800808800220020000000800200000a00028008028000000020800000000000a08800020800200008828220a00200200820220800800000000028220008008028200000808a000080200202002000080200000080200082208000,
-  0x208208000220200000028020000800200a08000000a20000028000000820a08008000008a00000000800028220000820000000000200008800020200200808820000000000800000208a00000800028000020000220020000000208820000008000000000800220000000008808008800a00028800000800000208000020820008008020200220000a00000028800200020808200020808200008000020008008020208200000820020220800a00200820020800008028820000000808220000028000200000800028020800808008000220000000000200800800820008000800008000020008200000800020208200200800008020020800800000000000000a28000000a00000220020200800000a20800000800208208800000020208808000008a00800028020000020000020000000200800000000220000208200008208000000208808008000a00808020008800000000020000200200800020000000000220020000020008220000000000208200808020800000200028000800000808800020020208808800200200000000020000800a00800020220020008a08000020800208000820008000000800008000000208008800200020000008800000a00800200008020000808020008028000000000008000800a08020020020200a00220000208820800200000208220008028020000000200200020000220200220020220000000028808000020a00020800008a00000800008200800800808000000a00000028000208820808020020000200a08800008000020000020808000000800200800000800200a08028008020008000800000020208020000000800208028008020800800800020008000000820000220820200208000008000200008020200020200a00020000200000000808200200208000000008800800000000020200008a08000020000000220020228000000000008208000008800020020200008808008000800200a28000008220200000800208020008800000000800208000828200200000220000220000008000820000a00200800020000000808020020008020200200800220220800800008000000800008028208000000a20000008020008800000008020008020020208a00000008000020220000200800020000000208008000800000220800000200000200008220000a00000800228000208008808000000800808000020020000a20008200200808000808020020000000020000800000200028020000200008820200200200020800008000008828000020200808200020000020800200808200820800008020228200800000008220800a00000000028200200808800008a2020000000800020080002080002820000000800000020080022000800880000020802820080000000002002002000000802,
-  0x28008000200a08000020220008000000220200800a00808200200808000800200000a00008020028800008a08000000820008020820000020808008008000020208220800000020800a08008200000800200000000800000220008000000000000000028800008000008200000800020008000000008020000220200000800800020a00208208808000000000a20800000000200208000008220008800020000020000008000008220000820000020000808000008000000800020808200200200808020200000200008000220800008820800000800008020008000800808820820220000000008000020000000000808008800800020028000020a00000800208820200008800200a00000800028000000800000800000020800000800200800200028028000000000208000220820208008020208820000020828008000008200000020820000020000008220000028800000a00a00028820028200200820000008000200208020228200008000000200800200a20028000000200000008000220008008808000820208200800000a00a00208008200820808000000200000200000000200000000020000000000a00800000000200808020008200000000008000200000000208000020020208000000000000200000008000820000020008000200008000828208220008200008000a20000220000200200000008020228800008200020008000200020008008020800020000008200200200000000020008820000200000a08008800228000000020008028820a00000800208020000008008008200000200000008800008800820020020800000000200a20000220808020000200000800008000000208020000000000000008200a20200a08020020020808000808220000008800800220020800020000008000a00208008008820200800000208800000800000208800800208020000020800800020008200000020808020a00000200800200200000028008028020800008800028000200800820208200808008000028a00000000800220000008008008020800008200008000a00200008028020000200800820008a00000000028000800008a28020020000008200028020000800000000200200208008008000a00800820000228000000808000020000200808008200000808020000000000800000000020020008a00000000200000208000020200000208828220820200800000000000208000828200820808800000020200008a00008200000800028800000a20200000808008000200220028008000008800000020000000020020000200800820008028000000800820000220800020808200820008200020000a00a00000800000800000800000008200000828800200000800000028028000800020028000000800000008200200,
-  0x208208028200000200800028000020000200000208a00200000000008000000208000000020000020000020220008008800020000808200800000800000028820020000808208800208000000820008000000000220020020a20000200008020000008200808200000800008020000200800820000000000000a00000000020000008008008200a00020020008a00200220008020200800008000000800208028808000000000a00020000800808200000208800000000820000220000800008000020808800028220020000000008200020808008000028a00200200000200000200800800000000000820000000200008a08028020200000000800000200000808000000020000020828200a00000200008208800000200000000020000008808200800800028020000200008020800008200800200800220220a00020000208000000200820008020200000000020a00000808020008020a00000000020000800800000008200000000008020a00800020808228200000028000020000000000000000800200808020208220200800000028000000200020000020000200008200020200020000208800800220820008800200000820208a20000008008200200200208000020220000800008208000808220008000800008000828028000200020800000800808000020008000008008800200220208a08000000020800000020220000008a08000000820000008000200800200a28800008000000000820200000000000020008a20000a00020008000200200020000200000008000020000200028808000800200220800000020a00008020000a00200008020008820808020008020000a00000008008200800008000200020208000808000800000000800200000800200800020200000028008008800000000020000800a00000020008000000028000020020000008020220000000820008028020800008000008000208820028000000800020000000a00000820008008000008208000020000000000000020200200a08008200020008808800000800200000808000a00a00000008008a00800200000228020000200808020220a00000000200000000220800200800008800000020020208808800008800000a00020000200000020820220020008a00800200000208000000200200800800008000800000000000020a20200000808008a00a08000008008820800200800208200008820000220020008200820220000800a00020020020208800800000a20000020020208800008208028000800200000000220020000220000000800000000800008000200000028000000800200800000820000820808000000000800000020200a00000808000000008a00800020000800208000020000000020020000820a002080002208200008000,
-  0x808200220200200028000000a00820808000200000220800200a00800000800000a00200000828000000800208000000820200020000008220200000020000000000000020220000800808000220800800020000200200800020800008000208008000220020208000000000800800008028020800008a20800000200808200800000000800000820008200a00808008228020000008020008000000800008208000a00820000028800208800000008020808800800200000800028000228a00000828820028020008808000000800000008000208000008200000000800000200828028020808200000020000200000000200000000000000200000000000820200220008000800000220200800020000800008020000000200000820008200000008020000000000a00008008000820a08200800208000008800020208200800020008028020a08000000028220800a20808000a00808208008008200800028820008800a00800020020a00208028028000800008008000008020a00000820020000008a00800220820000200000220a00000000800000000000800800008000208020820008820008208008028200000220000028000800008800000020200000000020200800a28820200020808000000220020000000008000000800000028028000000a00000008200800008008020a00008000000008a00800808000020000800000000208000208000808008200208828000020a20000a20008200020000008800000000800000020200a00800208020020820000208000008020200800828200000000000000000000a08200000020220800228000000a00008020020020200000220800220000800000000028800008000000008a00800a08020000020008000008208200800820800000a00200000000008000800220820008000a00800020020000208808020000000200a00020000a20200820808220200000000800000000200020820020000a00008800020800000a00000000020000020000208000000020020000200208820020200000800820008200000000008020000000200a00000028820008008020200200208000028000820000020000008a00808200028020000800a20008200020a00020000000000a00000808200000000000800008220000008028008200008208000008800a08020028000000000020808200200a00220008000000000020000200820008a00800020020008808020200220000000008020200800820820200020000020008000000800000808008000000808800208000008000000020020000028000000020a08020008008800800000828200020800000800200020008028000020a00800800008020000008000020020220000800028008200808020000000200808000820008000008200000000a2,
-  0x28828020000200000800000800008200000200820000808000000000200808000008820200a00020008000000a20000220200000200020200200800800800020800000008000000000200020828200000200200008000800008a00000008220800000000200220000020800228000000028800028020000a00020000800208020000000000000a08020000000008020000000200000808800020800a00200020208800000020808208000000000000028020008020020000000800220000008000808800008028020800020008000020208228800000000a00220000020000800200000000a00000000808200000208a08000008800000200800220020000208008220000000008008000a00200220800220000008000800008220200800008000220808000020008000008000020220000000a28800020220200208008200000a00828820008000800000000008020008000000200820000008008020200200000808008200800020000020a00a08000008200200800020028000000a08a00000220000208800020008000200028008020000000820020000020000208000200020a08200028000000000220000020820200200000200800008008820200200000800008000220808220828008200000220800000200200020028008800200208000000020000800020220000000000008008000000800020008a00800020000200000000008808000800000008000208200200020800200800a00200820200020200028800200800800808000000800200200800020220000028008020800a00008000008000000208000208020008000000020020200800800000000008028008008800800000008000200000208800200000008000800000800000000000000020200800000200a00000828028000800008000000000820800000808000220008200000200820a00220008000000a00828020020000008200820200020200020000000000008a00000008200a00000800028000008020000020200000008000200000800220008028800000200000008000008800000208220200028008020a20808800800020020000a20808000220000028028220200000008020000000008000000020800200800028200000800a00000020020200020800020020808808008000220000200028000800000820000200800000000820028000200020800000a00008800000008000a00820020200200000800008000800000220820000800000000008028800808008020008200000008808200000000a00008008000200200800200020808020000000820808000820200800200000000020000808008000028200000028008008000200808008020020208000020020000808220800200a20200200008000800000028020208000800200000020200000020,
-  0x8020208020008000020000800208800028000000008228000020800208220808028800000208020008800800a00000000800000008008000000000820000000000200000020200000000800000200000008028008200000200808800228000008800800000000000000020000000a00220000000000808220808000200800a00800000820800028028000a00200000008028800208008800008000008820820000800800000000008000000020000008000800a28000000200000208000020200200008020020000a08008020020200000800020200020000800008008000000200800028000800000800020a00208220000208000200a28828200020800808000028200008020000000a20008008020020020800a00008208020000200008200820000200808008000800000020000800000a08000208a20000008020000800a08800028008200008020000028200800020000200000200008808008000000800000000800a00000820008820208000028200000800008000008020000800000028200000a08000220a00008008000020200800a00000200020000000020208000000800000000000000020008008020000000000000220008028000220000208008820028800200000020000020000a08020008800200000000008a20000808008000220008200008008000008a00000000000008220820228200800000000008000200800820220000000000000000820800008000020020008a00028208000000800000000a20200208000000800a00808000000000000200800200020000028828000200208000000020200808800020020020008228000000820000200808028800000220820208020800200800028000000020008200a20800228008000000a00020828020220000800000000000000000028220000000008000208800200208800008200208000028200820000200028000020208000020008000000008008200800008020000008000200220808020820808800800220200200020800008200000000028020200000800820228000808000000020020008220828200000800a08800000820200200000200200000000028000000008000020028020800020800008000008820008220020200220000000000200808000228000000808000008200008808020008020000808000020800000020000208020000020800000000200208020000200000a00008020000200808800020820008020820008a00800020020000000a00000020200200808200800000000008000808008200000000008000000000008020200020208000000208220a00800000000800000200008200020800008000000020000000828200200a00200008200020208a08000000020008028000008000800a000200002002002208280002008000288082000,
-  0x200008200008020000000808008220820808008820000200000020000000800200a08008000000000000000200200000820008020000200208000020200000020820200000008208800028a00008800808000220800220020020000a00a00808000220000020000000020208020008200800a00820000008000800000000020800000028000000220000020020000820000800008208000800008800020200208008800220000000000000200000000200000200820208008020000800200000000008200200800020000000000828800000000808208000028800000a00008200020208208020000000000008000000800208800000000800800800000020020000808800020020808000800020800000200828200800208208000000220000008000008800800808020008000008820828020000800200000000800800220020200000200808000200020000808020200000000028000008020808000000000a00a00800800008020800000800220200000000000200000a00200808008800008800800000200200000020200020800008028008000800a00000020000000000008220020200008008200200800000800228000200000000008a20200800820000000208200020008800000000808020200008a00000200000008228008008000000028800000820208200020220000000020000008000200808000028020800020020000020800000800000220800000828228000000228820008800000000800020a20000800808000a00000228008020000208020008020220000200800000000000000008200800200808008200000800008800020820000020000008020a08228020020020008200820008000000000808000200208228800000000000800020220000808208800000000000800800208000000220008008800200020000000200000800808200800200020800008000800808008200000200800820200800008828000000800008808028000200a00a00028220000000220008020a00a00008828020800000200028000820000000800000a00208020800200000008200020000a00000000808220000808a00000000000000020820020200200a00000020800800208000000820008020008200000a00800000008820008020000008020800200008220200a00000000008000000800008008000808800000200020000000800000000208008000000020008220828000000808008008200000000200020000000800808028000000000800020008000200000808008000000028020000000000800800000000008220000000020808208000008200a00800820028800200000020020820200808800008020208200000028020000000000220020808000000000020000000000000800200000020000800800800820200a0000800,
-  0x828000800008800008020a20200820828020000800208008200200008000820208a00000008020020020200200000200200000008000200020000800008008820a08220020000000008200000200000200020008008200200000000000000000800800028020208008000000020808000028000a20000020000200200000000000000800000000008028a00200000008200820008208800008020000028020000800008800000020a20000000020200000808800808200020200008020228000000000020000000808a00020220020000820008200000800028008000a00200020000000020000228800020200000028800020800800220000000000208000820020020008000800008820808000028000000008800808008200000028008020020200008808220800a00000020200820800a00020200000008828008008000000000020028a00800020000020220008000800000020000220020228000a00000800000020208808000000a20000020028008000200800008000800000020000208020008020808000200808000008200200800008800200000000200000008200000820020200200a00028020000800000020800200000000a00000020020808008000028a00000200000028000808800020228000008800820000020800008000020000008000820020200000200800000820200200000220800000a00820020800000000000208000000000800000000808208000028000a00000800028000008020008000a20a00200020000200800208008220000200000000000800000020800000200000200028020000008800008220020000220000200000800200800200a00800200028028800000000000020820000020008200200808000028000220008000020000220008808000000800808000028008800200000800000020200200020200000200008008208820800808000000000008020008200020800a00800020000800020820008200200000000008000000800000208220008000000000200000808020000800008000800220020800800000220000000228028000000800808028000000000000000200a20200008800000a20008808028020800008220008200200000200000000220a00028820000000200a20008028800000008800000000000000808200820000000000020020208800028208000808008000200000200000808008000200020020000020800200820000800008008028208000000828000028a00808220820020000000200808020200000200000220800000020000000000000008020000220008008000008800000000000020000a08800820000020000020800000800208000020208200200200800020000a00200000000800000820020000000a08000008028800000200828020000008a00000220,
-  0xa00200000000008000000020808208800008000800200200200000000000000808208008008020000800008000220000008008200020800000028220000800808020000020808a08020008800000020000200020000000020008220208200000000220800808000220020208020000008000200028800000800008000020200800000020828200000000208008000000000a00820000220800000008200020a00000008008000000000828000000200000800008a00000020020008000a00800000008200008200000008220000000808200000200020820020000a00028000200800a00808800008800000020020000220200000000008a00008800828020200800020000000800008200800008200800a00020220000200000820020a20200800000000200208a20000020020000000828000020008808000000800800000000200800800008000200000a00008000008020008800020008020a00a08028000020000200800200200000020000020000008220828200a00000020008000000208000000000000008808808008020808008000000200800200800200000000800000020000200020020000a00200020020208000000000000020000008000020000a20000800020020a20000800008208000000020808200200000008020000200000020008028000800208000028000000008008208820a08020000000000800a00028200020000808000200a00200200000000a00200800020000000008a08000020800208020820008820000a08008000000800020008020020000228008000000808020000000000000a00800200000808800820200200208020800008200a00200008008020200a00028000000800000000220820200000008000a00000a00808020800800000020200000000808008200200200000020000020008200800000000008208808020000800020000200200a00828000028000000000000200000208008020208800800020020000800800000808228200000808000220a20800000808200a00200800000008000800200000208200200800000000000000220020020a00808000008000020008828800000000a00008008208800000228800220020000a00020000820000808020208200200820008000020000020020200200000800800000000a08008800208200800808800028000208800820000a00008020808000200000028000020000208000000208200008000008200a00000200000020200800a20008020800808800800200000200000820008020000800020020000200200800200000800200008000220008020028220000000a20000028800008208020000a20200800000008a000088200000002008008000080282208000088002008202082200200080000000008000000200000008202200002000,
-  0x820808000800a08200020020220000000820220020808000008020000200000800200200800020008020020008a00800008800000808808008220000008000020000000800000028220000828000200000808020828000800800000028208000008008020228200008008008000000800808008028000000020000200000008200800200200200220000008000000a00800220800a00a08020020020008800028200200a08008000008020000220000008000000000000200020800220028228000000028000200020000000800020220000000808208a00000028028008200808000020200200000008808020a20000020800020000000020028200000208000820020200200000020200a00008228000000000200a20800000020000800808020200200000000200000000a00820200020000808020200200000008820008000200220020020000a08200000028000808020808020800000000800228200800028008008800800000000208220000000020000020a08000028000800200820000200200008020000220000800008820000200200028000220800808800800000800208000008008020008200020008a00000020000008020800800800000020208028000008200000800020200000200000020220000000028820008200000020020008800208800008020220000a08800000800800208028008000800a00008008800800800000000800000008008008220000020000020800a00000000000020000820800200020200200800000a00000820000008800008200800200000200000020000020008200000028200800200000220220008000000000200800220000228200800800008200020008000820000020008008000200020a00000000028200200800000020000000228800220820208000008000800a00000808008820000000800220000000008000208a20a00808008000a00800800808220000008800008000000000020800200000a00208820020000200808000028000208020808200220808820000008020000000820000000000000008020020808000020200a00800208808000820000808000020220000000000200a20008a00008000020800000000008200000820008020220000028828000000200200000208000a00000000020000208000800208020000828000028800000020000228000800828000200a00000200808000000000800020000020008208800200200008820020000a00000828008000a00808800828228000000008000000000800208008200a00000220028200020000008000208200000000000008000800a00000000020800220020000000000a20800000a00000228800020800000000008200000000a0882002880000000000000080000820000002002000800002002002080082000022,
-  0x820800200008020000200028020028800000800820020a00208820000200800a00a08000000000000220820028220000800800200220000000028200800200020000000820000000000020200200000000208220a08020000000220a00020000200000808a20000000200000000000020800000008800000020808208000228000008000828008800800228008028000000020800020020000808800000000000000008000a00000020008000000000000820000000200020008000200208a28000020800a00220000208000000020000020820000000820220000800008028208000800800000000820000028808000a20000820008008a00808200000200220000200800000200000028800008800000200800220820200008020000000200000008200800200a08000000200000800028028000800a08000200800008000000000800a00020020200020a00808820228000008808020000000808800028000020200000028020200808020800200800000200808000800800208800028000008a00000008000000820800208200008800028028220200020820000000800008008020000a08000000000200200020828020000200008020200200208008808000820008000020000200000200000008200008220000220000200000000008000200028808000020200000000008220200000000000220800020000028200a00200008008000000a00000000a20000028000020800000028828020000a08000000000000008000028200800000208000000000000800820200000808220800000800000200008228000000820020020000a00008020008200200800000000020000028028008020000200008000000000800008000a20008200028200a00200800800220800800000000220000008800808208000000000028020020200000000000200800a20808000800008000028000000200000028008800208200820028000008808020200000800a00000000200800800000000220008828800020000200000820200800800a00000020000800200020028200008000828000820000000008000000000a00008200020008020800200220200008028220a00800800000000020200208000220820000820000200000000800020008800008200820008020000000000000800a00220020020000000208020220800800000020000020200008000000800208200008028020000200028000200000028000020800808000000208200000800020008000800a00800000000200800800200a00008a00000028000208800000020000008828000020820800028000208800a00200028000800808200000008220200008800200000000800028028200000000000208020008a00000020220a08000000020000000208028008020000208000020200200,
-  0x800200800808a00000000200000220008020000008808008200800808000008000200200200800020020200200000008800208800008008200000028000000020800020000020000808008008000000808200000000a00800800020208820000808800008220008808008000a20008020000000200000000828008000800020000000000008220820020a00000208800020800800208020208000200020000000000800a08000000a20008200000000020000a28000200820200020008000a00200000808000000800200020000000200820820008000008200000020800000800808200200800000808000800200008008200200000000020008000000008000200a20200800800008000a08008020020820000200020200000000808000200000208000800208a00200000828020820200000800200020000808820200000200220028000800008200008008020000008000020200000228800000200000808028220000008a00000000220008008000200020808000020008000000020020020020000820008000200200200000000000800020820000000008a08000000000008800008008a20800208000008200208000000000000000000808200020008020020000000a00228020220000a00200000008800200008008000800200000028028000008200800208000800a00808200200000028000020000800008808000800200000020008a00000020020000000008820008028000008a20800220200800800000000220000020000020200000a00008028800200208000208000200808020008820000020020020820800200000020000800020000200220008000800200000000020000008020200200800028800200028000000a20000200008000200a00020808220000808028000200220000200008208000000000008000000000800000020a20008800008200000200200028000a00000a00020000020808a00800220000000200008020a00000020800000020808208800028000208000808008220800000000020200008220000000000000028008020800800000008208200000220820208000200a00800208220000000820000800200020008000a00000000020020000808200000000020008008808028800800a00800200800000a08020008020000020000200200800828000020800000200008000000800008000000200a00008820200000000a00808000800000a08800000800000008008000020000200020028800a00000028020000000020000020a00000008000000000200808020008000a08000800200a20000020020208200000820000000800000000820000000000a08008200800000228020208000000200000220020008008000208000000808028000a00200a200080280002000008000280008002000080,
-  0x800200008800008000000020020220800008008820000000000000028208800a00200028000000000200008000020000208008020220000008028220000a00220028008000000808000000000008020020000a00a08000000008820008a20008000020808020800020000208000808200800800200000000020808008020008000200000008000200000800008000000200800028200020808008000220200000008800000800000000820020800208200000000020208000008000820000208000008000800a00028000000808000008020a00200228800020000200028000008000a08000020208220200000000200200000208000008a00a00a00800000000008020000220a20000200020000000200020020020020808000000008a00000820008000000800208000020020800820800208020000800800200000800208020008000a00220000200000000000000008020208028020200820808800000000820200020020020200000008000200000000220000228000800200800020000200000800028a20208820808008000200800000020200808a00800008000000020008000820000008808200800200008020228800200008000020000000008800000a20000800008008820800800000028000800000800200020800000800000200800020008000000000a08820200000208028808008220000200020000000200020000000020000200000200000a00208820020000000808028000020000200000020a00208800820008800800820000008000200200800000200000200000000800008000008000800000008020200020000800000208020200020020000020008008020028020800220020000220000800000200000208000000020000000200008000800000200820020000000020020008800808200020008020000220008020000000000008000000a08220000200200000000800008800800800020200a20000820008000020a00028008008820200a20020008200008220800200220a08008800020000000000000000000008200800020000008800808000000200228020000a20a08000800008000008008000020200800008000008200800808020020820000a00000200000000028808008200000a00000008800000200020008000000a08008220020008008020228000800000000228800800800000000800000008000008200800800008020200808000808208000800000008000200a00200020208000000a20000220800008a08800000020000020008200220008820020000800208200820200200008a08000220200000020000008000200020800000800808000000008020000000000200a2020022802002000080002082020000080882800002000020000802800000020000000000880080000080000880020,
-  0x800808008000808008000000000008020028008000808800808200000800200020000200200000028020800000200000220220000800020208000208020028000a20000200020000020808020000000000200200000200200000800800208000200800800008020008008820200000a00228000000200808a00008028000000820800000000200000820000800800000800028000a08208820200200000828020200020800000000020220800800020200000000820008200220000208828020200200000800208000000808800000820000028008000000800020000000000208220828200200000008800000220000000000000800800000808008000208000020020000200000800000220008a00000000000208800000200000800220008020a20208220000000200000808828020800808200000020800000800808008000000220000008000000020008020020008000008020020208020820000000000020028228020a08800800208200008020020000000000008000000220200220820000000008008008020800a00000020220000000200028000000000800800228200000820000000200208200020000000200820800020200000800000000200800020808008000000220020220820000200000000020000028820208a00a00208008000020008000000200020000200008020820a00008808000200800020008000000000000800208000008020020008200808a28008028200008800000020220008000008000000808008000020a00200200028008020000000020000200000808008000220200028000020800208800008000000000020800000200800000000020000800800800028020000000820020820000808800208820800028028000000200000028228200808000000200000000028000220800000020020008820000800020000000008000000200200200008020020000000a00828020020000208008000000a08220008000000800000008000820a08808800028a00008808008008200800820000008000a00000000208020800200008000020a08000820008200200000020220000008000800020000008000800200020000a08008000800000020820200200008800808020a20000208008020800200220800000020a00008820000220008000820000020208028020000200008000000020000000000008000220000000020220000000a08000000800800000000220800000800008000020000208000028200800200008228000800008808000820008020800200000a00208820000000208800000020000008028020000800200808020020020000200000200000000000800220000008000008208000000000020200820000208000000a00008820828208200808a00008008a20808000000008200000020000,
-  0x20000800200020000000000000800208020008a00820008000008820000008820800a20000000000000000028000200008800800200020000208000000000000800020008000000800020008000000000000200020808200020020800800000000208000808008000020020800028008020000000808000228000000808000028020000800800008800000220020028200200220000200200000a00000000220008220808000200800000008200000800200800220820208000020000200000a28000028020a00200008000200008020008000820008220020208200800a00000008000008208820000a00000008020000000200220020020020800a00800000000008000008000220008008828028800000020008220800800008000028800000000008200000208800020000200000000808208020000000000000800000020000020000200820808000820a00200000028820000020008208220a08800000020a00008220028220200000000808200000008000000008200800000008008000208a00000020000008028020200000a00800020028000200800000020200000a20000220800000200020000000200808808020020008a00000000820000800000000200a00020000000000800800820000000808000000200020000008000000200200228008000800000808000020020008828000000000200200000000200008200020020020000028000200000200000800000a00000028808200800808000800000000200020000000000000a00020028800008800020000020008208000020200200020800200800000028800008000200800020200800000800020000a00200808008028820a00020000208000800200800000000200028000220200800200800000000800000000000200008000020000000200200028020820008020808028220000a00800220a00808000000000200000028808000020208800000020200200020020208020000028008008020800220000020000000208000000a00208000000000000200828020220000800008020208a00008000808208820800000020028a20000000008000000800820008220000800000820000800000228820208020800000000200000200808820008200200a00000000800208200800208020000200800000200200208800008800800a08020200000000200800000220000008008000a00208020008000200800800000020000808808800000800000020000008000000028000020800800a00800208000200008008008820000008020000200008000028020200000a00000200020008008820028800000000020008800a00000020000200000008000008800200208008020000000820000200200008828000220000800028028220000800a08808000820000808000000a200,
-  0x8000008008800200000020020200808200020000200008220000000200200000008220000000220000000820208000000200a20000000808000200008808008008220200820800020020000808000000000000000808000000000800008220020008808020220000000808820000200208008020020020008020028008000808020800000800a00208020020000800000008008800000200000008200000800800000000808a00000008800a00020028020020800808000200000200228000008000000800008000820a00208800200820008008000208020800808008020a00800800020000220000000000000820808028800208000000000020000020208000000000020000008820008000200228000028800200800800200000000228008000820008200808020000200208820020800808a08000020820000020800008000008000028020800800020008000000808800000200000000000020028000000800820020800200a00000000000200820008000000a00200020000220000a00800008220008a00008020a20800008000220a00000000808008000008200000208a00000000828000200008008000020800200200808020020000800008200000200008800208800200008000208000a00800020220800008000008000000800000000020a20200000800020220000800800200020800208000200200000028800200800200000020020220008020820000800208000008008800808020028000220000008000200800008220020000000800a00000200000208800000000220000000008008020200a08000008200800a00020000000808800008020000008208820000200200000020208000200000000020200000808808208200808820000008200800020000028200000028800020a20a00020008008800000000828008000000000820020000208008828000000200000000000020a00220800028000000220808000a00800200020208000000220020000000000008000000000208828000208020008000000008000008800000020000800808000000000800000000000800200820028020020008008820208820208000008200a00800000000008800808020020008000800220800000020208008008020a00000200000200800208208000200020200828000008a00000020000000020208a00008200020000220000000020200020028208000000000000008000800808020200220200008008200220808008028000000008020828008020808000000020200000008800228a00000020000020000000000020000a00000800000000800008028008028800208a00000000020800000008200a00000228800200000a0080000800000000000000000000000880080000020000880000000020080000002800800000000880,
-  0x220220808200008028000000808008020020200000800020a20000820008208800000200028000200800020828200000000000800020800008000020000000000200820200000000008820000000200020020000820008200000028000800020008020000800828800220220000000020200000a00000000008000808000000020020208008800200000000a20000000820000220020200020008000008220800008220028000000800200828200000008200020000a20200008000000200000028000028a20008220008200000000820808000020a08028820200000200820008028000008a08800000800200800008200820200000008028000200200808200200808008008020800800228808000800a00000000200020000000800008200000008000200000800228000000000200800000020220008008800020a20000000000020000200020008008800200800800208200008820008200020a00800008020020800820020208000000820000000000a00000800200000000020800008800000008800000800000808808000200808000000000020808000000008000800a00000220820000000000000800200028808220020000008820000800000000028000a20208228020008200000200000000200008020008000000200220000020a00000028000008000800008820020020208800808208000008820020020800200a00008008020808000808000a20000000000000000200020020008000808008020200000008808800008220008000000000a00208800828200000800020000000000208200008008200800200000000020a00800800200800200008020008200a00a00000008000008800820208200000000800020000000000800020000200000008200000208200800000020008008008000000008800020020200008200000008000000a20000020800a08008020220200800000828008820008000020028000008028020000000200220028008000000a00000000000000000008000000200000820220a00000000800000800808000000020000000020000000820208028000000200208820800000200800200808000200008020820200200a00228020020020008000000000000000000000000000800208000008820208000008020020008008000200200800208800000800800820820220000a00200000008800008000800000200808a08000000a00000000020020200000820000000800a00200800000000000008000008800200000000000220000800000000000200a00000000000808000020020000808020008200820000000020008200800800000208800200000800028220000000008200820000000000008020200000020020000808000800000800000028028200800000020808008000000800000000a20,
-  0x8008000000800800008000020820000800000000220800208800000000208000820008800200008820000800000008000220200200808800000020008000008008020a08800000008000000220000200020200020020008000a00a00800028820000200000200820008000820200800008200008020020800800008008000800220008200200800020808000200000800000028800808200820008020208000008200000008028000028200008220028000020008000808000820a00000008200000200000008028000208000020000020000008000208200800208000000000a00000000020200008220000000820a00028808000200800820020020000200008000020800200000000200a20800220000000820800000808200220000a00008200800000028008200200800008008220020008808000020220008000000208000000a00000000200008020820000200000020000000220008008028000000000800020200000000000800200020008808000008000800028028008000000820800008200000000000020800800000800000a00000008808028000008200800000800200000828000020000000008020000808a20008000020800208000220000208008008208a00000220000220000800a00000000800208028008000000800a00000000000000020800008200800200800020200800020820008200000800808000000a00a00000228000200020800008000008000008000820000000000008200800828000000200000020800000800000020000200000a08208000208000000020800200000008a00028020220000a00020000200000228808020000000208028008000000000020020020800000000028800200020000000220008820008008000208800800008200000200800000200000228000220800a00220008000800000200800020a00000808020000800a00000000020200a08000800028220000800000200800200200008208800000000000000020200a00800208020008020000208020808000000020800008a00800008020008808008020000808020008000000000028808000800200008800020800008000020200220800000008020000808020028020200008020008200800000220008020000000208000020000808000000008000000820808000800a00820000000800200220028008020000008008200200000008000220200200008000200000000000020000020008000020200220000808008020200800800800008200000208000000800008020800020800800028800208020808000020008200200000000000000008200028000820200a00000008220000020800000200200000800200a00000200808200000200000020020200000008020000000000820008000a208000008280000000082088,
-  0x8200220800008800208000800820800228800200000020008820000028008208000000a20020000800200000828008220000a20000000020a00008800200000200000008200020000800020020800000800008200200200020008008820000020800200000000820000200220208008000028000a00a28020020800808808000008000208820020000a00a00200008020800008000020020020000208000020000800220028020800800200000208000800800000008a00208000820000a00200008000020220208000000020000008000800020000000200000000a00800000000228820208200020008200000008020200800000a00020028000200000800220200008000800200000008220808000200a00800028000020a08000000000000008820808000200000808008000200800020020228020800220000000a00008200000000000000008000000800200200000220a20200020008008800a08200028000820208220000200020000808000200000000020028020a00000008820000000208a08800208020000020000000000a00808020008820800220020208200000200008020000200000820200800800820000200800200200000220200000808000000200200a28000020a20008200000220000800200800000000a00008008008000000000000228020008800000000220200000008000a20800808000008200200820000008020800a20000200200000028000008a00000028820020000200000800200800008808800008000000200020028a00008000820000000800000000000820000008008020000200828820020000000000000200200008820020000000208008000008800208000820000200000228808220000008000828020000800200820000000000800000008a20008000000008a00000000000008800200000000020200800020008200020800200000228000200008020200800000200800000200000800008200800000020008008800000020800000200000008008000820000008008200800000200000228020008808020008000000800008208200000200020008020008a00800200000000208000000220000000020020000000800000008000000200020220800008800800000220800808028000020000800008208000800008008000200000000828000a00800028028200000208800000228000200020008008820200000000000800a08820028028000008020000000220a00000800008200000200000220020000208800008000200020820008200008020020000000a00000008000000000028800020200800200828020a00200000820020000808008020000000008000800208a00200000020000220800000028020020800800000200000208000020020800a00a00008000020a0080080002002,
-  0x20008008020000020800808028000020200000000208200000808000020800800000000020800800200808008800200800800008000000020008200220000020000000200208800800200000000000000020800200028020200000a00000820200000200208800020000200000000200000000008020008000800800808000200800000000020200808200820008000800a20800008020200200000008200000020008000820000a00020000a00000800008220000008008800000a00200200020000a00000000000000820800808800020220200000028008020000220000008800800220820008000800220000020a00808000000020800000828028020000008000000000000000028820200000a00208000008000808020028008200000208800020220200020020200000000800808000000808008800200020000020800000800a08000000000200200000028000200008028008000000000208028000200800800808220000000800020008a20200008000208020008000008008820a00020020200020008208008000020208200000000200000820008028800000200800220800208820020000000808020020020000800200800000020000800008000220200000000228a00000828000008020008000000200800000000828000020000a28000028000008800008020000008a00000000000208008820008000000028808200000208000800208200000028000000a00000200000020800008020820008020008000800200200008220820020000000228020000000008000000000000000000000000800208820000020020000200828220000800008800200020808220008000000200000008208020008000000028800008800000200200a08000008020020200000800228000808000800000000200220020020000800028028000000800000020020800000008008008220008000028000000000020000000020000808800020000800200820008000000208020008000800000000208800008800020000000208820028000020000020800000000000028008200820008008020200200000008028000800200208800020a20008800008000020200220000000820800a20000200200000000800020000800000808028a00000200000020020208a08800020000008000000208a00200008000028200000800008200020800808000000800000000028000800000a20800000020200000020000200200808000200200800200008008800000820000020000008020008020000200200808008000800200028020000800000020228820000000000008000200008008020020808800800208220000800808000200008228820008200a00008800000020208000020000000008028000208800800000020000200a00200020008020800000,
-  0x808020800000020008208000200020820200000808800000008200200800028008820000000028000220a00000800008000000200800200800000008000020000800820000200820800200800020200208020000200a00000000008008000800000808200020008820000200000208028028008000200020820200020000000000200800208000000008200200808000008a20008020008020000800208800000200000020020200200800820828208000008800000008220000000020008200000808000020200008000828020020000020800020800200008800200800800208028200000000208000208820200000008008200208008000020020208200000000020800828008200200000000800000000800020808028020000008820020220008020808000800a00220020028000008800800020000000020000020020000020000000800800800020000000000200000200800200000800008220000800000000000200800800028000008008008000a00000000020228800a00200020008820a00008000000020000020000208000800008008020220008800000000220008200000000020000020828000000000020800000800008200000008020008000828000020200a00000008000808000028208000000a00800020000800220008000200200828008228020200008000000220200000800000800800a08000028220008000000028000008208000000800000228000200000200200808000820a00208020020000200000800200000000000028000a00000a00808000200800028808020200800000000000000000000028208020200000000220800000000000000800208000020000000000000000008000000000800020a20008200808200000800800028220000200a08000008000000028008000200008a00028000000808000828008020800000000220800200008000000200000808828000800a00800820000800000008008008020800800028008000000220000008000000808800200020a00008008000000800220020008020008a00800000200200020000000000208000000000220000820000020220000808008000020808028000020000000008000220000808000000208000200028808208000000028020000000000a20000200000000008008220220000020800208000000a28820020000000000820000000000000020000800808228000020200800a00820200020000000000200000200020000220200a00028028000820200000800200800200028000008000000000000028a00000200028000200008820808200000008208000028800200000808200020000208000020020008800000000a00000020000000220000800028000200000a000000008200002000200280002002000000088000000000000082,
-  0x800008020020008a20a00000020000200000820020208000000028800020800800020028000a00200000820008000200000000228200000000820008200008020020000200200200800200220808808000000820208000808000000000000800228020000800000208020000000000000020808000028020800800000800000000800000000020000008000800020000000828000000800208000000200200008028820008800200028000028820a08a00000020000008000000000200800020808220000200008000000020208a00000000020000800820000000000020020020800200820828008200000008000020800800000000220000a00220000020000000808800008220008808020200220000a20000008020208020000208020000800808000020000200008000200a00000000200000200000000000a00008000020000800800a00020020820808000028008020008808000020200008000020008200200800008200800208800020008000008000008200800208a20000008200800a20820228000008028008000220000000820020800200008000200020000208820000a00008000808200020800200028000a00000020808020000800008808220000200000800000200000a08800208000808800020028800000008000000200000020020000020200a20008000020000200000220000208000800020a00000828000000800000800000008020200000820008820800000000008000800020008008200000000000000800000000000020800000220020200800000208800200020200028008000a00008a08028000800008200008000020000200008220000000028020000000200800020000020008000020000000200000800000000000220020028020200820028000220800000800000000008208000208000000000020008020000000000220800000020008008800008800000020a00808a00020008020008220008020000808200020028a00200208020000020000208800220000000020000000000808028008020000200000020228020800a20000220020000008800008a00000820808208000000a00000200200208800008200000800800000020200800200800000200000200000020a00808000020008800000200800200020208008000200220000808020000a20a00020000000800000800000220000000000800000800200208008200000200a08020008000800200020020200000828800000020000008020000000208200828008000808000000000a00808220000020800a00020800020000a00000800220a00000020000000a00000828000028000008200000200000000800008020820000208020200800000808828020020800008020208800000008808000800008820028000a0000000080002000000080,
-  0x800020000200000020220000200808820028000208008020220000000000000000800800008000000800800000008200200000020008000800a00008008000a00000028000228000008200800200000008800808008200a08000020008800000200808000000000a00000200020800020020028000200200000208000000208000020000008820028000020800828008028200000000828008000000a00008000820200208000020000000008800008800200a00800020000008008020000200008820000008000000000020220200008000000000a20800220020200000200200008208020200808800200a00200000000008020200228028008000800800020000000000220008020820000020000200200a00820028000020008200800000020000800000008000800208000028020800000008208000800828800020220008020008000000000208000200020200a08800028200008808008000200208000000000820800820820200020808020000020800800200008000000000220020028800a00a08800000020000020808000000a08800000000220800800000008000000208000000000808220828008000000000000020000208000020000020008000808200800200008028000220000200008220200000820000200000000008808000a00a00a20808208000800800000008020008000000200000008200020000000000200020000020800020000000000a00200828228200000008800220800800a00000000000200000000008000808020028020800008020808008000800008008020200008020000020800000008000000020000808800220020008028000200800a00000008008800200800800008020000008008020000200000000028a00000000028220000a00800800208200000000020208200000000000000800208000028008200000008000220000a00200800020000a00000800200020808808020228820008000028200800800008000000a00000020008000000000020800000800000208808000000a00000000020800008a08000000800008000000000220800028028008000008020000000200808200000000200000020008228200200228800008020008000020208820200820008208000800020000000200000800800208200800008008000200000008028200200800208000000000000200000028a20000000000008820800008000020820800800008200220800820800020a00208220020200200200008008020000000200800008a00000028800000000208000000000200008000020020020000220000000200808000828228200800020008020800200000000020020200808808008000000800008000020208800020200220000a00800200000a08208020000000200028008200000200008020000,
-  0x20000008000008a20000208000000000200800028000000800220000200200000000008208000a00200000008800000208800020020000820000200000a08028020020820000200000008200000800000000820800000028000800200808000020800008808820008000200800020000220a08808008000020808200000000200800020800020820208008028000800000020008220000a00000020200020008000008008020008000000028800800000008208020808000000000000a00000820000800000a00808028000200200020220200200000808008800008008028000800200820800208000800208800000200800200000220000000228008228000800000800000820208020820200020808020000000020008800020200220800a20800000a00000228800008000200000028000020008000020228000000008820208000800200000000800808000000020000000a08008200000200008808200000200800020008020000a00820008000208020020000800008208000000020200020800200220000808800020020a00000808000000800a00820220800800208000220200200820008000a20a00020008028200000020008000000000028008020200008020000008a00200200000000800008200020000800000000800200800200020008028020200000000000000008000000000020200008000000a00800008800000000208a00020000a00008020828008220a00a08000000a00000220800008200008000000000a20200008000228800a00020020000000200a08000200220000808028208020000a20008000220008800808000020800a00008000000000028820020000800220820008000800008000028020200808000200000000020000008020000000800008200000000000020000008020020200800000a08800008000200008020000000008020820208000208800000000000200a20820020200000820008000a00000000008000200800000008000800200000000228000008000028000220800000000008820800a20800000000008020000000020a08220000208a00000a00828020000208000000228000200800000000800000a08000000200008220820000000800000000000000a00000820020000000008008208800000000800008220208828800200000a00800020000820000a00000220000000a28800000800000008008000200000000800200000a08a00000220000008008800000a00000008020028800008800020220000800000000020020208028800228200000a00820000000800008820000200000020000200a00800200000000020000800000000020800208008200000008000020020200800200000000800008800020008800000028000000200000020028008800800000000000220000a,
-  0x220000000820200000020200200000020808008020808008820008220200008008008000000808000000a20200a20000000200008000800200820000200800000000a00a00020028020000000020008000008020800000020000200020020820000200008208020000220800020000200008008200000800020000000000a00800000020020000008000208220000800000000a20200800800000020808a08000020800008028008000200000a20000020800a00000020200800000020008000200800a00000000800808000020208200000028808000a00800000000000000a00a00028208020000a08800000200000028020000000208820020000020208800020200000800808000020020800220000228200200000020000000808200000000020200020008000200808808008000000200020020200020808800000200200200208020220800000820008008820000208000020200008008000208820200008000020200008000020220000800a08008000000800200808020000000020008020800008000000008000200020020208000808020000000000800020000000000000a00008220020808008800000800200200808000820008a00000000800000808000000800800208000000220800000820200200800800008000200008228800020000200200000220000200808020008000000008008000800800208020020800808020020200000000800000200a00000000020000000000a00008008000800000800020820000020008000000800208008008000200800000000200008020008020000008208800000a00800800000000020000000800220820200808800000a20000000000000800800a00000208200000008000000820208020000208000200008020000000208808800000a00008020820000000008000020020800208220800000000008000008000200008008020020200800000000008000a00a00800000820008000028000020800200020000200000a00028200020000028800220000200200800020000000000800200000008a00020220800008000020008000000008020008220000200000008220800008000000020008020800200800000a00000200820008808000028020200000800000000200820020020a00000800000020000808a08800220000008020828220800800800000200000800000020028020200028800000200200820000008020000220800208020000028000000220a00008020220200000a20000000000200008800000000000808800208020208228008000000808200808020220808220000200000800020000028000200820000020020000000020008800008028000000000800808000020200a00000820000220000a2080020082000002002020880000020800820800080080802002,
-  0x8000008800000200820a08000020000200808020020208020800820000000200a08200800028000200220808020800000808000008020008028000208220000000008020200800a00020220200800808000000000200000020000800800200800200820200008000000000208808820200800000808008000200000a20808200000000000000000800200008800028200200008000200820008008020220020000828008200020000828000000a00808800028008020008020800000200000000020228800000800000020020000200000220a20208020008000020808000008000000808200000208020000200000000a20000200800000000800000020020000000000000000200000008000008020208220020000000808820000000000000808000000020208200808028000a00008020000800008200800000220008020020200000800020000000020808020800020000800a20800000a00200000808200000000028000208000000008800008200000000028000000800208008000000800220028220020000808000000000008000020220200000000000228020008008820008800208000000008800200208000020020008000000020200800020008000200008008028000a00800020000020020200000000000820208000020008800000000000008020000000008208000000808008000800000020000008800800208000008000a00a00000200800008020008000800208028000000220800000828020000000008008200200000208000000800800000008200000000a00000208200000000020208200008200008000020200800028000020800000000220200000000808000a00200000808200820000008800000020200000800200820008200000000000000020000020000800200800220200800000008000000200220008008000800000000208220000800000000a00a00008000020220008000808000000808220808220000808000820200a00000200000020000008008000008200000808800200020000800008008820200a20800000020008828008200000800028000000000000a28000000020008a08020000800000000008000020a08200020000220808800008020000000220008000020a00220000000800a00000808020800a08a00020008000000000020008200a08800020000200800a00000020000000800008200220000228020200800000008008000020008000820220820000800008200820800000000000a00808020008208220800020008000220a08200008208000000800800228000a00000820008220208028000000000200020000020000800020828208020000808808200820008008000220200000000000000800200808000028a00000000820008000a00a00008008020200000000028000000,
-  0x200008020000800020008200200200808020020800008a00000200a00000008000208000000800000000020a00000800208000008220808000000000000000020000200200828020800000000000220000000000008208820200200008000020a00000000200000008020008000200000000808008800200800000008000200000020008020208808020200000800a00000000200208200000008220000000008020000008008020228800800220000020800200200000028220008008008000800800820000000a00200000800028220000000808200000808028020020000200800000200000a00008820000000000008028000200000a20000008020000000800220000008a08000200a20000208020028800200820800220000000008820020020000820000008020008800008000000008020000000000808020000000800000200028000000200a00020000000800200800200820208800808000800808008000020000800020008000220000800008200000800000800008200800228000020020000200000228000208000800008220008000028020a00800020820020020808008000000800a08008808000200000828000008820200008000008220200800000200000208000000000820008000020200200008a00000200200a00200028000000200a20000200000200000800220000000028028000000208000000008020000820000028000000228000000820800020000000a00000000808000020200008820000200008020800008000008200028020a00200020000020200800000008000000200028000020a00800800020208000800800020200820000800800000220008020000028000000000800008000000a20000200220200028820008000a00000028020800000200000000000000008020000000800000000028220000200008008200808800008000020200200808028000800008800208800200200000000800008000008200000000820000008800000020000000000008800800000200808200800000800200000020000000800a00020000000008800020008020200000008028a00a00000800000000008020000000000808000800200000000800000008800200800000020820008008020000200a00000020000000000220800000000808200808000020000208000028800800828800020800200000820200000208020020000820000020008020200a00a20800008000800808000020000008208000220000200008000000000a00000020008020000008000208200008828000028000000800000000020800028800020000000000008208800000800820020000008000820000200000820008008800208228000020020a00800828228020000208000000020200200020008000000828000008000a002080002,
-  0x208800800000000208000000020000800200800000220008820800000000008000028008000200020000020820808200800008000000020000000200800020008000000008800800020200800020000200820800220000000000800028020000800200008000000220208808000200820200800008008000000200028008000808200000000000808008008028000800008000220000800008000020000200820020000200000208000000200800820000000000000820000000800200200000220800000000820028000208008820020000000000028000020008a28020000800200200008028220800008000020a20208020000200a00a00220808008000200000800200000208828000008a20008a08000000000200200000200020000008800200220000008808028000800000000220020200200800020800000028020000200000200028000200a00020820008000008008800000a00000028828020000000808008000020008008020200820008020008000000a00200028000820800800028200020000208000200820800000820000800200020008200820008000000020000000800820200a00800020000028a20008000000020020000020000220000a08020820200000800a00820020820000808000008000000000000200800000000000000a00000020000200000008200800000200a00208020200200800200000000000008000000020820208000800008820208028008000020000800828008020800800000020a00800200000208000a00808000008800800000820000220000000020200000200008000020200800000008000200008820800020820000008000000800000020820008000008008800000220000008000200000200028000000000000000000008020008a00800000800200200008220000800808000000000800200000020020000028800000a20008008000020000008220808028000008800800020800000200020200200000220000020000808000000020a00000000828000220a08800028008000208220020000200000028008000800008200820000000000008028008000008000800208820200800008000200800020020000000000000800200200000000808200820208000008008000000008808000020000200020008200000808020008020000200020020220a08020020020000008000000000000800000808200800000020000000020800800800200200000020008000000000020020008200000a00020220220008000000000000000028008000000200a20000200020800000800208800008028800008800808000020008000008820008000000800a0000000002000800002800000000020082820082000820882022802000080880000820020002000800000020020082800000000,
-  0x8200a00808000020008000000000000208000200808820208220200000000008020200000028000020200800820008000000a00000000220200200008020000000028028008020808000000228200200000000208800008000028020000200220800020220000800000200000800020020008000000820020208020200008000008800200820808008000200208020000a00200a20020020020000208800020800000000008000000800028008220000000000000020020008000820008000200000008000a20208220800028200008028000020200000028800000a00000208020000820200000800000020200028820000820200208000008000800800000000000000208008000800000020000028000800a00000200000200200820008000208000000200200800008028008220000800000220200000000800000800a00028000200000000000808008000000008020020a00000800008000a00200808008000800808a00000000000008800000220200208220020200000000220820000020200000800000000200820028200020808000020000820800000800200200800800008000000a00020800208a00200808000028020008800020000800208008008200020800200020020000000220028000000008000000000800a00028800020800800000808000820208008000028000000008028000800800008000000020208000000028020808200000200220800220000008200200000020220000000800020020200000800008200a20000208008028800200000020020200808008008000a00808220008008a00200800000020020008000800228000200020020200020208a08000020020808800020000000000a28800020000200008000000800200800800020000200200020028000000808000200200808200008008820000020800000220008000808000220008000008200000800028008000000800200000008000200800020008000200a20020000200800020000220020008008808020020008000008000800800208000020000000800000008200000800000200820008000000000800208a20008020200800008800200000808008000028000200820820200020808208000220800208008800008200000200008020a00008020020020000800000008000200208000000220000000800820000800a00000000020220008000820008800808a00000020220200800008020200800000800200800800200000228800a00a00000000820008000000200800000820808000800200808028008200808a00820000220000000808200220000220820028a00000200820008000200000020000800008800800008800000008000028000008800800200200000208000220000800028000200000000008808208000000000820,
-  0x208000000808000000220208808028000000200220000020020000000800000200800000020008000000000020008020800000800028000008028000008020200020008000820208020020028220000a20000220000808208000008800000800000020020208a08000200000000008800200820a08200020020220000020008000000800020000200a20008020008020000000000000208000a08000020000200208808800008000000020000020000000800000220020800a20800000820800200008000a00000008000028800808200020020800200000008008200000800020000800800800008000020008000808000020208020000200000000228800000000000800020000220200008820008820808020008008820008200020200000800828008020020200008808020200000008000000800200200000200020008008008008200008200000000000800200000000000000220008200800808208808220000000028028000020200800020220820000828008008000200200000000000000000008200000000a00800200800008208020000200a00a20000228800000000020008a00200000008200200a00008000020800808000800208200808800000000000800000000000000200820000020800800808000200800008800808000800800008028020000000200820008000000200808020020000220000220200800808028000000008200820000000000008000000000800a20000020200000220000208220008008800020200808020020200a00800200008200020a00a00020008000200000020008220000020008020a00000000020200000008028000020a00808208820220200000000020220000800000000000a00208028000000820200800028008000200800020020020000a20000020000000008020008800000208000000800200008000208020200028028008200000a00000020220800000000008200000000800220000008000820008a00200020820008000000808000020000000800000200000a00008008008800008000800020000000808008000000000020008000200000000020008800000200020028a00000808800000000000808020000220000820028000200000020000200000208020800020800800028000020020208000020220220200000000000000208200000028020000000008220020800008008200220000000800020000200000008208800200000000200020000020800000220800a08000020000a00a20008008200008000800000820800220808028000200008820200020008800800220a00000808000008a00a00800008028000a08000800200000000800008200200000020008008000800a08800200000a00a00020000a20000008808200a000000200080200200000000080202208,
-  0x28808200000800000008208000000000820008800a08a00000028000208008020000000208008000000220200800808000000000028000020000a00000000200a00000a00828008020808000020008000200800808000000000020028000000808000000008000000028000200220200000020028a00200828800020000208008000220800000008800000800000200000020000008800000208220000a08000200020800020008020200000008820208000000000800000a00200028008008000a00028000000a00800200028000220008020800220a00000008000200800000000028028800208000020000800000000020008a00200800000000820200000808020220000a00008000020800020808000000200020000208000a00000800008200200008800000820008808000000000808020000020200808008000020020000008008008800200008000000820800000820020000200820008208200800a00000000200a08200820200000008200000020000008020000000800200008000028020a00008000000820208808828200020000028008020a20000a20800000200808820000020000000000008008200000008028208000208000000200800000000828000800000020028020200008820008008000808200808200200800000828008000000228008000000800000000000020000808828208020000a20000008220800020008000000008220000200000800200000020a00000220800000000008000020020800208000828000000808200020008200000a20008200020000000008000000208008800008000800a00800000000808000800228220008028800008000800820008020000200200028200200800000008200800000200828028000000808028200820008008000000020000028000200800a00020000020800200020020000200808028800200000008000800020000800020008020800000000000000a20200000000008000008000028008000800800020008020000000008200820000200000200000200800800020000000200800208200000820020200220000000020000000000020000000000000a08000000220800000820200800800008000220800800808000020020000000020000020000000000000020008000008000000000200808200200008200000200200000000000220000808a00800008000000020020000000008a00000028020200000820008000008808000020020000028000200000200020008000020808008020000a00000820820000200200208000008020200000020000200008000808000020000020008200800200a00028000020008208820000820200800800000200000820008020200000000800208200800020000220200800200000200800000a0080800802000020080,
-  0x20000a20208828008008800800208020000200200800000220020008028000020000200020000208200000028008000020800800000208020008000008000200000828000028200a08a00800020000000220000020820800000008008800800200820200020000008000028000008000000200220a00208008020800000000028020000008220000000a00200020800008200000228000008800000a08000020000000828820000020800020020000000800000020028000000200008000000800220000200000200028008000800808000000000800208800808208000000800000020000008a00020020200008008000000a00000008808020200800800820220000008000000208020200008820008000800a08020020800800800000208200000800000000200200020008208200a00808800020000000000800008200008008800008a00008000008000220800000820028000000020008000000208008828008200000808000008800000800000200020008000020200020800800000000200000800000220000000800000000200208208820020800200200000020000800000000220800008020828200000200000028000200008200000200000000220000000000208020020020000200200000200820208200020200000208000800000200000a08000028220008800828000000008208000020020000200808028a00000a00028228000000200020000200000008808008800808008008008200a00220800200020800800808000000800008020020000800008028020800208800000000220000028800008000000200000020000208200800220000008000008200000000020008200000a00820820220800208200820000220200008808000220000228000020000a00000800000200000028000000820000228008020800800200800000020800a00820008000008000020000020000208008000020808020808000200800820000000800208200000028200200000800008800208000000008a20008000800000020008808028000800000000800200020800200000220820000008020200000000008000208020008000000228800000800020000800008008020028000000820020028200808000808020020208228028000800000200008200020808008000020020000000000000200808020020000800200000000020000800828800000200a00200000000a00200208028028000800200000200200000020020000220000220000000200808820808008000000000000020000208008000008a00000200000000000000000000000000008020000208020a08200008008820000020808000200000020000020000008200820008800200000808200800000200820020020000000808000a00208200020000a00800000000028220,
-  0x800020000000000200208008208000a00000800200000208000820000820000008020000020208800020008000000020000228200000008000000200800008000200200a00a00008008800800800000000000000000800008800000020028028000208820000028200000800008000000208020000200000800800020220820008008000208000000800820200800000020028000000200a20000200020000800008020a00008020020008a00000208020020000a00800000208000008008000008220208a00000000200800820020000000008008000200a00000200020020800800020020000020000000000000000200808008000020200200000008220000000000220200000008800220000000200028000a00000820800220800208208000000800200000800200a00808008008020020000800028020000000a00800020020a08008000228000000000820000800800208000028000200820820008200008208028000a20000000028200020008220808000000808000820008a00000008800028020000200000000020000000000208220800000020028020208000000200020000228000000000208008800000000000020008028000208800800200220200800008000020000008008008020800000828220000800020000000800800200000008200800820008220020200a00020000000200800820000020a00020020028200008020000008020000000000200820000028028020800000020028200000000008000200000008008020200820000828008020200200000800208020000200008000a20008200800000000200200820200000000000800000800200000800200000008008000008000a00000000200000800208008020020000208028000000000800800220020000800020200a00008000820000000008820000008020a00200000000200800808008000800000000000020000800008000008000a00200800008000000008020000000808008000000820a00020800220000008008800000220008200020000200000800000200000800a08800200000200800000000200200228020000000200000800208000808000800200000000000020200800000020020000020200808000200020000028000008000200200020008000008820808208220008000800020a00800020008008000000020828020800800000800008820008028028000220808008000020200000a00020008000000008008220800208000820000000000800000200020200200000000020200808000200a00200020020008800008800008200000808008800020020000000808028a00000800800028820008000000020a200000200080080008008000080000002088008002000200000208002200000080000000200008002080000000202008008,
-  0x20008000008800000208000008000008000200800820800000020008008800220000008020000208a00800008800000000808208800200a00200008020008020200020000020000200200000008000000000008000000800008828008200000020020000800200000000008a20000000020000800008820000000200000a00000000000800000000000000000200008020800000020008000820208208020220000008020008008220a08000020000000800800028228000800000000000200800020028220800200000000000800008800800020000200008800200800008800008008200000a20008020000800200800000020000220800200800a00008828000000808808020008000000020800208000200008020000000a00800000000000800a08008020220200000820220800000808020000000008000000000000008800028000000a08000000020220200200800000220008208000020a20000020808008000200000000200000008a00800008200000828000200020208208020008800a00800800020000000a08800220200000000008200000a00020800020020800208000008a00000020020208000800008008008a00a08800000208200800220800000020000020008020000000800000000800008008020000020000800028000000000200000000020000200800000000808000000020020000008028008200000028000020800000800820000820200020020000200808200000008000000020020200200000800000000a20000020020220800200808000220020000200800208820200000808000220000008020008820000000808020000800020800200a00808000828200a00000020028000020000008800020800208008008000000000028020020020000800000000020000220800200800008200020000000000a00020208000000000000028a00000828008000a00000800000000000800020828000000000028000220000800000020020200200200020000820808200800220000200000800008020800008008028820800a00020000020000800000220020200008028000000200220000208800000008800200020000008820200000208a08000020820008020000200200808820808200000808000000008000000808008008800008800000220000000800800008820800020000020020800020000000000000a00800200000800200020200800000220000000020008808820200200208828000000020000208000008200200800020000000000200008000800000008000208000a00000000228020200800020008800200800820000200208000000000800008220008000220000008800000a00200020808200800000200020020000000800000208220008000000008800a0080000002020080800080002802,
-  0x20000808800200200a00028808000200000800000220800200208020208820000000000008020000800008008020000220000008020000200008000000808000820220000800800800000000808a00800028200000020800008a00008028000020200008a00000220000008200800200020000000828000800000200800000000800000000020820000000808000000000800008008800000000008000200800200008000000a00220000020000000228020008800200a00020000020000028808008000200220008028800a00000800200000800000008000800800028800008000200800008020000008800020200a00000000800208000000828000020200208a00020020200000208800000020008000000220800a00200800008000208008000000000000820000208020a00808000000200208800028008020008820000200020008000028028000800000000200000800200820028820200020820200200000200008000000a08000808228000000800808020000800200020200200000008000028820808000800020020000000000200220a00028008000000800a20800200000808000008000020008008800000800000200000220020000008800220200200000008000a00800a00008000220000a00008000000000000000000220008220028000800a00828808020000008a00820020000000008000000800008000000000200000820020200000008220000200200a00000808000200000220020228020000808000200000000000800208820000800000008800008020020200020000220000020200000208800000a00200228008020020000000800000820008000020200a00208800000000020800220008008020000a00800000800000008020000200a00200828200020000000820000200000828000000800008000020000800000220000000200008a28000020020a00228808008000200800000008000000008020008020200000000200800800800000000a20000200028008200000a00000000000800200020020200000008008028800000a00020020200208000828200800a00020000028020000000800020200800200008000220200008000008800800000020208000000000000000020208808820000000000000000028000208820808008200008a00000000a20a00208028028000000000820220800808200000208000000020008008020800828008008220000820808000200000800000000220a08208000200000000020020028800200a00020000220000020820000020200808020000800000000800000020808808008020800008020000228200200a00000200000a00008800020800000800808008a00800200020008200a00800000220000008020800000a20008220008020800200828820000020000000,
-  0xa20200008800200200208000008000a20008200000208020800808000000000208220000220800800000000020800000808000000820000808808208000000000000020200800000820208020808228000020800000000000000200000008008000820000000820200a00000808028000220000008000008000800000800000000000000000200000208220820000000200208000200800200800000208000008820000200800800028000020200000020000208000000820808000020000000020008000000808820208800000200800000820008028020000a00808000008020800800000008228000000200008020a20008208000000000000220008000000808800000020800208800000208800200208028008020000820800208000000020808000000008200000200200800208800020020a08008800020820000000000000200000200008020a20000000000000220800020008000a20808000808008000200020000028000000200020028800000800020000000000028020000800800000808200020008208000000a00200008808000800000028000008800000a08800208000000000028208820000220020000a20000200008000200000028800200000008028020020200200020000000000200a00020020820200000028200200000000000020000000200028000220000800000000800208028020200800000000008008800200800000200020000020800008200000220000008220000200820000000008028000000800808228000000000800808008008000800800020200000200820008000000008808008000000a00000020000000008220000220200800020800000800000200008000000008208000020220208008800000820008200000000200808000020008000000a20000020800a00020008200000200008028208800000000000008800000020820208200008800000000200208000828000000000008800220000a08000808200000a00200828008820200008000200a00000020020000200a00020000020800800820000008220808200000000000000200828200200000800020200800208800000028000200008800000020008a20028008020000000000220000808a00800200800008200028000000200000808000000808800000020220208800800008200000808000000020208020020000000808800800000a00000208800020a00000800820028800a08000000000800200000000008820800008008020a00000220800208020000008000000000000020008008800a00028028228020a08008000020800008820800000220000028008000000000020020000020800028008000000008000000020a00000000000000000a00a00800000000008000008000a00000a00008000a208000000080000,
-  0x8020a00200200800028000a00000828000000000808000008800000000028208820000a20000000020800020028000200008000800200020a08200808020000a00008000020000800008000000000008000000000020000008000028000800020008228000000000800200000800020008200a00000200800200800a08808000000000008000000000800000a28000020000000a00000000000800800000000220200028028200800000a08000008800200200000000220208008008000a20808800000000020200000008200020000000000220220800000000008200000008008208000a00800820200200200028028008000000000028000000800000808020020808000008220a00000208020008000000020020028000000200800000a00000828800200020200a00000000000a00000000228220000228800000800208000028000000200008020000000000008000020800200020800000820800000020000820808800008220000000820000020800800000800000200200220008000020000200000008000000000000000000008028000020800000220020000020000208008000000808008000008200800800800200820000000020020220000008808200220a00800020000820008820808000200000a00808020000000028020028a00000820008028000200200820000200008008008000800000028000000a00008800020020020808a28000200020200000800008800000020020000820a08200000200820208020028000000000a08000000200a00200008028200000020800020200008200800228000200000000020000a00800000000200008020020008200800200008008000208820000008020000a00008000a00000200008200200200a08000000000000000000020220000008028000800200020000000800000020808020020008008008020200008020000220000000008000008800208000000000200000820020200800000820000008200a00200020020000000000000020000000200800000200a00a00828008020800008820000800000800020000200008000000020200000220000000220000008008200220800020000000800800800020220000008200000008000008008020008800200a20008020820208800028220000000208008000820200000800008200800808000008000000200800220a00008000020000000808000000000800808000008200000000800000000000208200000000800200800020200800000208800208000000028808008020208000028008020000800008000200000800800200a00008000028220800800000028000000200200000000020008800000200200800828020008200208000008000220000820000020800a0022800000000080020082820000080080,
-  0x8020208a20000000020200200808800000020020008200820008000000820000000200200200800200800a00028008000000a08008000208020208000020200220000020008000200000020000220020808008008000000008020000208000200820008020000200000000220000000000820000000000808008000200008800020228000000200008200820800200008000000800028000220020200808000208020200000808000800a08220020000800800000020028020008828800000000800008020000a00000808808200000000000020000000208008000208820000008000008000800200000008020800220800020000008008008220000800000000000000800000000020200200800020208200800020020028800200220008000020000020008000000200208000000000000000020000820808808000208000000820000200800a08000020008000208000028008000000828800000220008200020028000800000000020020208800820020800008020000200020000000028000800200a00020200200000000000200220800008808020000200000028200820800000800208800000820808000000000200020000000000800000000200000200800020200008020008000000800028020008000008a00000208000008820000000000200028000008020200020808228000800000800000820008008020028000000228800020000000200020000220008008000000000000820000008800800200820000200000800000220000008200000000000000000000028800200000000200000200020820000000208820008028000000000000000200808a08800000220000000008000200800a20820028800800200020008a20008800000000000008220008020200a00000800008220808000000000a00200000008208000000020000000020000200000220000208808000000a20200a08000020800808220800200020000028808220200008000800000000800000008028000200208000000220208028020000200008000000008200800000820200200800200000220800008220000000000000000000220020200200820028800200000808200020800208000000000800000020000000000020000020800800028020008000200200808200020008808020228200008028020200800000228000020a20000200020000020000008008000000200000820008000200008820220000000208020020800000808800000200008000008028200000a20828200220000020008000020200000800000200800828008020000000808000200220000800820008000808008000000800808800000008020000008008000020000208008000000800000000000020800000820200200000020008200000a08800020000000008020828028,
-  0x8000808208800020020800200800220200000000020200020a00808000228200208808008200800800220008008a20200000020020020008a08000220800200000800020800000220800020000800000000220000008000020200220808000008020a20808020008020200000008800020000000020000200800000a00020208020800200000000020008008020000000000000020008800000a20000000000000208000220000000200820208200800000800000000008800000008000000028000000220000008000020000a00000020200000800800800000020808200800008a00000008008000000000200000200000200800820208800008028008000000000000808020200000220000020a20000000008228800800020828020020208200020000220200000808200000a08200020008000008800000000220000020000000020008200020028000000020800000020000000800220800000820000008800000a00008020220000000808208000000a00800000200000000820200200800028000000800a00008800000820000800800000200000800008028020008200000220020800200008200020000208028200800800820008008820000008020208020208000820000000000820020000000000800000028000008800008000220008008020000800a00020000228800008200820208000008000020200200000000000008800200220000020020808008008000a20000000828000200000a20000008000200800000000200000828000000800000220020000a00808800000000000000028800020000008008000008000800020020220000a00000800000800200000000008020008220028000000208200028000200800008000220200008200828000000000008008200000008808000000820008020028208800008800020020a00000000000008020800800808220000200020008200000800020000200020000208000200020200008020008000800800000000a00200200800020000000020008000820208000008220000200200800208800008808020028000000820000000000a00028020000a00800800000208000008008800200200200028820008200800a00000008000008008020020800000800028008020a00200000000000200800020008000000800008220020000008000000a00000808808200000200a00820000000008028008000020000a00000028000000820800000200000020800200000208000800000000000200028028800208208020200020000828000200020000a00008000a20008000828200000800000008200200800020020020000000000020220800000008000028020000808000200800000a28008020000800000828000200000000800220a008000000002088000002000082088000008,
-  0x208800000020000820820200000000200028000000000800808020000008000808220800200000800228000200008020000000000200000008800200008000000000008828000020220008020000008020008000000000000008020000008200000220808008000200a08020000a20208000000200820a00000028008200008a00000008200008020008000820000020808000000a00808000008800200200020000020008800000008020800800020008200808800000008000000220000200000000000000208000000020000020820000008020200000000028008000020000a00000028a00800000800028200000200000000020000020008000000200000800200000008800020028800200008800000220a00008028008020208220008200200000808800000200000008020000800000808000220800200008020220a00008820020000a00808200028028000000000800028000808000800020000200208808220000000008828008800008208820200a00200000020000000808008008000020000800000200200000000000200000a00200800200800800220020208020000000000000000200800008008020000208000000800008020000000020000000000000020200000000020a00000808000000000000008000020000200800008008820200220000000820000000800000200000800000020200808008000000000000828820220000a08200000020000000000808000000a00800000008a20008820000008020000020800200220808000800020000800820008000800a00008800008000000008020200200000028028028200200200800000200008000000000800800000820028800800000008228820808200020020a00200800800208820008828000000020200820800000200008200000020000008208000208000200808020000820200008800000020200000008200020208200008020a00000000820208200800a08008200a00000020008020200000008000008000000a00800200000208000800008000200020020028a00800020800008000008020000020800800200028000000000008800020800000200820000800008008008200000000a00000000a20800800800000200800020000200000800020008000200200220000200000a08808000028200208800800000220808008000000000000020000020020000a00000000a00800020008208000200200008020000808800020200020008000008008020000208000000000000200000220200000028800000200000028008020000a00228028008000008000020200000208000020000200008200020008800a0000000820000080082000020000000000082800000020080800820000080880800000000000000880000000020800000000000000820000802,
-  0x8000000800000220200000028008008000200800800200820000000000008000200028000200000200a08000000000000200020000020008000008200000a08200008200000a00200000200820808208020008000000800000000220200220000028a00208800008028020808200008000000a00000820020200800800800228000200200000008000008828020200000800800020020800000200000228000800000800000020008200008220a00800220000000000008800000020800000020000008a20808208000000200a00820800020200800008808020000208000800000800000028008220000000008020000000000000820000800008000008028000800800000020200800020000020020800000028200200a00000000208020008000020020800000800008008200200008020000020a00800800020000800208000020a00a00208000000000800000000208800200000800208220200820800000800800200008000820200a00028028220000228000000000a08220028020800200000008000000000000000000800008008800000200808008000020200008a00020228200000a28008000800800020000008000200200000208820000808020220200208800800000a00200200028008a00000020020220000000020808220000a08000000000800000200800020000800200020228000000000008000000000028000000000000a20028208000008808808000000a00008800008200000028820008820000008020220220200020000000000808220020008000008000020200020000220000000200000020008020200200800800200020200800000008000000808000200000008008020000800a08000000000220000220008000000000020008020800000008820000020808a00820200a00008000008008200000800008000820200000820020000800a20800000000200028820208000800800020000800200208020008000200000008000820a08800020000020800000008000000008a00000020820000200028020000000208008208020000000000220000000000800208000000000008000020a00000000200000800208800000020208000020000a00200200820200020200000020000000200000820000800800000020000020200000800228020808008800020800208000800000000000220828228000800000000000000008028828008800008200000000020000020020000000008000000000a20008008000220800800800020000020800800800008020000020020008000208000000008000a00a00028000020000800000000800008200028000000000220000000000000208020008000008020808200220208800000028220000820008200200800a00000000a20a00008000208800200020008200800a00,
-  0x800028000008000828000020800000020000800200220008000220008000808000a00808020020200800000028000028020000008800208a00000820800000000a00800028000020800800000008000800800000020020208008028000200200020800000820008200000228020008000820000a20008020000020a20000200000008000808800008000800000200820000000000000808000000a08008800220200000028020000000200000020020800800220008200000008000000000800a00000000000a00000008000200820800a00000000020008028808000200000800008000000208020800008000808208000000800008028808000a00000220028200000a08808800228000008000020000820000a00000020000008000020000200000228800220200200000000028000200000000000800208200000220000008000000208200200000020028000000020800000000800008800220020a00020008028000000008008020000808a00000020020000008008208020808020000008800000820808208020008008000020020a00000020200800000200828028000000200020000000008820020200020000000020008000008000800200020800808000000000a00000800028200200808800020820000800020008020200008000008200200008000000000000200000028020008008008000800200200828208800000020020208800000200000028020000020028000a20000200000020200200800000020000008000808000a20000020020008000800a20000200800000a00000008020000820000000000200828000000000000000000000220000800808220220800028008208200200a00800008800000008800000a00208820008000800008808000020220800000020028000000008000020800208200000000000000228820200800200208020000200200008008000000000808028020800800200000228000800028000200800000220808008000800000020008000008200000208200208800808000220000020020000a00a08000820000000008020008020800000008028008000800000028020000000000800200000000008828200200208020000008800008000828220000000200800200800008200008000000000a20008020800008200000000000200000000008800a00800000000000808220020220020000200800200220a00000800000000000220008000020808800800000000208820000000800008220000000000000a00808220000800000000020000800028008228000000200008020000800008020000a00000020000008820008008008000000a00220020200220000800808000220000028800028000200000020020800000200800000000000000028008000000220028008820a080008200,
-  0x220008020000220a00000000820000000800000000220000000a08020220000000000028000020008008020000a00200000008000020000000808000220000000828000800000028020020820000a08000220000200020028000000000020008000020800000000008000008a08800000200008008820000000200200020000000208200000208800000020000200820000a08020020000000000028000000000808808200800800020000008800000020808200000a00200000000200008000800008000a00800000020200008a00020000200808000800220800800020800020200200a00028020020008200000008220000020008000820008000008000a00008a00820000200008200808020000008028800220000200020028020820208000800000820200008808008800000208020000000800000000208020800a20000000000200008008020800000820820208020800200000208a00008008800000000a08008020020800a00820800000200000808800020a00808200008000000800020020000800200200000000a20000828008008220000028000000000a08000020228000008800000200020000228008000000200808020008800000000800000800000800000000820200828020000020008200820008000000800808000000008000000028a00200828800208820a00000000020200200000808208820800000020008200008020000020000808208808000220000000800200800000208000208000008000020200020000008800008800000820028000200000000800020000000020008000200208200000008a00800828820220000208008020200200000020820008000208820008000000000800028008020000000800220820208000800220000000208008220820000008800000200000800000000a00000200008008200208200800028020000000000200000a00008008000000000020000200020008008000000000200008000208800008200020008200800800000008000000820000020800a08008000000000800820808000800008200000008000008800820000200a08020000008000000020800220200808008008020020000008808208200000200020028000000008020020820000800808000820000808028000820200200000000020000800000000200a08200000200a00800800820000000200200000020a00000008008000800808228000008220a00000028008000000820000200000800200000200200800000028020000000800820000820200800020000200000000000028000200000000000220000228008200000808208800028000200000000200020000000820008a00000028000000820800008008000200008820800200000800800800000820008020028000000a0022000020800020,
-  0x200800000020000000008200000a00800008020800008220000200000800a08800000000000000808028a00200020800000800208808800020200200028000008000008000020008800200a20020200020808800000000020800000028200800200008008000000000800000008a20000000000000800208800020000000000220800200000808a00800020000200028820020200800020008020020000808800000020008000028200800008020020020820208800000008000000220008000000800000000220000200000008200000800000800000a00208008820200220000800000020000200220000028000008028008020820000208008000000800228828220020000000000008800000020000008020800000000000000808000828200020000000000000020008000000028200000a00000220800000008000000a00000000020000000a08020020020800208020020008220808200008000020800028000028000a00820800008820808800800228000000020008008000a08000028008200200800000008000000a28000000800008000028020000800800800020020008008800008000000000828200200008028020020000000a00808000020800028800020020200000008000a00200228020000000800200020200800200028820008000200220020000000000200800200000008200808000200008000000220000000820020020000000000000208020000000000000220000800000000220808a00000208020008000000020200208208820020800000a00008000020a00208000000800000028000008a00008008020000a20008a00000220200000828000020200000028020020200800800000200820008200000020200200020800008800808820000000000008000000220020800220000000800800028008220000800808808008000800200020008020000820008200a00000800000000a20000a00820208000800a20008000000800000800228000200000000008000208808000020020008008808000020200000000000800200000800000000808208000200020800200000000200200000828220000000800020000800208800000200200a00008000020800000020008020000000800800200200800220020008000000008000028000800a00020020000008000000000800800028000008220008000028020020808000000200000000220000220000000828000020000000200000020800208800800000200008008000028800000000008028020800200008020800008200000208000000000008000000000000820000020200820800208000000228008000000200a20020200000000208000000200008008828220000200000820000000808208000008800000000000000800800020000008800a00200008,
-  0x808000000000200808000020228000200808828008000008200800000820008008008000820208208008008000000800008020000000000000020020000200000000000a00800808228800008000020200a00000820800008200000020000000a00808000008000020008820008000000000008808028800800000020008820000200000208800000000028000200200028008008000008000808020200000200000200020a00000808220200800208000020800008a00020028000000008028000000208820008020000200200008008000000008800000000808200020008000200808008220000208800020008000200820800200000000800020000000000000000000000008820800000200008208008000000000a00820228820a08008000020a20008008800000a00800808008020200200000008020020000008000200820000000008208800800828000200020000200800200200000008028000000000800000020200000020000008000000200808200200008000008000a00000028020008000000200000200a00200020820000220000800008000220008200000020200800008000020800208020008008a00000a00800000020200208000208800000000020200000808008008028000808000020000200800020800000200808008828008000200a00800000820800008800020000008028800000200208228000008020208800000000000800808008200000000020808200800000800020220820800000020220220000000800008020000800020000200000200028000000000028000000020000200000008200200020020008000200000800020800208800820200020200208020020020808a00000000020000200000000800200208000228200800000000220800a00a00020000000008828800008000808220000000200000000020000020000028808000800200008020200000800000808008000000800800000020000820028000800800228000000220a00000800028220008820008000020a08008800200000000a00000000000000808020000a00008020000000200208020000020000a08200000020200000800800200200000020000220000200008000020800a08008000208000000820020208200000008020008000208000020028000000000008020820200220020020800800008008200000808000020200200008000020000000008a20000008000000200008000000000028008220020808220000000a00000020020208020008008000008000200820800000000000a08020000220800800828200000008000000000200000008800000000800a00000208020200208000020020200820000000800000220000000000800000008020000008a000002202008002200000208002000008280000000,
-  0x200800000000008008000008a00200200000000000200000000228020008220008000800808000020200200800000000020800800a00800000000000020008200000800808008008820000000000220020808000000020000008208020008800000a00800008800200800000200020208000028200220a00208000000000800220800008000000000808020020008220028020800200808808200800800000000028000000008008000000008a00000008220000200008200000000800808000820800020828008200000020020008020208000000020200000820800000a00000820000000800000000020008000800000000020000000208000208a00000808020028020800000000220000000820800000800808800008008800008a00000200220800828800200200208000808008a00200208000200020208000000028820000028020000000008000008000020008000020008000800008000200020000008828200200000000800200020208808000020200008800000000000008020000008800200020800000000008200008000000000200820000a00800008028008000008200020000800000800800000800a08000020028020000a20808208000800228000200000a08008000220000800208020020800200000000220020208028000200000800000008008020200800808000200000000000020220000008008020200000020008028000208200000208000000020000000000800020000000200000000828020000000000008200a20000200800020000000008008200000a00000820200000000808000200800000008000028820a08800020000000808200808200020000008000208000800220820020800a00000800000820000820808000800808208008020000208020008200000008208000020220000220000000000200a00800000820800000000228020008020820200200200000008000020200820800000000808000808020800008000028000a00800000000000020a00000800200200200000028200200808820028028020200000000228000008800000000000008200020008000800200028208000200a00000000000008800020000a00000208020020a00800800008200000800020800220800000000008000000800228000208000800a00000000020200000000200800000800020008000008000020000000000028800000000000020808028200200a28000000000808800000020800200008000208a20000a00008008a00800220008208000000228800000220a00020000020800200000000208020208800020000200000000800208a00800000000000800208820000000020000a08008020000200208000208800000000008200800008000000220000000008000200a00a0000000000022080002000,
-  0x8200800a00008020800008028800000000000020000028000000200020008a00008008000008000000a28000000000000a00800028200008820008200200008200028200000200800800200000000008800200800008020028000000008008000020000200800808020000800028800020200000008028028200000020000000000800208000000000008008020200220200000008000200208220800008000800800000020000a00220800000000000000000220800008000800200000200020028008820200008000008020008800028000020000800008000220808000000008a00200020020008000008800020208020200020000200000200a08008000200200200020000020800008808000800808020800220200000800820208000000008020028820000008800200200a00000000008200200000000000200008800000220020a00200000000000800800800000020000808020020a20008000020200800a00000020000820800800800000000808220008200800800020800000200000000820000000000000000008200008020000000200008820000028800808200000000020000a08008020000200000820000000200208800000820200a00820020200000008008000800000020008028020808020000020000000000000000000200220000020200000020800020000008a08820020020000008008000000000020000028000808200000008000800a00808200200800200028008800000a00000020000008008000000200200000000200000008808028000000000020020220200000000800000020208000800200000200808020008020a00000020228020208808800008220000000000000020200000000008200800800000020a20008200008000200800200008220000a08200020000800008800808008a00000000028000000808200028020020000200800020a00200200020028200000008020200800000800800008200000828008000000208a20008008000800820800200000008800000220000000000808020000000200808220820800808000220000208000028000a20000208000000020808200008008000800020008220220000008028008800a00800820200000208800020000020000020800000200000808000020020000220008000000008a08000020800008208028220200800800000028000800000000208020200000800008000200008008008a00208000008008220008028008020020000028800000800200800008020800008800000000020000008020008000000228000000020008200020020000000028000200000000200808000800800020028200020000000000000800208828008008000808220020028000208020828000000000828000200220000020000208000000000800008800,
-  0x8800208808008008000200000000000820008a20800020000000828000000800808200020000800000000020000000008800000020020200008000200020000800000008800800a20020000020000208000000020000020008208000000a00800200000200a08000228200008008800200000200220000020820000220800200200800a20000000800000020828000a00000a00000008000008800020200020000800008008200800028020000200a00000020000000800020008200000000020000008200000020800000800000008000020000000820028208800008000000028000808800000008000800008000020200a00228000028800000008008020020a08000020000000000000020200000800200000000000208200800000020000220000020200208020800000000200008008000020800000020028820008820020000000200200000008800000020828008000808000000000800808220000020200800000000020000800000020028220008000008000800800800000000820a00020800028200008000000020020800000020000200a00000008000800000000020228000008800008000000808000028008200000200800008200000820000020200200008028200a00200008000008000000200000220820000808800000020000008000008800000800800200200800808000200a00808220000200000000a28828028000800000000020800200000008008000000020000000000008800800200020808020800000000000008020020000000208028008800200200000008800000000000200200008000028008000200800000220020008800000200200800000820020200000800800200000000000000028000000028800208220800800028000000000020008008020000820800000200000000008008000000a00020200000200200000220020008000820000800200208028000000008800028200020000020800000800000200800208800800000000008000000000000020220200800008208220000820000008220800a00000200020000820000000020a08000800000000a00008808008020200a00020200000200008020000000000200028020a00000000820020200808800008220200000020008020800200000808000020000a00820000020000820800208020008820000000800a00a00020020000000020000000220200020008228000200028828000800808008800000200000020000008200800000000008000000000820208000808220000000a00800208000220200a00828000000000800800000000200000000000000020000000020028000800020808208020000200800200020000008008020000800800000000800008008800000200000820008000000000820000028000a082200,
-  0x820020000008020000000800000008800020000200008000000020000000000028000200800008200000008808000000020800200000000020000008008000020208000820200000000000020020020000200800200000000820000000800000008000028200a00200000208000000008000220220000020000000000000000000028800000800000200800000008028008000000228020000200000a20828020200000800800000020000228800000800000020028020800200800020220020000028008000000200800008028020a00800820208200000020008000000a00000020208000200800000008000208200000000000000028800200020008200020028000000000800200200000808808000000808028008020200a00000800000800008000020020800000000008200820a08000000020000008800000000000800a20000000000208020020020800800220800208020800000820000800000000008008800000a00000000a00a00020000208000000828808020000200020808000a00200200008008000808808000008000000000828000220000800000020800200000800220000000220000000820200200000200200800808020200800000a00000220a20208000808000a20200220028000000000220800000000000a00000020000000200000008200200008000200000200800000228020000028020000200a08008000008020008000000028020800200808200020a00000028200000000820800008820000008020220200208020020000000800008000008000008200000200220008208000020820800208800200200200208808028000800000000208200200008000000200008020020000020808020820200000000020800000000008020000228a00800200820020000000000000000020008800008200800200020028020000000000000008020008a28008000020000208000228000200000800008020000200020208800000008008008020000008020000800000000020020020008000800000800808200820000000a00020020008000800000820220000008000000008800000220000008800200020808000020000a20008000200000008800000000800028800200800200200000000000008808020200a20000a28000028000008200820000220800800008000000008208000208000800a28000000800800800000000a20200000000008220008028008000020a08220000028000000800000000a00208020820000000a00200000200000208000800208800200800828000820000220028028800000800008020220000008800020000000200020000a00200a00008200000000208020008a00208008000000000000008000020000008020800000020000008000020220a0800002020000080022000020800,
-  0x800200020008a00200008008008020208000020000a00a00000800008020008800808220800200020820200000000008020008000000008000000020000800000208200200800000008a00000820800220000000000000000800008028020208000200000000020000000a08020000a20208000800000000208828008028020000000000220000008200000020020008020000020800000008800000020808800800008200208000000200020000020020028020008020020200000800a08008000200200028820000000000a08000228800800200000200a00200800800200020008200008000800000000000008000008000000000020200000008008200000000820208020000808800220a00200000800000200008020028020000800a20800208000000008808200020008200028008000800200028000820000800800028800000820808000200208200028000000000220020000200800028800220800800200000008200000008800020020000008820000800208028028208020800800000008a20000800008000200000808808000020200000008220800200a00000000000000008000000200000820000208a00800008028020800200000008200020008200000200020008000008208800200808000200000008800000000000000028000000800000020020008800200220000000000000808000020020808008020220200800800800008800008200820000020200008828000800008000008028200200800000028000000008000200800000000000200800000008000208020008a00800000020000000800000020200220000000800a00000000000000000008000000820808020820028000000020828000800808000000028200000800000000a00000008008020000000820008008200808220000200820a08020028000000800a00000000800800008000000000208020000000000a00000028000000a08000020020220008008800020a00000200020000000000200800020020200008000020020008020800000020000020028000000808820800008200000000000000800008220808200800200208020000800208200800000000008000820000000808200000000220000a20008000200808000008220000000000028000000200020800208000000008020000000000820000000800000220000020020a00a00028220000008000000200a00200208008020000000808008220020200a00800200000200808800000220000000000008a00208000000000000000000800020200208028808028200000200820000000a00800820200020008000820000a20000000020020800000000020000200800000808000220200000008228800000000020000000800a00820208000000000020200000008820000000220208000,
-  0x820008200000008008200820800028008220200000008000008000000008020200020000800000208800808028020000020000020020208000000800800000800200208800220000a00200008220020000008800020200000000008200a00808200020000800a00a00008020200000000000020020808000800000200000820000200020808000000008000008828008000220000a28008000020000200008000020008200008220200808000808200200800a00000220800a00000000000200200008808008000800820000000a20008200000020220800028800000800200028000028000200228020000800800000020000000000000000208000200008020000000808200000200000000a20800000000008020000008a00000020000008000008000000028200000800800208a00808820000000200008800820000200000200000020820a08220000020000000200820000020800a08020008820200828000000020208000000000a20000800820000000808808800220200a00000020220000800028808008020000800000000800000008800000020a00020000020800200000800000200000020000000800800008808208800a00008028200800000a00000000a20000000808200020000a08000008000000200000000000000000808200020808008000028000000008800000000800200020200000008808020008220200028000000a00a00800000220020000820800000220000020008028000000200020000800008200820000000008828020000820808000000020000a00000000000000800000008000000000220008020200800220008208000200000000228000000800000000800800200000020020000a00800000200800808000000020008000008220000000000000000020200008020020000000000820000200800800000008000800200800028220000820008000800a08220828000200200000808008000000008820220a00208000000008820200008008000220a00220028008000000228000200000a00008000000000800200020228800800000000008000000020000008220800020000000820a08820000020000000208800000200808000820008200000a00020220000800000000200000200020000000200200800008008200008800028028020000000000200000000000008000000800000008008800000000020228200000028020008000008820008028000200800820020200808000000000800200208800020800a00208008020020000200000200a00000000808000a00000008020028000800800008200200008228000220000008200000220200800200808000820200000820000220000820008008000008008008008000a000000202280008082080002008000000280000000002008080080000,
-  0x20a00800800000000000020000008000000a00000000200200800020020000800028008200000a00000008200200000228008000020000000800000200008800820000020a00000000008a20a00000800028000000200000220800200000808000a00000020000020800008808020008020200000800000200000200020028220008000020208000000820000000020800000008008a00200220008000020800208020000220000020000008000000828000000220000020000220020000808000200820000008028020200000800808228800000800000200000000000808000000800008000008000208020000000000808220000000000008208000008800000028800020000200008800000800008008000200020800000000000020208000820008000800a20000000000200008808228a00000008008000020200800000200800000808000208000a08200000000a00008000828020220000800800000a20200000000200000a00020000028020a08800000228020000808008200800000000008000000000820020028020000a00808000000200008820000200800200800028000800200800008200200020800000a20808200008000800a00020000200220800000800020000808020008200200200000000200000a00008000200800008800028008800200808028008200000820000020200808008800000820008000800220000000000020000800008200800020000200000020008200800000008008a00200000800000000800000808220020000020020008200200828000200000208200800200a00000008820008020000020000000a00000000000200000800020008220800008208028020800000a00000000020000200800000820008000800200200200200028000020a00820000028000808200000020200200200008020800200220820000000200800820200000000008000200800200200028000200008000000200000800200008000800200000000200000200220000000000a08800000008020000828000008000200820000028a00008800020020200008020000200000800200000200a00200808008008000008000000008820000000000000220808000028020200800a00008008000008800800020200200020800000200000000000020800200800020200200008808800000020800228020008200000000008228020000008000000020200000000220200200000008200020000800820000020008828020208200008220000008000800000000000200008208008020800000000800200000200020000000020000008000200020008808000200000200a00000000020000000000008000000220800000820000000828208000000008800220000a0020802000822000080002000080020000000002002020800,
-  0x20008008000800008000000220008000008200200800000800008800200008000008220000020020008000800020008008800200020000220020000808808000800200008008000000a00008020200000008208000220000200800800200220000020020000200200020800008020008800000200200000008800200000200a00020000800008800000020020208000800208000200028000008220008a00020008020000000008020000200020008200800800020800020000800800820208200208000800000020200800000028000000000028028200000008008000200000220820200800800200008228820200000000000220000020000000800000208008028820a00800800000220000000800000200000200000000000a00020020008800208008020028200200000008000200800a20020000020800000000000000808200000000820808200028008000000800008200000200800000220020200800000200000208a00020000000808020020000000800208800020800200200820000000000020828020000a00200000220a20008800000000200000000000008020000000000000020000000000200000008000000200000800828000020000208008000000200008800008000220008800008020220000020008000000800020000200020a00000808028000800008008000800800200000028220008000808200200000000000008000a08a00020020020800200800200000800228800000000200228020000800800800000200800000028008000200000008020000000800a20000200200800000000000000a08000008220000200000808000000800800020008000000828020000000008800028008820000200800200220000a20800000020200000000028000800a00020000800000208000028a20000020000000000008000008000000800000808000000008800000200220008200000220000200800028020820000008020220800008028000000820000028000008000000000800200000008028008200800800200000220800000000800020000008800800200200008820808000020000228000020000000200008020000000208008020200000000020220800200200020020800808208000028000008008020208a00000800008000a20200800820008000008200008000800000000020020000000a20000000000208800820008000200000020000a20200a28000000800a08020808220200800800808000220000000020020000800208000200000a00800800000200200000008000a00008020000000200208000800000200808028808020200000208000200000200800820228820a00000800000020008008008008800000228000008020000020000008000008800000200000a08000020000000a00a28028208,
-  0x800200a00820220020200020808200020008008000000a20808000008020200800800000020800000220800000000800000820028000800200000200200008020808200000808828000000800200800800028000000800008220020000020028008800000220020000020000200020028800000000008000200200828000000020800020020020000008820008000000208228808020200a00000000000000208a08820000220208008800200800808000000020800a00020020008000808a08000200220000028008000000200800000000800000808820220200200800800000800000028000008000800200800200000000020000020820000200000000200000000800000020008000020220020000000800008000000228000008020200200000000020000028000220a00000000000000a00a00208000200000000200020008000008028028000000000000000020a20008000000008020000200000020a20000008800008000800808020000820a00208000208220200820020200000a00000008000020000000020200220008208800200000200008008000000000008808000800000000000200000008000008200000000208028000220008020008028000000000808020000208008000028200000000020000020000800020220000000808820208200000a00000028800200000028200000000808800220000a00220800008000800000020220000008000000000000000020008008220808008008020a00a00000020000000800020808000000208200020000000000208000020800200000020200a20200008000008020208028020000a00008800800220220000000008000000000200800008800800800000200000200200820008a20008000008000220a00808020028200a08020808000020000000000200000000020020008800000008000200000800800020020000008000020208020000008000020000008820008020220000000008200800a00000020208000200020020028000000000800000200200008020200000800000020020000000000800008200808208008000020000000000000000000a00008228000208800000020820008800008000800200200008028220800a00020228200800000008020020008000820000a00000208000200020a08000000008000000808828000a00008820000020000200000000208020008820800000800800020028200000000220820220020a00200800200000000020000000020008028008000000008200800008000000008000020800008000000220000000000000028000000808000208200008820020000200000a20008000800800a00020208220000220800020800200028008020000200008028000020a080088202008200000000200082000000000200280000080,
-  0x20008020008220000000220008020000008000800800020208000808000000000020200820008000020208200008008000800200020220000000208800200000008008000020200800028800020000808008800208a00008020808200000200028020008220200800800000000008020000000000200028020020200800a08000200800800008020228820008800828200020000000020008a00200020000208000000008808000800800000828200000000200028000000200000020000800000020020000000208020000020800008800800208000000000000220800208008800000800000a00000000000000808800008800000828020008000200a00000008200a00a00028200220008820000020000000200000000000200800000020000008008000020820208020800008000200800008008200808800020000000000208800020a00008000020020800000a00800000800800a08000028000200008800000200000a00020000000200000808000000800020008220800808020820020200200008008008800800800000200000000800008008000800800008020a00008a00820000220008000000200000000220800008000200208008028020000200000000800008800020200820200200000020800000a00808000200008a00008000000200008800000200000020800000020a08800020000000008000800008020000020000008000208020028020020008028800200a00a00200008208000200200820020800a08208000000a00000000000208200000200000000000008020008228200808200800000020800008800008200800020800220000008000820000200000008000000000200820008020000000220020000020800008000200000000200020200800000008000000000000000000020200000800800200200208820000028000208000800008000000200800000000000200020020200000820020200020200208820000000008008000008820800220028008000200200808020020000020000000a20800000000000000200820008008000000808800228200000820020000800200020000000000a08020008000020808020000000220200000008008800000200020200820000800000208000200028000008820800000028000020200a20000000220800008800000200008000020028a00000808000000000200200020008020008000028000020800a08000020200808a00020020000000800800000000a08008800000200000820000200020200800000000020000008000008200008020020008020000a00000020200000a20008000000008028020008200a00200800000820800208000028a00000020008008000008820008008000a0000000820002000002880002000020020000022080080080882000,
-  0x8800000008020208800200000000000000800000008000000200a00000228020808000000020000200000000000000200200800020000a08200000220000000808020008200000820000020000800a00800220000800208000220800808208000000000000820020008020000208000000220000800828000020000a20008008800800820800220000000200000000200000008020008200200a08008020020000008800228020200000820000000200008000020a20000000028000000000828000200020000008800000000000000028000800200800820000220200808000200a00000228020008000000200008000220808208808020820208000000008a00a00000000200020808800000000000000020000000220a00808000020800200000008000020800020000000000000008820020200000a00008020800200000800220a20000008828208000a00000008020020800000028000000008a20000200820000000000008200800828800000800208000800208000000020000008000000020000000000200a00808008020000020808020000800008800020000000020008208000008a00800000800000020020000000800000008020200808020008008220000800000200220800008000000200800200000228000808000000000020208008020200820a00a00020000820008200008028020808800008020000800000020000000800a08000008000200800020220200000000808008200208000008000200a00220820008200000028808000800200200000220000200a28008008820800008020008200000000028200800008000020000000200800000200200008000008020000800020008208800000800808000020000008020000000208828000000a20000808028000000200020020008000000008800000000008000008020000000a00028000000a00000800000820000000800000000a00000008000800800000008000220000820000000800808000028000a00000200008020820200200800008020000008000200000008008028020000008000000000020000020000220020200020008000800200000800000000000208000228200000808800200a00208a00020000220000220808020200800000000200800208000000000000800808000228020800008020000000000800000000020a00008020000200008820008008000800008808000200200208800008800200008000000020000008020000820008808820200000808008000020000200800820020000000200008000220800000000000800200020800208020808800800008000200808800008220800000020000800800020020000200000000800000a20008020020208800200000800020800000800800008000008800000208000800200000020020208,
-  0x200000008000808a08000020000208000000008000000008008220020a00800020200800208000008208000808008020008200800200008020000000a20808200200800000808200000000220800200800800800800020000000800000200800008008028020200208020800200200000000000000000a00000820000000200800020220020800000020000800200000808000220800808000008020000820028208200008000008000000a00228800000000800000000020800008000020200000000000800000800008208008000a20000200808200020008000000200a00800208000220200000000000200820200a00000008200200820820208000000800020020a00008200020020000008a08808200a00000028008008000200000020220800208000000028220008008000008020000000000008220000000008208200000000000200000800020000008000200000020200000800008020020200200008028000800000a08028000800a00000008000220000a00808020800008220000028800a00020800028000800800000020200200000800000020a00800000028000200200000008000000800000000020008020028000800000020008008800200200800208200000800820000200800808000020200000000800200000808000000220820000000820008a00800000800200000200000020020000008820000000a20000228000020200200220000028000000008808200200a00000020000000000a00008220020a00200800000020000008000000020808220020000000000000000200000000020800000a00000208800000800200800800000000000808020008000000008020008000a00a08020000800000820008208020000008000220820000020000220000200a00020000800800008820008220000800820000800208000008008800208000800000020800020800000000200020000220200000000008000020800000000020800000000008200800800000008000800800000000000200000200800220220800200020200200000200800028800008200020020000200800020008820008028028020000000000000200200000000000000200000020800000a00200008800020800208200020008000008800820008000000000020020000000200000028000008a00000200a20808000000208000000028020220000008000000220a20000008000008820800020008028020a08000020000020000020000000220a00000000008200800008000008000808208020000820200820008000800208800028000000800000808000020008a00000000a00008220028000800000020800208000a00000020020000208000008208220000000008000020008020800208200800000800000820008020000020800a008200002,
-  0x8820800800020000200000028000000a00800000020000220208820800000020008a00808000000000000800020200a00028008020000000000800020000200020028008000008008008000800000200020000000800200000200820200200808200800200800800020020200800820000800000000828000220008a08020020000008800008008000000820800200000200020808028000200020000008020000800800000200008000008008020200200000020000000020008000020808020000200a00800000808000000000808000228000800a00820020200008800828200020008220028028000008000020028000000000000000800008020000200000800228008220000008808800000220208020020200800200828000000000200820820000200800228000020800008008800000000a00200008000000000000000020000000808000000a00000220008000200800220800000020808808000020200808220020208000200800808000000a00800000200a00208020028000000000a20008000000800200820020020000000008000a20008008808000000800000028008000800200000220a00000000820008200800000000008a00a00020800008000000000800200000000000828020000200020800200820208000000028000200020000200000000000020000800000020008000020000208000000000a08020008220000000200800008800a08000800008000000020000000200a08220008000200008220008000200000828000020000200028000028200200800020000000808a08020208220000028008008a00208820020000020008800808000220008008808000020008200000208200000820828000820008200000000000008028000200020000008000000020200000828000020000020000020000800008000020800200008008000000200000820008000208020020008200200000020000800000a00020020020008008000200000a08200800200000000208808000000808200000208a20008800008200000200808000000a00808020800000000800200000200020200208000200000000200800200000008800800008000008808820200020008000008000820808020000028200808000808020000000200028020800200828008000820000800800020000200020020200000808a08000000020a00820020008000008000008000000000020020000800000000000020000008008000020a00000008000008020800820008000000000000000008020008000808020020000000008008200800a28000008020208000800020800008020020008a00208820000000020008800000008000000228808020800200208800228200800200020020800000208000208020000000800200800a00a0002800002080,
-  0x200808008020000800000000a00208220000200000000020800208000808000000028220000000028000020000200000008200800000000020000008220800000820a00000000020200a00828000008800800808020008800208000020000820000008028000000208000000220020000808000020220800000020200800000000000020800808008020020800008800020208800200828020020000208000000028000008a00800000800000020000200000000208000020800008000800000a00008000000008000800200000028020000020808228020008820000020000800000020208000800200028020000008000000208200200008800000200000208000000820800000000020020800020800200200000008800000800800020000020000200208000000a00008000000208800008220020000220a00000808208200800020000000200200008000000000000220028200000200008000000820000000028200000000200008020020000000000228000000220000000200800000820208000000000020000000200000800220020208000020000000008808000020200208a00020000200000020008200020208000800000000000008020208000008800020020000000800000000200000008028020820008820028000000000200000000200800208000020a00000800800028000000808800000020200800008200000000228020000820008200020220000008808000000200800020008200200000008020228000208a00000000a00200820000000200000008000020200200000808000000000000000000a00800020800208000000200000200000008000000220200008828000200020200820008028820200820000208200800800800000800200200000020000a00000820220000808000000028220000800800200000200800000008800a00020800008000008008800020000008028008000000200820808200000008800020028a00000020008000020008820008000200200000020000200000a20000020220008208008000a00a00200008008020808000020020000200000020008800000000000020000800000808208200000808808200020a00020000200000000000000008000800808000000000000020000008020000220000020000000820020220000008200000000800800000808000000000208000008000a00200800200200008028000000a20000200000000200008220800000000000008000200800000200020028000000820000000800000808820008020000000000008220200808000008a20000800028000020800208000220820000000028208200200a00008008020000000800020000200008000000000808208020020020008800028200000000228800020020000008000000000200000820,
-  0x800200008800220000008000028000820800a08020020200808a00020228200008800000000200000220028200800a00208000020020200200000000000208008820008020800000008008200000000800208000000028008000000008000800200800800a08000000000000a00020000800000000028000800000200008000020000200800208000800000008020800000000020028000000220000208020200008800220020008800820200200008200000000800808000008008000800008000000000a00220020020200000200008020000000800020200020008000808000a20800a08000000200800820008028000000028000000000200028008000000a00820028200000008008000208200208000000000800a00000028008020200000020000000000208808020000200208008220200a00800000020000008208000008020000820800000200208000020028220000000820000020800a00000000000000008000000200800820808028000000a08820000200000020000200820208028000000800200800008008200000228000000020000208008000000000800820200000000200020200800200000000208020200000000008200200200000020000000a00800200000208008020028000800228800200800008000000000000000808008000000a00a00000020a00200000820008000800000008000a00000208008020000000028000020000008200800000820000028808000220008828000000000000000020220220800808800200820008200020028800200208008020820808000000200800000000000000200008820020008020200000000020200000200000000800000028820020800200000000000000800208800008820200800000208820808000000028200200820000228200000008000020020800000000000000800000000208020800a00000220a00000800000000a00208200020020000808a00020020000808000800020000008200028228000000208008000800800a08800000820208828008000220008820028000000000020820200000008008000220000800000008000800200200820200000000800800200800000000008200000208000020020000800020000028000800800008020020200000020008200000800808200800808008820020220008000800208000008000000000820208a00000220000008000808200020000220020008200200008020000000800800020200000200820000000000008020000000000208000008208020000028000000200a08000800008200800200008000000200008000000200200000000008020a00020020008800a00200020200020800020008220820200008808220000a00800828000020200000820208000008020820200200800220020000800a,
-  0xa00020020000000000220000220000200200028020200000820000020820a00000800000820008008020008020800020008000220000220000208000008200000000000800008800020200200000800020000000200000008000000000000000200000000028000020808800008220020800a28800000000000000000028800200a20000000000000208000020020000008020008a00000028020028020008200800220000008800800020000800020820000800000808008000000800000020020a00200000808000800208800000008000000000020008000008800000000200208208020220200a00000028000820200008820000220000020020200020200000028000820808800800220000008a00000200a20800020000020000800000020028800808000020008020200800008008000208220000000200200020808008020008200000220820000200000000000000200808208000000000800028a00000020028200200800808000000020000800000200200008220000000800800220808008200200020020000800000200000008020000008800200200808020008028000a00000000220220000a08008200820008000000008a00800000000008020000000020020000200000020000000a00000000028200000800800020000008200008020a20008000020020a00800208008208800000008800000000000800808008020808220020028000000200000000000000820800000220200020000200200000800800200000808a00800020000000808008000200008820008000800008000020008000800000000000000808008008008a00000208008020000000000000000800000000020200200208220020008000208800828008220800800800000800000008800028800000008008200000200008000008000008028028000800800800020020220800220000020020800008808020a00000028000000200200020020208820000200000020200000828000200000000200000000800000800008220000008200000020020000208828200800200808028200800000008000008800000000000008820808000000020800008800000200000008808008020020008020800220200200828800008820000200000000000200820000008800200020028000a20208000800000000000200008020220000008000028000000020000020000800000800208000008000800008000200200000008000200000020000200000800008000800800020020028000000228020020820000000820000200000008000000220200008008008000208000008020200800820800000820800200828028200000200020208800008000820000000008020008000a2020000002800000080800002800800000000080022022000800000022000000000000,
-  0x20000000000000000008200200800800208000000208000000800000a20020000000800a08000000000808000800200000000200020008820008008000008000200808000008200008000000020000008820820000200000208000020020800208000008000a00808800000020200000000020020200000020200800000000020000200000a00828008200008000000000800800020000000a00200008000220020200000000008020008000000208200000020000020000000a00000000020008028800000200800000028008800200020020028000000200020000200008800028008000000000008000200208000028000000000200000000000000200000200000800000800200000208008000008000208820020000000800820000028820a00020828200200000800008020020000200000020a00800200008200000008800820000000000000000008000800820000028000000020820028000808020800000000200200020020000200808820020820200000000008000200000008000800800800020000820000200008208000008028008020a00a08000000000a00000200820000000008800800008200000800020000820000008008000800000020808028020008200008200020800000000000000800800020228020800008000000000208000008200020800000008000a00208a00800000200008808000000800000228800000000000020000000800008a00000000820000020000008220a00008000028200808020020000220800800008000200200020000208a00000000008000000000008000000000000800800008a00008208020020a00000000000220200800008008000820808000000208800800000008200000000200020020200000828000200020200000000008020000000028000200808028000200000200200000020800800028020000000000a00820200200000800000000000a08200008000800200200820020200000020000020800000000008008a00800028000020000008800000200a20008000008200000208000000028a00208820020008220000228000200800008008000008000a00220020200800000008820220020000808020000220800020008008000808000800228000000800800200220200200020008200800000800200000808200000008000000020000200000000828000000020200020008020020000800800200000800028020220800000808000028800800000000200020000020820008000008020020000000800a00000200200008020008000200200008008000000000a08000008020008008800200000200808800000820008200008028000000220000208000800800800000a00008220000008a00000a08800220000000000020200a00000000000000a00200200008000a20,
-  0x200200020028200000a20008000020000200000028000000028000028020800800000200820008008008000020000000000008000000800000008220000008000220820000000020020000000000020220020808000800000000008800020200200800208000000a00a00820808000200000200000000020a00028000000200200200000200800800800000000020208020008200000200a00020000800000020000020200000000000220a20808020020000000000228808208000000800800008220008020000000800008020008008020000800800200000808808000020220008008000200800200200000220820200200820000200000808000208a20008800000020020000800008200000000008000200820000020020000000200220820200020a00208820008800200000800008020208828000000220a08020000200020000008800000020800208000208000800020008008000000000000208800000800808208220000800008000000a08200020020020808008000000800200000020000800000008808000020008000800008000208008000200000008000000000a00000200000000000000820008200000208028820008a00a00000800208000200000800020000008000020000000a00220008020a00000020020200000000a20000020800800208008000200800000800020800800000000000020000000800200000000000000000220808820028200000808020000000220200020000028000200200808008000200800800200220008820808000000008028008000200000200020000020808020000000800800000008208200800800028228020800800800200000000820820200220000800000028800008820808000020000008000200800200208020200800800000000000020200008000228200000008000200a00000800000028220200020008000000008000000000a00000000800020000a00020020028000008008000028000000800028200800a08a00020000000800020000208200008000000020800000200000020200200220000208020000808000028800000020828000020800208020008000800020000220000000220800020000200020000220000000008800020000008200000000800008800800000000000808008028200200000000220200008800000220000008200820008800000a20800200000000000820020800000000000008000000028000000a00000a20800228000000000008000a00000000020200800000800008200020000200000200a20000820820208220008000008008020a00000008000020808020800020800808000020020a00000020000000800200000800008000000000000008a208082000280280000080000080002008008080000008200000200280080000000008,
-  0x800000a00000028800000000020000a00000808028000000008020020208200000208000200a00800000008208200200028808008020208808800208220000000000008200000028028000020008220000228000808000008020800000200008000200000020008208800000008020020820008008820000200000228000000820000020008020000000820000000800000000808008000a00200000020020808800820020200200800800008820008020020000000008200000200000800008808000820800008828000200000220008200820800800800200800200020000200000000200000000800a08200008200200008008000000000008008000028000000020800020020200808820000800208008820208000200808028028820000020000200200000220800000a00000008800008200200000008000800808200000200000000820000000800a08200008000200008020008000000008200808020000800200028208000800800000020820000200020008020200000008200020008028028000a20200200020000000008800800020000208008020000000a00028020000000008808020000200008020000208000a00020000020000208a00000208220000028008020000200008800000200a00020020000800800800000208800000000020208020000820000020000000000008020220008000000200a00000200028020800000008020000800000200000228000008020000008820000208000008000008800808200020800020000200220200200820000200200228000000000800008020008200000000028000000000220000020000200000000000220800000000220000000208008000800200800000020000008000000020020200820008200820000808008000020808000020200000808200000000000000220000200800a00020000000800000000020220000008808020000a20000200000020200200200008020220000008800000000008020000200200000000808020000000000000220000200828000000000008800028000220200000800028020000008000200000000200800008800000a08020020000000800000200800000808800000800a08200020008200008800828000000008200800020800008020000000a00000220800000020000208820008000008000008000a00a08a00000028200800220020008000800000008000200000008020000200200020828200000000000020020020000000800208800000800020000800000820000200200000208800020000a08200000208800000008808220020000808000208220000028000008800008028028020800808200800208020000020000220000200208820000000000000000020020200008020220800008000020208000a0020002802800,
-  0x20a00200000028020008028000200020200020000000200000000800000020200808000000200208820000000020008028000000020200000828028000008228000000000000200008220800000828020000020000000800020000200800808000800a00220020000020000000008020220000020800000200808000800020800200220000220000008008020200000000008008008a00800000020020820008200020000020000000000000200008028028200800000800020200000800000000200200200008800008200200808008008a00208220008220000800000000220000800008000228a00000a08000020820000208000000800200808008000800000000000008200000000008000000800a20800200220008000000200800a00a00008000020000008800000020008020800208020000000028028020808800008000200000020000200000200008000028000200028808000820200000000200000000020000000020808200020000200808800020000200000800800020000000200800228000000208020008820800000000008a20008000008208000200008000000020200000020028000000800000200000208028020000200800200820008800200008000020820008808800000800808008000008800800200828200200000200808200000000200028008200200200008020000800000020200200008800020000820208808000028220000220000000000808220008000020000200000000800200800000220800000208800000000208008000208020000208000028000000800008220000008000008020820008220000008200800a00028220000800800020228200000820820000000200228020000020208800828000020000000000220a20000000808028000000800008200000000000000228000000820000008000000a20020000a20000020020020000800008000000200200200020000000200008008000000a00208800000800008008028000800000800008000200000820020000200000808000020a00800008820220000000200800208020808208800220000200020000200200800200020008a00200000000020000008020008000020a08008800220800200800000200800008008020008020000820808200200800800008020000000220000000220800000800200000800020000028000800020020000800008200000220220008008008000820200000000028800a08000820000020000028008000200200008000208000800000000000020208200000000000200020820208020200800000020200200000000000000000a08808020a20000000008020000000000800008800a08200020000020000000000000000800008000000000808800820008020808020800200000200200000008000200828,
-  0x8800200800800200000200800000028028008200a00008028000020008000008028000000000000020200800000820228000200000800000020800808000208200000000000208200800028000028000000820020000200800000000000000208020020008a00a00000028200800008800000008800000000808000220800008008020220808a00020208000000820800000200000008020000a00800220808000020000008000020020200808020008000208008000000000208800008020000008020000000200000200000020000000828820000000808200800200220008800008000000800800000008000000200800000020000200808000800a00008000228800200020800028000200000800028020000800000200020000020008028800200000008000200800000000200220000200800008000a00800020000000800808000020820008028000000800008000020008820000000800000200800000800000800000228008200000000800000000820200008800000000008800000208820000008000008220200020800208000000200800000000200000028020000800000000208800008008020228200208000800000800000020020020220800020008000000808820800000200800020020000200000220000020020000000000008000000020800008800000820000000000208820800020000808008008200a20200200000200a00000200000208000a00a00000000a00208000008008000200a20008008200800020000028020000000000220800008028000028000000000028220000200a08000008800000008820000800008200000008020008200020200000800000800020020008000028020200000a00000000000208200000008000008028000208000200a28000000220000020008000000808a20000000020208220000000000000800020008000000008000208200000828808000200200000020000a20000000800008000008000800020200a00000000200a00a00200008020800008000800020800000000028000020000008008020020200200000008200808008000000000200028800000a00800008800008000200a00800200800000000008000000800820000020000000020820020000008020808220020000220008000800000200808220000808008000028220000028008000000200800000000000a08820008000000008200808000000a00020000200000000800020020800000a00820020a00008008020000200000a00008008000808220000228000008008008000220800008000000000000000008208020a00000020008220208000820008820200020000000000200a00800008000800200000020800000000028000200800008000020820000200020228020000000008200a008000000080288,
-  0xa00200200000000200000800808020220000000020000200800020020008000208200020000020000800000008000a08200020008800800000000200220000028000200000200008800020000000828000028800008000820008000008000020000200800220000008200208800008008020000028000200000a00000020200800000000800208820808808020220820000800008000020a00220000000020208020008220020808000000000800008000800200000800008800020000208000800000020200008820000000200800000000800000220800008020000008008000020000020000208800800228000000800800808020208220000020028000020208200028000020808a00000200000000820008020a00000028020000800000800808208020800008000020000000800000000000008000020000000000000808000000000800000220a20a00220008208800a00228028008000800208000020800200000028008800008a00000000020008000000000000808200000020800a00000808208000000020008028020000200000008a00000000028208200a00000008008000000020000220220008028000200000800008020000200000008008020000000000020208000000000000200220000a00028020000800000020000000800000000020000200008808000800800020008000000008a08020000000200800020008000000220020000200200800028200000000a08808200820000220020008800000000028228020008a08020000000200000808200020808000000028000a00000020000000808008000000000808008000000a00200208008000020200000020220a00008028000000800008220008028020000a00820000020800a08000200200000220008008200200000020200000200a00820000020000820020200000800220020000a00808000020008000000a00808000a00808020808220000000000000000800a00200800220220000800020000800800220000000800000020000020000000800800000800800008808220200000220000200000000200000008800008020020000a00208020000000020200000000000000800a08808000000008028020000000200200000020020208800000008020000000820000220800a00020000020208000000228000000008808020a00208028000200200800200008008000000000000000800000000800008a20800a00000000000000200008020200800000008000800200000820000200800008008200000200008020200800200020020000820008220000020a00000200020020000008000808220000008200808028800800220000200800000000800020020208008808200a2000000000800000020000080820820000002880000080020820800000000000020,
-  0x820200800820208200000800020208a00000800000000820200820000200000800200000000000000000008020200800228020020800808808800020a00000800820200000a08020028020000a00200800020220000008008000020008028000000800000a00808008000208008820020200008800000000820800208020000000808200800028200008a00000000820200000000020000200000000208820000008800020000008000008000020000a08000020000200820000220000000800000200000000000028200800200008008020020008008020000000000008000008800000800020000200008820828020020000228808000800808008000220a00000808000000020a00008000200000008000800208200200000000008020a08020800208020800a20000000000200020020000200200a08000000820800808820200000008000028000200008a00008028220000000028000020000028808200800000000000000000200000800208000000a00000020000008828000200000200000008000800000220020020200000200800200020000008828000200000008820000820000808020000000200000800008200208008000000820000800808208200000a08800000020000000800220200800020020028000008008000000820208000008208800000000028008800008200008200020000200008220800800008000020200000808800208000200800020000a20000000028008200800008000020000a00800028000000000008000020820000020820200800800020000028020a00008000000000000020000008220000820000000800000000008020200808800008200a00008000020200200000a00820008000008200020000a00008000000200000200200028008020000020020200200000000000000200000208000000000800800008008800800808820008020000000028008000a08000020020020808200000208200008a20008000000208000008020000800000000020000800200800020200000008000200000000828008008220800000800020020000800008020800208220808208a00000008808000020000208000000200008800008000820208000008000020008a00820000000808220008020800808000000020000000220000220000000000800208220008020828008220000000020008000000200008020000800808000000800000208808028800000820808000020208a00000000000000008800008a00000800008008000800020000008020000208000000800200020000020200200a00820200000800000000220200200808820000000800a08000020000008820000200000000020000020000200228820000800a00000008000800000a00000000a20000000000000200000800008000,
-  0x200208220800020200008808008000000000208028200000000820808200800000000020200200200000020200800800008000000020000000800020200000000800220000008000020000000000828800220020808a08000200000008000000008220200200008000800200a00000000000000020000020000808000828000200000008000000800000a08000208000000008020008220000000028008200200000800200020000808000000000a00220000020200000808820000000808800800000020000000800008020200000000008020000220000028000800000800020220a08000820020800000020008208000208008000000000000008000200800200028028000220008200808220220000028000020820008000808028800a00800800208800000208000028020200000000008200008800020000220800000000208200808800000000200a00020020228800000820800008800000800020020a00200008008000000800000020000800208000800008020800800000020800a00220000000000200008820008800a08800000000800008020008200020000828020000800800200800000000000828000200800008228020000000200000000228000000000020000220000000000200a00000028000000200800020000000000800020808200200000200020000000000020000020000808000820008020008008820000020000a08000000800200000008000000008208800200020800008020200000000820800200800000000020020000008000020208200000228000028200208000020220200800008808020220200020000200000000200800008020008000820008020000800020000800008000000000820000220008000200800808000000020008200020000a00a00a08828020000000a00800000800000000008008000200820000020800008000028000020808000000000000000208000000200800020020020000000000800208a00208808008200000800a00020008a00800000008008220008a00000020800a00008808020200000000028020820008000800000800200000020200220808008020008000008200000020220000000008000220208028000028000000220020000020200200000008000008808820000200a00008000000200000220000000000000808800220000000228820008800000000820000000000a00000228a00000028000008020008820000020020a08a20000000000800808000000200208200800200800200208008000020000000000000000000820808200020200000000000a00208000820200020000008008020020800028800228200000000000200020a08000000008800000028000000020a000000000002000000000000200000008280000002000080000080288008000,
-  0x8000820800808000200820008008020000800200000008000200000820800008000000000800000200208020000000000000228020000820a08000800200820008000800208020200808028028020808820000020020000008008020800200020008000a00000000028008000000800020020200208800000200800008028000000000000800808200200000800000220820800028800020200200a08808020020800000000000000000800000200020a00820000000020800200020000000808220800200020a00020800028000200020008008000008808000220200008028008008800000228000000000808200000200200800020000000a00800008800008000200000000000020008000800000000008800820000220208008000020800a00000020008020000028808020000208000000208000000008000020000a00008800020200008828028200000000a00000000020800000808008200000200808000820000000020008000800000000020000a00000800000800000828020200020800000028000000000000808008020000000808000a00000200008000000000200808000820000000020020000200020028000a20208020000000020200a20000220200000000800000000200008000020200800008800208820800000020000020208000808208200000000000008200200000800000220800800800200800000000800000000800208028200000800000800020000000000020008000200000008000000a00000008200000808020000200020008200000000000000828028200000000800800008200000828800000800008020000008000208000808000220000200000020200808220828000200000200000000800008008020008820208020000000220200800000008000800820020200020000000000020800000000008200800200000820208020a00200020200200000008000208000800800000020a20008800808020220000808000220800000200800020800000008028028000808208000008a20200000808200000000028008020800808800800008020008820000200000000208820200000000820808000000008000000020a20000808820000800800028020008800008000008200000000800000200220000008808008800000028000020000200000020208200200008800000020208200020008800200020020008020000a00800200000200208020008800000200808000000208000000000000000808028008000000200008020200000820028000220000000008000000208008800220000800a2800000800020880000002002000802002000002000880002000802000020000800020000000800002000000820000002880080020000000002020080002000080000880000000080000000002800,
-  0x20008200808000200000008000200800800000828008000a00000808220020000000000008020000000000008020a08000000000000000000000208020000a20000020000000008000200000a00808000000000000800000000800008000008000800208020020020820a00200008200220800000008020200200000008000a00000020000200800a08000000000000000008820000020200000020000800208200828008220000008800200000008220808008000000228028008000200800020008000000020000000020800800008020000000020000208000008000008200000200000800008200a00020020028800000000800000200000020008200a20000220020000820808000028020020008000000000200800208008028200200220008028020a00008820000000200820000200000000820028000020008800000000000008a08000020020200008000020000000800020200020000008000008020008008008008000000000020000200200220808200200000828800000a00808020020008000000220800020000000800800200800208020000008200000800020000200a00800000000000000000008000800008208028200800000228000020020000800000220820200008020000200208000020008a00800800000000200808000800000200208008820000200000800800000800200808000200000000000000200820008800000000200000000008228020000028008200800200008008200000200820020200020800000800020020000000000200a00000828000028000200020820000000808000808000020000020000220800a00200000008020000800000020000000028800000a00208020020000000200a00000008000800a28008200200208220820000200800000020000020008000020200020008800820008000000200008000000800200800008000000200000200800800020800020000800800020220800000000000200020200008000208020800020000000200a00220808000200000208808220000000200800000800800200828200000800808000208800000000008200000200008000000000000800808000000000200000000000a00000020008200a00808020000000a08200000028020000000000000020200028020008820000020020000000808208000220a20800000008028000800200808000800808000020220820000000808000000800008000008220008000020008200800008800000a00200000800020200800000000020000200000820208820000800008208200000200028008020200200000200000808000000220200808000008008000800800020000020200000020008000000000808008800208008020000020208020020208020000220000020000800200000028000000,
-  0x800008000020000200020200800000800020000220008000000000000800220028000000000200000200000a00020008008000200220800020020800200000220020000800020000220200020000020800000820820028000808a20000000000808220000200200a00808000000000208000800000800000000020200a00a00020028020800008020008200200000000000000200808000028000a00000800000008820000808020028000200000820200200a00200000020000000820000008000000a08000000200200020008020800000808808020000800200800000a00008000800000a20008200008000200200200000220000808020808000000808220808000000800228800020020800800000220a00000008000000200000a08000000820200a00008008020800028800000220208008020020800000008000200800800008000028800008808000200000a00020028000220800000008000200000020000020200008008808008000200020800020800a08000000000000200000000000020800800000000a20000000028220000000200800200000200008808200000200800800008800800a08000000000008020000008000000028028020000200a00800020020800a28808200000200020020208000a00008020000800008208000020000200828000008220000008000020000008000828008000000800000200200800028820020000800020808000800000a00800000000000000020000800008028008000a00000800000000020808828000000800200028000200a00800028000220020808000820200a20000000020000220200a08020008a00a00000800000000000000000000a00000200028220000800220008208800208000800020800008828000008200000a28000020200008000000020020000800800000a20208000020000000a00000020008000200808820000820200828000000200208208000000000000000800200220800000000200000008000020000000200200808028020a00808000000200000020800000000008800020008200800020000000000000a00000000820008220020000800a00808008208800200200000208200000800800000020800a08020000800000000800000000008800000220820008020020000200a00000808208020200800800008000200008800000000000808000020000800a00028020000000208008200a00a00000000020a00000228020200800800200800200000008800808000800008200020008000000000028008000000020800000a00200000000000800000a20020020020808808000028000200008020000800208200008028020008020000200000000020008220a20008020808208200200a00028000820000000000028220000800020200a00a008000000,
-  0x208000020000200000800008020a00800208000020200200800000000020a08000000000200008800000008820000000000000000a00020800028000000000000020800208008020200000a00a08000000800008000000028000000800028008020808008000000000800820000000200008028008200220208000028000000000220020208020000800000020800000000000000020000008000000200200220808028000000008000020000800000028208a00000200000000000200000000200820200000800000020008220000008820008000800220000800008000200000200200800028a00000800008020000008000800008800000020800008000000800020028020808800008000000000800800200820000000008020800800800020000000200008820028200000000000008000a00000000008020008020008000020008820800200820208000008220000800008800000000800200020208020000808808200820a08000000020a20808200820200000000000000020000208220800008200000208020020000208a08000020220000800820000000008000000008200000800000028200800828008200000a00020000000000000020000200020000000000008a00208808000200220000808020020000800800820020200008a00800220000a08220020028000200220000020820a00800000200000000008000208a00000a00000000a20800000008200000800200000000800200008800000200000228000020000000800020000a20000020820200000000808000008000200020020020220008008008020820000008008008000000028008020000008000800008000200000800008220200208028000000008020800208000000a08000020a00000220000220800a00a00028000800200200800008800000000020008800008020020008200200000000000200800000800200820200200008000000000000000208020000a08020020a00000800000008000008a28008000820000000800228020008008000000000800200800020200800000008208800000000000020000000000008000000200000008000820000800808200200008200800020200000028020008800000820800000000008008000008020008008000208000a00808020020000008820028008020000000800200200800028820008800000820800000000800200800008020000020800000000000000008000200000a00800220200800800000000000000000800000000200008008020000000800000000a20200808000000220200020008000a20000a00008000000800a2000022000000820082020880080082002002002000000880002000020800880000000020800000002020080000000802800080000800000080080022000820800000,
-  0x20800008000000008000028000000820008000820000a00000020800200200000208020008008808200000000000800228200800200020000020a00800000008800000800028000000a08000000008220008020020020020000020000000000008208808008200200020000000020200800800000000208008020000220200200008000000800000000008000000220800020020800000020000200a00200808208800000a00000228020208020020000a00a00028020000a00200200008000000000820000200820a00208000000a00000a08820200020800008000200020200000000000a20808000008020800200800000000000808000000000200800200000008200000028020008000000008800000800200808000000000000000000028020000200020008200000800008000820000200808208800200008820220820008800000008020000000000208200a00820000000000a08020028020020000028008200220000000000220000a00028800000000000208800200820008820000200000800020000000200800800020008020000020000000200208200820020000000000000000000008208020020000200800808000800a00020000008020a00020008028000000800000200020808000000200000200008000228000000008020228020208000000008200000808020000220000000020200000008000008000a00008008828220000000020020020000200000820200a00208008808000800000008008000a00000220000200000000808000000020800220000000000800000020008000000200020000200000800008000a00000820028020220208800808000000008000800000820000008828008200000000020000820000200800000a00008808808200200808200000008000000020020220020800808000220a00200220028000000000000000000000000a00000000020008000028008800a08000000020a00000820000228000800020000020000000020828200000000200000000820008000800008000208000000008200800000000028820200000020020200800020000000000008008008208000000208020020000008800000028820200000000000820008020020008000000000000200200000000808020000008200000028a00200220000008000000000020000200200008800000000a08028000020800800200008000000808a00008000820a00020800208000000020028000000008a00000000000000808820008200000800000000800000200808000220000200800020200000200000220800200020028200000a08800820008020000000020200020000000000008820208000820008220000800800000000200208020228200000800000020000208008800000020008028000200800000a20020,
-  0x8800000000000020200800020000220200808028800000000800800020200000000800820020020208020000208000008800008008000200200020000200000800000220800808208000220200000208000208800008208020020200000820800008200208000020008800008200000008200808000808000000208000020200800000000820020000008800000200020000008000000800000200020000200208000000008200008000000000220000000808000000000008000008800208200800208820008000028008200000028000000a00808220008000220000808800000020208008000000800800028008200820800800820000820000020020208000000020008008000208800000000000008220000200a20800028020000000000800000000000a08208020000000208020000000000800208000000020200000020200000008a00000000200800000020000800800028800208000200008000200220200020800200000800a00000020000008020000020000808228008000800200000828220000000220828020000800200800000820200008020000220008800020020a00200200800008200000000008000820800020008208000200220000220000000008000008000008800020000020008028000000800000820020220000800200000000200000000800008a00000a00008008800200008000200200008000000008800000a00000000000800a00000208020808020800000000800208008008000000820820020020208000800000800000020000000800008208000020000800800000228200000200800020800808000008208200200800008208000208800020208200000800800208800808820020028800000000828000200800020000000000200000828020800800000008000820800200000000000000800800200000000800000020820000000800008020800228808200000a08028000200000000000020020020008800800000020200008008008000008000000000020a00000800000000000a28008000200800208008000800a00020008000800000800000008200008800008208000000020000028800000020000020000000200000000200000000028000000200208020000000000208020208020008000008200020200008000008200200820800220020000000808000200200020008000000800208800220000000000800000020008020820000020800208000000000000000828208000008000808000000000000020220200a00828000000000008800000208a20200820008208820208a08000000000000800020000000800800808020000008220000000000a00220000208800a00208820000820000808000200000008008000000000000000000000220800828000000000808020020008800a,
-  0x20000008820000a00820220200000800028000020808000000020820208000020000000808808000200000a00220000000200000000008008000a00a00800000800200828000008020a08000000000800008000800020020008020000000800808028000000000800000800028820200800000200800000808000000000000008008000a00800000828008200000020808000000808020020020200200020800020000808008800000020000820808000000008a08020000800000000020200000000800800200000000200000208000200220800000820000000800000800000000000008220808008008020200a08020800000000000208008000020008028000200800000020008000000800008800228a00000800000208000008200020020020800800000000000000828800200a20000200028200800000800000000000a08a00020020000008000000000200208000020020220000000008008020808008008000020808200008000000800028000000020800000800000020200028008000820200a00028000800000800008220020000828800000000008208020000a00200a00000020000008008820228800000000008008020000000000000220008a00008020020000220008020000800008820000a00800800020200800000808000028000000808800000800000208008000820208000820020000808008800200000800000808200000000200800220000800a00000208200000008000000020800000000028a20a08800800200220000008000020020800008000000000000208020020000000208000000220200008820008800200000020008220008000828000000800808000220220000000000200200200000008020020a00000020000000208000000208200000a28000028000800800008000000000208000000200000200008000800000020000000020000808800020820000800000000820000000000020020a00020020228020000220000200a00008220000220000000020800000000008000000000200200808008200200208820000000820a08000800020000800800008000800008028008000800000020800220820208000000220000208000800200820000a20000008000000000800008200000220008000000008008800000000200a00000200020000000800020000200000028200000000008000008200000a00000020000008020000200200200000808000a00000200808000000208000800000800008808020008220008a00008020800000820828000000000000008000a00800008000208800000828008228000000008000000000000020800008020000800020000020000200000200000800a00000220800208000020028200200200028220000800008000020000000000820000a0000000002,
-  0x8008220008000020008220000800008000200200000820008200000028020200000808800020020800200000020000000200220000000800000200020008000000a00800200800808000000200800200008008028000008008020228000000800820200820800000028000020000220800200200008808808000200000020800020000800008020228800008200020200000008008020200200800000020020020200000800200220800000008200800808200808000000000800828200000200000000208000200020800008820008820000000800a00820000000000808000000000000208000000008200800020020008000200800000000800000800028000800200000000000200808000800200000800000000220000808228000008a00000800028200800200000800008800000000008008220200200008028020800020028008220800808800000020800008000228000200800820008000000000800000200208028800008000000000008000000200020808220020808208000000000a08200020008a00800000800020800000008000200220000808808200000000028008020020208200000008200800220000000000000000820200800800000800008800000200020020800000008028200800000228000000200808000028200200000000008020020200200000020000a00008000220020a00800800000200000028020200200000a00020008200a00220020028000008a00808000a20000020000020000000008808028020200a00020200800000028000200220000820008000200008800020000000808000008000800000008000028000800800820020000000000000000000008000800200000000020008020020200000020000200000000800020000008020020220000000208000000020000000800208220008000800200000a08a00000020000800000000020200000820808000000200200000200000000800028000820000200000200a20208008000000000808228020000020800020808028020000800000200200200200808200800a00808028020020000208820028000200820800008000000208000000a00008800800028000000208808000020a00008820008800000820000228000000008000220800200028020000000200200000008800200800020220220800000000020a00000000000028800000000020000000808200000008000208000000000000200008000020200000220000020200800800008220000208020820020800800000028008000a00a08820000220000008000200000208800028020000208200000000000800800000200020800020008020800a00800000200800008208000020000000008000208800208028008008200808020828008200000200800020000000000000000000,
-  0x820000008000a00000000200a00000000000000a00000808028000220800200000208000008800000220a00800000008008200800220800028020000008000228a00000028008000020008820000000800000000020008000800020000220800a00008020008200800828000220020000a08800000a00200000000200000a08820020008000000220008028000008800800200000a08220800028000000a28000220800008808000200000000008008008820000800000000000008200020000020000200800000000200000028020800200200020200820200000820200000200828020008800808008020028000200000800200020000220800000000000200800028000000200008208020008000020208200000028000008220000800008008800008000000000200000208808220220000020000008000000808028020000200000000000800000000800200000000000000000020808200000020020800a00008000220200028000028000000000028000800a00a00000008000000828000008020a00220000000000200820020028000008000000200220000000008000000000000800020800808800020220800000820000008000200000000020a20000020000000000000020000200000000000028000000800a00820000000000200020028020000028028000020000228008000800000000000028200008008808020200008228008000a00000020800000000800800820208220000020008008800a00828008000020200800820008000808020800000820008020800000200200008000200020000000800208000000800020200000000200000000020a00000808220000808000808000200008000020008800000000800220000200000000000800000000008008000000020008000200200800028000000000008800220020000000000200000000008000008020800008800208020008000028008220800800020000820008020028000020008000000220200000020020020000000028008000800808800800000020008000800008200200008000008a00008220020000020000008008200000800020020000800a00820020008000008808020008220000800800200000200a00020000820000820000020200000200008020820200020008000000200a00000028800008200000008020000820000208000000000000028020200020020200000800008008000220800020800020800200008028000000200008800220a00008000828000800000020000020800008000820020000000008008020800200008800028800000000820228000000800020208820000808000008000a08220020000000a00200000008200000820000020000008020000208000a00000828000000008a00000020a00000020008008000a008000,
-  0x8000208000008000200000000800000a00208000000008000000008828200000008008800208000000000028200800800008028000820000a00020200220000008000200220200000028000200000200808008000000800020200200208820000000800800000008008200000000000000020000028800200000208008000228200000208000020020808000000028000000800800008000000820020000200008820028008200000000800220220000200000020800000a08828008800008200000200000000008828000820008008008000000008000000020020808020000200820000028800200200000020000000000208000020000820200028800000000208000020008000208200820000200000800800000200800008028020800000000028008020200000000000800000800000200a20a00000000020020208800800020000000020000200220800200028028000000220000200800200000820028000000000008000800008000000020000000020008000220000008008200000800000020008200000000000028820000800000028a00000800800008220008000008008200008200820000000008800008000800200200820000a00200228000020000200000820008000000800808200800800008028020000000a20000200200808000000220800a08000000000200000a20008220020808208000000000000020008000a00208028020020800000220000000000000228008000000000208008208200000028000200000200a00000220200200000000000a00008200008008200000a00800200220800208000020800808008000028000000008000220000200008800028000000000000200000808a08028020820808800008208020000028000000800208020000000800000000808000000008008020000200008028020000000200220028020020200200000020000800a00000200800208020808000000800000020200020800a00000008800200800000000800008820020008a00800000808208000000820800020000200008800220200800808008008800008200020020000008000008000020008020000020a00000200800020000000000008020220200000000020000800008820200820208200020000820200820800000000a00028020008000000000008028000000a00000220a20008020800208000000020020000000200000000020000000008020000000a00808000008820000020020000000000000008200000000020020228000200208020200800808008820000020000000800200800200208008000000008000828000200008000800200020000020000000200000200008000800008000020000a00008020800008220000808028000200a0000000000800080822000002022000800800800000,
-  0x200008000008000800808000008000000028800208020008000008000000000220800200020000820800020000208200020200800000008020008000208008000000220000000820000000800000020000220808800800020000000800008020800800020000208a00200000808000020200000820200020000000008200020208a00000020200000a20808028000000220008200000000200000028000a00220008008000808200820228200000028008000a20800000000020020800800028028000000800008200200000200800000200200020000000000208008020000800000028020000020800a00000008000a08000008208000808200000000820800228000200800800820808000000800000800008220000020020008800000000008008000000020020200200000008000000020200008808020000000000820000000008000800200220000000000008200800000000008000a00200008028220000020000200800000200020208000000020820008000800a08020028a00000000008000000000020008000020000200000228020008000800020200000000808020000000000000020000800808000000800200800020000200008220028008020008800008020200800200800000200000000820000000200020000000020800800020228020000008808200020a00000020028000000200028008000000200008020800a08008020008000800000028200000a08000820200000000000000008000808000000020800200800820200220008800808000800a00000000220800000200020208020000000020200000200028800200800000820020008000a00200000000200800a00000000020800028020200000000200008028020200000000000000200820000008020808008028028200808800800020000808a00000200800000020000220000200808000200000a00200800000000008020020000200000a08000000800000020020008200008028000000800808000008028000000000800020820a08a00000000000008800020000020200000000020020208000800020220800000000000000000220020200000200a00020200000000a08800028200008000028200800008a08000000020800200008028000008200000200200000228000000000200828800200000000800800008000000800000200200a08200020008220a00220020220000008828008000000200028020200a00000800000008820808000000020000000000000200220000800000000a00000800808208020008000008000020800020808200200200000020000020800800000208200208020800000020000828000000820000220820200000800008000200000200208800020200000008000020000800000800000220008020028000000000020,
-  0x20008800200220000000000008a00800000a00200000828008000000000008200000000008800208000008028020208000200008008000a00200800000200020008a20808200a00200000020000200800008000200000000800800000000000800028000020008220000020800808000800000020000808808220000800020028000000800000800020020800008020000000200000800200a00800020028000200000200020020000808800000020200008208020020000000000820000000000000000008200200000020008820000200008000800800200000000000000008008000200008020000008800800800008228000a08800000200000000000008008200000000008000020800000020000020800000808000820008000000220800000200008200800000200800000200008828000000000808200000000000808820000220000008028800020000200228008000000000808000000020200200020220000208028020200a00200808020000820008800008008200000a20000000800208000000200200000200020000020200208800000020000800800000000a00000020000020000a20020000200000a00008000020808008820208800000200800028000008a08000200800000008000000800200800008028020800000028200200800820000000200000020800008800200028000008020208800000020220000020000200820000208000008000200200000008000000020000200200000000000228000000008808000020008000800000020008008808208200800800020020000008a20000008000000008008000820800220000028800800020000000000000008020000020000020000200a20800000008000020000000008200020000000800000820008028008020000800008000200800a00a00820008000000808008200200808a00028000820008000020020200008000008000020000000028208000000028000000820000008820200800208800020208000008228020000200000800020028200008200000000020200000028020000000a20800000800000200000208000008000028000000000000020000a00200020008000200808800008000020000020800000a00000808000020020800208020200000000000028000220200a20020000200000020008000000800208800020020208208028200a00800208020028000200800800000820200000800000200200800000000000208800800208000808020800020000800000800008000000020000220000800008020008800000000008200200000200008000000800800008020000000808008020820000028000220200a00000800000000800008800008020208000000200000800a000200282202080000000202008088200002200200080000200008,
-  0xa00a08000000820a00000800200000008000020000800208200028000200800220820220000008000000020800000200028000800a00028828000000a08200800000200200808020200200000000028000800000220800208200808000008220820808020028000200200808000028000000008800220800000008800000020000000008000800808000800220000008000808000800800008020008800800000000228000000a00800000020008800020000200000820020000a20008000000028000008220800200a00000220820008000000000008200020800800000000820008008028008020008200000028a00000a20000000200800008800020020200000808208a00200020008200000a08000020020000008020000000200a00000000000800000820028200200800008008000020200020808000800200200828000020008208020020800000808000008800800800000008000a00020800008020808008000000220800020020208200000820028008800008800000220000008800020208020200000000000800a00200008000000000020008200a20200000000220200000020808008000000000000200800200020000200020a00000000020800808220800020220000808800020020800000020000000000200820008000808800000000800000008000000020200800000028200000800008000020008a00808000220800220800200200000220020020800000000020028020000000000000a00200228000020820800200000200200808808808020000008208000008800a00228000208820200008000008800200000020208a00200820000020000800000000020000000808800000000000020808200000800000000028020808008000008020000008800208820008a00008000020200000000020020000800000020800200020020000000800200000200000800008820000000000808020008800000808000000820000000008200020800200000000800200000828200000800220028000020200200800200200000000008008200000020020008000200020020200000000820000020800000000808008000000208820200800008000000200000008000008000020800200008008220808000000220000000200808020800200000020028200200820000000000800208000208200000800800000800800800000008220008000020220000800028000000020000008020020000000008800020000000a00000000820200800808008800008020000008200200a00020000000800008000020200000208000000200a00000808000020200000800200000008000020000020000200008008800a00800020008220800a20000220000000200000020800000800000020800008a00000000a2000802082800000080800,
-  0x20000000200a00020000000020000008000200800008200800000200800000020228020200800000020800208008000208800808820000000a00a00000000220000008008000020a00008200000020200200008820000000000208020000000008000000200000200000028000800808000000200200800000800000220800000828208200800000820000020000208000028000200000020000800a00000000028800000a20808000000800a08008220000008008808000a00000000020000800800a00000028200000008008000200200000000020000000820800008220000020800200000200008020200a00800a00000008020208200000000020200000020008000000000020020020008000000000200800020000020a20000028000228200800000800220000008000000000220008808008008020000008020000200800000000008220008208800200020208008028208000000000820200800800000000008020000800028008200a00808000000800a08000020008020800820008000000000000028228200200208000000800200800800028000208000028000000800000020008000000000000000020800208000020000800000000200800800200008000800008000000000200200000020000800200020008000020000000000028000000000008020a00000000000000800000220000008020808008800008000008000000008220800800000020000200200000008000000020800000200200000000200000000220000028020008000020020a00208008008000200000000028020a00200820008028000008020000000020000000000000000000a00020000000000008000020000208028020008220800a20028000000008820820000020000820800000000000200008000200200200820000820008200000000000000020008200000808a00020000020000000008028220000000800220800208008020028200200000000208800000800800220020000828020208000008008000008800000000008000020000220000000000208000800020800000000020228000800208020200a00000800008000a20200008000020a20a00200008000200800a00800200000208020020200000800000800020000000800000200000008800000008020200208020000220000000028000200000008000200220a00020000208000800000000220000000000020008a20000008000000000000808000000000000200000028000000000008020820a00000820000000a00208008228800000800020000200000020000008a00000000000008220a00800800220000008800008200220008208000208200000000820220000000000820000a00200000800000020a00808000000000800020820008000000808000220200000028028028,
-  0x8000200820008008000a00200800028000200000000208800a00200008000020000020008020220008800008020000000200020020a00000008800008000008808000220820000008808208020a08020020020820200000800000020800000008000020000008820000000800a00028000800208800820200220208800800200000a00028000008000800000000008200000a20000220800000020000008200a00028800200000a00000800200000200028008000000800000000008200008000020020000000808800200800200028820220000000220820220820200800800200000000808028000800000800008000800000020000020200808200000000800800000800220200a00208020220000008808000000220008808800000220200200028000020808000028000000000000008020820000028000228200000208808200020000000000000a20000820800000800008000000000200000200800000000808000000000820000008000000000a00800800020000a00200000228220208008000000000800800020008a00200a00000208200000020000000200000200820000a00800820028200000800200800208200000000008000000000020000020020a08a00800228020800000008000000200000020020a00800a00020000000a00008000000020200008028208800000020000008020000220808000200800808000200000000020800028200000220800000000000a00000020800008000020000000008200000028000808020000228200000800808200800800000020020800000000028000820a00000020208220000008000000200000820008000820000200028200000808028008000020800200800000a00800000008000000000008000020000200800800008820000028000020220208000820008000008020000000200a08220000000800200828800000020000a00800200020000000000000800200008020000000200800028028020008028000200200200000000208200200008008028000000800000200a00200000000000200808000020000200200000020020200000000000000020000228808000800800000028008000208008000000020008800028200000000820008000820000800028000000800220000000a00a08000008000200200a20000000800200800800008000200820000000820200220020008800000000000228000008208000000800000228000200000200800000008000800800000220a00000000808000200808208008020000800020000228000000020008020800008008808220200000820008020020000008000020200008000020000200000220000000820000800008208220000820008200a20208000808000800000a00008020000808800820000a000080008080000002080,
-  0x20000000a20200000828008020800008000020000000220000008200000820000000820800000000200a00000020000008000200020000000800800220808000000000800008020800808000008220000800008808020000008000820000000000000000000820a00200000020000a00020008200220800220800000020200020000020000200028000220000800800000000000000028800200220000000008008820200220808008000808000800200a00000208020028800000000000008800808000800200000000000800000220a00a20008008000008800020028000800008000000200200008000220000800200008200800808208000208800200800800000200000828000008220200a00008000200000000800020000800000800008a00000020808008000200200000000000000008800000020000020020000000208820008000020000008800000800208008008200800000a20000008020000200000000000008020028008800000000020000200000800000220020800200800000000208020008008000200200008000020008000800028000008020028000220000000008020200800a00000008000000800008020000000000800200000800a20808000000000800020028220208000800000000208008008028a00000020000000200000020800200800800000000008200800808000200000008a00020008000000828800008000008000020000020a00a20008000020808008808000020000208800200000200000020028000208808000000000008020020200800800008020020000000a00800000200808008008000800000220808228200000820028200000200000000000820008020000200200200800000028800208200028000000000000000220000200008028208000a00200800000000a00200000000800000000028208800000a20008020000000000020008200008200008000a20008000020200000000000800228800a00000020028000200020020200000000008000000820800000000000000000000008200820808008000200200200820000200020000800000208200008820028000000000200008008000808800800008200000000000020200000020800000800800000000208800800200000020000008800000000220000208008008000000000808208000000800000000820800020820208000000008000220000200200020200000200020800008020000208000000020800800028028000008020800000020800208800008800000220008000020800000800200200200800800008a00000200008000800008000020020020000020000220200808000028000a00200a0080000000000820080000802020000800820800080800802000000000082002020000000082000000000080800800000,
-  0x20000800828820008800200808020000020008800020200000200008000020000008000020000200008208800200000800020028200800800000808020800008008800008000208820028000220808808008000020000020000020200000820008020000000220028000000800a08000020020208000020228000208000000000000800220028000800800000808000200808020008020200008000008008800800228000020000208208000200200000800008000000200200000000800008a20028200000800020808000000000008000220000000808028000020200008800020200200808008200000800820008008000000200000008020008200000000200200028808000a00000000020200000800008020000820200020000000a00008a00008028000008200000008000800800000200a00200008000000200000000020000020000800020220200008000020008800a00a00000008000208200000000020000800000200800a00200800000000a00800028000000800000000020220000828008200820200008000000000a00800800200220000220000000000800200000000800000008800020000000000820000200008820000008800000200020000000208200800000000008200008020220800020008000800200020820200800200200000200000000000008008020200820020028a00008220800000200000800008200020200028020208000000208000220800800800800000220000008008000800a00228000028820008000028008200000000800000200800008800220000000808000000000208000020008200000000000000000008028028000020000200020000220000208000000000000200008000a00000a20000000020008008800028220000800008000000000200020008000208800000028200008800800020820200200000020000200200800008000200208020020820000800020008000008208020020000800000008020200000028000020800008220000208000a00008020000020208000800000000008000008000020200000020000000000000000220000000008000220020208000020008200800000000028020200a00800000a00200008000200a20800000000008200008200008000000800220000200800208008800020800200000000200000000008800200000008008808200020000a00000000820008000020220000000028000200000a00008020220000200a00828200000808000820000200208000020200800008028000000800008800000020000008220800020020800220800208000200a08008200000800800000220820000000000200000200008020008000208020008200000000200000020200000208820000000200a00828020800000808000020820008820020200000008,
-  0x800020020a20800200000028000800800000000200200020020000000a00820008008020208208820028200000020028000000008800000000200000800820020000008000000020220008200028200a00800a00008200020000000000208800000000820000a00a00220008000220800000000000000000220000000000808028000000a00000000020020820000808020000000000000020208800a00008008000a00000220008000020800200800000820200000000028000000200008000000808200000000200200000000000000008008000008220008000800000020000800808220020000228020008000000800020008000008208000200820000000000000020008800028020800000000028000020808808008020020000200000220000000200820000800008008820000800200020000200800008228008020220000000000020220800208000200000200008000020000000808000200000000800020208a20000828808008200800200000020000000020000020000000020800200200000000808020000000020000000000008200000008820000808008200200200008000008800a08000000220000800020008000800808200800008000800a28000000000000200000020800000800000000a20000a00008020800000000820008200000a00000000220000200020000800000800000200020008000800200000008020028000a00a00000000008200800020000200000800828808000020200228000000200000020828020020000200000020a00000008000008a00000200028000000800a00800000020000008000000000a08020800000200000800828008020200808020000000008800000000000008200028000000200000020200000000020008000000200000820000000000200008200800000800000028820008000800000800800020000008800000000028008200800a00800020200000008008000200200028020200820a00000820000820008000028008000208a00008000000000800008008000000028800020800000000020020000800a20800200000000000820000000200800800200000000200020000200008820000000200000828800020000a00028808208200800800000020800000000020008000000028008000220000028000000200200000820000000000808008200020008220800200000800228008008800000800020020800200020000008800200200000008200a08000800200200008820000220000000020000008000a00820008028820000200020000020200020008000020200800020000000a08000800000020008020808000000800208008000000200000008028800000008000000220000008000008a00800000008008020000020800020020000a200002000000080080200,
-  0x20000200020000000800800a08820220820208000008000000a00000000000800008020000220000800028000000000000020828220000800200020008000208800800008000000800820000200000028020000000008800020000200800828000000000200028000000200a00200000208820000800000020000000000000000a00208820000000000800800820008000000800000200020800008020000800800808000020800200a00820000200200028820000000208200000000a00800800008200000800008008200200000008008000000200800000200800200800000000000008000800000020000800000000000808020000008000000000008000000a08220800008800800000020200000808808000008200000000000008000000220000020820000020000008200000000000200a20000220820028000200008020220000008008000020820008008808000000000a00028008800000000808000000008208000000000000008000000200800028808008000a08000000000200200020000008800208a00000008220800020000208200008020000000820200200000200a00000028020028000000000020028a00000000008208200000000028008a20000a00000000000000020800200020208000800008200000808000220000200000020000000200000808008200000808020000800000800020028020000000000220020000200808228800000808008200000800200800020a00000020800000020000020000000220800220808000000800820800000000808008020000200000000028000800000200020000020200008020000220200008000000800000200020220000800228800200800000020820000000200000000000020808008000008000008008000208000800000020020200000800020000200008008800000800a00020000008000a00200800208820800000000208800200020008200a00000800020000800a00000008000220800a00808000000200000800200800200208000000820000208000000000200820000008000a00020008000000008000820028000008200008020020200020008200200800820820008020008000800008000000808800000020200028000000200008200000020200000800000200220800000008000000000000808000000200a08800200000000828020008800000000000008200200800008008020008200008000820800028020000000200028800020000000008000000800000008020000200000a08028020000a08200008220000808000000020820008208000000000200a00000028000208800020200000008020800208000208808020000020208000820000000000800800000220200208800220800a0020000020000080800000020802000880000000000080,
-  0x8000020028800000020000008020000208008020200800020000020200200808008028800008200800220820008000020008000808208028008200000000808020000008800000000000000008008000a00000820008200800000200000000800000000820200000000008020028800200800000000200000000800020020200028020200000000200020000800200200020200020008020008200220a00000008008000000800800200200000200008000820000008828028200800200020008800800a00000020020000020000000000808a00000020820008000808220200800000008200000008220000008800000008000208800200008000008000000800008208200200000020028020a00000000200000008020800000000008020820020800000820808200020a08000000028820200000000000a00008000000008000800000008020020800800000020800000020000000800a00000820200020a00000820020800200028020000200200a08028000020208020008000020800008000020000000000000028200800008000000020200000800020020000828020200200a00020000000800a00220020000220808020000200000800020800000000000220020020000008000020220000000008028200000000a08000028000000200028220000000220800000000000028828000800000220808200020000808000208000000820800008200a00208020008800000000000200000800000008200000000200800208800000000800008000800000020020000200000800200200808000028000a00808000800208020000000000020200808208000008a00000820808008020208800000200220200028800208820208008000000020000a00028000220000200000020a20000200000028800000000000020000208000000208800000028000000000800a20000028200a08020808028220008a20000000800800020028208000800008820000000000800000200000008800008200800000020000008000000820020008020000a20800000000808208008000000000228000028800000200000000000200000008200800008008028000000208000000020200000800800020200008000020028200a00000000008000208800020028000000000008000820800208020000020208a20000000200000808000020800200000800220000000808800020000000200800208000200008000000800000000008028a20800800000000000000820808200200208020000000000200a20000008020200a00000200800200820020000000208020000000000000000008000000008220800000a00800008800208200000820008020020000200800000000200800000000820208a00000008020000800000008000008a28000220000a00208000,
-  0x8008000a00020000000800800a00800000a20000000000008a00000000000020200800020820028200008200808000800200020820028200800220000020000000800800000800208808008000000008000008028020a00220800200020000800000200800808000008200000000000800000000200008820000000008000800200800800a08000028000000200000000200800800800000200000000820000000800200808200000000200000020000200008028008020008200000000a00800000008228000008000000000800000200808000200000800000020000808a00820000a00000028020008020000028000000000a00200008000020008220000020820000000000000000800008000220000800800800200a00200008800008000008000000000800808800000200220000a20000000800008220808020800000000820220000000a08000028000000028000008a00a08000020020200000200028008000800808800020200208008800220000000020820000800800000000200020208000000200800208020000000a00200000000000200000828008000000808008020220800000008008020000800a08020008800200000008000200a08020020008000000200800008200008828000000200208000800200a00200a08000028020000a08000220020000820000208020a00200008008800208a00800000020000008000020020000200800200800000020000200800800800800000000008008008008020808028000000200000000020000000008020800020020a00200820028800800000000000020008000020000220000828020200220000000008008000000000008220220000800808200200000008008008200000220800200000a08000000028220000008800000000208000008020000008000008208000800208800200a00800220000008000200228000000000800000020028800208000000000000a00200000020200008800800200200000808800000200000000020220000200000828008000200000800000220200808000000000800000028000800200800000220020800000000000800008200800008000a00028000020020200000820220000000808800000800008808020020200008220020028000008000800000800200208800008a00800800000200000800208800220000200008020008200200020000008800200220020220000000208000200a00200008008020800000220000000020000200000200020000000008000220808008000020200800a00000008200000028008000820a00000808000000a00000008000000800000020000000200800020000000000008008000000200020820000200800000800220820008020028200000000000800200000800000020000020000000000008000a,
-  0x808200000020200000820000000220000228008020000800820808020000800000000208820000000000200800808020008008a00200000000000000008800000000800000000000200800800020020228000800008000000a00000000020008a00000220020000220008000800228020000228800000000800000000220000800a08000020800000a00000000000000020828008000000800000000200008220820200000008000800200000a00200808000000000220800000800808200020228000200000820008800000000000020200800a20020200000800008008020020008000020028800000000020008820800800800208200200000000208000000008028028820000000020000220000028000000800000000028028200000a00800000000800008000020a20200000808000000000020028000200200800020208000808000800200000000208000020800000008008000000200000800020800200800820008020000008028000020000200000000020000800008000000a00200008200800000000020020020000200000008020000000808000200000000020000000000000000000020008828008020000000008020008000200020000200000208808000208820008000020200800800000008020220800800820220000000000808200800000028000008200000808800000800000200020008020000020020200a00200008000028000008000008200020008000808200000000220000028200200000008000000800008020000200208020808000020008020008000000200a20800200000000220808000000208020808200000a00000828000000008000020028a20008808820008220800000020000000000220000008000800008008000200208020020000000800200000220000008008020000000000800028000a00000200000020000808200000000000000200800000a20000000008228200000020000020000000800800220800000820020200020000a00000000020000200008008020000028000000200000000820000800200800000200000008800000208000200000800000000000208008020000000800000228000800208000000200a08000800000800800820820008820200000020200000000800020000000000a28000020200008000020000200008200800000020000200808200a00000000000020800008800020008020000028000000020a00020008008020000220020208000000000000220200000008020000200800820008020000200008000000a0000002800800880000002000002082080000000822002000002000020080000020880022800000000080002082080000082000080000000000820020000880000000820020082082802800000022000000022020822800,
-  0x8208000800208020000020000a00000000200208820800208220000800008000820808000000208000008a08000000200800000008028000000208000000800200200000000800000020820000000208800000020020000820020208020000820000000000000000808208200a00800028200820008a08800020000200000020000000a00820020008000000000000000000008020800200800a00008820020200200808808000020008800000028220000020800208000808820000020000000200020200020800820000000000a00008800000800000200000028020000008000220200000008800000820800228008000800200000028020200000000000000a00000000000220000200008020020000000800020000000200020020008000000808000008000a00800808000000000820000220000008200020000800800008028200000000200020228200000808000000200800820000020800200000808000000000200800200000a08000800020200000020820028800200000000008020000800028000800000a08020000800800200820220200000008008000a00000000008000200000008008208800000000000020000008000800000000200000020000020208200000020000808020008000200008020800000800000000020200000808000000000800208000000000200000200028020a00000000000200020000008808220020808020008200800000828000220000808a00000200000000000828008000208008000020020200800808028020008000000020000808000800028800800a20000200800200a00800008200000000808008200000000008000200208000000000020800200800020000008200828008000000a20820000800800000020000820000020000008a00a08800020008000800020000008220000000000020020200028000020000800820008200000200200800020200008008800000200000200028020000208220020200220008000800220000200000020020200000208020028000008000000020800000008800000200000808008008000200020800000020008220000000000200200020208a00000008800020820000000800000000000008808000800000228008000020000000000008200008220000200000a00000000008200800008800008020808200820200020208808808200020a00000000000800800000020020000000200008000020a00000020200000200200800008020008200000000200000820020000000800028008000000208820028208200000000800000000a00000000020000000000800008000a00000800000a20208000020000000800a28028000020000000820200020000a00800020000000208000220800000800808020800008808020220800000020008200000,
-  0x8008200200000028000020000200008000000208008800020000800800008000800000008020200020000820008200020000820008008220800200808008000000008800220200208000000020000200820800008000000a08000000a00008820800000000000008020028020008000800000200000020008220200200008800000800000800020000020808000000208000208008800000020800200000008200000020828000000000a00808000200008028008000800000000828028000000000000000a20008020008000200a00200000020800800020028008020000800808200800008208000000200000000000200800208200000000200200800800200820200a00000020820200200000020020800000000200a20800028028228200800800800208000a08008000020820008000000000000200228020028020800000020200000800020000020000000020008000000000a00828008000a00000020200200200800020000020000008000000200000a20000000020800000008200200808000020208800000000028008020008a08800200000200820000000020000800000020200800a20000028000800200008200020800000000000800000008020200000000200800020800200000808200200800020020000a20008200028020200008000000000200800220020000000200208808200020a00a00000200000008000000208020200000000000820000200000028000000008000000a00000020008008200000020008000820008208000020220008000820008a00008000008000200000020828020200000220800000000800020000220200a00800000000000800800020008820000000800000a00000820000028000a00a20800000200000a08808000000208028000200000800000000000820008a00020020020008000800208000800020000020820008200008000200800228000000800a00020000000000000020008220000000200000008200000800000008000800200000000800a00200020008200000208800000020000008000220000000220008000820808000820228000000800000008000800220000020000008800800000200800020000200020800020800200200000228800200000200808000008000000000800200020800800000020000008020008200200000008008020000808000000000000800808808008000008000020228000000000808000000800a20008000200200000000220000008008008000a00000200000000200000028020020020a08008820200220000808008200a20000000000008200000000800000200808020800200800000020020200800a00220000020020000208020000200208020000000820000a000080000208000008002000200080000000008008000000,
-  0x8028000000000808000020200000800200020200008008008000800208000020800200000808028000000000008200200000020000020800800000808028000200808000020020000028000000220200800008008800000000820228000808200000000000200028008000200200008020000000000000020008800008800008200000200220020000820008000028200000808000000000a00000208020028a00000a28000020020008808820028000008800828200a20008020000000220000020000008000800220008000200200000820000a00000020000000000008208000000000000008020000000000808000028000800220800028000008008000000a00800200000200800800200800028020008800020000a00200800020008800008200008000000a00820808200020000008000200a00000208000020a00000808008020820000208800200000000000820200000008000000000000000000800020000800a20800200000000200828028200000000000020000000208020008020000008000208000808808008000000800000020200000000020800200820208000000000800800800000000020800008800028000000800800208800008200000000000000020800200200008a00808020000000008000028000000200020208820808800020000800200000000000220a00808008000000000820000008020000000008200000008000820008000800a28028008000000200020020800200008000000000a08000000000000808000028208220000000008020000200028000020800000000028008800208200020208a00000008808008020008a00020020000a08800000020000008200000220000000020808000800000220820200820800200820000820000020000008000a00a28000000000200800000228020800200000000200008000028200000800808020208800800800000008000000828800000820808000020000000000000000020200800a08800200000000020000200800000220008020000200808000000820000820028000220000008020000020200200020000200800a08008000820000228020200200200200000008000200000820008800208000000200020008a08008000000800220800220000808800000000200a00200008000000a00a00008000000008000800200000000028000008200200a00020020000a00800008028000000208800000020000000000008800000a20008208800800200800000800008020028000800008800020000a00208220020020200008008800020000800000000028800000020000220000a08000020008020000020000200800000000008000000008820008000020800000000200220008000020200a00200000000200800800808000020200000000020008a0,
-  0x8000820200220008008200000008000000020000028000000200a00808000208020a00008020220a00008020008200000000a28008000000000800000008000000000000000020200000020220000200220000008800808208820220000000800008000800008008000000020000a00808200000008008800000020200020008200200a00000800008000000808020008000008000020008020200008000000820000800820000000000000808000200a00008820028000800200000228000000800000028800008008808008220808000008000000800000808000020008000000000000008028000020a00200000020220820208000020000820000008008008a00200208020000000800a00008200000800820000000a20000028000008200000000028000000a00000800000000000808000000200200220008028020000020800000000008020000000000000000000200800800800008208800800200000000200200020000000000800000028000200000800028200200008008800220200200020800008a00200008820000800200a00000220820000808000208020208028020028000208800000000000800200008020020a00008008008800800820020020020008000000208820200000008200200000a00000020800800220800008000008800000000000000200800028000200020008008800200000800008220000808020000000a00a20000020800200000008000000000000000200200000200820008200200820020000000000808820000000208808800000200000220000028000000200020028220000000808000800808028000008000000800800228000800008000200800000800820200220208a00000028000000220020000000000220800000000200200008000000200808020000820800000020220220000008000008800000800000008200000020000008000000028000020020000020028000000000028008000000008000000208a00000020020008020000808000000800200020800020020000208000000020800200000000000000800028208020800808000000800200000820000020a00220000008000208000800020020008808800200000a00028028000000200220800000020a08800000228800200008000008000000008008008000000200028220000000200800200a00800000020228a00000800808000800a08000000200000200008000000000200000000008a20000a00020200020800000800220800000200020008800a00a08000020800008200020208000000000000208020208820008020820800000800000200000008000000000000028820008800800000820028000208008000000220008008800000020208208008000220208800028220200808028000000220000000,
-  0x20008800000a28000000000000000020008200208008000000000000800020000a00a00000800000000008020000000000800000820008200800008000020020000208000000000208800028000020808000008008a00a00800800228000000a08000220000008220000000800000208000220020000208800020000000008800200000008800020020200800800008208000800000800000800800000008020000800820800000800208800020000200008000000000200208a28020000020000820008000000000a28800000000800000000200200000000028208000000808020220020000008808200800000020020020800008000820000000008028000000000200200800020000800800820000020208000800020820000000020008000008028020000020800000000008200800008000000000000220000208000800800800200020808a00000000a20000028828200200a08020000008000200020000028000000a20000000a20808200000200000200008828028820a00000020000820008008000000820a00228000008000200000820200000000a00008200020000000020020000200820000008000800800800000200000000820000200208208008020000808000808000000808000008020020008020000000000000020800208000008808000028000200820800200a20800000020000000000200000220000008008808020020200008000200200000208028208800a08200000208020200000800000000000020008008a00000820000020220008820000200a00200000800008a00200800000008000808208820008000000800800008800000000008020000008000828020000008020000020820800200808008200000220008020800200000000008a20000800808200000008800028008000208800028200000808000000200000200020000000800000800820000020200808020000000000000800008000008808020000200008200000208020800000800000000000020008008200000000800000000a00200800000000208000000200000000808000028220000200800020020800000008000000a08020000200800000a00000208820000000000020a00200000000000000a08000008028000000000020208200808200008220220a08000800000000000200008020800208000800020200200000800008000800028020000220000000020020020800a08008000200a00000008220000000000008208800000800820000000000808000200000800008020028000808a00000000020000000808000000008008000220000a00000020028000a00000000200000000020000008220800028000000800208020800200200000820008000a000082200280002008002000000000002082008200082000080200082008,
-  0xa00000000020000200000200000000220000a00000000020200008000000000000020020000000000800000008200008800000000000a08008028008020000000808000000008820008000800000008008000a00800200008228000800200020200a00200000000008020000020008020200a00200000000200000000008000000800008800028000000008000008820000000000200820000000828000800200000008000820000200020208200808200000220200a00020000200000800000000228000200000000200200000020808000200008000000000200a00800820000000000808808000000000200820000000000208000020800800008000008800000008020000200000a08008020a20a00000008200020008020808000020000028000020000a00220000200000000200820000200000000808000000008220000008000808020808200020008208800020020808200000000800000a20000200000a00808820200020000800800200220000000008020200200200820020000008820000000000000000800200800a00008008008800a00000000200800008000000208000000820000008800800a00800000000000028008200020000000800008000a00808800000000000800000020a00000000800000200008800000000000008a00808200000008020000200200808208028000000000808008008820a00808000200220000820820200020000800000000200000000020200000008008000000000200220800028a00200200800200820200000000200000008000820000020000a00000020000008a20020020000000208808000200000000800000200a00000008008000800008000200220200808000200800200a00000008000000200020000220000028008020000000228000008a00200200000020820008800020020200000008800000800000800000028820800000000000000008228800200020000008000000000a00000808020020008208020200200200000020000800208000000008a00000a00800028000000200000220020200008000000800800028828000000000000000008000200800828008220008000000020000200220008000020000a08000000020008000008020800800028020000000200008020208000008820000208000200020000028820008020000000220008200000200000a08208800020200000820800000000808a00800020a00208008000000020200808008008020000020820220200800808000200200008020000200000200020000008000000808020208800000820000000800000800028028000200200000200200000008800000000008208020020200200000800028020a0820000000800000080000000002000082002002020000000000022022000800800000020080000,
-  0x8020000800200200020000000000000000000020200020028200020a08008000020800808800028028200000808000020000200000008200200800008820000000000000800208000200800008200000008000000000000800200820000200000220000000000008020800008800000008808200000000a08000000020000000028200020800200008020000000800008000000000200008000800200200028000000800a00000228800800208000000000008008800000800000008000000000008220020208000000000800000220800200028000200000020808228000a00800000200000200820000208020000020008000000800800020200000000000808020220000000008220a00000200028220020000000800200020200000000008800000228008028000800020000208000800800800200800208000800000200200008020000020208208000000000000028800008800000200020000800000220800008000000020808020200000208800000200800000000000020200a00800208800008008008000800008000000000000000020808200000000a08000020800800000000000a00200000820200000808000000208800008000028000000208200008028220000800000000000800a08008000200208000000020000800000820000800208000020020000000000020000200000a20028020220200200820000220808a00008200800000020000200800000808808000800008a00000020020000028000008800208800000008000008000008000000000800000000200800028000200800000200000000000200808820000820200008020200020008200000020000208a00028000020008820000220000800028000200800800000800208020800000020008220000020000000200000200000008000800020000020020008820000020a00800000000200000200228808008820000800020200220000000028000020000000000020a00200000800028200800200008000000008020028028000800020000020000000208000028800200020808000000800000028028800a00200800208220000200000220000800000028000000000a00008200020000000020000020000000000000020000028008000020808820800020200800000000000820200228000000200000028000000020200008800008020208800008208200800228000000820800820008228000008820808000a00000000000200000000808020000000200200000020000200828800008820000208000000000a00820000000000800208000000a20a08000000220800000020020020020800808800220000000820000008820800020020000000800200028008200000220800000800200200820008800000a08008020020200200000020000008008020000,
-  0xa00200800000008020000000000000020008020000000220000208800200000000800020000800800000000028800008800000000000200a20000000000000020028200020008a00808020200800008008200000000228000020000808008000000000208020020008000808028028000220008a00000000000000a00000020200208000020020200200a00000000000200000020020820000008000208a20000828020000020200800000028000008000800020a20200200808008000800028020000000208000800020200008000800008000000220008000820000200820020000000000000000200800208800028000800200000028020200000800000020200000800000000200a00000000800208800028000220000800000000000000020800028000000220028220000000000000020800000008808000a20000800000008020800020000000000000220000000000200008008020000a00000000200000200a00000000200200020020200800800200000000a00200a20008200020008200008000000000220028008a00000200008000000800a00000008800000008808200000208020000008a00000820820000000800028000200020808020800000200000008020000000008800800020220208000028000000a00208028028820000000808000000008000008020800000220008020000000800808000000200000820208000000800820200220008220000000000200a20020008020000200808000820a00208008020800000000820020000008008000220000000008008000200000828000028000008800808228200000000000000820a08220000200000800020000208000200000800028a20000000800200200808008008020020008000000000000800000808000200000020020020a00200000000000000808808020208820000000020008a00000820000000020000020020008000000008008000200000028800000000800800808020000200008000020000008000008200820800000000000a00200a00800208200000000008220000000200008000200200200000020000808800800000a00000800000000a20200028000000200008220000000000808028008220220800000000220000800008020200000800800000020020008800008208800800820000000820200000800008200000008000000a00008020000028000000020820220800000800820008000000008028000020800000000000800000820008008220000828008000800a00028000200000000a20028008020a00800020208000000008000000000000808000020220200800000020200808008800000820808220800228200000a00020008000000000020028200000800000008000a00020000000200800020008200000000a000000202200002,
-  0x20000a00200000000020200008000208800200800808200000800008008000800a00820000200000000008000020a00808200000208200000208028000020800000800200000208808008000000008800008000a00808a00000020020000008008020020208000820008800800220020020020000808000200200000008820000800000800020000000000000028208200000200000200200000028008000200000000808200820200200020220020000008000200000000a08020000a00000000028000020000028800000800000020800208000200000800000800000000820000220000820000000000008020020020800000000008000000008028800000000208200008020000800a00800208000000800020208000000020800008000a00820000000800808820000008220800828000000020200220000020800a00808028000000008000000000200008008008200800008220028000220208000000000000000000000200000000208808000000000800808028020008200820000000000000000008000008828020008200200800028008220000208008000000800208000200000800200000020000808000020228000008000000008200a00000000000000000020808220220800000008000020008008020000000200000000028800808000020000000208028800000020000220020020020008000000200000000800008000000008228020008a00000000008020800200000820008800000000000000000008a08008020020a00800000008200800020800020000000008800020200200020000200000a00200000000220200008808000020008020008020000000a00008020200000808000220020000000808008000000020008220000a00208020000200208820000000020200008028020000000020808008000008000000000800208008020208000000200000000000000008800008a20200000000000000a00800020000020200a20800008000800800000000800a00200000000a00000000820000000808800000228820008000000000000000000020000200008000000200000000020008200000008000828008200800000020000020000800820208020000008000000800a08800000008200000a00020020000000000000220000008008020000a00200000800200800800000000028200000028808208820800800020000800000200000008020000228800200000200020020220000000800008008820200800800220a00200000808000800000200000000000208000000008000800020000020020200008000208a0000002882800800080880080020820020002002000020000002000000000020080082800802000020080800002020802000002000000000880820000080000800000082000880800820,
-  0x8a00a08200020000000008200000000000008008000200200008020820000000200808028000800000800000000820000000008000800a00200000008a20000000020000220000020800020000a08008820000000800820800200000000008820028000208000020008000000200008020000000800800020020008a28000000020a08020820000a00000a00820200800000008020008020200808008000800000008008008020208800800000000808208008200000800020820208800800200008028000200000020000000200020000000800000028000020800808800800028200000020008000020200200000220800200808008028000000a00020000a20000008828000020000200000008800a00000000000200000208800200a00000020000000000a00000000208020000008020008000000800000200020000a00000020020800820000000200008000000200a00000000000208000000800000000000800200000000800000000020000800808000008020000000000828208000800a00008000200000200000220a00200000808008020200800800000220000820808008200008808000000020008800000200000008008000000820008000800200800000020820008020208008020000020000000008000200000828008008020800200008008000008000000000a00800020008008000000000000200020800000000000000000008808000020200028000000020008000000000000800000808000a20000000008020800000208008200800800208000200a00208008828200000808020000000200008800808200020800200800000200008020000008200000008020220000a00800000000000000008820200000008800020008020008020000000020000800808200800008028800200200000200800000800200000020008020000000820200000200200000028800208000000000000000820000200800208000020228200000008808008000800808000008200200020000008820a00000008008020a00020000000200000008000000200000008000020000800a20020020820008a00020200200008020820208800200200000008a00000200008200000000220008020000800020000220000000828800000800a00800000200020000020808000020800020000020200008a20000008020008000800020000800208028000800800020820000000200200800220000008000020000020000008000000800a00000000220000800020800200a00008220000028000800008020000000008a00800000000000008020000a20000208000000000000200020020200000800800220000000028000208000000800800000820000000020008800208020000000200200800008008200008000020200000008820000000800208,
-  0x8228020008800200800808000800000000000028200000808800208a00200008000000020200820828200200808000000200000008000020000000000000800008820008000000000000000020800008000000000020028020208800000008020808220000020020000008000000000000000028020800200200000208020008800000200000000000000020000000800020028000000020800020220200000020008000800008800200020008008000220000000020000200200a00028000000000800800028200000808800000000020200000820220000200208000028800200808800000a00000020008000800808a20000008800800000828020200800000000000020808200000200000000208000000020208008000020000008800020200020000020008008000808000000000000000828000020000000008000000000200a08800200820008008820000200008000028208200000800008008020a00020808000220000000808200a00800220808000200000800020000000008208000200000208008028000020208000028000a20a00000000000020008000000220220000000800000200800200000008820000200000020200000820820208a00808220000008020a00000000220200800a08000000000200020008000000000220020000820000000000228020208020020000000800a00000020020000000020220200000208008000000000008000008800800a00820008000000000820200000200008820000000a08a28000008000000000028020200000800800020000000000800028200800808000028000000a00000208220000020008200220000000020028a20808000800200200000000008000200008228000200000800000800020000200200000000200200008008200800200000028008200000000808008020800a08000000220800200008000800200008020008800000a00820008000000800828000220200008000000200000220020020220000a00000000800000020000020000800220000020020200200800000000000020008208020000820008020020a08000000000200008800008200020200200000008200000800800008800000808000000820000800020200000a00000000008020808000020208200000000000000020008020028020000200200000220820208000800220020008000820008000000000000028000a08000020000000000220008000200000008000020800000808800000000a08200000000220200808808000220008020000000800000800808208020000020008000000808000008008000000a20020200000200800000000800000800020000000000220020020820000020808200000000000808000000008000000008a00000800028000800200208800028a000008008000,
-  0x8200000220020028000000220828020000000000000200800208228000028000200008020008020000000000200a00000028000200820a00000000008220800020820208220008220808000000008000000220000800a00000000800000800000028800200020000000200a00020028020800208000000200000008208008000220800008028220200000820800020000008000000208000200000828208800200820008000020200220800208000008a00800000020200208008000200800800800228000008000000008200000008028000220008808008000800000800000020220000820000000a00808000020008000200020008028000200800820008200000800020000820008000008000800008200000200020808208808020800008008028000800800200020208020200000000020800008808000008820000a00000008000208000820020200808000800200000000000008000000200000800000020000800020000000000000828200820008a00000000a00000000000000000000208000020000200020008220a00000200028000000800000000200220200808800008200000020000008a00008000000220000800228000020800000028020200800a00200820008800000008000000020200000000200000a08000000020000000800808000000808000800000200008200800000200a00800000000000008208000200200200008000200020000008000020000200200000208000000008000000800000008800200800200808000200020808000000000a20008000020008020000000020008200200000820000020000020800000000208228000008800800220008008000a00008000020800000820000200000a00020000008000008020020000220000020808200a20000000808208200200800820200000008000800000000000800800000000208020000000020000200028028000000a00000220a00808220028200000a00008000008000800000820020020208800008200800808800008008200000000820028000000020008020000200008820000000800200828220020808000000200a00208800000000020808200028008a00000800008228020800820800000220208000000000000000028020000000208a08020200800000828000008020000008000020000008020028000000808008000000820000000008028200800020008000000200a00800020a00000020000000000000200000000800808a00000220220800008000200000800020000000a00000008028000000a00800800008000200020028000800000000008008a00000200000000220000200000220820008020000008000800a00020000000800208000000200208028000000a0000000802000800020002000022000080880800020000000,
-  0x20008208000800828800000020800008800200000200000000000800200000000020000200220800008200000008000000800008220020000000000200008008000008200800028800008000800200000000000020020220000200000208000808800000200020008200028008000a00028820200000200800000208800200000008000220000a20020020820008a00020000000000000008000800008200020028800000800000000000a00000000200000008808020200800200220000000020808220000008000000220800000800800028008008200200a08000000820800800800000020208020800000200800000028000000808020000028000000220000020a00008020008000200a00000808000000000808020000200200808020000000000000000020020000800808000200000008000000020200008028000000000000820220800808008000220000000000808000200000820008000200000020008008000000208800020220000200000028000000820028000800000808000200800008000028000800808220020000020a00000800228220000000000220a00200008008020800200028028000800000200020000000000800020008000008000020000200808220800000020008808000020220008000800020000000208800208000008200020000020000000020000000800800000000800200020028020020000800008000a00000200808000000000800000000000800000800020000208028820000a00800000000000820000020820208020800000008220020000000020000200200000008208000208000820008020000020020008000008808008008020808800000020000008220000000000008020828020200000820000200000008200800000800008808800000020008200000028000000000800008020008000000200820200200020200000200008000200000000a08000200a00200008020000220208200008000800000000808200000808200008000000200000000000a00800020020020000800000800008000008020028200200000800020008220000800800028220800a20000000800800000020000a00000200020000000208200000228800200000820000020208800028000000000000020000200800000000000000000008000008000800020008208020200008000020020000808000208800a08000000000a20000000020000020000220008000000200228808000200000008800000000008000000200a00000800808008200808828008000000208820000000020000220800000000a00000000028000200208020000000208000000200800008808820208000808028028020020a00000800008200000000000200000000008000000800800000800000000800800800200000000808020,
-  0x8008200200000008020a00008200000020000000000808220800008008000200000800028000220800000008800020200000028000008800000200000008000800820008020000000228000000a00800008008000200200800808020000800a00820000000200000000200200a08000028008020008200000200000800200000200200008000000020200800800000200000a08808000000020208808800000200000220000020800208020028000020000200008000020000000000020000800800000220000808200000028000200008800000200000000008020000a00200020000020000000000020220a08008020000a00a00000020020820208000020000200000000020000800000028008008200800800000200220800008008220820000028000000000000820000020800000200000008220200828008000000008808000000000200000020000220000a20000200000200020008208000200028020008020800000000200a00000828020000800200200000000200808820028008000008820000200000008200828220200200000020000800808808800008220000000820000000208008000020800000020000008000000800000200000800220028200000a00808000028020000800020028a00000800820200020000208008000200000220800200000000800800000a20208020800020000a00220800028800000000020008200008008828008000008200000000000800200008220000800020800000220000200808200800000820800200000a00000800220000008800028000020000a28000000800000200828008000800000008020220808200000200a00000a08000200000200000800000a00008000000008020200020008000000808020000000000800000000000800208028020000800200000828020800808800820000020000020008008200800800008000200808020020008020000220008000020a00028000220000000020000008000200000800000020000820000208000000a00000008000000800828000200000208000220000208200808000200800008028000020800800000008200200020000000a00a08008028020000200800000000020008a28800220000a00000020008800a00a00800020000000000020220820008028800208000200220008028020200800828228000000808000020020200020008028000000008828008000800000000000020008000808008000008000000020000008020028028000000028008200020808000000000800000020000000820000808000008a00000808008000a00000a000000280000000000000002208080200000000208000280000280000000008002000008000000000208000000008000000000088200000280008080000080002000000000002002000,
-  0x208000020220800800200000200820000200000028000000000020000a00000808028020020208a20008220200000a00800020800800000000208000800200000008020000000000228820000800000000220800000020008820808000820208000800000008000000000228000000800200800000000000200208800020800200800800000800008028020008220800a00028228200000220000200200a00000000020800200800000028000008000820000200200000008000220000820000028800008020020020020008800000000020800008808200800200000800028000208208800020000000008000008000000a08000000000008020020220000008020808000000000020800020000000800800200000200000000000000208808820200220a00008008000800200000808200020800800800000000000000020000800a00000008000800a00000800008000008020020200200000020008020220800200000020000800800808020200200220020020000800028020220000808200020200800000000000008020008a08008000a00a00820000000000000000000200220008200800200000000028000208020800a00020008800000000000008800008208000020200208820800000000800208008220220000000820000000000820000000020800208000000020200008828008000800020020000200200000020200000808208000200800000000828000a00000808000020800008200820020000008008828000000008200000020a00800a20008008200000808000220020200020000000800000800020000800200800000200020000820820000200000000000000000000000800000020008008008020820000000820028a00000200800208800000200000000000000028000000800800000020000200800800800200000008820000200220000228000020000000208800008800000008020200000208008008200000208000000020220800a00020200000808800000200200a00220008008000000008800000820000000000000020200028000208020208020020008000800a20820000020000800008000820a00000008000800200208000220820208a00000220000008008028000a00000820000008020008800008020000800a00000200000200008820000000200008800208000a00000820000200000000008000820008000000000000000000000000020008008000200220000000000008200000a00008000820000800020200800008000000000000808000028000000a00820020220000000008800020800000008000000a00800200008000000008008020200a20000000020000800800808000008800000000800208000000020000000020008020008208a0020080802800000020000082020000000002000,
-  0x20000000000020008028200200000820000200808808000000000200220800220000000000008008820808000020000000208028000000020000020000008000200200008008000000208008000200800008020000000800028000020800000800800028000000000000008800200008000028820808000808008000000020008200000200020008020200000020820020800800008020028000000000800000a20800000008028000000200828200020000800800200a00000020020008200800a08008200000208800000208220000000000000800000828008020200a08020000000200008800000020000000008800000200200228028000820008208800008020000000820200200000220008000800800000800000020008008000000000808200020008000800220020200020008208020028000000000000008800208220020000000208800000008020008220000020800200008020020800000008008200000200200000020a00000828008008200000000000000220800200808200200808200800220a00208020028028800000208000020000200008800200000208000000200020208800000020020000020000008200000a20000000020a08028800000000200200008000820008008800000020008800020000a00800800028000020000820000000000800200000000820000020008008000800008000220820000200000000200000008008208220800808020020000808000028200000800800800200000000000000200800200800028000000200008000000a00008800028008800000000020000200a08200000200220000200008000220800000808200200200000808000020a00000000208800000000000008000008008000028800000200800000000000a20000000020000000000228000800008020020820208a00820208a00000020000000800200820000020a20a00020800000020800a00808200820000220000008000000828800008000808000000000020208008008200020800008028000020000220000200200008800808000000800208008000000000000808208800008008000000a00000020020208a20808020020000020800000000028000000000000020000008028028000800000220020208020200200000020800200808008200000000208000028000000000008000000000000800220000008200800000000000a08000200000008a00020020000208000800008800200220008000200800000020028020800008008020220800208000000000000a00020000800000a08000000800000820000200220000800028008200000a00008220020800008000200000000000820000800200200808200800208008800028020200000808000000a00200008000000000800000028000000028000200000,
-  0x228008220000800200000000000a00000800028a00008020028000200008008008000000808200000000020808000000020000000200000028a00200000000000000000000800200020208800020000200000808000020000000000800220000000800000000000008220020200000000a20808008020008000800008800000008808000200800020028020800000220000000000808020000000220008220820000800000808800020000208208000200200000800820000220200228020000020a00220020000020008228008000820000200020008800000a28008028820a00008000020000000820000000200000820008008000a08020028008200000000800020200000200000028800000008008000020808000020000000200008000000000200a00000000820000000020208000000028808020800200000000008800000200820000800208800000200220000800800008000000a20000000000008000008000000000020808000000200020000220000200008008000000800208000000000200800000000000800800020008000000a00808000000008200008000220800008020000800000a28820008020000a00800220800000800800208800000000000020800000800000020000000a20000000020200000800220000000008800020000008000020200000200000808200200000208000000000200020808000000000a00800200800800008000200000800228028200800008200000220a00008008008008020800000000028a00208000008228000800800008000000a08008800000000000a28020020000008800000000800000828820200200208000000000000200200008000000800a08000020820008220000000000200000808000800000000820020000208800800000a20808800008008000000020800000200008a00000020a00000008008000000000000028200000000008000008000208008820000000808000028000020800020000020200008808008020200200000000000200000200808028000800808800008000000820008000020008020000000800000200020008000008000000000000808200000000000800820020020000200000800220200000000008000a20200020020000a00800020000008000808200000020000a08208020020a00200008800000020008a00000028020200008000200200000a08000028000008a00000028020000200008000000000000020008800200800020008000000a00020020020008800000208200000a00020000800200800808000220800000000020800008028008008800800008820000000008008020008820000808000200020808800020000020000220000008000800008008000000000028800200a008008080000008200080000000200000000008,
-  0x800000200000200028008820000000008020200000008800020820808200820008000000000020000000000000020208000200008000008820200020020000200000020820000000000000808000000a08208020020000000a00000208020800800800020800200020000200000200020000008200a00000000220200800a00800020000a08000008020200000200000200800008200000200000008000008008a00000200008020800008200028200000000000000200800208000800028000000a20820008000a00800000000000000028020000000a08828000008220208020820000020800028808200000a00020800008800200208008228000000000020000820000000800200a00000800000000800a08a00000000220008220008000000800008020200000000a00028000000000000820000000008028008008020000000020000200800000808008000008828000000820000008000000000800020000208000800800800200020008008800008220008200000000000808220000000220008028008020200008020028208000800020008020020800800800208020008800000200200800008000000200208800020020200008020000000000000000808000000a00220820200000000208020020200000000020200800000a28008000020000000800028000808000800220800800020000028000a00008000028020800008820200000208000000200000208200000020200800800000020000000000000000800000200000200a00000000020000800008008020200a20200000020008000008020020008800000220000020000008008000020000008200008000000200008028028000200800000020000208800000000a00200208020020000a00020008208000000020000020800000008808200800000a00020220020800800800000000008000008008800808220008008200000000000000000000a00000000a00008220808000000200808000020000200208000020820200000000208800800008020000200000800000000000000828808200000000000808000a00000000800208800000a00020020000200820800000000000208020020820000220000000200800200000020000208008020200200200808800220820000008000000020000000800000020a00800008020a00000a00020008200800008808000020808008020008200800220800000000200a00000220200200008028000020200220000020020000200020028200000808000000200000200000000800a0000002000000000000080020000000000880020000020020000000800080000002000000000000880802000080000800022000020022000020000020020002000020000880000000020080020000800822020000080800022000000000000000,
-  0xa08200008028000000000028000020200200000020000000020000008200808a00028000a00000a20000000000000000000000800000000800000800000020020000020800200800008200000008800000000200000020008800208000800020200000a28008220000000000828200000800200008200800000200000008820200000008000a00000000008000a20000a00000200000800000800020020000220000000000000008808000800000800020200020008800008200000200228000028000000800020000020000000008000020a00028008000200200008800008000000800000200a00208800000000020000808000028000200000008020220008220808000820200200800000000000000000208000a00800000008200008820000208000200a00008020020000000000008220800020000200000008200008208200000a08800200800800000000028000000820020000000a08020020020800a08200820020000000000800000200008008020220000000020800200800208000800000000000000020000800000020008000200200a00020200000000220000020820000000020220000800208808008000800200020020000008800020200a20800028000000000a00a00008008020800000008200020000020820200000800008020000020800800000000000200820820000820000800000020220000220000028000800000800200020a00200008208000800020028000000000000000000a00200020020000020a00000000000820200820028208000008000000020200200220820000000000800020220020008000020208800000008820208020200800008008000000000020000000000828800020a00808028000000200200000020008800208208000028020200000000000000000208000028000008000800200020000028800020020200000028208800200a00020000000000000020000820200000808008a20200800008000820200800000208000800000000200200008220000000800200008000008000208208000220820000028800200020800008008020220200200820200020000820008200800000000000000800800808020000000200800000200000200000800000000a00020000000200000220000000000000820800000800a00020800028800000028008208000200a08000020020000820028008020800008000008200008020008008000000000008000820000020008000200200220020008000a08000800020000008028028200020000000028020800200020800000200800000800020a00808020000228000000a00000200000000008000208a20200800000000000000020000000020208a20000208000000008800020200208000800000200a00a08000000020a00008000000020000008,
-  0x8808008000808820008028a20a08020000000220008820800020200800000000000000000008008020000208808020000220000008000000000a08200020000020000200028200020000008000200000000008800000000200000000200800000000820200200000820800000000200020020000000000000000028000008000008200200000028808000800000228000200800008800000020000000028020000800000000000028800000800800020000800000008000200008208028020000000a20020220800800800000000020008020028000800000028008000020208000800028000000008000200800808000020020200200228008028020000000800200000000020000008000200228000000200800200800200000800220008000800000000808220200200020800000800a00000800020800200000808200820000008020028200800820000200200008020000200820a00000000200000800008000008000200208000008000208820000000000008200000000200000800808220000000020008000000200000800020000800220000020000800a00800200200000800000000020808800000000800000200020000200000208000000000200028008008000200220800000800000208000200000008008028000a20808a00000020800000000028020000800820808000200800020020008800800800008208800200000800000020008000800000200008000000020800008800008020000000a20000200800000000020200000000800000228800008008020000020200820000208800000008020000200a00000028000000000020008020000a00008800220000000a20008000000000808000000220008800800000800800000008008000200000800000000000208008000a00000000800000a00000008028200020000000800000820000020800000200a08000020000000a00020028028220008028008220000000000020000000200020008208820800208000020a20008800020200820200800008000a00800000020220220000000000200020000000008000000800800820028000000000800020200000000828200000208000000000820000020008020200808000008220200008008000020200000808000008800208000000208000000020800208220800028020000000000000000000000008800000020200000008828000000000828028200000200200000020a00000008000008800000228008000000000020000000020008000808020200a00020020200a00800000000200020008200000000800000808008000a200088200080200200000008200000000002280002000000002080000200008000000202280202002088000000002000080002000200088000280000000080008200082008088008002000,
-  0x200808000000028000800200028000020000200020008820000020008000000a00000008000200008000800200020000000000000a00208000000200000a00228020028000008800000000820000800020000200800000008020800200220020028200000200000220820800200000208800200000008220000000000000000220208800800000000008200000000000800000020000200008800000000200200000808020a00000808000000020800000000220000008800808008800008000020008200000220000228000800808000000800000200008208000000800000008020800a08800220200200020820008820000020008020000008020808000020800208808020000000008800008800000208000008000800000000020a00008028820000800000200000008020008820828200000000800000000000000220808000800000000000000000a00000820200020000020800008800000200000000000008200000000020800028808000000a08000020028200000000808200000208208000200000008000020000000a08008000000000000200000020000008200808000800800200020020a00200800020220800800800000008000200000000200a00000028020008800a00820008200000008200800200020000000020208800800820000028020200208000000800000820008208020800008000000020008000808020020800800000020a20800200800200000000020808208000a08800800200020008008828000200000820000020000800200820020200000800000000020000028820208000000020028000000000808000000000000820008008a00200220000020200a00000800200000808020800000220000000028220200000020000028800800208000028000000000800200000208800008008000000000008020000800008800020020808208008020000200208008200820000800800000020008820000000800800808000000020000020000020000008a08008000a00000220820000200000000000000000a08000800008020200808820208000808008000000000200200800028000000000000000800808200828000800800208800200020000808000020800000008008000020008208008000000008000800000000000200800020000200200020008a00000028008000000200000000008220000000000000200200a00000000020200800000008020800800000000200800020808000000000028000020000008000000020000200000828008000000800000028000808000020220220800000000000220200000000220a00800220808000020200000020020200000008800000a00008a20028000800008a2000800000080020080022000000820002022000080080000800002000820002000820000000,
-  0x20820000a00800200008008020200220820020200008028808000000208000820200200800808820208020000208800028020208000000000020008800020000a00800a00008000220000820008000200a00000808200a00200228808000020808008020200800000020800000000008208000020000800020800028000808020008220000008000000000000000800000020800a00208000208000000800820000000000a00028000000008020820008200808800000000200800208808000000000020020200000200200800028000200008000000a20000808008028820800020008228000000028800000200000020020008800000800008200000a08200800200000000820000208000008208020008000200200820000220800a20800000800800200020200800000200000028000008200000000200000800000008800000808000020000200000020008000800a00000200000208020020020800200a20008000820000000020220200000000808208020200000020000020a08200000020020800208008000200000000800008000a00000008008800808200000000000200808008008000808020000000a00000a00800000000000008008000000000028008000800000008800208000000008020208000000800000200020000828000008800800000000028000000020000200200200028028000000a00a00000000800200200000000220208020008000220000208020008000808000000200000000208000200020800228000020000000808800200000208000000220800008020008008a20008200008000200a00820000000200808208800000020200208008200000800008000208020808000020200220000000800208020000008000020800800000008008200000000800000220000200808000800000800000020000008800020028a00000000020000a00200a00008000a00a00000028000000800208008000200200000800020200000020028000000000800800000800008008008208000a08200000000800200020820208020008828000220200200000020000200200000808220800008000820008000000020008000020000200000000800000a00000220020800020008000220800008028020000800000000208820008000020000020008008800200000800020000008a00000a20000200020000a00000200820000220820000200800800028008000000000020008200000008008008020208000000028a00208800800008220808020808220020a00000000220200800828000000000000000000000800000828808000000208000028028a20800000808000000000a00000020000000008808008200200020000028800000000000008200008000000200020208020020000000200800028000020000208800000,
-  0x220000208000020800000000000200000200008000000020208028020000020a00800000000000008020828000000008808800020a00000000000020200000208000000000200000000208800008008020200020a00000020000020808a00000220020800808000000020208028000200800800020820008020000008020208000000000800000800800800008008200000000820000200008000008200800008200000028a00200a00008000020800800020220220000000000000000208800000020000208000000000020000808008000020a00208000000800000220808000020008200000200a20000020000000000808000020008800008800000028200800028008000820800220000000800800808808000000000000020208200000800820000000000008000020000000a20828008020000800800000a20200000800028000200208028020000200800020208200000008020000800000000000028020a00000000000000008000800200000808200800200200000000020228000000008820028020200008000000000800a28020000000000220008000200008000000000800000000000220200000208000000800008000800020800200800008000820a08028020020200008020000000200000a28808000020208000800200800200208020020020200000000000000008800008200000800800020000000200a00008008020008800800000200808000828000800000200800220000000000000208000208000000000a00000200008000820000a00000200000000008808020820000208000020800000008008200800000200800200000200000808208000200a20008000a20000200800220000008008000000a00808020000020000000820020000020000000000008020208000000000000008208020000020808820000008000800208000000a00000000028208800a00820008000800800800820220000200800800000200200a08020000200000200000200000000000000220000000000028000200000000020000820000008000028000200028808000000000028000020800000000000208220808a20000000020200208000200000a00800828008000000008820020020008008800000000200000008020800800800820220200000000008000200000000008000200200008008208020208a00020008000008008020208000200008000020a00208800000000020000020000200000000200000000800000008800220800a08000000000000000008020008220000020008000000808800828000020000020000000200208000008200200800000020200000208000800028a00200800020200a00800a000280000208000008202000008002000002208200000080202080000000000000008002088000200000000080,
-  0x808800000000200820028000a20000200000020200000200000000020a08020008220000000000828228000008a08000220a00000020000200800208000028000020000800000000000000200000020200008008820220800200208008008020000000020200800000820000000020008020000028220a00800008020000808028008000200000000808008800800000000220000800200000008000008000828200020000000000008000008820000028220008208808000820a00008020200800800200008020000a08000800208020000000008000800a00008000008800200020000000000800000008200200a08020820008000800200020008000a08800000000200000828008000820200808000020820008200000020020000000000000200000000020008000000220800220020800008020028820000800000200820008200000008020200800000200000000a20800000200200008028000000000200020008820200200000008000008808000000a00000208020000020a00820000008000008808008000000000020008000800800220820008020808000000200000008000800000000200028000000220008020000008020808000008200000800008028200000000808008220800200200000020020000000808000800a08220028000020000020008208200000220800020200000220800000200200808000000000800800800220020000000800008a20000a00020000a00000000000008000000200808200000200000020000800000820000200020200000820000000200808000200000008800028000000208000820220000000200008000000808028008220000200208008000020808800000000020200028000200200000800020020020200a00808200200800020000020020000008000028200200208000000820200200820000a00008000020200000800000000020a00208000008000220800000000220000a00208800008000000028000000800800a00020200020200000008200000000800000000000000000020008000008a28000000a00a00008020000000800020000020800000208800000800000820000000000800028000020000200020000020200808020800000020800008000000000200020000000800808008000028800208808000200800000200000000800200220800208000000800000000800000228020228000000000000000000208000000228a00000020820000020800220008008220808000800000200000800800000000208008800000800000200000020000000200000000220000008008200020000a28008020200a00a00800000220800000000000020000200800200a0080082002000002000000800002000000080800000880020000802002000080880000820800000000080020,
-  0x20800a00028000000000800808000208020a00a00000008000200820000000020000208020020000000a00008020200008000008020a00000220008208800a00008828000020200008000020820000008008000020200008000008220000800000000220000020008200000808020000008200000000000020000000208800000a20000800008000200a00000000028800008000800000200800000808000800000008000028000000800000000000a00000020208000008000028008000800000020000000200800020008000000008008000020000208820020000200220828000800000008800020000008000028000020008820020020200000220800008220000000008000000800220808208200a00220800208000800800800020200000020020008800000820000020000000020008208020800020808020820200208000000000800000000000000a00000000000220008820008008200000000000008800008200000028020008220000200800800200000028000000000820000020200808020000000000020020200800000000008000020000000028028020000200008200a00a08000008200a00200000808208020000800800220200000800000200000200200000000a00000820008220000008028808020020000000020208800800808020220800008000000008000000020800000a00200008028020800208820008008020000000000000000008200800020200800008820000000000000820000220000020028008800800000008008800000000000028220800008000000a00a00008000228200800028000200800200000800000a20000020008000020008200000028000808800008000020000000800000220800220800028000000020828028000200000000000200008008000000020200008008000220200020028028200808020800200000008228020000000000a28800000800000000020000000000000800200800800000000000800000020020220020000208008200000000220020008800a00000000020000000000000008a20200000028200000a00008000000020008000820000000808028008000020200208000000a00800020800000820000000000000000000808028000800800a20000008000000820800200200008800800000000208000000008a00200020800008020200008820008200008028820008800208a00000020220200000020008000008228008000a00000008800208200000000020008000000a00800020020008000800000020000220008008200808800020000000008020000020000008228800020000000000020020000808008820020820008000800200220208800028028800800200008000020800020008220820200000000008800200000820000800000000000008000000,
-  0x8800000200200200000000008020200200820000000000800800000220800000020020200800028008200800a08800000000000000000008000820800a20000000000800820800220000000808000000020000008000000000000000020008000000200820208000008800028000800800228000000200000200000028200800000800020200a00000000208000a00820800008020000008000228000000820820000a20000200000020220200000020000000808008000000820800008800000800000020008220000800200000220800000028008000200008000008000a00800000028200000000028800000000000020000000000200208020220000008800020200020200000028000020000a00008028800800000000200220800028808000220808020000200800000000808200000008200800008000008028800200800200020028000000200000008200200000800000220000000208000228800000800000200800800800020220020000008000008020800008020000000000a00020008020000820808220000008200820208200000008000000800000008800020000208000020000000000020008020200a00800000008000000020008000800000220808000200000800808028020000000000000220208008000000220a00228020000a00800200008028000008800000020020008000020020800000208800200000200000000000020008008008000800800a08000020220200020020020020000020800000a00800000820220200200800000020000800000800020200000800000000800008208000000800808020800000020000008008020220000020008000200200a20808028000800000020020a00000020000000a20000820020028000008000020008200800a00008000800008020800220000a00000020000020208000020000220008000000000800008a00028008820000200008008000000008000020020000000020000200200028008008000000008000008000200820000000000000008028000020800820020020000000200000000800200208820020200000020020200020800800000228200000000808200000008000028008a20808220000028020008000000000000000028028000800000000800200020000008000020820008008000008200000000020020800008800020220200000208008000800000028800000800800220020008800000200820008000200000000008200a00000000000020000820000000220800000008020020808000800020800800208000028800000a00020000200000000800000000008800008008000a08000000000020008a00808220020008220000008000200a00028000000000000000000a00200808808008020a08008000000020a080000200080200082200000,
-  0x20020000020028000800a00000800208000000000000008000200020000000200208808028020800a08200000200000800200808020a00208000800020a00000000028000020800008000020220000008020008000008000008000820000220800208000800000000000000a00020028000000000220000200000008808820000800200008028000020800008000008020000000000020000000200800220000200000000000000800220808208020208200020220200000028000000000000800000000000008a00008200000000808008000000000208800208a00000200808200000000200000200020000808800200800000808020020200a00000020200000008200008000020200008800208000800a20808020000000808000020000200800000000800008028008000800008200000000000000800008220220000000000208800000008000200020208000020200800008828008000000200000000000000800000000008020000a00000200000800208008008000800020020200800800000820208020008008008200020a00028008000000200820808008000000a20008000000208000028020000200000020020000000008820020800000020800000220000028000000000000200008020200000208008200000000020008208a00a00808000200820000000000000800008000000000220200208000020000000800000208000800000000000020208000008000800000820008020800200000820020800208008008008020000000000020200200820800220000000828800000a20008000820000000800a00020008020a00208800208000000800828008200000800008000000000000800000000000020008200020000000820208000000a20008000020200000000028200208000008000020000020000008020808800000020200008000000000200000200000020000200808020200000800a00000200000000000800200a00000008008000220008200020228000000028000200000800020828000000a00200008008000800a00000008200008020000200000808820028008800008000800000200008208008200020800008000000000000a08000020000000200020220000000800800000000000800020028000800000820000000000200008000000208200020000800000a00008000020208a00800000020000808808208000200008020028820800200000000000808220000000820200008808008a00200000000020000200200020000200008828800208000008800000000800000000028028020000020000000800008000008208800000000000028000a08808020000a00000000020000800a00000000028020000820008000020800a00000000220200008020008000000008000220000000a0080002000000,
-  0x8800000800800200020020000808020000020200800208000020220008000008000000a00020000000000808200000208200200020000000000008028020008000000020800200020008200808020020800008820220000800800808028820000808000228800000020008208200000028008008000000020000200220008808000000000208000020200000a00008000000020000200020220020000008000000000000228000028200200200000020020000200008020800800020800228a00000020020028000a08200800000820000000820000000000000000028200008800800000000000808000200000200020800020000a00200028228820200800020000000000000008000000200008008000220008000808200200000220000200800000200028028000a00020000020800200200020000000000820800000800800008028000000a08020800020000000a00800000200000200028008000000220800208000200000800000220000820800008020000000000020020008200800000200000208808000200208020008020200800020020020000808200000220800008000008008020000000000008000a00200000000000008020008200800808000828008000000008020000020000808800208200000000000000200008808000000000800200000000000800200000200820200200020000000800000000228000200800000228000200800008008000200800020008800000800008008000008228800000000a00008800000800200820000200000000008000000000000000008008200000208000020000800000008000020000020800000000000000808020200800800000000020a00800800200020200020020200200208a00020000020200800800200200000000000020020008028820008800200000000220820000008000020800000008000000000000000008000000800200008000200808a08008200200808028020220000000000800020000000208800200800200800000008000200208008000800000200020208000008208000220020000000800220000000820008020020808800820000200008000000000200a08020000008800200000808000220000008000220200000000000200000200000000020820008800020008820008008008200820200a00008000000000020808028020008000008000a20200200800000200000200800000000200000000000820000000820000200200000000020800200000000228000808808000000020000200000000000800a00000008000000000020200a00200000000200800000228000000000800800020020000800800008000800008200800200000800000008020020008000820000a20000008008008000000820000008000000800008020200000020000,
-  0x20200000000000000000000200828000000000000800200200008000008200820008200008000000000000828020000000020000000200000200000000000200000820000000800a00000000200000028828000200208800020028200a00a20820000220008a20000200820200208800200000200020828220000208200000008000000800000000020800a08008008800008000020020000000000808200000008228800020200000008800000800000000800000020000820028000200800008000000000000020028000000008808000200a00800000000020800000808000000020208008000020220000800020200000008800020008000800020020028000008000000000020008220808000800800008020200020000000000000820000008800208220000008028028000200200800000200800000008000000000020000008000000800800200020808208800220800000008000000a00008800000000200208000020020000000220808200220000000800000000000008000008800800800000208a20000020000208020208000000000200000800808228000000808000000800208200020020200000228020020820008800820208800008020808008020008008020028000008020000020220000a08000200020208000800220200000800820000800800000000000000200028020208000a00220008000020000800000020200808008800000820208000028028000000000000008800000800000000800000000800000220000020008000220000a00000200000808800000000000000000000228000200008000020820200200000000020200800000200000200020000020800000a00828200000000220008000800000008008028000000020820028800800200820000020200800008000200a00020020000000200800008008000008208800000800800020000220000000200008008000000008820228020008020008000200000200008000020200000000000020000820808000200000220028228000a00020800000800208200000000800200000008200200208008020008820808000020008000008000000020000808008000008000a00000808200020200008820008800008000800000020200020020000000800000020220200808a00800020800000008808000000800008000228020800008000000000008008820200a20000208020008800800200008008000000028008000200200200000000000200200800020020000008000000200208008000000800000820000000a00808800008008020800020808000820a00200008000800000020020228020000800800008a20200000820000820808800000008000200820800208200000808000000a000000000080002000000088000000202080000002288200,
-  0x820000200000800000000000a00200000820000200008020008200220000228800020000800800000028000800800000028a00008000020000820000820020008800000220000020000008208000220820008000008020200000000000000000808808000228800000820008008200000208020000020808800000008000000800000000000208028000200000200800800020000000000000220020200000000008200000820000008200000200000020000008000808220000a00000820000000800000000000000808200820200a00000028000000000008200000000000008020800020000000000000020200000208820000200800228008220020000008000000a20200028800200200000820028000800800000808020200000028000220200800000000008000000200800000820a00008020028800000020800008000008800028020000000000000008200800220800200800800000020028000800020008000820200a00820220200000800000008000000200008020000000a20000200220000020800200000800020028028200200008008008020808000000020000000000008008000808008000000220200020800200000800000000220000000020000008800000a20828028820208208000000000200800020200820008020000020800008a00008228200000020008000000000220000020000000828000008800000000800000000200000800000000008800000000000a08000000028000008020008000000000200808000000200208028028000208800800200800000820008000a00800800008028000208000028000000008200800000800a00008000008000200220800000000000000000008820008800020200000008a20000000000008000000200220000808008000820000000028000200200a00800020000000008000008200000820028000000a00020000008200000220800028000800800000020000008020800020200200808000200800000200800200200008800008000000008200028000200800800808008200000820800000800a00200020200800000028800200020800000800200800208020020000000008000028000800008000000000000000200000020220208008028020000000200020028000000800000008000000020808008020200020000000200200000800008020000000000200800000028020000a0000020802800000000020000000002020800802000000080880000002820080822000022000000082080820002080000002022080000000000000000020080000000022020002800000880000022000000020020800080822000080080000802000000802800800080000020080020880000000000002080020002880020880080002000800820020080000820800000002000,
-  0x20000208000000000000800020000008000000200020208220000808820208020008808000000020a00020008200200000020000000800808200800000200a00200008020000200000800200000000000808008020000000000020000208800020200000008028000000000000000000008800000000000008000200208800000020008800008000220200200000000a00800220028000000800000000000200800000008020a00000000000000800008800000020000000028800008800200a00020028000000820008200000000208008200020800020028220000000000020208020200808820000000208020000200000800208000000200000a00020000000000008008000800008028800020800200a00808028020000008000200020000000800000020008020000008000000220820008200000000000200000200000800000a00200200028000800000800000000200008028820000000000200000000020008000808020000000220008020000000028000200000000800008200020200200000000200000000000000000a00028020000000800800000000000008208000020220208200808200000200220008008800008000000028a00000800000008a00800000000020800800000000220200800000008000020a00000000200000800208800020800000200000020000200028800000020800000008000800200000028200200000808800000200000000000020800000820000028000000000820200000008020000008220000000000008000808000820008200808800800000a00200200000020200000800000200020808008000200200000000000000000000820028000000000000000220020800008000200000000000008208800200020028008020200208020008800008008008008220000820000000200008000808028000008200000000a00000208008028800000028020000020a00000800028000208828000208020800200028000020a08000820000000800a00000020a00008020028020000000028800000020000808000000820000008028200000000800000000200000800020220020000000008000020000000828000000200200020000020200808000000200200808000000800000008020028a20000a20828000200800000000200000808220000020000800a00000000020000200000000220000000008200800208008000008000a00000020208000008800000000020000200000200800000020020020020000800000200020008000800008000800028000000200a00000008200000808220000000000800008808020a00000800828008000208800800008020008828800000000200808020000800008000820000000000028000000820000028028208000200200028200000800808800000000,
-  0x800008008000808020020000020000000800028000808a00000000800000020028000000200020800020800a08000800008000208008008000800200200000000020000a00028200200000200000200a00800008000220200200200808200000808008000228000008000000000800200028008000800000020800200020008828000000000200020000028800a00a08000208000000a08020220820000000008208000200028000020220008820000000020800000808000200008020000220200000800000028000200200800200200000028820000000200208000000a20008a00008208000000800000000a00000000000000200000008008008020808800020008800000000000000000008020020028000200200828000000008800008020000800220820200000800220800020000000000000000000000028008208200800000008000000000000800200020000000800000000a08220000020000a00200000008000000800020000200008008800000a00800a00020000000a00220808000020800000008000000800200020208200a00228000000800200800000000020208000008000200800028000000000200000800020200000200000000020208000828000000000a00028208020000200800208820000808808000220800008000000200000a20808200000000020800000800a00000000000000000208800020000208200000220200208000800000200000000000000000a00000020008020008000808200200a00000808220200000a00000008000800200000000000208020000208200000220000000000000020000020220000028000000800200200000000a00000208020020020208008000020800200000800008020800000000020020808a00008200200800020000220a00208000800000000200000800200000008008020028020000000800000200800020000020020208020008000200008820808020000800008808200000800000800028020808208000220200000008008000020200820000008200200000020000020000820008000020000008000200800a00800000000020000008820200800000020000200820800008008000220a00a00000028000008228000020020000008000028000000000020008800800800020000000200800828200220000028020000000008200800000200008a00000000000200008808028000000000808020000800a00020200200008020000000800000228008020200200000800008020008820008200800000020000208000200208000000000000008000000020200000008000220000220028020800a08200020000000808000800200820008020008000000000800800220800008000020008a202000008002002002008080000002002000208202082000080080,
-  0x800000020008220000000000200008028000000000000000000220000000800000200208800020020020000220020008220000020800200000808020800008800000020000028000200000800000200200808820000000800028000020200000800000020000000000000200020000020008008200200808020220000000000800200200000000000200020200200000028200808200800020200000820008200000208020808008000800000000200000808200800220220000008028008200800200000008220000000000200000808220800000220800008000000000000028820000000008a00000000000000028000000a20000800000000000000000008208020800200000020020000200000000000200008800000000800808800200200008020800000200000028028000000200820800000000000220000020200008008000220a00800800800000000800000800000820000800028000800000000020000020a00200800020200808820800000820000000000008200000000008008000808000000208000000028008008800000a08000000020200220008008000000028008220000000000000220000800008000000800800a08800028200200000000008020a08200000000a00800800800200220800020000000000200000020020200200a08800000000008200020208000008028000200800a00008000000800000220000008000800200000220200a08008020020200000020808208800208000020028000008008000008000008008008028020008800008020000800000800000000800020820000a00000008020000000008800020200a00200800000200800000800028000020008200020200000008a08808200000000000020000800a00800828020800000000020000000208028000200000a00008020028220800000008020220000020000000800a00208000008800000008800008020a00000800000000208000000200200800208020020200800820808000020000808000020000208200008028000800020020000000000a08800208200000820000200200000800008008020000000000028020800800000200800008000808008000000028000200000200200020020020000008008200000000008000008020008000020208000008200000020200000008028020800800020808008800a00808820020200008800000008020208a28020020220208220000200000800a28000000820200208000000000000000000220800808008800000800008000000000a00808020008008000000020800200020008000800020200a00220000000000a00208028200000000800000228800000800000008200000a0000800000020000002800000080000880002000000800002000000000000800000000000020080000022,
-  0x20000800020200000000a00000020000000200020000020008020800000820808008008020000a00000000208000200000820008000008008008000000a00800000000800000000028020200000000000000200a08208800000200800a00000028000000a00820000a00208000020000800800028008000000200020808000220800000008000020808008000028000200008000200000a00008000228000008020808000000000020000000200000a20800200200808000000000020200200020020200000020800000800200200000220000008000020000000800020000008020200820800000000800800808220800200200000200800000820020228020000800000008000000000008000800008800020000000000800800020020000000008200200008000020020200000020008200820200208800008a20208800800000800008200000008220000020008008200000200800020200000228020000800000020828000000800208800228020000008808000000200000020000200000220028008200800828808200000008000008208000200020820000020000008000028220000028820200200a08000008028020200000000020020008008008000800a08000020000200000000808020800000a00000000020000000008000000a08000028000000008200000000200000a00008220020000008800020a00000028800008000000800800000000200000020208820008008000000a20a08800008020000000020000000200200020008028a00000828008008800008800000000800200020820208220008220000008000a08800800008000008200808000220008208000020000000008820008020208000000200a00000000000008000000800008000020008820008000020000020000200000200200000200200000808800000000800800000000020000000000200000800820008008800000220008020220008200000000000800200028000200a00000000028020000008000000820200020020000800200808020000020200800000020000000000800000a00000208000000a00000208800008800808208000020000208800800000200800228008008820200820808200000800820008020000808000800200200200008000000020200000000200000208020000000a00000208020020a00000000008200020808200800220820008000800008800800a20000208000200a00000000820000000000008a20000000008008000808000008008200800000800200800200008820008200200800020020000a08800820208800200000008200a20000000028008020000000028020200000020000200000800008808208000800820000000000000208000020220000000800000000a08000000020200008000800000000800008,
-  0x800200a00000020020200000000028000000000800800020220020000800000008800000208000000020008000020228000000020800000200200220000200800a00028000008820208200000000200208000020008000800828000008820800000000200020000808000020000800200008200000000220828208000208208020000800000008008000000008228000020800000220008008000000000000020020808200008020800000000008028000800200000020220200008000000800808200000008820000220000020000008000800000a00200000820020000000008820220800000200820200800200000820200000000a00020008000000220028000000800020008000800008000008028000000800028008000800008000220220000800020200000800000008000000000220820000000000000800200000208020000028200000208808200000000200020200000000800000000000008820028020800208020008000220800000000020000a00228820200200200000000008000000000020000200008820000208000200220020000a20000800020000200008800008020a00200008800200000800008828220020800800000008200000020808000000008208020028800200220000020000008208808020000800028028220000000228800200020008008000028000000008008000000000008000008800200020820208000808000808000020a00020000028200800820020000000008200800000820008008020000000a08000008000800000000800028020000000008020a00808228000200a00800800000008000a00800000000800000820808208820208000008020020800200000200000808000000020020000220828200000000200800008800a00008800000000200000000000220000000020000020000020000008200000028000000220a00000020000800200800800000000000800000000000000028008008820000800000020800808a20028008000000200000200800000000800220800000208020000000000008800008020200000028000020200020008000020a00000020220020008028000000000000020020008800000208820220020200000000220020200000008000a20a08000000000800808a20000028200000200000000020000000000008000a00a00800208820800800020020000200000000200200008008020008a00008000028000000008828800000020800020800200000200800020220000808008000020200000000800200000000008020020a00800800000008200800220000000000000220000020000a002280200080000000008200000000088200002008000080080280000008000008282000008008000082200202000088000280000000000082200200000000000002,
-  0x28008000200220008000800208020020000000808028008200000200000800008200000808000008800000800800200000000008020208000800800008000000000200008028000000028000020000000200808000800000a00800000000000200800000800208020028200000a00008020020020008a00008000020000020808000220800000008008000000000820200020208008020000020200000800008200a00020008020200000020008000200800008000000020808000008008000000008820000000008200000020200000020800000800008020008008020008820800200000000800808020220008208000028800000200020000000208800800200220200820800200000200000028008000200a00020200020800020000000200800020008220800a00020000220000000200800008000000008000000000a00808000020000008020808000000000200000220800208000000000800800200000000020000008000020200000800000000000a00808000020000208000820000000000020000000a00200000800220000800000020000000008808800020000000008808000000000800000000000800000800200200800808000200800008020008008a00000200008000020000800000200000000800808000a00000a00020000200800000820000000800000800020800200220028020000000020000200000000208020008000208808000000820808020000028000000800000000020800828000000020200020020208000000028828200000800200000200a00008808028000020000008020000800200000000028000000208808020020000000000028800800008028200000800008800028800208028000208220008200020000000000000008000000000000000020800008208028008000000800800020020200000000000000000008020200000800800000028020800220008000000000a28008000820008020020200200000820820000800008800020020220000820000000000a00200020000800200a00000200000000000008220820008200820000000000a00020008000800200020028000000000008208000000008020000200808220000200200000800008020000a08020000020a00200008800020800000000020020020008028800200820800200008008200000a00008020220008a00000000000800008000200800000808800020000a00800000208000000000020008020000000000000000200a00828020020000800000020a20a0020882000080020002002000000080880880000020000000800020882020080800002020000080082000000080802000000022080002002020800020022002000080000800800000020000800080820022080000002802002000000000000800000000,
-  0x20020208008020000000200000820000800800800000208000008020020008200208208000000a00208800800220020800000800220000200000008000800200200000000000008a00000028a20000008008000200800800020008800800000020000000000008008220020200200820200800200008008020020200800820020000000808828000000800000020008220000000820008000800800000200220800020000000a00000820000028000008800020000000200008020208000800020000020a00800020020000020008200000200820800000000220800000008008008800808200020200000000020028000020000800000000200000000000200000008220800000020000028008008000a00000000208000a08000000020200000000800000220208000020028020800020800000000000000000200200008020008228000800800000020800000008800008000000820000000800208020000008000000000000008000000200000020a20200000808020200200020008200000000208820000800000808020200800008a20000008020000000000008020000028000200200200000800200800800008808028020008200800008200000020008008a20208000028000200000220800020020800020008200000000000808028000800008020000800800200000200800008008808000800a00800020000a00000a00000220200800008800000000200020020000800000228008220000a08000020020020000020820008820008800000000000000200000200220800028000200000000020820020a00000200008200020000800020008000000028000208800000808020000820000200808000200000008808200000000228008000000000a00008000020000008000000020000820800008800800020028000020a00020800000020008000800020200008020000208000000208008008000200000000000800008000020008020a00000020000000008000808008200800200000000200800000000220800a00008028020820800000000000000000020000008000000808000008200a00200000008200008220000220820800200000008800000200000200820208208800200020000808000200000800a08000020220008020000028000000200800000000000008800008000a00a20000000000008800000000200008828820200000808020020000820800000000220020808008800200000000000000000200200008000008000200000820220020200800000000800808808000000200200000820228200800020000000200000200000000800a00220000028000200008820020a00000008800200000000a00000000800000200808208200800020000020200008200800000000000200028000020008000020008
-]
-
-private def prefixWords : Array Nat := #[
-  0x3aa81ce00e380703037201b2c0d5c0691033e019840c8a062d0309817d80bb405be02d0016080ada0552029c0147c0a0604e60266812bc092c0476022c810f00842040401f580f38075a039401bc80d6406840321018380b8c058802ad0145809bc04a40234010a007d803aa01b700cc805dc02ac0135008b003c8019e00ac004400184006e0000,
-  0x6d0836101ad00d56069e834941a160cf2066c0330c19540c95063f83190189a0c34060a02ff817ca0bc805d882e7c170a0b6605a802cdc163a0b03057582b4415720aa50546829d014ae0a3a05130283013e409d504df026881312096d04aa024e0123c0908047702344116e089e0440021a810aa083f0411020180fda07d203db81e700f08076c,
-  0x9d284e2826e2135c09a304cb0262612fa097404b3c2570129f0945049d024b8124609180485c240611e708e7046dc2346118f08bb84578228211270886043c421b410c108538424020fe10660826040d82038100207f403f501f720fa707c903dd81ebc0f44079503c481df40ee0076603ad01d340e840736039481c740e230703037a81ba80db8,
-  0xcbc8657c329419360c910643431f218db0c60062b0312c187e0c3686148308018240c0805ff42fc817ce0bdd05e882f1817740bad85cf42e5817150b7e85b982d9816b60b4e85a0c2cd2164f0b1c058782c0a15f00aec857142b5815900abf855942a9a15380a8f8542029dc14db0a61852b0292214770a3005130286e14210a0284fb027a813bb,
-  0xf9907c783e0c1eec0f6907af83d481e910f3b879843c901e350f108782c3bea1de10ee3876ac3b2a1d7f0eb5875543a7e1d290e87073e039c21ccb0e598727439081c710e2b87108385e1c160dff06fa437a01bb70dd106e1c36da1b580da006c9c361e1afa0d7286b4035741aa40d47869f034ca1a4e0d190686c340419ec0cea8670c3358198f,
-  0x1267892dc4944248d123e09190489e243712128903047ec23dd11e188eb0472e237f11b488d4c467e2328118908bdc45c022c3115688a6c450c226c112b8890c4458221710fe08794439621b610ce8861042e8216410a7884d042382106107908374418820ac104c8820440dc20551021080b040261ffc0ff407f503f701fa70fc887de43ec41f49,
-  0x15240a8d0543c2a0914fc0a788538429b214d08a61c52e6295914a28a4bc5230290314768a370518628b0144c0a20450ce2854141f8a098502027fc13f589f584f8027a713c609de44eca274e139a89c944e1626f3137009b104d66269e1345099e04cca264d131b098704c0a25ed12ea896fc4b56259212bf095b04aa8253d12930943449f024df,
-  0x17e48becc5f342f8317b90bd745e882f2f178b8bc045dce2ed3175f8ba8c5d1a2e7c17348b94c5c7a2e2817090b7f45bca2dd116dc8b6905b1c2d7916b18b5245a6e2d2216870b3d859be2cc6165a8b26c590e2c6c16298b10058542c1315fc8afa457a22bbc15d38ae5456fe2b6615a78ace8564a2b0d157d0ab9455a22ab2154e8aa2454e82a5f,
-  0x1a930d44869fc34ea1a698d2ec694c348c1a3d8d19868a2343c1a130d058680233e919ea8cf106762339c19c40cdc466ae334519958cc6065fc32e819698caf86552328d193f0c9ac64aa323e19138c84c63fe31e918e90c6f06348318918bb8c584628a312d188c8c41461ec30db18640c2cc613e308a18398c1606086302d180d0c00c5fde2fdb,
-  0x1d418e9bc74b63a431d158e864740e39f31ced8e71c7364399e1cc28e5cc72b839461c968e46c720838f11c6e8e320716e38a11c470e1c870b838471c198e090702837f71bf10df2c6f7037a21bc70dde06ebe374f1b9b8dc986e1c36f81b718db386d70369f1b438d9c46cb236461b188d8686c0835ef1aeb0d6f06b4c35901abe0d5a06aaa3540,
-  0x1fe98fee47f403f881fba8fd6c7e843f2d1f8c8fc107de63ee11f660fae47d3a3e841f358f94c7c863e351f0f8f8287bf03de31ee50f6cc7b483d8e1ebd0f5847a963d361e900f42079ec3ce11e650f2d8793c3c871e380f168788a3c301e0e8f02477ee3be61de98eef877523b8f1dbc8ed90769a3b3f1d950ec4475fe3aee1d6d0eb1475603a98,
-  0x228b1140889d444d72261912b0892a448022389117888904431220e1102887e243d921e290eb88734438221b810d6c868e4330218f10c3085ee42df216310acc85344289213990984849e423b21111083883ec41e520e8106d8833c418720b91056c828e4133208e9042081ea40d92065102cc8138408720371016080864031200e9003c7ffa3fe5,
-  0x25291290894604a1f2504127cc93b849c924d9126809310496e24ac9250c924e49162482123ac91ac48c024559224490f64867242b1210090544812240091f9c8fa247bf23d591e488f08476d23ad11d0c8e64471e238491bd88dc646c6235811a7c8d1246762333119448c7a46252308117f48bd245d522df116a48b22457d22b5115448a784528,
-  0x27c113dbc9eb24f41279513c6c9e0e4eee276b93b249d664e9e2746139e09cc64e4b271a938889c1c4df826f0937389b7c4da426c7935e49ad04d55269e1349c9a224cfd26761334c99824cac264b131f498cc4c55261e9309498184bfd25f512f5c97804baa25cb12e0496dc4b5a25a392cd896404b0d257e12b9495a04aba255212a4494f84a65,
-  0x2a5315244a900546d2a2b150eca84e541729fe94faca7b253c729d714e74a710536f29ac14d08a65c5319298394bc8a5b852c7295894a74a512527529301491ca462521e2908947e8a3ce51d228de946b0a330518628bb14590a2945133289014424a1f050e5286814304a15850982844141cca0c25048281a94084a01a4ffc27f193f309f664f9b,
-  0x2ce2966c8b338598d2cbb96590b29a593d2c961644cb20058ed2c6e16308b15658962c41161c4b0b458472c1b16090b02457fd2bf395f44af7c57a42bc495df0aed657562b9e95c98ae2857042b7715b70ad8c56b42b5015a20acdc565a2b20958d4ac5056102aff15798aba255be2ad295648aaf455632aa6954dcaa5055102a7d1539ca9a654bf,
-  0x2f7697b5cbd8c5eb02f4f97a30bcea5e622f26178d8bc445e0b2efb97784bb905db82ed31763cbafc5d6e2eae97510ba665d212e82173ccb9bc5ccb2e5b97290b91e5c792e309713cb8785c252e0896fdcb7c85bd52de196eb4b7205b752db196d2cb6725b242d8596be0b5c85acf2d5d96a88b5245a802d3496954b47c5a272d0b1680cb3dc59d8,
-  0x31f918f88c78c63b431d118e48c6fc636e31ac18d0cc664631d318618bd4c5c262cd315c18a80c5206278313218940c46c62203106187e4c3cc61d530e2986c8c338618e30ba98594c2a86142309498468c21060ec306a98304c15660993041981d8c0c0604b301b9809cc0205ff42ff117f34bf685f9d2fc597dd8bec65f4e2f9d97cacbe2a5efe,
-  0x34821a3b8d1b268c534581a280d11a6875342f9a134d06e6825340a1a018cfe267dd33e399ec0cf38678733ba19d88ce926738338f99c20cde066de336499ad0cd36668833369996ccc946637331199834cbf265e732e8996dccb44659032bf195a8caa6653f329799470ca1464f4327119334c97664a83249191ecc8d06455321e990bcc8386407,
-  0x37131b83cdbf86dea36ea9b718db626d9936c29b5c4dab06d4236959b458da0c6cf3366e1b330d9746ca536489b1f0d8ce6c52361e1b0a4d8306c0435f81af60d7886baf35cb9ae04d6d86b5835a01aca8d62a6b0135759ab60d5806aab354b1aa0cd4e06a5735239a8d0d4446a0e34fb9a77cd39469b734d01a62cd2ec696334a51a4e8d24a6913,
-  0x39969cc60e60472ee396e1cb30e56a729f39461c9e0e4c67251391c9c898e42471fd38f61c760e39271b738d31c654e2f0716838a89c4f4e2507114387e1c39ce1a670c138569c268e10c7071382d9c11ce06a702538079bfdcdfc86fd037df9beb8df306f8337b69bd64de886f32378e9bc28dde46ee137649bad0dd446e8e373f1b9a4dcaa6e3f,
-  0x3c199e08cf02878013bf61df5cef7877a83bc91de14eed677583ba19dcb8ee4277103b7e1dbb0edb276c13b599da64ed0c766d3b2d9d908ec5c761a3b041d7d0ebc675c83ada1d67ceb1c75773ab01d528ea7475263a8b1d3f4e9d874d53a619d2c4e93074843a379d170e89474343a109d038e7ec73e039e71ced8e746739439be9cda0e6b47340,
-  0x3e8f1f434f9f87ce93e6a1f2fcf9467c8c3e3b1f190f89e7c3e3e171f068f80a7bed3ded9ef10f7627b9f3dc79eddcf6ce7b593da01ecc4f6367b093d7e9ebacf5b27ac73d5a9ea88f5207a783d331e940f46e7a263d091e7e4f3d279d73cdf1e6a4f32c79833cb59e568f28c792e3c8b9e410f1e878e43c669e2dcf142788e3c3b1e194f0a47845,
-  0x410ea081d03ea81db40e3206c10342818b40bb2058102988136408ea042d01ea80e34066202e5015080914041201bd00c2804c401e200a500287ffd3ff49ff54ff827fab3fcd1fe1cfee27f5c3fa21fcbcfe3c7f083f799fb78fd9a7ebd3f559fa5cfd027e6f3f2e9f92cfc6a7e233f069f7e0fbca7dce3ede1f6a0fb287d863eb91f574fa947d37,
-  0x437ea1bb10db086c3435721a650d0a866e432d219150c6e86244309218090bd885d642e1216b90b3c858f42bda15950aa4853f4296a14690a0a84f4426fa1329097084a9424aa120d08e284624227210e9084e840f41fe20fa107ae83be41d520e590706836f41ada0d21066c8321418720bfd05da82da4161a0ac105328289413b2099104928237,
-  0x45fc22fa517a48bc145d522e5d170a8b6d45aca2d11165c8b1b4582a2bd515c48acb455c22a9515268a82453722969148a8a3545102282913f089e044e5a26dd1346898e44bba258d12a0893f449922469121288f4446e22339117088a14444a21c910bc884b441d220b1102a880a43fb21f890f9287b543cfa1e350ef2876643a8a1ced0e4c8713,
-  0x4877a4371219290b74851a424120f890644828a40f5204a9013480223fbd1fba8fc947dca3ea51f2a8f8347b823d791e948f374792a3c451df68ee5476823ae11d4c8e8d473e239a51cac8e3f4714a38611c008de946e9a36f91b548d9746bfa35a11aae8d494697a34651a008cec466f2332519728ca64647231fd18d08c55461fa30b1183a8c0b,
-  0x4ae5a56f52b54959b4ac4255c52ab8954b4a98a548d2a1c94fc4a72a5339297694a94a4c2520d28e0945c4a27a50dd2854941a4a04a4fe927c893cd49de24ead2728937d49b3a4d3926769324498924bf125ce92d7496524ad125409291493f249a924b0924a491aa4895242491ff48f8a4779239291b148cf2462522e6915e48a2a44c122349106,
-  0x4d5ba6a9535209a7c4d3226955347a9a294d0d2682133ec99e14ce6a66dd334899904cbe26599329c99374c92a644931fe98ef4c6d26301315e98994c422619d30ac98444c1a2608d302297fd4bf625f752f8e97ac4bcba5e112eda97594ba125cbd2e36970a4b7c25b892da296c14b58a5a792d1896744b30a59452c76962e4b0fa58252bee95e0,
-  0x4fcea7e353ef09f634fa8a7cf53e4c9f144f80a7bb93db29ec74f5527a653d069e6e4f2da791d3c689e1f4f04a77d53bce9dd64ee3a76e53b549d974ec2275cd3aba9d484e9b274953a1a9cf64e72a7345397c9cac4e4b2720938e09c5a4e22a70bd38429c0d4dfe26f8537a09bb94dd326e4536fe9b704db0a6d3136729b284d88a6bdd35c49acb,
-  0x5241291c548bea44a521ba9089481ca3ff51f528f59477ca3a651ca28e0946dea35951a328cc94642a311517f28bbd45baa2ca515da8aa94522a27c51352894d4480a22f510aa881143d8a1d950e2286d14342a18d50bb2859542a2a13f5097284754212a0f3506da830d4168a09b5043281cd40c0a04b501da808540249ffb4ff527f713f909fb3,
-  0x54b2aa55d5280a92e5490aa43151f0a8e55467aa2e95148a890543d2a1a950b2a84254182a0715010a7f553f129f314f74a7a753c929e0d4ecea751539da9c994e1ea6f95373a9b414d84a6b2535129a3d4cf6a665532a299094c56a6165300a97a14bb4a5cd52dd2969d4b22a57a52b5a95694a8aa530528e2941949e6a4e05268292ed4950a494,
-  0x571e2b8955c32ae0556fb2b7815b9eadba56d32b6395b00ad6d56b02b5395a68ad1f5684ab3c959beaccb565d2b2a9592eac85563a2b1815894ac3a5614ab04d5800abeb55eaaaf055762ab9f55c7aadf156ceab54559eaac9d562cab0555792ab715590aab755532aa4d5504aa6f552e2a9215460aa1c5504aa7cd53bca9c954dbaa671531ea97e,
-  0x59852cbbd65bcb2c8595dacaad6534b2885938ac975649cb23a5913ac84163feb1e858ea2c70d6368b1a058c52c5e162ccb151589e2c49d622cb10458772c365618eb0b3584eac21d60eab0665828ac0e5604eb0165801abfd15fbeafcd57dc2bea55f2caf8257b92bd8d5ea4af3a57932bc4d5dfaaeea576b2bb215d5aae9b5742ab9c55cc6ae4e,
-  0x5bf02df3d6f74b7a05bc6addf16ec6b7545ba12dcbd6e32b6fe5b792db656d80b6b15b4eada1d6cecb6665b282d8e96c50b6165b03ad7d96bbcb5d05adead6ad6b2eb57f5ab6ad5716a98b5315a8f2d4356a00b4f05a6bad309695ab4945a41ad1d968d8b45a5a24ad0c9683ab40559f7acf69678ab3b259d02ce3d66f4b36659abacd0d6662b323,
-  0x5e60af2c9793cbc8d5e3e2f1a578a8bc405e132f04577f6bbe45de82eef57754bb925dbfaedb976acbb425d982ec7d761ebafd5d742eb45757cbaa95d4baea1974e8ba5f5d26ae8d57444ba0b5cfd2e7a973aeb9c35cd6ae66d7312b9745caf2e53d7272b92a5c8a2e40171e8b8d85c632e2c5713ab8885c3b2e18d70a2b83d5c16ae0697008b7f0,
-  0x60c7305f182cec15560a0b04b18234c106607a303758194c0bc60543024d8100c06a602ab01098068c01e6003affdd7fc6bfcd5fde2fea17f26bf855fb7afd757e98bf3a5f942fc497dfabef05f6c2fb117d64bea05f472f9fd7cd2be4f5f1e2f8a17c24be005efa2f7757b8cbdb15eceaf61d7ae6bd625ea82f4f97a5abd1d5e84af3e979cabcd4,
-  0x6332319398c78c628630b3181d8be4c5dd62e3b16dd8b46c58e62c0315b58ab6c549629ab14a18a28c501627431351897ac4a96249b11f988d2c4546221310c98838c40961fcb0fa587aac3bf61d430e618704c37561afb0d1d866cc324618a30bf585cec2d6616330ad98544c28b613ab0989849cc2376113b08518406c1f160ec3070d8362c1a1,
-  0x658a32c1195eccae76568b2af59550ca976542329d194c0ca4a651bb2895941ac9fd64f3b27519378c9aa64cc3261192e8c96064a7b24e99248c90e647db239591a6c8c06457b227d911cc8776431321459082c82d640f320398ff4c7e863eb31f158f60c79d63c531de98ed2c75b63a431cd18e48c70e637d31b958da0c6b9635531a658d0ec675,
-  0x67ec33f159f5ecf9c67c433dc99eb8cf4c679eb3ca19e20cefa677433b519d8cceb3674e33a259cf6ce6b672f339199c5cce1c6704b37dd9bd4cdd366df336a59b28cd8166b6335699a8ecd3166913343599ecccea6669b32f5994ccc8f663d331a998b2cc4a6619b3091982acc0165f5b2f719792cbb765d1b2e499704cb6a65ae32d099662cb20,
-  0x6a4b35209a8dcd45c6a23b50cda846d40e69fe34fa5a7aad3c169d834e95a726d37e69b4b4d61a68ed331699034c45a5fcd2eb696c34b09a55ed2966942349c1a4b2d244691ab488da41cd1fb68f434759a386d1b468d23463da2f4d16268a8344e9a250d1106880b43b5a1b8d0c8685934279a124d07b6835b4159a084d032680f3403da000cfec,
-  0x6cb336549b278d9276c87b63fdb1dcd8db6c64b62d5b140d88e6c3e36195b0a6d8426c15b6065b004d7f36bf435f5daf80d7af6bcdb5e1daee4d75e6ba735cf5ae4ad7106b7bb5b99ada0d6be6b54b5a39acf4d66c6b2eb5935ac7cd6246b0a35811abe4d5dd6ae5b56e5ab42d58f6abd355adaaacd5496a9b35479aa12d4f26a7235351a978d4a7,
-  0x6f10b7825bbf0dde76ee9b7701bb5cdd986ec0b75b9bac0dd486e9ab7495ba26dd006e75b7365b99adcb86e5137241b908dc706e30b7135b878dc246e09b6ffdb7d4dbd56de236ed9b73cdb8c6dbbb6d95b6a6db3b6d9436c65b602daef6d6fb6b35b576daa16d47369d9b4c8da546d20b68cdb442da116d00367a5b3b0d9c56cd8b6675b312d978,
-  0x716eb8b35c56ce2a47147389fdc4d6e25a7124b88d1c448e2167103387cdc3c4e1d070de386a1c338e18270b738575c28ee131708fb844dc208e0f07070b832dc172e0a6704938201c0dee0577022380d5c03ee00c6ffab7f89bfa0dfb86fd2b7e45bf02df756fb0b7d2dbe60df1b6f8637bedbdceded26f60b7aadbd2ade886f3cb798dbc92de34,
-  0x73d3b9e51cf14e77573b0b9d41ce80e727738939bf1cdd2e6d8736239abdcd42e68b733c39995ccaae640731739861cc10e5f172f0b972dcb72e5ac72ccb9619cadee56072a3394cdca44e5127281393b5c9bae4c772593927dc914e479723339155c884e432720f39019c7eae3e471e6b8ef1c74ce38d71beb8db5c6b0e343719a38c91c612e2f0,
-  0x7624bb0edd854ec167602bafc1d7baebc575dabae69d712eb7475b33ad49d682eb31758fbac25d5e8eadf7566baaf5d54eea967540ba9cdd4beea4e751f3a895d428ea0274f9ba78dd3a0e9c074d73a685d31ae98274b7ba569d290e9377490ba449d1fae8eb746dba315d16ee8a474493a201d0dce8577420ba0add038e80773fbb9f91cfa2e7bc,
-  0x788bbc405e1e2f0de78653c2ede146f08e783e3c1a5e0b0f049781a3c089e014eff977f1bbf49df76efa377c93be05dee0ef5977a3bbcbdde3cef09777cbbb95ddb0eec47759bba5ddd0aee707730bb935dc6aee2677063b7e9dbd2edd576e03b6b5db2eed8776ba3b581daa4ed447698bb479da1eecfd76773b35dd986ecaf7650bb221d8e0ec5d,
-  0x7ae8bd6fdeb5af5997ac13d5c1eac0f54a7a9abd4a1ea1af4fd7a73bd35de990f4b87a513d235e8f8f4647a27bd0dde84cf4177a02bcfd5e7baf3cf79df3cea5e722f38179b5bcd61e694f334798e3cc2de5f2f2ea796b3cb19e568f2a579493c9f5e4daf25c79233c8c9e43cf20e78fcbc79de3aaf1c578d83c67de316f17a78b1bc541e27cf129,
-  0x7d45be9f9f4d6fa5a7d243e8d9f450fa147cfc3e795f39ef9bd7cd4be659f310f9787cb33e551f27cf92d7c8c3e425f1e4f8dc7c653e2d5f144f88d7c3dbe1a5f0acf8487c19be081f012f7f37bf13df3def82f7aa7bccbde05eed8f75b7ba53dce1ee46f7107b7d3db9dedb2f6c37b5a3da85ed1af67c7b32bd939ec78f6287b0bbd811ebe0f5e3,
-  0x7f97bfc95fe30ff027f79bfb65fd9afebb7f51bfa35fcfefe6a7f2c3f919fc66fe217f083f7f5fbd6fdda7ee13f6cdfb46fd8b7ebf3f5b5faacfd437e99bf475fa18fcf97e733f355f978fcaa7e49bf211f8dafc5a7e253f0e1f846fc137e01befc5f7bafbcb7ddf3eec1f738fb887dbb3ed89f69afb337d903ec35f5f2fae47d69beb01f562faa2,
-  0x81fd40faa07b303c381dbc0e960727038281b840d8206970333818ec0c3205f102de8166c0aee05510295813f409b604b50247811d408a60423020480fb40786039701ba80d5c06660309017080af4052e026f01228086c03de01c700d28060c02be012f00848039c017a00870031800f40021fff4ffe77fe93ff05ff5cff977fc2bfdc9feb8ff44,
-  0x8450c223e10ef0864842b421261061081a840441fe60fd107d483dec1ea20f31078783bb41d920e9f07358393c1c460e0906f0837141b4e0d7f06af834e41a160cdd065e8326c18e60c5106148302c17aa0ba905c582dc416860b19057782b34155e0a8b0533828dc143609f704e982694130a095f049f8247411fe08db04578224410c60841040a,
-  0x86aac351a1a630d1b8683c33ca19c10cd28660432b2192f0c8386374317218950c36860e4302217ef0bed85eec2f2e176f0b9f85c542dca16c50b54859f42caa16310b04857742b7215970aba8552c2a4e15090a72852f4292e14730a288508c27fe13d109d484e1426ba1337098884bbc25a612a909418496c2472121d08fd84734235a118b08b3,
-  0x8904c47d223c511d388e0c46a62331118588b9c458a229f11418897c446e220d10f0886fc4332216f10a08848c41f220d310528821440b22031100a87fcc3f9e1fb10fc387d943e761f150f7487ad43d221e6d0f22878743bee1de30edd876543aee1d5b0e9a8741c39ae1cbd0e4b871fc38ba1c370e0686f9c377e1b9b0dba86d3436421afd0d6a,
-  0x8b55c5a622d0d16718b2fc593e2c8716318b10c584a2bfb15e48aeac57022b5b15998ac4c55de2ac715568aa1454ba2a2f15058a7bc5396299d14ba8a544526a290d146f8a304512e287914288a0944fea27d313d589e0c4eca2747138d89c044dbe26c1134a899b44c8a261f12fc897344b5a258912b2895044a2e24f3125f8928448f224531219,
-  0x8daa46cf236591b1d8d8546bce35c51acf8d5fc6ab2352d1a818d36c698a34ab1a468d1cc689e342f1a018cf94677e339119bb8cd14664a32ff19728caf46532327119238c87463da31c518cc8c5d462a2312b187e8c34c615a3085182b8c0c460262fe917e68be845ee62f4117928bbfc5dc22ebf174d8b9e45caa2e3117088b79c5b922da116bd,
-  0x900047fc23fbf1fcc8fdec7e9a3f231f7d8fb647d7a3e951f3b8f94c7c6e3e091ef48f6f47b323d6d1ea28f49479fa3cdb1e5d8f24c78f63c591e1a8f02c77d23bbf1dcf8edd4769e3b211d788eb2c75563a791d2c8e8a4740239e31cdf8e67472ee39491c918e40471b638b71c488e1a4708a381d1bfe8df6c6f72378f1bb58dd146e3636f11b63,
-  0x924e4921e48e524629228490fe4865241e920648fde47d123d491e2c8ec64741239191be48da246b32348919dc8c9e461f22ff917948b76459522b7915048a4244ff226d912c48912445d221a9103487ce43c121cf90de486ae4331218890ba4859a42a5213e909548452420d20f79071c833e417920af904ec822e40f320669028480ea40552013,
-  0x949fca49a52312909947aca386519928bd94554a25a510b286d942eca126507128239408ca00a4fdb27d393e149ea24f2f278493bac9d8a4e9f27419395c9c764e1126f3936fc9b364d7526ad934dc9a164ceb266c932d4991e4c6726249307497f24bd325d892e1c96c64b45259192c0c95b24ab125489298c948a4a2124fe9275c935e498924b0,
-  0x96e7cb6f25b5f2d9996c4cb5de5ac52d4d969f4b4aa5a352d0a967dcb3be59b52cc7965acb28e591b2c779633cb166588f2c389615cb056580d2bf395f04af3a577b2ba595ca4adf256cf2b5a95a54ace256512b1595824abc655b92ac7955bcaa8255152a719531ca942547b2a2a950c4a80e53e729e294e84a6ea534d299094bfca5be52c32952,
-  0x9936cc962648d32339910cc83e63f731ea98ea4c6ee6355319a98c24c5d262c3314c989f4c4ae622f31039877cc372619d30bd98554c25e611130769833cc1466077302d980bcc0165fe72fdd97e64beda5f4d2f9397c2cbdd25ec32f4f979ccbcba5e3f2f10977ccbb965da32ebd9754cba625d072e72972fcb9425c712e2a970ccb8265be72ddf,
-  0x9b91cdc326df536ea9b6c4db1a6d65369f9b45cd9f26cdb365e9b22cd8ba6c3336089afc4d7926ba335bc9ad64d6726b19357e9ab4cd5426a7d352d9a8b4d40669e134d79a634d2d2693f34919a3ecd18268a334429a16cd062681533f799f34cf56678b33b199cecce3666eb336199a5ccce666513315997fccba665b532c79958cca76651f327c,
-  0x9de0ceeca773d3b8f9dbf4edae76b53b4b9d9b4ec96761f3afa9d74ceb6675973ab39d51cea3e74fd3a6c9d2bce91674693a229d07ce7f673d539d19cdece6ae733139899cbd4e5ae72ab39429c98ce472721b38f89c744e366718138a79c49ce21270e738609c23ce0ce7043380c9bfb4dfa26fb337cb9bdb4de966f23377c9bb64dd6e6e933733,
-  0xa02d50136806d4023a007cffe67fcf3fd89fe4cfeda7f533f959fc24fdb67eb33f499f99cfc827e133ef59f73cfb567d8b3eb39f504fa3a7cf53e679f29cf9027c513e189f03cf7ca7bcb3dd69ee2cf6da7b413d929ebf4f5a67ab33d469e9b4f49a7a273cfe9e74cf36e79913cb49e52cf23a78fd3c6b9e2acf11a78693c1b9e05cefd677c13bcd,
-  0xa26f51332897344a6a247511de88cf4453a21fd10c688494416a20150fc287bb43cea1e1d0eb287334387a1bad0d9a86a34341a193d0c56860542f0a16ed0b3e857d42aca14dd0a1a84e5425ea127508ee8457421da105507ce83bd41d0a0de506b28339418aa0bcd059e82ab4144a096d0476821940fea07850376819940b6a0525023e80f94069,
-  0xa4c2d25ca92bd494aa499d2476921548f6a470d232e917b48afa44ed222a90f14869a42d5212690714825a407520028fcf47d5a3ddd1e968f2b4784a3b9d1d868e9f473da392d1c5a8e0d46f5a37451b5a8d8546aba34e51a428cef4663a328518ea8c514616a301d17c28bb945c8a2dc5168a8b21457fa2b65156a8a8f4539a2925144a8a0944f0,
-  0xa711d384a9bfb4deca6ec537269b714da3a6c7d35fe9adb4d58a6a0534ce9a374d04a6795337a99934cb8a6535324699034c6ea62cd3112984f4c16a60352fd697cd4bd9a5e452ee697514b91a5bfd2dba96b14b47a599d2c9a962b4b03a57752b6a95914ab9a555d2a56950b4a6fa5305293694774a2ba50b5281293ed49e2a4e7d26fa934f499b,
-  0xa96854b0aa56352a0a947549dea4c1524da91f548aaa42d5202a8f55475ea38951b4a8d054642a2fb516ca8add4506a25b511aa882543cea1cb50d3a860542b2a12f5088a83b5417aa093503aa810d40469ff94feca7eed3f2a9f6f4fa1a7c853dfa9ed14f56a7a0d3cae9e374f0ca77f53bae9dab4ec3a75753a5e9d0b4e7ba735d396a9c934e36,
-  0xabacd5d2eae735725ab8b55c0eadd956d4ab60d5ac6ad45568fab3bd599eaca55640ab16d587aac1f55fbaaf3d575eab8b55b5aad0d5636aaf35564aaa955522aa715529aa8a55416a9ef54e6aa69d52eea945548daa3fd51bea8bb5450aa21550aaa839540ea9fcd4f8aa79b53bda9d4d4e6ea70d5375a9b4d4d5ea67f532fa98dd4c1ea5e952e4,
-  0xadf056f42b7875bb6add1d6e4eb6fd5b6aadad56d16b6655b23ad8956c16b5dd5adbad65d6aeab5515a97ad43d69ceb4bb5a4bad1d5689ab4315a05acf8d6782b39b59bbacd556672b3195976acb3d6556b28b5933ac905643eb1f358e5ac6bd6312b15d589dac45d61e6b0c55850ac1fd60b6b0315803abf755f8eaf9b57bbabd355e4aaf03576e,
-  0xb04b58202c0cb6052b021580bec0356006aff857f86bfa15fbaafd4d7e6abf155f77afb2d7d4ebe775f28af8cd7c12bde95edcaf6657adebd4b5e93af3bd798ebca95e43af1857886bc1d5dfcaef757772bb975db2aed057636bb015d6eaeafd7532ba6d5d22ae85573deb9cb5cd1ae60d72aeb9335c85ae39d7192b8a95c47ae1cd708eb81b5bfb,
-  0xb29b5947aca1964f9b27459346c97b64a9b24c59216c8e9645fb226d90fac8536413b201d8fd2c7c563cdb1dcd8e92c7256382b1ba58d96c6a3633fb19658c6ac61162f7b173d8b56c58762acb14f58a26c4f16266b129d8902c45d621cb104d87f2c3c761d4b0e0586c6c33b6189b0bc5858ec2a76145b0985846ec21360f9b074d835ec18160b0,
-  0xb4efda72ed37f69abb4cb5a612d2e56962b4a6da4e6d24f6916b4815a3ced1bf68cab45c5a296d12b687fb435da162d0956839b4135a04ed00367efb3eed9f32cf7367a2b3c6d9ddecec96756b3a259cdace496711b37d59b96cdb366c7b35bd9a7ecd196677b333d9952cc7f662cb30dd9812cbed65e4b2e95970acb5b6595b2c2595cecab3654a,
-  0xb727db8fedc4f6e13b7015b7c2dbb96dc7b6dc5b69adb276d81b6b6db57ada9b6d3fb6965b472da236cfbb674db376d98d6cb4b650db246d8f56c6bb62edb13ad87d6c2eb60fdb016d7e96be3b5ea5af0ad7616b9db5c55adead6d36b5ab5a1dacc6d6456b0fb5805abaed5a76ac6b55a5aa96d5276a81b5365a976d49b6a36b510da852d40169ef,
-  0xb971dcb3ae57d72a9b94ddca2ae4fb726ab92a5c90ae461721eb903dc7e2e3c371cfb8e1dc6bee3357189b8bcdc59ee2ad7141b8975c47ae2217100b874dc372e19170b4b8545c26ee1077069b82cdc11ee0717027b80b5c016dfe56fe4b7e75bedadf3f6f8cb7bd5bdaedebd6f4bb79bdbc9ede296effb7765bb6edd8b6eb0b7515ba32dce76e62,
-  0xbbb0ddd36ee717727bb87ddbf2edd576d8bb63ddadeed517696bb40dd9d2ecb7764dbb1edd8a6ec357607baf9dd78aeb9575bbbad45d652eb05756ebaaddd52eea6f7521ba885d3f6e9db74e1ba68dd306e95b7499ba435d1e2e8d17459ba275d0dee84f7417ba03dcfd6e7cd73d9b9e1dcebae72d7382b9badcd82e6a1733fb998dcc76e60f72f4,
-  0xbdfddefa6f7b37bc3bdd8dee86f7277b7bbdb85ed62f68d7b33bd8edec16f5ef7ae4bd67deaf2f5477a94bd41de9d6f4c97a54bd1f5e8a2f42d7a00bcf6de756f38b79b6bcd55e652f3097975bcb15e536f27d7931bc905e43ef1fd78ecbc6cde31af16b78a0bc455e1def0cd7854bc1ede0aaf02f7803bbf9ddf92ef9977b1bbd0dde36eef97771,
-  0xc044e01e700d58057c022600cf0049800fbffc5ff9effb17fcbbfde5febaff3d7f8bbfbcdfd9afea57f3bbf975fc7afe0f7ef6bf735fb42fd757eaabf4a5fa06fcdd7e5fbf27df8f6fc4d7e12bf025f7c6fbc17dcbbedcdf6b2fb377d84beb9df572fa8d7d34be8edf432f9ef7cdfbe695f312f9637ca1be47df1def8c97c52be20df0baf8397c0b,
-  0x18132c08ee041f01f180e1c06a60303015d809c
-]
-
-private def prefixes (i : Nat) : Nat := (prefixWords[i/64]! >>> (17*(i%64))) % 131072
-
-private def masksOK (start count : Nat) : Bool :=
-  (List.range' start count).all (fun i => decide
-    (masks[i]! = ColtonSieve.primeMask (2+8192*i) 8192))
-
-private def prefixesOK (start count : Nat) : Bool :=
-  (List.range' start count).all (fun i => decide
-    (prefixes (i+1) = prefixes i + ColtonSmall.window masks i 256))
-
-private lemma inRange {i start count : Nat} (lo : start ≤ i) (hi : i < start+count) :
-    i ∈ List.range' start count :=
-  List.mem_range'.mpr ⟨i-start, by omega, by simp; omega⟩
-
-private lemma masksAt {start count i : Nat} (h : masksOK start count = true)
-    (lo : start ≤ i) (hi : i < start+count) :
-    masks[i]! = ColtonSieve.primeMask (2+8192*i) 8192 :=
-  of_decide_eq_true (List.all_eq_true.mp h i (inRange lo hi))
-
-private lemma prefixesAt {start count i : Nat} (h : prefixesOK start count = true)
-    (lo : start ≤ i) (hi : i < start+count) :
-    prefixes (i+1) = prefixes i + ColtonSmall.window masks i 256 :=
-  of_decide_eq_true (List.all_eq_true.mp h i (inRange lo hi))
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks0 : PLift (masksOK 0 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks1 : PLift (masksOK 8 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks2 : PLift (masksOK 16 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks3 : PLift (masksOK 24 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks4 : PLift (masksOK 32 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks5 : PLift (masksOK 40 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks6 : PLift (masksOK 48 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks7 : PLift (masksOK 56 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks8 : PLift (masksOK 64 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks9 : PLift (masksOK 72 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks10 : PLift (masksOK 80 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks11 : PLift (masksOK 88 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks12 : PLift (masksOK 96 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks13 : PLift (masksOK 104 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks14 : PLift (masksOK 112 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks15 : PLift (masksOK 120 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks16 : PLift (masksOK 128 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks17 : PLift (masksOK 136 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks18 : PLift (masksOK 144 8 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def masks19 : PLift (masksOK 152 5 = true) := ⟨by decide +kernel⟩
-
-private theorem hMasks (i : Nat) (hi : i < 157) :
-    masks[i]! = ColtonSieve.primeMask (2+8192*i) 8192 := by
-  have hcases : (0 ≤ i ∧ i < 8) ∨ (8 ≤ i ∧ i < 16) ∨ (16 ≤ i ∧ i < 24) ∨ (24 ≤ i ∧ i < 32) ∨ (32 ≤ i ∧ i < 40) ∨ (40 ≤ i ∧ i < 48) ∨ (48 ≤ i ∧ i < 56) ∨ (56 ≤ i ∧ i < 64) ∨ (64 ≤ i ∧ i < 72) ∨ (72 ≤ i ∧ i < 80) ∨ (80 ≤ i ∧ i < 88) ∨ (88 ≤ i ∧ i < 96) ∨ (96 ≤ i ∧ i < 104) ∨ (104 ≤ i ∧ i < 112) ∨ (112 ≤ i ∧ i < 120) ∨ (120 ≤ i ∧ i < 128) ∨ (128 ≤ i ∧ i < 136) ∨ (136 ≤ i ∧ i < 144) ∨ (144 ≤ i ∧ i < 152) ∨ (152 ≤ i ∧ i < 157) := by omega
-  rcases hcases with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact masksAt masks0.down h.1 h.2
-  · exact masksAt masks1.down h.1 h.2
-  · exact masksAt masks2.down h.1 h.2
-  · exact masksAt masks3.down h.1 h.2
-  · exact masksAt masks4.down h.1 h.2
-  · exact masksAt masks5.down h.1 h.2
-  · exact masksAt masks6.down h.1 h.2
-  · exact masksAt masks7.down h.1 h.2
-  · exact masksAt masks8.down h.1 h.2
-  · exact masksAt masks9.down h.1 h.2
-  · exact masksAt masks10.down h.1 h.2
-  · exact masksAt masks11.down h.1 h.2
-  · exact masksAt masks12.down h.1 h.2
-  · exact masksAt masks13.down h.1 h.2
-  · exact masksAt masks14.down h.1 h.2
-  · exact masksAt masks15.down h.1 h.2
-  · exact masksAt masks16.down h.1 h.2
-  · exact masksAt masks17.down h.1 h.2
-  · exact masksAt masks18.down h.1 h.2
-  · exact masksAt masks19.down h.1 h.2
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes0 : PLift (prefixesOK 0 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes1 : PLift (prefixesOK 100 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes2 : PLift (prefixesOK 200 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes3 : PLift (prefixesOK 300 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes4 : PLift (prefixesOK 400 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes5 : PLift (prefixesOK 500 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes6 : PLift (prefixesOK 600 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes7 : PLift (prefixesOK 700 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes8 : PLift (prefixesOK 800 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes9 : PLift (prefixesOK 900 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes10 : PLift (prefixesOK 1000 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes11 : PLift (prefixesOK 1100 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes12 : PLift (prefixesOK 1200 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes13 : PLift (prefixesOK 1300 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes14 : PLift (prefixesOK 1400 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes15 : PLift (prefixesOK 1500 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes16 : PLift (prefixesOK 1600 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes17 : PLift (prefixesOK 1700 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes18 : PLift (prefixesOK 1800 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes19 : PLift (prefixesOK 1900 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes20 : PLift (prefixesOK 2000 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes21 : PLift (prefixesOK 2100 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes22 : PLift (prefixesOK 2200 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes23 : PLift (prefixesOK 2300 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes24 : PLift (prefixesOK 2400 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes25 : PLift (prefixesOK 2500 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes26 : PLift (prefixesOK 2600 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes27 : PLift (prefixesOK 2700 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes28 : PLift (prefixesOK 2800 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes29 : PLift (prefixesOK 2900 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes30 : PLift (prefixesOK 3000 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes31 : PLift (prefixesOK 3100 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes32 : PLift (prefixesOK 3200 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes33 : PLift (prefixesOK 3300 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes34 : PLift (prefixesOK 3400 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes35 : PLift (prefixesOK 3500 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes36 : PLift (prefixesOK 3600 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes37 : PLift (prefixesOK 3700 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes38 : PLift (prefixesOK 3800 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes39 : PLift (prefixesOK 3900 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes40 : PLift (prefixesOK 4000 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes41 : PLift (prefixesOK 4100 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes42 : PLift (prefixesOK 4200 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes43 : PLift (prefixesOK 4300 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes44 : PLift (prefixesOK 4400 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes45 : PLift (prefixesOK 4500 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes46 : PLift (prefixesOK 4600 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes47 : PLift (prefixesOK 4700 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes48 : PLift (prefixesOK 4800 100 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def prefixes49 : PLift (prefixesOK 4900 100 = true) := ⟨by decide +kernel⟩
-
-private theorem hPrefixes (i : Nat) (hi : i < 5000) :
-    prefixes (i+1) = prefixes i + ColtonSmall.window masks i 256 := by
-  have hcases : (0 ≤ i ∧ i < 100) ∨ (100 ≤ i ∧ i < 200) ∨ (200 ≤ i ∧ i < 300) ∨ (300 ≤ i ∧ i < 400) ∨ (400 ≤ i ∧ i < 500) ∨ (500 ≤ i ∧ i < 600) ∨ (600 ≤ i ∧ i < 700) ∨ (700 ≤ i ∧ i < 800) ∨ (800 ≤ i ∧ i < 900) ∨ (900 ≤ i ∧ i < 1000) ∨ (1000 ≤ i ∧ i < 1100) ∨ (1100 ≤ i ∧ i < 1200) ∨ (1200 ≤ i ∧ i < 1300) ∨ (1300 ≤ i ∧ i < 1400) ∨ (1400 ≤ i ∧ i < 1500) ∨ (1500 ≤ i ∧ i < 1600) ∨ (1600 ≤ i ∧ i < 1700) ∨ (1700 ≤ i ∧ i < 1800) ∨ (1800 ≤ i ∧ i < 1900) ∨ (1900 ≤ i ∧ i < 2000) ∨ (2000 ≤ i ∧ i < 2100) ∨ (2100 ≤ i ∧ i < 2200) ∨ (2200 ≤ i ∧ i < 2300) ∨ (2300 ≤ i ∧ i < 2400) ∨ (2400 ≤ i ∧ i < 2500) ∨ (2500 ≤ i ∧ i < 2600) ∨ (2600 ≤ i ∧ i < 2700) ∨ (2700 ≤ i ∧ i < 2800) ∨ (2800 ≤ i ∧ i < 2900) ∨ (2900 ≤ i ∧ i < 3000) ∨ (3000 ≤ i ∧ i < 3100) ∨ (3100 ≤ i ∧ i < 3200) ∨ (3200 ≤ i ∧ i < 3300) ∨ (3300 ≤ i ∧ i < 3400) ∨ (3400 ≤ i ∧ i < 3500) ∨ (3500 ≤ i ∧ i < 3600) ∨ (3600 ≤ i ∧ i < 3700) ∨ (3700 ≤ i ∧ i < 3800) ∨ (3800 ≤ i ∧ i < 3900) ∨ (3900 ≤ i ∧ i < 4000) ∨ (4000 ≤ i ∧ i < 4100) ∨ (4100 ≤ i ∧ i < 4200) ∨ (4200 ≤ i ∧ i < 4300) ∨ (4300 ≤ i ∧ i < 4400) ∨ (4400 ≤ i ∧ i < 4500) ∨ (4500 ≤ i ∧ i < 4600) ∨ (4600 ≤ i ∧ i < 4700) ∨ (4700 ≤ i ∧ i < 4800) ∨ (4800 ≤ i ∧ i < 4900) ∨ (4900 ≤ i ∧ i < 5000) := by omega
-  rcases hcases with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact prefixesAt prefixes0.down h.1 h.2
-  · exact prefixesAt prefixes1.down h.1 h.2
-  · exact prefixesAt prefixes2.down h.1 h.2
-  · exact prefixesAt prefixes3.down h.1 h.2
-  · exact prefixesAt prefixes4.down h.1 h.2
-  · exact prefixesAt prefixes5.down h.1 h.2
-  · exact prefixesAt prefixes6.down h.1 h.2
-  · exact prefixesAt prefixes7.down h.1 h.2
-  · exact prefixesAt prefixes8.down h.1 h.2
-  · exact prefixesAt prefixes9.down h.1 h.2
-  · exact prefixesAt prefixes10.down h.1 h.2
-  · exact prefixesAt prefixes11.down h.1 h.2
-  · exact prefixesAt prefixes12.down h.1 h.2
-  · exact prefixesAt prefixes13.down h.1 h.2
-  · exact prefixesAt prefixes14.down h.1 h.2
-  · exact prefixesAt prefixes15.down h.1 h.2
-  · exact prefixesAt prefixes16.down h.1 h.2
-  · exact prefixesAt prefixes17.down h.1 h.2
-  · exact prefixesAt prefixes18.down h.1 h.2
-  · exact prefixesAt prefixes19.down h.1 h.2
-  · exact prefixesAt prefixes20.down h.1 h.2
-  · exact prefixesAt prefixes21.down h.1 h.2
-  · exact prefixesAt prefixes22.down h.1 h.2
-  · exact prefixesAt prefixes23.down h.1 h.2
-  · exact prefixesAt prefixes24.down h.1 h.2
-  · exact prefixesAt prefixes25.down h.1 h.2
-  · exact prefixesAt prefixes26.down h.1 h.2
-  · exact prefixesAt prefixes27.down h.1 h.2
-  · exact prefixesAt prefixes28.down h.1 h.2
-  · exact prefixesAt prefixes29.down h.1 h.2
-  · exact prefixesAt prefixes30.down h.1 h.2
-  · exact prefixesAt prefixes31.down h.1 h.2
-  · exact prefixesAt prefixes32.down h.1 h.2
-  · exact prefixesAt prefixes33.down h.1 h.2
-  · exact prefixesAt prefixes34.down h.1 h.2
-  · exact prefixesAt prefixes35.down h.1 h.2
-  · exact prefixesAt prefixes36.down h.1 h.2
-  · exact prefixesAt prefixes37.down h.1 h.2
-  · exact prefixesAt prefixes38.down h.1 h.2
-  · exact prefixesAt prefixes39.down h.1 h.2
-  · exact prefixesAt prefixes40.down h.1 h.2
-  · exact prefixesAt prefixes41.down h.1 h.2
-  · exact prefixesAt prefixes42.down h.1 h.2
-  · exact prefixesAt prefixes43.down h.1 h.2
-  · exact prefixesAt prefixes44.down h.1 h.2
-  · exact prefixesAt prefixes45.down h.1 h.2
-  · exact prefixesAt prefixes46.down h.1 h.2
-  · exact prefixesAt prefixes47.down h.1 h.2
-  · exact prefixesAt prefixes48.down h.1 h.2
-  · exact prefixesAt prefixes49.down h.1 h.2
-
-def smallRank (n : Nat) : Nat := ColtonSmall.rank masks prefixes n
-
-theorem smallRank_correct {n : Nat} (hn : n ≤ 1280000) : smallRank n = n.primeCounting :=
-  ColtonSmall.rank_correct hMasks (by decide) hPrefixes hn
-
-end ColtonSmallCertificate
-
-
-
-namespace ColtonSieve
-
-def narrowCount (lo len : Nat) : Nat :=
-  ColtonPop.popPrefix (primeMask lo len) len
-
-theorem narrowCount_correct {lo len : Nat} (hlo : 2 ≤ lo) (hhi : lo+len ≤ 10240000) :
-    Nat.primeCounting' (lo+len) = Nat.primeCounting' lo + narrowCount lo len := by
-  rw [narrowCount, ColtonPop.popPrefix_eq, count_add_range]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro i hmem
-  have h := primeMask_bit hlo hhi (Finset.mem_range.mp hmem)
-  congr 1
-  exact Bool.eq_iff_iff.mpr (by simpa using h.symm)
-
-end ColtonSieve
-
-
-/- Chained prime-count certificates for the Colton grid. -/
-
-namespace ColtonCounts
-
-def fullBlocks (count : Nat → Nat → Nat) (lo : Nat) : Nat → Nat
-  | 0 => 0
-  | n+1 => fullBlocks count lo n + count (lo+8192*n) 8192
-
-def intervalCount (count : Nat → Nat → Nat) (lo len : Nat) : Nat :=
-  fullBlocks count lo (len/8192) + count (lo+8192*(len/8192)) (len%8192)
-
-theorem intervalCount_correct (count : Nat → Nat → Nat)
-    (correct : ∀ {lo len : Nat}, len < 16383 → 3201 ≤ lo → lo+len ≤ 10240000 →
-      Nat.primeCounting' (lo+len) = Nat.primeCounting' lo + count lo len)
-    {lo len : Nat} (hlo : 3201 ≤ lo) (hhi : lo+len ≤ 10240000) :
-    Nat.primeCounting' (lo+len) = Nat.primeCounting' lo + intervalCount count lo len := by
-  have iter (n : Nat) (hn : lo+8192*n ≤ 10240000) :
-      Nat.primeCounting' (lo+8192*n) = Nat.primeCounting' lo + fullBlocks count lo n := by
-    induction n with
-    | zero => simp [fullBlocks]
-    | succ n ih =>
-      have stepEq : lo+8192*(n+1) = (lo+8192*n)+8192 := by simp [Nat.mul_succ, Nat.add_assoc]
-      have startBound : 3201 ≤ lo+8192*n := hlo.trans (Nat.le_add_right _ _)
-      have endBound : (lo+8192*n)+8192 ≤ 10240000 := stepEq ▸ hn
-      have prevBound : lo+8192*n ≤ 10240000 := (Nat.le_add_right _ _).trans endBound
-      rw [stepEq, correct (by decide) startBound endBound, ih prevBound, fullBlocks, Nat.add_assoc]
-  let a := lo+8192*(len/8192)
-  let rem := len%8192
-  have total : a+rem = lo+len := by dsimp [a,rem]; omega
-  have rsmall : rem < 16383 := by dsimp [rem]; omega
-  have ha : a ≤ 10240000 := by omega
-  calc
-    Nat.primeCounting' (lo+len) = Nat.primeCounting' (a+rem) := by rw [total]
-    _ = Nat.primeCounting' a + count a rem := correct rsmall (by dsimp [a]; omega) (by omega)
-    _ = Nat.primeCounting' lo + intervalCount count lo len := by
-      dsimp [a, intervalCount]
-      rw [iter _ ha, Nat.add_assoc]
-
-def grid (j : Nat) : Nat := (fun v : Nat => v+v/40)^[j] 4096
-
-theorem grid_succ (j : Nat) : grid (j+1) = grid j + grid j/40 := by
-  unfold grid
-  rw [Function.iterate_succ_apply']
-
-theorem grid_mono : Monotone grid := by
-  apply monotone_nat_of_le_succ
-  intro j
-  rw [grid_succ]
-  omega
-
-def transition (count : Nat → Nat → Nat) (ranks : Nat → Nat) (j : Nat) : Prop :=
-  ranks (j+1) = ranks j + intervalCount count (grid j + 1) (grid (j+1) - grid j)
-
-theorem ranks_correct (count : Nat → Nat → Nat) (ranks : Nat → Nat)
-    (correct : ∀ {lo len : Nat}, len < 16383 → 3201 ≤ lo → lo+len ≤ 10240000 →
-      Nat.primeCounting' (lo+len) = Nat.primeCounting' lo + count lo len)
-    (initial : ranks 0 = Nat.primeCounting 4096)
-    (transitions : ∀ j : Fin 317, transition count ranks j.val) :
-    ∀ j : Fin 317, ranks (j.val+1) = (grid j.val + grid j.val/40).primeCounting := by
-  have upper : grid 317 + 1 ≤ 10240000 := by decide +kernel
-  have exact_at (n : Nat) (hn : n ≤ 317) : ranks n = (grid n).primeCounting := by
-    induction n with
-    | zero => exact initial
-    | succ n ih =>
-      have hle := grid_mono (show n ≤ n+1 by omega)
-      have hmin := grid_mono (Nat.zero_le n)
-      have hmax := grid_mono hn
-      have hs := transitions ⟨n,by omega⟩
-      change ranks (n+1) = ranks n + intervalCount count (grid n+1) (grid (n+1)-grid n) at hs
-      rw [hs, ih (by omega)]
-      simp only [Nat.primeCounting_eq_primeCounting'_succ]
-      have shift : grid n+1+(grid (n+1)-grid n) = grid (n+1)+1 := by omega
-      have lo : 3201 ≤ grid n+1 := by
-        have hbase : grid 0 = 4096 := rfl
-        omega
-      have hb : grid n+1+(grid (n+1)-grid n) ≤ 10240000 := by omega
-      exact (intervalCount_correct count correct lo hb).symm.trans (congrArg Nat.primeCounting' shift)
-  intro j
-  rw [← grid_succ]
-  exact exact_at _ (by have := j.isLt; omega)
-
-
-theorem ranks_correct_tail (count : Nat → Nat → Nat) (ranks : Nat → Nat) (base : Nat)
-    (correct : ∀ {lo len : Nat}, len < 16383 → 3201 ≤ lo → lo+len ≤ 10240000 →
-      Nat.primeCounting' (lo+len) = Nat.primeCounting' lo + count lo len)
-    (initial : ranks base = (grid base).primeCounting)
-    (transitions : ∀ j : Fin 317, base ≤ j.val → transition count ranks j.val) :
-    ∀ j : Fin 317, base ≤ j.val → ranks (j.val+1) = (grid j.val + grid j.val/40).primeCounting := by
-  have upper : grid 317 + 1 ≤ 10240000 := by decide +kernel
-  have exact_at (n : Nat) (hn : base+n ≤ 317) : ranks (base+n) = (grid (base+n)).primeCounting := by
-    induction n with
-    | zero => simpa only [Nat.add_zero] using initial
-    | succ n ih =>
-      let j := base+n
-      have idx : j < 317 := by dsimp [j]; omega
-      have prev : ranks j = (grid j).primeCounting := ih (by omega)
-      have hle := grid_mono (show j ≤ j+1 by omega)
-      have hmin := grid_mono (Nat.zero_le j)
-      have hmax := grid_mono (show j+1 ≤ 317 by dsimp [j]; omega)
-      have hs := transitions ⟨j,idx⟩ (by dsimp [j]; omega)
-      change ranks (j+1) = ranks j + intervalCount count (grid j+1) (grid (j+1)-grid j) at hs
-      change ranks (j+1) = (grid (j+1)).primeCounting
-      rw [hs, prev]
-      simp only [Nat.primeCounting_eq_primeCounting'_succ]
-      have shift : grid j+1+(grid (j+1)-grid j) = grid (j+1)+1 := by omega
-      have lo : 3201 ≤ grid j+1 := by
-        have hbase : grid 0 = 4096 := rfl
-        omega
-      have hb : grid j+1+(grid (j+1)-grid j) ≤ 10240000 := by omega
-      exact (intervalCount_correct count correct lo hb).symm.trans (congrArg Nat.primeCounting' shift)
-  intro j hj
-  rw [← grid_succ]
-  have eq : base+(j.val+1-base) = j.val+1 := by omega
-  have final := exact_at (j.val+1-base) (by rw [eq]; omega)
-  rwa [eq] at final
-
-
-def pieceLen (len i : Nat) : Nat := if i < len/8192 then 8192 else len%8192
-
-theorem intervalCount_eq (count : Nat → Nat → Nat) (lo len : Nat) (row : Nat → Nat)
-    (pieces : ∀ i ≤ len/8192, count (lo+8192*i) (pieceLen len i) = row i) :
-    intervalCount count lo len = (∑ i ∈ Finset.range (len/8192+1), row i) := by
-  open Finset in
-  have full (n : Nat) (hn : n ≤ len/8192) :
-      fullBlocks count lo n = ∑ i ∈ range n, row i := by
-    induction n with
-    | zero => simp [fullBlocks]
-    | succ n ih =>
-      have hp := pieces n (by omega)
-      rw [pieceLen, if_pos (by omega)] at hp
-      rw [fullBlocks, sum_range_succ, hp, ih (by omega)]
-  have last := pieces (len/8192) le_rfl
-  rw [pieceLen, if_neg (Nat.lt_irrefl _)] at last
-  rw [intervalCount, Finset.sum_range_succ, full _ le_rfl, last]
-
-end ColtonCounts
-
-
-
-namespace ColtonRankData
-
-private def packed : Nat := 0xa59e3a1db99e3059a93997117939e7904628cfa989c3786a0483927809087da5c7acbc7800e75490729ac6ffc66d6ea6af2e688466623e63d58618cb5f5745d2fe5b1395901b56fb15504553119512e54f5704d89e4bc3e4a0e74862b46bf14520d43920420864089b3f1343da393c4463ae28399043841b36f8e35b903482133536322a8310612feb12ed3a2dc482cbad2bb842abbc29c5828d5027e9027029261ff25434246b5239a922ca322013213bd207a51fc041f0941e5571da741cfc71c5621bb231b1131a73e19dbe1946018b5118273179b11714616910160d9158db15105149651420013ada133b212cd01261211f8211917112c110c8b106821009f0fad30f52b0ef9d0ea380e50e0dfe60dad80d5eb0d1170cc5f0c7eb0c37c0bf120babf0b6800b27d0ae7c0aaa50a6bb0a30809f5c09bcd0983a094e1091a708e5908b15087fd084f60820607f1507c3e0798a076e407431071a206f1306c9106a12067b706554063280610305ed205cba05a9505898056a7054b4052ca050fc04f2b04d6d04bab04a120485d046bd0452f043a60422c040a803f2f03dcd03c6503b1b039d2038920375403612034da033b70328c0316c0304f02f4202e3702d2f02c2802b2e02a3c0294c0286202780026a3025c8024f50242c023590228f021c5021090205101fa401eeb01e3b01d8e01ce901c4501ba901b0101a77019dc01949018bd01839017b70172f016ac01625015a60152f014b901446013ce0135e012f10128c01228011c201162010f7010970103f00fde00f9100f3300edd00e9000e3c00dea00d9b00d4c00d0300cba00c7900c3400bed00bac00b6800b2a00aec00ab100a7e00a3900a02009cb009940095b00928008f5008c10088e008630083a00809007df007b100788007610073800710006e4006bc006940067600650006310060f005ed005c7005a6005860056c0054d0053300518004fd004e2004c9004ac00492004770045d004460042b00416003ff003ed003d9003c1003aa0039800388003730035f0034c0033f003290031700309002f5002e3002d5002c4002b8002ab0029a0028b0027f0027000266002580024e0023e00234
-
-def rank (j : Nat) : Nat := (packed >>> (20*j)) % 1048576
-
-end ColtonRankData
-
-namespace ColtonLargeChecks
-
-open ColtonCounts
-
-private def coord (serial : Nat) : Nat :=
-  (0xa9ea9da9ca9ba9aa99a98a97a96a95a94a93a92a91a90a8fa8ea8da8ca8ba8aa89a88a87a86a85a84a83a82a81a80a7da7ca7ba7aa79a78a77a76a75a74a73a72a71a70a6fa6ea6da6ca6ba6aa69a68a67a66a65a64a63a62a61a60a5ca5ba5aa59a58a57a56a55a54a53a52a51a50a4fa4ea4da4ca4ba4aa49a48a47a46a45a44a43a42a41a40a3ca3ba3aa39a38a37a36a35a34a33a32a31a30a2fa2ea2da2ca2ba2aa29a28a27a26a25a24a23a22a21a20a1ba1aa19a18a17a16a15a14a13a12a11a10a0fa0ea0da0ca0ba0aa09a08a07a06a05a04a03a02a01a009fa9f99f89f79f69f59f49f39f29f19f09ef9ee9ed9ec9eb9ea9e99e89e79e69e59e49e39e29e19e09da9d99d89d79d69d59d49d39d29d19d09cf9ce9cd9cc9cb9ca9c99c89c79c69c59c49c39c29c19c09b99b89b79b69b59b49b39b29b19b09af9ae9ad9ac9ab9aa9a99a89a79a69a59a49a39a29a19a099899799699599499399299199098f98e98d98c98b98a98998898798698598498398298198097897797697597497397297197096f96e96d96c96b96a96996896796696596496396296196095795695595495395295195094f94e94d94c94b94a94994894794694594494394294194093793693593493393293193092f92e92d92c92b92a92992892792692592492392292192091691591491391291191090f90e90d90c90b90a9099089079069059049039029019008f68f58f48f38f28f18f08ef8ee8ed8ec8eb8ea8e98e88e78e68e58e48e38e28e18e08d58d48d38d28d18d08cf8ce8cd8cc8cb8ca8c98c88c78c68c58c48c38c28c18c08b58b48b38b28b18b08af8ae8ad8ac8ab8aa8a98a88a78a68a58a48a38a28a18a089489389289189088f88e88d88c88b88a88988888788688588488388288188087487387287187086f86e86d86c86b86a86986886786686586486386286186085385285185084f84e84d84c84b84a84984884784684584484384284184083383283183082f82e82d82c82b82a82982882782682582482382282182081281181080f80e80d80c80b80a8098088078068058048038028018007f27f17f07ef7ee7ed7ec7eb7ea7e97e87e77e67e57e47e37e27e17e07d17d07cf7ce7cd7cc7cb7ca7c97c87c77c67c57c47c37c27c17c07b17b07af7ae7ad7ac7ab7aa7a97a87a77a67a57a47a37a27a17a079078f78e78d78c78b78a78978878778678578478378278178077076f76e76d76c76b76a76976876776676576476376276176075074f74e74d74c74b74a74974874774674574474374274174072f72e72d72c72b72a72972872772672572472372272172070f70e70d70c70b70a7097087077067057047037027017006ee6ed6ec6eb6ea6e96e86e76e66e56e46e36e26e16e06ce6cd6cc6cb6ca6c96c86c76c66c56c46c36c26c16c06ae6ad6ac6ab6aa6a96a86a76a66a56a46a36a26a16a068d68c68b68a68968868768668568468368268168066d66c66b66a66966866766666566466366266166064d64c64b64a64964864764664564464364264164062c62b62a62962862762662562462362262162060c60b60a6096086076066056046036026016005ec5eb5ea5e95e85e75e65e55e45e35e25e15e05cb5ca5c95c85c75c65c55c45c35c25c15c05ab5aa5a95a85a75a65a55a45a35a25a15a058b58a58958858758658558458358258158056b56a56956856756656556456356256156054a54954854754654554454354254154052a52952852752652552452352252152050a5095085075065055045035025015004ea4e94e84e74e64e54e44e34e24e14e04c94c84c74c64c54c44c34c24c14c04a94a84a74a64a54a44a34a24a14a04894884874864854844834824814804694684674664654644634624614604484474464454444434424414404284274264254244234224214204084074064054044034024014003e83e73e63e53e43e33e23e13e03c83c73c63c53c43c33c23c13c03a73a63a53a43a33a23a13a03873863853843833823813803673663653643633623613603473463453443433423413403273263253243233223213203063053043033023013002e62e52e42e32e22e12e02c62c52c42c32c22c12c02a62a52a42a32a22a12a02862852842832822812802662652642632622612602452442432422412402252242232222212202052042032022012001e51e41e31e21e11e01c51c41c31c21c11c01a51a41a31a21a11a01851841831821811801651641631621611601441431421411401241231221211201041031021011000e40e30e20e10e00c40c30c20c10c00a40a30a20a10a0084083082081080064063062061060044043042041040023022021020003002001000 >>> (12*serial)) % 4096
-
-private def tally (serial : Nat) : Nat :=
-  (0x385ed7b607756007c5eb7f1fb849f77f1fb7f9fd7d602811ec7fa0182a0a7da047f1fe7ddf17bd53809ee7cdff839ef7e1f4809fd7d9f87de017d1e47f5f6851f580e0e7d9f77adfb7b604822037b6087b1e780208802087d60f7d1fb819fb7b5ff83e1981dea811f6802087d1f7845fa22dfb7d2087f5e781dfd7c9f57f5fb7ddff7c9ff7ee03859f77f9f9801f0861ee816037c92b825f77f608846067c20c81e087e6037c9fa852027fde0815fe816137c604809f57e9cf7d1f97c9e8836107e5ff786077ea0485a05831ed7d602835fb7b600819ed851ed221e9805f387df480e227edf47f2038260482e05835eb7f9fd899e2845f37f6138093b7d602889fb7c21381e0382e01845fa83e08851f17f20e79a0879e04845f07fe00815fb7bdfd87e037f1fe826047de0481a117b9f78060b84dee8320f80dfc30a157b60b875fb7b9fb86a0d7ddfa7edee7da0b88dfc7f9ec845f1821fc7f197839fd80df086dfb8160084def80a0485dfb845fa87a0d7d2038560a824637aa087fe09805fa7d5f38620f7ca09835ff82a0a8020d80a03815fa8655283e027c1fe82a0e86a027d6077d6147ae02899eb7d1fa885fd832000b6117f5f78020f83202842007edfe8160581200852028221f7de1180d247de0681e10816017ea088260a826007b5f48221f7fe1881a0c7c40a7fe1587616856018120d819f1836187fa1781e187fe0c81203829118220886e2281dfd84e0882e0c871e782a047e61b871f981e11006128620f845f781a117da00855f87d62084a0a8022581e0088cfc8520583e0484e0684e0184dfb83e0b85dfd7f20b8161482c177ee067d206821fd8160b84e0d7f62d83e278161185a0f8192c85a057d60b895f78020585e0d8420e835ff8460889e12105f0871fc82e0a83de789a028c1fe81a0e8160482e0d81d668521b88a1284a1789a0d7f20f8720782607816218108480e0382a02822198120d84a1982222876088320a7fdb57f21384dfe85a0c81a237ce2583a0d7c62e7ee093420d85a0a842098221985a118261c83610816008800a88a03859fb882168760980219885fb82a19846195621583e1185e228620583e0782e1180e1d8661c202137fa0d85e1d856048820685a0d84e1483205742198aa1087e1087e1085a1783a168ae1f8411587a088861088e0387a098b60484e048621b15dfd8262a8361c82e1d8223188a1f81e0d83db18521686a1286a1587e0c88a1c8420f850f3855fd8620f8d21b8661a85e2887e258bc4786618836198422583a1282e188861582dc28520e83a198321c862128421d84a20462108ce15836318921b83a0a8161886072872198961c876028ca338761787a267620d85e24812058ba258722a81626516348721f8261d8522684e1a8c6282d62a8222088e137f62d82a178f626082148922d84a318b61c82e0f84a2a6da338a63884a1784e298ae1a81d2b82a1086e25876058162680221246228ea1e85231896268a6218e40c82a0d8a2198a6108ba1486a2b67a2389e2688a1e8c21a8a229506218ee138be139061d866242923388a1a87e2e8f23584e1a0962f8562683a2c88e398722e746358561e8aa108f6108ad678662f8622583a3087e453b2288de4289e198a22a8a08288a1f8ae1c83e3d8ca2803a368ae1988a3d8be268edc48aa2087e2a8ce3e8a96d8ba2586a2890e288b8f38a63489a1a8ee328b09f87e1d8e6268ca268d8398a229906238a22d885f58ae2c8c22d84a4d692508a21a8ee3a8555789a278c2318be333e62b8f22d8f2358b0998d2398be1e906371061d8c23f8ce3c90e2e8d23a8a21d8add08fe3291e36921758aa428d62e9312d92244872538b8e38fe3f8ea3a90c958d224946378b0558da2d8c24f8e4118c63e90e478cde493a468da35746318d6398f56f9463a9062a4d62e9264b921069123991a472da459264e90c778da2b97e490e25c8f645920028ea498da5484a438ea4f7763e94e54 >>> (10*serial)) % 1024
-
-private def offset (row : Nat) : Nat :=
-  (0x45586f069febe178ceadc8b786bed1d97b18602bad6aac0556a5d41a704ba92d1ca2842e818fb1e63ae720dc9ab33a63cc11752d0570a81442704b4911172184087c0ee1c836c690c91802dc578a713e25c478881021e83986c0ca17c2c85309a11c2083b06a0c0158260420700b81201a02002000 >>> (11*row)) % 2048
-
-private def span (j : Nat) : Nat := grid (j+1) - grid j
-
-private def pieceCount (serial : Nat) : Nat :=
-  let c := coord serial
-  let j := 232 + c/32
-  let i := c%32
-  ColtonSieve.narrowCount (grid j+1+8192*i) (pieceLen (span j) i)
-
-private def check (start n : Nat) : Bool :=
-  (List.range' start n).all (fun serial => decide (pieceCount serial = tally serial))
-
-private theorem checkedAt {start n serial : Nat} (h : check start n = true)
-    (lo : start ≤ serial) (hi : serial < start+n) : pieceCount serial = tally serial := by
-  exact of_decide_eq_true (List.all_eq_true.mp h serial
-    (List.mem_range'.mpr ⟨serial-start, by omega, by simp; omega⟩))
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch0 : PLift (check 0 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch1 : PLift (check 16 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch2 : PLift (check 32 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch3 : PLift (check 48 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch4 : PLift (check 64 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch5 : PLift (check 80 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch6 : PLift (check 96 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch7 : PLift (check 112 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch8 : PLift (check 128 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch9 : PLift (check 144 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch10 : PLift (check 160 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch11 : PLift (check 176 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch12 : PLift (check 192 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch13 : PLift (check 208 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch14 : PLift (check 224 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch15 : PLift (check 240 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch16 : PLift (check 256 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch17 : PLift (check 272 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch18 : PLift (check 288 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch19 : PLift (check 304 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch20 : PLift (check 320 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch21 : PLift (check 336 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch22 : PLift (check 352 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch23 : PLift (check 368 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch24 : PLift (check 384 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch25 : PLift (check 400 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch26 : PLift (check 416 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch27 : PLift (check 432 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch28 : PLift (check 448 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch29 : PLift (check 464 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch30 : PLift (check 480 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch31 : PLift (check 496 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch32 : PLift (check 512 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch33 : PLift (check 528 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch34 : PLift (check 544 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch35 : PLift (check 560 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch36 : PLift (check 576 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch37 : PLift (check 592 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch38 : PLift (check 608 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch39 : PLift (check 624 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch40 : PLift (check 640 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch41 : PLift (check 656 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch42 : PLift (check 672 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch43 : PLift (check 688 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch44 : PLift (check 704 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch45 : PLift (check 720 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch46 : PLift (check 736 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch47 : PLift (check 752 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch48 : PLift (check 768 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch49 : PLift (check 784 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch50 : PLift (check 800 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch51 : PLift (check 816 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch52 : PLift (check 832 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch53 : PLift (check 848 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch54 : PLift (check 864 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch55 : PLift (check 880 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch56 : PLift (check 896 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch57 : PLift (check 912 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch58 : PLift (check 928 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch59 : PLift (check 944 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch60 : PLift (check 960 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch61 : PLift (check 976 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch62 : PLift (check 992 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch63 : PLift (check 1008 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch64 : PLift (check 1024 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch65 : PLift (check 1040 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch66 : PLift (check 1056 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch67 : PLift (check 1072 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch68 : PLift (check 1088 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch69 : PLift (check 1104 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch70 : PLift (check 1120 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def batch71 : PLift (check 1136 4 = true) := ⟨by decide +kernel⟩
-
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private theorem allChecked (serial : Nat) (hi : serial < 1140) :
-    pieceCount serial = tally serial := by
-  by_cases h576 : serial < 576
-  · by_cases h288 : serial < 288
-    · by_cases h144 : serial < 144
-      · by_cases h64 : serial < 64
-        · by_cases h32 : serial < 32
-          · by_cases h16 : serial < 16
-            · exact checkedAt batch0.down (by omega : 0 ≤ serial) (by omega : serial < 16)
-            · exact checkedAt batch1.down (by omega : 16 ≤ serial) (by omega : serial < 32)
-          · by_cases h48 : serial < 48
-            · exact checkedAt batch2.down (by omega : 32 ≤ serial) (by omega : serial < 48)
-            · exact checkedAt batch3.down (by omega : 48 ≤ serial) (by omega : serial < 64)
-        · by_cases h96 : serial < 96
-          · by_cases h80 : serial < 80
-            · exact checkedAt batch4.down (by omega : 64 ≤ serial) (by omega : serial < 80)
-            · exact checkedAt batch5.down (by omega : 80 ≤ serial) (by omega : serial < 96)
-          · by_cases h112 : serial < 112
-            · exact checkedAt batch6.down (by omega : 96 ≤ serial) (by omega : serial < 112)
-            · by_cases h128 : serial < 128
-              · exact checkedAt batch7.down (by omega : 112 ≤ serial) (by omega : serial < 128)
-              · exact checkedAt batch8.down (by omega : 128 ≤ serial) (by omega : serial < 144)
-      · by_cases h208 : serial < 208
-        · by_cases h176 : serial < 176
-          · by_cases h160 : serial < 160
-            · exact checkedAt batch9.down (by omega : 144 ≤ serial) (by omega : serial < 160)
-            · exact checkedAt batch10.down (by omega : 160 ≤ serial) (by omega : serial < 176)
-          · by_cases h192 : serial < 192
-            · exact checkedAt batch11.down (by omega : 176 ≤ serial) (by omega : serial < 192)
-            · exact checkedAt batch12.down (by omega : 192 ≤ serial) (by omega : serial < 208)
-        · by_cases h240 : serial < 240
-          · by_cases h224 : serial < 224
-            · exact checkedAt batch13.down (by omega : 208 ≤ serial) (by omega : serial < 224)
-            · exact checkedAt batch14.down (by omega : 224 ≤ serial) (by omega : serial < 240)
-          · by_cases h256 : serial < 256
-            · exact checkedAt batch15.down (by omega : 240 ≤ serial) (by omega : serial < 256)
-            · by_cases h272 : serial < 272
-              · exact checkedAt batch16.down (by omega : 256 ≤ serial) (by omega : serial < 272)
-              · exact checkedAt batch17.down (by omega : 272 ≤ serial) (by omega : serial < 288)
-    · by_cases h432 : serial < 432
-      · by_cases h352 : serial < 352
-        · by_cases h320 : serial < 320
-          · by_cases h304 : serial < 304
-            · exact checkedAt batch18.down (by omega : 288 ≤ serial) (by omega : serial < 304)
-            · exact checkedAt batch19.down (by omega : 304 ≤ serial) (by omega : serial < 320)
-          · by_cases h336 : serial < 336
-            · exact checkedAt batch20.down (by omega : 320 ≤ serial) (by omega : serial < 336)
-            · exact checkedAt batch21.down (by omega : 336 ≤ serial) (by omega : serial < 352)
-        · by_cases h384 : serial < 384
-          · by_cases h368 : serial < 368
-            · exact checkedAt batch22.down (by omega : 352 ≤ serial) (by omega : serial < 368)
-            · exact checkedAt batch23.down (by omega : 368 ≤ serial) (by omega : serial < 384)
-          · by_cases h400 : serial < 400
-            · exact checkedAt batch24.down (by omega : 384 ≤ serial) (by omega : serial < 400)
-            · by_cases h416 : serial < 416
-              · exact checkedAt batch25.down (by omega : 400 ≤ serial) (by omega : serial < 416)
-              · exact checkedAt batch26.down (by omega : 416 ≤ serial) (by omega : serial < 432)
-      · by_cases h496 : serial < 496
-        · by_cases h464 : serial < 464
-          · by_cases h448 : serial < 448
-            · exact checkedAt batch27.down (by omega : 432 ≤ serial) (by omega : serial < 448)
-            · exact checkedAt batch28.down (by omega : 448 ≤ serial) (by omega : serial < 464)
-          · by_cases h480 : serial < 480
-            · exact checkedAt batch29.down (by omega : 464 ≤ serial) (by omega : serial < 480)
-            · exact checkedAt batch30.down (by omega : 480 ≤ serial) (by omega : serial < 496)
-        · by_cases h528 : serial < 528
-          · by_cases h512 : serial < 512
-            · exact checkedAt batch31.down (by omega : 496 ≤ serial) (by omega : serial < 512)
-            · exact checkedAt batch32.down (by omega : 512 ≤ serial) (by omega : serial < 528)
-          · by_cases h544 : serial < 544
-            · exact checkedAt batch33.down (by omega : 528 ≤ serial) (by omega : serial < 544)
-            · by_cases h560 : serial < 560
-              · exact checkedAt batch34.down (by omega : 544 ≤ serial) (by omega : serial < 560)
-              · exact checkedAt batch35.down (by omega : 560 ≤ serial) (by omega : serial < 576)
-  · by_cases h864 : serial < 864
-    · by_cases h720 : serial < 720
-      · by_cases h640 : serial < 640
-        · by_cases h608 : serial < 608
-          · by_cases h592 : serial < 592
-            · exact checkedAt batch36.down (by omega : 576 ≤ serial) (by omega : serial < 592)
-            · exact checkedAt batch37.down (by omega : 592 ≤ serial) (by omega : serial < 608)
-          · by_cases h624 : serial < 624
-            · exact checkedAt batch38.down (by omega : 608 ≤ serial) (by omega : serial < 624)
-            · exact checkedAt batch39.down (by omega : 624 ≤ serial) (by omega : serial < 640)
-        · by_cases h672 : serial < 672
-          · by_cases h656 : serial < 656
-            · exact checkedAt batch40.down (by omega : 640 ≤ serial) (by omega : serial < 656)
-            · exact checkedAt batch41.down (by omega : 656 ≤ serial) (by omega : serial < 672)
-          · by_cases h688 : serial < 688
-            · exact checkedAt batch42.down (by omega : 672 ≤ serial) (by omega : serial < 688)
-            · by_cases h704 : serial < 704
-              · exact checkedAt batch43.down (by omega : 688 ≤ serial) (by omega : serial < 704)
-              · exact checkedAt batch44.down (by omega : 704 ≤ serial) (by omega : serial < 720)
-      · by_cases h784 : serial < 784
-        · by_cases h752 : serial < 752
-          · by_cases h736 : serial < 736
-            · exact checkedAt batch45.down (by omega : 720 ≤ serial) (by omega : serial < 736)
-            · exact checkedAt batch46.down (by omega : 736 ≤ serial) (by omega : serial < 752)
-          · by_cases h768 : serial < 768
-            · exact checkedAt batch47.down (by omega : 752 ≤ serial) (by omega : serial < 768)
-            · exact checkedAt batch48.down (by omega : 768 ≤ serial) (by omega : serial < 784)
-        · by_cases h816 : serial < 816
-          · by_cases h800 : serial < 800
-            · exact checkedAt batch49.down (by omega : 784 ≤ serial) (by omega : serial < 800)
-            · exact checkedAt batch50.down (by omega : 800 ≤ serial) (by omega : serial < 816)
-          · by_cases h832 : serial < 832
-            · exact checkedAt batch51.down (by omega : 816 ≤ serial) (by omega : serial < 832)
-            · by_cases h848 : serial < 848
-              · exact checkedAt batch52.down (by omega : 832 ≤ serial) (by omega : serial < 848)
-              · exact checkedAt batch53.down (by omega : 848 ≤ serial) (by omega : serial < 864)
-    · by_cases h1008 : serial < 1008
-      · by_cases h928 : serial < 928
-        · by_cases h896 : serial < 896
-          · by_cases h880 : serial < 880
-            · exact checkedAt batch54.down (by omega : 864 ≤ serial) (by omega : serial < 880)
-            · exact checkedAt batch55.down (by omega : 880 ≤ serial) (by omega : serial < 896)
-          · by_cases h912 : serial < 912
-            · exact checkedAt batch56.down (by omega : 896 ≤ serial) (by omega : serial < 912)
-            · exact checkedAt batch57.down (by omega : 912 ≤ serial) (by omega : serial < 928)
-        · by_cases h960 : serial < 960
-          · by_cases h944 : serial < 944
-            · exact checkedAt batch58.down (by omega : 928 ≤ serial) (by omega : serial < 944)
-            · exact checkedAt batch59.down (by omega : 944 ≤ serial) (by omega : serial < 960)
-          · by_cases h976 : serial < 976
-            · exact checkedAt batch60.down (by omega : 960 ≤ serial) (by omega : serial < 976)
-            · by_cases h992 : serial < 992
-              · exact checkedAt batch61.down (by omega : 976 ≤ serial) (by omega : serial < 992)
-              · exact checkedAt batch62.down (by omega : 992 ≤ serial) (by omega : serial < 1008)
-      · by_cases h1072 : serial < 1072
-        · by_cases h1040 : serial < 1040
-          · by_cases h1024 : serial < 1024
-            · exact checkedAt batch63.down (by omega : 1008 ≤ serial) (by omega : serial < 1024)
-            · exact checkedAt batch64.down (by omega : 1024 ≤ serial) (by omega : serial < 1040)
-          · by_cases h1056 : serial < 1056
-            · exact checkedAt batch65.down (by omega : 1040 ≤ serial) (by omega : serial < 1056)
-            · exact checkedAt batch66.down (by omega : 1056 ≤ serial) (by omega : serial < 1072)
-        · by_cases h1104 : serial < 1104
-          · by_cases h1088 : serial < 1088
-            · exact checkedAt batch67.down (by omega : 1072 ≤ serial) (by omega : serial < 1088)
-            · exact checkedAt batch68.down (by omega : 1088 ≤ serial) (by omega : serial < 1104)
-          · by_cases h1120 : serial < 1120
-            · exact checkedAt batch69.down (by omega : 1104 ≤ serial) (by omega : serial < 1120)
-            · by_cases h1136 : serial < 1136
-              · exact checkedAt batch70.down (by omega : 1120 ≤ serial) (by omega : serial < 1136)
-              · exact checkedAt batch71.down (by omega : 1136 ≤ serial) (by omega : serial < 1140)
-
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private theorem spansBounded : ∀ j : Fin 85, span (232+j.val)/8192 < 32 := by
-  decide +kernel
-
-private def positionValid (j i : Nat) : Prop :=
-  let serial := offset j + i
-  serial < 1140 ∧ coord serial = j*32 + i
-
-private instance (j i : Nat) : Decidable (positionValid j i) := by
-  unfold positionValid
-  infer_instance
-
-private def coordinatesValid (j : Nat) : Bool :=
-  (List.range (span (232+j)/8192+1)).all (fun i => decide (positionValid j i))
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private theorem coordinatesChecked : ∀ j : Fin 85, coordinatesValid j.val = true := by
-  decide +kernel
-
-private def rowSum (j : Nat) : Nat :=
-  ∑ i ∈ Finset.range (span (232+j)/8192+1), tally (offset j + i)
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private theorem rowsChecked : ∀ j : Fin 85,
-    ColtonRankData.rank (232+j.val+1) = ColtonRankData.rank (232+j.val) + rowSum j.val := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-theorem transitions (j : Fin 317) (base : 232 ≤ j.val) :
-    transition ColtonSieve.narrowCount ColtonRankData.rank j.val := by
-  have bound := j.isLt
-  let p : Fin 85 := ⟨j.val - 232, by omega⟩
-  have jp : 232+p.val = j.val := by dsimp [p]; omega
-  have step := rowsChecked p
-  rw [jp] at step
-  unfold transition
-  rw [step]
-  apply congrArg (ColtonRankData.rank j.val + ·)
-  unfold rowSum
-  rw [jp]
-  symm
-  apply intervalCount_eq
-  intro i hi
-  have small : i < 32 := by
-    have h := spansBounded p
-    rw [jp] at h
-    unfold span at h
-    omega
-  have valid : positionValid p.val i := of_decide_eq_true (List.all_eq_true.mp
-    (coordinatesChecked p) i (by
-      rw [List.mem_range, jp]
-      unfold span
-      omega))
-  change offset p.val + i < 1140 ∧ coord (offset p.val + i) = p.val*32+i at valid
-  have tile := allChecked (offset p.val+i) valid.1
-  unfold pieceCount at tile
-  rw [valid.2] at tile
-  dsimp only at tile
-  rw [show (p.val*32+i)/32 = p.val by omega,
-    show (p.val*32+i)%32 = i by omega, jp] at tile
-  exact tile
-
-end ColtonLargeChecks
-
-
-/- The finite Colton grid follows from an exact prime rank and a selected
-family of verified generators. The selected family provides a lower bound
-because every summand in the official generator count is nonnegative. -/
-
-namespace ColtonApplication
-
-open Finset
-
-def grid (j : Nat) : Nat := (fun m : Nat => m + m/40)^[j] 4096
-
-theorem grid_monotone : Monotone grid := by
-  apply monotone_nat_of_le_succ
-  intro j
-  unfold grid
-  rw [Function.iterate_succ_apply']
-  omega
-
-theorem query_bound {j : Nat} (hj : j < 317) :
-    grid j + grid j / 40 ≤ 10240000 := by
-  have h := grid_monotone (show j ≤ 316 by omega)
-  have hdiv := Nat.div_le_div_right (c := 40) h
-  have last : grid 316 + grid 316 / 40 ≤ 10240000 := by decide +kernel
-  omega
-
-def chosen (G : Finset Nat) (x : Nat) : Finset Nat := G.filter (fun k => k ≤ x/2)
-
-def estimated (lhsRank rank upper : Nat → Nat) (G : Finset Nat) (j : Nat) : Prop :=
-  let x := grid j
-  lhsRank j ≤ 2 * (307 + ∑ k ∈ chosen G x, (rank (x/k) - rank (max (upper k) (4096/k))))
-
-theorem apply_grid (lhsRank rank upper : Nat → Nat) (generators : Finset Nat)
-    (lhs_exact : ∀ j : Fin 317, lhsRank j.val = (grid j.val + grid j.val/40).primeCounting)
-    (rank_exact : ∀ n ≤ 1280000, rank n = n.primeCounting)
-    (good : ∀ k ∈ generators, 8 ≤ k ∧ k ≤ 10000 ∧ 2*k.divisors.card ∣ k)
-    (upper_good : ∀ k ∈ generators, (k.primeFactors.sup id) ≤ upper k ∧ upper k ≤ 10000)
-    (checked : ∀ j : Fin 317, estimated lhsRank rank upper generators j.val) :
+  exact xor_lt_two_pow h (lt_of_le_of_lt and_le_left h)
+
+def C (ps : List ℕ) (a L : ℕ) := if L == 0 then 0 else ρ ((L + 31) / 32) (M ps a L)
+
+lemma Cq {a L : ℕ} (ha : 1 ≤ a) (hh : 2 * (a + L) + 1 ≤ 10240000) :
+    C O a L = ∑ i ∈ range L, (decide ((2 * (a + i) + 1).Prime)).toNat := by
+  unfold C; by_cases hL : L = 0
+  · simp [hL]
+  · simp only [beq_iff_eq, hL, ↓reduceIte]; let K := (L + 31) / 32
+    rw [ρq ((Ml O a L).trans_le (p2 (by omega))) (by omega), show 32 * K = L + (32 * K - L) by omega, sum_range_add]
+    have z : ∑ i ∈ range (32 * K - L), ((M O a L).testBit (L + i)).toNat = 0 :=
+      sum_eq_zero fun i _ => by have l : M O a L < 2 ^ (L + i) := (Ml O a L).trans_le (p2 (by omega)); simp [testBit_lt_two_pow l]
+    rw [z, add_zero]
+    exact sum_congr rfl fun i hi => congrArg Bool.toNat (Bool.eq_iff_iff.mpr (by simpa using Mb ha hh (mem_range.mp hi)))
+
+def V (ps : List ℕ) (u v : ℕ) := let a := (u + 1) / 2; C ps a ((v + 1) / 2 - a)
+
+lemma pcO {n : ℕ} (hn : 2 ≤ n) :
+    n.primeCounting = 1 + ∑ i ∈ range ((n - 1) / 2), (decide ((2 * (1 + i) + 1).Prime)).toNat := by
+  induction n, hn using le_induction with
+  | base => decide
+  | succ n hn ih =>
+    rw [primeCounting, primeCounting', count_succ, ← primeCounting', ← primeCounting, ih]
+    by_cases ho : (n + 1) % 2 = 1
+    · rw [show (n + 1 - 1) / 2 = (n - 1) / 2 + 1 by omega, sum_range_succ, show 2 * (1 + (n - 1) / 2) + 1 = n + 1 by omega, add_assoc]
+      by_cases hp : (n + 1).Prime <;> simp [hp]
+    · have hnp : ¬ (n + 1).Prime := fun hp => by rcases hp.eq_two_or_odd with h | h <;> omega
+      rw [show (n + 1 - 1) / 2 = (n - 1) / 2 by omega]; simp [hnp]
+
+lemma Vq {u v : ℕ} (hu : 2 ≤ u) (huv : u ≤ v) (hv : v ≤ 10239998) :
+    v.primeCounting = u.primeCounting + V O u v := by
+  rw [pcO (hu.trans huv), pcO hu, V, Cq (by omega) (by omega), add_assoc]
+  apply congrArg (1 + ·)
+  rw [show (v - 1) / 2 = (u - 1) / 2 + ((v + 1) / 2 - (u + 1) / 2) by omega, sum_range_add]
+  exact congrArg (_ + ·) (sum_congr rfl fun i _ => by rw [show 2 * (1 + ((u - 1) / 2 + i)) + 1 = 2 * ((u + 1) / 2 + i) + 1 by omega])
+
+def U (sm : ℕ) : ℕ → ℕ × ℕ
+  | 0 => (1, 1)
+  | n + 1 => let (c, a) := U sm n; let c' := c + (sm.testBit n).toNat; (c', a ||| (c' <<< (12 * (n + 1))))
+
+def π (sp n : ℕ) := if n < 2 then 0 else (sp >>> (12 * ((n - 1) / 2))) &&& 4095
+def u0 := (U (M O 1 2047) 2047).2
+
+lemma s12 (sm k : ℕ) (hk : k < 2048) : 1 + ∑ t ∈ range k, (sm.testBit t).toNat < 2 ^ 12 := by
+  have := sum_le_sum fun t (_ : t ∈ range k) => show (sm.testBit t).toNat ≤ 1 by cases sm.testBit t <;> decide
+  simp at this; omega
+
+lemma Uk (sm n : ℕ) (hn : n < 2048) :
+    let g := fun k => 1 + ∑ t ∈ range k, (sm.testBit t).toNat; U sm n = (g n, E 12 (n + 1) g) := by
+  induction n with
+  | zero => simp [U, E]
+  | succ n ih =>
+    rw [U, ih (by omega)]; dsimp only
+    have hc : 1 + ∑ t ∈ range n, (sm.testBit t).toNat + (sm.testBit n).toNat =
+        1 + ∑ t ∈ range (n + 1), (sm.testBit t).toNat := by rw [sum_range_succ, add_assoc]
+    refine Prod.ext hc ?_
+    dsimp only; rw [hc, Nat.or_comm, ← shiftLeft_add_eq_or_of_lt (El fun k h => s12 sm k (by omega)), shiftLeft_eq, add_comm]
+    simp [E, sum_range_succ]
+
+lemma πq {n : ℕ} (hn : n ≤ 4096) : π u0 n = n.primeCounting := by
+  have haux (N sm : ℕ) (hN : N = 2047) (hsm : ∀ t < N, sm.testBit t = true ↔ (2 * (1 + t) + 1).Prime) :
+      π (U sm N).2 n = n.primeCounting := by
+    rw [congrArg Prod.snd (Uk sm N (by omega))]; unfold π; split
+    · next h => rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl <;> decide
+    · next h =>
+      rw [show (4095 : ℕ) = 2 ^ 12 - 1 by decide, Eg (by decide) (by omega) (fun k hk => s12 sm k (by omega)), pcO (by omega)]
+      exact congrArg (1 + ·) (sum_congr rfl fun t ht =>
+        congrArg Bool.toNat (Bool.eq_iff_iff.mpr (by simpa using hsm t (by have := mem_range.mp ht; omega))))
+  exact haux 2047 (M O 1 2047) rfl fun t ht => Mb (by omega) (by omega) ht
+
+def R := 0xa59e3a1db99e3059a93997117939e7904628cfa989c3786a0483927809087da5c7acbc7800e75490729ac6ffc66d6ea6af2e688466623e63d58618cb5f5745d2fe5b1395901b56fb15504553119512e54f5704d89e4bc3e4a0e74862b46bf14520d43920420864089b3f1343da393c4463ae28399043841b36f8e35b903482133536322a8310612feb12ed3a2dc482cbad2bb842abbc29c5828d5027e9027029261ff25434246b5239a922ca322013213bd207a51fc041f0941e5571da741cfc71c5621bb231b1131a73e19dbe1946018b5118273179b11714616910160d9158db15105149651420013ada133b212cd01261211f8211917112c110c8b106821009f0fad30f52b0ef9d0ea380e50e0dfe60dad80d5eb0d1170cc5f0c7eb0c37c0bf120babf0b6800b27d0ae7c0aaa50a6bb0a30809f5c09bcd0983a094e1091a708e5908b15087fd084f60820607f1507c3e0798a076e407431071a206f1306c9106a12067b706554063280610305ed205cba05a9505898056a7054b4052ca050fc04f2b04d6d04bab04a120485d046bd0452f043a60422c040a803f2f03dcd03c6503b1b039d2038920375403612034da033b70328c0316c0304f02f4202e3702d2f02c2802b2e02a3c0294c0286202780026a3025c8024f50242c023590228f021c5021090205101fa401eeb01e3b01d8e01ce901c4501ba901b0101a77019dc01949018bd01839017b70172f016ac01625015a60152f014b901446013ce0135e012f10128c01228011c201162010f7010970103f00fde00f9100f3300edd00e9000e3c00dea00d9b00d4c00d0300cba00c7900c3400bed00bac00b6800b2a00aec00ab100a7e00a3900a02009cb009940095b00928008f5008c10088e008630083a00809007df007b100788007610073800710006e4006bc006940067600650006310060f005ed005c7005a6005860056c0054d0053300518004fd004e2004c9004ac00492004770045d004460042b00416003ff003ed003d9003c1003aa0039800388003730035f0034c0033f003290031700309002f5002e3002d5002c4002b8002ab0029a0028b0027f0027000266002580024e0023e00234
+
+def rk (j : ℕ) := (R >>> (20 * j)) &&& 1048575
+def gr (j : ℕ) := (fun m : ℕ => m + m / 40)^[j] 4096
+lemma gS (j : ℕ) : gr (j + 1) = gr j + gr j / 40 := Function.iterate_succ_apply' _ j 4096
+lemma gM : Monotone gr := monotone_nat_of_le_succ fun j => by rw [gS]; omega
+
+def W (ps : List ℕ) : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | n + 1, j, x => let x' := x + x / 40; rk (j + 1) == rk j + V ps x x' && W ps n (j + 1) x'
+
+def w (s c : ℕ) := W O c s (gr s)
+
+lemma Wk (ps : List ℕ) (n j : ℕ) (h : W ps n j (gr j) = true) :
+    ∀ i, j ≤ i → i < j + n → rk (i + 1) = rk i + V ps (gr i) (gr (i + 1)) := by
+  induction n generalizing j with
+  | zero => intro _ _ _; omega
+  | succ n ih =>
+    simp only [W, ← gS, Bool.and_eq_true, beq_iff_eq] at h
+    intro i a b; by_cases e : i = j
+    · subst e; exact h.1
+    · exact ih (j + 1) h.2 i (by omega) (by omega)
+
+def t0 : PLift (w 0 180 = true) := ⟨by decide +kernel⟩
+def t1 : PLift (w 180 70 = true) := ⟨by decide +kernel⟩
+def t2 : PLift (w 250 30 = true) := ⟨by decide +kernel⟩
+def t3 : PLift (w 280 20 = true) := ⟨by decide +kernel⟩
+def t4 : PLift (w 300 17 = true) := ⟨by decide +kernel⟩
+def r0 : PLift (rk 0 = 1 + V O 2 4096) := ⟨by decide +kernel⟩
+
+lemma rq {j : ℕ} (hj : j ≤ 317) : rk j = (gr j).primeCounting := by
+  have hm : gr 317 ≤ 10239998 := by decide +kernel
+  induction j with
+  | zero => rw [r0.down, show (1 : ℕ) = (2 : ℕ).primeCounting by decide, ← Vq (by decide) (by decide) (by decide)]; rfl
+  | succ j ih =>
+    have ht : rk (j + 1) = rk j + V O (gr j) (gr (j + 1)) := by
+      rcases (show j < 180 ∨ (180 ≤ j ∧ j < 250) ∨ (250 ≤ j ∧ j < 280) ∨ (280 ≤ j ∧ j < 300) ∨ (300 ≤ j ∧ j < 317) by omega)
+        with h | h | h | h | h
+      · exact Wk _ _ _ t0.down j (zero_le _) h
+      · exact Wk _ _ _ t1.down j h.1 h.2
+      · exact Wk _ _ _ t2.down j h.1 h.2
+      · exact Wk _ _ _ t3.down j h.1 h.2
+      · exact Wk _ _ _ t4.down j h.1 h.2
+    rw [ht, ih (by omega), ← Vq (by have : 4096 ≤ gr j := gM (zero_le j); omega) (gM (by omega)) ((gM hj).trans hm)]
+
+def D := 0x9c49bd9a89a099c98797897596094c94893f9309249209189098e88e08d48d38b88ac8a088888488287986786085c85885083483182882080d80c7fb7f87e97e47e07d77c87bc7a079879478077076b76876075374473872071c6ff6f46ed6e06d86cc6c96c06b76a86a069067c67866065d64b64862c6186156046005e85e05df5dc5bb5b85b45b05a058c58858556456055854f53d53c5285204f84ec4e34e24e04d14d04c84c44a049c49b4774744684604384244204083fc3f93f03e03d83d53c33ac3a83a039f38d38437837236936035c34833432131830c2eb2e82e42e02c72b82a029429128027f26c26025b24423022822522021c2131f81f41e01dd1cc1c81c21a71a41a019819518317c17116816015415014d13812c1201171081051040f30e00dc0d80cf0b40ab0a80a009908c07807507006306004803f03c02d020018014012009003002
+
+def K (i : ℕ) := 4 * ((D >>> (12 * i)) &&& 4095)
+def dF (fs : List ℕ) := (fs.dedup.map fun p => fs.count p + 1).prod
+def mF (fs : List ℕ) := fs.foldl max 0
+
+lemma dq {k : ℕ} (hk : k ≠ 0) : dF k.primeFactorsList = #k.divisors := by
+  rw [card_divisors hk, ← toFinset_factors, dF, ← List.prod_toFinset _ (List.nodup_dedup _),
+    show k.primeFactorsList.dedup.toFinset = k.primeFactorsList.toFinset by ext; simp]
+  exact prod_congr rfl fun p _ => by rw [primeFactorsList_count_eq]
+
+lemma mg (fs : List ℕ) (a : ℕ) : a ≤ fs.foldl max a ∧ ∀ x ∈ fs, x ≤ fs.foldl max a := by
+  induction fs generalizing a with
+  | nil => simp
+  | cons x l ih =>
+    have ⟨a, b⟩ := ih (max a x)
+    exact ⟨(le_max_left _ _).trans a, fun y hy => by rcases List.mem_cons.mp hy with rfl | hy'; exact (le_max_right _ _).trans a; exact b y hy'⟩
+
+def J := (List.range 221).all fun i =>
+  let k := K i; let fs := k.primeFactorsList
+  0 < k && k ≤ 10000 && k % (2 * dF fs) == 0 && mF fs ≤ 4096 && (i == 0 || K (i - 1) < k)
+
+def gb : PLift (J = true) := ⟨by decide +kernel⟩
+
+lemma Kk {i : ℕ} (hi : i < 221) :
+    0 < K i ∧ K i ≤ 10000 ∧ 2 * #(K i).divisors ∣ K i ∧
+      (K i).primeFactors.sup id ≤ mF (K i).primeFactorsList ∧ mF (K i).primeFactorsList ≤ 4096 ∧ (0 < i → K (i - 1) < K i) := by
+  have h := List.all_eq_true.mp gb.down i (List.mem_range.mpr hi); simp at h
+  obtain ⟨⟨⟨⟨h0, hl⟩, hd⟩, hm⟩, hc⟩ := h
+  exact ⟨h0, hl, dq h0.ne' ▸ dvd_of_mod_eq_zero hd,
+    Finset.sup_le fun p hp => (mg _ 0).2 p (by rw [← toFinset_factors, List.mem_toFinset] at hp; exact hp),
+    hm, fun hi0 => hc.resolve_left (by omega)⟩
+
+lemma Km : ∀ a b, a < b → b < 221 → K a < K b := by
+  intro a b hab hb; induction b with
+  | zero => omega
+  | succ b ih =>
+    have hs := (Kk hb).2.2.2.2.2 (by omega); simp only [Nat.add_sub_cancel] at hs
+    by_cases h : a = b
+    · subst h; exact hs
+    · exact (ih (by omega) (by omega)).trans hs
+
+def I : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ
+  | 0, _, m, xm => (m, xm)
+  | f + 1, q, m, xm => let x1 := xm + xm / 40; if m + 1 < 318 && x1 ≤ q then I f q (m + 1) x1 else (m, xm)
+
+lemma Ik (f q m xm : ℕ) (hm : m < 318) (hx : xm = gr m) : (I f q m xm).1 < 318 ∧ (I f q m xm).2 = gr (I f q m xm).1 := by
+  induction f generalizing m xm with
+  | zero => exact ⟨hm, hx⟩
+  | succ f ih =>
+    unfold I; dsimp only; split
+    · next h => simp at h; exact ih _ _ h.1 (by rw [gS, hx])
+    · exact ⟨hm, hx⟩
+
+abbrev T := ℕ × ℕ × ℕ × ℕ
+
+def B (sp x0 : ℕ) : List T :=
+  (List.range 221).map fun i => let k := K i; let (idx, xm) := I 317 (x0 / k) 0 4096; (k, π sp (max (mF k.primeFactorsList) (4096 / k)), idx, xm)
+
+def S (sp x : ℕ) : List T → ℕ × List T
+  | [] => (0, [])
+  | (k, pc, m, xm) :: r =>
+    let (s, g) := S sp x r
+    let (d, p) := if k ≤ x / 2 then
+      let q := x / k
+      if q < 4096 then (π sp q - pc, (m, xm))
+      else let p := I 2 q m xm; ((if p.2 ≤ q then rk p.1 else 0) - pc, p)
+      else (0, (m, xm))
+    (s + d, (k, pc, p.1, p.2) :: g)
+
+def H (sp : ℕ) : ℕ → ℕ → ℕ → List T → Bool
+  | 0, _, _, _ => true
+  | n + 1, j, x, gs => let (s, g) := S sp x gs; rk (j + 1) ≤ 2 * (307 + s) && H sp n (j + 1) (x + x / 40) g
+
+def cI (s c : ℕ) := H u0 c s (gr s) (B u0 (gr s))
+def i0 : PLift (cI 0 160 = true) := ⟨by decide +kernel⟩
+def i1 : PLift (cI 160 157 = true) := ⟨by decide +kernel⟩
+
+def Q (t : T) := let (k, pc, m, xm) := t
+  0 < k ∧ k ≤ 10000 ∧ 2 * #k.divisors ∣ k ∧ (max (k.primeFactors.sup id) (4096 / k)).primeCounting ≤ pc ∧ m < 318 ∧ xm = gr m
+
+def τ (x k : ℕ) := (x / k).primeCounting - (max (k.primeFactors.sup id) (4096 / k)).primeCounting
+
+lemma Sk (sp : ℕ) (hsp : ∀ n ≤ 4096, π sp n = n.primeCounting)
+    (x : ℕ) (gs : List T) (hgs : ∀ t ∈ gs, Q t) (hnd : (gs.map Prod.fst).Nodup) :
+    let r := S sp x gs
+    (∀ t ∈ r.2, Q t) ∧ r.2.map Prod.fst = gs.map Prod.fst ∧ r.1 ≤ ∑ k ∈ (gs.map Prod.fst).toFinset.filter (· ≤ x / 2), τ x k := by
+  induction gs with
+  | nil => simp [S]
+  | cons t r ih =>
+    rcases t with ⟨k, pc, m, xm⟩
+    obtain ⟨k0, kl, kd, hpc, hm, hx⟩ := hgs (k, pc, m, xm) (by simp)
+    rw [List.map_cons, List.nodup_cons] at hnd
+    have ⟨h1, h2, h3⟩ := ih (fun u hu => hgs u (by simp [hu])) hnd.2
+    unfold S; dsimp only
+    set dp := if k ≤ x / 2 then
+      if x / k < 4096 then (π sp (x / k) - pc, (m, xm))
+      else let p := I 2 (x / k) m xm; ((if p.2 ≤ x / k then rk p.1 else 0) - pc, p)
+      else (0, (m, xm))
+    have hdp : (dp.2.1 < 318 ∧ dp.2.2 = gr dp.2.1) ∧ dp.1 ≤ (if k ≤ x / 2 then τ x k else 0) := by
+      dsimp only [dp]; split
+      · split
+        · exact ⟨⟨hm, hx⟩, by rw [hsp _ (by omega)]; exact Nat.sub_le_sub_left hpc _⟩
+        · have ⟨m', x'⟩ := Ik 2 (x / k) m xm hm hx
+          refine ⟨⟨m', x'⟩, (Nat.sub_le_sub_right ?_ pc).trans (Nat.sub_le_sub_left hpc _)⟩
+          split
+          · next h => rw [rq (by omega), ← x']; exact monotone_primeCounting h
+          · exact zero_le _
+      · simp [hm, hx]
+    refine ⟨fun u hu => by rcases List.mem_cons.mp hu with rfl | hu'; exact ⟨k0, kl, kd, hpc, hdp.1.1, hdp.1.2⟩; exact h1 u hu',
+      by simp [h2], ?_⟩
+    rw [List.map_cons, List.toFinset_cons, filter_insert]
+    have hnm : k ∉ (r.map Prod.fst).toFinset.filter (· ≤ x / 2) := by simp [hnd.1]
+    by_cases hkx : k ≤ x / 2
+    · conv_rhs => rw [if_pos hkx, sum_insert hnm]
+      have := hdp.2; simp only [if_pos hkx] at this; omega
+    · conv_rhs => rw [if_neg hkx]
+      have := hdp.2; simp only [if_neg hkx] at this; omega
+
+lemma Hk (sp : ℕ) (hsp : ∀ n ≤ 4096, π sp n = n.primeCounting)
+    (n j : ℕ) (gs : List T) (hgs : ∀ t ∈ gs, Q t) (hnd : (gs.map Prod.fst).Nodup)
+    (hjn : j + n ≤ 317) (h : H sp n j (gr j) gs = true) :
+    ∀ i, j ≤ i → i < j + n →
+      let x := gr i; let G := (Icc 1 (min 10000 (x / 2))).filter fun k : ℕ => 0 < k ∧ 2 * #k.divisors ∣ k
+      (x + x / 40).primeCounting ≤ 2 * (307 + ∑ k ∈ G, τ x k) := by
+  induction n generalizing j gs with
+  | zero => intro _ _ _; omega
+  | succ n ih =>
+    simp only [H, Bool.and_eq_true, decide_eq_true_eq] at h
+    have ⟨hgs', hmp, hsum⟩ := Sk sp hsp (gr j) gs hgs hnd
+    intro i a b; by_cases hi : i = j
+    · subst i; dsimp only
+      have hsub : (gs.map Prod.fst).toFinset.filter (· ≤ gr j / 2) ⊆
+          (Icc 1 (min 10000 (gr j / 2))).filter fun k : ℕ => 0 < k ∧ 2 * #k.divisors ∣ k := by
+        intro k hk; simp only [mem_filter, List.mem_toFinset, List.mem_map] at hk
+        obtain ⟨⟨t, ht, rfl⟩, hkx⟩ := hk; have ⟨h0, hl, hd, _, _, _⟩ := hgs t ht
+        exact mem_filter.mpr ⟨mem_Icc.mpr ⟨h0, le_min hl hkx⟩, h0, hd⟩
+      have hsum2 := sum_le_sum_of_subset_of_nonneg (f := τ (gr j)) hsub fun _ _ _ => zero_le _
+      rw [← gS, ← rq (by omega)]
+      exact h.1.trans (Nat.mul_le_mul_left 2 (Nat.add_le_add_left (hsum.trans hsum2) 307))
+    · rw [← gS] at h; exact ih (j + 1) _ hgs' (hmp ▸ hnd) (by omega) h.2 i (by omega) (by omega)
+
+lemma Bk (sp : ℕ) (hsp : ∀ n ≤ 4096, π sp n = n.primeCounting) (x0 : ℕ) :
+    (∀ t ∈ B sp x0, Q t) ∧ ((B sp x0).map Prod.fst).Nodup := by
+  constructor
+  · intro t ht; rw [B, List.mem_map] at ht; obtain ⟨i, hi, rfl⟩ := ht
+    have ⟨h0, hl, hd, hs, hm, _⟩ := Kk (List.mem_range.mp hi)
+    have hv := Ik 317 (x0 / K i) 0 4096 (by decide) rfl
+    dsimp only [Q]; generalize I 317 (x0 / K i) 0 4096 = ptr at hv ⊢; rcases ptr with ⟨idx, xm⟩
+    refine ⟨h0, hl, hd, ?_, hv.1, hv.2⟩
+    rw [hsp _ (max_le hm (div_le_self _ _))]; exact monotone_primeCounting (max_le_max hs le_rfl)
+  · unfold B; rw [List.map_map]
+    have hc : (Prod.fst ∘ fun i => let k := K i; let (idx, xm) := I 317 (x0 / k) 0 4096; (k, π sp (max (mF k.primeFactorsList) (4096 / k)), idx, xm)) = K := by funext; rfl
+    rw [hc, List.nodup_map_iff_inj_on List.nodup_range]
+    intro a ha b hb he; rw [List.mem_range] at ha hb
+    rcases lt_trichotomy a b with h | rfl | h
+    · exact absurd he (Nat.ne_of_lt (Km a b h hb))
+    · rfl
+    · exact absurd he.symm (Nat.ne_of_lt (Km b a h ha))
+
+theorem sol :
     ∀ j < 317,
       let x := (fun m : ℕ => m + m / 40)^[j] 4096
-      let G := ((Icc 1 (min 10000 (x/2))).filter (fun k : ℕ => 0 < k ∧ 2 * k.divisors.card ∣ k))
-      (x + x/40).primeCounting ≤ 2 * (307 + (∑ k ∈ G,
-        ((x/k).primeCounting - (max (k.primeFactors.sup id) (4096/k)).primeCounting))) := by
-  intro j hj
-  let x := grid j
-  let G := ((Icc 1 (min 10000 (x/2))).filter (fun k : ℕ => 0 < k ∧ 2 * k.divisors.card ∣ k))
-  change (x+x/40).primeCounting ≤ 2 * (307 + ∑ k ∈ G,
-    ((x/k).primeCounting - (max (k.primeFactors.sup id) (4096/k)).primeCounting))
-  have hmain := checked ⟨j,hj⟩
-  change lhsRank j ≤ 2 * (307 + ∑ k ∈ chosen generators x,
-    (rank (x/k) - rank (max (upper k) (4096/k)))) at hmain
-  have hleft : lhsRank j = (x+x/40).primeCounting := lhs_exact ⟨j,hj⟩
-  rw [hleft] at hmain
-  have inc : chosen generators x ⊆ G := by
-    intro k hk
-    obtain ⟨hkG, hkx⟩ := mem_filter.mp hk
-    obtain ⟨pos, cap, div⟩ := good k hkG
-    exact mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega, le_min cap hkx⟩, by omega, div⟩
-  have sum_bound :
-      (∑ k ∈ chosen generators x, (rank (x/k) - rank (max (upper k) (4096/k)))) ≤
-      ∑ k ∈ G, ((x/k).primeCounting - (max (k.primeFactors.sup id) (4096/k)).primeCounting) := by
-    calc
-      _ ≤ ∑ k ∈ chosen generators x,
-          ((x/k).primeCounting - (max (k.primeFactors.sup id) (4096/k)).primeCounting) := by
-        apply sum_le_sum
-        intro k hk
-        have hkG := (mem_filter.mp hk).1
-        obtain ⟨factor_bound, cutoff_bound⟩ := upper_good k hkG
-        have left_bound : x/k ≤ 1280000 := by
-          have hb := query_bound hj
-          have hx : x ≤ 10240000 := by dsimp [x]; omega
-          have hkfloor := (good k hkG).1
-          exact (Nat.div_le_div_left hkfloor (by decide : 0 < 8)).trans (by omega)
-        have right_bound : max (upper k) (4096/k) ≤ 1280000 :=
-          max_le (cutoff_bound.trans (by decide)) ((Nat.div_le_self _ _).trans (by decide))
-        rw [rank_exact _ left_bound, rank_exact _ right_bound]
-        apply Nat.sub_le_sub_left
-        exact Nat.monotone_primeCounting (max_le_max factor_bound le_rfl)
-      _ ≤ _ := sum_le_sum_of_subset_of_nonneg inc (fun _ _ _ => Nat.zero_le _)
-  exact hmain.trans (Nat.mul_le_mul_left 2 (Nat.add_le_add_left sum_bound 307))
-
-end ColtonApplication
-
-
-
-
-/- The selected Colton generators are certified by prime factorizations. -/
-
-namespace ColtonGenerators
-
-open Finset
-
-def rows : List (List Nat) := [
-  [2, 2, 2],
-  [2, 2, 3],
-  [2, 2, 3, 3],
-  [2, 2, 2, 3, 3],
-  [2, 2, 2, 2, 5],
-  [2, 2, 2, 2, 2, 3],
-  [2, 2, 2, 2, 2, 2, 2],
-  [2, 2, 3, 3, 5],
-  [2, 2, 2, 2, 3, 5],
-  [2, 2, 3, 3, 7],
-  [2, 2, 2, 2, 2, 3, 3],
-  [2, 2, 2, 2, 2, 2, 2, 3],
-  [2, 2, 3, 3, 11],
-  [2, 2, 2, 2, 2, 2, 7],
-  [2, 2, 3, 3, 13],
-  [2, 2, 2, 2, 2, 3, 5],
-  [2, 2, 2, 2, 5, 7],
-  [2, 2, 3, 3, 17],
-  [2, 2, 2, 2, 2, 2, 2, 5],
-  [2, 2, 2, 2, 2, 3, 7],
-  [2, 2, 3, 3, 19],
-  [2, 2, 2, 2, 3, 3, 5],
-  [2, 2, 3, 3, 23],
-  [2, 2, 2, 2, 2, 3, 3, 3],
-  [2, 2, 2, 2, 5, 11],
-  [2, 2, 2, 2, 2, 2, 2, 7],
-  [2, 2, 3, 3, 3, 3, 3],
-  [2, 2, 2, 2, 5, 13],
-  [2, 2, 3, 3, 29],
-  [2, 2, 2, 2, 2, 3, 11],
-  [2, 2, 3, 3, 31],
-  [2, 2, 2, 2, 2, 2, 2, 3, 3],
-  [2, 2, 2, 2, 3, 5, 5],
-  [2, 2, 2, 2, 2, 3, 13],
-  [2, 2, 3, 3, 37],
-  [2, 2, 2, 2, 2, 2, 3, 7],
-  [2, 2, 2, 2, 5, 17],
-  [2, 2, 2, 2, 2, 2, 2, 11],
-  [2, 2, 2, 2, 2, 3, 3, 5],
-  [2, 2, 3, 3, 41],
-  [2, 2, 2, 2, 5, 19],
-  [2, 2, 3, 3, 43],
-  [2, 2, 3, 3, 3, 3, 5],
-  [2, 2, 2, 2, 2, 3, 17],
-  [2, 2, 2, 2, 2, 2, 2, 13],
-  [2, 2, 2, 2, 3, 5, 7],
-  [2, 2, 3, 3, 47],
-  [2, 2, 2, 3, 3, 5, 5],
-  [2, 2, 2, 2, 2, 3, 19],
-  [2, 2, 2, 2, 5, 23],
-  [2, 2, 3, 3, 53],
-  [2, 2, 2, 2, 2, 2, 2, 3, 5],
-  [2, 2, 2, 2, 5, 5, 5],
-  [2, 2, 2, 2, 2, 3, 3, 7],
-  [2, 2, 3, 3, 59],
-  [2, 2, 2, 2, 3, 3, 3, 5],
-  [2, 2, 2, 2, 2, 2, 2, 17],
-  [2, 2, 3, 3, 61],
-  [2, 2, 2, 2, 2, 3, 23],
-  [2, 2, 2, 2, 2, 2, 5, 7],
-  [2, 2, 2, 2, 5, 29],
-  [2, 2, 3, 3, 67],
-  [2, 2, 2, 2, 2, 2, 2, 19],
-  [2, 2, 2, 2, 5, 31],
-  [2, 2, 3, 3, 71],
-  [2, 2, 2, 2, 2, 2, 2, 2, 2, 5],
-  [2, 2, 3, 3, 73],
-  [2, 2, 2, 2, 3, 5, 11],
-  [2, 2, 2, 2, 2, 2, 2, 3, 7],
-  [2, 2, 2, 2, 2, 3, 29],
-  [2, 2, 3, 3, 79],
-  [2, 2, 2, 2, 2, 2, 2, 23],
-  [2, 2, 2, 2, 5, 37],
-  [2, 2, 2, 2, 2, 3, 31],
-  [2, 2, 3, 3, 83],
-  [2, 2, 2, 2, 3, 5, 13],
-  [2, 2, 2, 2, 2, 3, 3, 11],
-  [2, 2, 3, 3, 89],
-  [2, 2, 2, 2, 5, 41],
-  [2, 2, 2, 2, 2, 3, 5, 7],
-  [2, 2, 2, 2, 5, 43],
-  [2, 2, 2, 2, 2, 2, 2, 3, 3, 3],
-  [2, 2, 3, 3, 97],
-  [2, 2, 2, 3, 3, 7, 7],
-  [2, 2, 2, 2, 2, 3, 37],
-  [2, 2, 2, 2, 3, 3, 5, 5],
-  [2, 2, 3, 3, 101],
-  [2, 2, 3, 3, 103],
-  [2, 2, 2, 2, 2, 2, 2, 29],
-  [2, 2, 2, 2, 2, 3, 3, 13],
-  [2, 2, 2, 2, 5, 47],
-  [2, 2, 3, 3, 107],
-  [2, 2, 3, 3, 109],
-  [2, 2, 2, 2, 2, 3, 41],
-  [2, 2, 2, 2, 2, 2, 2, 31],
-  [2, 2, 2, 2, 2, 2, 3, 3, 7],
-  [2, 2, 3, 3, 113],
-  [2, 2, 2, 2, 3, 5, 17],
-  [2, 2, 2, 2, 2, 3, 43],
-  [2, 2, 2, 2, 2, 2, 2, 3, 11],
-  [2, 2, 2, 2, 5, 53],
-  [2, 2, 2, 2, 2, 3, 3, 3, 5],
-  [2, 2, 2, 2, 2, 2, 2, 5, 7],
-  [2, 2, 2, 2, 2, 3, 47],
-  [2, 2, 2, 2, 3, 5, 19],
-  [2, 2, 3, 3, 127],
-  [2, 2, 3, 3, 131],
-  [2, 2, 2, 2, 5, 59],
-  [2, 2, 2, 2, 2, 2, 2, 37],
-  [2, 2, 2, 2, 5, 61],
-  [2, 2, 2, 2, 2, 3, 3, 17],
-  [2, 2, 2, 2, 2, 2, 7, 11],
-  [2, 2, 3, 3, 137],
-  [2, 2, 2, 2, 2, 2, 2, 3, 13],
-  [2, 2, 2, 5, 5, 5, 5],
-  [2, 2, 3, 3, 139],
-  [2, 2, 2, 2, 3, 3, 5, 7],
-  [2, 2, 2, 2, 2, 3, 53],
-  [2, 2, 2, 2, 2, 2, 2, 41],
-  [2, 2, 2, 2, 2, 3, 5, 11],
-  [2, 2, 2, 2, 5, 67],
-  [2, 2, 3, 3, 149],
-  [2, 2, 3, 3, 151],
-  [2, 2, 2, 2, 2, 3, 3, 19],
-  [2, 2, 2, 2, 2, 2, 2, 43],
-  [2, 2, 2, 2, 3, 5, 23],
-  [2, 2, 3, 3, 157],
-  [2, 2, 2, 2, 2, 3, 59],
-  [2, 2, 2, 2, 5, 71],
-  [2, 2, 2, 2, 2, 2, 2, 3, 3, 5],
-  [2, 2, 2, 2, 2, 2, 7, 13],
-  [2, 2, 2, 2, 5, 73],
-  [2, 2, 2, 2, 2, 3, 61],
-  [2, 2, 3, 3, 163],
-  [2, 2, 2, 2, 3, 5, 5, 5],
-  [2, 2, 3, 3, 167],
-  [2, 2, 2, 2, 2, 2, 2, 47],
-  [2, 2, 2, 2, 2, 3, 3, 3, 7],
-  [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3],
-  [2, 2, 2, 2, 5, 7, 11],
-  [2, 2, 3, 3, 173],
-  [2, 2, 2, 2, 2, 3, 5, 13],
-  [2, 2, 2, 2, 5, 79],
-  [2, 2, 2, 2, 2, 3, 67],
-  [2, 2, 3, 3, 179],
-  [2, 2, 3, 3, 181],
-  [2, 2, 2, 2, 2, 2, 2, 3, 17],
-  [2, 2, 2, 2, 2, 3, 3, 23],
-  [2, 2, 2, 2, 5, 83],
-  [2, 2, 2, 2, 2, 2, 3, 5, 7],
-  [2, 2, 2, 2, 2, 2, 2, 53],
-  [2, 2, 2, 2, 2, 3, 71],
-  [2, 2, 3, 3, 191],
-  [2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3],
-  [2, 2, 3, 3, 193],
-  [2, 2, 2, 2, 3, 5, 29],
-  [2, 2, 2, 2, 2, 3, 73],
-  [2, 2, 2, 2, 2, 2, 2, 5, 11],
-  [2, 2, 3, 3, 197],
-  [2, 2, 2, 2, 5, 89],
-  [2, 2, 3, 3, 199],
-  [2, 2, 2, 2, 5, 7, 13],
-  [2, 2, 2, 2, 2, 2, 2, 3, 19],
-  [2, 2, 2, 2, 2, 3, 7, 11],
-  [2, 2, 2, 2, 3, 5, 31],
-  [2, 2, 3, 5, 5, 5, 5],
-  [2, 2, 2, 2, 2, 2, 2, 59],
-  [2, 2, 2, 2, 2, 3, 79],
-  [2, 2, 3, 3, 211],
-  [2, 2, 2, 2, 2, 2, 7, 17],
-  [2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 5],
-  [2, 2, 2, 2, 5, 97],
-  [2, 2, 2, 2, 2, 3, 3, 3, 3, 3],
-  [2, 2, 2, 2, 2, 2, 2, 61],
-  [2, 2, 2, 2, 3, 3, 5, 11],
-  [2, 2, 2, 2, 2, 3, 83]]
-
-def generators : Finset Nat := (rows.map List.prod).toFinset
-
-private def factorData : Nat := 0x5300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000061000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011000000000000000000000000000000000000000000000000000000000000000d300000000000000000000000000000000000004f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000013000000000000000000000000000000000000000000000000000d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c70000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d0000000000000000000000000000000000000c10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000bf0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000470000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005300000000000000000000000000000000000000000000000000170000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000110000000000000000000000000000000000000b50000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b3000000000000000000000000000000000000043000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d0000000000000000000000000000000000000ad0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b00000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002f00000000000a70000000000000000000000000000000000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a300000000000000000000000000000000000003d0000000000000000000000000000000000000000000000000049000000000000000000000000000000000000000000000000000d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000047000000000000000000000000000000000000000000000000003b00000000000000000000000000000000000009d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000017000000000000000000000000000000000000000000000000002b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009500000000000430000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000029000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008b00000000000050000000000000000000000000d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000089000000000000b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011000000000000000000000000000000000000000000000000003d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000025000000000000000000000000000000000000000000000000003b000000000008300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007f00000000000000000000000000000000000001300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000035000000000000000000000000000000000000000000000000000b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011000000000000000000000000000000000000071000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002900000000000000000000000000000000000006d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002f000000000000000000000000000000000000000000000000000d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d0000000000067000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000065000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000025000000000000000000000000000000000000000000000000000000000000000000000000000007000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000061000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000002b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000029000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005300000000000000000000000000000000000001f00000000000000000000000000000000000000000000000000250000000000000000000000000000000000000000000000000017000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b000000000000000000000000000000000000049000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000050000000000047000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000013000000000000000000000000000000000000000000000000000000000000000430000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001700000000000000000000000000000000000003d00000000000000000000000000000000000000000000000000000000000000011000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700000000000000000000000000000000000000000000000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000003500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000017000000000000000000000000000000000000000000000000001300000000000000000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002f000000000000000000000000000000000000007000000000000000000000000000000000000000000000000000d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001100000000000000000000000000000000000000500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000013000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000290000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011000000000000000000000000000000000000000000000000000700000000000000000000000000000000000002500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b00000000000000000000000000000000000001d000000000000d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007000000000000000000000000000000000000000000000000000b000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001300000000000000000000000000000000000000700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000d00000000000000000000000000000000000000000000000000000000000000007000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000500000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000200000000000000000000000000
-
-def largest (k : Nat) : Nat := (factorData >>> (13*k)) % 8192
-
-def validRow (fs : List Nat) : Prop :=
-  (∀ p ∈ fs, p.Prime) ∧ 8 ≤ fs.prod ∧ fs.prod ≤ 10000 ∧
-    2*(∏ p ∈ fs.toFinset, (fs.count p + 1)) ∣ fs.prod ∧
-    fs.toFinset.sup id ≤ largest fs.prod ∧ largest fs.prod ≤ 10000
-
-private instance (fs : List Nat) : Decidable (validRow fs) := by
-  unfold validRow
-  infer_instance
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private theorem verifiedRows : ∀ fs ∈ rows, validRow fs := by
-  unfold rows
-  decide +kernel
-
-private theorem data_for {k : Nat} (hk : k ∈ generators) :
-    ∃ fs ∈ rows, fs.prod = k ∧ validRow fs := by
-  obtain ⟨fs, hfs, he⟩ := List.mem_map.mp (List.mem_toFinset.mp hk)
-  exact ⟨fs,hfs,he,verifiedRows fs hfs⟩
-
-private theorem factorization_of {fs : List Nat} (hp : ∀ p ∈ fs, p.Prime) :
-    fs.prod.primeFactors = fs.toFinset ∧
-    ∀ p : Nat, fs.prod.factorization p = fs.count p := by
-  have same := Nat.primeFactorsList_unique (n := fs.prod) rfl hp
-  constructor
-  · rw [← Nat.toFinset_factors]
-    ext p
-    exact List.mem_toFinset.trans (same.mem_iff.symm.trans List.mem_toFinset.symm)
-  · intro p
-    rw [← Nat.primeFactorsList_count_eq]
-    exact (same.count_eq p).symm
-
-theorem good : ∀ k ∈ generators, 8 ≤ k ∧ k ≤ 10000 ∧ 2*k.divisors.card ∣ k := by
-  intro k hk
-  obtain ⟨fs, _, hprod, ⟨hp, hlo, hhi, hdiv, _, _⟩⟩ := data_for hk
-  subst k
-  have hfac := factorization_of hp
-  have hdivisors : fs.prod.divisors.card = ∏ p ∈ fs.toFinset, (fs.count p + 1) := by
-    rw [Nat.card_divisors (by omega), hfac.1]
-    exact Finset.prod_congr rfl fun p _ => by rw [hfac.2 p]
-  exact ⟨hlo,hhi,hdivisors.symm ▸ hdiv⟩
-
-theorem upper_good : ∀ k ∈ generators, (k.primeFactors.sup id) ≤ largest k ∧ largest k ≤ 10000 := by
-  intro k hk
-  obtain ⟨fs, _, hprod, ⟨hp, _, _, _, hlo, hhi⟩⟩ := data_for hk
-  subst k
-  exact ⟨(factorization_of hp).1.symm ▸ hlo,hhi⟩
-
-end ColtonGenerators
-
-
-
-namespace ColtonFinalChecks
-
-open ColtonRankData ColtonSmallCertificate ColtonGenerators
-
-private lemma check_mem {i start count : Nat} (lo : start ≤ i) (hi : i < start+count) :
-    i ∈ List.range' start count :=
-  List.mem_range'.mpr ⟨i-start, by omega, by simp; omega⟩
-
-private def rankCheck (start count : Nat) : Bool :=
-  (List.range' start count).all (fun i => decide (rank i = smallRank (ColtonApplication.grid i)))
-
-private lemma rankAt {i start count : Nat} (h : rankCheck start count = true)
-    (lo : start ≤ i) (hi : i < start+count) : rank i = smallRank (ColtonApplication.grid i) :=
-  of_decide_eq_true (List.all_eq_true.mp h i (check_mem lo hi))
-
-private instance (i : Nat) : Decidable (ColtonApplication.estimated (fun j => rank (j+1))
-    smallRank largest generators i) := by
-  unfold ColtonApplication.estimated
-  infer_instance
-
-private def estimateCheck (start count : Nat) : Bool :=
-  (List.range' start count).all (fun i =>
-    decide (ColtonApplication.estimated (fun j => rank (j+1)) smallRank largest generators i))
-
-private lemma estimateAt {i start count : Nat} (h : estimateCheck start count = true)
-    (lo : start ≤ i) (hi : i < start+count) :
-    ColtonApplication.estimated (fun j => rank (j+1)) smallRank largest generators i :=
-  of_decide_eq_true (List.all_eq_true.mp h i (check_mem lo hi))
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def rankBatch0 : PLift (rankCheck 0 32 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def rankBatch1 : PLift (rankCheck 32 32 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def rankBatch2 : PLift (rankCheck 64 32 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def rankBatch3 : PLift (rankCheck 96 32 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def rankBatch4 : PLift (rankCheck 128 32 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def rankBatch5 : PLift (rankCheck 160 32 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def rankBatch6 : PLift (rankCheck 192 32 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def rankBatch7 : PLift (rankCheck 224 9 = true) := ⟨by decide +kernel⟩
-
-theorem rankGrid {i : Nat} (hi : i < 233) :
-    rank i = smallRank (ColtonApplication.grid i) := by
-  have hcases : (0 ≤ i ∧ i < 32) ∨ (32 ≤ i ∧ i < 64) ∨ (64 ≤ i ∧ i < 96) ∨ (96 ≤ i ∧ i < 128) ∨ (128 ≤ i ∧ i < 160) ∨ (160 ≤ i ∧ i < 192) ∨ (192 ≤ i ∧ i < 224) ∨ (224 ≤ i ∧ i < 233) := by omega
-  rcases hcases with h | h | h | h | h | h | h | h
-  · exact rankAt rankBatch0.down h.1 h.2
-  · exact rankAt rankBatch1.down h.1 h.2
-  · exact rankAt rankBatch2.down h.1 h.2
-  · exact rankAt rankBatch3.down h.1 h.2
-  · exact rankAt rankBatch4.down h.1 h.2
-  · exact rankAt rankBatch5.down h.1 h.2
-  · exact rankAt rankBatch6.down h.1 h.2
-  · exact rankAt rankBatch7.down h.1 h.2
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch0 : PLift (estimateCheck 0 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch1 : PLift (estimateCheck 4 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch2 : PLift (estimateCheck 8 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch3 : PLift (estimateCheck 12 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch4 : PLift (estimateCheck 16 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch5 : PLift (estimateCheck 20 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch6 : PLift (estimateCheck 24 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch7 : PLift (estimateCheck 28 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch8 : PLift (estimateCheck 32 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch9 : PLift (estimateCheck 36 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch10 : PLift (estimateCheck 40 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch11 : PLift (estimateCheck 44 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch12 : PLift (estimateCheck 48 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch13 : PLift (estimateCheck 52 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch14 : PLift (estimateCheck 56 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch15 : PLift (estimateCheck 60 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch16 : PLift (estimateCheck 64 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch17 : PLift (estimateCheck 68 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch18 : PLift (estimateCheck 72 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch19 : PLift (estimateCheck 76 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch20 : PLift (estimateCheck 80 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch21 : PLift (estimateCheck 84 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch22 : PLift (estimateCheck 88 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch23 : PLift (estimateCheck 92 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch24 : PLift (estimateCheck 96 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch25 : PLift (estimateCheck 100 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch26 : PLift (estimateCheck 104 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch27 : PLift (estimateCheck 108 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch28 : PLift (estimateCheck 112 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch29 : PLift (estimateCheck 116 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch30 : PLift (estimateCheck 120 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch31 : PLift (estimateCheck 124 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch32 : PLift (estimateCheck 128 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch33 : PLift (estimateCheck 132 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch34 : PLift (estimateCheck 136 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch35 : PLift (estimateCheck 140 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch36 : PLift (estimateCheck 144 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch37 : PLift (estimateCheck 148 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch38 : PLift (estimateCheck 152 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch39 : PLift (estimateCheck 156 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch40 : PLift (estimateCheck 160 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch41 : PLift (estimateCheck 164 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch42 : PLift (estimateCheck 168 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch43 : PLift (estimateCheck 172 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch44 : PLift (estimateCheck 176 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch45 : PLift (estimateCheck 180 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch46 : PLift (estimateCheck 184 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch47 : PLift (estimateCheck 188 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch48 : PLift (estimateCheck 192 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch49 : PLift (estimateCheck 196 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch50 : PLift (estimateCheck 200 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch51 : PLift (estimateCheck 204 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch52 : PLift (estimateCheck 208 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch53 : PLift (estimateCheck 212 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch54 : PLift (estimateCheck 216 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch55 : PLift (estimateCheck 220 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch56 : PLift (estimateCheck 224 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch57 : PLift (estimateCheck 228 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch58 : PLift (estimateCheck 232 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch59 : PLift (estimateCheck 236 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch60 : PLift (estimateCheck 240 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch61 : PLift (estimateCheck 244 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch62 : PLift (estimateCheck 248 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch63 : PLift (estimateCheck 252 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch64 : PLift (estimateCheck 256 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch65 : PLift (estimateCheck 260 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch66 : PLift (estimateCheck 264 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch67 : PLift (estimateCheck 268 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch68 : PLift (estimateCheck 272 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch69 : PLift (estimateCheck 276 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch70 : PLift (estimateCheck 280 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch71 : PLift (estimateCheck 284 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch72 : PLift (estimateCheck 288 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch73 : PLift (estimateCheck 292 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch74 : PLift (estimateCheck 296 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch75 : PLift (estimateCheck 300 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch76 : PLift (estimateCheck 304 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch77 : PLift (estimateCheck 308 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch78 : PLift (estimateCheck 312 4 = true) := ⟨by decide +kernel⟩
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 40000 in
-private def estimateBatch79 : PLift (estimateCheck 316 1 = true) := ⟨by decide +kernel⟩
-
-theorem estimates (i : Fin 317) :
-    ColtonApplication.estimated (fun j => rank (j+1)) smallRank largest generators i.val := by
-  let j := i.val
-  have hj : j < 317 := i.isLt
-  change ColtonApplication.estimated (fun j => rank (j+1)) smallRank largest generators j
-  have hcases : (0 ≤ j ∧ j < 4) ∨ (4 ≤ j ∧ j < 8) ∨ (8 ≤ j ∧ j < 12) ∨ (12 ≤ j ∧ j < 16) ∨ (16 ≤ j ∧ j < 20) ∨ (20 ≤ j ∧ j < 24) ∨ (24 ≤ j ∧ j < 28) ∨ (28 ≤ j ∧ j < 32) ∨ (32 ≤ j ∧ j < 36) ∨ (36 ≤ j ∧ j < 40) ∨ (40 ≤ j ∧ j < 44) ∨ (44 ≤ j ∧ j < 48) ∨ (48 ≤ j ∧ j < 52) ∨ (52 ≤ j ∧ j < 56) ∨ (56 ≤ j ∧ j < 60) ∨ (60 ≤ j ∧ j < 64) ∨ (64 ≤ j ∧ j < 68) ∨ (68 ≤ j ∧ j < 72) ∨ (72 ≤ j ∧ j < 76) ∨ (76 ≤ j ∧ j < 80) ∨ (80 ≤ j ∧ j < 84) ∨ (84 ≤ j ∧ j < 88) ∨ (88 ≤ j ∧ j < 92) ∨ (92 ≤ j ∧ j < 96) ∨ (96 ≤ j ∧ j < 100) ∨ (100 ≤ j ∧ j < 104) ∨ (104 ≤ j ∧ j < 108) ∨ (108 ≤ j ∧ j < 112) ∨ (112 ≤ j ∧ j < 116) ∨ (116 ≤ j ∧ j < 120) ∨ (120 ≤ j ∧ j < 124) ∨ (124 ≤ j ∧ j < 128) ∨ (128 ≤ j ∧ j < 132) ∨ (132 ≤ j ∧ j < 136) ∨ (136 ≤ j ∧ j < 140) ∨ (140 ≤ j ∧ j < 144) ∨ (144 ≤ j ∧ j < 148) ∨ (148 ≤ j ∧ j < 152) ∨ (152 ≤ j ∧ j < 156) ∨ (156 ≤ j ∧ j < 160) ∨ (160 ≤ j ∧ j < 164) ∨ (164 ≤ j ∧ j < 168) ∨ (168 ≤ j ∧ j < 172) ∨ (172 ≤ j ∧ j < 176) ∨ (176 ≤ j ∧ j < 180) ∨ (180 ≤ j ∧ j < 184) ∨ (184 ≤ j ∧ j < 188) ∨ (188 ≤ j ∧ j < 192) ∨ (192 ≤ j ∧ j < 196) ∨ (196 ≤ j ∧ j < 200) ∨ (200 ≤ j ∧ j < 204) ∨ (204 ≤ j ∧ j < 208) ∨ (208 ≤ j ∧ j < 212) ∨ (212 ≤ j ∧ j < 216) ∨ (216 ≤ j ∧ j < 220) ∨ (220 ≤ j ∧ j < 224) ∨ (224 ≤ j ∧ j < 228) ∨ (228 ≤ j ∧ j < 232) ∨ (232 ≤ j ∧ j < 236) ∨ (236 ≤ j ∧ j < 240) ∨ (240 ≤ j ∧ j < 244) ∨ (244 ≤ j ∧ j < 248) ∨ (248 ≤ j ∧ j < 252) ∨ (252 ≤ j ∧ j < 256) ∨ (256 ≤ j ∧ j < 260) ∨ (260 ≤ j ∧ j < 264) ∨ (264 ≤ j ∧ j < 268) ∨ (268 ≤ j ∧ j < 272) ∨ (272 ≤ j ∧ j < 276) ∨ (276 ≤ j ∧ j < 280) ∨ (280 ≤ j ∧ j < 284) ∨ (284 ≤ j ∧ j < 288) ∨ (288 ≤ j ∧ j < 292) ∨ (292 ≤ j ∧ j < 296) ∨ (296 ≤ j ∧ j < 300) ∨ (300 ≤ j ∧ j < 304) ∨ (304 ≤ j ∧ j < 308) ∨ (308 ≤ j ∧ j < 312) ∨ (312 ≤ j ∧ j < 316) ∨ (316 ≤ j ∧ j < 317) := by omega
-  rcases hcases with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact estimateAt estimateBatch0.down h.1 h.2
-  · exact estimateAt estimateBatch1.down h.1 h.2
-  · exact estimateAt estimateBatch2.down h.1 h.2
-  · exact estimateAt estimateBatch3.down h.1 h.2
-  · exact estimateAt estimateBatch4.down h.1 h.2
-  · exact estimateAt estimateBatch5.down h.1 h.2
-  · exact estimateAt estimateBatch6.down h.1 h.2
-  · exact estimateAt estimateBatch7.down h.1 h.2
-  · exact estimateAt estimateBatch8.down h.1 h.2
-  · exact estimateAt estimateBatch9.down h.1 h.2
-  · exact estimateAt estimateBatch10.down h.1 h.2
-  · exact estimateAt estimateBatch11.down h.1 h.2
-  · exact estimateAt estimateBatch12.down h.1 h.2
-  · exact estimateAt estimateBatch13.down h.1 h.2
-  · exact estimateAt estimateBatch14.down h.1 h.2
-  · exact estimateAt estimateBatch15.down h.1 h.2
-  · exact estimateAt estimateBatch16.down h.1 h.2
-  · exact estimateAt estimateBatch17.down h.1 h.2
-  · exact estimateAt estimateBatch18.down h.1 h.2
-  · exact estimateAt estimateBatch19.down h.1 h.2
-  · exact estimateAt estimateBatch20.down h.1 h.2
-  · exact estimateAt estimateBatch21.down h.1 h.2
-  · exact estimateAt estimateBatch22.down h.1 h.2
-  · exact estimateAt estimateBatch23.down h.1 h.2
-  · exact estimateAt estimateBatch24.down h.1 h.2
-  · exact estimateAt estimateBatch25.down h.1 h.2
-  · exact estimateAt estimateBatch26.down h.1 h.2
-  · exact estimateAt estimateBatch27.down h.1 h.2
-  · exact estimateAt estimateBatch28.down h.1 h.2
-  · exact estimateAt estimateBatch29.down h.1 h.2
-  · exact estimateAt estimateBatch30.down h.1 h.2
-  · exact estimateAt estimateBatch31.down h.1 h.2
-  · exact estimateAt estimateBatch32.down h.1 h.2
-  · exact estimateAt estimateBatch33.down h.1 h.2
-  · exact estimateAt estimateBatch34.down h.1 h.2
-  · exact estimateAt estimateBatch35.down h.1 h.2
-  · exact estimateAt estimateBatch36.down h.1 h.2
-  · exact estimateAt estimateBatch37.down h.1 h.2
-  · exact estimateAt estimateBatch38.down h.1 h.2
-  · exact estimateAt estimateBatch39.down h.1 h.2
-  · exact estimateAt estimateBatch40.down h.1 h.2
-  · exact estimateAt estimateBatch41.down h.1 h.2
-  · exact estimateAt estimateBatch42.down h.1 h.2
-  · exact estimateAt estimateBatch43.down h.1 h.2
-  · exact estimateAt estimateBatch44.down h.1 h.2
-  · exact estimateAt estimateBatch45.down h.1 h.2
-  · exact estimateAt estimateBatch46.down h.1 h.2
-  · exact estimateAt estimateBatch47.down h.1 h.2
-  · exact estimateAt estimateBatch48.down h.1 h.2
-  · exact estimateAt estimateBatch49.down h.1 h.2
-  · exact estimateAt estimateBatch50.down h.1 h.2
-  · exact estimateAt estimateBatch51.down h.1 h.2
-  · exact estimateAt estimateBatch52.down h.1 h.2
-  · exact estimateAt estimateBatch53.down h.1 h.2
-  · exact estimateAt estimateBatch54.down h.1 h.2
-  · exact estimateAt estimateBatch55.down h.1 h.2
-  · exact estimateAt estimateBatch56.down h.1 h.2
-  · exact estimateAt estimateBatch57.down h.1 h.2
-  · exact estimateAt estimateBatch58.down h.1 h.2
-  · exact estimateAt estimateBatch59.down h.1 h.2
-  · exact estimateAt estimateBatch60.down h.1 h.2
-  · exact estimateAt estimateBatch61.down h.1 h.2
-  · exact estimateAt estimateBatch62.down h.1 h.2
-  · exact estimateAt estimateBatch63.down h.1 h.2
-  · exact estimateAt estimateBatch64.down h.1 h.2
-  · exact estimateAt estimateBatch65.down h.1 h.2
-  · exact estimateAt estimateBatch66.down h.1 h.2
-  · exact estimateAt estimateBatch67.down h.1 h.2
-  · exact estimateAt estimateBatch68.down h.1 h.2
-  · exact estimateAt estimateBatch69.down h.1 h.2
-  · exact estimateAt estimateBatch70.down h.1 h.2
-  · exact estimateAt estimateBatch71.down h.1 h.2
-  · exact estimateAt estimateBatch72.down h.1 h.2
-  · exact estimateAt estimateBatch73.down h.1 h.2
-  · exact estimateAt estimateBatch74.down h.1 h.2
-  · exact estimateAt estimateBatch75.down h.1 h.2
-  · exact estimateAt estimateBatch76.down h.1 h.2
-  · exact estimateAt estimateBatch77.down h.1 h.2
-  · exact estimateAt estimateBatch78.down h.1 h.2
-  · exact estimateAt estimateBatch79.down h.1 h.2
-
-end ColtonFinalChecks
-
-namespace ColtonFinalChecks
-
-theorem earlyRanks (rank smallRank : Nat → Nat)
-    (computed : ∀ {i : Nat}, i < 233 → rank i = smallRank (ColtonApplication.grid i))
-    (correct : ∀ {n : Nat}, n ≤ 1280000 → smallRank n = n.primeCounting)
-    {i : Nat} (hi : i < 233) : rank i = (ColtonApplication.grid i).primeCounting := by
-  have bound : ColtonApplication.grid 232 ≤ 1280000 := by decide +kernel
-  have le : i ≤ 232 := by omega
-  rw [computed hi, correct ((ColtonApplication.grid_monotone le).trans bound)]
-
-end ColtonFinalChecks
-
-/- Numerical prime tables and explicit generator factorizations are checked in
-small blocks. The soundness lemmas transfer the computed inequalities to H1. -/
-
-theorem OMA.solution : OMA.R_OeisA111291_colton_conjecture_R1.H1 := by
-  apply ColtonApplication.apply_grid (fun j => ColtonRankData.rank (j+1))
-    ColtonSmallCertificate.smallRank ColtonGenerators.largest ColtonGenerators.generators
-  · intro j
-    change ColtonRankData.rank (j.val+1) =
-      (ColtonCounts.grid j.val + ColtonCounts.grid j.val/40).primeCounting
-    by_cases early : j.val < 232
-    · rw [← ColtonCounts.grid_succ]
-      exact ColtonFinalChecks.earlyRanks ColtonRankData.rank ColtonSmallCertificate.smallRank
-        ColtonFinalChecks.rankGrid ColtonSmallCertificate.smallRank_correct (by omega)
-    · have seed : ColtonRankData.rank 232 = (ColtonCounts.grid 232).primeCounting :=
-        ColtonFinalChecks.earlyRanks ColtonRankData.rank ColtonSmallCertificate.smallRank
-          ColtonFinalChecks.rankGrid ColtonSmallCertificate.smallRank_correct (by decide)
-      exact ColtonCounts.ranks_correct_tail ColtonSieve.narrowCount ColtonRankData.rank 232
-        (fun _ lo hi => ColtonSieve.narrowCount_correct (by omega) hi)
-        seed ColtonLargeChecks.transitions j (by omega)
-  · intro n hn
-    exact ColtonSmallCertificate.smallRank_correct hn
-  · exact ColtonGenerators.good
-  · exact ColtonGenerators.upper_good
-  · exact ColtonFinalChecks.estimates
+      let G := ((Finset.Icc 1 (min 10000 (x/2))).filter (fun k : ℕ => 0 < k ∧ 2 * k.divisors.card ∣ k))
+      (x + x/40).primeCounting ≤ 2 * (307 + (∑ k ∈ G, ((x/k).primeCounting - (max (k.primeFactors.sup id) (4096/k)).primeCounting))) := by
+  have hsp : ∀ n ≤ 4096, π u0 n = n.primeCounting := fun _ hn => πq hn
+  intro j hj; by_cases h : j < 160
+  · have ⟨a, b⟩ := Bk u0 hsp (gr 0); exact Hk u0 hsp 160 0 _ a b (by decide) i0.down j (zero_le j) h
+  · have ⟨a, b⟩ := Bk u0 hsp (gr 160); exact Hk u0 hsp 157 160 _ a b (by decide) i1.down j (by omega) (by omega)
+
+end OMA_COLTON_H1
+
+theorem OMA.solution : OMA.R_OeisA111291_colton_conjecture_R1.H1 :=
+  OMA_COLTON_H1.sol

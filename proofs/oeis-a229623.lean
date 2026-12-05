@@ -24,12 +24,11 @@ then gives the one-based indexing in Orr's conjecture.
 
 namespace OMA229
 
-theorem sum_le_value (s : List ℕ) : s.sum ≤ Nat.ofDigits 10 s := by
-  induction s with
-  | nil => simp
-  | cons x s ih =>
-    simp only [List.sum_cons, Nat.ofDigits_cons]
-    omega
+private theorem wrapped_value (a : ℕ) (l : List ℕ) :
+    Nat.ofDigits 10 (a :: (l ++ [a])) =
+      a + 10 * Nat.ofDigits 10 l + 10 * (10 ^ l.length) * a := by
+  rw [Nat.ofDigits_cons, Nat.ofDigits_append, Nat.ofDigits_singleton]
+  ring
 
 theorem pal_outer (s : List ℕ) (hp : s.Palindrome) (hl : 2 ≤ s.length) :
     ∃ a t, s = a :: (t ++ [a]) ∧ t.Palindrome := by
@@ -47,74 +46,32 @@ theorem shorter_classification (x : ℕ) (hx : 1000 ≤ x) (hp : (Nat.digits 10 
   have hL := four_digits x hx
   obtain ⟨a, t, ht, _⟩ := pal_outer _ hp (by omega)
   have ha : a < 10 := Nat.digits_lt_base (by decide) (by rw [ht]; simp)
-  have han : a ≠ 0 := by
-    have hh := Nat.getLast_digit_ne_zero 10 (m := x) (by omega)
-    simpa [ht] using hh
-  have hs : (Nat.digits 10 x).sum = a + (t.sum + a) := by simp [ht, Nat.add_comm]
-  have hsum := sum_le_value (Nat.digits 10 x)
-  rw [Nat.ofDigits_digits] at hsum
-  have hval : x = a * 10 ^ (t.length + 1) + 10 * Nat.ofDigits 10 t + a := by
-    calc
-      x = Nat.ofDigits 10 (a :: (t ++ [a])) := by rw [← ht, Nat.ofDigits_digits]
-      _ = _ := by simp [Nat.ofDigits_cons, Nat.ofDigits_append, pow_succ]; ring
-  have hlen : (Nat.digits 10 x).length = t.length + 2 := by simp [ht]
-  have hless : x - (Nat.digits 10 x).sum < 10 ^ (t.length + 1) :=
-    (Nat.digits_length_le_iff (by decide : 1 < 10) _).1 (by omega)
-  have htSum := sum_le_value t
-  have hN : 10 ≤ 10 ^ (t.length + 1) := by
-    rw [pow_succ]
-    have hh : 0 < 10 ^ t.length := by positivity
+  have han : a ≠ 0 := by simpa [ht] using Nat.getLast_digit_ne_zero 10 (m := x) (by omega)
+  have hsum := Nat.digit_sum_le 10 x
+  have htSum := Nat.sum_le_ofDigits t (by decide : 1 ≤ 10)
+  have hval : x = a + 10 * Nat.ofDigits 10 t + 10 * 10 ^ t.length * a := by
+    rw [← wrapped_value, ← ht, Nat.ofDigits_digits]
+  simp [ht] at hl hsum hL
+  have hless := (Nat.digits_length_le_iff (by decide : 1 < 10) _).1 hl
+  rw [pow_succ'] at hless
+  have hN : 0 < 10 ^ t.length := by positivity
+  obtain rfl : a = 1 := by
+    by_contra
+    have := Nat.mul_le_mul_left (10 * 10 ^ t.length) (show 2 ≤ a by omega)
     omega
-  have ha1 : a = 1 := by
-    by_contra hbad
-    have h2 : 2 ≤ a := by omega
-    have hc := Nat.mul_le_mul_right (10 ^ (t.length + 1)) h2
-    omega
-  have hv0 : Nat.ofDigits 10 t = 0 := by simp [ha1] at hval; omega
-  exact ⟨t.length + 1, by omega, by simpa [ha1, hv0] using hval⟩
+  exact ⟨t.length + 1, by omega, by rw [pow_succ']; omega⟩
 
 theorem digits_pow_plus_one (j : ℕ) :
     Nat.digits 10 (10 ^ (j + 1) + 1) = 1 :: (List.replicate j 0 ++ [1]) := by
-  let s : List ℕ := 1 :: (List.replicate j 0 ++ [1])
-  have hval : Nat.ofDigits 10 s = 10 ^ (j + 1) + 1 := by
-    simp [s, Nat.ofDigits_cons, Nat.ofDigits_append, Nat.ofDigits_replicate_zero, pow_succ]
-    ring
-  rw [← hval]
-  apply Nat.digits_ofDigits 10 (by decide)
-  · intro a ha
-    simp [s] at ha
-    rcases ha with h | h | h <;> omega
-  · simp [s]
+  simpa [add_comm] using (Nat.digits_append_zeroes_append_digits (b := 10) (k := j) (by decide) one_pos (n := 1)).symm
 
-theorem nines_value (k : ℕ) : Nat.ofDigits 10 (List.replicate k 9) + 1 = 10 ^ k := by
+theorem digits_nines (k : ℕ) : Nat.digits 10 (10 ^ k - 1) = List.replicate k 9 := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [List.replicate_succ, Nat.ofDigits_cons, pow_succ]
-    omega
-
-theorem digits_nines (k : ℕ) : Nat.digits 10 (10 ^ k - 1) = List.replicate k 9 := by
-  have hval : Nat.ofDigits 10 (List.replicate k 9) = 10 ^ k - 1 := by
-    have := nines_value k
-    omega
-  rw [← hval]
-  apply Nat.digits_ofDigits 10 (by decide)
-  · intro a ha
-    simp at ha
-    omega
-  · cases k <;> simp
-
-theorem pow_plus_one_palindromes (k : ℕ) (hk : 3 ≤ k) :
-    (Nat.digits 10 (10 ^ k + 1)).Palindrome ∧
-    (Nat.digits 10 ((10 ^ k + 1) - (Nat.digits 10 (10 ^ k + 1)).sum)).Palindrome := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show k ≠ 0 by omega)
-  rw [digits_pow_plus_one]
-  constructor
-  · apply List.Palindrome.cons_concat
-    exact List.Palindrome.of_reverse_eq (by simp)
-  · have hsum : (1 :: (List.replicate j 0 ++ [1]) : List ℕ).sum = 2 := by simp
-    rw [hsum, show 10 ^ (j + 1) + 1 - 2 = 10 ^ (j + 1) - 1 by omega, digits_nines]
-    exact List.Palindrome.of_reverse_eq (by simp)
+    have := Nat.one_le_pow k 10 (by decide)
+    rw [List.replicate_succ, ← ih, pow_succ, Nat.digits_def' (by decide) (by omega)]
+    congr 2 <;> omega
 
 private theorem pow_ten_lower (h : ℕ) : 9 * h + 1 ≤ 10 ^ h := by
   induction h with
@@ -123,133 +80,77 @@ private theorem pow_ten_lower (h : ℕ) : 9 * h + 1 ≤ 10 ^ h := by
     rw [pow_succ]
     omega
 
-theorem unequal_outer {a b u v p g h s t : ℕ} (ha : a < 10) (_hb : b < 10)
+theorem unequal_outer {a b u v p g h s t : ℕ} (ha : a < 10)
     (hab : a ≠ b) (hu : u < p) (hv : v < p) (ht : t ≤ u) (hs : s ≤ 18 * h)
-    (hg : 0 < g) (he : a + 10 * u + 10 * p * a = (b + 10 * v + 10 * p * b) + g)
+    (he : a + 10 * u + 10 * p * a = (b + 10 * v + 10 * p * b) + g)
     (htot : 10 ^ h * g = s + (a + t + a)) : False := by
   have hba : b < a := by
-    by_contra! hn
-    have hle : a + 1 ≤ b := by omega
-    have hm := Nat.mul_le_mul_left (10 * p) hle
-    nlinarith
-  have hm := Nat.mul_le_mul_left (10 * p) (show b + 1 ≤ a by omega)
+    by_contra!
+    nlinarith [Nat.mul_le_mul_left (10 * p) (show a + 1 ≤ b by omega)]
   have hg' : 11 + 10 * u ≤ g := by nlinarith
-  have hp := pow_ten_lower h
-  have h0 : h = 0 := by
-    by_contra hn
-    have hbnd := Nat.mul_le_mul_left (10 ^ h) hg'
-    have hp1 : 1 ≤ 10 ^ h := by omega
-    have hp2 : 1 ≤ h := by omega
-    have hu' := Nat.mul_le_mul_right u hp1
-    nlinarith
-  subst h
-  simp at hs htot
-  have hu0 : u = 0 := by omega
-  subst u
-  have ht0 : t = 0 := by omega
-  subst t
-  have hab1 : a = b + 1 := by
-    by_contra h
-    have hl : b + 2 ≤ a := by omega
-    have hm' := Nat.mul_le_mul_left (10 * p) hl
-    nlinarith
-  rw [hab1, Nat.mul_add] at he
-  omega
-
-private theorem middle_digit_bound (h : ℕ) (hh : 2 ≤ h) : 18 * h + 9 < 10 ^ h := by
-  induction h, hh using Nat.le_induction with
-  | base => decide
-  | succ n hn ih =>
-    rw [pow_succ]
+  obtain _ | h := h
+  · simp at hs htot
+    obtain rfl : a = b + 1 := by nlinarith
+    rw [Nat.mul_add] at he
     omega
+  · nlinarith [pow_ten_lower (h + 1), Nat.mul_le_mul_left (10 ^ (h + 1)) hg']
 
-private theorem wrapped_value (a : ℕ) (l : List ℕ) :
-    Nat.ofDigits 10 (a :: (l ++ [a])) =
-      a + 10 * Nat.ofDigits 10 l + 10 * (10 ^ l.length) * a := by
-  rw [Nat.ofDigits_cons, Nat.ofDigits_append, Nat.ofDigits_singleton]
-  ring
-
-theorem same_length_impossible {l : List ℕ} (hl : l.Palindrome) :
-    ∀ {r : List ℕ}, r.Palindrome → l.length = r.length →
-    (∀ d ∈ l, d < 10) → (∀ d ∈ r, d < 10) →
-    ∀ (h s g : ℕ), s ≤ 18 * h → 4 ≤ 2 * h + l.length → 0 < g →
-    Nat.ofDigits 10 l = Nat.ofDigits 10 r + g → 10 ^ h * g = s + l.sum → False := by
-  induction hl with
+theorem same_length_impossible {l r : List ℕ} (hl : l.Palindrome) (hr : r.Palindrome)
+    (hlen : l.length = r.length) (dl : ∀ d ∈ l, d < 10) (dr : ∀ d ∈ r, d < 10)
+    (h s g : ℕ) (hs : s ≤ 18 * h) (hwide : 4 ≤ 2 * h + l.length) (hg : 0 < g)
+    (hval : Nat.ofDigits 10 l = Nat.ofDigits 10 r + g) (hsum : 10 ^ h * g = s + l.sum) : False := by
+  induction hl generalizing r h s g with
   | nil =>
-    intro r hr hlen dl dr h s g hs hwide hg hval hsum
-    have hval' : 0 = Nat.ofDigits 10 r + g := hval
+    simp at hval
     omega
   | singleton a =>
-    intro r hr hlen dl dr h s g hs hwide hg hval hsum
-    have ha : a < 10 := dl _ (by simp)
-    have hh : 2 ≤ h := by simp at hwide; omega
-    have hbig := middle_digit_bound h hh
-    have hmul : 10 ^ h ≤ 10 ^ h * g := Nat.le_mul_of_pos_right _ hg
-    simp at hsum
+    have := dl a (by simp)
+    obtain ⟨h, rfl⟩ : ∃ k, h = k + 1 := ⟨h - 1, by simp at hwide; omega⟩
+    have := pow_ten_lower h
+    have := Nat.le_mul_of_pos_right (10 ^ (h + 1)) hg
+    rw [pow_succ] at *
+    simp at hsum hwide
     omega
   | cons_concat a hl ih =>
     rename_i l
-    intro r hr hlen dl dr h s g hs hwide hg hval hsum
     cases hr with
     | nil => simp at hlen
     | singleton b => simp at hlen
     | cons_concat b hr =>
       rename_i r
       have lens : l.length = r.length := by simpa using hlen
-      have ha : a < 10 := dl a (by simp)
-      have hb : b < 10 := dr b (by simp)
+      have ha := dl a (by simp)
       have dl' : ∀ d ∈ l, d < 10 := fun d hd => dl d (by simp [hd])
       have dr' : ∀ d ∈ r, d < 10 := fun d hd => dr d (by simp [hd])
       rw [wrapped_value, wrapped_value, ← lens] at hval
       simp only [List.sum_cons, List.sum_append, List.sum_nil, Nat.add_zero] at hsum
       by_cases hab : a = b
       · subst b
-        let u := Nat.ofDigits 10 l
-        let v := Nat.ofDigits 10 r
-        change a + 10 * u + 10 * (10 ^ l.length) * a = a + 10 * v + 10 * (10 ^ l.length) * a + g at hval
-        have huv : v < u := by omega
-        let g' := u - v
-        have huv' : u = v + g' := by dsimp [g']; omega
-        have hgg : g = 10 * g' := by omega
-        refine ih hr lens dl' dr' (h + 1) (s + a + a) g' (by omega) ?_ (by dsimp [g']; omega) huv' ?_
-        · simp at hwide
-          omega
-        · rw [pow_succ, Nat.mul_assoc, ← hgg]
-          omega
-      · exact unequal_outer ha hb hab
+        have hg' : g = 10 * (Nat.ofDigits 10 l - Nat.ofDigits 10 r) := by omega
+        refine ih hr lens dl' dr' (h + 1) (s + a + a) (Nat.ofDigits 10 l - Nat.ofDigits 10 r) (by omega) (by simp at hwide; omega) (by omega) (by omega) ?_
+        rw [pow_succ, Nat.mul_assoc, ← hg']
+        omega
+      · exact unequal_outer ha hab
           (Nat.ofDigits_lt_base_pow_length (by decide) dl')
           (lens ▸ Nat.ofDigits_lt_base_pow_length (by decide) dr')
-          (sum_le_value l) hs hg hval (by omega)
-
-theorem decimal_sum_pos (x : ℕ) (hx : x ≠ 0) : 0 < (Nat.digits 10 x).sum := by
-  have hn : Nat.digits 10 x ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hx
-  have htop : (Nat.digits 10 x).getLast hn ≠ 0 := Nat.getLast_digit_ne_zero 10 hx
-  have hsum := List.le_sum_of_mem (List.getLast_mem hn)
-  omega
+          (Nat.sum_le_ofDigits l (by decide)) hs hval (by omega)
 
 theorem classification (x : ℕ) (hx : 1000 ≤ x) :
     OMA.S_oeis_a229623.qualifies x ↔ ∃ k : ℕ, 3 ≤ k ∧ x = 10 ^ k + 1 := by
   constructor
   · rintro ⟨hp, hq⟩
-    let y := x - (Nat.digits 10 x).sum
-    have hlen : (Nat.digits 10 y).length ≤ (Nat.digits 10 x).length :=
-      Nat.le_length_digits_le 10 y x (Nat.sub_le ..)
-    rcases lt_or_eq_of_le hlen with hlt | heq
+    rcases (Nat.le_length_digits_le 10 _ x (Nat.sub_le ..)).lt_or_eq with hlt | heq
     · exact shorter_classification x hx hp hlt
-    · have hwide := four_digits x hx
-      have hpos := decimal_sum_pos x (by omega)
-      have hsum := sum_le_value (Nat.digits 10 x)
-      rw [Nat.ofDigits_digits] at hsum
-      exfalso
-      apply same_length_impossible hp hq heq.symm
-        (fun _ hd => Nat.digits_lt_base (by decide) hd)
-        (fun _ hd => Nat.digits_lt_base (by decide) hd)
-        0 0 (Nat.digits 10 x).sum (by decide) (by omega) hpos
-      · simp only [Nat.ofDigits_digits]
-        omega
-      · simp
+    · have := four_digits x hx
+      have := Nat.digit_sum_le 10 x
+      have := Nat.getLast_digit_ne_zero 10 (m := x) (by omega)
+      have := List.le_sum_of_mem (List.getLast_mem (Nat.digits_ne_nil_iff_ne_zero (b := 10).2 (by omega : x ≠ 0)))
+      exact (same_length_impossible hp hq heq.symm (fun _ => Nat.digits_lt_base (by decide))
+        (fun _ => Nat.digits_lt_base (by decide)) 0 0 (Nat.digits 10 x).sum (by decide) (by omega)
+        (by omega) (by simp only [Nat.ofDigits_digits]; omega) (by simp)).elim
   · rintro ⟨k, hk, rfl⟩
-    exact pow_plus_one_palindromes k hk
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show k ≠ 0 by omega)
+    simp [OMA.S_oeis_a229623.qualifies, digits_pow_plus_one, digits_nines, -Nat.digits_of_two_le_of_pos, List.Palindrome.iff_reverse_eq]
 
 open OMA.S_oeis_a229623
 
@@ -257,17 +158,10 @@ private instance : DecidablePred qualifies := fun n => by unfold qualifies; infe
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem small_terms :
-    (List.range 1001).filter (fun n => decide (qualifies n)) =
-      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 101, 181, 262, 343, 424, 686, 767, 848, 929] := by
+private theorem count_first : Nat.count qualifies 1001 = 20 := by
   decide +kernel
 
-private theorem count_first : Nat.count qualifies 1001 = 20 := by
-  rw [Nat.count, List.countP_eq_length_filter, small_terms]
-  rfl
-
-theorem indexed_of_classification
-    (classification : ∀ n, 1000 ≤ n → (qualifies n ↔ ∃ k : ℕ, 3 ≤ k ∧ n = 10 ^ k + 1)) :
+theorem indexed_of_classification :
     ∀ n : ℕ, 21 ≤ n → Nat.nth qualifies (n - 1) = 10 ^ (n - 18) + 1 := by
   have hp : StrictMono (fun k : ℕ => (10 : ℕ) ^ k + 1) := by
     intro i j hij
@@ -285,9 +179,7 @@ theorem indexed_of_classification
       have hgap : Nat.count qualifies (a + 1) = Nat.count qualifies b := by
         apply le_antisymm (Nat.count_monotone qualifies hab)
         by_contra! h
-        obtain ⟨x, hx, hq⟩ := Nat.exists_of_count_lt_count h
-        have hx₁ : a + 1 ≤ x := hx.1
-        have hx₂ : x < b := hx.2
+        obtain ⟨x, ⟨hx₁, hx₂⟩, hq⟩ := Nat.exists_of_count_lt_count h
         have hmin : 1001 ≤ a := hp.monotone (by omega : 3 ≤ r + 3)
         obtain ⟨k, _, rfl⟩ := (classification x (by omega)).1 hq
         have hleft : r + 3 < k := hp.lt_iff_lt.mp (by omega : a < 10 ^ k + 1)
@@ -297,13 +189,10 @@ theorem indexed_of_classification
       rw [← hgap, Nat.count_succ_eq_succ_count (hterm (r + 3) (by omega))]
       omega
   intro n hn
-  let r := n - 21
-  have he : n - 18 = r + 3 := by dsimp [r]; omega
-  have hi : n - 1 = 20 + r := by dsimp [r]; omega
-  rw [hi, he, ← hc]
+  rw [show n - 1 = 20 + (n - 21) by omega, show n - 18 = n - 21 + 3 by omega, ← hc]
   exact Nat.nth_count (hterm _ (by omega))
 
 end OMA229
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a229623.main :=
-  OMA229.indexed_of_classification OMA229.classification
+  OMA229.indexed_of_classification

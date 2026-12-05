@@ -8,11 +8,6 @@ also `α`.
 -/
 
 theorem OMA.solution : OMA.R_Erdos298_erdos_298_variants_natural_density_R1.H3 := by
-  unfold OMA.R_Erdos298_erdos_298_variants_natural_density_R1.H3
-  intro A hA
-  obtain ⟨α, hα, hd⟩ := hA
-  have h : Filter.limsup (fun b : ℕ => A.partialDensity Set.univ b) Filter.atTop = α :=
-    Filter.Tendsto.limsup_eq hd
-  have h2 : A.upperDensity = α := h
-  rw [h2]
+  rintro A ⟨α, hα, hd⟩
+  obtain rfl := hd.limsup_eq
   exact hα

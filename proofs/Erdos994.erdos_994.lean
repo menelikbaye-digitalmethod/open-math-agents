@@ -50,7 +50,7 @@ subset with Lebesgue measure `λ(E)`. Is it true that, for almost all `α`,
 restored in upstream issue #72: `E` is fixed first and the exceptional null set of `α`
 may depend on `E`.  Answer: no.
 
-The definitions `visitAverage`, `HasExpectedLimit`, `KhintchineFixedSet` are reproduced
+The definitions `visitAverage`, `q14`, `q19` are reproduced
 verbatim from plby/lean-proofs `ErdosProblems/Erdos994.lean` (commit 8822f7dd, Apache 2.0,
 formal authors Codex / GPT-5.6 Sol; hashed copy in `ref/plby-Erdos994.lean`) so that the
 two developments are directly comparable.  plby refutes only the quantifier-swapped
@@ -65,22 +65,22 @@ namespace Erdos994
 open scoped Classical
 
 /-- The visit averages for `E` and `α` converge to the Lebesgue measure of `E`. -/
-def HasExpectedLimit (E : Set ℝ) (α : ℝ) : Prop :=
+def q14 (E : Set ℝ) (α : ℝ) : Prop :=
   Tendsto (visitAverage E α) atTop (𝓝 (volume E).toReal)
 
 /-- The conventional fixed-set quantifier order of Khintchine's historical conjecture.
 Here the exceptional null set is allowed to depend on `E`. -/
-def KhintchineFixedSet : Prop :=
+def q19 : Prop :=
   ∀ E : Set ℝ, MeasurableSet E → E ⊆ Ioo (0 : ℝ) 1 →
-    ∀ᵐ α : ℝ, HasExpectedLimit E α
+    ∀ᵐ α : ℝ, q14 E α
 
-/-! The two roots `not_khintchineFixedSet` and `exists_counterexample_ae` are proved in
+/-! The two roots `not_khintchineFixedSet` and `q26` are proved in
 `Jsp827/Root.lean` from the development in `Marstrand/Main.lean`; this file only
 fixes the definitions and the bridge below. -/
 
-theorem not_khintchineFixedSet_of_exists
+theorem q27
     (h : ∃ E : Set ℝ, MeasurableSet E ∧ E ⊆ Ioo (0 : ℝ) 1 ∧
-      ∀ᵐ α : ℝ, ¬ HasExpectedLimit E α) : ¬ KhintchineFixedSet := by
+      ∀ᵐ α : ℝ, ¬ q14 E α) : ¬ q19 := by
   intro hK
   obtain ⟨E, hE, hEI, hbad⟩ := h
   have hgood := hK E hE hEI
@@ -113,7 +113,7 @@ namespace RokhlinTower
 variable {X : Type*} [MeasurableSpace X] (μ : Measure X)
 
 /-- A measure-preserving action of `ℕ^d` (as `Fin d → ℕ`) by commuting endomorphisms. -/
-structure NatAction (d : ℕ) where
+structure q7 (d : ℕ) where
   /-- the endomorphism attached to a multi-index -/
   f : (Fin d → ℕ) → X → X
   f_zero : f 0 = id
@@ -122,24 +122,24 @@ structure NatAction (d : ℕ) where
 
 variable {μ}
 
-namespace NatAction
+namespace q7
 
-variable {d : ℕ} (A : NatAction μ d)
+variable {d : ℕ} (A : q7 μ d)
 
-lemma f_apply_add (m n : Fin d → ℕ) (x : X) : A.f (m + n) x = A.f m (A.f n x) :=
+lemma q25 (m n : Fin d → ℕ) (x : X) : A.f (m + n) x = A.f m (A.f n x) :=
   congrFun (A.f_add m n) x
 
 lemma f_comm (m n : Fin d → ℕ) (x : X) : A.f m (A.f n x) = A.f n (A.f m x) := by
-  rw [← A.f_apply_add, ← A.f_apply_add, add_comm]
+  rw [← A.q25, ← A.q25, add_comm]
 
 lemma measurable (n : Fin d → ℕ) : Measurable (A.f n) :=
   (A.measurePreserving n).measurable
 
 /-- Preimages compose additively. -/
-lemma preimage_preimage (m n : Fin d → ℕ) (B : Set X) :
+lemma q5 (m n : Fin d → ℕ) (B : Set X) :
     A.f m ⁻¹' (A.f n ⁻¹' B) = A.f (n + m) ⁻¹' B := by
   ext x
-  simp only [Set.mem_preimage, A.f_apply_add]
+  simp only [Set.mem_preimage, A.q25]
 
 lemma measure_preimage (n : Fin d → ℕ) {B : Set X} (hB : MeasurableSet B) :
     μ (A.f n ⁻¹' B) = μ B :=
@@ -149,24 +149,24 @@ lemma measure_preimage (n : Fin d → ℕ) {B : Set X} (hB : MeasurableSet B) :
 def Free : Prop :=
   ∀ k l : Fin d → ℕ, k ≠ l → μ {x | A.f k x = A.f l x} = 0
 
-end NatAction
+end q7
 
 /-- The box `[0, n)` of multi-indices. -/
 def box {d : ℕ} (n : Fin d → ℕ) : Finset (Fin d → ℕ) :=
   Fintype.piFinset fun i => Finset.range (n i)
 
-lemma mem_box {d : ℕ} {n k : Fin d → ℕ} : k ∈ box n ↔ ∀ i, k i < n i := by
+lemma q18 {d : ℕ} {n k : Fin d → ℕ} : k ∈ box n ↔ ∀ i, k i < n i := by
   simp [box, Fintype.mem_piFinset, Finset.mem_range]
 
-lemma card_box {d : ℕ} (n : Fin d → ℕ) : (box n).card = ∏ i, n i := by
+lemma q61 {d : ℕ} (n : Fin d → ℕ) : (box n).card = ∏ i, n i := by
   simp [box, Fintype.card_piFinset, Finset.card_range]
 
-namespace NatAction
+namespace q7
 
-variable {d : ℕ} (A : NatAction μ d)
+variable {d : ℕ} (A : q7 μ d)
 
 /-- `B` is `n`-admissible: its preimages over the box are pairwise disjoint. -/
-def Admissible (n : Fin d → ℕ) (B : Set X) : Prop :=
+def q0 (n : Fin d → ℕ) (B : Set X) : Prop :=
   MeasurableSet B ∧
     ∀ k ∈ box n, ∀ l ∈ box n, k ≠ l → Disjoint (A.f k ⁻¹' B) (A.f l ⁻¹' B)
 
@@ -174,12 +174,12 @@ def Admissible (n : Fin d → ℕ) (B : Set X) : Prop :=
 def tower (n : Fin d → ℕ) (B : Set X) : Set X :=
   ⋃ k ∈ box n, A.f k ⁻¹' B
 
-lemma measurableSet_tower {n : Fin d → ℕ} {B : Set X} (hB : MeasurableSet B) :
+lemma q52 {n : Fin d → ℕ} {B : Set X} (hB : MeasurableSet B) :
     MeasurableSet (A.tower n B) :=
   Finset.measurableSet_biUnion _ fun k _ ↦ A.measurable k hB
 
 /-- The measure of an admissible tower is the number of levels times the base measure. -/
-lemma measure_tower {n : Fin d → ℕ} {B : Set X} (hB : A.Admissible n B) :
+lemma q16 {n : Fin d → ℕ} {B : Set X} (hB : A.q0 n B) :
     μ (A.tower n B) = (box n).card * μ B := by
   have hd : (↑(box n) : Set (Fin d → ℕ)).PairwiseDisjoint fun k ↦ A.f k ⁻¹' B :=
     fun k hk l hl hkl ↦ hB.2 k (by simpa using hk) l (by simpa using hl) hkl
@@ -189,28 +189,28 @@ lemma measure_tower {n : Fin d → ℕ} {B : Set X} (hB : A.Admissible n B) :
 
 /-- Every level of an admissible tower has the measure of the base; in particular the
 base measure is at most `μ univ / card (box n)`. -/
-lemma card_mul_measure_le {n : Fin d → ℕ} {B : Set X} (hB : A.Admissible n B) :
+lemma card_mul_measure_le {n : Fin d → ℕ} {B : Set X} (hB : A.q0 n B) :
     (box n).card * μ B ≤ μ univ := by
-  rw [← A.measure_tower hB]
+  rw [← A.q16 hB]
   exact measure_mono (subset_univ _)
 
 /-- Admissibility is inherited by measurable subsets. -/
-lemma Admissible.mono {n : Fin d → ℕ} {B C : Set X} (hB : A.Admissible n B)
-    (hC : MeasurableSet C) (hCB : C ⊆ B) : A.Admissible n C :=
+lemma q0.mono {n : Fin d → ℕ} {B C : Set X} (hB : A.q0 n B)
+    (hC : MeasurableSet C) (hCB : C ⊆ B) : A.q0 n C :=
   ⟨hC, fun k hk l hl hkl ↦
     (hB.2 k hk l hl hkl).mono (preimage_mono hCB) (preimage_mono hCB)⟩
 
 /-- A preimage of an admissible set is admissible. -/
-lemma Admissible.preimage {n : Fin d → ℕ} {B : Set X} (hB : A.Admissible n B)
-    (m : Fin d → ℕ) : A.Admissible n (A.f m ⁻¹' B) := by
+lemma q0.preimage {n : Fin d → ℕ} {B : Set X} (hB : A.q0 n B)
+    (m : Fin d → ℕ) : A.q0 n (A.f m ⁻¹' B) := by
   have h : ∀ j : Fin d → ℕ,
       A.f j ⁻¹' (A.f m ⁻¹' B) = A.f m ⁻¹' (A.f j ⁻¹' B) := fun j ↦ by
-    rw [A.preimage_preimage, A.preimage_preimage, add_comm]
+    rw [A.q5, A.q5, add_comm]
   refine ⟨A.measurable m hB.1, fun k hk l hl hkl ↦ ?_⟩
   rw [h k, h l]
   exact Disjoint.preimage _ (hB.2 k hk l hl hkl)
 
-end NatAction
+end q7
 
 end RokhlinTower
 
@@ -234,7 +234,7 @@ Proof (AC Prop 2.1 / Lemma 2.2): choose a countable family of measurable sets se
 points (`HasCountableSeparatingOn X MeasurableSet univ`); the finite partitions `P_r`
 generated by the first `r` sets refine each other and separate points, so
 `Ω_r := ⋃_{A ∈ P_r} f⁻¹A ∩ g⁻¹A` decreases to `{f = g}` and `μ Ω_r → 0`.  The atoms of `P_r`
-are the fibres of `signPattern S r`.  Colouring them randomly (each atom coloured `true`
+are the fibres of `q2 S r`.  Colouring them randomly (each atom coloured `true`
 independently with probability `1/2`) and writing `C` for the union of the `true` atoms, the
 expected measure of `f⁻¹(Y ∩ C) \ g⁻¹C` is at least `(μ Y − μ Ω_r)/4`, so some colouring
 works, and `B := f⁻¹(Y ∩ C) \ g⁻¹C` satisfies `f⁻¹B ∩ g⁻¹B = ∅` because `f` and `g` commute.
@@ -285,7 +285,7 @@ lemma sum_ite_eq_card {K : Type*} [Fintype K] [DecidableEq K] {σ τ : K} (hστ
 
 /-- The measure of `W` intersected with the preimage of a finite set of values splits as a
 sum over the fibres. -/
-lemma toReal_measure_inter_fiber [IsFiniteMeasure μ] {ι : Type*} [DecidableEq ι] {w : X → ι}
+lemma q21 [IsFiniteMeasure μ] {ι : Type*} [DecidableEq ι] {w : X → ι}
     (hw : ∀ i : ι, MeasurableSet {x : X | w x = i}) {W : Set X} (hW : MeasurableSet W)
     (T : Finset ι) :
     (μ (W ∩ {x : X | w x ∈ T})).toReal = ∑ i ∈ T, (μ (W ∩ {x : X | w x = i})).toReal := by
@@ -325,19 +325,19 @@ lemma exists_colouring [IsFiniteMeasure μ] {ι : Type*} [Fintype ι] [Decidable
   have hN0 : 0 ≤ N := by positivity
   have hdiag : ∑ p ∈ Finset.univ.filter fun p : ι × ι ↦ p.1 = p.2, m p
       = (μ (W ∩ {x : X | u x = v x})).toReal := by
-    rw [← toReal_measure_inter_fiber hwfib hW _]
+    rw [← q21 hwfib hW _]
     congr 2
     ext x
     simp [hw]
   have htot : ∑ p : ι × ι, m p = (μ W).toReal := by
-    rw [← toReal_measure_inter_fiber hwfib hW Finset.univ]
+    rw [← q21 hwfib hW Finset.univ]
     congr 2
     simp
   have hcol : ∀ c : ι → Bool,
       (μ (W ∩ {x : X | c (u x) = true ∧ c (v x) = false})).toReal
         = ∑ p ∈ Finset.univ.filter fun p : ι × ι ↦ c p.1 = true ∧ c p.2 = false, m p := by
     intro c
-    rw [← toReal_measure_inter_fiber hwfib hW _]
+    rw [← q21 hwfib hW _]
     congr 2
     ext x
     simp [hw]
@@ -387,43 +387,43 @@ lemma exists_colouring [IsFiniteMeasure μ] {ι : Type*} [Fintype ι] [Decidable
 
 /-- The `Bool`-valued pattern recording membership of `x` in the first `r` sets of the family
 `S`; its fibres are the atoms of the finite partition generated by `S 0, …, S (r - 1)`. -/
-noncomputable def signPattern (S : ℕ → Set X) (r : ℕ) (x : X) : Fin r → Bool :=
+noncomputable def q2 (S : ℕ → Set X) (r : ℕ) (x : X) : Fin r → Bool :=
   fun i ↦ @decide (x ∈ S i) (Classical.propDecidable _)
 
 /-- Two points have the same level-`r` pattern iff they are not separated by any of the first
 `r` sets. -/
-lemma signPattern_eq_iff {S : ℕ → Set X} {r : ℕ} {x y : X} :
-    signPattern S r x = signPattern S r y ↔ ∀ i : Fin r, (x ∈ S i ↔ y ∈ S i) := by
-  simp [signPattern, funext_iff, decide_eq_decide]
+lemma q36 {S : ℕ → Set X} {r : ℕ} {x y : X} :
+    q2 S r x = q2 S r y ↔ ∀ i : Fin r, (x ∈ S i ↔ y ∈ S i) := by
+  simp [q2, funext_iff, decide_eq_decide]
 
 /-- The atoms of the level-`r` partition are measurable. -/
-lemma measurableSet_signPattern_eq {S : ℕ → Set X} (hS : ∀ n : ℕ, MeasurableSet (S n)) (r : ℕ)
-    (σ : Fin r → Bool) : MeasurableSet {x : X | signPattern S r x = σ} := by
-  have hEq : {x : X | signPattern S r x = σ} = ⋂ i : Fin r, (if σ i then S i else (S i)ᶜ) := by
+lemma q9 {S : ℕ → Set X} (hS : ∀ n : ℕ, MeasurableSet (S n)) (r : ℕ)
+    (σ : Fin r → Bool) : MeasurableSet {x : X | q2 S r x = σ} := by
+  have hEq : {x : X | q2 S r x = σ} = ⋂ i : Fin r, (if σ i then S i else (S i)ᶜ) := by
     ext x
     rw [Set.mem_iInter]
-    show signPattern S r x = σ ↔ ∀ i : Fin r, x ∈ if σ i then S i else (S i)ᶜ
+    show q2 S r x = σ ↔ ∀ i : Fin r, x ∈ if σ i then S i else (S i)ᶜ
     rw [funext_iff]
     exact forall_congr' fun i ↦ by
-      rcases Bool.eq_false_or_eq_true (σ i) with h | h <;> rw [h] <;> simp [signPattern]
+      rcases Bool.eq_false_or_eq_true (σ i) with h | h <;> rw [h] <;> simp [q2]
   rw [hEq]
   exact MeasurableSet.iInter fun i ↦ by cases σ i <;> simp [hS]
 
 /-- A union of atoms of the level-`r` partition is measurable. -/
-lemma measurableSet_signPattern_mem {S : ℕ → Set X} (hS : ∀ n : ℕ, MeasurableSet (S n)) {r : ℕ}
-    (T : Set (Fin r → Bool)) : MeasurableSet {x : X | signPattern S r x ∈ T} := by
-  have hEq : {x : X | signPattern S r x ∈ T} = ⋃ σ ∈ T, {x : X | signPattern S r x = σ} := by
+lemma q32 {S : ℕ → Set X} (hS : ∀ n : ℕ, MeasurableSet (S n)) {r : ℕ}
+    (T : Set (Fin r → Bool)) : MeasurableSet {x : X | q2 S r x ∈ T} := by
+  have hEq : {x : X | q2 S r x ∈ T} = ⋃ σ ∈ T, {x : X | q2 S r x = σ} := by
     ext x
     refine ⟨fun h ↦ Set.mem_iUnion₂.2 ⟨_, h, rfl⟩, fun h ↦ ?_⟩
     obtain ⟨σ, hσ, hx⟩ := Set.mem_iUnion₂.1 h
-    show signPattern S r x ∈ T
-    rw [show signPattern S r x = σ from hx]
+    show q2 S r x ∈ T
+    rw [show q2 S r x = σ from hx]
     exact hσ
   rw [hEq]
-  exact MeasurableSet.biUnion T.to_countable fun σ _ ↦ measurableSet_signPattern_eq hS r σ
+  exact MeasurableSet.biUnion T.to_countable fun σ _ ↦ q9 hS r σ
 
 /-- **Avila–Candela Proposition 2.1.** -/
-theorem exists_separated_subset [IsProbabilityMeasure μ]
+theorem q41 [IsProbabilityMeasure μ]
     [HasCountableSeparatingOn X MeasurableSet univ]
     {f g : X → X} (hf : MeasurePreserving f μ μ) (hg : MeasurePreserving g μ μ)
     (hcomm : ∀ x : X, f (g x) = g (f x))
@@ -432,53 +432,53 @@ theorem exists_separated_subset [IsProbabilityMeasure μ]
       (μ Y).toReal - ε ≤ 4 * (μ B).toReal ∧ Disjoint (f ⁻¹' B) (g ⁻¹' B) := by
   classical
   obtain ⟨S, hSm, hSsep⟩ := exists_seq_separating X MeasurableSet.empty univ
-  set Ω : ℕ → Set X := fun r ↦ {x : X | signPattern S r (f x) = signPattern S r (g x)}
+  set Ω : ℕ → Set X := fun r ↦ {x : X | q2 S r (f x) = q2 S r (g x)}
   have hΩmeas : ∀ r : ℕ, MeasurableSet (Ω r) := by
     intro r
     have hEq : Ω r = ⋃ σ : Fin r → Bool,
-        f ⁻¹' {y : X | signPattern S r y = σ} ∩ g ⁻¹' {y : X | signPattern S r y = σ} := by
+        f ⁻¹' {y : X | q2 S r y = σ} ∩ g ⁻¹' {y : X | q2 S r y = σ} := by
       ext x
-      refine ⟨fun hx ↦ Set.mem_iUnion.2 ⟨signPattern S r (f x), rfl, hx.symm⟩, fun hx ↦ ?_⟩
+      refine ⟨fun hx ↦ Set.mem_iUnion.2 ⟨q2 S r (f x), rfl, hx.symm⟩, fun hx ↦ ?_⟩
       obtain ⟨σ, h1, h2⟩ := Set.mem_iUnion.1 hx
       exact h1.trans h2.symm
     rw [hEq]
     exact MeasurableSet.iUnion fun σ ↦
-      ((measurableSet_signPattern_eq hSm r σ).preimage hf.measurable).inter
-        ((measurableSet_signPattern_eq hSm r σ).preimage hg.measurable)
+      ((q9 hSm r σ).preimage hf.measurable).inter
+        ((q9 hSm r σ).preimage hg.measurable)
   have hanti : Antitone Ω := by
     intro r r' hrr' x hx
-    exact signPattern_eq_iff.2 fun i ↦ signPattern_eq_iff.1 hx ⟨i, i.2.trans_le hrr'⟩
+    exact q36.2 fun i ↦ q36.1 hx ⟨i, i.2.trans_le hrr'⟩
   have hzero : μ (⋂ r, Ω r) = 0 := by
     refine measure_mono_null (fun x hx ↦ ?_) hfg
     refine hSsep (f x) (Set.mem_univ _) (g x) (Set.mem_univ _) fun n ↦ ?_
-    exact signPattern_eq_iff.1 (Set.mem_iInter.1 hx (n + 1)) ⟨n, Nat.lt_succ_self n⟩
+    exact q36.1 (Set.mem_iInter.1 hx (n + 1)) ⟨n, Nat.lt_succ_self n⟩
   have hlim : Filter.Tendsto (fun r ↦ μ (Ω r)) Filter.atTop (nhds 0) := by
     have h := tendsto_measure_iInter_atTop (μ := μ) (fun r ↦ (hΩmeas r).nullMeasurableSet)
       hanti ⟨0, measure_ne_top μ _⟩
     rw [hzero] at h
     exact h
   obtain ⟨r, hr⟩ := (hlim.eventually_lt_const (ENNReal.ofReal_pos.2 hε)).exists
-  have hrε : (μ {x : X | signPattern S r (f x) = signPattern S r (g x)}).toReal < ε :=
+  have hrε : (μ {x : X | q2 S r (f x) = q2 S r (g x)}).toReal < ε :=
     ENNReal.toReal_lt_of_lt_ofReal hr
-  have hufib : ∀ σ : Fin r → Bool, MeasurableSet {x : X | signPattern S r (f x) = σ} :=
-    fun σ ↦ (measurableSet_signPattern_eq hSm r σ).preimage hf.measurable
-  have hvfib : ∀ σ : Fin r → Bool, MeasurableSet {x : X | signPattern S r (g x) = σ} :=
-    fun σ ↦ (measurableSet_signPattern_eq hSm r σ).preimage hg.measurable
+  have hufib : ∀ σ : Fin r → Bool, MeasurableSet {x : X | q2 S r (f x) = σ} :=
+    fun σ ↦ (q9 hSm r σ).preimage hf.measurable
+  have hvfib : ∀ σ : Fin r → Bool, MeasurableSet {x : X | q2 S r (g x) = σ} :=
+    fun σ ↦ (q9 hSm r σ).preimage hg.measurable
   have hW : MeasurableSet (f ⁻¹' Y) := hY.preimage hf.measurable
-  obtain ⟨c, hc⟩ := exists_colouring (μ := μ) (u := fun x ↦ signPattern S r (f x))
-    (v := fun x ↦ signPattern S r (g x)) hufib hvfib hW
-  refine ⟨f ⁻¹' Y ∩ {x : X | c (signPattern S r (f x)) = true ∧
-    c (signPattern S r (g x)) = false}, ?_, Set.inter_subset_left, ?_, ?_⟩
-  · exact hW.inter (((measurableSet_signPattern_mem hSm {σ | c σ = true}).preimage
-      hf.measurable).inter ((measurableSet_signPattern_mem hSm {σ | c σ = false}).preimage
+  obtain ⟨c, hc⟩ := exists_colouring (μ := μ) (u := fun x ↦ q2 S r (f x))
+    (v := fun x ↦ q2 S r (g x)) hufib hvfib hW
+  refine ⟨f ⁻¹' Y ∩ {x : X | c (q2 S r (f x)) = true ∧
+    c (q2 S r (g x)) = false}, ?_, Set.inter_subset_left, ?_, ?_⟩
+  · exact hW.inter (((q32 hSm {σ | c σ = true}).preimage
+      hf.measurable).inter ((q32 hSm {σ | c σ = false}).preimage
       hg.measurable))
   · have hpre : (μ (f ⁻¹' Y)).toReal = (μ Y).toReal := by
       rw [hf.measure_preimage hY.nullMeasurableSet]
     rw [hpre] at hc
     linarith
   · refine Set.disjoint_left.2 fun x hxf hxg ↦ ?_
-    have h1 : c (signPattern S r (g (f x))) = false := hxf.2.2
-    have h2 : c (signPattern S r (f (g x))) = true := hxg.2.1
+    have h1 : c (q2 S r (g (f x))) = false := hxf.2.2
+    have h2 : c (q2 S r (f (g x))) = true := hxg.2.1
     rw [hcomm x, h1] at h2
     exact Bool.false_ne_true h2
 
@@ -492,12 +492,12 @@ section
 /-!
 # Iterating the separation step (Avila–Candela Lemma 2.3)
 
-Applying Proposition 2.1 (`RokhlinTower.exists_separated_subset`) once for every ordered pair
+Applying Proposition 2.1 (`RokhlinTower.q41`) once for every ordered pair
 of distinct box elements produces, inside some preimage of `Y`, an `n`-admissible set of
 measure at least `c · μ Y` with `c = 5 ^ (-(number of pairs))`.
 
 The induction is carried out over an arbitrary finite set `L` of ordered pairs of
-multi-indices in `exists_subset_pairwise_disjoint`; Lemma 2.3 is the special case where `L`
+multi-indices in `q29`; Lemma 2.3 is the special case where `L`
 is the set of pairs of distinct elements of the box.
 -/
 
@@ -508,15 +508,15 @@ namespace RokhlinTower
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
-namespace NatAction
+namespace q7
 
-variable {d : ℕ} (A : NatAction μ d)
+variable {d : ℕ} (A : q7 μ d)
 
 /-- Iterating Proposition 2.1 over a finite set `L` of ordered pairs of multi-indices: inside
 some preimage of `Y` there is a measurable set `B` of measure at least `5 ^ (-L.card) · μ Y`
 whose preimages under the two entries of every pair of distinct multi-indices in `L` are
 disjoint. -/
-lemma exists_subset_pairwise_disjoint [IsProbabilityMeasure μ]
+lemma q29 [IsProbabilityMeasure μ]
     [HasCountableSeparatingOn X MeasurableSet univ] (hfree : A.Free)
     (L : Finset ((Fin d → ℕ) × (Fin d → ℕ))) {Y : Set X} (hY : MeasurableSet Y) :
     ∃ (N : Fin d → ℕ) (B : Set X), MeasurableSet B ∧ B ⊆ A.f N ⁻¹' Y ∧
@@ -546,16 +546,16 @@ lemma exists_subset_pairwise_disjoint [IsProbabilityMeasure μ]
         nlinarith [mul_le_mul_of_nonneg_right h2 hYpos]
     · by_cases hpos : 0 < (μ B₀).toReal
       · obtain ⟨B₁, hB₁meas, hB₁sub, hB₁ge, hB₁disj⟩ :=
-          exists_separated_subset (μ := μ) (A.measurePreserving k) (A.measurePreserving l)
+          q41 (μ := μ) (A.measurePreserving k) (A.measurePreserving l)
             (fun x ↦ A.f_comm k l x) (hfree k l hkl) hB₀meas
             (show (0 : ℝ) < (μ B₀).toReal / 5 by linarith)
         have hstep : ∀ m : Fin d → ℕ, A.f m ⁻¹' B₁ ⊆ A.f (m + k) ⁻¹' B₀ := by
           intro m
           have h := preimage_mono (f := A.f m) hB₁sub
-          rwa [A.preimage_preimage, add_comm] at h
+          rwa [A.q5, add_comm] at h
         refine ⟨N₀ + k, B₁, hB₁meas, ?_, ?_, ?_⟩
         · have h : A.f k ⁻¹' B₀ ⊆ A.f k ⁻¹' (A.f N₀ ⁻¹' Y) := preimage_mono hB₀sub
-          rw [A.preimage_preimage] at h
+          rw [A.q5] at h
           exact hB₁sub.trans h
         · intro q hq hq2
           rcases Finset.mem_insert.1 hq with h | h
@@ -563,7 +563,7 @@ lemma exists_subset_pairwise_disjoint [IsProbabilityMeasure μ]
             exact hB₁disj
           · have hd2 : Disjoint (A.f (q.1 + k) ⁻¹' B₀) (A.f (q.2 + k) ⁻¹' B₀) := by
               have h3 := (hB₀disj q h hq2).preimage (A.f k)
-              rwa [A.preimage_preimage, A.preimage_preimage] at h3
+              rwa [A.q5, A.q5] at h3
             exact Disjoint.mono (hstep q.1) (hstep q.2) hd2
         · have hb : (μ B₀).toReal / 5 ≤ (μ B₁).toReal := by linarith
           have hsplit : (1 / 5 : ℝ) ^ (L.card + 1) * (μ Y).toReal
@@ -590,19 +590,19 @@ inside some preimage of any measurable `Y` there is an `n`-admissible set of mea
 theorem exists_admissible_subset [IsProbabilityMeasure μ]
     [HasCountableSeparatingOn X MeasurableSet univ] (hfree : A.Free) (n : Fin d → ℕ) :
     ∃ c : ℝ, 0 < c ∧ ∀ Y : Set X, MeasurableSet Y →
-      ∃ (N : Fin d → ℕ) (B : Set X), A.Admissible n B ∧ B ⊆ A.f N ⁻¹' Y ∧
+      ∃ (N : Fin d → ℕ) (B : Set X), A.q0 n B ∧ B ⊆ A.f N ⁻¹' Y ∧
         c * (μ Y).toReal ≤ (μ B).toReal := by
   classical
   set pairs : Finset ((Fin d → ℕ) × (Fin d → ℕ)) :=
     (box n ×ˢ box n).filter fun q ↦ q.1 ≠ q.2 with hpairs
   refine ⟨(1 / 5 : ℝ) ^ pairs.card, pow_pos (by norm_num) _, fun Y hY ↦ ?_⟩
-  obtain ⟨N, B, hBmeas, hBsub, hBdisj, hBle⟩ := A.exists_subset_pairwise_disjoint hfree pairs hY
+  obtain ⟨N, B, hBmeas, hBsub, hBdisj, hBle⟩ := A.q29 hfree pairs hY
   refine ⟨N, B, ⟨hBmeas, fun k hk l hl hkl ↦ ?_⟩, hBsub, hBle⟩
   refine hBdisj (k, l) ?_ hkl
   simp only [hpairs, Finset.mem_filter, Finset.mem_product]
   exact ⟨⟨hk, hl⟩, hkl⟩
 
-end NatAction
+end q7
 
 end RokhlinTower
 
@@ -629,19 +629,19 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 /-- Doubling every side of a box multiplies its cardinality by `2 ^ d`. -/
 lemma card_box_two_mul {d : ℕ} (n : Fin d → ℕ) :
     (box fun i ↦ 2 * n i).card = 2 ^ d * (box n).card := by
-  simp [card_box, Finset.prod_mul_distrib]
+  simp [q61, Finset.prod_mul_distrib]
 
 /-- A box with positive sides contains its own corner inside its double. -/
 lemma self_mem_box_two_mul {d : ℕ} {n : Fin d → ℕ} (hn : ∀ i, 0 < n i) :
     n ∈ box fun i ↦ 2 * n i :=
-  mem_box.2 fun i ↦ by have := hn i; omega
+  q18.2 fun i ↦ by have := hn i; omega
 
-namespace NatAction
+namespace q7
 
-variable {d : ℕ} (A : NatAction μ d)
+variable {d : ℕ} (A : q7 μ d)
 
 /-- Each level of a tower is contained in the tower. -/
-lemma preimage_subset_tower {m k : Fin d → ℕ} (hk : k ∈ box m) (B : Set X) :
+lemma q31 {m k : Fin d → ℕ} (hk : k ∈ box m) (B : Set X) :
     A.f k ⁻¹' B ⊆ A.tower m B := fun _ hx ↦ Set.mem_biUnion hk hx
 
 /-- The union bound for a tower: no admissibility is needed. -/
@@ -654,29 +654,29 @@ lemma measure_tower_le (m : Fin d → ℕ) {B : Set X} (hB : MeasurableSet B) :
 
 /-- Splicing an `n`-admissible set living outside the `2n`-tower of `D` onto a preimage of
 `f n ⁻¹' D` preserves `n`-admissibility. -/
-lemma Admissible.union_preimage {n : Fin d → ℕ} {D C : Set X}
-    (hD : A.Admissible n D) (hC : A.Admissible n C) (N : Fin d → ℕ)
+lemma q0.union_preimage {n : Fin d → ℕ} {D C : Set X}
+    (hD : A.q0 n D) (hC : A.q0 n C) (N : Fin d → ℕ)
     (hCT : ∀ x ∈ C, A.f N x ∉ A.tower (fun i ↦ 2 * n i) D) :
-    A.Admissible n (A.f N ⁻¹' (A.f n ⁻¹' D) ∪ C) := by
-  have hP : A.Admissible n (A.f N ⁻¹' (A.f n ⁻¹' D)) := (hD.preimage A n).preimage A N
+    A.q0 n (A.f N ⁻¹' (A.f n ⁻¹' D) ∪ C) := by
+  have hP : A.q0 n (A.f N ⁻¹' (A.f n ⁻¹' D)) := (hD.preimage A n).preimage A N
   have cross : ∀ k ∈ box n, ∀ l ∈ box n,
       Disjoint (A.f k ⁻¹' C) (A.f l ⁻¹' (A.f N ⁻¹' (A.f n ⁻¹' D))) := by
     intro k hk l hl
     rw [Set.disjoint_left]
     intro x hxk hxl
     obtain ⟨m, hm⟩ : ∃ m : Fin d → ℕ, ∀ i, m i = l i + n i - k i := ⟨_, fun _ ↦ rfl⟩
-    have hmbox : m ∈ box fun i ↦ 2 * n i := mem_box.2 fun i ↦ by
-      have h1 := mem_box.1 hk i
-      have h2 := mem_box.1 hl i
+    have hmbox : m ∈ box fun i ↦ 2 * n i := q18.2 fun i ↦ by
+      have h1 := q18.1 hk i
+      have h2 := q18.1 hl i
       have h3 := hm i
       omega
-    refine hCT _ hxk (A.preimage_subset_tower hmbox D ?_)
+    refine hCT _ hxk (A.q31 hmbox D ?_)
     show A.f m (A.f N (A.f k x)) ∈ D
     have key : A.f m (A.f N (A.f k x)) = A.f n (A.f N (A.f l x)) := by
-      simp only [← A.f_apply_add]
+      simp only [← A.q25]
       congr 1
       funext i
-      have h1 := mem_box.1 hk i
+      have h1 := q18.1 hk i
       have h3 := hm i
       simp only [Pi.add_apply]
       omega
@@ -689,21 +689,21 @@ lemma Admissible.union_preimage {n : Fin d → ℕ} {D C : Set X}
     ⟨cross k hk l hl, hC.2 k hk l hl hkl⟩⟩
 
 /-- The set of measures of `n`-admissible sets sitting inside some preimage of `Y`. -/
-def baseMeasures (n : Fin d → ℕ) (Y : Set X) : Set ℝ :=
-  {r : ℝ | ∃ (N : Fin d → ℕ) (B : Set X), A.Admissible n B ∧ B ⊆ A.f N ⁻¹' Y ∧
+def q3 (n : Fin d → ℕ) (Y : Set X) : Set ℝ :=
+  {r : ℝ | ∃ (N : Fin d → ℕ) (B : Set X), A.q0 n B ∧ B ⊆ A.f N ⁻¹' Y ∧
     r = (μ B).toReal}
 
-/-- The empty base shows that `0` belongs to `baseMeasures`. -/
-lemma zero_mem_baseMeasures (n : Fin d → ℕ) (Y : Set X) : (0 : ℝ) ∈ A.baseMeasures n Y :=
+/-- The empty base shows that `0` belongs to `q3`. -/
+lemma zero_mem_baseMeasures (n : Fin d → ℕ) (Y : Set X) : (0 : ℝ) ∈ A.q3 n Y :=
   ⟨0, ∅, ⟨MeasurableSet.empty, fun k _ l _ _ ↦ by simp⟩, Set.empty_subset _, by simp⟩
 
-/-- `baseMeasures` is nonempty. -/
-lemma baseMeasures_nonempty (n : Fin d → ℕ) (Y : Set X) : (A.baseMeasures n Y).Nonempty :=
+/-- `q3` is nonempty. -/
+lemma q44 (n : Fin d → ℕ) (Y : Set X) : (A.q3 n Y).Nonempty :=
   ⟨0, A.zero_mem_baseMeasures n Y⟩
 
-/-- `baseMeasures` is bounded above by `1`. -/
+/-- `q3` is bounded above by `1`. -/
 lemma baseMeasures_bddAbove [IsProbabilityMeasure μ] (n : Fin d → ℕ) (Y : Set X) :
-    BddAbove (A.baseMeasures n Y) := by
+    BddAbove (A.q3 n Y) := by
   refine ⟨1, ?_⟩
   rintro r ⟨N, B, -, -, rfl⟩
   simpa using ENNReal.toReal_mono ENNReal.one_ne_top prob_le_one
@@ -712,10 +712,10 @@ lemma baseMeasures_bddAbove [IsProbabilityMeasure μ] (n : Fin d → ℕ) (Y : S
 lemma measure_le_sSup_baseMeasures [IsProbabilityMeasure μ]
     [HasCountableSeparatingOn X MeasurableSet univ] (hfree : A.Free) {n : Fin d → ℕ}
     (hn : ∀ i, 0 < n i) {Y : Set X} (hY : MeasurableSet Y) :
-    (μ Y).toReal ≤ 2 ^ d * (box n).card * sSup (A.baseMeasures n Y) := by
-  have hSne : (A.baseMeasures n Y).Nonempty := A.baseMeasures_nonempty n Y
-  have hSbdd : BddAbove (A.baseMeasures n Y) := A.baseMeasures_bddAbove n Y
-  set ρ : ℝ := sSup (A.baseMeasures n Y) with hρdef
+    (μ Y).toReal ≤ 2 ^ d * (box n).card * sSup (A.q3 n Y) := by
+  have hSne : (A.q3 n Y).Nonempty := A.q44 n Y
+  have hSbdd : BddAbove (A.q3 n Y) := A.baseMeasures_bddAbove n Y
+  set ρ : ℝ := sSup (A.q3 n Y) with hρdef
   have hπnn : (0 : ℝ) ≤ 2 ^ d * (box n).card := by positivity
   by_contra hcon
   rw [not_le] at hcon
@@ -726,7 +726,7 @@ lemma measure_le_sSup_baseMeasures [IsProbabilityMeasure μ]
       sub_lt_self _ (mul_pos hδpos hc))
   have hDρ : (μ D).toReal ≤ ρ := le_csSup hSbdd ⟨N₀, D, hD, hDY, rfl⟩
   have hTmeas : MeasurableSet (A.tower (fun i ↦ 2 * n i) D) :=
-    A.measurableSet_tower hD.1
+    A.q52 hD.1
   have hTle : (μ (A.tower (fun i ↦ 2 * n i) D)).toReal ≤
       2 ^ d * (box n).card * (μ D).toReal := by
     calc (μ (A.tower (fun i ↦ 2 * n i) D)).toReal
@@ -758,11 +758,11 @@ lemma measure_le_sSup_baseMeasures [IsProbabilityMeasure μ]
     le_trans (mul_le_mul_of_nonneg_left hδle hc.le) hCmeas
   -- the enlarged base
   have hCT : ∀ x ∈ C, A.f N₁ x ∉ A.tower (fun i ↦ 2 * n i) D := fun x hx ↦ (hCsub hx).2
-  have hadm : A.Admissible n (A.f N₁ ⁻¹' (A.f n ⁻¹' D) ∪ C) :=
-    Admissible.union_preimage A hD hC N₁ hCT
-  have hnD : A.f n ⁻¹' (A.f N₀ ⁻¹' Y) = A.f (N₀ + n) ⁻¹' Y := A.preimage_preimage _ _ _
+  have hadm : A.q0 n (A.f N₁ ⁻¹' (A.f n ⁻¹' D) ∪ C) :=
+    q0.union_preimage A hD hC N₁ hCT
+  have hnD : A.f n ⁻¹' (A.f N₀ ⁻¹' Y) = A.f (N₀ + n) ⁻¹' Y := A.q5 _ _ _
   have hN₁ : A.f N₁ ⁻¹' (A.f (N₀ + n) ⁻¹' Y) = A.f (N₀ + n + N₁) ⁻¹' Y :=
-    A.preimage_preimage _ _ _
+    A.q5 _ _ _
   have hsub : A.f N₁ ⁻¹' (A.f n ⁻¹' D) ∪ C ⊆ A.f (N₀ + n + N₁) ⁻¹' Y := by
     rw [← hN₁]
     refine Set.union_subset (Set.preimage_mono ?_) (fun x hx ↦ (hCsub hx).1)
@@ -772,7 +772,7 @@ lemma measure_le_sSup_baseMeasures [IsProbabilityMeasure μ]
   have hdisj : Disjoint (A.f N₁ ⁻¹' (A.f n ⁻¹' D)) C := by
     rw [Set.disjoint_right]
     intro x hx hx'
-    exact hCT x hx (A.preimage_subset_tower (self_mem_box_two_mul hn) D hx')
+    exact hCT x hx (A.q31 (self_mem_box_two_mul hn) D hx')
   have hmeas : μ (A.f N₁ ⁻¹' (A.f n ⁻¹' D) ∪ C) = μ D + μ C := by
     rw [measure_union hdisj hC.1, A.measure_preimage _ (A.measurable n hD.1),
       A.measure_preimage _ hD.1]
@@ -786,32 +786,32 @@ has measure `> 2^{-d} μ Y − ε`. -/
 theorem exists_admissible_tower_ge [IsProbabilityMeasure μ]
     [HasCountableSeparatingOn X MeasurableSet univ] (hfree : A.Free) (n : Fin d → ℕ)
     (hn : ∀ i, 0 < n i) {Y : Set X} (hY : MeasurableSet Y) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (N : Fin d → ℕ) (B : Set X), A.Admissible n B ∧ B ⊆ A.f N ⁻¹' Y ∧
+    ∃ (N : Fin d → ℕ) (B : Set X), A.q0 n B ∧ B ⊆ A.f N ⁻¹' Y ∧
       (μ Y).toReal / 2 ^ d - ε ≤ (μ (A.tower n B)).toReal := by
   have hcard : 0 < (box n).card := by
-    rw [card_box]
+    rw [q61]
     exact Finset.prod_pos fun i _ ↦ hn i
   have hcardR : (0 : ℝ) < (box n).card := by exact_mod_cast hcard
-  have hSne : (A.baseMeasures n Y).Nonempty := A.baseMeasures_nonempty n Y
+  have hSne : (A.q3 n Y).Nonempty := A.q44 n Y
   have hkey := A.measure_le_sSup_baseMeasures hfree hn hY
   obtain ⟨-, ⟨N, B, hB, hBY, rfl⟩, hr⟩ := exists_lt_of_lt_csSup hSne
-    (show sSup (A.baseMeasures n Y) - ε / (box n).card < sSup (A.baseMeasures n Y) from
+    (show sSup (A.q3 n Y) - ε / (box n).card < sSup (A.q3 n Y) from
       sub_lt_self _ (by positivity))
   refine ⟨N, B, hB, hBY, ?_⟩
-  rw [A.measure_tower hB, ENNReal.toReal_mul, ENNReal.toReal_natCast]
-  have hdiv : (μ Y).toReal / 2 ^ d ≤ (box n).card * sSup (A.baseMeasures n Y) := by
+  rw [A.q16 hB, ENNReal.toReal_mul, ENNReal.toReal_natCast]
+  have hdiv : (μ Y).toReal / 2 ^ d ≤ (box n).card * sSup (A.q3 n Y) := by
     rw [div_le_iff₀ (by positivity : (0 : ℝ) < 2 ^ d)]
-    have h : 2 ^ d * ((box n).card : ℝ) * sSup (A.baseMeasures n Y)
-        = (box n).card * sSup (A.baseMeasures n Y) * 2 ^ d := by ring
+    have h : 2 ^ d * ((box n).card : ℝ) * sSup (A.q3 n Y)
+        = (box n).card * sSup (A.q3 n Y) * 2 ^ d := by ring
     linarith [hkey]
-  have hmul : (box n).card * (sSup (A.baseMeasures n Y) - ε / (box n).card) ≤
+  have hmul : (box n).card * (sSup (A.q3 n Y) - ε / (box n).card) ≤
       (box n).card * (μ B).toReal := mul_le_mul_of_nonneg_left hr.le hcardR.le
-  have hexp : ((box n).card : ℝ) * (sSup (A.baseMeasures n Y) - ε / (box n).card) =
-      (box n).card * sSup (A.baseMeasures n Y) - ε := by
+  have hexp : ((box n).card : ℝ) * (sSup (A.q3 n Y) - ε / (box n).card) =
+      (box n).card * sSup (A.q3 n Y) - ε := by
     field_simp
   linarith
 
-end NatAction
+end q7
 
 end RokhlinTower
 
@@ -838,21 +838,21 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 /-- Doubling all sides `K` times multiplies the cardinality of a box by `(2 ^ K) ^ d`. -/
 lemma card_box_pow_mul {d : ℕ} (K : ℕ) (N : Fin d → ℕ) :
     (box fun i ↦ 2 ^ K * N i).card = (2 ^ K) ^ d * (box N).card := by
-  simp [card_box, Finset.prod_mul_distrib]
+  simp [q61, Finset.prod_mul_distrib]
 
 /-- The index set `fun i ↦ (t i + 1) * N i + j i`, for `t` in the box of side `2 ^ K - 1`.
 It indexes the levels of the sub-tower `D` in the proof of Theorem 1.2: all coordinates of
 the `N`-scaled part are at least `1`, which leaves room to subtract an index `j < N`. -/
-def shiftBox {d : ℕ} (K : ℕ) (N j : Fin d → ℕ) : Finset (Fin d → ℕ) :=
+def q17 {d : ℕ} (K : ℕ) (N j : Fin d → ℕ) : Finset (Fin d → ℕ) :=
   (box fun _ ↦ 2 ^ K - 1).image fun t i ↦ (t i + 1) * N i + j i
 
 /-- The shifted index set sits inside the box of side `2 ^ K * N`. -/
-lemma shiftBox_subset {d : ℕ} (K : ℕ) {N j : Fin d → ℕ} (hj : ∀ i, j i < N i) :
-    shiftBox K N j ⊆ box fun i ↦ 2 ^ K * N i := by
+lemma q34 {d : ℕ} (K : ℕ) {N j : Fin d → ℕ} (hj : ∀ i, j i < N i) :
+    q17 K N j ⊆ box fun i ↦ 2 ^ K * N i := by
   intro u hu
   obtain ⟨t, ht, rfl⟩ := Finset.mem_image.1 hu
-  refine mem_box.2 fun i ↦ ?_
-  have h1 : t i < 2 ^ K - 1 := mem_box.1 ht i
+  refine q18.2 fun i ↦ ?_
+  have h1 : t i < 2 ^ K - 1 := q18.1 ht i
   have h3 : 1 ≤ 2 ^ K := Nat.one_le_pow _ _ (by norm_num)
   have h4 : t i + 2 ≤ 2 ^ K := by omega
   calc (t i + 1) * N i + j i < (t i + 1) * N i + N i := Nat.add_lt_add_left (hj i) _
@@ -861,7 +861,7 @@ lemma shiftBox_subset {d : ℕ} (K : ℕ) {N j : Fin d → ℕ} (hj : ∀ i, j i
 
 /-- The shifted index set has `(2 ^ K - 1) ^ d` elements. -/
 lemma card_shiftBox {d : ℕ} (K : ℕ) {N : Fin d → ℕ} (hN : ∀ i, 0 < N i) (j : Fin d → ℕ) :
-    (shiftBox K N j).card = (2 ^ K - 1) ^ d := by
+    (q17 K N j).card = (2 ^ K - 1) ^ d := by
   have hinj : Set.InjOn (fun (t : Fin d → ℕ) i ↦ (t i + 1) * N i + j i)
       ↑(box fun _ : Fin d ↦ 2 ^ K - 1) := by
     intro t _ t' _ h
@@ -870,13 +870,13 @@ lemma card_shiftBox {d : ℕ} (K : ℕ) {N : Fin d → ℕ} (hN : ∀ i, 0 < N i
     have h2 : (t i + 1) * N i = (t' i + 1) * N i := by omega
     have := Nat.eq_of_mul_eq_mul_right (hN i) h2
     omega
-  rw [shiftBox, Finset.card_image_of_injOn hinj, card_box]
+  rw [q17, Finset.card_image_of_injOn hinj, q61]
   simp
 
 /-- Shifted index sets attached to distinct offsets `j < N` are disjoint. -/
 lemma disjoint_shiftBox {d : ℕ} (K : ℕ) {N j j' : Fin d → ℕ} (hj : ∀ i, j i < N i)
     (hj' : ∀ i, j' i < N i) (h : j ≠ j') :
-    Disjoint (shiftBox K N j) (shiftBox K N j') := by
+    Disjoint (q17 K N j) (q17 K N j') := by
   rw [Finset.disjoint_left]
   intro u hu hu'
   obtain ⟨t, -, rfl⟩ := Finset.mem_image.1 hu
@@ -889,26 +889,26 @@ lemma disjoint_shiftBox {d : ℕ} (K : ℕ) {N j j' : Fin d → ℕ} (hj : ∀ i
 
 /-- Translating the basic shifted index set by `j` gives the shifted index set at `j`. -/
 lemma image_add_shiftBox {d : ℕ} (K : ℕ) (N j : Fin d → ℕ) :
-    (shiftBox K N 0).image (fun k ↦ k + j) = shiftBox K N j := by
+    (q17 K N 0).image (fun k ↦ k + j) = q17 K N j := by
   have h : ((fun k ↦ k + j) ∘ fun (t : Fin d → ℕ) i ↦ (t i + 1) * N i + (0 : Fin d → ℕ) i)
       = fun (t : Fin d → ℕ) i ↦ (t i + 1) * N i + j i := by
     funext t i
     simp
-  rw [shiftBox, shiftBox, Finset.image_image, h]
+  rw [q17, q17, Finset.image_image, h]
 
 /-- Every element of a shifted index set stays in the box of side `2 ^ K * N` after
 subtracting an index `j < N`. -/
 lemma exists_add_eq_of_mem_shiftBox {d : ℕ} (K : ℕ) {N j' j u : Fin d → ℕ}
-    (hj' : ∀ i, j' i < N i) (hj : ∀ i, j i < N i) (hu : u ∈ shiftBox K N j') :
+    (hj' : ∀ i, j' i < N i) (hj : ∀ i, j i < N i) (hu : u ∈ q17 K N j') :
     ∃ m ∈ box fun i ↦ 2 ^ K * N i, m + j = u := by
-  have hub : ∀ i, u i < 2 ^ K * N i := fun i ↦ mem_box.1 (shiftBox_subset K hj' hu) i
+  have hub : ∀ i, u i < 2 ^ K * N i := fun i ↦ q18.1 (q34 K hj' hu) i
   have hlb : ∀ i, N i ≤ u i := by
     obtain ⟨t, -, rfl⟩ := Finset.mem_image.1 hu
     intro i
     show N i ≤ (t i + 1) * N i + j' i
     have h1 : 1 * N i ≤ (t i + 1) * N i := Nat.mul_le_mul (by omega) le_rfl
     omega
-  refine ⟨fun i ↦ u i - j i, mem_box.2 fun i ↦ ?_, funext fun i ↦ ?_⟩
+  refine ⟨fun i ↦ u i - j i, q18.2 fun i ↦ ?_, funext fun i ↦ ?_⟩
   · have h1 := hub i
     have h2 := hlb i
     have h3 := hj i
@@ -918,21 +918,21 @@ lemma exists_add_eq_of_mem_shiftBox {d : ℕ} (K : ℕ) {N j' j u : Fin d → �
     simp only [Pi.add_apply]
     omega
 
-namespace NatAction
+namespace q7
 
-variable {d : ℕ} (A : NatAction μ d)
+variable {d : ℕ} (A : q7 μ d)
 
 /-- The union of the levels of `B` indexed by a finite set of multi-indices. -/
 def levels (s : Finset (Fin d → ℕ)) (B : Set X) : Set X :=
   ⋃ k ∈ s, A.f k ⁻¹' B
 
 /-- A sub-union of levels of a measurable set is measurable. -/
-lemma measurableSet_levels {s : Finset (Fin d → ℕ)} {B : Set X} (hB : MeasurableSet B) :
+lemma q49 {s : Finset (Fin d → ℕ)} {B : Set X} (hB : MeasurableSet B) :
     MeasurableSet (A.levels s B) :=
   Finset.measurableSet_biUnion _ fun k _ ↦ A.measurable k hB
 
 /-- The measure of a sub-union of the levels of an admissible tower. -/
-lemma measure_levels {m : Fin d → ℕ} {B : Set X} (hB : A.Admissible m B)
+lemma q40 {m : Fin d → ℕ} {B : Set X} (hB : A.q0 m B)
     {s : Finset (Fin d → ℕ)} (hs : s ⊆ box m) : μ (A.levels s B) = s.card * μ B := by
   have hd : (↑s : Set (Fin d → ℕ)).PairwiseDisjoint fun k ↦ A.f k ⁻¹' B :=
     fun k hk l hl hkl ↦ hB.2 k (hs (by simpa using hk)) l (hs (by simpa using hl)) hkl
@@ -941,7 +941,7 @@ lemma measure_levels {m : Fin d → ℕ} {B : Set X} (hB : A.Admissible m B)
   simp only [A.measure_preimage _ hB.1, Finset.sum_const, nsmul_eq_mul]
 
 /-- Sub-unions of levels over disjoint index sets are disjoint. -/
-lemma disjoint_levels {m : Fin d → ℕ} {B : Set X} (hB : A.Admissible m B)
+lemma disjoint_levels {m : Fin d → ℕ} {B : Set X} (hB : A.q0 m B)
     {s t : Finset (Fin d → ℕ)} (hs : s ⊆ box m) (ht : t ⊆ box m) (hst : Disjoint s t) :
     Disjoint (A.levels s B) (A.levels t B) := by
   rw [Set.disjoint_left]
@@ -956,120 +956,120 @@ lemma disjoint_levels {m : Fin d → ℕ} {B : Set X} (hB : A.Admissible m B)
 lemma preimage_levels (j : Fin d → ℕ) (s : Finset (Fin d → ℕ)) (B : Set X) :
     A.f j ⁻¹' A.levels s B = A.levels (s.image fun k ↦ k + j) B := by
   simp only [levels, Set.preimage_iUnion, Finset.set_biUnion_finset_image,
-    A.preimage_preimage]
+    A.q5]
 
 /-- The union of two admissible sets whose levels do not meet is admissible. -/
-lemma Admissible.union {n : Fin d → ℕ} {B C : Set X} (hB : A.Admissible n B)
-    (hC : A.Admissible n C)
+lemma q0.union {n : Fin d → ℕ} {B C : Set X} (hB : A.q0 n B)
+    (hC : A.q0 n C)
     (h : ∀ i ∈ box n, ∀ j ∈ box n, Disjoint (A.f i ⁻¹' C) (A.f j ⁻¹' B)) :
-    A.Admissible n (B ∪ C) := by
+    A.q0 n (B ∪ C) := by
   refine ⟨hB.1.union hC.1, fun k hk l hl hkl ↦ ?_⟩
   rw [Set.preimage_union, Set.preimage_union, Set.disjoint_union_left,
     Set.disjoint_union_right, Set.disjoint_union_right]
   exact ⟨⟨hB.2 k hk l hl hkl, (h l hl k hk).symm⟩, ⟨h k hk l hl, hC.2 k hk l hl hkl⟩⟩
 
 /-- The set of measures of `N`-towers. -/
-def towerMeasures (N : Fin d → ℕ) : Set ℝ :=
-  {r : ℝ | ∃ B : Set X, A.Admissible N B ∧ r = (μ (A.tower N B)).toReal}
+def q6 (N : Fin d → ℕ) : Set ℝ :=
+  {r : ℝ | ∃ B : Set X, A.q0 N B ∧ r = (μ (A.tower N B)).toReal}
 
 /-- The empty base shows that `0` is a tower measure. -/
-lemma zero_mem_towerMeasures (N : Fin d → ℕ) : (0 : ℝ) ∈ A.towerMeasures N :=
+lemma q42 (N : Fin d → ℕ) : (0 : ℝ) ∈ A.q6 N :=
   ⟨∅, ⟨MeasurableSet.empty, fun k _ l _ _ ↦ by simp⟩, by simp [tower]⟩
 
 /-- The set of tower measures is nonempty. -/
-lemma towerMeasures_nonempty (N : Fin d → ℕ) : (A.towerMeasures N).Nonempty :=
-  ⟨0, A.zero_mem_towerMeasures N⟩
+lemma q28 (N : Fin d → ℕ) : (A.q6 N).Nonempty :=
+  ⟨0, A.q42 N⟩
 
 /-- The set of tower measures is bounded above by `1`. -/
-lemma towerMeasures_bddAbove [IsProbabilityMeasure μ] (N : Fin d → ℕ) :
-    BddAbove (A.towerMeasures N) := by
+lemma q43 [IsProbabilityMeasure μ] (N : Fin d → ℕ) :
+    BddAbove (A.q6 N) := by
   refine ⟨1, ?_⟩
   rintro r ⟨B, -, rfl⟩
   simpa using ENNReal.toReal_mono ENNReal.one_ne_top prob_le_one
 
 /-- The supremum of the tower measures is nonnegative. -/
-lemma sSup_towerMeasures_nonneg [IsProbabilityMeasure μ] (N : Fin d → ℕ) :
-    0 ≤ sSup (A.towerMeasures N) :=
-  le_csSup (A.towerMeasures_bddAbove N) (A.zero_mem_towerMeasures N)
+lemma q39 [IsProbabilityMeasure μ] (N : Fin d → ℕ) :
+    0 ≤ sSup (A.q6 N) :=
+  le_csSup (A.q43 N) (A.q42 N)
 
 /-- The supremum of the tower measures is at most `1`. -/
 lemma sSup_towerMeasures_le_one [IsProbabilityMeasure μ] (N : Fin d → ℕ) :
-    sSup (A.towerMeasures N) ≤ 1 :=
-  csSup_le (A.towerMeasures_nonempty N) <| by
+    sSup (A.q6 N) ≤ 1 :=
+  csSup_le (A.q28 N) <| by
     rintro r ⟨B, -, rfl⟩
     simpa using ENNReal.toReal_mono ENNReal.one_ne_top prob_le_one
 
 /-- **The key step of Theorem 1.2.**  Fix a box `N` with positive sides and a refinement
 factor `2 ^ K`.  Out of any `2 ^ K * N`-admissible set `B₀` one builds an `N`-admissible set
 whose tower keeps all but a `d * 2 ^ (-K)` fraction of the tower of `B₀` (the sub-union `D`,
-indexed by `shiftBox`) and, by Lemma 2.4 applied in the complement, gains a further
+indexed by `q17`) and, by Lemma 2.4 applied in the complement, gains a further
 `2 ^ (-d)` fraction of what is left over. -/
 lemma sSup_towerMeasures_ge [IsProbabilityMeasure μ]
     [HasCountableSeparatingOn X MeasurableSet univ] (hfree : A.Free) {N : Fin d → ℕ}
-    (hN : ∀ i, 0 < N i) (K : ℕ) {B₀ : Set X} (hB₀ : A.Admissible (fun i ↦ 2 ^ K * N i) B₀)
+    (hN : ∀ i, 0 < N i) (K : ℕ) {B₀ : Set X} (hB₀ : A.q0 (fun i ↦ 2 ^ K * N i) B₀)
     {δ : ℝ} (hδ : 0 < δ) :
     (1 - (μ (A.tower (fun i ↦ 2 ^ K * N i) B₀)).toReal) / 2 ^ d - δ
         + (1 - d / 2 ^ K) * (μ (A.tower (fun i ↦ 2 ^ K * N i) B₀)).toReal
-      ≤ sSup (A.towerMeasures N) := by
+      ≤ sSup (A.q6 N) := by
   classical
   have hz : ∀ i, (0 : Fin d → ℕ) i < N i := fun i ↦ hN i
-  have hTmeas : MeasurableSet (A.tower (fun i ↦ 2 ^ K * N i) B₀) := A.measurableSet_tower hB₀.1
+  have hTmeas : MeasurableSet (A.tower (fun i ↦ 2 ^ K * N i) B₀) := A.q52 hB₀.1
   obtain ⟨N', B₁, hB₁, hB₁sub, hB₁ge⟩ :=
     A.exists_admissible_tower_ge hfree N hN hTmeas.compl hδ
-  set D : Set X := A.f N' ⁻¹' A.levels (shiftBox K N 0) B₀ with hD
-  have hDmeas : MeasurableSet D := A.measurable N' (A.measurableSet_levels hB₀.1)
-  have hlev : ∀ j : Fin d → ℕ, A.f j ⁻¹' D = A.f N' ⁻¹' A.levels (shiftBox K N j) B₀ := by
+  set D : Set X := A.f N' ⁻¹' A.levels (q17 K N 0) B₀ with hD
+  have hDmeas : MeasurableSet D := A.measurable N' (A.q49 hB₀.1)
+  have hlev : ∀ j : Fin d → ℕ, A.f j ⁻¹' D = A.f N' ⁻¹' A.levels (q17 K N j) B₀ := by
     intro j
-    calc A.f j ⁻¹' D = A.f (N' + j) ⁻¹' A.levels (shiftBox K N 0) B₀ := by
-          rw [hD, A.preimage_preimage]
-      _ = A.f N' ⁻¹' (A.f j ⁻¹' A.levels (shiftBox K N 0) B₀) := by
-          rw [A.preimage_preimage, add_comm]
-      _ = A.f N' ⁻¹' A.levels (shiftBox K N j) B₀ := by
+    calc A.f j ⁻¹' D = A.f (N' + j) ⁻¹' A.levels (q17 K N 0) B₀ := by
+          rw [hD, A.q5]
+      _ = A.f N' ⁻¹' (A.f j ⁻¹' A.levels (q17 K N 0) B₀) := by
+          rw [A.q5, add_comm]
+      _ = A.f N' ⁻¹' A.levels (q17 K N j) B₀ := by
           rw [A.preimage_levels, image_add_shiftBox]
-  have hDadm : A.Admissible N D := by
+  have hDadm : A.q0 N D := by
     refine ⟨hDmeas, fun k hk l hl hkl ↦ ?_⟩
     rw [hlev k, hlev l]
-    exact Disjoint.preimage _ (A.disjoint_levels hB₀ (shiftBox_subset K (mem_box.1 hk))
-      (shiftBox_subset K (mem_box.1 hl))
-      (disjoint_shiftBox K (mem_box.1 hk) (mem_box.1 hl) hkl))
+    exact Disjoint.preimage _ (A.disjoint_levels hB₀ (q34 K (q18.1 hk))
+      (q34 K (q18.1 hl))
+      (disjoint_shiftBox K (q18.1 hk) (q18.1 hl) hkl))
   have hcross : ∀ i ∈ box N, ∀ j ∈ box N, Disjoint (A.f i ⁻¹' D) (A.f j ⁻¹' B₁) := by
     intro i hi j hj
     rw [hlev i, Set.disjoint_left]
     intro z hz₁ hz₂
     simp only [Set.mem_preimage, levels, Set.mem_iUnion, exists_prop] at hz₁
     obtain ⟨u, hu, hzu⟩ := hz₁
-    obtain ⟨m, hm, hmu⟩ := exists_add_eq_of_mem_shiftBox K (mem_box.1 hi) (mem_box.1 hj) hu
+    obtain ⟨m, hm, hmu⟩ := exists_add_eq_of_mem_shiftBox K (q18.1 hi) (q18.1 hj) hu
     have hnot : A.f N' (A.f j z) ∉ A.tower (fun i ↦ 2 ^ K * N i) B₀ := hB₁sub hz₂
-    refine hnot (A.preimage_subset_tower hm B₀ ?_)
+    refine hnot (A.q31 hm B₀ ?_)
     show A.f m (A.f N' (A.f j z)) ∈ B₀
     have e : m + (N' + j) = u + N' := by
       rw [← hmu]
       abel
     have h1 : A.f m (A.f N' (A.f j z)) = A.f u (A.f N' z) :=
       calc A.f m (A.f N' (A.f j z)) = A.f (m + (N' + j)) z := by
-            rw [A.f_apply_add, A.f_apply_add]
+            rw [A.q25, A.q25]
         _ = A.f (u + N') z := by rw [e]
-        _ = A.f u (A.f N' z) := A.f_apply_add _ _ _
+        _ = A.f u (A.f N' z) := A.q25 _ _ _
     rw [h1]
     exact hzu
-  have hadm : A.Admissible N (B₁ ∪ D) := Admissible.union A hB₁ hDadm hcross
+  have hadm : A.q0 N (B₁ ∪ D) := q0.union A hB₁ hDadm hcross
   have hdisjBD : Disjoint B₁ D := by
-    have h0 : (0 : Fin d → ℕ) ∈ box N := mem_box.2 hz
+    have h0 : (0 : Fin d → ℕ) ∈ box N := q18.2 hz
     have h := hcross 0 h0 0 h0
     rw [A.f_zero] at h
     simpa using h.symm
   have hmeasD : μ D = (((2 ^ K - 1) ^ d : ℕ) : ℝ≥0∞) * μ B₀ := by
-    rw [hD, A.measure_preimage _ (A.measurableSet_levels hB₀.1),
-      A.measure_levels hB₀ (shiftBox_subset K hz), card_shiftBox K hN 0]
+    rw [hD, A.measure_preimage _ (A.q49 hB₀.1),
+      A.q40 hB₀ (q34 K hz), card_shiftBox K hN 0]
   have hTreal : (μ (A.tower (fun i ↦ 2 ^ K * N i) B₀)).toReal
       = ((2 : ℝ) ^ K) ^ d * (((box N).card : ℝ) * (μ B₀).toReal) := by
-    rw [A.measure_tower hB₀, card_box_pow_mul, ENNReal.toReal_mul, ENNReal.toReal_natCast]
+    rw [A.q16 hB₀, card_box_pow_mul, ENNReal.toReal_mul, ENNReal.toReal_natCast]
     push_cast
     ring
   have hone : (1 : ℕ) ≤ 2 ^ K := Nat.one_le_pow _ _ (by norm_num)
   have hTDreal : (μ (A.tower N D)).toReal
       = ((box N).card : ℝ) * (((2 : ℝ) ^ K - 1) ^ d * (μ B₀).toReal) := by
-    rw [A.measure_tower hDadm, hmeasD, ENNReal.toReal_mul, ENNReal.toReal_natCast,
+    rw [A.q16 hDadm, hmeasD, ENNReal.toReal_mul, ENNReal.toReal_natCast,
       ENNReal.toReal_mul, ENNReal.toReal_natCast]
     push_cast [Nat.cast_sub hone]
     ring
@@ -1104,25 +1104,25 @@ lemma sSup_towerMeasures_ge [IsProbabilityMeasure μ]
     rw [prob_compl_eq_one_sub hTmeas,
       ENNReal.toReal_sub_of_le prob_le_one ENNReal.one_ne_top, ENNReal.toReal_one]
   have hsum : μ (A.tower N (B₁ ∪ D)) = μ (A.tower N B₁) + μ (A.tower N D) := by
-    rw [A.measure_tower hadm, A.measure_tower hB₁, A.measure_tower hDadm,
+    rw [A.q16 hadm, A.q16 hB₁, A.q16 hDadm,
       measure_union hdisjBD hDmeas, mul_add]
-  have hle : (μ (A.tower N (B₁ ∪ D))).toReal ≤ sSup (A.towerMeasures N) :=
-    le_csSup (A.towerMeasures_bddAbove N) ⟨B₁ ∪ D, hadm, rfl⟩
+  have hle : (μ (A.tower N (B₁ ∪ D))).toReal ≤ sSup (A.q6 N) :=
+    le_csSup (A.q43 N) ⟨B₁ ∪ D, hadm, rfl⟩
   rw [hsum, ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)] at hle
   rw [hcompl] at hB₁ge
   linarith
 
 /-- **AC Theorem 1.2.** -/
-theorem exists_tower [IsProbabilityMeasure μ]
+theorem q69 [IsProbabilityMeasure μ]
     [HasCountableSeparatingOn X MeasurableSet univ] (hfree : A.Free) (n : Fin d → ℕ)
     (hn : ∀ i, 0 < n i) {ε : ℝ} (hε : 0 < ε) :
-    ∃ B : Set X, A.Admissible n B ∧ 1 - ε ≤ (μ (A.tower n B)).toReal := by
-  have hbdd : BddBelow (Set.range fun K : ℕ ↦ sSup (A.towerMeasures fun i ↦ 2 ^ K * n i)) :=
-    ⟨0, by rintro _ ⟨K, rfl⟩; exact A.sSup_towerMeasures_nonneg _⟩
-  set κ : ℝ := ⨅ K : ℕ, sSup (A.towerMeasures fun i ↦ 2 ^ K * n i) with hκdef
-  have hκle : ∀ K : ℕ, κ ≤ sSup (A.towerMeasures fun i ↦ 2 ^ K * n i) :=
+    ∃ B : Set X, A.q0 n B ∧ 1 - ε ≤ (μ (A.tower n B)).toReal := by
+  have hbdd : BddBelow (Set.range fun K : ℕ ↦ sSup (A.q6 fun i ↦ 2 ^ K * n i)) :=
+    ⟨0, by rintro _ ⟨K, rfl⟩; exact A.q39 _⟩
+  set κ : ℝ := ⨅ K : ℕ, sSup (A.q6 fun i ↦ 2 ^ K * n i) with hκdef
+  have hκle : ∀ K : ℕ, κ ≤ sSup (A.q6 fun i ↦ 2 ^ K * n i) :=
     fun K ↦ ciInf_le hbdd K
-  have hκ0 : 0 ≤ κ := le_ciInf fun K ↦ A.sSup_towerMeasures_nonneg _
+  have hκ0 : 0 ≤ κ := le_ciInf fun K ↦ A.q39 _
   have hκ1 : κ ≤ 1 := (hκle 0).trans (A.sSup_towerMeasures_le_one _)
   obtain ⟨v, hv0, hv1, hvd⟩ : ∃ v : ℝ, 0 < v ∧ v ≤ 1 ∧ ∀ x : ℝ, x / 2 ^ d = x * v := by
     refine ⟨((2 : ℝ) ^ d)⁻¹, by positivity, ?_, fun x ↦ by ring⟩
@@ -1139,18 +1139,18 @@ theorem exists_tower [IsProbabilityMeasure μ]
     obtain ⟨θ, hθ0, hθδ, hθe⟩ : ∃ θ : ℝ, 0 ≤ θ ∧ θ ≤ δ ∧ (d : ℝ) / 2 ^ m = θ :=
       ⟨_, by positivity, hm, rfl⟩
     have hkey : ∀ k : ℕ, (1 - κ) * v + κ - 3 * δ ≤
-        sSup (A.towerMeasures fun i ↦ 2 ^ k * n i) := by
+        sSup (A.q6 fun i ↦ 2 ^ k * n i) := by
       intro k
       have hNpos : ∀ i, 0 < 2 ^ k * n i := fun i ↦
         Nat.mul_pos (pow_pos (by norm_num) k) (hn i)
       have hMeq : (fun i ↦ 2 ^ m * (2 ^ k * n i)) = fun i ↦ 2 ^ (m + k) * n i := by
         funext i
         rw [pow_add, mul_assoc]
-      have hsSup : κ ≤ sSup (A.towerMeasures fun i ↦ 2 ^ m * (2 ^ k * n i)) := by
+      have hsSup : κ ≤ sSup (A.q6 fun i ↦ 2 ^ m * (2 ^ k * n i)) := by
         rw [hMeq]
         exact hκle (m + k)
-      obtain ⟨r, ⟨B₀, hB₀, rfl⟩, hr⟩ := exists_lt_of_lt_csSup (A.towerMeasures_nonempty _)
-        (show κ - δ < sSup (A.towerMeasures fun i ↦ 2 ^ m * (2 ^ k * n i)) by linarith)
+      obtain ⟨r, ⟨B₀, hB₀, rfl⟩, hr⟩ := exists_lt_of_lt_csSup (A.q28 _)
+        (show κ - δ < sSup (A.q6 fun i ↦ 2 ^ m * (2 ^ k * n i)) by linarith)
       have hβ0 : (0 : ℝ) ≤ (μ (A.tower (fun i ↦ 2 ^ m * (2 ^ k * n i)) B₀)).toReal :=
         ENNReal.toReal_nonneg
       have hβ1 : (μ (A.tower (fun i ↦ 2 ^ m * (2 ^ k * n i)) B₀)).toReal ≤ 1 := by
@@ -1176,15 +1176,15 @@ theorem exists_tower [IsProbabilityMeasure μ]
       have hpos : 0 < (1 - κ) * v := mul_pos (by linarith) hv0
       have h := hstep ((1 - κ) * v / 6) (by linarith)
       linarith
-  have hfinal : (1 : ℝ) ≤ sSup (A.towerMeasures n) := by
+  have hfinal : (1 : ℝ) ≤ sSup (A.q6 n) := by
     have h := hκle 0
     simp only [pow_zero, one_mul] at h
     linarith
-  obtain ⟨r, ⟨B, hB, rfl⟩, hr⟩ := exists_lt_of_lt_csSup (A.towerMeasures_nonempty n)
-    (show 1 - ε < sSup (A.towerMeasures n) by linarith)
+  obtain ⟨r, ⟨B, hB, rfl⟩, hr⟩ := exists_lt_of_lt_csSup (A.q28 n)
+    (show 1 - ε < sSup (A.q6 n) by linarith)
   exact ⟨B, hB, hr.le⟩
 
-end NatAction
+end q7
 
 end RokhlinTower
 
@@ -1212,7 +1212,7 @@ namespace Erdos994
 /-- The smooth number with exponent vector `e`. -/
 def gval {d : ℕ} (p : Fin d → ℕ) (e : Fin d → ℕ) : ℕ := ∏ i, p i ^ e i
 
-lemma gval_pos {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, 0 < p i) (e : Fin d → ℕ) : 0 < gval p e :=
+lemma q75 {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, 0 < p i) (e : Fin d → ℕ) : 0 < gval p e :=
   Finset.prod_pos fun i _ ↦ pow_pos (hp i) (e i)
 
 lemma gval_add {d : ℕ} (p : Fin d → ℕ) (a b : Fin d → ℕ) :
@@ -1220,11 +1220,11 @@ lemma gval_add {d : ℕ} (p : Fin d → ℕ) (a b : Fin d → ℕ) :
   simp [gval, pow_add, Finset.prod_mul_distrib]
 
 /-- The exponent vector of `n` with respect to the primes `p`. -/
-def expVec {d : ℕ} (p : Fin d → ℕ) (n : ℕ) : Fin d → ℕ := fun i => n.factorization (p i)
+def q70 {d : ℕ} (p : Fin d → ℕ) (n : ℕ) : Fin d → ℕ := fun i => n.factorization (p i)
 
 /-- The multiplicity of a prime `q` in `gval p e`, as a sum over the indices `i` with
 `p i = q`. -/
-lemma factorization_gval {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, (p i).Prime)
+lemma q55 {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, (p i).Prime)
     (e : Fin d → ℕ) (q : ℕ) :
     (gval p e).factorization q = ∑ i, if p i = q then e i else 0 := by
   rw [gval, Nat.factorization_prod fun i _ ↦ pow_ne_zero (e i) (hp i).ne_zero]
@@ -1235,28 +1235,28 @@ lemma factorization_gval {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, (p i).Prime)
   by_cases h : p i = q <;> simp [h]
 
 /-- The multiplicity of `p j` in `gval p e` is `e j`. -/
-lemma factorization_gval_self {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, (p i).Prime)
+lemma q12 {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, (p i).Prime)
     (hinj : Function.Injective p) (e : Fin d → ℕ) (j : Fin d) :
     (gval p e).factorization (p j) = e j := by
-  rw [factorization_gval hp e (p j)]
+  rw [q55 hp e (p j)]
   simp [hinj.eq_iff]
 
 /-- A prime outside the range of `p` does not divide `gval p e`. -/
 lemma factorization_gval_of_notMem {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, (p i).Prime)
     (e : Fin d → ℕ) {q : ℕ} (hq : ∀ i, p i ≠ q) : (gval p e).factorization q = 0 := by
-  rw [factorization_gval hp e q]
+  rw [q55 hp e q]
   exact Finset.sum_eq_zero fun i _ ↦ by simp [hq i]
 
 /-- If every prime factor of `n` is among the `p i` (which are distinct primes), then
-`n = gval p (expVec p n)`. -/
+`n = gval p (q70 p n)`. -/
 lemma gval_expVec {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, (p i).Prime) (hinj : Function.Injective p)
     {n : ℕ} (hn : 0 < n) (hcover : ∀ q, q.Prime → q ∣ n → ∃ i, p i = q) :
-    gval p (expVec p n) = n := by
-  have hg : gval p (expVec p n) ≠ 0 := (gval_pos (fun i ↦ (hp i).pos) _).ne'
+    gval p (q70 p n) = n := by
+  have hg : gval p (q70 p n) ≠ 0 := (q75 (fun i ↦ (hp i).pos) _).ne'
   refine Nat.eq_of_factorization_eq hg hn.ne' fun q ↦ ?_
   by_cases hq : ∃ i, p i = q
   · obtain ⟨i, rfl⟩ := hq
-    exact factorization_gval_self hp hinj _ i
+    exact q12 hp hinj _ i
   · simp only [not_exists] at hq
     rw [factorization_gval_of_notMem hp _ hq]
     rcases Nat.eq_zero_or_pos (n.factorization q) with h | h
@@ -1273,9 +1273,9 @@ lemma gval_expVec {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, (p i).Prime) (hinj 
 /-- Every `n ≤ 2^J` is `p`-smooth with exponents `≤ J` when the `p i` cover all primes
 `≤ 2^J`. -/
 lemma expVec_le_of_le_pow {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, (p i).Prime)
-    {J n : ℕ} (hn : n ≤ 2 ^ J) (i : Fin d) : expVec p n i ≤ J := by
+    {J n : ℕ} (hn : n ≤ 2 ^ J) (i : Fin d) : q70 p n i ≤ J := by
   rcases Nat.eq_zero_or_pos n with rfl | hn0
-  · simp [expVec]
+  · simp [q70]
   have hdvd : p i ^ n.factorization (p i) ∣ n := Nat.ordProj_dvd n (p i)
   have h1 : (2 : ℕ) ^ n.factorization (p i) ≤ p i ^ n.factorization (p i) :=
     Nat.pow_le_pow_left (hp i).two_le _
@@ -1287,18 +1287,18 @@ lemma gval_injective {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, (p i).Prime)
     (hinj : Function.Injective p) : Function.Injective (gval p) := by
   intro a b hab
   funext i
-  rw [← factorization_gval_self hp hinj a i, ← factorization_gval_self hp hinj b i, hab]
+  rw [← q12 hp hinj a i, ← q12 hp hinj b i, hab]
 
 /-- Divisibility of `gval` corresponds to componentwise order of exponents. -/
 lemma gval_dvd_gval_iff {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, (p i).Prime)
     (hinj : Function.Injective p) {a e : Fin d → ℕ} :
     gval p a ∣ gval p e ↔ a ≤ e := by
-  have hpa : gval p a ≠ 0 := (gval_pos (fun i ↦ (hp i).pos) a).ne'
-  have hpe : gval p e ≠ 0 := (gval_pos (fun i ↦ (hp i).pos) e).ne'
+  have hpa : gval p a ≠ 0 := (q75 (fun i ↦ (hp i).pos) a).ne'
+  have hpe : gval p e ≠ 0 := (q75 (fun i ↦ (hp i).pos) e).ne'
   constructor
   · intro h i
     have := ((Nat.factorization_le_iff_dvd hpa hpe).mpr h) (p i)
-    rwa [factorization_gval_self hp hinj a i, factorization_gval_self hp hinj e i] at this
+    rwa [q12 hp hinj a i, q12 hp hinj e i] at this
   · intro h
     refine ⟨gval p (e - a), ?_⟩
     rw [← gval_add]
@@ -1355,7 +1355,7 @@ section
 # The multiplicative action on the unit circle
 
 For primes `p : Fin d → ℕ`, the maps `x ↦ (∏ p i ^ e i) • x` on `UnitAddCircle` form a
-free measure-preserving `ℕ^d`-action (`RokhlinTower.NatAction`).  The hypothesis
+free measure-preserving `ℕ^d`-action (`RokhlinTower.q7`).  The hypothesis
 `HasCountableSeparatingOn UnitAddCircle MeasurableSet univ` needed by the tower theorem
 is already available from Mathlib, since the circle is a second-countable T₀ Borel space.
 -/
@@ -1373,12 +1373,12 @@ def gvalC {d : ℕ} (p : Fin d → ℕ) (e : Fin d → ℕ) : ℕ := ∏ i, p i 
   simp [gvalC]
 
 /-- The multipliers are multiplicative in the exponent vector. -/
-lemma gvalC_add {d : ℕ} (p : Fin d → ℕ) (m n : Fin d → ℕ) :
+lemma q76 {d : ℕ} (p : Fin d → ℕ) (m n : Fin d → ℕ) :
     gvalC p (m + n) = gvalC p m * gvalC p n := by
   simp [gvalC, pow_add, Finset.prod_mul_distrib]
 
 /-- Positive primes give positive multipliers. -/
-lemma gvalC_pos {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, 0 < p i) (e : Fin d → ℕ) :
+lemma q77 {d : ℕ} {p : Fin d → ℕ} (hp : ∀ i, 0 < p i) (e : Fin d → ℕ) :
     0 < gvalC p e :=
   Finset.prod_pos fun i _ ↦ pow_pos (hp i) _
 
@@ -1416,8 +1416,8 @@ lemma measure_setOf_nsmul_eq_nsmul {a b : ℕ} (hab : a ≠ b) :
   exact (AddCircle.finite_torsion (1 : ℝ) hc).measure_zero _
 
 /-- Multiplication by `gvalC p e` on the unit circle. -/
-noncomputable def smoothAction {d : ℕ} (p : Fin d → ℕ) (hp : ∀ i, 0 < p i) :
-    RokhlinTower.NatAction (volume : Measure UnitAddCircle) d where
+noncomputable def q71 {d : ℕ} (p : Fin d → ℕ) (hp : ∀ i, 0 < p i) :
+    RokhlinTower.q7 (volume : Measure UnitAddCircle) d where
   f e x := gvalC p e • x
   f_zero := by
     funext x
@@ -1425,11 +1425,11 @@ noncomputable def smoothAction {d : ℕ} (p : Fin d → ℕ) (hp : ∀ i, 0 < p 
   f_add := by
     intro m n
     funext x
-    simp [gvalC_add, mul_nsmul']
+    simp [q76, mul_nsmul']
   measurePreserving := by
     intro n
     have h : ((gvalC p n : ℤ)) ≠ 0 := by
-      exact_mod_cast (gvalC_pos hp n).ne'
+      exact_mod_cast (q77 hp n).ne'
     simpa only [natCast_zsmul] using
       MeasureTheory.Measure.measurePreserving_zsmul (volume : Measure UnitAddCircle) h
 
@@ -1437,7 +1437,7 @@ noncomputable def smoothAction {d : ℕ} (p : Fin d → ℕ) (hp : ∀ i, 0 < p 
 (torsion) set `{x | (g - g') • x = 0}`, which is null. -/
 theorem smoothAction_free {d : ℕ} (p : Fin d → ℕ) (hp : ∀ i, (p i).Prime)
     (hinj : Function.Injective p) :
-    (smoothAction p fun i => (hp i).pos).Free := by
+    (q71 p fun i => (hp i).pos).Free := by
   intro k l hkl
   exact measure_setOf_nsmul_eq_nsmul fun h ↦ hkl (gvalC_injective hp hinj h)
 
@@ -1456,13 +1456,13 @@ with `J ∣ N`, and a tower base `W` for the action `e ↦ gvalC p e • x` on t
 with pairwise disjoint levels `level e = f e ⁻¹' W`, `e ∈ box (fun _ ↦ N)`.
 
 * `L e := Nat.log 2 (gvalC p e)`; the *scale* of a level is `L e % J`.
-* `badSet := ⋃ {level e : L e % J ∈ {0,1}}`  (this is `E` at this scale);
-* `goodSet j₀ := ⋃ {level e : (∀ i, J ≤ e i) ∧ j₀ ≤ L e % J}`.
+* `q45 := ⋃ {level e : L e % J ∈ {0,1}}`  (this is `E` at this scale);
+* `q53 j₀ := ⋃ {level e : (∀ i, J ≤ e i) ∧ j₀ ≤ L e % J}`.
 
 Counting claim: if `x ∈ level e` with `∀ i, J ≤ e i` and `j := L e % J ≥ 1`, then for every
-`n ∈ (2^(j-1), 2^j]` we have `n • x ∈ badSet`, so at least half of the `n ≤ 2^j` visit
-`badSet`.  Measure claims: `μ badSet ≤ 2 / J` and
-`μ (goodSet j₀) ≥ (1 - ε) * (1 - J/N)^d * (1 - j₀/J)` when the tower has measure `≥ 1-ε`.
+`n ∈ (2^(j-1), 2^j]` we have `n • x ∈ q45`, so at least half of the `n ≤ 2^j` visit
+`q45`.  Measure claims: `μ q45 ≤ 2 / J` and
+`μ (q53 j₀) ≥ (1 - ε) * (1 - J/N)^d * (1 - j₀/J)` when the tower has measure `≥ 1-ε`.
 -/
 
 open MeasureTheory Set
@@ -1477,30 +1477,30 @@ open scoped Classical
 variable {d : ℕ} (p : Fin d → ℕ) (hp : ∀ i, (p i).Prime)
 
 /-- The action (abbreviation for readability). -/
-noncomputable abbrev act : NatAction (volume : Measure UnitAddCircle) d :=
-  smoothAction p fun i => (hp i).pos
+noncomputable abbrev act : q7 (volume : Measure UnitAddCircle) d :=
+  q71 p fun i => (hp i).pos
 
 /-- `Nat.log 2` of the multiplier of a level. -/
 def L (e : Fin d → ℕ) : ℕ := Nat.log 2 (gvalC p e)
 
 /-- The set of levels carrying the bad set at scale `J`. -/
-def badIdx (J N : ℕ) : Finset (Fin d → ℕ) :=
+def q62 (J N : ℕ) : Finset (Fin d → ℕ) :=
   (box fun _ : Fin d => N).filter fun e => L p e % J = 0 ∨ L p e % J = 1
 
 /-- The set of levels carrying the good set at scale `J` with threshold `j₀`. -/
-def goodIdx (J N j₀ : ℕ) : Finset (Fin d → ℕ) :=
+def q33 (J N j₀ : ℕ) : Finset (Fin d → ℕ) :=
   (box fun _ : Fin d => N).filter fun e => (∀ i, J ≤ e i) ∧ j₀ ≤ L p e % J
 
 /-- The bad set: union of the bad levels over the base `W`. -/
-def badSet (J N : ℕ) (W : Set UnitAddCircle) : Set UnitAddCircle :=
-  ⋃ e ∈ badIdx p J N, (act p hp).f e ⁻¹' W
+def q45 (J N : ℕ) (W : Set UnitAddCircle) : Set UnitAddCircle :=
+  ⋃ e ∈ q62 p J N, (act p hp).f e ⁻¹' W
 
 /-- The good set. -/
-def goodSet (J N j₀ : ℕ) (W : Set UnitAddCircle) : Set UnitAddCircle :=
-  ⋃ e ∈ goodIdx p J N j₀, (act p hp).f e ⁻¹' W
+def q53 (J N j₀ : ℕ) (W : Set UnitAddCircle) : Set UnitAddCircle :=
+  ⋃ e ∈ q33 p J N j₀, (act p hp).f e ⁻¹' W
 
 /-- Hypothesis packaging the choice of primes: `p` enumerates exactly the primes `≤ 2^J`. -/
-def PrimesUpTo (J : ℕ) : Prop :=
+def q67 (J : ℕ) : Prop :=
   Function.Injective p ∧ ∀ q : ℕ, q.Prime → q ≤ 2 ^ J → ∃ i, p i = q
 
 /-- The action is multiplication by `gvalC p e`. -/
@@ -1511,13 +1511,13 @@ lemma gvalC_eq_gval (e : Fin d → ℕ) : gvalC p e = gval p e := rfl
 
 /-- **Counting claim (C′).**  For `x` in a good level, every `n` in the dyadic range
 `(2^(j-1), 2^j]` (with `j = L e % J`) sends `x` into the bad set. -/
-theorem nsmul_mem_badSet {J N j₀ : ℕ} (hJ : 3 ≤ J) (hprimes : PrimesUpTo p J)
-    {W : Set UnitAddCircle} {e : Fin d → ℕ} (he : e ∈ goodIdx p J N j₀) (hj₀ : 1 ≤ j₀)
+theorem nsmul_mem_badSet {J N j₀ : ℕ} (hJ : 3 ≤ J) (hprimes : q67 p J)
+    {W : Set UnitAddCircle} {e : Fin d → ℕ} (he : e ∈ q33 p J N j₀) (hj₀ : 1 ≤ j₀)
     {x : UnitAddCircle} (hx : x ∈ (act p hp).f e ⁻¹' W) {n : ℕ}
     (hlo : 2 ^ (L p e % J - 1) < n) (hhi : n ≤ 2 ^ (L p e % J)) :
-    n • x ∈ badSet p hp J N W := by
+    n • x ∈ q45 p hp J N W := by
   classical
-  rw [goodIdx, Finset.mem_filter] at he
+  rw [q33, Finset.mem_filter] at he
   obtain ⟨hbox, hge, hj₀le⟩ := he
   set j : ℕ := L p e % J with hjdef
   have hj1 : 1 ≤ j := le_trans hj₀ hj₀le
@@ -1525,7 +1525,7 @@ theorem nsmul_mem_badSet {J N j₀ : ℕ} (hJ : 3 ≤ J) (hprimes : PrimesUpTo p
   have h1le : (1 : ℕ) ≤ 2 ^ (j - 1) := Nat.one_le_two_pow
   have hn0 : 0 < n := lt_of_lt_of_le (by omega) hlo.le
   have hnJ : n ≤ 2 ^ J := hhi.trans (Nat.pow_le_pow_right (by norm_num) hjJ.le)
-  set a : Fin d → ℕ := expVec p n with hadef
+  set a : Fin d → ℕ := q70 p n with hadef
   have hga : gvalC p a = n := by
     rw [gvalC_eq_gval]
     exact gval_expVec hp hprimes.1 hn0 fun q hq hqd ↦
@@ -1537,13 +1537,13 @@ theorem nsmul_mem_badSet {J N j₀ : ℕ} (hJ : 3 ≤ J) (hprimes : PrimesUpTo p
     simp only [Pi.add_apply, Pi.sub_apply]
     omega
   have key : (act p hp).f (e - a) (n • x) = (act p hp).f e x := by
-    rw [← hga, ← act_apply p hp a x, ← NatAction.f_apply_add, hsub]
+    rw [← hga, ← act_apply p hp a x, ← q7.q25, hsub]
   have hmemW : n • x ∈ (act p hp).f (e - a) ⁻¹' W := by
     simp only [Set.mem_preimage, key]
     exact hx
   have hsplit : gvalC p (e - a) * n = gvalC p e := by
-    rw [← hga, ← gvalC_add, hsub]
-  have hg0 : 0 < gvalC p e := gvalC_pos (fun i ↦ (hp i).pos) e
+    rw [← hga, ← q76, hsub]
+  have hg0 : 0 < gvalC p e := q77 (fun i ↦ (hp i).pos) e
   have hdvd : n ∣ gvalC p e := ⟨gvalC p (e - a), by rw [← hsplit, Nat.mul_comm]⟩
   have hdiv : gvalC p e / n = gvalC p (e - a) := by
     rw [← hsplit, Nat.mul_div_cancel _ hn0]
@@ -1554,9 +1554,9 @@ theorem nsmul_mem_badSet {J N j₀ : ℕ} (hJ : 3 ≤ J) (hprimes : PrimesUpTo p
   have hmod : L p e - j = J * (L p e / J) := by
     have := Nat.div_add_mod (L p e) J
     omega
-  have hbad : e - a ∈ badIdx p J N := by
-    refine Finset.mem_filter.mpr ⟨mem_box.mpr fun i ↦ ?_, ?_⟩
-    · have := (mem_box.mp hbox) i
+  have hbad : e - a ∈ q62 p J N := by
+    refine Finset.mem_filter.mpr ⟨q18.mpr fun i ↦ ?_, ?_⟩
+    · have := (q18.mp hbox) i
       simp only [Pi.sub_apply]
       omega
     · rcases hlog with h | h
@@ -1567,17 +1567,17 @@ theorem nsmul_mem_badSet {J N j₀ : ℕ} (hJ : 3 ≤ J) (hprimes : PrimesUpTo p
   exact Set.mem_biUnion hbad hmemW
 
 /-- At least half of the multiples `1 ≤ n ≤ 2^j` of a good point visit the bad set. -/
-theorem half_visits {J N j₀ : ℕ} (hJ : 3 ≤ J) (hprimes : PrimesUpTo p J)
-    {W : Set UnitAddCircle} {e : Fin d → ℕ} (he : e ∈ goodIdx p J N j₀) (hj₀ : 1 ≤ j₀)
+theorem half_visits {J N j₀ : ℕ} (hJ : 3 ≤ J) (hprimes : q67 p J)
+    {W : Set UnitAddCircle} {e : Fin d → ℕ} (he : e ∈ q33 p J N j₀) (hj₀ : 1 ≤ j₀)
     {x : UnitAddCircle} (hx : x ∈ (act p hp).f e ⁻¹' W) :
     2 ^ (L p e % J - 1) ≤
-      ((Finset.Icc 1 (2 ^ (L p e % J))).filter fun n => n • x ∈ badSet p hp J N W).card := by
+      ((Finset.Icc 1 (2 ^ (L p e % J))).filter fun n => n • x ∈ q45 p hp J N W).card := by
   classical
   have hj1 : 1 ≤ L p e % J :=
     hj₀.trans (Finset.mem_filter.mp he).2.2
   set j : ℕ := L p e % J with hjdef
   have hsub : Finset.Ioc (2 ^ (j - 1)) (2 ^ j) ⊆
-      (Finset.Icc 1 (2 ^ j)).filter fun n ↦ n • x ∈ badSet p hp J N W := by
+      (Finset.Icc 1 (2 ^ j)).filter fun n ↦ n • x ∈ q45 p hp J N W := by
     intro n hn
     rw [Finset.mem_Ioc] at hn
     refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨?_, hn.2⟩, ?_⟩
@@ -1688,7 +1688,7 @@ lemma log_two_pow_mul (a : ℕ) {m : ℕ} (hm : m ≠ 0) :
     omega
 
 /-- The scale splits as the exponent at the prime `2` plus the log of the remaining factor. -/
-lemma L_eq_add (hp : ∀ i, (p i).Prime) {i₀ : Fin d} (hp2 : p i₀ = 2) (e : Fin d → ℕ) :
+lemma q79 (hp : ∀ i, (p i).Prime) {i₀ : Fin d} (hp2 : p i₀ = 2) (e : Fin d → ℕ) :
     L p e = e i₀ + Nat.log 2 (∏ i ∈ Finset.univ.erase i₀, p i ^ e i) := by
   have hpos : (0 : ℕ) < ∏ i ∈ Finset.univ.erase i₀, p i ^ e i :=
     Finset.prod_pos fun i _ ↦ pow_pos (hp i).pos _
@@ -1697,7 +1697,7 @@ lemma L_eq_add (hp : ∀ i, (p i).Prime) {i₀ : Fin d} (hp2 : p i₀ = 2) (e : 
   rw [L, hsplit, log_two_pow_mul _ hpos.ne']
 
 /-- Counting the exponent vectors in the cube `[A, B)^d` whose scale residue satisfies `Q`. -/
-lemma card_filter_scale (hp : ∀ i, (p i).Prime) {i₀ : Fin d} (hp2 : p i₀ = 2) {J A B : ℕ} (hJ : 0 < J) (hAB : A ≤ B)
+lemma q59 (hp : ∀ i, (p i).Prime) {i₀ : Fin d} (hp2 : p i₀ = 2) {J A B : ℕ} (hJ : 0 < J) (hAB : A ≤ B)
     (hA : J ∣ A) (hB : J ∣ B) (Q : ℕ → Prop) [DecidablePred Q] :
     ((Fintype.piFinset fun _ : Fin d ↦ Finset.Ico A B).filter fun e ↦ Q (L p e % J)).card
       = (∏ _i ∈ Finset.univ.erase i₀, (B - A)) *
@@ -1736,7 +1736,7 @@ lemma card_filter_scale (hp : ∀ i, (p i).Prime) {i₀ : Fin d} (hp2 : p i₀ =
           = ∏ i ∈ Finset.univ.erase i₀, p i ^ b i :=
         Finset.prod_congr rfl fun i hi ↦ by
           rw [← hupd, Function.update_of_ne (Finset.ne_of_mem_erase hi)]
-      rw [L_eq_add p hp hp2 e, hrest, ← hcdef] at hQ
+      rw [q79 p hp hp2 e, hrest, ← hcdef] at hQ
       exact Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨hmem i₀, hQ⟩)
     · intro a ha
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Ico] at ha
@@ -1754,7 +1754,7 @@ lemma card_filter_scale (hp : ∀ i, (p i).Prime) {i₀ : Fin d} (hp2 : p i₀ =
         · rw [Function.update_of_ne hi]
           exact hbI i hi
       have hQa : Q (L p (Function.update b i₀ a) % J) := by
-        rw [L_eq_add p hp hp2 (Function.update b i₀ a), hrest, Function.update_self, ← hcdef]
+        rw [q79 p hp hp2 (Function.update b i₀ a), hrest, Function.update_self, ← hcdef]
         exact ha.2
       have hback : Function.update (Function.update b i₀ a) i₀ 0 = b := by
         funext i
@@ -1786,8 +1786,8 @@ lemma card_filter_scale (hp : ∀ i, (p i).Prime) {i₀ : Fin d} (hp2 : p i₀ =
     Finset.prod_update_of_mem (Finset.mem_univ i₀), one_mul, ← Finset.erase_eq]
 
 /-- The measure of a union of levels of an admissible tower. -/
-lemma measure_levels {N : ℕ} {W : Set UnitAddCircle}
-    (hW : (act p hp).Admissible (fun _ ↦ N) W) {S : Finset (Fin d → ℕ)}
+lemma q40 {N : ℕ} {W : Set UnitAddCircle}
+    (hW : (act p hp).q0 (fun _ ↦ N) W) {S : Finset (Fin d → ℕ)}
     (hS : S ⊆ box fun _ : Fin d ↦ N) :
     volume (⋃ e ∈ S, (act p hp).f e ⁻¹' W) = S.card * volume W := by
   have hd : (↑S : Set (Fin d → ℕ)).PairwiseDisjoint fun k ↦ (act p hp).f k ⁻¹' W :=
@@ -1804,23 +1804,23 @@ lemma volume_ne_top (W : Set UnitAddCircle) : volume W ≠ ⊤ := by
   exact ENNReal.one_ne_top
 
 /-- The number of levels in the box `[0, N)^d`. -/
-lemma card_box_const (N : ℕ) : (box fun _ : Fin d ↦ N).card = N ^ d := by
-  rw [card_box]
+lemma q65 (N : ℕ) : (box fun _ : Fin d ↦ N).card = N ^ d := by
+  rw [q61]
   simp
 
 /-- **Measure claim for the bad set.** -/
 theorem measure_badSet_le {J N : ℕ} (hJ : 0 < J) (hJN : J ∣ N) (hp2 : ∃ i, p i = 2)
-    {W : Set UnitAddCircle} (hW : (act p hp).Admissible (fun _ => N) W) :
-    (volume (badSet p hp J N W)).toReal ≤ 2 / J := by
+    {W : Set UnitAddCircle} (hW : (act p hp).q0 (fun _ => N) W) :
+    (volume (q45 p hp J N W)).toReal ≤ 2 / J := by
   classical
   obtain ⟨i₀, hi₀⟩ := hp2
   have hbox : (box fun _ : Fin d ↦ N) = Fintype.piFinset fun _ : Fin d ↦ Finset.Ico 0 N := by
     simp only [box, Finset.range_eq_Ico]
-  have hcardbad : (badIdx p J N).card
+  have hcardbad : (q62 p J N).card
       = (∏ _i ∈ Finset.univ.erase i₀, (N - 0)) *
           (((Finset.range J).filter fun r ↦ r = 0 ∨ r = 1).card * ((N - 0) / J)) := by
-    rw [badIdx, hbox]
-    exact card_filter_scale p hp hi₀ hJ (Nat.zero_le N) (dvd_zero J) hJN
+    rw [q62, hbox]
+    exact q59 p hp hi₀ hJ (Nat.zero_le N) (dvd_zero J) hJN
       (fun r ↦ r = 0 ∨ r = 1)
   simp only [Nat.sub_zero] at hcardbad
   have hcf : ((Finset.range J).filter fun r ↦ r = 0 ∨ r = 1).card ≤ 2 := by
@@ -1834,7 +1834,7 @@ theorem measure_badSet_le {J N : ℕ} (hJ : 0 < J) (hJN : J ∣ N) (hp2 : ∃ i,
   have hprodN : N ^ d = N * ∏ _i ∈ Finset.univ.erase i₀, N := by
     rw [Finset.mul_prod_erase Finset.univ (fun _ : Fin d ↦ N) (Finset.mem_univ i₀)]
     simp
-  have hcount : J * (badIdx p J N).card ≤ 2 * N ^ d := by
+  have hcount : J * (q62 p J N).card ≤ 2 * N ^ d := by
     have hdvd : J * (N / J) = N := Nat.mul_div_cancel' hJN
     rw [hcardbad, hprodN]
     calc J * ((∏ _i ∈ Finset.univ.erase i₀, N) *
@@ -1844,12 +1844,12 @@ theorem measure_badSet_le {J N : ℕ} (hJ : 0 < J) (hJN : J ∣ N) (hp2 : ∃ i,
       _ = ((Finset.range J).filter fun r ↦ r = 0 ∨ r = 1).card *
             (N * ∏ _i ∈ Finset.univ.erase i₀, N) := by rw [hdvd]; ring
       _ ≤ 2 * (N * ∏ _i ∈ Finset.univ.erase i₀, N) := Nat.mul_le_mul_right _ hcf
-  have hmeas : volume (badSet p hp J N W) = ((badIdx p J N).card : ℝ≥0∞) * volume W := by
-    rw [badSet]
-    exact measure_levels p hp hW (by rw [badIdx]; exact Finset.filter_subset _ _)
+  have hmeas : volume (q45 p hp J N W) = ((q62 p J N).card : ℝ≥0∞) * volume W := by
+    rw [q45]
+    exact q40 p hp hW (by rw [q62]; exact Finset.filter_subset _ _)
   have hle1 : ((N : ℝ) ^ d) * (volume W).toReal ≤ 1 := by
     have h := (act p hp).card_mul_measure_le hW
-    rw [card_box_const] at h
+    rw [q65] at h
     have h2 := ENNReal.toReal_mono (volume_ne_top (Set.univ : Set UnitAddCircle)) h
     rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, UnitAddCircle.measure_univ,
       ENNReal.toReal_one, Nat.cast_pow] at h2
@@ -1858,24 +1858,24 @@ theorem measure_badSet_le {J N : ℕ} (hJ : 0 < J) (hJN : J ∣ N) (hp2 : ∃ i,
   have hw0 : (0 : ℝ) ≤ (volume W).toReal := ENNReal.toReal_nonneg
   have hJR : (0 : ℝ) < J := by exact_mod_cast hJ
   rw [le_div_iff₀ hJR]
-  have hcountR : (J : ℝ) * ((badIdx p J N).card : ℝ) ≤ 2 * (N : ℝ) ^ d := by
+  have hcountR : (J : ℝ) * ((q62 p J N).card : ℝ) ≤ 2 * (N : ℝ) ^ d := by
     exact_mod_cast hcount
   nlinarith [mul_le_mul_of_nonneg_right hcountR hw0, hle1, hw0]
 
 /-- **Measure claim for the good set.** -/
 theorem measure_goodSet_ge {J N j₀ : ℕ} (hJ : 0 < J) (hJN : J ∣ N) (hJN' : J ≤ N)
     (hj₀ : j₀ ≤ J) (hp2 : ∃ i, p i = 2)
-    {W : Set UnitAddCircle} (hW : (act p hp).Admissible (fun _ => N) W) {ε : ℝ}
+    {W : Set UnitAddCircle} (hW : (act p hp).q0 (fun _ => N) W) {ε : ℝ}
     (htower : 1 - ε ≤ (volume ((act p hp).tower (fun _ => N) W)).toReal) :
     (1 - ε) * (1 - (J : ℝ) / N) ^ d * (1 - (j₀ : ℝ) / J) ≤
-      (volume (goodSet p hp J N j₀ W)).toReal := by
+      (volume (q53 p hp J N j₀ W)).toReal := by
   classical
   obtain ⟨i₀, hi₀⟩ := hp2
   have hN : 0 < N := lt_of_lt_of_le hJ hJN'
-  have hgood : goodIdx p J N j₀
+  have hgood : q33 p J N j₀
       = (Fintype.piFinset fun _ : Fin d ↦ Finset.Ico J N).filter fun e ↦ j₀ ≤ L p e % J := by
     ext e
-    simp only [goodIdx, Finset.mem_filter, mem_box, Fintype.mem_piFinset, Finset.mem_Ico]
+    simp only [q33, Finset.mem_filter, q18, Fintype.mem_piFinset, Finset.mem_Ico]
     exact ⟨fun h ↦ ⟨fun i ↦ ⟨h.2.1 i, h.1 i⟩, h.2.2⟩,
       fun h ↦ ⟨fun i ↦ (h.1 i).2, fun i ↦ (h.1 i).1, h.2⟩⟩
   have hcf : ((Finset.range J).filter fun r ↦ j₀ ≤ r).card = J - j₀ := by
@@ -1884,25 +1884,25 @@ theorem measure_goodSet_ge {J N j₀ : ℕ} (hJ : 0 < J) (hJN : J ∣ N) (hJN' :
       simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
       exact ⟨fun h ↦ ⟨h.2, h.1⟩, fun h ↦ ⟨h.2, h.1⟩⟩
     rw [hEq, Nat.card_Ico]
-  have hcardgood : (goodIdx p J N j₀).card
+  have hcardgood : (q33 p J N j₀).card
       = (∏ _i ∈ Finset.univ.erase i₀, (N - J)) * ((J - j₀) * ((N - J) / J)) := by
-    rw [hgood, card_filter_scale p hp hi₀ hJ hJN' dvd_rfl hJN (fun r ↦ j₀ ≤ r), hcf]
+    rw [hgood, q59 p hp hi₀ hJ hJN' dvd_rfl hJN (fun r ↦ j₀ ≤ r), hcf]
   have hprodNJ : (N - J) ^ d = (N - J) * ∏ _i ∈ Finset.univ.erase i₀, (N - J) := by
     rw [Finset.mul_prod_erase Finset.univ (fun _ : Fin d ↦ N - J) (Finset.mem_univ i₀)]
     simp
-  have hcount : J * (goodIdx p J N j₀).card = (J - j₀) * (N - J) ^ d := by
+  have hcount : J * (q33 p J N j₀).card = (J - j₀) * (N - J) ^ d := by
     have hd : J * ((N - J) / J) = N - J := Nat.mul_div_cancel' (Nat.dvd_sub hJN dvd_rfl)
     rw [hcardgood, hprodNJ]
     calc J * ((∏ _i ∈ Finset.univ.erase i₀, (N - J)) * ((J - j₀) * ((N - J) / J)))
         = (J - j₀) * ((∏ _i ∈ Finset.univ.erase i₀, (N - J)) * (J * ((N - J) / J))) := by ring
       _ = (J - j₀) * ((N - J) * ∏ _i ∈ Finset.univ.erase i₀, (N - J)) := by rw [hd]; ring
-  have hmeasg : volume (goodSet p hp J N j₀ W)
-      = ((goodIdx p J N j₀).card : ℝ≥0∞) * volume W := by
-    rw [goodSet]
-    exact measure_levels p hp hW (by rw [goodIdx]; exact Finset.filter_subset _ _)
+  have hmeasg : volume (q53 p hp J N j₀ W)
+      = ((q33 p J N j₀).card : ℝ≥0∞) * volume W := by
+    rw [q53]
+    exact q40 p hp hW (by rw [q33]; exact Finset.filter_subset _ _)
   have htowerR : 1 - ε ≤ (N : ℝ) ^ d * (volume W).toReal := by
-    have h := (act p hp).measure_tower hW
-    rw [card_box_const] at h
+    have h := (act p hp).q16 hW
+    rw [q65] at h
     rw [h, ENNReal.toReal_mul, ENNReal.toReal_natCast, Nat.cast_pow] at htower
     exact htower
   rw [hmeasg, ENNReal.toReal_mul, ENNReal.toReal_natCast]
@@ -1915,10 +1915,10 @@ theorem measure_goodSet_ge {J N j₀ : ℕ} (hJ : 0 < J) (hJN : J ∣ N) (hJN' :
   have hsub2 : (1 : ℝ) - (j₀ : ℝ) / J = ((J - j₀ : ℕ) : ℝ) / J := by
     rw [Nat.cast_sub hj₀]
     field_simp
-  have hcountR : (J : ℝ) * ((goodIdx p J N j₀).card : ℝ)
+  have hcountR : (J : ℝ) * ((q33 p J N j₀).card : ℝ)
       = ((J - j₀ : ℕ) : ℝ) * ((N - J : ℕ) : ℝ) ^ d := by
     exact_mod_cast congrArg (fun n : ℕ ↦ (n : ℝ)) hcount
-  have hcardR : ((goodIdx p J N j₀).card : ℝ)
+  have hcardR : ((q33 p J N j₀).card : ℝ)
       = ((N - J : ℕ) : ℝ) ^ d * ((J - j₀ : ℕ) : ℝ) / J := by
     field_simp
     linarith [hcountR]
@@ -1937,12 +1937,12 @@ theorem measure_goodSet_ge {J N j₀ : ℕ} (hJ : 0 < J) (hJN : J ∣ N) (hJN' :
 
 /-- The bad set is measurable. -/
 lemma measurableSet_badSet {J N : ℕ} {W : Set UnitAddCircle} (hW : MeasurableSet W) :
-    MeasurableSet (badSet p hp J N W) :=
+    MeasurableSet (q45 p hp J N W) :=
   Finset.measurableSet_biUnion _ fun e _ ↦ (act p hp).measurable e hW
 
 /-- The good set is measurable. -/
 lemma measurableSet_goodSet {J N j₀ : ℕ} {W : Set UnitAddCircle} (hW : MeasurableSet W) :
-    MeasurableSet (goodSet p hp J N j₀ W) :=
+    MeasurableSet (q53 p hp J N j₀ W) :=
   Finset.measurableSet_biUnion _ fun e _ ↦ (act p hp).measurable e hW
 
 end Erdos994
@@ -1955,12 +1955,12 @@ section
 /-!
 # Assembly of Marstrand's counterexample
 
-Scales `s = 0, 1, …`: `blockLen s := 2^(s+5)`, `primeList s` = all primes `≤ 2^(blockLen s)`,
-threshold `j₀ := s + 1`, `towerErr s := 2^{-(s+1)}`, `boxSide s` a multiple of `blockLen s`
-with `numPrimes s * blockLen s / boxSide s ≤ 2^{-s}`, and a tower base `base s` from
-`RokhlinTower.NatAction.exists_tower`.  Put `bigE := ⋃ s, badScale s`, so
-`volume bigE ≤ ∑ 2 / blockLen s = 1/8`.  The complements of `goodScale s` have summable
-measure, so (Borel–Cantelli) almost every `x` lies in `goodScale s` for all large `s`; for
+Scales `s = 0, 1, …`: `q1 s := 2^(s+5)`, `q10 s` = all primes `≤ 2^(q1 s)`,
+threshold `j₀ := s + 1`, `q24 s := 2^{-(s+1)}`, `q20 s` a multiple of `q1 s`
+with `q4 s * q1 s / q20 s ≤ 2^{-s}`, and a tower base `base s` from
+`RokhlinTower.q7.q69`.  Put `bigE := ⋃ s, q58 s`, so
+`volume bigE ≤ ∑ 2 / q1 s = 1/8`.  The complements of `q11 s` have summable
+measure, so (Borel–Cantelli) almost every `x` lies in `q11 s` for all large `s`; for
 such `s` the scale `j_s(x) ≥ s + 1` satisfies `visitAverage bigE x (2^{j_s(x)}) ≥ 1/2`.
 Hence `limsup ≥ 1/2 > 1/8 ≥ volume bigE`, so the averages do not converge to `volume bigE`.
 Finally transfer from the circle to `ℝ` (`Int.fract (k * α)` is the class of `k • α`).
@@ -1976,148 +1976,148 @@ open RokhlinTower
 open scoped Classical
 
 /-- The block length at scale `s`. -/
-def blockLen (s : ℕ) : ℕ := 2 ^ (s + 5)
+def q1 (s : ℕ) : ℕ := 2 ^ (s + 5)
 
-/-- The primes up to `2 ^ blockLen s`, as a finset. -/
-def primeFinset (s : ℕ) : Finset ℕ :=
-  (Finset.range (2 ^ blockLen s + 1)).filter Nat.Prime
+/-- The primes up to `2 ^ q1 s`, as a finset. -/
+def q13 (s : ℕ) : Finset ℕ :=
+  (Finset.range (2 ^ q1 s + 1)).filter Nat.Prime
 
-/-- The number of primes up to `2 ^ blockLen s`. -/
-def numPrimes (s : ℕ) : ℕ := (primeFinset s).card
+/-- The number of primes up to `2 ^ q1 s`. -/
+def q4 (s : ℕ) : ℕ := (q13 s).card
 
-/-- The increasing enumeration of the primes up to `2 ^ blockLen s`. -/
-def primeList (s : ℕ) : Fin (numPrimes s) → ℕ := (primeFinset s).orderEmbOfFin rfl
+/-- The increasing enumeration of the primes up to `2 ^ q1 s`. -/
+def q10 (s : ℕ) : Fin (q4 s) → ℕ := (q13 s).orderEmbOfFin rfl
 
 /-- The box side at scale `s`. -/
-def boxSide (s : ℕ) : ℕ := blockLen s * (numPrimes s * 2 ^ s + 1)
+def q20 (s : ℕ) : ℕ := q1 s * (q4 s * 2 ^ s + 1)
 
 /-- The tower error at scale `s`. -/
-noncomputable def towerErr (s : ℕ) : ℝ := (1 / 2) ^ (s + 1)
+noncomputable def q24 (s : ℕ) : ℝ := (1 / 2) ^ (s + 1)
 
 /-- The block length is at least `3`, as required by the counting lemmas. -/
-lemma three_le_blockLen (s : ℕ) : 3 ≤ blockLen s := by
+lemma q30 (s : ℕ) : 3 ≤ q1 s := by
   have : (2:ℕ) ^ 5 ≤ 2 ^ (s + 5) := Nat.pow_le_pow_right (by norm_num) (by omega)
-  simpa [blockLen] using le_trans (by norm_num) this
+  simpa [q1] using le_trans (by norm_num) this
 
-/-- Membership in `primeFinset s` means being a prime at most `2 ^ blockLen s`. -/
-lemma mem_primeFinset {s q : ℕ} : q ∈ primeFinset s ↔ q.Prime ∧ q ≤ 2 ^ blockLen s := by
-  simp [primeFinset, Finset.mem_filter, Finset.mem_range, and_comm]
+/-- Membership in `q13 s` means being a prime at most `2 ^ q1 s`. -/
+lemma q63 {s q : ℕ} : q ∈ q13 s ↔ q.Prime ∧ q ≤ 2 ^ q1 s := by
+  simp [q13, Finset.mem_filter, Finset.mem_range, and_comm]
 
-/-- The enumeration takes values in `primeFinset s`. -/
-lemma primeList_mem (s : ℕ) (i : Fin (numPrimes s)) : primeList s i ∈ primeFinset s :=
-  (primeFinset s).orderEmbOfFin_mem rfl i
+/-- The enumeration takes values in `q13 s`. -/
+lemma primeList_mem (s : ℕ) (i : Fin (q4 s)) : q10 s i ∈ q13 s :=
+  (q13 s).orderEmbOfFin_mem rfl i
 
-/-- Every entry of `primeList s` is prime. -/
-lemma primeList_prime (s : ℕ) : ∀ i, (primeList s i).Prime :=
-  fun i ↦ (mem_primeFinset.mp (primeList_mem s i)).1
+/-- Every entry of `q10 s` is prime. -/
+lemma q15 (s : ℕ) : ∀ i, (q10 s i).Prime :=
+  fun i ↦ (q63.mp (primeList_mem s i)).1
 
-/-- The enumeration `primeList s` is injective. -/
-lemma primeList_injective (s : ℕ) : Function.Injective (primeList s) :=
-  ((primeFinset s).orderEmbOfFin rfl).injective
+/-- The enumeration `q10 s` is injective. -/
+lemma q54 (s : ℕ) : Function.Injective (q10 s) :=
+  ((q13 s).orderEmbOfFin rfl).injective
 
-/-- `primeList s` enumerates exactly the primes `≤ 2 ^ blockLen s`. -/
-lemma primeList_primesUpTo (s : ℕ) : PrimesUpTo (primeList s) (blockLen s) := by
-  refine ⟨primeList_injective s, fun q hq hle ↦ ?_⟩
-  have hmem : q ∈ primeFinset s := mem_primeFinset.mpr ⟨hq, hle⟩
-  have hr : Set.range (primeList s) = ↑(primeFinset s) :=
-    Finset.range_orderEmbOfFin (primeFinset s) rfl
-  have hq' : q ∈ Set.range (primeList s) := by
+/-- `q10 s` enumerates exactly the primes `≤ 2 ^ q1 s`. -/
+lemma q50 (s : ℕ) : q67 (q10 s) (q1 s) := by
+  refine ⟨q54 s, fun q hq hle ↦ ?_⟩
+  have hmem : q ∈ q13 s := q63.mpr ⟨hq, hle⟩
+  have hr : Set.range (q10 s) = ↑(q13 s) :=
+    Finset.range_orderEmbOfFin (q13 s) rfl
+  have hq' : q ∈ Set.range (q10 s) := by
     rw [hr]
     exact_mod_cast hmem
   obtain ⟨i, hi⟩ := hq'
   exact ⟨i, hi⟩
 
-/-- The prime `2` occurs in `primeList s`. -/
-lemma primeList_two (s : ℕ) : ∃ i, primeList s i = 2 := by
-  have hb : 0 < blockLen s := by have := three_le_blockLen s; omega
-  have h2 : (2:ℕ) ≤ 2 ^ blockLen s := by
+/-- The prime `2` occurs in `q10 s`. -/
+lemma q56 (s : ℕ) : ∃ i, q10 s i = 2 := by
+  have hb : 0 < q1 s := by have := q30 s; omega
+  have h2 : (2:ℕ) ≤ 2 ^ q1 s := by
     calc (2:ℕ) = 2 ^ 1 := (pow_one 2).symm
-      _ ≤ 2 ^ blockLen s := Nat.pow_le_pow_right (by norm_num) hb
-  exact (primeList_primesUpTo s).2 2 Nat.prime_two h2
+      _ ≤ 2 ^ q1 s := Nat.pow_le_pow_right (by norm_num) hb
+  exact (q50 s).2 2 Nat.prime_two h2
 
-/-- There is at least one prime below `2 ^ blockLen s`. -/
-lemma one_le_numPrimes (s : ℕ) : 1 ≤ numPrimes s := by
-  obtain ⟨i, _⟩ := primeList_two s
-  have : 0 < numPrimes s := i.pos
+/-- There is at least one prime below `2 ^ q1 s`. -/
+lemma one_le_numPrimes (s : ℕ) : 1 ≤ q4 s := by
+  obtain ⟨i, _⟩ := q56 s
+  have : 0 < q4 s := i.pos
   omega
 
 /-- The block length divides the box side. -/
-lemma blockLen_dvd_boxSide (s : ℕ) : blockLen s ∣ boxSide s := ⟨_, rfl⟩
+lemma q51 (s : ℕ) : q1 s ∣ q20 s := ⟨_, rfl⟩
 
 /-- The block length is at most the box side. -/
-lemma blockLen_le_boxSide (s : ℕ) : blockLen s ≤ boxSide s := by
-  have h : 1 ≤ numPrimes s * 2 ^ s + 1 := by omega
-  simpa [boxSide] using Nat.le_mul_of_pos_right (blockLen s) (by omega)
+lemma q35 (s : ℕ) : q1 s ≤ q20 s := by
+  have h : 1 ≤ q4 s * 2 ^ s + 1 := by omega
+  simpa [q20] using Nat.le_mul_of_pos_right (q1 s) (by omega)
 
 /-- The box side is positive. -/
-lemma boxSide_pos (s : ℕ) : 0 < boxSide s :=
-  lt_of_lt_of_le (by have := three_le_blockLen s; omega) (blockLen_le_boxSide s)
+lemma q73 (s : ℕ) : 0 < q20 s :=
+  lt_of_lt_of_le (by have := q30 s; omega) (q35 s)
 
 /-- The tower error is positive. -/
-lemma towerErr_pos (s : ℕ) : 0 < towerErr s := by
-  unfold towerErr
+lemma q72 (s : ℕ) : 0 < q24 s := by
+  unfold q24
   positivity
 
 /-- The tower error is at most `1`. -/
-lemma towerErr_le_one (s : ℕ) : towerErr s ≤ 1 := by
-  unfold towerErr
+lemma towerErr_le_one (s : ℕ) : q24 s ≤ 1 := by
+  unfold q24
   exact pow_le_one₀ (by norm_num) (by norm_num)
 
-/-- The `ℕ^{numPrimes s}`-action at scale `s`. -/
-noncomputable abbrev scaleAct (s : ℕ) :
-    NatAction (volume : Measure UnitAddCircle) (numPrimes s) :=
-  act (primeList s) (primeList_prime s)
+/-- The `ℕ^{q4 s}`-action at scale `s`. -/
+noncomputable abbrev q68 (s : ℕ) :
+    q7 (volume : Measure UnitAddCircle) (q4 s) :=
+  act (q10 s) (q15 s)
 
 /-- Existence of a tower base at scale `s`, from the Avila–Candela tower theorem. -/
-lemma exists_base (s : ℕ) : ∃ W : Set UnitAddCircle,
-    (scaleAct s).Admissible (fun _ ↦ boxSide s) W ∧
-      1 - towerErr s ≤ (volume ((scaleAct s).tower (fun _ ↦ boxSide s) W)).toReal := by
+lemma q64 (s : ℕ) : ∃ W : Set UnitAddCircle,
+    (q68 s).q0 (fun _ ↦ q20 s) W ∧
+      1 - q24 s ≤ (volume ((q68 s).tower (fun _ ↦ q20 s) W)).toReal := by
   have : IsProbabilityMeasure (volume : Measure UnitAddCircle) := ⟨UnitAddCircle.measure_univ⟩
-  exact RokhlinTower.NatAction.exists_tower _
-    (smoothAction_free (primeList s) (primeList_prime s) (primeList_injective s)) _
-    (fun _ ↦ boxSide_pos s) (towerErr_pos s)
+  exact RokhlinTower.q7.q69 _
+    (smoothAction_free (q10 s) (q15 s) (q54 s)) _
+    (fun _ ↦ q73 s) (q72 s)
 
 /-- The tower base at scale `s`. -/
-noncomputable def base (s : ℕ) : Set UnitAddCircle := (exists_base s).choose
+noncomputable def base (s : ℕ) : Set UnitAddCircle := (q64 s).choose
 
-/-- The chosen base is admissible for the box of side `boxSide s`. -/
-lemma base_admissible (s : ℕ) : (scaleAct s).Admissible (fun _ ↦ boxSide s) (base s) :=
-  (exists_base s).choose_spec.1
+/-- The chosen base is admissible for the box of side `q20 s`. -/
+lemma q46 (s : ℕ) : (q68 s).q0 (fun _ ↦ q20 s) (base s) :=
+  (q64 s).choose_spec.1
 
 /-- The chosen base is measurable. -/
-lemma measurableSet_base (s : ℕ) : MeasurableSet (base s) := (base_admissible s).1
+lemma q57 (s : ℕ) : MeasurableSet (base s) := (q46 s).1
 
-/-- The tower over the chosen base has measure at least `1 - towerErr s`. -/
+/-- The tower over the chosen base has measure at least `1 - q24 s`. -/
 lemma base_tower (s : ℕ) :
-    1 - towerErr s ≤ (volume ((scaleAct s).tower (fun _ ↦ boxSide s) (base s))).toReal :=
-  (exists_base s).choose_spec.2
+    1 - q24 s ≤ (volume ((q68 s).tower (fun _ ↦ q20 s) (base s))).toReal :=
+  (q64 s).choose_spec.2
 
 /-- The bad set at scale `s`. -/
-noncomputable def badScale (s : ℕ) : Set UnitAddCircle :=
-  badSet (primeList s) (primeList_prime s) (blockLen s) (boxSide s) (base s)
+noncomputable def q58 (s : ℕ) : Set UnitAddCircle :=
+  q45 (q10 s) (q15 s) (q1 s) (q20 s) (base s)
 
 /-- The good set at scale `s`. -/
-noncomputable def goodScale (s : ℕ) : Set UnitAddCircle :=
-  goodSet (primeList s) (primeList_prime s) (blockLen s) (boxSide s) (s + 1) (base s)
+noncomputable def q11 (s : ℕ) : Set UnitAddCircle :=
+  q53 (q10 s) (q15 s) (q1 s) (q20 s) (s + 1) (base s)
 
 /-- The counterexample on the circle. -/
-noncomputable def bigE : Set UnitAddCircle := ⋃ s, badScale s
+noncomputable def bigE : Set UnitAddCircle := ⋃ s, q58 s
 
 /-- The bad set at scale `s` is measurable. -/
-lemma measurableSet_badScale (s : ℕ) : MeasurableSet (badScale s) :=
-  measurableSet_badSet _ _ (measurableSet_base s)
+lemma measurableSet_badScale (s : ℕ) : MeasurableSet (q58 s) :=
+  measurableSet_badSet _ _ (q57 s)
 
 /-- The good set at scale `s` is measurable. -/
-lemma measurableSet_goodScale (s : ℕ) : MeasurableSet (goodScale s) :=
-  measurableSet_goodSet _ _ (measurableSet_base s)
+lemma measurableSet_goodScale (s : ℕ) : MeasurableSet (q11 s) :=
+  measurableSet_goodSet _ _ (q57 s)
 
 /-- The circle counterexample is measurable. -/
-lemma measurableSet_bigE : MeasurableSet bigE :=
+lemma q37 : MeasurableSet bigE :=
   MeasurableSet.iUnion fun s ↦ measurableSet_badScale s
 
 /-- The block length is positive. -/
-lemma blockLen_pos (s : ℕ) : 0 < blockLen s := by
-  have := three_le_blockLen s
+lemma q47 (s : ℕ) : 0 < q1 s := by
+  have := q30 s
   omega
 
 /-- The unit circle has total volume one. -/
@@ -2125,20 +2125,20 @@ lemma isProbabilityMeasure_circle : IsProbabilityMeasure (volume : Measure UnitA
   ⟨UnitAddCircle.measure_univ⟩
 
 /-- The circle has finite volume. -/
-lemma volume_circle_ne_top (A : Set UnitAddCircle) : volume A ≠ ∞ := by
+lemma q22 (A : Set UnitAddCircle) : volume A ≠ ∞ := by
   have := isProbabilityMeasure_circle
   exact measure_ne_top _ _
 
-/-- The bad set at scale `s` has measure at most `2 / blockLen s`. -/
+/-- The bad set at scale `s` has measure at most `2 / q1 s`. -/
 lemma measure_badScale_le (s : ℕ) :
-    (volume (badScale s)).toReal ≤ 2 / (blockLen s : ℝ) :=
-  measure_badSet_le (primeList s) (primeList_prime s) (blockLen_pos s)
-    (blockLen_dvd_boxSide s) (primeList_two s) (base_admissible s)
+    (volume (q58 s)).toReal ≤ 2 / (q1 s : ℝ) :=
+  measure_badSet_le (q10 s) (q15 s) (q47 s)
+    (q51 s) (q56 s) (q46 s)
 
 /-- Explicit form of the scale-`s` measure bound as a geometric term. -/
-lemma two_div_blockLen (s : ℕ) : 2 / (blockLen s : ℝ) = (1 / 16) * (1 / 2) ^ s := by
-  have h : ((blockLen s : ℕ) : ℝ) = 2 ^ (s + 5) := by
-    simp [blockLen]
+lemma two_div_blockLen (s : ℕ) : 2 / (q1 s : ℝ) = (1 / 16) * (1 / 2) ^ s := by
+  have h : ((q1 s : ℕ) : ℝ) = 2 ^ (s + 5) := by
+    simp [q1]
   rw [h, pow_add]
   rw [div_pow, one_pow]
   field_simp
@@ -2146,8 +2146,8 @@ lemma two_div_blockLen (s : ℕ) : 2 / (blockLen s : ℝ) = (1 / 16) * (1 / 2) ^
 
 /-- Geometric bound for the measure of the bad set at scale `s`. -/
 lemma volume_badScale_le (s : ℕ) :
-    volume (badScale s) ≤ ENNReal.ofReal ((1 / 16) * (1 / 2) ^ s) := by
-  rw [ENNReal.le_ofReal_iff_toReal_le (volume_circle_ne_top _) (by positivity)]
+    volume (q58 s) ≤ ENNReal.ofReal ((1 / 16) * (1 / 2) ^ s) := by
+  rw [ENNReal.le_ofReal_iff_toReal_le (q22 _) (by positivity)]
   rw [← two_div_blockLen]
   exact measure_badScale_le s
 
@@ -2156,7 +2156,7 @@ lemma volume_bigE_le : volume bigE ≤ ENNReal.ofReal (1 / 8) := by
   have hsum : ∑' s : ℕ, ((1 : ℝ) / 16) * (1 / 2) ^ s = 1 / 8 := by
     rw [tsum_mul_left, tsum_geometric_two]
     norm_num
-  calc volume bigE ≤ ∑' s : ℕ, volume (badScale s) := measure_iUnion_le _
+  calc volume bigE ≤ ∑' s : ℕ, volume (q58 s) := measure_iUnion_le _
     _ ≤ ∑' s : ℕ, ENNReal.ofReal ((1 / 16) * (1 / 2) ^ s) :=
         ENNReal.tsum_le_tsum fun s ↦ volume_badScale_le s
     _ = ENNReal.ofReal (1 / 8) := by
@@ -2164,26 +2164,26 @@ lemma volume_bigE_le : volume bigE ≤ ENNReal.ofReal (1 / 8) := by
           (summable_geometric_two.mul_left _), hsum]
 
 /-- Real form of the volume bound for `bigE`. -/
-lemma toReal_volume_bigE_le : (volume bigE).toReal ≤ 1 / 8 :=
+lemma q48 : (volume bigE).toReal ≤ 1 / 8 :=
   ENNReal.toReal_le_of_le_ofReal (by norm_num) volume_bigE_le
 
 /-- The real value of the block length. -/
-lemma blockLen_cast (s : ℕ) : ((blockLen s : ℕ) : ℝ) = 32 * 2 ^ s := by
+lemma blockLen_cast (s : ℕ) : ((q1 s : ℕ) : ℝ) = 32 * 2 ^ s := by
   have : ((2:ℝ) ^ (s + 5)) = 2 ^ s * 32 := by
     rw [pow_add]
     norm_num
-  simp [blockLen, this]
+  simp [q1, this]
   ring
 
 /-- The real value of the box side. -/
 lemma boxSide_cast (s : ℕ) :
-    ((boxSide s : ℕ) : ℝ) = (blockLen s : ℝ) * ((numPrimes s : ℝ) * 2 ^ s + 1) := by
-  simp only [boxSide, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_pow, Nat.cast_ofNat]
+    ((q20 s : ℕ) : ℝ) = (q1 s : ℝ) * ((q4 s : ℝ) * 2 ^ s + 1) := by
+  simp only [q20, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- The threshold `s + 1` is at most the block length. -/
-lemma succ_le_blockLen (s : ℕ) : s + 1 ≤ blockLen s := by
+lemma q60 (s : ℕ) : s + 1 ≤ q1 s := by
   have h : s + 5 < 2 ^ (s + 5) := Nat.lt_two_pow_self
-  simp only [blockLen]
+  simp only [q1]
   omega
 
 /-- Bernoulli bound for the `(3/2)^s` growth used below. -/
@@ -2195,19 +2195,19 @@ lemma bernoulli_three_halves (s : ℕ) : 1 + (s : ℝ) / 2 ≤ (3 / 2) ^ s := by
     _ ≤ (3 / 2) ^ s := h
 
 /-- Comparison of the two geometric rates used below. -/
-lemma half_pow_le (s : ℕ) : ((1 : ℝ) / 2) ^ s ≤ (3 / 4) ^ s :=
+lemma q74 (s : ℕ) : ((1 : ℝ) / 2) ^ s ≤ (3 / 4) ^ s :=
   pow_le_pow_left₀ (by norm_num) (by norm_num) s
 
 /-- The tower error is dominated by `(3/4)^s`. -/
-lemma towerErr_le (s : ℕ) : towerErr s ≤ (3 / 4) ^ s := by
-  have h : towerErr s ≤ (1 / 2 : ℝ) ^ s := by
-    unfold towerErr
+lemma towerErr_le (s : ℕ) : q24 s ≤ (3 / 4) ^ s := by
+  have h : q24 s ≤ (1 / 2 : ℝ) ^ s := by
+    unfold q24
     rw [pow_succ]
     nlinarith [pow_nonneg (by norm_num : (0:ℝ) ≤ 1/2) s]
-  exact h.trans (half_pow_le s)
+  exact h.trans (q74 s)
 
 /-- The threshold term is dominated by `(3/4)^s`. -/
-lemma thresholdTerm_le (s : ℕ) : ((s : ℝ) + 1) / (blockLen s : ℝ) ≤ (3 / 4) ^ s := by
+lemma thresholdTerm_le (s : ℕ) : ((s : ℝ) + 1) / (q1 s : ℝ) ≤ (3 / 4) ^ s := by
   have hpos : (0 : ℝ) < 32 * 2 ^ s := by positivity
   rw [blockLen_cast, div_le_iff₀ hpos]
   have hb := bernoulli_three_halves s
@@ -2220,16 +2220,16 @@ lemma thresholdTerm_le (s : ℕ) : ((s : ℝ) + 1) / (blockLen s : ℝ) ≤ (3 /
 
 /-- The tower-shape term is dominated by `2^{-s}`. -/
 lemma primeTerm_le (s : ℕ) :
-    (numPrimes s : ℝ) * ((blockLen s : ℝ) / (boxSide s : ℝ)) ≤ (1 / 2 : ℝ) ^ s := by
-  have hB : (0 : ℝ) < (blockLen s : ℝ) := by
-    exact_mod_cast blockLen_pos s
-  have hD : (1 : ℝ) ≤ (numPrimes s : ℝ) := by
+    (q4 s : ℝ) * ((q1 s : ℝ) / (q20 s : ℝ)) ≤ (1 / 2 : ℝ) ^ s := by
+  have hB : (0 : ℝ) < (q1 s : ℝ) := by
+    exact_mod_cast q47 s
+  have hD : (1 : ℝ) ≤ (q4 s : ℝ) := by
     exact_mod_cast one_le_numPrimes s
-  have hden : (0 : ℝ) < (numPrimes s : ℝ) * 2 ^ s + 1 := by positivity
+  have hden : (0 : ℝ) < (q4 s : ℝ) * 2 ^ s + 1 := by positivity
   rw [boxSide_cast]
-  have hrw : (numPrimes s : ℝ) * ((blockLen s : ℝ) /
-      ((blockLen s : ℝ) * ((numPrimes s : ℝ) * 2 ^ s + 1)))
-      = (numPrimes s : ℝ) / ((numPrimes s : ℝ) * 2 ^ s + 1) := by
+  have hrw : (q4 s : ℝ) * ((q1 s : ℝ) /
+      ((q1 s : ℝ) * ((q4 s : ℝ) * 2 ^ s + 1)))
+      = (q4 s : ℝ) / ((q4 s : ℝ) * 2 ^ s + 1) := by
     field_simp
   rw [hrw, div_le_iff₀ hden]
   have hp : ((1:ℝ) / 2) ^ s * 2 ^ s = 1 := by
@@ -2245,84 +2245,84 @@ lemma three_factor_bound {x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤
 
 /-- A linear lower bound for the measure of the good set at scale `s`. -/
 lemma measure_goodScale_ge (s : ℕ) :
-    1 - towerErr s - (numPrimes s : ℝ) * ((blockLen s : ℝ) / (boxSide s : ℝ))
-        - ((s : ℝ) + 1) / (blockLen s : ℝ) ≤ (volume (goodScale s)).toReal := by
-  have hmain := measure_goodSet_ge (primeList s) (primeList_prime s) (blockLen_pos s)
-    (blockLen_dvd_boxSide s) (blockLen_le_boxSide s) (succ_le_blockLen s) (primeList_two s)
-    (base_admissible s) (base_tower s)
-  set a : ℝ := (blockLen s : ℝ) / (boxSide s : ℝ) with ha
-  set x : ℝ := towerErr s with hxdef
-  set y : ℝ := (numPrimes s : ℝ) * a with hy
-  set z : ℝ := ((s : ℝ) + 1) / (blockLen s : ℝ) with hz
-  have hcast : ((s + 1 : ℕ) : ℝ) / (blockLen s : ℝ) = z := by
+    1 - q24 s - (q4 s : ℝ) * ((q1 s : ℝ) / (q20 s : ℝ))
+        - ((s : ℝ) + 1) / (q1 s : ℝ) ≤ (volume (q11 s)).toReal := by
+  have hmain := measure_goodSet_ge (q10 s) (q15 s) (q47 s)
+    (q51 s) (q35 s) (q60 s) (q56 s)
+    (q46 s) (base_tower s)
+  set a : ℝ := (q1 s : ℝ) / (q20 s : ℝ) with ha
+  set x : ℝ := q24 s with hxdef
+  set y : ℝ := (q4 s : ℝ) * a with hy
+  set z : ℝ := ((s : ℝ) + 1) / (q1 s : ℝ) with hz
+  have hcast : ((s + 1 : ℕ) : ℝ) / (q1 s : ℝ) = z := by
     rw [hz]
     push_cast
     ring
   rw [hcast] at hmain
-  have hx0 : 0 ≤ x := (towerErr_pos s).le
+  have hx0 : 0 ≤ x := (q72 s).le
   have hx1 : x ≤ 1 := towerErr_le_one s
   have ha0 : 0 ≤ a := by positivity
   have ha1 : a ≤ 1 := by
-    rw [ha, div_le_one (by exact_mod_cast boxSide_pos s)]
-    exact_mod_cast blockLen_le_boxSide s
+    rw [ha, div_le_one (by exact_mod_cast q73 s)]
+    exact_mod_cast q35 s
   have hy0 : 0 ≤ y := by positivity
   have hz0 : 0 ≤ z := by positivity
   have hz1 : z ≤ 1 := by
-    rw [hz, div_le_one (by exact_mod_cast blockLen_pos s)]
-    have := succ_le_blockLen s
-    have : ((s : ℝ) + 1) ≤ ((blockLen s : ℕ) : ℝ) := by exact_mod_cast this
+    rw [hz, div_le_one (by exact_mod_cast q47 s)]
+    have := q60 s
+    have : ((s : ℝ) + 1) ≤ ((q1 s : ℕ) : ℝ) := by exact_mod_cast this
     exact this
-  have hber : 1 - y ≤ (1 - a) ^ (numPrimes s) := by
-    have h := one_add_mul_le_pow (a := -a) (by linarith) (numPrimes s)
-    calc 1 - y = 1 + (numPrimes s : ℝ) * (-a) := by rw [hy]; ring
-      _ ≤ (1 + -a) ^ (numPrimes s) := h
-      _ = (1 - a) ^ (numPrimes s) := by ring_nf
-  have step1 : (1 - x) * (1 - y) ≤ (1 - x) * (1 - a) ^ (numPrimes s) :=
+  have hber : 1 - y ≤ (1 - a) ^ (q4 s) := by
+    have h := one_add_mul_le_pow (a := -a) (by linarith) (q4 s)
+    calc 1 - y = 1 + (q4 s : ℝ) * (-a) := by rw [hy]; ring
+      _ ≤ (1 + -a) ^ (q4 s) := h
+      _ = (1 - a) ^ (q4 s) := by ring_nf
+  have step1 : (1 - x) * (1 - y) ≤ (1 - x) * (1 - a) ^ (q4 s) :=
     mul_le_mul_of_nonneg_left hber (by linarith)
-  have step2 : (1 - x) * (1 - y) * (1 - z) ≤ (1 - x) * (1 - a) ^ (numPrimes s) * (1 - z) :=
+  have step2 : (1 - x) * (1 - y) * (1 - z) ≤ (1 - x) * (1 - a) ^ (q4 s) * (1 - z) :=
     mul_le_mul_of_nonneg_right step1 (by linarith)
   have step3 : 1 - x - y - z ≤ (1 - x) * (1 - y) * (1 - z) :=
     three_factor_bound hx0 hy0 hz0 hz1
-  rw [goodScale]
+  rw [q11]
   linarith [hmain]
 
 /-- The complement of the good set at scale `s` is small. -/
 lemma toReal_volume_compl_goodScale_le (s : ℕ) :
-    (volume (goodScale s)ᶜ).toReal ≤ 3 * (3 / 4) ^ s := by
-  have hle : volume (goodScale s) ≤ 1 := by
-    calc volume (goodScale s) ≤ volume (univ : Set UnitAddCircle) := measure_mono (subset_univ _)
+    (volume (q11 s)ᶜ).toReal ≤ 3 * (3 / 4) ^ s := by
+  have hle : volume (q11 s) ≤ 1 := by
+    calc volume (q11 s) ≤ volume (univ : Set UnitAddCircle) := measure_mono (subset_univ _)
       _ = 1 := UnitAddCircle.measure_univ
-  have hcompl : volume (goodScale s)ᶜ = 1 - volume (goodScale s) := by
-    rw [measure_compl (measurableSet_goodScale s) (volume_circle_ne_top _),
+  have hcompl : volume (q11 s)ᶜ = 1 - volume (q11 s) := by
+    rw [measure_compl (measurableSet_goodScale s) (q22 _),
       UnitAddCircle.measure_univ]
-  have htoReal : (volume (goodScale s)ᶜ).toReal = 1 - (volume (goodScale s)).toReal := by
+  have htoReal : (volume (q11 s)ᶜ).toReal = 1 - (volume (q11 s)).toReal := by
     rw [hcompl, ENNReal.toReal_sub_of_le hle (by simp)]
     simp
   rw [htoReal]
   have h1 := measure_goodScale_ge s
   have h2 := towerErr_le s
-  have h3 := (primeTerm_le s).trans (half_pow_le s)
+  have h3 := (primeTerm_le s).trans (q74 s)
   have h4 := thresholdTerm_le s
   linarith
 
 /-- Geometric bound for the measure of the complement of the good set. -/
 lemma volume_compl_goodScale_le (s : ℕ) :
-    volume (goodScale s)ᶜ ≤ ENNReal.ofReal (3 * (3 / 4) ^ s) := by
-  rw [ENNReal.le_ofReal_iff_toReal_le (volume_circle_ne_top _) (by positivity)]
+    volume (q11 s)ᶜ ≤ ENNReal.ofReal (3 * (3 / 4) ^ s) := by
+  rw [ENNReal.le_ofReal_iff_toReal_le (q22 _) (by positivity)]
   exact toReal_volume_compl_goodScale_le s
 
 /-- The complements of the good sets have summable measure. -/
-lemma tsum_volume_compl_goodScale_ne_top : ∑' s : ℕ, volume (goodScale s)ᶜ ≠ ∞ := by
+lemma tsum_volume_compl_goodScale_ne_top : ∑' s : ℕ, volume (q11 s)ᶜ ≠ ∞ := by
   have hsummable : Summable fun s : ℕ ↦ 3 * (3 / 4 : ℝ) ^ s :=
     (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left 3
-  have hle : ∑' s : ℕ, volume (goodScale s)ᶜ ≤ ∑' s : ℕ, ENNReal.ofReal (3 * (3 / 4 : ℝ) ^ s) :=
+  have hle : ∑' s : ℕ, volume (q11 s)ᶜ ≤ ∑' s : ℕ, ENNReal.ofReal (3 * (3 / 4 : ℝ) ^ s) :=
     ENNReal.tsum_le_tsum fun s ↦ volume_compl_goodScale_le s
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun s ↦ by positivity) hsummable] at hle
   exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top hle
 
 /-- Borel–Cantelli: almost every point is eventually good. -/
 lemma ae_eventually_mem_goodScale :
-    ∀ᵐ x : UnitAddCircle, ∀ᶠ s in atTop, x ∈ goodScale s := by
+    ∀ᵐ x : UnitAddCircle, ∀ᶠ s in atTop, x ∈ q11 s := by
   filter_upwards [MeasureTheory.ae_eventually_notMem tsum_volume_compl_goodScale_ne_top]
     with x hx
   filter_upwards [hx] with s hs
@@ -2330,17 +2330,17 @@ lemma ae_eventually_mem_goodScale :
 
 /-- A good point at scale `s` has a dyadic scale `j ≥ s + 1` at which at
 least half of its multiples visit `bigE`. -/
-lemma visits_of_mem_goodScale {x : UnitAddCircle} {s : ℕ} (hx : x ∈ goodScale s) :
+lemma visits_of_mem_goodScale {x : UnitAddCircle} {s : ℕ} (hx : x ∈ q11 s) :
     ∃ j : ℕ, s + 1 ≤ j ∧
       2 ^ (j - 1) ≤ ((Finset.Icc 1 (2 ^ j)).filter fun n ↦ n • x ∈ bigE).card := by
-  rw [goodScale, goodSet] at hx
+  rw [q11, q53] at hx
   simp only [Set.mem_iUnion, exists_prop] at hx
   obtain ⟨e, he, hxe⟩ := hx
   have he' := he
-  rw [goodIdx, Finset.mem_filter] at he'
-  refine ⟨L (primeList s) e % blockLen s, he'.2.2, ?_⟩
-  have hhalf := half_visits (primeList s) (primeList_prime s) (three_le_blockLen s)
-    (primeList_primesUpTo s) he (by omega) hxe
+  rw [q33, Finset.mem_filter] at he'
+  refine ⟨L (q10 s) e % q1 s, he'.2.2, ?_⟩
+  have hhalf := half_visits (q10 s) (q15 s) (q30 s)
+    (q50 s) he (by omega) hxe
   refine le_trans hhalf (Finset.card_le_card ?_)
   refine Finset.monotone_filter_right _ fun n _ hn ↦ ?_
   simp only [bigE, Set.mem_iUnion]
@@ -2348,7 +2348,7 @@ lemma visits_of_mem_goodScale {x : UnitAddCircle} {s : ℕ} (hx : x ∈ goodScal
 
 /-- Almost every point of the circle sees dyadic scales at which at least half of its
 multiples land in `bigE`. -/
-lemma ae_visits_bigE : ∀ᵐ x : UnitAddCircle, ∀ j₀ : ℕ, ∃ j : ℕ, j₀ ≤ j ∧
+lemma q66 : ∀ᵐ x : UnitAddCircle, ∀ j₀ : ℕ, ∃ j : ℕ, j₀ ≤ j ∧
     2 ^ (j - 1) ≤ ((Finset.Icc 1 (2 ^ j)).filter fun n ↦ n • x ∈ bigE).card := by
   filter_upwards [ae_eventually_mem_goodScale] with x hx j₀
   obtain ⟨s, hs, hsj⟩ := (hx.and (eventually_ge_atTop j₀)).exists
@@ -2362,7 +2362,7 @@ theorem exists_circle_counterexample :
     ∃ E : Set UnitAddCircle, MeasurableSet E ∧ (volume E).toReal ≤ 1 / 8 ∧
       ∀ᵐ x : UnitAddCircle, ∀ j₀ : ℕ, ∃ j : ℕ, j₀ ≤ j ∧
         2 ^ (j - 1) ≤ ((Finset.Icc 1 (2 ^ j)).filter fun n => n • x ∈ E).card :=
-  ⟨bigE, measurableSet_bigE, toReal_volume_bigE_le, ae_visits_bigE⟩
+  ⟨bigE, q37, q48, q66⟩
 
 /-- Integers vanish in the unit circle. -/
 lemma intCast_circle_eq_zero (m : ℤ) : ((m : ℝ) : UnitAddCircle) = 0 := by
@@ -2370,7 +2370,7 @@ lemma intCast_circle_eq_zero (m : ℤ) : ((m : ℝ) : UnitAddCircle) = 0 := by
   exact ⟨m, by simp⟩
 
 /-- The class of `Int.fract (k * α)` in the circle is `k • α`. -/
-lemma coe_fract (α : ℝ) (k : ℕ) :
+lemma q78 (α : ℝ) (k : ℕ) :
     ((Int.fract ((k : ℝ) * α) : ℝ) : UnitAddCircle) = k • ((α : ℝ) : UnitAddCircle) := by
   have h1 : Int.fract ((k : ℝ) * α) = (k : ℝ) * α + ((-⌊(k : ℝ) * α⌋ : ℤ) : ℝ) := by
     rw [Int.fract]
@@ -2385,18 +2385,18 @@ noncomputable def bigE' : Set ℝ := Ioo (0 : ℝ) 1 ∩ ((↑) : ℝ → UnitAd
 
 /-- The real counterexample is measurable. -/
 lemma measurableSet_bigE' : MeasurableSet bigE' :=
-  measurableSet_Ioo.inter ((AddCircle.measurable_mk' (a := (1 : ℝ))) measurableSet_bigE)
+  measurableSet_Ioo.inter ((AddCircle.measurable_mk' (a := (1 : ℝ))) q37)
 
 /-- The real counterexample has measure at most `1/8`. -/
 lemma volume_bigE'_le : (volume bigE').toReal ≤ 1 / 8 := by
-  have hproj := AddCircle.add_projection_respects_measure (T := 1) (t := 0) measurableSet_bigE
+  have hproj := AddCircle.add_projection_respects_measure (T := 1) (t := 0) q37
   have hsub : bigE' ⊆ (QuotientAddGroup.mk ⁻¹' bigE ∩ Ioc (0 : ℝ) (0 + 1)) := by
     intro y hy
     exact ⟨hy.2, ⟨hy.1.1, by simpa using hy.1.2.le⟩⟩
   have hle : volume bigE' ≤ volume bigE := by
     rw [hproj]
     exact measure_mono hsub
-  exact le_trans (ENNReal.toReal_mono (volume_circle_ne_top _) hle) toReal_volume_bigE_le
+  exact le_trans (ENNReal.toReal_mono (q22 _) hle) q48
 
 /-- The preimage of a circle null set under the covering map is null. -/
 lemma preimage_null {Z : Set UnitAddCircle} (hZ : MeasurableSet Z) (h0 : volume Z = 0) :
@@ -2447,12 +2447,12 @@ lemma fract_mem_bigE'_iff {α : ℝ} (hα : Irrational α) {k : ℕ} (hk : 1 ≤
       exact hirr.ne_int _ (sub_eq_zero.mp h2)
   constructor
   · intro h
-    rw [← coe_fract]
+    rw [← q78]
     exact h.2
   · intro h
     refine ⟨⟨hpos, Int.fract_lt_one _⟩, ?_⟩
     show ((Int.fract ((k : ℝ) * α) : ℝ) : UnitAddCircle) ∈ bigE
-    rw [coe_fract]
+    rw [q78]
     exact h
 
 /-- The visit averages of `bigE'` count the circle multiples landing in `bigE`. -/
@@ -2487,11 +2487,11 @@ lemma half_le_visitAverage {α : ℝ} (hα : Irrational α) {j : ℕ} (hj : 1 �
 /-- Transfer: the fractional parts `Int.fract (k * α)` are the representatives in `[0,1)` of
 `k • (α : UnitAddCircle)`; the set `E' := {x ∈ Ioo 0 1 | (x : UnitAddCircle) ∈ E}` has the
 same measure as `E` and, for irrational `α`, the same visit counts. -/
-theorem exists_counterexample_ae' :
+theorem q23 :
     ∃ E : Set ℝ, MeasurableSet E ∧ E ⊆ Ioo (0 : ℝ) 1 ∧
-      ∀ᵐ α : ℝ, ¬ HasExpectedLimit E α := by
+      ∀ᵐ α : ℝ, ¬ q14 E α := by
   refine ⟨bigE', measurableSet_bigE', Set.inter_subset_left, ?_⟩
-  filter_upwards [ae_irrational, ae_pullback ae_visits_bigE] with α hα hvis
+  filter_upwards [ae_irrational, ae_pullback q66] with α hα hvis
   intro hlim
   have hc : (volume bigE').toReal < 1 / 4 := lt_of_le_of_lt volume_bigE'_le (by norm_num)
   have hev : ∀ᶠ n in atTop, visitAverage bigE' α n < 1 / 4 :=
@@ -2505,14 +2505,14 @@ theorem exists_counterexample_ae' :
   have hge := half_le_visitAverage hα hj1 hcard
   linarith
 
-/-- The explicit witness form of the target, closing `Erdos994.exists_counterexample_ae`. -/
+/-- The explicit witness form of the target, closing `Erdos994.q26`. -/
 theorem exists_counterexample_ae_final :
     ∃ E : Set ℝ, MeasurableSet E ∧ E ⊆ Ioo (0 : ℝ) 1 ∧
-      ∀ᵐ α : ℝ, ¬ HasExpectedLimit E α := exists_counterexample_ae'
+      ∀ᵐ α : ℝ, ¬ q14 E α := q23
 
 /-- **Marstrand 1970.**  Khintchine's fixed-set conjecture is false. -/
-theorem not_khintchineFixedSet_final : ¬ KhintchineFixedSet :=
-  not_khintchineFixedSet_of_exists exists_counterexample_ae'
+theorem not_khintchineFixedSet_final : ¬ q19 :=
+  q27 q23
 
 end Erdos994
 
@@ -2533,16 +2533,16 @@ namespace Erdos994
 
 open MeasureTheory Set
 
-/-- Explicit witness form: a measurable `E ⊆ (0,1)` with `∀ᵐ α, ¬ HasExpectedLimit E α`. -/
-theorem exists_counterexample_ae :
+/-- Explicit witness form: a measurable `E ⊆ (0,1)` with `∀ᵐ α, ¬ q14 E α`. -/
+theorem q26 :
     ∃ E : Set ℝ, MeasurableSet E ∧ E ⊆ Ioo (0 : ℝ) 1 ∧
-      ∀ᵐ α : ℝ, ¬ HasExpectedLimit E α :=
-  exists_counterexample_ae'
+      ∀ᵐ α : ℝ, ¬ q14 E α :=
+  q23
 
-/-- **Marstrand's theorem:** the fixed-set Khintchine conjecture (`KhintchineFixedSet`,
+/-- **Marstrand's theorem:** the fixed-set Khintchine conjecture (`q19`,
 the exact predicate of plby/lean-proofs `Erdos994`) is false. -/
-theorem not_khintchineFixedSet : ¬ KhintchineFixedSet :=
-  not_khintchineFixedSet_of_exists exists_counterexample_ae
+theorem not_khintchineFixedSet : ¬ q19 :=
+  q27 q26
 
 end Erdos994
 

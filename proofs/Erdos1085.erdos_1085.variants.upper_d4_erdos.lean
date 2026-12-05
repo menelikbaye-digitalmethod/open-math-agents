@@ -1,247 +1,88 @@
 import FormalConjectures.ErdosProblems.«1085»
-import Mathlib.Combinatorics.SimpleGraph.Extremal.ErdosStoneSimonovits
-import Mathlib.Combinatorics.SimpleGraph.Extremal.Basic
-import Mathlib.Geometry.Euclidean.Sphere.Basic
 
-/-! Distinct parts of a unit-distance multipartite graph span orthogonal direction spaces. -/
+/-!
+Let `p + 1 = d / 2` and let `H` be the complete equipartite graph with `p + 2` parts of size `3`.
 
-open Filter
-open scoped EuclideanGeometry Finset InnerProductSpace Sym2 Topology
+Reused from the incumbent (which credits no author names): the choice of `H`; the unit-distance graph on `S` and
+the comparison of `unitDistNum` with its edge set through `Sym2.map` and `e.out`, giving `f d n ≤ ex(n, H)`; the
+step that the three points of a part are cospherical, hence affinely independent; the expansion of `‖x - y‖²` and
+the argument that the parts of a vanishing combination are orthogonal, so each part vanishes; the minimum-degree
+Erdős-Stone theorem, and the vertex-deletion induction turning it into a quadratic bound for `ex(n, H)`;
+`unitDistNum_le_choose_two` for small `n`.
 
-theorem OMA.unit_distance_closed_quadrilateral {d : ℕ} (a b c e : ℝ^d)
-    (hac : dist a c = 1) (hae : dist a e = 1) (hbc : dist b c = 1) (hbe : dist b e = 1) :
-    ⟪a - b, c - e⟫_ℝ = 0 := by
-  simp only [dist_eq_norm] at hac hae hbc hbe
-  have h₁ := congrArg (· ^ 2) hac
-  have h₂ := congrArg (· ^ 2) hae
-  have h₃ := congrArg (· ^ 2) hbc
-  have h₄ := congrArg (· ^ 2) hbe
-  simp only [norm_sub_sq_real, one_pow] at h₁ h₂ h₃ h₄
-  simp only [inner_sub_left, inner_sub_right]
-  linarith
+New here: `H`-freeness comes from one linear independence statement, for the `3 (p + 2)` vectors `(eᵢ, v (i, k))` in
+`ℝ^(p + 2) × ℝ^d`, so `3 (p + 2) ≤ (p + 2) + d`, with no difference vectors or separate block step. The asymptotics
+are read off the Turán density `π` of `H`: the induction and the bound `π (n choose 2) ≤ ex(n, H)` give
+`π ≤ p / (p + 1)`, and the error term is `(ex(n, H) / (n choose 2) - π) / 2`, which tends to `0` by Mathlib's
+`tendsto_turanDensity`.
+-/
 
-theorem OMA.unit_distance_equipartite_dimension {r d : ℕ} (hr : 1 < r)
-    (v : Fin r × Fin 3 → ℝ^d) (hv : Function.Injective v)
-    (hcross : ∀ (i j : Fin r) (a b : Fin 3), i ≠ j → dist (v (i, a)) (v (j, b)) = 1) :
-    r * 2 ≤ d := by
-  classical
-  let w (i : Fin r) (k : Fin 2) : ℝ^d := v (i, k.succ) - v (i, 0)
-  have hblock (i : Fin r) : LinearIndependent ℝ (w i) := by
-    let a : Fin r := ⟨0, by omega⟩
-    let b : Fin r := ⟨1, hr⟩
-    have hab : a ≠ b := by
-      intro h
-      have hval : (0 : ℕ) = 1 := congrArg Fin.val h
-      omega
-    obtain ⟨j, hj⟩ : ∃ j : Fin r, i ≠ j := by
-      by_cases hi : i = a
-      · exact ⟨b, hi ▸ hab⟩
-      · exact ⟨a, hi⟩
-    let point (k : Fin 3) := v (i, k)
-    have hsphere : EuclideanGeometry.Cospherical (Set.range point) := by
-      refine ⟨v (j, 0), 1, ?_⟩
-      rintro _ ⟨k, rfl⟩
-      exact hcross i j k 0 hj
-    have hinj : Function.Injective point := by
-      intro a b hab
-      exact congrArg Prod.snd (hv hab)
-    have hlin := (affineIndependent_iff_linearIndependent_vsub ℝ point 0).mp
-      (hsphere.affineIndependent (by rfl) hinj)
-    exact hlin.comp (fun k : Fin 2 => ⟨k.succ, Fin.succ_ne_zero k⟩)
-      (fun _ _ h => Fin.succ_injective _ (congrArg Subtype.val h))
-  have hortho (i j : Fin r) (a b : Fin 2) (hij : i ≠ j) :
-      ⟪w i a, w j b⟫_ℝ = 0 :=
-    OMA.unit_distance_closed_quadrilateral _ _ _ _ (hcross i j a.succ b.succ hij)
-      (hcross i j a.succ 0 hij) (hcross i j 0 b.succ hij) (hcross i j 0 0 hij)
-  have hall : LinearIndependent ℝ (fun k : Fin r × Fin 2 => w k.1 k.2) := by
-    apply linearIndependent_iff'.mpr
-    intro s f hf
-    let g (k : Fin r × Fin 2) := if k ∈ s then f k else 0
-    have hsum : ∑ k : Fin r × Fin 2, g k • w k.1 k.2 = 0 := by
-      simpa only [g, ite_smul, zero_smul, ← Finset.sum_filter, Finset.filter_mem_eq_inter,
-        Finset.univ_inter] using hf
-    let z (i : Fin r) := ∑ k : Fin 2, g (i, k) • w i k
-    have hzsum : ∑ i, z i = 0 := by
-      rw [Fintype.sum_prod_type] at hsum
-      exact hsum
-    have horthz (i j : Fin r) (hij : i ≠ j) : ⟪z i, z j⟫_ℝ = 0 := by
-      simp only [z, sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right]
-      simp [hortho, hij]
-    have hz (i : Fin r) : z i = 0 := by
-      have h := congrArg (inner ℝ (z i)) hzsum
-      rw [inner_sum, inner_zero_right, Finset.sum_eq_single i] at h
-      · exact inner_self_eq_zero.mp h
-      · exact fun j _ hji => horthz i j hji.symm
-      · simp
-    intro k hk
-    have h := (linearIndependent_iff'.mp (hblock k.1)) Finset.univ
-      (fun u => g (k.1, u)) (hz k.1) k.2 (Finset.mem_univ _)
-    simpa [g, hk] using h
-  simpa only [Fintype.card_prod, Fintype.card_fin, finrank_euclideanSpace_fin]
-    using hall.fintype_card_le_finrank
-
-noncomputable def OMA.unit_dist_graph {d : ℕ} (S : Finset (ℝ^d)) : SimpleGraph S where
-  Adj u v := dist (u : ℝ^d) (v : ℝ^d) = 1
-  symm := ⟨fun _ _ h => (dist_comm _ _).trans h⟩
-  loopless := ⟨fun u h => by
-    change dist (u : ℝ^d) (u : ℝ^d) = 1 at h
-    simp at h⟩
-
-theorem OMA.unit_dist_graph_free (d : ℕ) (hd : 4 ≤ d) (S : Finset (ℝ^d)) :
-    (SimpleGraph.completeEquipartiteGraph (d / 2 + 1) 3).Free (OMA.unit_dist_graph S) := by
-  rintro ⟨f⟩
-  let v (k : Fin (d / 2 + 1) × Fin 3) : ℝ^d := f k
-  have hv : Function.Injective v := fun _ _ h => f.injective (Subtype.ext h)
-  have hc (i j : Fin (d / 2 + 1)) (a b : Fin 3) (hij : i ≠ j) :
-      dist (v (i, a)) (v (j, b)) = 1 :=
-    f.toHom.map_adj (SimpleGraph.completeEquipartiteGraph_adj.mpr hij)
-  have := OMA.unit_distance_equipartite_dimension (by omega) v hv hc
-  omega
-
-open scoped Classical in
-theorem OMA.unit_dist_num_le_edges (d : ℕ) (S : Finset (ℝ^d)) :
-    unitDistNum S ≤ (OMA.unit_dist_graph S).edgeFinset.card := by
-  classical
-  unfold unitDistNum
-  apply Finset.card_le_card_of_surjOn (Sym2.map (fun v : S => (v : ℝ^d)))
-  intro e he
-  obtain ⟨hmem, hdist⟩ := Finset.mem_filter.mp he
-  have hrepr : s(e.out.1, e.out.2) = e := Quot.out_eq _
-  have hp := Finset.mk_mem_sym2_iff.mp (show s(e.out.1, e.out.2) ∈ S.sym2 by rwa [hrepr])
-  let x : S := ⟨e.out.1, hp.1⟩
-  let y : S := ⟨e.out.2, hp.2⟩
-  refine ⟨s(x, y), ?_, hrepr⟩
-  exact SimpleGraph.mem_edgeFinset.mpr ((SimpleGraph.mem_edgeSet (G := OMA.unit_dist_graph S)).mpr hdist)
-
-theorem OMA.unit_dist_le_extremal (d : ℕ) (hd : 4 ≤ d) (n : ℕ) :
-    Erdos1085.f d n ≤ SimpleGraph.extremalNumber n
-      (SimpleGraph.completeEquipartiteGraph (d / 2 + 1) 3) := by
-  classical
-  unfold Erdos1085.f
-  apply ciSup_le'
-  intro S
-  apply ciSup_le'
-  intro hS
-  refine (OMA.unit_dist_num_le_edges d S).trans ?_
-  have hs : Fintype.card S = n := (Fintype.card_coe S).trans hS
-  rw [← hs]
-  exact SimpleGraph.card_edgeFinset_le_extremalNumber (OMA.unit_dist_graph_free d hd S)
-
-theorem OMA.equipartite_extremal_quadratic (p : ℕ) (hp : 0 < p)
-    (ε : ℝ) (hε : 0 < ε) :
-    ∃ K : ℝ, ∀ n : ℕ,
-      (SimpleGraph.extremalNumber n (SimpleGraph.completeEquipartiteGraph (p + 1) 3) : ℝ) ≤
-      (1 - 1 / (p : ℝ) + ε) / 2 * ((n : ℝ) * ((n : ℝ) + 1)) + K := by
-  classical
-  let H := SimpleGraph.completeEquipartiteGraph (p + 1) 3
-  let c : ℝ := (1 - 1 / (p : ℝ) + ε) / 2
-  have hpR : (0 : ℝ) < p := by exact_mod_cast hp
-  have hp₁ : (1 : ℝ) ≤ p := by exact_mod_cast hp
-  have hq : 0 ≤ 1 - 1 / (p : ℝ) := sub_nonneg.mpr
-    ((div_le_iff₀ hpR).mpr (by simpa only [one_mul] using hp₁))
-  have hc : 0 ≤ c := by dsimp [c]; linarith
-  have hH : H ≠ ⊥ := by
-    rw [ne_eq, SimpleGraph.completeEquipartiteGraph_eq_bot_iff]
-    omega
-  obtain ⟨N, hN⟩ := eventually_atTop.mp
-    (SimpleGraph.eventually_completeEquipartiteGraph_isContained_of_minDegree hε p 3)
-  let M := max 1 N
-  refine ⟨(M : ℝ) ^ 2, ?_⟩
-  intro n
-  change (SimpleGraph.extremalNumber n H : ℝ) ≤
-    c * ((n : ℝ) * ((n : ℝ) + 1)) + (M : ℝ) ^ 2
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases hn : n < M
-    · have hsmall : SimpleGraph.extremalNumber n H ≤ n ^ 2 := by
-        rw [← Fintype.card_fin n, SimpleGraph.extremalNumber_le_iff]
-        intro G _ hG
-        exact G.card_edgeFinset_le_card_choose_two.trans (Nat.choose_le_pow _ _)
-      have hsq : (SimpleGraph.extremalNumber n H : ℝ) ≤ (M : ℝ) ^ 2 := by
-        exact_mod_cast hsmall.trans (Nat.pow_le_pow_left hn.le 2)
-      exact hsq.trans (le_add_of_nonneg_left (by positivity))
-    · have hMn := le_of_not_gt hn
-      have hNn : N ≤ n := (le_max_right 1 N).trans hMn
-      have h1n : 1 ≤ n := (le_max_left 1 N).trans hMn
-      let _ : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp (by omega)
-      obtain ⟨G, hDec, hG⟩ := SimpleGraph.exists_isExtremal_free (V := Fin n) hH
-      let _ := hDec
-      have hmin : (G.minDegree : ℝ) < (1 - 1 / (p : ℝ) + ε) * n := by
-        exact lt_of_not_ge (fun h => hG.prop (hN n hNn h))
-      obtain ⟨v, hv⟩ := G.exists_minimal_degree_vertex
-      have hedge : G.edgeFinset.card = SimpleGraph.extremalNumber n H := by
-        simpa only [Fintype.card_fin] using SimpleGraph.card_edgeFinset_of_isExtremal_free hG
-      have hdeleteNat : G.edgeFinset.card ≤
-          SimpleGraph.extremalNumber (n - 1) H + G.degree v := by
-        have hdel := SimpleGraph.card_edgeFinset_deleteIncidenceSet_le_extremalNumber hG.prop v
-        rw [G.card_edgeFinset_deleteIncidenceSet v, Fintype.card_fin] at hdel
-        omega
-      have hdelete : (SimpleGraph.extremalNumber n H : ℝ) ≤
-          (SimpleGraph.extremalNumber (n - 1) H : ℝ) + (G.minDegree : ℝ) := by
-        rw [← hedge, hv]
-        exact_mod_cast hdeleteNat
-      have hprev := ih (n - 1) (by omega)
-      rw [Nat.cast_sub h1n, Nat.cast_one] at hprev
-      dsimp [c] at hprev ⊢
-      nlinarith only [hdelete, hprev, hmin]
-
-theorem OMA.unit_dist_eventual_upper (d : ℕ) (hd : 4 ≤ d) (ε : ℝ) (hε : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, (Erdos1085.f d n : ℝ) ≤
-      (((d / 2 - 1 : ℕ) : ℝ) / (2 * ((d / 2 : ℕ) : ℝ)) + ε) * (n : ℝ) ^ 2 := by
-  let p := d / 2
-  have hp : 0 < p := by dsimp [p]; omega
-  let c₀ : ℝ := ((p - 1 : ℕ) : ℝ) / (2 * (p : ℝ))
-  let c : ℝ := (1 - 1 / (p : ℝ) + ε) / 2
-  have hc : c = c₀ + ε / 2 := by
-    have hpR : (p : ℝ) ≠ 0 := by exact_mod_cast hp.ne'
-    simp only [c, c₀, Nat.cast_sub hp, Nat.cast_one]
-    field_simp
-  obtain ⟨K, hK⟩ := OMA.equipartite_extremal_quadratic p hp ε hε
-  have hsmall : Tendsto (fun n : ℕ => c + c * (n : ℝ)⁻¹ + K * ((n : ℝ)⁻¹) ^ 2)
-      atTop (𝓝 c) := by
-    have hn := tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)
-    simpa only [mul_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), add_zero] using
-      ((tendsto_const_nhds (x := c)).add (hn.const_mul c)).add ((hn.pow 2).const_mul K)
-  have hlim : ∀ᶠ n : ℕ in atTop, c + c * (n : ℝ)⁻¹ + K * ((n : ℝ)⁻¹) ^ 2 < c₀ + ε :=
-    (tendsto_order.mp hsmall).2 _ (by rw [hc]; linarith)
-  filter_upwards [hlim, eventually_gt_atTop (0 : ℕ)] with n hn hpos
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hpos
-  have hf : (Erdos1085.f d n : ℝ) ≤
-      (SimpleGraph.extremalNumber n (SimpleGraph.completeEquipartiteGraph (p + 1) 3) : ℝ) := by
-    exact_mod_cast OMA.unit_dist_le_extremal d hd n
-  calc
-    (Erdos1085.f d n : ℝ) ≤ c * ((n : ℝ) * ((n : ℝ) + 1)) + K :=
-      hf.trans (hK n)
-    _ = (c + c * (n : ℝ)⁻¹ + K * ((n : ℝ)⁻¹) ^ 2) * (n : ℝ) ^ 2 := by
-      field_simp
-    _ ≤ (c₀ + ε) * (n : ℝ) ^ 2 := mul_le_mul_of_nonneg_right hn.le (sq_nonneg _)
+open Finset SimpleGraph
 
 theorem OMA.solution : type_of% @Erdos1085.erdos_1085.variants.upper_d4_erdos := by
-  intro d hd
-  let c : ℝ := ((d / 2 - 1 : ℕ) : ℝ) / (2 * ((d / 2 : ℕ) : ℝ))
-  let g (n : ℕ) : ℝ := max 0 ((Erdos1085.f d n : ℝ) / (n : ℝ) ^ 2 - c)
-  refine ⟨g, tendsto_order.mpr ⟨?_, ?_⟩, ?_⟩
-  · intro a ha
-    exact Eventually.of_forall (fun n => ha.trans_le (le_max_left _ _))
-  · intro b hb
-    filter_upwards [OMA.unit_dist_eventual_upper d hd (b / 2) (by positivity),
-      eventually_gt_atTop (0 : ℕ)] with n hn hpos
-    have hnR : (0 : ℝ) < n := by exact_mod_cast hpos
-    have hdiv := (div_le_iff₀ (sq_pos_of_pos hnR)).mpr hn
-    change (Erdos1085.f d n : ℝ) / (n : ℝ) ^ 2 ≤ c + b / 2 at hdiv
-    exact max_lt_iff.mpr ⟨hb, by linarith⟩
-  · intro n
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · have hz : Erdos1085.f d 0 = 0 := by
-        apply Nat.eq_zero_of_le_zero
-        unfold Erdos1085.f
-        apply ciSup_le'
-        intro S
-        apply ciSup_le'
-        intro hS
-        simpa only [hS, Nat.choose_zero_succ] using unitDistNum_le_choose_two S
-      simp [hz]
-    · have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-      have hmax : (Erdos1085.f d n : ℝ) / (n : ℝ) ^ 2 - c ≤ g n := le_max_right _ _
-      apply (div_le_iff₀ (sq_pos_of_pos hnR)).mp
+  classical
+  intro d _
+  obtain ⟨p, h⟩ : ∃ p, d / 2 = p + 1 := ⟨d / 2 - 1, by omega⟩
+  simp only [h, add_tsub_cancel_right]
+  let H := completeEquipartiteGraph (p + 2) 3
+  have F n : Erdos1085.f d n ≤ extremalNumber n H := ciSup_le' fun S => ciSup_le' (by
+    rintro rfl
+    let G : SimpleGraph S := ⟨fun u v => dist u.1 v.1 = 1, ⟨fun _ _ => (dist_comm _ _).trans⟩, ⟨by simp⟩⟩
+    rw [← Fintype.card_coe]
+    refine (card_le_card_of_surjOn (Sym2.map Subtype.val) fun e h => ?_).trans (card_edgeFinset_le_extremalNumber (G := G) ?_)
+    · have ⟨h, k⟩ := mem_filter.1 h
+      have h := mem_sym2_iff.1 h
+      exact ⟨s(⟨_, h _ e.out_fst_mem⟩, ⟨_, h _ e.out_snd_mem⟩), by simpa using k, Quot.out_eq e⟩
+    rintro ⟨φ⟩
+    let v k := (φ k).1
+    have C {i j} (h : i ≠ j) k l : dist (v (i, k)) (v (j, l)) = 1 := φ.toHom.map_adj h
+    have I {i j} (h : i ≠ j) k l : inner ℝ (v (i, k)) (v (j, l)) = (‖v (i, k)‖ ^ 2 + ‖v (j, l)‖ ^ 2 - 1) / 2 := by
+      have := norm_sub_sq_real (v (i, k)) (v (j, l))
+      rw [← dist_eq_norm, C h] at this
       linarith
+    have : LinearIndependent ℝ fun k => (Pi.single (M := fun _ => ℝ) k.1 1, v k) := Fintype.linearIndependent_iff.2 fun g h ⟨i, k⟩ => by
+      simp [Prod.ext_iff, funext_iff, Prod.fst_sum, Prod.snd_sum, Fintype.sum_prod_type, Fin.sum_univ_three, sum_add_distrib, Pi.single_apply] at h
+      let z i := ∑ k, g (i, k) • v (i, k)
+      have T : inner ℝ (z i) (∑ i, z i) = 0 := by simp [z, Fin.sum_univ_three, sum_add_distrib, h]
+      rw [inner_sum, sum_eq_single i (fun j _ h => by
+        simp [z, Fin.sum_univ_three, inner_add_left, inner_add_right, inner_smul_left, inner_smul_right, I h.symm]
+        grind) (by simp), inner_self_eq_zero] at T
+      have ⟨j, J⟩ := exists_ne i
+      exact affineIndependent_iff.1 (EuclideanGeometry.Cospherical.affineIndependent ⟨v (j, 0), 1, by simp [C J.symm]⟩ subset_rfl fun a b h => by simpa using φ.injective (Subtype.ext h)) univ _ (by simp [Fin.sum_univ_three, h]) T k (mem_univ k)
+    have := this.fintype_card_le_finrank
+    simp at this
+    omega)
+  have T : turanDensity H ≤ p / (p + 1) := by
+    by_contra! h
+    have ⟨q, h, Q⟩ := exists_between h
+    have ⟨N, hN⟩ := Filter.eventually_atTop.1 (eventually_completeEquipartiteGraph_isContained_of_minDegree (sub_pos.2 h) (p + 1) 3)
+    have : 0 ≤ q := le_trans (by positivity) h.le
+    let K : ℝ := extremalNumber N H
+    have J : ∀ n ≥ N, extremalNumber n H ≤ q * n * (n + 1) / 2 + K := Nat.le_induction (le_add_of_nonneg_left (by positivity)) fun n _ _ => by
+      rw [← Fintype.card_fin (n + 1), extremalNumber_le_iff_of_nonneg _ (by positivity)]
+      intro G _ hG
+      have ⟨v, hv⟩ := G.exists_minimal_degree_vertex
+      have D := card_edgeFinset_deleteIncidenceSet_le_extremalNumber hG v
+      have E := mt (hN (n + 1) (by omega)) hG
+      rw [card_edgeFinset_deleteIncidenceSet, Fintype.card_fin, tsub_le_iff_right, ← hv, ← Nat.cast_le (α := ℝ)] at D
+      rw [show 1 - 1 / ((p + 1 : ℕ) : ℝ) + (q - p / (p + 1)) = q by push_cast; field_simp; ring] at E
+      push_cast [Fintype.card_fin] at D E ⊢
+      linarith
+    have ⟨m, M⟩ := Archimedean.arch (turanDensity H + q + 2 * K) (sub_pos.2 Q)
+    have A := (isGLB_turanDensity H).1 ⟨m + N + 2, by simp, rfl⟩
+    rw [le_div_iff₀ (mod_cast Nat.choose_pos (by omega)), Nat.cast_choose_two] at A
+    have B := A.trans (J _ (by omega))
+    push_cast [nsmul_eq_mul] at M B
+    have : 0 ≤ K * (m + N + 1) := by positivity
+    have : 0 < (N + 2 : ℝ) * (m + N + 2) := by positivity
+    nlinarith
+  refine ⟨fun n => (extremalNumber n H / n.choose 2 - turanDensity H) / 2, by simpa using ((tendsto_turanDensity H).sub_const (turanDensity H)).div_const 2, fun n => ?_⟩
+  have L : Erdos1085.f d n ≤ (extremalNumber n H / n.choose 2 : ℝ) * (n * (n - 1) / 2) := by
+    rw [← Nat.cast_choose_two]
+    have h : Erdos1085.f d n ≤ n.choose 2 := ciSup_le' fun S => ciSup_le' fun h => h ▸ unitDistNum_le_choose_two S
+    by_cases k : n.choose 2 = 0
+    · simpa [k] using h
+    exact (Nat.cast_le.2 (F n)).trans_eq (by field_simp)
+  have : (0 : ℝ) ≤ extremalNumber n H / n.choose 2 * n := by positivity
+  push_cast [div_mul_eq_div_div_swap]
+  nlinarith

@@ -17,6 +17,9 @@ import FormalConjectures.Arxiv.«0805.3777».TensorRank
 -- for Holor.mul was removed and its two uses written out as Holor.mul; the closing section with
 -- the answer wrapper and the axiom printouts was removed; the final theorem is restated below as
 -- OMA.solution with the same two-line proof.
+-- Shortening (not part of the port): the target only needs R ≤ 7, so a space with four
+-- independent rank-one elements is covered by those four plus the three rows of one more element;
+-- this replaces the Nilpotent3 section (Gerstenhaber's bound). The final proof was rewritten for this.
 
 /-!
 # The maximal rank of complex `3 × 3 × 5` tensors is six
@@ -456,9 +459,6 @@ theorem eval_colCubic (B : Fin 3 → Mat) (b : Fin 3 → ℂ) :
 def crossMat (b : Fin 3 → ℂ) : Mat :=
   !![0, -b 2, b 1; b 2, 0, -b 0; -b 1, b 0, 0]
 
-theorem crossMat_mulVec (b v : Fin 3 → ℂ) : crossMat b *ᵥ v = b ⨯₃ v := by
-  ext i
-  fin_cases i <;> simp [crossMat, mulVec, dotProduct, Fin.sum_univ_three, cross_apply] <;> ring
 
 end TensorRank335
 
@@ -504,30 +504,6 @@ theorem slice_T₀ : slice T₀ = ![single 0 1 1, single 0 2 1, single 1 2 1,
 theorem ev_T₀ (i j : Fin 3) (k : Fin 5) : ev T₀ i j k = ![single 0 1 1, single 0 2 1,
     single 1 2 1, single 0 0 1 - single 1 1 1, single 1 1 1 - single 2 2 1] k i j :=
   rfl
-
-/- ### Upper bound -/
-
-/-- Rows of the six upper triangular positions. -/
-def rowIdx : Fin 6 → Fin 3 := ![0, 0, 0, 1, 1, 2]
-
-/-- Columns of the six upper triangular positions. -/
-def colIdx : Fin 6 → Fin 3 := ![0, 1, 2, 1, 2, 2]
-
-theorem coveredBy_six : CoveredBy (sliceSpan T₀) 6 := by
-  refine ⟨fun l => Pi.single (rowIdx l) 1, fun l => Pi.single (colIdx l) 1, ?_⟩
-  simp_rw [← single_eq_single_vecMulVec_single]
-  rw [sliceSpan, Submodule.span_le]
-  rintro _ ⟨k, rfl⟩
-  have h : ∀ l, single (rowIdx l) (colIdx l) (1 : ℂ) ∈
-      Submodule.span ℂ (Set.range fun l => single (rowIdx l) (colIdx l) (1 : ℂ)) :=
-    fun l => Submodule.subset_span ⟨l, rfl⟩
-  rw [slice_T₀]
-  fin_cases k
-  · exact h 1
-  · exact h 2
-  · exact h 4
-  · exact Submodule.sub_mem _ (h 0) (h 3)
-  · exact Submodule.sub_mem _ (h 3) (h 5)
 
 /- ### Lower bound -/
 
@@ -580,13 +556,9 @@ theorem not_coveredBy_five : ¬ CoveredBy (sliceSpan T₀) 5 := by
   have := congrFun (congrFun hc 0) 0
   simp [Matrix.sum_apply, vecMulVec_apply, h00, ev_T₀] at this
 
-theorem cprank_T₀ : T₀.cprank = 6 := by
-  have h6 := (cprank_le_iff T₀ 6).mpr coveredBy_six
-  have h5 : ¬ T₀.cprank ≤ 5 := fun h => not_coveredBy_five ((cprank_le_iff T₀ 5).mp h)
-  omega
-
-theorem exists_cprank_eq_six : ∃ T : Holor ℂ [3, 3, 5], T.cprank = 6 :=
-  ⟨T₀, cprank_T₀⟩
+theorem six_le_cprank_T₀ : 6 ≤ T₀.cprank := by
+  by_contra h
+  exact not_coveredBy_five ((cprank_le_iff T₀ 5).mp (by omega))
 
 end TensorRank335
 
@@ -918,15 +890,6 @@ theorem coveredBy_six_of_squarefree_colCubic (S : Submodule ℂ Mat) (B : Fin 3 
   rintro M ⟨a, b, rfl, -⟩
   exact ⟨a, b, rfl⟩
 
-theorem coveredBy_six_of_squarefree_colCubic_transpose (S : Submodule ℂ Mat) (B : Fin 3 → Mat)
-    (hB : ∀ k, B k ∈ ann S) (hsq : Squarefree (colCubic fun k => (B k)ᵀ)) : CoveredBy S 6 := by
-  refine CoveredBy.of_map_transpose
-    (coveredBy_six_of_squarefree_colCubic _ (fun k => (B k)ᵀ) (fun k => ?_) hsq)
-  rw [mem_ann]
-  rintro _ ⟨X, hX, rfl⟩
-  show dotM Xᵀ (B k)ᵀ = 0
-  rw [dotM_transpose]
-  exact mem_ann.mp (hB k) X hX
 
 end TensorRank335
 
@@ -1327,12 +1290,6 @@ theorem Kmat_apply {n : ℕ} (B : Fin n → Mat) (i : Fin 3) (k : Fin n) :
 
 -- `isHomogeneous_Kmat` is proved in the section `ReflexR` above.
 
-theorem isHomogeneous_colCubic (B : Fin 3 → Mat) : (colCubic B).IsHomogeneous 3 := by
-  rw [colCubic, det_fin_three]
-  have h := isHomogeneous_Kmat B
-  refine (((((((h 0 0).mul (h 1 1)).mul (h 2 2)).sub (((h 0 0).mul (h 1 2)).mul (h 2 1))).sub
-    (((h 0 1).mul (h 1 0)).mul (h 2 2))).add (((h 0 1).mul (h 1 2)).mul (h 2 0))).add
-    (((h 0 2).mul (h 1 0)).mul (h 2 1))).sub (((h 0 2).mul (h 1 1)).mul (h 2 0))
 
 theorem isHomogeneous_c3 (B : Fin 4 → Mat) (a b c : Fin 4) : (c3 B a b c).IsHomogeneous 3 := by
   have h := isHomogeneous_Kmat B
@@ -1697,575 +1654,42 @@ end TensorRank335
 
 end
 
-/- ## Section: `Nilpotent3` -/
-
-section
-
-/-
-# Spaces of nilpotent `3 × 3` matrices
-
-We prove Gerstenhaber's bound for `3 × 3` complex matrices: a linear space of nilpotent matrices
-has dimension at most `3`. As an application, a subspace `S` of dimension at most five that
-contains four linearly independent rank-one matrices lies in the span of six rank-one matrices.
-
-## Nilpotent bound
-
-Instead of nilpotency we work with the polynomial conditions `NilCond A`:
-`tr A = 0`, `tr (A * A) = 0`, `det A = 0` (all implied by nilpotency).
-
-* If some `A ∈ N` has `A * A ≠ 0`, then (Cayley–Hamilton) `A * A * A = 0` and `A` is conjugate to
-  the Jordan block `Jmat = E₀₁ + E₁₂` (basis `A² v, A v, v`). After conjugation `Jmat ∈ N`; the
-  conditions for `B + t • Jmat` force `B₂₀ = 0`, `B₂₁ = -B₁₀`, `tr B = 0` and
-  `B₁₀ * (2 B₀₀ + B₁₁) = 0`. Either `B₁₀ = 0` on `N` (then `N` is strictly upper triangular), or
-  `2 B₀₀ + B₁₁ = 0` on `N` and `B ↦ (B₀₀, B₁₀, B₀₁)` is injective on `N`.
-* Otherwise `A * A = 0` on `N`, so every element has vanishing adjugate, hence rank at most one,
-  and a linear space of such matrices has a common row or a common column space.
-
-## Main results
-
-* `TensorRank335.finrank_le_three_of_isNilpotent`
-* `TensorRank335.coveredBy_six_of_four_rankOne`
--/
+/- ## Section: `FourRankOne` -/
 
 namespace TensorRank335
 
 open Matrix
 
-/- ### Polynomial conditions for nilpotency -/
-
-/-- The conditions `tr A = 0`, `tr A² = 0`, `det A = 0`, which characterize nilpotent `3 × 3`
-matrices. -/
-def NilCond (A : Mat) : Prop :=
-  trace A = 0 ∧ trace (A * A) = 0 ∧ det A = 0
-
-theorem nilCond_of_isNilpotent {A : Mat} (h : IsNilpotent A) : NilCond A := by
-  refine ⟨(isNilpotent_trace_of_isNilpotent h).eq_zero,
-    (isNilpotent_trace_of_isNilpotent ((Commute.refl A).isNilpotent_mul_right h)).eq_zero, ?_⟩
-  obtain ⟨n, hn⟩ := h
-  exact (show IsNilpotent (det A) from ⟨n, by rw [← det_pow, hn, det_zero]⟩).eq_zero
-
-theorem NilCond.conj {Q A : Mat} (hQ : IsUnit Q.det) (h : NilCond A) :
-    NilCond (Q⁻¹ * A * Q) := by
-  obtain ⟨h1, h2, h3⟩ := h
-  have hmul : ∀ B : Mat, trace (Q⁻¹ * B * Q) = trace B := fun B => by
-    rw [trace_mul_comm, ← Matrix.mul_assoc, mul_nonsing_inv _ hQ, Matrix.one_mul]
-  refine ⟨by rw [hmul, h1], ?_, ?_⟩
-  · have : Q⁻¹ * A * Q * (Q⁻¹ * A * Q) = Q⁻¹ * (A * A) * Q := by
-      simp only [Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ hQ]
-    rw [this, hmul, h2]
-  · rw [det_conj' ((isUnit_iff_isUnit_det Q).mpr hQ), h3]
-
-theorem NilCond.expand {M : Mat} (h : NilCond M) :
-    M 0 0 + M 1 1 + M 2 2 = 0 ∧
-    M 0 0 * M 0 0 + M 0 1 * M 1 0 + M 0 2 * M 2 0 + (M 1 0 * M 0 1 + M 1 1 * M 1 1 + M 1 2 * M 2 1) +
-      (M 2 0 * M 0 2 + M 2 1 * M 1 2 + M 2 2 * M 2 2) = 0 ∧
-    M 0 0 * M 1 1 * M 2 2 - M 0 0 * M 1 2 * M 2 1 - M 0 1 * M 1 0 * M 2 2 + M 0 1 * M 1 2 * M 2 0 +
-      M 0 2 * M 1 0 * M 2 1 - M 0 2 * M 1 1 * M 2 0 = 0 := by
-  obtain ⟨h1, h2, h3⟩ := h
-  simp only [trace, diag_apply, Fin.sum_univ_three, mul_apply] at h1 h2
-  rw [det_fin_three] at h3
-  exact ⟨h1, h2, h3⟩
-
-/-- Cayley–Hamilton for `3 × 3` matrices. -/
-theorem cayley_hamilton3 (A : Mat) :
-    A * A * A = trace A • (A * A) - ((trace A ^ 2 - trace (A * A)) / 2) • A +
-      det A • (1 : Mat) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [mul_apply, Fin.sum_univ_three, trace, det_fin_three, one_apply] <;> ring
-
-theorem adjugate_eq3 (A : Mat) :
-    adjugate A = A * A - trace A • A + ((trace A ^ 2 - trace (A * A)) / 2) • (1 : Mat) := by
-  ext i j
-  rw [adjugate_fin_three]
-  fin_cases i <;> fin_cases j <;>
-    simp [mul_apply, Fin.sum_univ_three, trace, one_apply] <;> ring
-
-theorem NilCond.cube {A : Mat} (h : NilCond A) : A * A * A = 0 := by
-  rw [cayley_hamilton3, h.1, h.2.1, h.2.2]
-  simp
-
-theorem det_one_add_smul_three (t : ℂ) (M : Mat) :
-    det (1 + t • M) = 1 + t * trace M + t ^ 2 * ((trace M ^ 2 - trace (M * M)) / 2) +
-      t ^ 3 * det M := by
-  simp [det_fin_three, trace, mul_apply, Fin.sum_univ_three, one_apply]
-  ring
-
-/- ### Dimension bounds via evaluation at three entries -/
-
-/-- Evaluation at the three entries `(r m, c m)`. -/
-def evalL (r c : Fin 3 → Fin 3) : Mat →ₗ[ℂ] (Fin 3 → ℂ) where
-  toFun B m := B (r m) (c m)
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-theorem finrank_le_three_of_eval (N : Submodule ℂ Mat) (r c : Fin 3 → Fin 3)
-    (h : ∀ B ∈ N, (∀ m, B (r m) (c m) = 0) → B = 0) : Module.finrank ℂ N ≤ 3 := by
-  have hinj : Function.Injective ((evalL r c).comp N.subtype) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro x hx
-    exact Subtype.ext (h x x.2 fun m => congrFun hx m)
-  simpa using LinearMap.finrank_le_finrank_of_injective hinj
-
-/- ### Spaces of matrices of rank at most one -/
-
-theorem minor_eq_of_adjugate_eq_zero {M : Mat} (h : adjugate M = 0) (i j k l : Fin 3) :
-    M i j * M k l = M i l * M k j := by
-  rw [adjugate_fin_three] at h
-  have e : ∀ a b, (!![M 1 1 * M 2 2 - M 1 2 * M 2 1,
-      -(M 0 1 * M 2 2) + M 0 2 * M 2 1,
-      M 0 1 * M 1 2 - M 0 2 * M 1 1;
-      -(M 1 0 * M 2 2) + M 1 2 * M 2 0,
-      M 0 0 * M 2 2 - M 0 2 * M 2 0,
-      -(M 0 0 * M 1 2) + M 0 2 * M 1 0;
-      M 1 0 * M 2 1 - M 1 1 * M 2 0,
-      -(M 0 0 * M 2 1) + M 0 1 * M 2 0,
-      M 0 0 * M 1 1 - M 0 1 * M 1 0] : Mat) a b = 0 := fun a b => by rw [h]; rfl
-  have e00 := e 0 0
-  have e01 := e 0 1
-  have e02 := e 0 2
-  have e10 := e 1 0
-  have e11 := e 1 1
-  have e12 := e 1 2
-  have e20 := e 2 0
-  have e21 := e 2 1
-  have e22 := e 2 2
-  simp only [of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_two, empty_val',
-    cons_val_fin_one, head_cons, head_fin_const, tail_cons] at e00 e01 e02 e10 e11 e12 e20 e21 e22
-  fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;>
-    (try simp only [Fin.reduceFinMk, Fin.isValue]) <;>
-    first
-    | ring1
-    | linear_combination e00 | linear_combination -e00
-    | linear_combination e01 | linear_combination -e01
-    | linear_combination e02 | linear_combination -e02
-    | linear_combination e10 | linear_combination -e10
-    | linear_combination e11 | linear_combination -e11
-    | linear_combination e12 | linear_combination -e12
-    | linear_combination e20 | linear_combination -e20
-    | linear_combination e21 | linear_combination -e21
-    | linear_combination e22 | linear_combination -e22
-
-theorem minor_eq_of_sq_eq_zero {M : Mat} (h : NilCond M) (hsq : M * M = 0) (i j k l : Fin 3) :
-    M i j * M k l = M i l * M k j := by
-  apply minor_eq_of_adjugate_eq_zero
-  rw [adjugate_eq3, hsq, h.1]
-  simp
-
-/-- A linear space of `3 × 3` matrices all of whose `2 × 2` minors vanish has dimension at most
-three: its elements share a row space or a column space. -/
-theorem finrank_le_three_of_minors (N : Submodule ℂ Mat)
-    (hN : ∀ M ∈ N, ∀ i j k l, M i j * M k l = M i l * M k j) : Module.finrank ℂ N ≤ 3 := by
-  by_cases hA : ∃ A ∈ N, A ≠ 0
-  swap
-  · push Not at hA
-    rw [(Submodule.eq_bot_iff N).mpr hA, finrank_bot]
-    norm_num
-  obtain ⟨A, hAN, hA0⟩ := hA
-  obtain ⟨i₀, j₀, hα⟩ : ∃ i j, A i j ≠ 0 := by
-    by_contra hcon
-    push Not at hcon
-    exact hA0 (Matrix.ext hcon)
-  have key : ∀ B ∈ N, (∀ k l, A i₀ j₀ * B k l = A k j₀ * B i₀ l) ∨
-      (∀ k l, A i₀ j₀ * B k l = B k j₀ * A i₀ l) := by
-    intro B hB
-    have hAB := N.add_mem hAN hB
-    have hxy : ∀ k l, (A i₀ j₀ * B k j₀ - B i₀ j₀ * A k j₀) *
-        (A i₀ j₀ * B i₀ l - B i₀ j₀ * A i₀ l) = 0 := by
-      intro k l
-      have mA := hN A hAN i₀ j₀ k l
-      have mB := hN B hB i₀ j₀ k l
-      have mAB := hN _ hAB i₀ j₀ k l
-      simp only [Matrix.add_apply] at mAB
-      linear_combination (-(A i₀ j₀) ^ 2 - A i₀ j₀ * B i₀ j₀) * mB + A i₀ j₀ * B i₀ j₀ * mAB +
-        (-(A i₀ j₀) * B i₀ j₀ - B i₀ j₀ ^ 2) * mA
-    by_cases hx : ∀ k, A i₀ j₀ * B k j₀ - B i₀ j₀ * A k j₀ = 0
-    · left
-      intro k l
-      have mA := hN A hAN i₀ j₀ k l
-      have mB := hN B hB i₀ j₀ k l
-      have mAB := hN _ hAB i₀ j₀ k l
-      simp only [Matrix.add_apply] at mAB
-      have : A i₀ j₀ * (A i₀ j₀ * B k l - A k j₀ * B i₀ l) = 0 := by
-        linear_combination A i₀ l * hx k + A i₀ j₀ * (mAB - mA - mB) - B i₀ j₀ * mA
-      have := (mul_eq_zero.mp this).resolve_left hα
-      linear_combination this
-    · right
-      push Not at hx
-      obtain ⟨k₁, hk₁⟩ := hx
-      have hy : ∀ l, A i₀ j₀ * B i₀ l - B i₀ j₀ * A i₀ l = 0 := fun l =>
-        (mul_eq_zero.mp (hxy k₁ l)).resolve_left hk₁
-      intro k l
-      have mA := hN A hAN i₀ j₀ k l
-      have mB := hN B hB i₀ j₀ k l
-      have mAB := hN _ hAB i₀ j₀ k l
-      simp only [Matrix.add_apply] at mAB
-      have : A i₀ j₀ * (A i₀ j₀ * B k l - B k j₀ * A i₀ l) = 0 := by
-        linear_combination A k j₀ * hy l + A i₀ j₀ * (mAB - mA - mB) - B i₀ j₀ * mA
-      have := (mul_eq_zero.mp this).resolve_left hα
-      linear_combination this
-  have hU : (∀ B ∈ N, ∀ k l, A i₀ j₀ * B k l = A k j₀ * B i₀ l) ∨
-      (∀ B ∈ N, ∀ k l, A i₀ j₀ * B k l = B k j₀ * A i₀ l) := by
-    by_contra hcon
-    push Not at hcon
-    obtain ⟨⟨B, hB, k, l, hBkl⟩, ⟨C, hC, k', l', hCkl⟩⟩ := hcon
-    have hB2 := (key B hB).resolve_left (fun h => hBkl (h k l))
-    have hC1 := (key C hC).resolve_right (fun h => hCkl (h k' l'))
-    rcases key (B + C) (N.add_mem hB hC) with h | h
-    · apply hBkl
-      have e1 := h k l
-      have e2 := hC1 k l
-      simp only [Matrix.add_apply] at e1
-      linear_combination e1 - e2
-    · apply hCkl
-      have e1 := h k' l'
-      have e2 := hB2 k' l'
-      simp only [Matrix.add_apply] at e1
-      linear_combination e1 - e2
-  rcases hU with h | h
-  · apply finrank_le_three_of_eval N (fun _ => i₀) id
-    intro B hB hz
-    have hz' : ∀ m, B i₀ m = 0 := hz
-    ext k l
-    have e := h B hB k l
-    rw [hz' l] at e
-    simpa [hα] using e
-  · apply finrank_le_three_of_eval N id (fun _ => j₀)
-    intro B hB hz
-    have hz' : ∀ m, B m j₀ = 0 := hz
-    ext k l
-    have e := h B hB k l
-    rw [hz' k] at e
-    simpa [hα] using e
-
-/- ### Spaces containing the Jordan block -/
-
-/-- The nilpotent Jordan block `E₀₁ + E₁₂`. -/
-def Jmat : Mat :=
-  !![0, 1, 0; 0, 0, 1; 0, 0, 0]
-
-@[simp] theorem Jmat_00 : Jmat 0 0 = 0 := rfl
-@[simp] theorem Jmat_01 : Jmat 0 1 = 1 := rfl
-@[simp] theorem Jmat_02 : Jmat 0 2 = 0 := rfl
-@[simp] theorem Jmat_10 : Jmat 1 0 = 0 := rfl
-@[simp] theorem Jmat_11 : Jmat 1 1 = 0 := rfl
-@[simp] theorem Jmat_12 : Jmat 1 2 = 1 := rfl
-@[simp] theorem Jmat_20 : Jmat 2 0 = 0 := rfl
-@[simp] theorem Jmat_21 : Jmat 2 1 = 0 := rfl
-@[simp] theorem Jmat_22 : Jmat 2 2 = 0 := rfl
-
-theorem facts_of_Jmat {N : Submodule ℂ Mat} (hN : ∀ M ∈ N, NilCond M) (hJ : Jmat ∈ N) {M : Mat}
-    (hM : M ∈ N) :
-    M 2 0 = 0 ∧ M 2 1 = -M 1 0 ∧ M 2 2 = -M 0 0 - M 1 1 ∧ M 1 0 * (2 * M 0 0 + M 1 1) = 0 := by
-  obtain ⟨t0, s0, d0⟩ := (hN M hM).expand
-  obtain ⟨-, s1, d1⟩ := (hN (M + Jmat) (N.add_mem hM hJ)).expand
-  obtain ⟨-, -, d2⟩ := (hN (M - Jmat) (N.sub_mem hM hJ)).expand
-  simp only [Matrix.add_apply, Matrix.sub_apply, Jmat_00, Jmat_01, Jmat_02, Jmat_10, Jmat_11,
-    Jmat_12, Jmat_20, Jmat_21, Jmat_22] at s1 d1 d2
-  have f1 : M 2 0 = 0 := by linear_combination (d1 + d2 - 2 * d0) / 2
-  have f2 : M 2 1 = -M 1 0 := by linear_combination (s1 - s0) / 2
-  have f3 : M 2 2 = -M 0 0 - M 1 1 := by linear_combination t0
-  refine ⟨f1, f2, f3, ?_⟩
-  linear_combination (d1 - d2) / 2 + M 0 0 * f2 + M 1 0 * f3 - (M 0 1 + M 1 2) * f1
-
-theorem finrank_le_three_of_Jmat_mem (N : Submodule ℂ Mat) (hN : ∀ M ∈ N, NilCond M)
-    (hJ : Jmat ∈ N) : Module.finrank ℂ N ≤ 3 := by
-  have F := fun M (hM : M ∈ N) => facts_of_Jmat hN hJ hM
-  by_cases hs : ∀ M ∈ N, M 1 0 = 0
-  · -- every element is upper triangular, hence strictly upper triangular
-    apply finrank_le_three_of_eval N ![0, 0, 1] ![1, 2, 2]
-    intro M hM hz
-    have h01 : M 0 1 = 0 := hz 0
-    have h02 : M 0 2 = 0 := hz 1
-    have h12 : M 1 2 = 0 := hz 2
-    have h10 := hs M hM
-    obtain ⟨f1, f2, f3, -⟩ := F M hM
-    have h21 : M 2 1 = 0 := by rw [f2, h10, neg_zero]
-    obtain ⟨-, s0, d0⟩ := (hN M hM).expand
-    rw [f1, h21, f3, h01, h02, h12, h10] at s0 d0
-    have hq : M 0 0 ^ 2 + M 0 0 * M 1 1 + M 1 1 ^ 2 = 0 := by linear_combination s0 / 2
-    have hc : M 0 0 * M 1 1 * (M 0 0 + M 1 1) = 0 := by linear_combination -d0
-    have hsum : (M 0 0 + M 1 1) ^ 3 = 0 := by linear_combination (M 0 0 + M 1 1) * hq + hc
-    have hsum' : M 0 0 + M 1 1 = 0 := pow_eq_zero_iff (by norm_num) |>.mp hsum
-    have hx : M 0 0 = 0 := by
-      have : M 0 0 ^ 2 = 0 := by linear_combination hq - M 1 1 * hsum'
-      exact pow_eq_zero_iff (by norm_num) |>.mp this
-    have hy : M 1 1 = 0 := by linear_combination hsum' - hx
-    have h22 : M 2 2 = 0 := by rw [f3, hx, hy]; ring
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [hx, hy, h01, h02, h12, h10, f1, h21, h22]
-  · push Not at hs
-    obtain ⟨B₁, hB₁, hs₁⟩ := hs
-    have hb : 2 * B₁ 0 0 + B₁ 1 1 = 0 := (mul_eq_zero.mp (F B₁ hB₁).2.2.2).resolve_left hs₁
-    have h2xy : ∀ M ∈ N, 2 * M 0 0 + M 1 1 = 0 := by
-      intro M hM
-      have e1 := (F (B₁ + M) (N.add_mem hB₁ hM)).2.2.2
-      have e2 := (F (B₁ + (2 : ℂ) • M) (N.add_mem hB₁ (N.smul_mem 2 hM))).2.2.2
-      simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] at e1 e2
-      by_contra hne
-      have k1 : B₁ 1 0 + M 1 0 = 0 := by
-        have : (B₁ 1 0 + M 1 0) * (2 * M 0 0 + M 1 1) = 0 := by
-          linear_combination e1 - (B₁ 1 0 + M 1 0) * hb
-        exact (mul_eq_zero.mp this).resolve_right hne
-      have k2 : B₁ 1 0 + 2 * M 1 0 = 0 := by
-        have : (B₁ 1 0 + 2 * M 1 0) * (2 * M 0 0 + M 1 1) = 0 := by
-          linear_combination (e2 - (B₁ 1 0 + 2 * M 1 0) * hb) / 2
-        exact (mul_eq_zero.mp this).resolve_right hne
-      exact hs₁ (by linear_combination 2 * k1 - k2)
-    -- `B ↦ (B₀₀, B₁₀, B₀₁)` is injective on `N`
-    apply finrank_le_three_of_eval N ![0, 1, 0] ![0, 0, 1]
-    intro M hM hz
-    have h00 : M 0 0 = 0 := hz 0
-    have h10 : M 1 0 = 0 := hz 1
-    have h01 : M 0 1 = 0 := hz 2
-    obtain ⟨f1, f2, f3, -⟩ := F M hM
-    have h11 : M 1 1 = 0 := by linear_combination h2xy M hM - 2 * h00
-    have h21 : M 2 1 = 0 := by rw [f2, h10, neg_zero]
-    have h22 : M 2 2 = 0 := by rw [f3, h00, h11]; ring
-    obtain ⟨g1, g2, -, -⟩ := F B₁ hB₁
-    obtain ⟨-, sB, dB⟩ := (hN B₁ hB₁).expand
-    obtain ⟨-, sBM, dBM⟩ := (hN _ (N.add_mem hB₁ hM)).expand
-    simp only [Matrix.add_apply] at sBM dBM
-    rw [h00, h10, h01, h11, f1, h21, h22] at sBM dBM
-    have hr : M 1 2 = 0 := by
-      have : B₁ 1 0 * M 1 2 = 0 := by
-        linear_combination -(sBM - sB) / 2 + M 0 2 * g1 + M 1 2 * g2
-      exact (mul_eq_zero.mp this).resolve_left hs₁
-    have hq : M 0 2 = 0 := by
-      have : B₁ 1 0 ^ 2 * M 0 2 = 0 := by
-        linear_combination M 0 2 * B₁ 1 0 * g2 - M 0 2 * B₁ 1 1 * g1 - (dBM - dB) +
-          (-B₁ 0 0 * B₁ 2 1 + B₁ 0 1 * B₁ 2 0) * hr
-      exact (mul_eq_zero.mp this).resolve_left (pow_ne_zero 2 hs₁)
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [h00, h10, h01, h11, f1, h21, h22, hr, hq]
-
-/- ### Conjugating a rank-two nilpotent matrix to the Jordan block -/
-
-theorem mul_cols_eq_cols_mul_Jmat (A : Mat) (w₀ w₁ w₂ : Fin 3 → ℂ) (h0 : A *ᵥ w₀ = 0)
-    (h1 : A *ᵥ w₁ = w₀) (h2 : A *ᵥ w₂ = w₁) :
-    A * (of ![w₀, w₁, w₂])ᵀ = (of ![w₀, w₁, w₂])ᵀ * Jmat := by
-  ext r c
-  have e0 := congrFun h0 r
-  have e1 := congrFun h1 r
-  have e2 := congrFun h2 r
-  simp only [mulVec, dotProduct, Fin.sum_univ_three, Pi.zero_apply] at e0 e1 e2
-  fin_cases c
-  · simp [mul_apply, Fin.sum_univ_three]
-    linear_combination e0
-  · simp [mul_apply, Fin.sum_univ_three]
-    linear_combination e1
-  · simp [mul_apply, Fin.sum_univ_three]
-    linear_combination e2
-
-theorem det_cols_ne_zero (A : Mat) (w₀ w₁ w₂ : Fin 3 → ℂ) (hw : w₀ ≠ 0) (h0 : A *ᵥ w₀ = 0)
-    (h1 : A *ᵥ w₁ = w₀) (h2 : A *ᵥ w₂ = w₁) : det (of ![w₀, w₁, w₂])ᵀ ≠ 0 := by
-  intro hdet
-  obtain ⟨c, hc0, hc⟩ := exists_mulVec_eq_zero_iff.mpr hdet
-  have hQc : (of ![w₀, w₁, w₂])ᵀ *ᵥ c = c 0 • w₀ + c 1 • w₁ + c 2 • w₂ := by
-    ext r
-    simp [mulVec, dotProduct, Fin.sum_univ_three]
-    ring
-  rw [hQc] at hc
-  have e1 : A *ᵥ (c 0 • w₀ + c 1 • w₁ + c 2 • w₂) = c 1 • w₀ + c 2 • w₁ := by
-    rw [mulVec_add, mulVec_add, mulVec_smul, mulVec_smul, mulVec_smul, h0, h1, h2, smul_zero,
-      zero_add]
-  have e2 : A *ᵥ (c 1 • w₀ + c 2 • w₁) = c 2 • w₀ := by
-    rw [mulVec_add, mulVec_smul, mulVec_smul, h0, h1, smul_zero, zero_add]
-  rw [hc, mulVec_zero] at e1
-  rw [← e1, mulVec_zero] at e2
-  have hc2 : c 2 = 0 := (smul_eq_zero.mp e2.symm).resolve_right hw
-  rw [hc2, zero_smul, add_zero] at e1
-  have hc1 : c 1 = 0 := (smul_eq_zero.mp e1.symm).resolve_right hw
-  rw [hc1, hc2, zero_smul, zero_smul, add_zero, add_zero] at hc
-  have hc0' : c 0 = 0 := (smul_eq_zero.mp hc).resolve_right hw
-  apply hc0
-  ext i
-  fin_cases i <;> simp [hc0', hc1, hc2]
-
-theorem exists_conj_eq_Jmat {A : Mat} (h : NilCond A) (hA : A * A ≠ 0) :
-    ∃ Q : Mat, IsUnit Q.det ∧ Q⁻¹ * A * Q = Jmat := by
-  obtain ⟨i, j, hij⟩ : ∃ i j, (A * A) i j ≠ 0 := by
-    by_contra hcon
-    push Not at hcon
-    exact hA (Matrix.ext hcon)
-  have hw0 : A *ᵥ (A *ᵥ Pi.single j 1) ≠ 0 := by
-    intro h0
-    apply hij
-    have : ((A * A) *ᵥ Pi.single j 1) i = 0 := by
-      rw [← mulVec_mulVec, h0]
-      rfl
-    rwa [mulVec_single_one] at this
-  have h0 : A *ᵥ (A *ᵥ (A *ᵥ Pi.single j 1)) = 0 := by
-    rw [mulVec_mulVec, mulVec_mulVec, h.cube, zero_mulVec]
-  have hQ := isUnit_iff_ne_zero.mpr (det_cols_ne_zero A _ _ (Pi.single j 1) hw0 h0 rfl rfl)
-  refine ⟨_, hQ, ?_⟩
-  rw [Matrix.mul_assoc, mul_cols_eq_cols_mul_Jmat A _ _ _ h0 rfl rfl,
-    nonsing_inv_mul_cancel_left _ _ hQ]
-
-/- ### Gerstenhaber's bound -/
-
-theorem finrank_le_three_of_nilCond (N : Submodule ℂ Mat) (hN : ∀ A ∈ N, NilCond A) :
-    Module.finrank ℂ N ≤ 3 := by
-  by_cases h : ∃ A ∈ N, A * A ≠ 0
-  · obtain ⟨A, hA, hAA⟩ := h
-    obtain ⟨Q, hQ, hQA⟩ := exists_conj_eq_Jmat (hN A hA) hAA
-    have hN' : ∀ M ∈ N.map (lrMul Q⁻¹ Q), NilCond M := by
-      rintro _ ⟨B, hB, rfl⟩
-      exact (hN B hB).conj hQ
-    have hJ : Jmat ∈ N.map (lrMul Q⁻¹ Q) := ⟨A, hA, hQA⟩
-    have hle : N ≤ (N.map (lrMul Q⁻¹ Q)).map (lrMul Q Q⁻¹) := by
-      intro B hB
-      refine ⟨Q⁻¹ * B * Q, ⟨B, hB, rfl⟩, ?_⟩
-      simp only [lrMul_apply, Matrix.mul_assoc, mul_nonsing_inv _ hQ, Matrix.mul_one,
-        mul_nonsing_inv_cancel_left _ _ hQ]
-    calc Module.finrank ℂ N
-        ≤ Module.finrank ℂ ((N.map (lrMul Q⁻¹ Q)).map (lrMul Q Q⁻¹)) :=
-          Submodule.finrank_mono hle
-      _ ≤ Module.finrank ℂ (N.map (lrMul Q⁻¹ Q)) := Submodule.finrank_map_le _ _
-      _ ≤ 3 := finrank_le_three_of_Jmat_mem _ hN' hJ
-  · push Not at h
-    exact finrank_le_three_of_minors N fun M hM => minor_eq_of_sq_eq_zero (hN M hM) (h M hM)
-
-/-- Gerstenhaber's bound for `3 × 3` matrices. -/
-theorem finrank_le_three_of_isNilpotent (N : Submodule ℂ Mat) (h : ∀ A ∈ N, IsNilpotent A) :
-    Module.finrank ℂ N ≤ 3 :=
-  finrank_le_three_of_nilCond N fun A hA => nilCond_of_isNilpotent (h A hA)
-
-/- ### Covering by six rank-one matrices -/
-
-theorem coeffs_eq_zero_of_forall_ne {a b c : ℂ}
-    (h : ∀ t : ℂ, 1 + t * a + t ^ 2 * b + t ^ 3 * c ≠ 0) : a = 0 ∧ b = 0 ∧ c = 0 := by
-  classical
-  let p : Polynomial ℂ := Polynomial.C c * Polynomial.X ^ 3 + Polynomial.C b * Polynomial.X ^ 2 +
-    Polynomial.C a * Polynomial.X + Polynomial.C 1
-  have hdeg : p.degree ≤ 0 := by
-    by_contra hd
-    push Not at hd
-    obtain ⟨z, hz⟩ := Complex.exists_root hd
-    apply h z
-    have hz' : Polynomial.eval z p = 0 := hz
-    simp only [p, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow,
-      Polynomial.eval_X] at hz'
-    linear_combination hz'
-  have hc3 : p.coeff 3 = 0 :=
-    Polynomial.coeff_eq_zero_of_degree_lt (lt_of_le_of_lt hdeg (by norm_num))
-  have hc2 : p.coeff 2 = 0 :=
-    Polynomial.coeff_eq_zero_of_degree_lt (lt_of_le_of_lt hdeg (by norm_num))
-  have hc1 : p.coeff 1 = 0 :=
-    Polynomial.coeff_eq_zero_of_degree_lt (lt_of_le_of_lt hdeg (by norm_num))
-  simp [p, Polynomial.coeff_one, Polynomial.coeff_C, Polynomial.coeff_X_pow] at hc1 hc2 hc3
-  exact ⟨hc1, hc2, hc3⟩
-
-/-- A singular `3 × 3` matrix is a sum of two matrices of rank at most one. -/
-theorem exists_two_rankOne_of_det_eq_zero {X : Mat} (h : det X = 0) :
-    ∃ u v : Fin 2 → Fin 3 → ℂ, X = ∑ j, vecMulVec (u j) (v j) := by
-  obtain ⟨w, hw0, hw⟩ := exists_vecMul_eq_zero_iff.mpr h
-  obtain ⟨k, hk⟩ : ∃ k, w k ≠ 0 := by
-    by_contra hc
-    push Not at hc
-    exact hw0 (funext hc)
-  let u' : Fin 3 → Fin 3 → ℂ := fun i r =>
-    (if r = i then 1 else 0) - (if r = k then w i / w k else 0)
-  have hX : X = ∑ i, vecMulVec (u' i) (X i) := by
-    ext r c
-    have hc : ∑ i, w i * X i c = 0 := by
-      have := congrFun hw c
-      simpa [vecMul, dotProduct] using this
-    simp only [Matrix.sum_apply, vecMulVec_apply, u', sub_mul, Finset.sum_sub_distrib, ite_mul,
-      one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
-    by_cases hr : r = k
-    · subst hr
-      simp only [if_true]
-      have : ∑ i, w i / w r * X i c = 0 := by
-        simp_rw [div_mul_eq_mul_div, ← Finset.sum_div, hc, zero_div]
-      rw [this, sub_zero]
-    · simp [hr]
-  have hk0 : u' k = 0 := by
-    ext r
-    simp only [u', Pi.zero_apply]
-    by_cases hr : r = k
-    · simp [hr, div_self hk]
-    · simp [hr]
-  refine ⟨fun j => u' (k.succAbove j), fun j => X (k.succAbove j), ?_⟩
-  conv_lhs => rw [hX, Fin.sum_univ_succAbove _ k, hk0]
-  simp
-
 /-- A subspace of dimension ≤ 5 containing four linearly independent rank-one matrices is covered
-by six. -/
-theorem coveredBy_six_of_four_rankOne (S : Submodule ℂ Mat) (hS : Module.finrank ℂ S ≤ 5)
+by seven. -/
+theorem coveredBy_seven_of_four_rankOne (S : Submodule ℂ Mat) (hS : Module.finrank ℂ S ≤ 5)
     (a b : Fin 4 → Fin 3 → ℂ) (hmem : ∀ l, Matrix.vecMulVec (a l) (b l) ∈ S)
-    (hli : LinearIndependent ℂ fun l => Matrix.vecMulVec (a l) (b l)) : CoveredBy S 6 := by
+    (hli : LinearIndependent ℂ fun l => Matrix.vecMulVec (a l) (b l)) : CoveredBy S 7 := by
   set span4 := Submodule.span ℂ (Set.range fun l => vecMulVec (a l) (b l))
   have hspanS : span4 ≤ S := Submodule.span_le.mpr (by rintro _ ⟨l, rfl⟩; exact hmem l)
   have hspan4 : Module.finrank ℂ span4 = 4 := by rw [finrank_span_eq_card hli, Fintype.card_fin]
   by_cases hle : S ≤ span4
   · exact CoveredBy.mono_right (by norm_num) ⟨a, b, hle⟩
   obtain ⟨X, hXS, hXspan⟩ := SetLike.not_le_iff_exists.mp hle
-  have hS_le : S ≤ span4 ⊔ Submodule.span ℂ {X} := by
-    have hle' : span4 ⊔ Submodule.span ℂ {X} ≤ S :=
-      sup_le hspanS ((Submodule.span_singleton_le_iff_mem X S).mpr hXS)
-    have hlt : span4 < span4 ⊔ Submodule.span ℂ {X} :=
-      lt_of_le_of_ne le_sup_left fun h =>
-        hXspan (h ▸ Submodule.mem_sup_right (Submodule.mem_span_singleton_self X))
-    have h5 : 4 < Module.finrank ℂ ↥(span4 ⊔ Submodule.span ℂ {X}) :=
-      hspan4 ▸ Submodule.finrank_lt_finrank_of_lt hlt
-    exact (Submodule.eq_of_le_of_finrank_le hle' (hS.trans (Nat.succ_le_of_lt h5))).ge
-  by_cases hdet : ∃ σ ∈ span4, det (X + σ) = 0
-  · -- a singular element `X + σ` is a sum of two rank-one matrices
-    obtain ⟨σ, hσ, hd⟩ := hdet
-    obtain ⟨u, v, huv⟩ := exists_two_rankOne_of_det_eq_zero hd
-    set a' : Fin 6 → Fin 3 → ℂ := ![a 0, a 1, a 2, a 3, u 0, u 1]
-    set b' : Fin 6 → Fin 3 → ℂ := ![b 0, b 1, b 2, b 3, v 0, v 1]
-    set T := Submodule.span ℂ (Set.range fun l => vecMulVec (a' l) (b' l))
-    have hT : ∀ l, vecMulVec (a' l) (b' l) ∈ T := fun l => Submodule.subset_span ⟨l, rfl⟩
-    have hspanT : span4 ≤ T := by
-      rw [Submodule.span_le]
-      rintro _ ⟨l, rfl⟩
-      fin_cases l
-      · exact hT 0
-      · exact hT 1
-      · exact hT 2
-      · exact hT 3
-    have hXσ : X + σ ∈ T := by
-      rw [huv, Fin.sum_univ_two]
-      exact T.add_mem (hT 4) (hT 5)
-    refine ⟨a', b', hS_le.trans (sup_le hspanT ?_)⟩
-    rw [Submodule.span_singleton_le_iff_mem]
-    simpa using T.sub_mem hXσ (hspanT hσ)
-  · -- otherwise `X⁻¹ span4` is a four-dimensional space of nilpotent matrices
-    push Not at hdet
-    exfalso
-    have hX0 : det X ≠ 0 := by simpa using hdet 0 span4.zero_mem
-    have hXu : IsUnit X.det := isUnit_iff_ne_zero.mpr hX0
-    have hN : ∀ M ∈ span4.map (lrMul X⁻¹ 1), NilCond M := by
-      rintro _ ⟨σ, hσ, rfl⟩
-      have key : ∀ t : ℂ, 1 + t * trace (lrMul X⁻¹ 1 σ) +
-          t ^ 2 * ((trace (lrMul X⁻¹ 1 σ) ^ 2 - trace (lrMul X⁻¹ 1 σ * lrMul X⁻¹ 1 σ)) / 2) +
-          t ^ 3 * det (lrMul X⁻¹ 1 σ) ≠ 0 := by
-        intro t
-        have h1 := hdet (t • σ) (span4.smul_mem t hσ)
-        have h2 : X + t • σ = X * (1 + t • lrMul X⁻¹ 1 σ) := by
-          simp only [lrMul_apply, Matrix.mul_one, Matrix.mul_add, Matrix.mul_smul,
-            mul_nonsing_inv_cancel_left _ _ hXu]
-        rw [h2, det_mul, det_one_add_smul_three] at h1
-        exact right_ne_zero_of_mul h1
-      obtain ⟨h1, h2, h3⟩ := coeffs_eq_zero_of_forall_ne key
-      refine ⟨h1, ?_, h3⟩
-      rw [h1] at h2
-      linear_combination -2 * h2
-    have h3 := finrank_le_three_of_nilCond _ hN
-    have h4 : span4 ≤ (span4.map (lrMul X⁻¹ 1)).map (lrMul X 1) := by
-      intro σ hσ
-      refine ⟨lrMul X⁻¹ 1 σ, ⟨σ, hσ, rfl⟩, ?_⟩
-      simp only [lrMul_apply, Matrix.mul_one]
-      exact mul_nonsing_inv_cancel_left _ _ hXu
-    have h6 : Module.finrank ℂ span4 ≤ 3 :=
-      ((Submodule.finrank_mono h4).trans (Submodule.finrank_map_le _ _)).trans h3
-    omega
+  have hle' : span4 ⊔ Submodule.span ℂ {X} ≤ S :=
+    sup_le hspanS ((Submodule.span_singleton_le_iff_mem X S).mpr hXS)
+  have hlt : span4 < span4 ⊔ Submodule.span ℂ {X} :=
+    lt_of_le_of_ne le_sup_left fun h =>
+      hXspan (h ▸ Submodule.mem_sup_right (Submodule.mem_span_singleton_self X))
+  have h5 := hspan4 ▸ Submodule.finrank_lt_finrank_of_lt hlt
+  refine ⟨![a 0, a 1, a 2, a 3, Pi.single 0 1, Pi.single 1 1, Pi.single 2 1],
+    ![b 0, b 1, b 2, b 3, X 0, X 1, X 2],
+    (Submodule.eq_of_le_of_finrank_le hle' (hS.trans h5)).ge.trans (sup_le ?_ ?_)⟩
+  · refine Submodule.span_mono ?_
+    rintro _ ⟨l, rfl⟩
+    fin_cases l
+    exacts [⟨0, rfl⟩, ⟨1, rfl⟩, ⟨2, rfl⟩, ⟨3, rfl⟩]
+  · rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_span_range_iff_exists_fun]
+    refine ⟨![0, 0, 0, 0, 1, 1, 1], ?_⟩
+    ext i j
+    fin_cases i <;> simp [Fin.sum_univ_succ, Matrix.sum_apply, vecMulVec_apply]
 
 end TensorRank335
-
-end
 
 /- ## Section: `Degenerate` -/
 
@@ -3298,16 +2722,17 @@ namespace TensorRank335
 open Matrix Module
 
 theorem coveredBy_six_of_fourRankOne {S : Submodule ℂ Mat} (hS : finrank ℂ S ≤ 5)
-    (h : FourRankOne S) : CoveredBy S 6 := by
+    (h : FourRankOne S) : CoveredBy S 7 := by
   obtain ⟨a, b, hmem, hli⟩ := h
-  exact coveredBy_six_of_four_rankOne S hS a b hmem hli
+  exact coveredBy_seven_of_four_rankOne S hS a b hmem hli
 
 theorem degenerate_combine (S : Submodule ℂ Mat) (hS : finrank ℂ S = 5)
     (hb : (∀ b : Fin 3 → ℂ, ∃ a, a ≠ 0 ∧ vecMulVec a b ∈ S) ∨
       ∃ N : Mat, N ≠ 0 ∧ ∀ X ∈ S, (Nᵀ * X).IsSymm)
     (ha : (∀ b : Fin 3 → ℂ, ∃ a, a ≠ 0 ∧ vecMulVec a b ∈ trS S) ∨
       ∃ N : Mat, N ≠ 0 ∧ ∀ Y ∈ trS S, (Nᵀ * Y).IsSymm) :
-    CoveredBy S 6 := by
+    CoveredBy S 7 := by
+  have k : ∀ {S}, CoveredBy S 6 → CoveredBy S 7 := (·.mono_right (by norm_num))
   have hT : finrank ℂ (trS S) = 5 := by rw [finrank_trS]; exact hS
   have hleft : (∀ b : Fin 3 → ℂ, ∃ a, a ≠ 0 ∧ vecMulVec a b ∈ trS S) →
       ∀ a : Fin 3 → ℂ, ∃ b, b ≠ 0 ∧ vecMulVec a b ∈ S := by
@@ -3321,18 +2746,18 @@ theorem degenerate_combine (S : Submodule ℂ Mat) (hS : finrank ℂ S = 5)
     · exact coveredBy_six_of_fourRankOne hS.le
         (fourRankOne_of_row_of_forall_left S y hy hrow (hleft hZa))
     by_cases hdet' : N'.det ≠ 0
-    · exact (coveredBy_six_of_symm_of_det_ne_zero (trS S) N' hdet' hN').of_trS
+    · exact k (coveredBy_six_of_symm_of_det_ne_zero (trS S) N' hdet' hN').of_trS
     push Not at hdet'
     by_cases hadj' : N'.adjugate ≠ 0
-    · exact (coveredBy_six_of_symm_of_rank_two (trS S) N' hdet' hadj' hN').of_trS
+    · exact k (coveredBy_six_of_symm_of_rank_two (trS S) N' hdet' hadj' hN').of_trS
     push Not at hadj'
     exact coveredBy_six_of_fourRankOne hS.le
       (fourRankOne_of_row_of_symm S hS y hy hrow N' hN'0 hadj' (isSymm_mul_iff_trS.mp hN'))
   · by_cases hdet : N.det ≠ 0
-    · exact coveredBy_six_of_symm_of_det_ne_zero S N hdet hN
+    · exact k (coveredBy_six_of_symm_of_det_ne_zero S N hdet hN)
     push Not at hdet
     by_cases hadj : N.adjugate ≠ 0
-    · exact coveredBy_six_of_symm_of_rank_two S N hdet hadj hN
+    · exact k (coveredBy_six_of_symm_of_rank_two S N hdet hadj hN)
     push Not at hadj
     rcases ha with hZa | ⟨N', hN'0, hN'⟩
     · rcases fourRankOne_or_row (trS S) hZa with hF | ⟨y', hy', hrow'⟩
@@ -3340,44 +2765,29 @@ theorem degenerate_combine (S : Submodule ℂ Mat) (hS : finrank ℂ S = 5)
       exact (coveredBy_six_of_fourRankOne hT.le (fourRankOne_of_row_of_symm (trS S) hT y' hy'
         hrow' N hN0 hadj (isSymm_mul_iff_trS'.mpr hN))).of_trS
     by_cases hdet' : N'.det ≠ 0
-    · exact (coveredBy_six_of_symm_of_det_ne_zero (trS S) N' hdet' hN').of_trS
+    · exact k (coveredBy_six_of_symm_of_det_ne_zero (trS S) N' hdet' hN').of_trS
     push Not at hdet'
     by_cases hadj' : N'.adjugate ≠ 0
-    · exact (coveredBy_six_of_symm_of_rank_two (trS S) N' hdet' hadj' hN').of_trS
+    · exact k (coveredBy_six_of_symm_of_rank_two (trS S) N' hdet' hadj' hN').of_trS
     push Not at hadj'
-    exact coveredBy_six_of_symm_symm_rank_one S N N' hN0 hN'0 hadj hadj'
-      fun X hX => ⟨hN X hX, isSymm_mul_iff_trS.mp hN' X hX⟩
+    exact k (coveredBy_six_of_symm_symm_rank_one S N N' hN0 hN'0 hadj hadj'
+      fun X hX => ⟨hN X hX, isSymm_mul_iff_trS.mp hN' X hX⟩)
 
-theorem coveredBy_six_of_finrank_eq_five (S : Submodule ℂ Mat) (hS : finrank ℂ S = 5) :
-    CoveredBy S 6 := by
+theorem coveredBy_seven_of_finrank_eq_five (S : Submodule ℂ Mat) (hS : finrank ℂ S = 5) :
+    CoveredBy S 7 := by
   rcases sideInfo S hS with h | hb
-  · exact h
+  · exact h.mono_right (by norm_num)
   rcases sideInfo (trS S) (by rw [finrank_trS]; exact hS) with h' | ha
-  · exact h'.of_trS
+  · exact h'.of_trS.mono_right (by norm_num)
   exact degenerate_combine S hS hb ha
-
-/-- **Universal bound.** A subspace of `3 × 3` matrices of dimension at most five lies in the span
-of six rank-one matrices. -/
-theorem coveredBy_six_of_finrank_le_five (S : Submodule ℂ Mat) (hS : finrank ℂ S ≤ 5) :
-    CoveredBy S 6 := by
-  obtain ⟨S', hle, h5⟩ := exists_le_finrank_eq_five S hS
-  exact (coveredBy_six_of_finrank_eq_five S' h5).mono hle
-
-/-- Every complex `3 × 3 × 5` tensor has rank at most six. -/
-theorem cprank_le_six (T : Holor ℂ [3, 3, 5]) : T.cprank ≤ 6 :=
-  cprank_le_of_forall_coveredBy coveredBy_six_of_finrank_le_five T
-
-/-- **The maximal rank of a complex `3 × 3 × 5` tensor is six.** -/
-theorem isMaxRank_three_three_five_eq_six : Arxiv.«0805.3777».IsMaxRank [3, 3, 5] 6 :=
-  ⟨⟨T₀, cprank_T₀⟩, by rintro _ ⟨T, rfl⟩; exact cprank_le_six T⟩
 
 end TensorRank335
 
 end
 
-/-- The target: the maximal rank of a complex `3 × 3 × 5` tensor is `6` or `7`. It follows from the
-exact value `6` proved above, by uniqueness of a greatest element. -/
 theorem OMA.solution : type_of% @Arxiv.«0805.3777».isMaxRank_three_three_five_bounds := by
-  intro R hR
-  have := hR.unique TensorRank335.isMaxRank_three_three_five_eq_six
-  omega
+  intro R ⟨⟨T, hT⟩, hR⟩
+  refine ⟨hR ⟨_, rfl⟩ |>.trans' TensorRank335.six_le_cprank_T₀, hT ▸ ?_⟩
+  refine TensorRank335.cprank_le_of_forall_coveredBy (fun S hS => ?_) T
+  obtain ⟨S', hle, h5⟩ := TensorRank335.exists_le_finrank_eq_five S hS
+  exact (TensorRank335.coveredBy_seven_of_finrank_eq_five S' h5).mono hle

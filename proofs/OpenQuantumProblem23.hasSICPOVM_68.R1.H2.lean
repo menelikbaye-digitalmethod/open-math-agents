@@ -36,14 +36,6 @@ instance (d : ℕ) : DecidablePred (IsZeroLabel d) :=
 def rsicConst (d r : ℕ) : ℝ :=
   ((r : ℝ) * ((d : ℝ) - r)) / ((d : ℝ) ^ 2 - 1)
 
-def IsRSIC (d r : ℕ) (P : Fin (d ^ 2) → Matrix (Fin d) (Fin d) ℂ) : Prop :=
-  Function.Injective P ∧
-  (∀ j, (P j).IsHermitian ∧ P j * P j = P j ∧ (P j).rank = r) ∧
-  ∃ α : ℂ, Pairwise fun j k => (P j * P k).trace = α
-
-def HasRSIC (d r : ℕ) : Prop :=
-  ∃ P : Fin (d ^ 2) → Matrix (Fin d) (Fin d) ℂ, IsRSIC d r P
-
 end SICLean
 end
 end
@@ -403,38 +395,6 @@ theorem omega_ne_zero (d : ℕ) : omega d ≠ 0 := by
   show Complex.exp _ ≠ 0
   exact Complex.exp_ne_zero _
 
-theorem sum_omega_symplectic [NeZero d] (u : ℤ × ℤ) (hu : ¬ IsZeroLabel d u) :
-    ∑ s : Fin d × Fin d, omega d ^ (u.2 * ((s.1 : ℕ) : ℤ) - u.1 * ((s.2 : ℕ) : ℤ)) = 0 := by
-  have hsplit : ∀ a b : Fin d, omega d ^ (u.2 * ((a : ℕ) : ℤ) - u.1 * ((b : ℕ) : ℤ))
-      = omega d ^ (u.2 * ((a : ℕ) : ℤ)) * omega d ^ ((-u.1) * ((b : ℕ) : ℤ)) := by
-    intro a b
-    rw [zpow_sub₀ (omega_ne_zero d), div_eq_mul_inv, ← _root_.zpow_neg, ← neg_mul]
-  by_cases h2 : (d : ℤ) ∣ u.2
-  · have h1 : ¬ ((d : ℤ) ∣ u.1) := fun hc => hu ⟨hc, h2⟩
-    have h1n : ¬ ((d : ℤ) ∣ (-u.1)) := fun hc => h1 (dvd_neg.mp hc)
-    rw [Fintype.sum_prod_type' (fun a b : Fin d => omega d ^ (u.2 * ((a : ℕ) : ℤ)
-      - u.1 * ((b : ℕ) : ℤ)))]
-    refine Finset.sum_eq_zero ?_
-    intro a _
-    have hbeta : ∑ b : Fin d, omega d ^ (u.2 * ((a : ℕ) : ℤ) - u.1 * ((b : ℕ) : ℤ))
-        = ∑ b : Fin d, omega d ^ (u.2 * ((a : ℕ) : ℤ))
-          * omega d ^ ((-u.1) * ((b : ℕ) : ℤ)) :=
-      Finset.sum_congr rfl (fun b _ => hsplit a b)
-    have hmc : ∀ b : Fin d, omega d ^ (u.2 * ((a : ℕ) : ℤ)) * omega d ^ ((-u.1) * ((b : ℕ) : ℤ))
-        = omega d ^ ((-u.1) * ((b : ℕ) : ℤ)) * omega d ^ (u.2 * ((a : ℕ) : ℤ)) :=
-      fun _ => mul_comm _ _
-    rw [hbeta, Finset.sum_congr rfl (fun b _ => hmc b), ← Finset.sum_mul,
-      sum_omega_pow_eq_zero h1n, zero_mul]
-  · rw [Fintype.sum_prod_type' (fun a b : Fin d => omega d ^ (u.2 * ((a : ℕ) : ℤ)
-      - u.1 * ((b : ℕ) : ℤ))), Finset.sum_comm]
-    refine Finset.sum_eq_zero ?_
-    intro b _
-    have hbeta : ∑ a : Fin d, omega d ^ (u.2 * ((a : ℕ) : ℤ) - u.1 * ((b : ℕ) : ℤ))
-        = ∑ a : Fin d, omega d ^ (u.2 * ((a : ℕ) : ℤ))
-          * omega d ^ ((-u.1) * ((b : ℕ) : ℤ)) :=
-      Finset.sum_congr rfl (fun a _ => hsplit a b)
-    rw [hbeta, ← Finset.sum_mul, sum_omega_pow_eq_zero h2, zero_mul]
-
 theorem eq_sum_ov_smul_D [NeZero d] (A : Matrix (Fin d) (Fin d) ℂ) :
     A = (d : ℂ)⁻¹ • ∑ p : Fin d × Fin d,
       ov d A (((p.1 : ℕ) : ℤ), ((p.2 : ℕ) : ℤ)) • D d (((p.1 : ℕ) : ℤ), ((p.2 : ℕ) : ℤ)) := by
@@ -669,127 +629,6 @@ theorem exists_map_D [NeZero d] (σ : ℂ →+* ℂ) :
   · rw [if_neg hc, if_neg hc]
     exact map_zero σ
 
-theorem rank_eq_trace_of_idem (A : Matrix (Fin d) (Fin d) ℂ) (hA : A * A = A) :
-    ((A.rank : ℕ) : ℂ) = A.trace := by
-  have he : IsIdempotentElem A.mulVecLin := by
-    apply LinearMap.ext
-    intro v
-    simp only [Module.End.mul_apply, Matrix.mulVecLin_apply]
-    rw [Matrix.mulVec_mulVec, hA]
-  have htrL : A.trace = LinearMap.trace ℂ (Fin d → ℂ) A.mulVecLin := by
-    rw [LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (Fin d))]
-    congr 1
-    ext i j
-    simp [Matrix.mulVecLin, LinearMap.toMatrix]
-  have hr : A.rank = Module.finrank ℂ (LinearMap.range A.mulVecLin) := by
-    rw [Matrix.rank_eq_finrank_range_toLin A (Pi.basisFun ℂ (Fin d)) (Pi.basisFun ℂ (Fin d))]
-    rfl
-  have hp : LinearMap.IsProj (LinearMap.range A.mulVecLin) A.mulVecLin :=
-    LinearMap.IsIdempotentElem.isProj_range A.mulVecLin he
-  rw [htrL, LinearMap.IsProj.trace hp, ← hr]
-
-theorem exists_unit_of_rank_one (A : Matrix (Fin d) (Fin d) ℂ) (hH : A.IsHermitian)
-    (hA : A * A = A) (h1 : A.rank = 1) :
-    ∃ ψ : Fin d → ℂ, ∑ i, Complex.normSq (ψ i) = 1 ∧ ∀ i j, A i j = ψ i * star (ψ j) := by
-  have hcj : ∀ k l, A l k = star (A k l) := fun k l => by
-    have h1' : Matrix.conjTranspose A l k = A l k := by rw [show Matrix.conjTranspose A = A from hH]
-    rw [Matrix.conjTranspose_apply] at h1'
-    exact h1'.symm
-  have htr : (1 : ℂ) = A.trace := by
-    have h2 := rank_eq_trace_of_idem A hA
-    rw [h1] at h2
-    exact_mod_cast h2
-  obtain ⟨k, hk⟩ : ∃ k, A k k ≠ 0 := by
-    by_contra hcon
-    push_neg at hcon
-    have hz : A.trace = (0:ℂ) := by
-      show ∑ i, Matrix.diag A i = 0
-      refine Finset.sum_eq_zero (fun i _ => ?_)
-      rw [Matrix.diag_apply]
-      exact hcon i
-    rw [hz] at htr
-    exact absurd htr (by norm_num)
-  set u : Fin d → ℂ := fun i => A i k with hu
-  have hAu : A *ᵥ u = u := by
-    funext i
-    have h2 : (A * A) i k = A i k := congrFun (congrFun hA i) k
-    rw [Matrix.mul_apply] at h2
-    show ∑ l, A i l * u l = u i
-    simpa [hu] using h2
-  have hrk : Module.finrank ℂ (LinearMap.range A.mulVecLin) = 1 := by
-    have h5 : A.rank = Module.finrank ℂ (LinearMap.range A.mulVecLin) := by
-      rw [Matrix.rank_eq_finrank_range_toLin A (Pi.basisFun ℂ (Fin d)) (Pi.basisFun ℂ (Fin d))]
-      rfl
-    rw [← h5]
-    exact h1
-  have huMem : u ∈ LinearMap.range A.mulVecLin := by
-    refine ⟨u, ?_⟩
-    show A *ᵥ u = u
-    exact hAu
-  have hspan : LinearMap.range A.mulVecLin = Submodule.span ℂ {u} :=
-    eq_span_singleton_of_mem_of_finrank_eq_one hrk huMem (fun h => hk (congrFun h k))
-  have hcol : ∀ j, (fun i => A i j) ∈ LinearMap.range A.mulVecLin := by
-    intro j
-    refine ⟨Pi.single j (1:ℂ), ?_⟩
-    funext i
-    show (A *ᵥ Pi.single j (1:ℂ)) i = A i j
-    simp [Matrix.mulVec, Matrix.mulVec_single]
-  have hdec : ∀ j, ∃ c : ℂ, ∀ i, A i j = c * u i := by
-    intro j
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hspan ▸ hcol j)
-    exact ⟨c, fun i => by simpa using (congrFun hc i).symm⟩
-  have hform : ∀ i j, A i j = A i k * A k j / A k k := by
-    intro i j
-    obtain ⟨c, hc⟩ := hdec j
-    have hik : A i j = c * A i k := hc i
-    have hkj : A k j = c * A k k := hc k
-    rw [hik, hkj]
-    field_simp [hk]
-
-  have hkksum : A k k = ∑ l, ((Complex.normSq (A k l) : ℝ) : ℂ) := by
-    have h2 : (A * A) k k = A k k := congrFun (congrFun hA k) k
-    rw [Matrix.mul_apply] at h2
-    rw [← h2]
-    refine Finset.sum_congr rfl (fun l _ => ?_)
-    rw [hcj k l]
-    simp only [Complex.star_def, Complex.mul_conj]
-  have hsumnn : 0 ≤ ∑ l, Complex.normSq (A k l) :=
-    Finset.sum_nonneg (fun l _ => Complex.normSq_nonneg _)
-  have hrne : (∑ l, Complex.normSq (A k l)) ≠ 0 := by
-    intro hz
-    apply hk
-    rw [hkksum, ← Complex.ofReal_sum, hz]
-    simp
-  obtain ⟨r, hr0, hrc⟩ : ∃ r : ℝ, 0 < r ∧ ((r : ℂ) = A k k) := by
-    refine ⟨∑ l, Complex.normSq (A k l), lt_of_le_of_ne hsumnn (Ne.symm hrne), ?_⟩
-    rw [hkksum]
-    exact Complex.ofReal_sum _ _
-
-  have hcolsum : ∑ i, Complex.normSq (A i k) = r := by
-    have h7 : ((∑ i, Complex.normSq (A i k) : ℝ) : ℂ) = A k k := by
-      rw [Complex.ofReal_sum, hkksum]
-      refine Finset.sum_congr rfl (fun i _ => ?_)
-      rw [hcj k i]
-      simp only [Complex.star_def, Complex.normSq_conj]
-    exact Complex.ofReal_inj.mp (h7.trans hrc.symm)
-  refine ⟨fun i => A i k / ((Real.sqrt r : ℂ)), ?_, ?_⟩
-  · have hdiv : ∀ i, Complex.normSq (A i k / ((Real.sqrt r : ℂ)))
-        = Complex.normSq (A i k) / r := by
-      intro i
-      rw [Complex.normSq_div, Complex.normSq_ofReal, Real.mul_self_sqrt hr0.le]
-    show ∑ i, Complex.normSq (A i k / ((Real.sqrt r : ℂ))) = 1
-    rw [Finset.sum_congr rfl (fun i _ => hdiv i), ← Finset.sum_div, hcolsum, div_self hr0.ne']
-  · intro i j
-    rw [hform i j, hcj j k, ← hrc]
-    show A i k * star (A j k) / ((r : ℝ) : ℂ)
-      = A i k / ((Real.sqrt r : ℂ)) * star (A j k / ((Real.sqrt r : ℂ)))
-    have hsd : star (A j k / ((Real.sqrt r : ℂ)))
-        = star (A j k) / star ((Real.sqrt r : ℂ)) := star_div₀ _ _
-    have hs : star ((Real.sqrt r : ℂ)) = ((Real.sqrt r : ℂ)) := by simp
-    rw [hsd, hs, div_mul_div_comm]
-    congr 1
-    rw [← Complex.ofReal_mul, Real.mul_self_sqrt hr0.le]
-
 end SICLean
 end
 end
@@ -955,126 +794,6 @@ noncomputable section
 
 open Matrix
 
-namespace SICLean
-
-private theorem rankOne_norm_xi (d : ℕ) : ‖xi d‖ = 1 := by
-  simp [xi, Complex.norm_exp]
-
-private theorem rankOne_normSq_xi_zpow (d : ℕ) (n : ℤ) :
-    Complex.normSq (xi d ^ n) = 1 := by
-  rw [Complex.normSq_eq_norm_sq, norm_zpow, rankOne_norm_xi]
-  simp
-
-private theorem rankOne_dot_eq_sum_normSq {d : ℕ} (ψ : Fin d → ℂ) :
-    star ψ ⬝ᵥ ψ = ((∑ i, Complex.normSq (ψ i) : ℝ) : ℂ) := by
-  simp [dotProduct, Complex.normSq_eq_conj_mul_self]
-
-private theorem rankOne_normalized {d : ℕ} (ψ : Fin d → ℂ)
-    (hψ : ∑ i, Complex.normSq (ψ i) = 1) :
-    OpenQuantumProblem23.IsNormalized (OpenQuantumProblem23.mkStateVector ψ) := by
-  have hn : ‖OpenQuantumProblem23.mkStateVector ψ‖ ^ 2 = 1 := by
-    simpa only [PiLp.norm_sq_eq_of_L2, Complex.sq_norm] using hψ
-  unfold OpenQuantumProblem23.IsNormalized
-  nlinarith [norm_nonneg (OpenQuantumProblem23.mkStateVector ψ)]
-
-private theorem rankOne_dot_mulVec {d : ℕ}
-    (A B : Matrix (Fin d) (Fin d) ℂ) (ψ : Fin d → ℂ) :
-    star (A *ᵥ ψ) ⬝ᵥ (B *ᵥ ψ) = star ψ ⬝ᵥ ((Aᴴ * B) *ᵥ ψ) := by
-  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
-
-private theorem rankOne_trace_mul {d : ℕ} {P : Matrix (Fin d) (Fin d) ℂ}
-    {ψ : Fin d → ℂ} (hψ : ∀ i j, P i j = ψ i * star (ψ j))
-    (A : Matrix (Fin d) (Fin d) ℂ) :
-    (P * A).trace = star ψ ⬝ᵥ (A *ᵥ ψ) := by
-  simp only [trace, diag, Matrix.mul_apply, hψ, mulVec, dotProduct, Pi.star_apply]
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro i _
-  apply Finset.sum_congr rfl
-  intro j _
-  ring
-
-private theorem rankOne_orbit_normalized {d : ℕ} (ψ : Fin d → ℂ)
-    (hψ : ∑ i, Complex.normSq (ψ i) = 1) (p : ℤ × ℤ) :
-    OpenQuantumProblem23.IsNormalized
-      (OpenQuantumProblem23.mkStateVector (D d p *ᵥ ψ)) := by
-  apply rankOne_normalized
-  apply Complex.ofReal_injective
-  rw [← rankOne_dot_eq_sum_normSq, rankOne_dot_mulVec]
-  have hD : (D d p)ᴴ * D d p = 1 := by
-    simpa only [conjTranspose_D, neg_neg] using
-      (D_mul_conjTranspose_D (d := d) (-p))
-  rw [hD, one_mulVec, rankOne_dot_eq_sum_normSq, hψ]
-
-private theorem rankOne_orbit_overlap {d : ℕ} {P : Matrix (Fin d) (Fin d) ℂ}
-    {ψ : Fin d → ℂ} (hψ : ∀ i j, P i j = ψ i * star (ψ j))
-    (p q : ℤ × ℤ) :
-    OpenQuantumProblem23.overlapSq
-      (OpenQuantumProblem23.mkStateVector (D d p *ᵥ ψ))
-      (OpenQuantumProblem23.mkStateVector (D d q *ᵥ ψ)) =
-      Complex.normSq (ov d P (p - q)) := by
-  change Complex.normSq (star (D d p *ᵥ ψ) ⬝ᵥ (D d q *ᵥ ψ)) = _
-  rw [rankOne_dot_mulVec, conjTranspose_D, D_mul_D, smul_mulVec, dotProduct_smul]
-  change Complex.normSq ((xi d ^ ((-p).2 * q.1 - (-p).1 * q.2)) *
-    (star ψ ⬝ᵥ (D d (-p + q) *ᵥ ψ))) = _
-  rw [Complex.normSq_mul, rankOne_normSq_xi_zpow, one_mul]
-  unfold ov
-  rw [conjTranspose_D, rankOne_trace_mul hψ]
-  congr 3
-  abel_nf
-
-private def rankOne_label {d : ℕ} (p : Fin d × Fin d) : ℤ × ℤ :=
-  (((p.1 : ℕ) : ℤ), ((p.2 : ℕ) : ℤ))
-
-private theorem rankOne_fin_eq_of_dvd_sub {d : ℕ} {i j : Fin d}
-    (h : (d : ℤ) ∣ (i : ℤ) - (j : ℤ)) : i = j := by
-  have hm : (j : ℤ) ≡ (i : ℤ) [ZMOD (d : ℤ)] := Int.modEq_iff_dvd.mpr h
-  have hi : (i : ℤ) % d = (i : ℤ) := Int.emod_eq_of_lt (by omega) (by exact_mod_cast i.isLt)
-  have hj : (j : ℤ) % d = (j : ℤ) := Int.emod_eq_of_lt (by omega) (by exact_mod_cast j.isLt)
-  rw [Int.ModEq, hi, hj] at hm
-  apply Fin.ext
-  exact_mod_cast hm.symm
-
-private theorem rankOne_label_sub_nonzero {d : ℕ} {p q : Fin d × Fin d} (hpq : p ≠ q) :
-    ¬ IsZeroLabel d (rankOne_label p - rankOne_label q) := by
-  rintro ⟨h₁, h₂⟩
-  apply hpq
-  apply Prod.ext
-  · exact rankOne_fin_eq_of_dvd_sub h₁
-  · exact rankOne_fin_eq_of_dvd_sub h₂
-
-private theorem rankOne_rsicConst {d : ℕ} (hd : 2 ≤ d) :
-    rsicConst d 1 = OpenQuantumProblem23.sicOverlapSq d := by
-  unfold rsicConst OpenQuantumProblem23.sicOverlapSq
-  have hd' : (2 : ℝ) ≤ d := by exact_mod_cast hd
-  have hden : (d : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
-  have hsucc : (d : ℝ) + 1 ≠ 0 := by linarith
-  norm_num only [Nat.cast_one, one_mul]
-  field_simp [hden, hsucc]
-  ring
-
-theorem hasSICPOVM_of_fiducial {d : ℕ} (hd : 2 ≤ d)
-    {P : Matrix (Fin d) (Fin d) ℂ} (hH : P.IsHermitian) (hP : P * P = P)
-    (ht : P.trace = 1)
-    (hov : ∀ p : ℤ × ℤ, ¬ IsZeroLabel d p →
-      Complex.normSq (ov d P p) = rsicConst d 1) :
-    OpenQuantumProblem23.HasSICPOVM d := by
-  have hrank : P.rank = 1 := by
-    have hc : (P.rank : ℂ) = 1 := (rank_eq_trace_of_idem P hP).trans ht
-    exact_mod_cast hc
-  obtain ⟨ψ, hψ, hPψ⟩ := exists_unit_of_rank_one P hH hP hrank
-  let e : Fin (d ^ 2) ≃ Fin d × Fin d := Fintype.equivOfCardEq (by simp [pow_two])
-  refine ⟨fun j => OpenQuantumProblem23.mkStateVector
-    (D d (rankOne_label (e j)) *ᵥ ψ), ?_, ?_⟩
-  · intro j
-    exact rankOne_orbit_normalized ψ hψ _
-  · intro j k hjk
-    rw [rankOne_orbit_overlap hPψ]
-    rw [hov _ (rankOne_label_sub_nonzero (e.injective.ne hjk))]
-    exact rankOne_rsicConst hd
-
-end SICLean
 end
 end
 
@@ -1082,16 +801,7 @@ end
 section
 noncomputable section
 open Matrix OpenQuantumProblem23
-namespace SICLean
 
-theorem hasSICPOVM_of_ghost_flip {d : ℕ} (hd : 2 ≤ d)
-    {G : Matrix (Fin d) (Fin d) ℂ} (hG : IsGhost d 1 G) {σ : ℂ →+* ℂ}
-    (hσ : UnimodularFlip d 1 G σ) : HasSICPOVM d := by
-  obtain ⟨hH, hP, ht, hov⟩ :=
-    map_fiducial_of_ghost_flip hd (by omega) (by omega) hG hσ
-  exact hasSICPOVM_of_fiducial hd hH hP (by simpa using ht) hov
-
-end SICLean
 end
 end
 
@@ -1128,26 +838,13 @@ def gaussianLift (M : ℕ) (i j : ℤ) : ℂ := e M (quadraticForm i j)
 def gaussian (M : ℕ) (h : Index M) : ℂ :=
   gaussianLift M h.1.val h.2.val
 
-def pairing (M : ℕ) (h k : Index M) : ℂ :=
-  gaussian M (h + k) / (gaussian M h * gaussian M k)
-
 def theta (M : ℕ) (i j : ℤ) : ℂ :=
   (-1 : ℂ) ^ (i + j + i * j) *
     Complex.exp (Real.pi * Complex.I * (quadraticForm i j : ℂ) / (M : ℂ))
 
-def heisenbergPhase (M : ℕ) (i j : ℤ) : ℂ :=
-  (-1 : ℂ) ^ (i + j) *
-    Complex.exp (Real.pi * Complex.I * ((i ^ 2 + j ^ 2 : ℤ) : ℂ) / (M : ℂ))
-
 def toWH (i j : ℤ) : ℤ × ℤ := (-j, i)
 
 def fromWH (p : ℤ × ℤ) : ℤ × ℤ := (p.2, -p.1)
-
-def qPower (M : ℕ) (i : ℤ) : Matrix (Fin M) (Fin M) ℂ :=
-  fun a b => if a = b then omega M ^ (i * (b : ℤ)) else 0
-
-def pPower (M : ℕ) (j : ℤ) : Matrix (Fin M) (Fin M) ℂ :=
-  fun a b => if (b : ZMod M) = (a : ZMod M) + (j : ZMod M) then 1 else 0
 
 def convolution (M : ℕ) (F : Values M) (r s : ℤ) : ℂ :=
   (M : ℂ)⁻¹ * ∑ i : Fin M, ∑ j : Fin M,
@@ -1366,30 +1063,6 @@ theorem gaussian_eq_lift {M : ℕ} (hM : 4 ≤ M) (i j : ℤ) :
   unfold gaussian gaussianLift
   exact e_eq_of_dvd hdvd
 
-theorem e_mul (M : ℕ) (n n' : ℤ) : e M n * e M n' = e M (n + n') := by
-  rw [e_eq_omega_zpow, e_eq_omega_zpow, e_eq_omega_zpow, ← zpow_add₀ (omega_ne_zero M)]
-
-theorem e_inv (M : ℕ) (n : ℤ) : (e M n)⁻¹ = e M (-n) := by
-  rw [e_eq_omega_zpow, e_eq_omega_zpow, ← _root_.zpow_neg]
-
-theorem pairing_eq_exp {M : ℕ} (hM : 4 ≤ M) (i j k l : ℤ) :
-    pairing M ((i : ZMod M), (j : ZMod M)) ((k : ZMod M), (l : ZMod M)) =
-      e M (2 * i * k - i * l - j * k + 2 * j * l) := by
-  have h1 : ((i : ZMod M), (j : ZMod M)) + ((k : ZMod M), (l : ZMod M))
-      = (((i + k : ℤ) : ZMod M), ((j + l : ℤ) : ZMod M)) := by
-    push_cast
-    rfl
-  have hg1 : gaussian M (((i : ZMod M), (j : ZMod M)) + ((k : ZMod M), (l : ZMod M)))
-      = gaussianLift M (i + k) (j + l) := by
-    rw [h1]
-    exact gaussian_eq_lift hM (i + k) (j + l)
-  rw [pairing, hg1, gaussian_eq_lift hM i j, gaussian_eq_lift hM k l]
-  rw [gaussianLift, gaussianLift, gaussianLift, div_eq_inv_mul, mul_inv]
-  rw [e_inv, e_inv, e_mul, e_mul]
-  congr 1
-  unfold quadraticForm
-  ring
-
 theorem negOne_zpow_eq_of_two_dvd {e e' : ℤ} (h : (2 : ℤ) ∣ e - e') :
     (-1 : ℂ) ^ e = (-1 : ℂ) ^ e' := by
   obtain ⟨n, hn⟩ := h
@@ -1546,160 +1219,6 @@ theorem phased_displacement_add_period {M : ℕ} (hM : 4 ≤ M) (i j a b : ℤ) 
       ring
     rw [hrw, hone, one_mul]
   rw [hto, D_add_smul, smul_smul, theta_add_period hM, hE, hs]
-
-theorem qPower_mul_pPower {M : ℕ} (hM : 4 ≤ M) (i j : ℤ) :
-    qPower M i * pPower M j = xi M ^ (-(i * j)) • D M (toWH i j) := by
-  haveI : NeZero M := ⟨by omega⟩
-  ext a b
-  simp only [Matrix.mul_apply, qPower, pPower, D, toWH, Matrix.smul_apply, smul_eq_mul]
-  push_cast
-  by_cases hL : ((b : ℕ) : ZMod M) = ((a : ℕ) : ZMod M) + (j : ZMod M)
-  · have hR : ((a : ℕ) : ZMod M) = ((b : ℕ) : ZMod M) + (-(j : ZMod M)) := by
-      linear_combination -hL
-    obtain ⟨t, ht⟩ := exists_sub_of_label hL
-    have hsum : (∑ k : Fin M, (if a = k then omega M ^ (i * ((k : ℕ) : ℤ)) else 0)
-        * (if ((b : ℕ) : ZMod M) = ((k : ℕ) : ZMod M) + (j : ZMod M) then 1 else 0))
-        = omega M ^ (i * ((a : ℕ) : ℤ)) := by
-      refine (Finset.sum_eq_single (s := Finset.univ) a ?_ ?_).trans ?_
-      · intro k _ hk
-        rw [if_neg (Ne.symm hk), zero_mul]
-      · intro ha
-        exact absurd (Finset.mem_univ a) ha
-      · show (if a = a then omega M ^ (i * ((a : ℕ) : ℤ)) else 0)
-            * (if ((b : ℕ) : ZMod M) = ((a : ℕ) : ZMod M) + (j : ZMod M) then 1 else 0)
-            = omega M ^ (i * ((a : ℕ) : ℤ))
-        rw [if_pos rfl, if_pos hL, mul_one]
-    rw [hsum, if_pos hR, omega_zpow, omega_zpow,
-      ← _root_.zpow_add₀ (xi_ne_zero M), ← _root_.zpow_add₀ (xi_ne_zero M)]
-    refine xi_zpow_eq_of_dvd ⟨-(i * t), ?_⟩
-    push_cast
-    linear_combination -(2 * i) * ht
-  · have hR : ¬(((a : ℕ) : ZMod M) = ((b : ℕ) : ZMod M) + (-(j : ZMod M))) := by
-      intro hc
-      exact hL (by linear_combination -hc)
-    rw [if_neg hR, mul_zero]
-    refine Finset.sum_eq_zero ?_
-    intro k _
-    by_cases hk : a = k
-    · subst hk
-      rw [if_pos rfl, if_neg hL, mul_zero]
-    · rw [if_neg hk, zero_mul]
-
-theorem heisenbergPhase_mul_xi (M : ℕ) (i j : ℤ) :
-    heisenbergPhase M i j * xi M ^ (-(i * j)) = theta M i j := by
-  rw [heisenbergPhase, theta, xi_zpow_exp]
-  have hre : ((-1 : ℂ) ^ (i + j)
-        * Complex.exp (Real.pi * Complex.I * ((i ^ 2 + j ^ 2 : ℤ) : ℂ) / (M : ℂ)))
-      * ((-1 : ℂ) ^ (-(i * j))
-        * Complex.exp (Real.pi * Complex.I * ((-(i * j) : ℤ) : ℂ) / (M : ℂ)))
-      = ((-1 : ℂ) ^ (i + j)) * ((-1 : ℂ) ^ (-(i * j)))
-        * (Complex.exp (Real.pi * Complex.I * ((i ^ 2 + j ^ 2 : ℤ) : ℂ) / (M : ℂ))
-          * Complex.exp (Real.pi * Complex.I * ((-(i * j) : ℤ) : ℂ) / (M : ℂ))) := by
-    ring
-  have hd : (2 : ℤ) ∣ (i + j + -(i * j)) - (i + j + i * j) := ⟨-(i * j), by ring⟩
-  rw [hre, ← Complex.exp_add, ← _root_.zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0),
-    negOne_zpow_eq_of_two_dvd hd]
-  congr 1
-  congr 1
-  unfold quadraticForm
-  push_cast
-  ring
-
-theorem P_eq_heisenberg {M : ℕ} (hM : 4 ≤ M) (F : Values M) :
-    P M F = (M : ℂ)⁻¹ • ∑ i : Fin M, ∑ j : Fin M,
-      (heisenbergPhase M i j * valueAt F i j) • (qPower M i * pPower M j) := by
-  have key : ∀ i j : Fin M,
-      (heisenbergPhase M (i : ℤ) (j : ℤ) * valueAt F i j)
-        • (qPower M (i : ℤ) * pPower M (j : ℤ))
-        = (theta M (i : ℤ) (j : ℤ) * valueAt F i j) • D M (toWH (i : ℤ) (j : ℤ)) := by
-    intro i j
-    have hrw : (heisenbergPhase M (i : ℤ) (j : ℤ) * valueAt F i j)
-          * xi M ^ (-((i : ℤ) * (j : ℤ)))
-        = theta M (i : ℤ) (j : ℤ) * valueAt F i j := by
-      rw [← heisenbergPhase_mul_xi]
-      ring
-    rw [qPower_mul_pPower hM, smul_smul, hrw]
-  rw [P]
-  congr 1
-  refine Finset.sum_congr rfl ?_
-  intro i _
-  refine Finset.sum_congr rfl ?_
-  intro j _
-  exact (key i j).symm
-
-theorem convolution_eq_of_input {M : ℕ} (hM : 4 ≤ M) {F : Values M}
-    (hA : RWConvolutionInput M F) (r s : ℤ) :
-    convolution M F r s = convolutionScalar M * valueAt F r s +
-      if IsZeroLabel M (r, s) then (M : ℂ) else 0 := by
-  haveI : NeZero M := ⟨by omega⟩
-  obtain ⟨t₁, ht₁⟩ : (M : ℤ) ∣ r - ((r : ZMod M).val : ℤ) := by
-    refine ⟨r / (M : ℤ), ?_⟩
-    rw [ZMod.val_intCast]
-    linear_combination -(Int.emod_add_mul_ediv r (M : ℤ))
-  obtain ⟨t₂, ht₂⟩ : (M : ℤ) ∣ s - ((s : ZMod M).val : ℤ) := by
-    refine ⟨s / (M : ℤ), ?_⟩
-    rw [ZMod.val_intCast]
-    linear_combination -(Int.emod_add_mul_ediv s (M : ℤ))
-  have key : ∀ i j : Fin M,
-      valueAt F (i : ℤ) (j : ℤ) * valueAt F (r - (i : ℤ)) (s - (j : ℤ))
-          * gaussianLift M (i : ℤ) (j : ℤ)
-          * e M (-(i : ℤ) * r + (j : ℤ) * (r - s))
-        = valueAt F (i : ℤ) (j : ℤ)
-            * valueAt F (((r : ZMod M).val : ℤ) - (i : ℤ))
-              (((s : ZMod M).val : ℤ) - (j : ℤ))
-            * gaussianLift M (i : ℤ) (j : ℤ)
-            * e M (-(i : ℤ) * ((r : ZMod M).val : ℤ)
-              + (j : ℤ) * (((r : ZMod M).val : ℤ) - ((s : ZMod M).val : ℤ))) := by
-    intro i j
-    have h1 : ((r - (i : ℤ) : ℤ) : ZMod M)
-        = ((((r : ZMod M).val : ℤ) - (i : ℤ) : ℤ) : ZMod M) := by
-      rw [ZMod.intCast_eq_intCast_iff_dvd_sub]
-      exact ⟨-t₁, by linear_combination -ht₁⟩
-    have h2 : ((s - (j : ℤ) : ℤ) : ZMod M)
-        = ((((s : ZMod M).val : ℤ) - (j : ℤ) : ℤ) : ZMod M) := by
-      rw [ZMod.intCast_eq_intCast_iff_dvd_sub]
-      exact ⟨-t₂, by linear_combination -ht₂⟩
-    have hv : valueAt F (r - (i : ℤ)) (s - (j : ℤ))
-        = valueAt F (((r : ZMod M).val : ℤ) - (i : ℤ))
-            (((s : ZMod M).val : ℤ) - (j : ℤ)) := by
-      unfold valueAt
-      rw [h1, h2]
-    have he : e M (-(i : ℤ) * r + (j : ℤ) * (r - s))
-        = e M (-(i : ℤ) * ((r : ZMod M).val : ℤ)
-          + (j : ℤ) * (((r : ZMod M).val : ℤ) - ((s : ZMod M).val : ℤ))) := by
-      refine e_eq_of_dvd ⟨-(i : ℤ) * t₁ + (j : ℤ) * (t₁ - t₂), ?_⟩
-      linear_combination ((j : ℤ) - (i : ℤ)) * ht₁ - (j : ℤ) * ht₂
-    rw [hv, he]
-  have hconv : convolution M F r s
-      = convolution M F ((r : ZMod M).val) ((s : ZMod M).val) := by
-    unfold convolution
-    congr 1
-    refine Finset.sum_congr rfl ?_
-    intro i _
-    refine Finset.sum_congr rfl ?_
-    intro j _
-    exact key i j
-  have h0 : convolution M F ((r : ZMod M).val) ((s : ZMod M).val)
-      = convolutionScalar M * F ((r : ZMod M), (s : ZMod M))
-        + if ((r : ZMod M), (s : ZMod M)) = 0 then (M : ℂ) else 0 :=
-    hA.convolution_eq ((r : ZMod M), (s : ZMod M))
-  have hzero : ((r : ZMod M), (s : ZMod M)) = (0 : Index M) ↔ IsZeroLabel M (r, s) := by
-    constructor
-    · intro h
-      have hp := Prod.ext_iff.mp h
-      exact ⟨(ZMod.intCast_zmod_eq_zero_iff_dvd r M).mp hp.1,
-        (ZMod.intCast_zmod_eq_zero_iff_dvd s M).mp hp.2⟩
-    · intro h
-      rw [Prod.ext_iff]
-      exact ⟨(ZMod.intCast_zmod_eq_zero_iff_dvd r M).mpr h.1,
-        (ZMod.intCast_zmod_eq_zero_iff_dvd s M).mpr h.2⟩
-  have hite : (if ((r : ZMod M), (s : ZMod M)) = 0 then (M : ℂ) else 0)
-      = if IsZeroLabel M (r, s) then (M : ℂ) else 0 := by
-    by_cases h : ((r : ZMod M), (s : ZMod M)) = (0 : Index M)
-    · rw [if_pos h, if_pos (hzero.mp h)]
-    · rw [if_neg h, if_neg (mt hzero.mpr h)]
-  rw [hconv, h0, hite]
-  rfl
 
 end SICLean.L2a
 end
@@ -1998,65 +1517,6 @@ theorem trace_ghostProjector {M : ℕ} (hM : 4 ≤ M) {F : Values M}
     Fintype.card_fin, smul_eq_mul, trace_P hM hA]
   rw [ht, inv_mul_cancel₀ hs]
 
-theorem ghostProjector_residue_expansion {M : ℕ} [NeZero M] (hM : 4 ≤ M)
-    {F : Values M} (hA : RWConvolutionInput M F) :
-    ghostProjector M F = (M : ℂ)⁻¹ • (1 : Matrix (Fin M) (Fin M) ℂ) +
-      (M : ℂ)⁻¹ • ∑ h : Index M,
-        if h = 0 then 0 else (-F h / denominator M) • residueD M h := by
-  classical
-  have hn : (M : ℂ) ≠ 0 := by exact_mod_cast (show M ≠ 0 by omega)
-  have hs := denominator_ne_zero hM
-  have ht : (M : ℂ) * sqrtEpsilon M - sqrtEpsilon M ^ 3 = denominator M := by
-    rw [sqrtEpsilon_cube hM, denominator]
-    ring
-  have hall : (∑ h : Index M, (-F h / denominator M) • residueD M h) =
-      (-(denominator M)⁻¹) • ∑ h : Index M, F h • residueD M h := by
-    simp only [Finset.smul_sum, smul_smul]
-    apply Finset.sum_congr rfl
-    intro h _
-    congr 1
-    ring
-  have hterm (h : Index M) :
-      (if h = 0 then 0 else (-F h / denominator M) • residueD M h) =
-        (-F h / denominator M) • residueD M h -
-          if h = 0 then (-F 0 / denominator M) • residueD M 0 else 0 := by
-    by_cases hh : h = 0 <;> simp [hh]
-  simp_rw [hterm, Finset.sum_sub_distrib]
-  simp only [Finset.sum_ite_eq', Finset.mem_univ, if_true, residueD_zero, hA.origin, hall]
-  rw [ghostProjector, P_eq_sum_residueD hM]
-  match_scalars <;> field_simp [hn, hs] <;> linear_combination ht
-
-theorem ghostProjector_expansion {M : ℕ} (hM : 4 ≤ M) {F : Values M}
-    (hA : RWConvolutionInput M F) :
-    ghostProjector M F = (M : ℂ)⁻¹ • (1 : Matrix (Fin M) (Fin M) ℂ) +
-      (M : ℂ)⁻¹ • ∑ i : Fin M, ∑ j : Fin M,
-        if (i : ℕ) = 0 ∧ (j : ℕ) = 0 then 0
-        else coefficient M F i j • D M (toWH i j) := by
-  classical
-  haveI : NeZero M := ⟨by omega⟩
-  rw [ghostProjector_residue_expansion hM hA, ← sum_fin_index]
-  congr 2
-  apply Finset.sum_congr rfl
-  intro i _
-  apply Finset.sum_congr rfl
-  intro j _
-  have hz : (((i : ℕ) : ZMod M), ((j : ℕ) : ZMod M)) = (0 : Index M) ↔
-      (i : ℕ) = 0 ∧ (j : ℕ) = 0 := by
-    change ((_, _) = (0, 0)) ↔ _
-    simp only [Prod.mk.injEq, ZMod.natCast_eq_zero_iff]
-    constructor
-    · rintro ⟨hi, hj⟩
-      exact ⟨Nat.eq_zero_of_dvd_of_lt hi i.isLt, Nat.eq_zero_of_dvd_of_lt hj j.isLt⟩
-    · rintro ⟨hi, hj⟩
-      simp [hi, hj]
-  rw [if_congr hz rfl rfl]
-  split_ifs
-  · rfl
-  · simp only [residueD, ZMod.val_cast_of_lt i.isLt, ZMod.val_cast_of_lt j.isLt,
-      phasedD, coefficient, valueAt, Int.cast_natCast, smul_smul]
-    congr 1
-    ring
-
 theorem coefficient_mul_neg {M : ℕ} (hM : 4 ≤ M) {F : Values M}
     (hA : RWConvolutionInput M F) (i j : ℤ) (hij : ¬ IsZeroLabel M (i, j)) :
     coefficient M F i j * coefficient M F (-i) (-j) = ((M : ℂ) + 1)⁻¹ := by
@@ -2071,16 +1531,6 @@ theorem coefficient_mul_neg {M : ℕ} (hM : 4 ≤ M) {F : Values M}
     _ = (theta M i j ^ 2 * (valueAt F i j * valueAt F (-i) (-j))) /
         denominator M ^ 2 := by ring
     _ = _ := by rw [theta_sq, hr', denominator_sq hM, mul_inv_cancel₀ hg, one_div]
-
-theorem coefficient_add_period {M : ℕ} (hM : 4 ≤ M) (F : Values M) (i j a b : ℤ) :
-    coefficient M F (i + (M : ℤ) * a) (j + (M : ℤ) * b) =
-      (-1 : ℂ) ^ (((M : ℤ) + 1) * (i * b + j * a)) * coefficient M F i j := by
-  unfold coefficient
-  rw [theta_add_period hM]
-  have hv : valueAt F (i + (M : ℤ) * a) (j + (M : ℤ) * b) = valueAt F i j := by
-    simp [valueAt]
-  rw [hv]
-  ring
 
 theorem ov_ghostProjector {M : ℕ} (hM : 4 ≤ M) {F : Values M}
     (hA : RWConvolutionInput M F) (p : ℤ × ℤ) (hp : ¬ IsZeroLabel M p) :

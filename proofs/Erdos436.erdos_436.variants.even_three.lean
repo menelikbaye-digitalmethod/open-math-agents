@@ -17,16 +17,12 @@ open Filter Erdos436
 
 namespace OMA.E436b
 
-lemma two_not_sq_mod_three : ¬ IsSquare ((2 : ℕ) : ZMod 3) := by
-  unfold IsSquare
-  decide
+instance : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
 
-lemma leg3_two : legendreSym 3 ((2 : ℕ) : ℤ) = -1 :=
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  (legendreSym.eq_neg_one_iff' 3).2 two_not_sq_mod_three
+lemma l2 : legendreSym 3 ((2 : ℕ) : ℤ) = -1 :=
+  (legendreSym.eq_neg_one_iff' 3).2 (by unfold IsSquare; decide)
 
-/-- `(q/p) = (q/3)` for a prime `q ≠ 3`, when `p ≡ 5 (mod 8)` and `p ≡ -3 (mod q)`. -/
-lemma leg_prime {p q : ℕ} [Fact p.Prime] [Fact q.Prime] [Fact (Nat.Prime 3)] (hp8 : p % 8 = 5)
+lemma lp {p q : ℕ} [Fact p.Prime] [Fact q.Prime] (hp8 : p % 8 = 5)
     (hmod : (p : ℤ) ≡ -3 [ZMOD (q : ℤ)]) :
     legendreSym p q = legendreSym 3 q := by
   by_cases hq2 : q = 2
@@ -35,102 +31,76 @@ lemma leg_prime {p q : ℕ} [Fact p.Prime] [Fact q.Prime] [Fact (Nat.Prime 3)] (
       refine (legendreSym.eq_neg_one_iff' p).2 ?_
       rw [Nat.cast_ofNat, ZMod.exists_sq_eq_two_iff (by omega)]
       omega
-    rw [h1, leg3_two]
-  · have hp4 : p % 4 = 1 := by omega
-    have e1 : legendreSym p q = legendreSym q p :=
-      (legendreSym.quadratic_reciprocity_one_mod_four hp4 hq2).symm
-    have h' : (p : ℤ) % (q : ℤ) = (-3) % (q : ℤ) := hmod
+    rw [h1, l2]
+  · have e1 : legendreSym p q = legendreSym q p :=
+      (legendreSym.quadratic_reciprocity_one_mod_four (by omega) hq2).symm
     have e2 : legendreSym q p = legendreSym q (-3) := by
-      rw [legendreSym.mod q (p : ℤ), h', ← legendreSym.mod q (-3)]
+      rw [legendreSym.mod q (p : ℤ), show (p : ℤ) % q = (-3) % q from hmod, ← legendreSym.mod q (-3)]
     have hodd : q % 2 = 1 := (Nat.Prime.eq_two_or_odd Fact.out).resolve_left hq2
-    have hneg : legendreSym q (-1) = ZMod.χ₄ q := legendreSym.at_neg_one hq2
     have hrec : legendreSym q ((3 : ℕ) : ℤ) = (-1) ^ (3 / 2 * (q / 2)) * legendreSym 3 q :=
       legendreSym.quadratic_reciprocity' (p := 3) (q := q) (by norm_num) hq2
     have e3 : legendreSym q (-3) = legendreSym 3 q := by
-      rw [show (-3 : ℤ) = (-1) * ((3 : ℕ) : ℤ) by norm_num, legendreSym.mul, hneg, hrec,
-        ZMod.χ₄_eq_neg_one_pow hodd]
-      have h32 : 3 / 2 = 1 := by norm_num
-      rw [h32, one_mul, ← mul_assoc, ← pow_add, ← two_mul, pow_mul]
+      rw [show (-3 : ℤ) = (-1) * ((3 : ℕ) : ℤ) by norm_num, legendreSym.mul,
+        legendreSym.at_neg_one hq2, hrec, ZMod.χ₄_eq_neg_one_pow hodd,
+        show 3 / 2 = 1 by norm_num, one_mul, ← mul_assoc, ← pow_add, ← two_mul, pow_mul]
       norm_num
     rw [e1, e2, e3]
 
-/-- Multiplicativity extends `(q/p) = (q/3)` from primes to all `m ≤ M` prime to `3`. -/
-lemma leg_all {p M : ℕ} [Fact p.Prime] [Fact (Nat.Prime 3)]
+lemma la {p M : ℕ} [Fact p.Prime]
     (hprime : ∀ q : ℕ, q.Prime → q ≤ M → q ≠ 3 → legendreSym p q = legendreSym 3 q) :
     ∀ m : ℕ, 1 ≤ m → m ≤ M → ¬ 3 ∣ m → legendreSym p m = legendreSym 3 m := by
   intro m
   induction m using induction_on_primes with
   | zero => intro h; omega
-  | one =>
-    intro _ _ _
-    simp [legendreSym.at_one]
+  | one => simp [legendreSym.at_one]
   | prime_mul q a hq ih =>
     intro h1 hM h3
-    have ha : 1 ≤ a := by
-      rcases Nat.eq_zero_or_pos a with rfl | h
-      · simp at h1
-      · exact h
-    have hqa : q ≤ q * a := Nat.le_mul_of_pos_right q ha
-    have haq : a ≤ q * a := Nat.le_mul_of_pos_left a hq.pos
-    have hq3 : q ≠ 3 := fun h => h3 (h ▸ dvd_mul_right q a)
-    have ha3 : ¬ 3 ∣ a := fun h => h3 (Dvd.dvd.mul_left h q)
-    rw [Nat.cast_mul, legendreSym.mul, legendreSym.mul, hprime q hq (by omega) hq3,
-      ih ha (by omega) ha3]
+    have ha : 1 ≤ a := Nat.pos_of_ne_zero fun h => by simp [h] at h1
+    rw [Nat.cast_mul, legendreSym.mul, legendreSym.mul,
+      hprime q hq (by nlinarith) fun h => h3 (h ▸ dvd_mul_right q a),
+      ih ha (by nlinarith [hq.pos]) fun h => h3 (Dvd.dvd.mul_left h q)]
 
-lemma exists_prime (N a : ℕ) :
+lemma ep (N a : ℕ) :
     ∃ p > a, p.Prime ∧
       ∀ m : ℕ, 1 ≤ m → m ≤ N + 2 → m % 3 = 2 → ¬ IsSquare ((m : ℕ) : ZMod p) := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   set S : Finset ℕ := (Finset.range (N + 3)).filter (fun q => q.Prime ∧ q ≠ 3) with hS
   set L : ℕ := 8 * ∏ q ∈ S, q with hL
-  have hprod : 0 < ∏ q ∈ S, q :=
-    Finset.prod_pos (fun q hq => (Finset.mem_filter.1 hq).2.1.pos)
-  have hL0 : L ≠ 0 := by positivity
+  have hL0 : L ≠ 0 := Nat.mul_ne_zero (by norm_num)
+    (Finset.prod_pos fun q hq => (Finset.mem_filter.1 hq).2.1.pos).ne'
   have hc3 : Nat.Coprime 3 L := by
     refine Nat.Coprime.mul_right (by norm_num) (Nat.Coprime.prod_right fun q hq => ?_)
     have hq' := (Finset.mem_filter.1 hq).2
     exact (Nat.coprime_primes Nat.prime_three hq'.1).2 (Ne.symm hq'.2)
-  have hcop : IsCoprime (-3 : ℤ) (L : ℤ) := by
-    have h := (Nat.isCoprime_iff_coprime.2 hc3).neg_left
-    simpa using h
-  obtain ⟨p, hpa, hp, hmod⟩ := Nat.forall_exists_prime_gt_and_zmodEq a hL0 hcop
+  obtain ⟨p, hpa, hp, hmod⟩ := Nat.forall_exists_prime_gt_and_zmodEq a hL0
+    (by simpa using (Nat.isCoprime_iff_coprime.2 hc3).neg_left : IsCoprime (-3 : ℤ) (L : ℤ))
   have := Fact.mk hp
-  have h8dvd : (8 : ℤ) ∣ (L : ℤ) := ⟨((∏ q ∈ S, q : ℕ) : ℤ), by rw [hL]; push_cast; ring⟩
   have hp8 : p % 8 = 5 := by
-    have h8 : (p : ℤ) % 8 = (-3) % 8 := hmod.of_dvd h8dvd
+    have h8 : (p : ℤ) % 8 = (-3) % 8 :=
+      hmod.of_dvd ⟨((∏ q ∈ S, q : ℕ) : ℤ), by rw [hL]; push_cast; ring⟩
     omega
-  have hprime : ∀ q : ℕ, q.Prime → q ≤ N + 2 → q ≠ 3 → legendreSym p q = legendreSym 3 q := by
-    intro q hq hqM hq3
-    have := Fact.mk hq
-    have hqS : q ∈ S := Finset.mem_filter.2 ⟨Finset.mem_range.2 (by omega), hq, hq3⟩
-    have hdvd : (q : ℤ) ∣ (L : ℤ) :=
-      Int.natCast_dvd_natCast.2 (Dvd.dvd.mul_left (Finset.dvd_prod_of_mem _ hqS) 8)
-    exact leg_prime hp8 (hmod.of_dvd hdvd)
-  refine ⟨p, hpa, hp, ?_⟩
-  intro m h1 hM h3
-  refine (legendreSym.eq_neg_one_iff' p).1 ?_
-  rw [leg_all hprime m h1 hM (by omega), legendreSym.mod 3 (m : ℤ),
+  refine ⟨p, hpa, hp, fun m h1 hM h3 => (legendreSym.eq_neg_one_iff' p).1 ?_⟩
+  rw [la (fun q hq hqM hq3 => ?_) m h1 hM (by omega), legendreSym.mod 3 (m : ℤ),
     show (m : ℤ) % ((3 : ℕ) : ℤ) = ((2 : ℕ) : ℤ) by push_cast; omega]
-  exact leg3_two
+  · exact l2
+  · have := Fact.mk hq
+    exact lp hp8 (hmod.of_dvd (Int.natCast_dvd_natCast.2 (Dvd.dvd.mul_left (Finset.dvd_prod_of_mem _
+      (Finset.mem_filter.2 ⟨Finset.mem_range.2 (by omega), hq, hq3⟩)) 8)))
 
-lemma le_r {k N p : ℕ} (hk : Even k)
+lemma lr {k N p : ℕ} (hk : Even k)
     (hres : ∀ m : ℕ, 1 ≤ m → m ≤ N + 2 → m % 3 = 2 → ¬ IsSquare ((m : ℕ) : ZMod p)) :
     (N : ℕ∞) ≤ r k 3 p := by
   have key : ∀ m : ℕ, 1 ≤ m → m ≤ N + 2 → m % 3 = 2 → ¬ IsPowerResidue k p m := by
     rintro m h1 h2 h3 ⟨-, x, hx⟩
     obtain ⟨j, rfl⟩ := hk
     exact hres m h1 h2 h3 ⟨x ^ j, by rw [← hx, pow_add]⟩
-  refine le_iInf₂ ?_
-  rintro n ⟨hn, h⟩
+  refine le_iInf₂ fun n ⟨hn, h⟩ => ?_
   by_contra hlt
   have hnN : n < N := by exact_mod_cast lt_of_not_ge hlt
   have h0 : IsPowerResidue k p n := by simpa using h 0 (by norm_num)
-  have h1 : IsPowerResidue k p (n + 1) := h 1 (by norm_num)
-  have h2 : IsPowerResidue k p (n + 2) := h 2 (by norm_num)
   rcases (by omega : n % 3 = 2 ∨ (n + 1) % 3 = 2 ∨ (n + 2) % 3 = 2) with c | c | c
   · exact key n hn (by omega) c h0
-  · exact key (n + 1) (by omega) (by omega) c h1
-  · exact key (n + 2) (by omega) (by omega) c h2
+  · exact key (n + 1) (by omega) (by omega) c (h 1 (by norm_num))
+  · exact key (n + 2) (by omega) (by omega) c (h 2 (by norm_num))
 
 end OMA.E436b
 
@@ -142,8 +112,8 @@ theorem OMA.solution : type_of% @Erdos436.erdos_436.variants.even_three := by
   have hfreq : ∃ᶠ p in atTop ⊓ 𝓟 {p : ℕ | p.Prime}, ((N + 1 : ℕ) : ℕ∞) ≤ r k 3 p := by
     rw [Filter.frequently_inf_principal, Filter.frequently_atTop]
     intro a
-    obtain ⟨p, hpa, hp, hres⟩ := OMA.E436b.exists_prime (N + 1) a
-    exact ⟨p, hpa.le, hp, OMA.E436b.le_r hkeven hres⟩
+    obtain ⟨p, hpa, hp, hres⟩ := OMA.E436b.ep (N + 1) a
+    exact ⟨p, hpa.le, hp, OMA.E436b.lr hkeven hres⟩
   have hle : ((N + 1 : ℕ) : ℕ∞) ≤ runLimsup k 3 := Filter.le_limsup_of_frequently_le' hfreq
   rw [← hN] at hle
   have : N + 1 ≤ N := by exact_mod_cast hle

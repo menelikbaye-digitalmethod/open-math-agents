@@ -24,21 +24,21 @@ private lemma totalDegLe_add {p : ℕ} {D : ℕ}
     (hP : TotalDegLe D P) (hQ : TotalDegLe D Q) :
     TotalDegLe D (P + Q) := by
   intro j
-  rw [Polynomial.coeff_add]
+  rw [coeff_add]
   rcases hP j with hPj | hPj <;> rcases hQ j with hQj | hQj
   · left; simp [hPj, hQj]
   · right; simp [hPj, hQj]
   · right; simp [hPj, hQj]
   · right
     have h1 : (P.coeff j + Q.coeff j).natDegree ≤ max (P.coeff j).natDegree (Q.coeff j).natDegree :=
-      Polynomial.natDegree_add_le _ _
+      natDegree_add_le _ _
     omega
 
 private lemma totalDegLe_neg {p : ℕ} {D : ℕ}
     {P : Polynomial (Polynomial (ZMod p))} (hP : TotalDegLe D P) :
     TotalDegLe D (-P) := by
   intro j
-  rw [Polynomial.coeff_neg]
+  rw [coeff_neg]
   rcases hP j with hj | hj
   · left; simp [hj]
   · right; simpa using hj
@@ -54,7 +54,7 @@ private lemma totalDegLe_C_mul_X_pow {p : ℕ} {D : ℕ}
     (c : Polynomial (ZMod p)) (m : ℕ) (hc : c = 0 ∨ c.natDegree + m ≤ D) :
     TotalDegLe D (C c * X ^ m) := by
   intro j
-  rw [Polynomial.coeff_C_mul_X_pow]
+  rw [coeff_C_mul_X_pow]
   split_ifs with hjm
   · subst hjm
     exact hc
@@ -68,14 +68,14 @@ private lemma natDeg_sum_mul_le {R : Type*} [CommRing R] (s : Finset (ℕ × ℕ
   · exact Or.inl hzero
   · right
     have hle : (∑ x ∈ s, f x.1 * g x.2).natDegree ≤ s.sup (fun x => (f x.1 * g x.2).natDegree) :=
-      Polynomial.natDegree_sum_le _ _
+      natDegree_sum_le _ _
     have hsup : s.sup (fun x => (f x.1 * g x.2).natDegree) ≤ D := by
       apply Finset.sup_le
       intro x hx
       rcases h x hx with h1 | h2 | h3
       · simp [h1]
       · simp [h2]
-      · exact (Polynomial.natDegree_mul_le).trans h3
+      · exact (natDegree_mul_le).trans h3
     exact hle.trans hsup
 
 private lemma totalDegLe_mul {p : ℕ} {D₁ D₂ : ℕ}
@@ -83,7 +83,7 @@ private lemma totalDegLe_mul {p : ℕ} {D₁ D₂ : ℕ}
     (hP : TotalDegLe D₁ P) (hQ : TotalDegLe D₂ Q) :
     TotalDegLe (D₁ + D₂) (P * Q) := by
   intro j
-  rw [Polynomial.coeff_mul]
+  rw [coeff_mul]
   have hterm : ∀ x : ℕ × ℕ, x.1 + x.2 = j →
       P.coeff x.1 = 0 ∨ Q.coeff x.2 = 0 ∨ (P.coeff x.1).natDegree + (Q.coeff x.2).natDegree ≤ D₁ + D₂ - j := by
     intro x hxsum
@@ -116,7 +116,7 @@ private lemma totalDegLe_mul {p : ℕ} {D₁ D₂ : ℕ}
 private lemma totalDegLe_X_pow_sub_X {p : ℕ} (hp : 1 < p) :
     TotalDegLe (p := p) p (X ^ p - X) := by
   intro j
-  rw [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_X]
+  rw [coeff_sub, coeff_X_pow, coeff_X]
   split_ifs with h1 h2 h2
   · left; simp [h1, h2]
   · right; simp; omega
@@ -142,10 +142,10 @@ private lemma div_X_pow_sub_X {p : ℕ} [Fact p.Prime] (hp : 1 < p) (D : ℕ) (h
         omega
       set m := P.natDegree - p
       set c := P.leadingCoeff
-      have hc_ne : c ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hP_ne
+      have hc_ne : c ≠ 0 := leadingCoeff_ne_zero.mpr hP_ne
       have hc_deg : c.natDegree + m ≤ D - p := by
         have hlead := (hPD P.natDegree).resolve_left (by simpa [c] using hc_ne)
-        simp only [c, Polynomial.leadingCoeff] at hlead ⊢
+        simp only [c, leadingCoeff] at hlead ⊢
         omega
       set Q : Polynomial (Polynomial (ZMod p)) := C c * X ^ m
       have hQ_deg : TotalDegLe (D - p) Q := totalDegLe_C_mul_X_pow c m (Or.inr hc_deg)
@@ -156,40 +156,40 @@ private lemma div_X_pow_sub_X {p : ℕ} [Fact p.Prime] (hp : 1 < p) (D : ℕ) (h
       have hP'_deg : TotalDegLe D P' := totalDegLe_sub hPD hPQ_deg
       have hP'_natDeg : P'.natDegree < P.natDegree := by
         have hdeg_XpX : (X ^ p - X : Polynomial (Polynomial (ZMod p))).natDegree = p := by
-          rw [Polynomial.natDegree_sub_eq_left_of_natDegree_lt]
-          · exact Polynomial.natDegree_X_pow p
-          · rw [Polynomial.natDegree_X, Polynomial.natDegree_X_pow]
+          rw [natDegree_sub_eq_left_of_natDegree_lt]
+          · exact natDegree_X_pow p
+          · rw [natDegree_X, natDegree_X_pow]
             exact hp
         have hmonic : ((X ^ p - X : Polynomial (Polynomial (ZMod p)))).Monic := by
-          rw [Polynomial.Monic, Polynomial.leadingCoeff, hdeg_XpX, Polynomial.coeff_sub,
-            Polynomial.coeff_X_pow, Polynomial.coeff_X, if_pos rfl, if_neg (by omega), sub_zero]
+          rw [Monic, leadingCoeff, hdeg_XpX, coeff_sub,
+            coeff_X_pow, coeff_X, if_pos rfl, if_neg (by omega), sub_zero]
         have hlead_mul : ((X ^ p - X) * Q).leadingCoeff = c := by
-          rw [Polynomial.leadingCoeff_mul, hmonic.leadingCoeff, one_mul]
-          exact Polynomial.leadingCoeff_C_mul_X_pow c m
+          rw [leadingCoeff_mul, hmonic.leadingCoeff, one_mul]
+          exact leadingCoeff_C_mul_X_pow c m
         have hQ_ne : Q ≠ 0 := by
-          rw [← Polynomial.leadingCoeff_ne_zero, Polynomial.leadingCoeff_C_mul_X_pow]
+          rw [← leadingCoeff_ne_zero, leadingCoeff_C_mul_X_pow]
           exact hc_ne
         have hnat_mul : ((X ^ p - X) * Q).natDegree = P.natDegree := by
           have hQ_deg_eq : Q.natDegree = m := by simp [Q, hc_ne]
-          rw [Polynomial.natDegree_mul hmonic.ne_zero hQ_ne, hdeg_XpX, hQ_deg_eq]
+          rw [natDegree_mul hmonic.ne_zero hQ_ne, hdeg_XpX, hQ_deg_eq]
           omega
         have hcoeff_ge : ∀ j, P.natDegree ≤ j → P'.coeff j = 0 := by
           intro j hj
-          rw [Polynomial.coeff_sub]
+          rw [coeff_sub]
           rcases eq_or_lt_of_le hj with rfl | hgt
           · have h1 : P.coeff P.natDegree = c := rfl
             have h2 : ((X ^ p - X) * Q).coeff P.natDegree = c := by
               rw [← hnat_mul]
               exact hlead_mul
             rw [h1, h2, sub_self]
-          · rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt,
-              Polynomial.coeff_eq_zero_of_natDegree_lt (hnat_mul ▸ hgt), sub_zero]
+          · rw [coeff_eq_zero_of_natDegree_lt hgt,
+              coeff_eq_zero_of_natDegree_lt (hnat_mul ▸ hgt), sub_zero]
         by_cases hP'0 : P' = 0
-        · rw [hP'0, Polynomial.natDegree_zero]
+        · rw [hP'0, natDegree_zero]
           omega
         · by_contra hge
           have hle : P.natDegree ≤ P'.natDegree := Nat.le_of_not_lt hge
-          exact Polynomial.leadingCoeff_ne_zero.mpr hP'0 (hcoeff_ge P'.natDegree hle)
+          exact leadingCoeff_ne_zero.mpr hP'0 (hcoeff_ge P'.natDegree hle)
       have hP'_lt_n : P'.natDegree < n := lt_of_lt_of_le hP'_natDeg hPn
       rcases ih P'.natDegree hP'_lt_n P' le_rfl hP'_deg with ⟨U', R, hU'R, hRp, hU'deg, hRdeg⟩
       refine ⟨Q + U', R, ?_, hRp, totalDegLe_add hQ_deg hU'deg, hRdeg⟩
@@ -201,22 +201,22 @@ private noncomputable def topHom {p : ℕ} (D : ℕ) (P : Polynomial (Polynomial
 
 private lemma topHom_add {p : ℕ} (D : ℕ) (P Q : Polynomial (Polynomial (ZMod p))) :
     topHom D (P + Q) = topHom D P + topHom D Q := by
-  simp only [topHom, Polynomial.coeff_add, Polynomial.C_add, add_mul, Finset.sum_add_distrib]
+  simp only [topHom, coeff_add, C_add, add_mul, Finset.sum_add_distrib]
 
 private lemma topHom_natDegree_le {p : ℕ} (D : ℕ) (P : Polynomial (Polynomial (ZMod p))) :
     (topHom D P).natDegree ≤ D := by
-  apply Polynomial.natDegree_sum_le_of_forall_le
+  apply natDegree_sum_le_of_forall_le
   intro j hj
   rw [Finset.mem_range] at hj
-  have h1 : (C ((P.coeff j).coeff (D - j))).natDegree = 0 := Polynomial.natDegree_C _
-  have h2 : (X ^ j : Polynomial (ZMod p)).natDegree ≤ j := Polynomial.natDegree_X_pow_le j
+  have h1 : (C ((P.coeff j).coeff (D - j))).natDegree = 0 := natDegree_C _
+  have h2 : (X ^ j : Polynomial (ZMod p)).natDegree ≤ j := natDegree_X_pow_le j
   have h3 : (C ((P.coeff j).coeff (D - j)) * X ^ j).natDegree ≤
-      (C ((P.coeff j).coeff (D - j))).natDegree + (X ^ j).natDegree := Polynomial.natDegree_mul_le
+      (C ((P.coeff j).coeff (D - j))).natDegree + (X ^ j).natDegree := natDegree_mul_le
   omega
 
 private lemma coeff_topHom {p : ℕ} (D : ℕ) (P : Polynomial (Polynomial (ZMod p))) (j : ℕ) :
     (topHom D P).coeff j = if j ≤ D then (P.coeff j).coeff (D - j) else 0 := by
-  simp only [topHom, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+  simp only [topHom, finsetSum_coeff, coeff_C_mul_X_pow]
   split_ifs with hj
   · rw [Finset.sum_eq_single j]
     · simp
@@ -236,13 +236,13 @@ private lemma topHom_mul {p : ℕ} {D₁ D₂ : ℕ}
     (hP : TotalDegLe D₁ P) (hQ : TotalDegLe D₂ Q) :
     topHom (D₁ + D₂) (P * Q) = topHom D₁ P * topHom D₂ Q := by
   ext j
-  rw [coeff_topHom, Polynomial.coeff_mul]
+  rw [coeff_topHom, coeff_mul]
   split_ifs with hj
-  · rw [Polynomial.coeff_mul, Polynomial.finsetSum_coeff]
+  · rw [coeff_mul, finsetSum_coeff]
     apply Finset.sum_congr rfl
     intro x hx
     have hxsum : x.1 + x.2 = j := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
-    rw [Polynomial.coeff_mul]
+    rw [coeff_mul]
     by_cases hx1 : x.1 ≤ D₁
     · by_cases hx2 : x.2 ≤ D₂
       · rw [coeff_topHom, coeff_topHom, if_pos hx1, if_pos hx2]
@@ -254,7 +254,7 @@ private lemma topHom_mul {p : ℕ} {D₁ D₂ : ℕ}
             · have hP0 : (P.coeff x.1).coeff y.1 = 0 := by
                 rcases hP x.1 with h0 | hdeg
                 · simp [h0]
-                · apply Polynomial.coeff_eq_zero_of_natDegree_lt
+                · apply coeff_eq_zero_of_natDegree_lt
                   omega
               simp [hP0]
             · have hy2 : D₂ - x.2 < y.2 := by
@@ -264,7 +264,7 @@ private lemma topHom_mul {p : ℕ} {D₁ D₂ : ℕ}
               have hQ0 : (Q.coeff x.2).coeff y.2 = 0 := by
                 rcases hQ x.2 with h0 | hdeg
                 · simp [h0]
-                · apply Polynomial.coeff_eq_zero_of_natDegree_lt
+                · apply coeff_eq_zero_of_natDegree_lt
                   omega
               simp [hQ0]
           · intro hnot
@@ -290,7 +290,7 @@ private lemma topHom_mul {p : ℕ} {D₁ D₂ : ℕ}
         · exfalso; omega
       simp [hP0]
   · symm
-    rw [Polynomial.coeff_mul]
+    rw [coeff_mul]
     apply Finset.sum_eq_zero
     intro x hx
     have hxsum : x.1 + x.2 = j := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
@@ -300,7 +300,7 @@ private lemma topHom_mul {p : ℕ} {D₁ D₂ : ℕ}
     · simp only [coeff_topHom, if_neg hx1, zero_mul]
 
 private lemma topHom_C_X {p : ℕ} :
-    topHom (p := p) 1 (C Polynomial.X) = 1 := by
+    topHom (p := p) 1 (C X) = 1 := by
   ext j
   rw [coeff_topHom]
   rcases eq_or_ne j 0 with rfl | hj0
@@ -308,20 +308,20 @@ private lemma topHom_C_X {p : ℕ} :
   · split_ifs with hj
     · have hj1 : j = 1 := by omega
       subst hj1
-      simp [Polynomial.coeff_one]
-    · simp [Polynomial.coeff_one, hj0]
+      simp [coeff_one]
+    · simp [coeff_one, hj0]
 
 private lemma topHom_lin {p : ℕ} (a b : ZMod p) :
-    topHom 1 (Polynomial.X + C (Polynomial.X * C a + C b)) = Polynomial.X + C a := by
+    topHom 1 (X + C (X * C a + C b)) = X + C a := by
   ext j
   rw [coeff_topHom]
   rcases Nat.lt_trichotomy j 1 with hj0 | rfl | hj1
   · have : j = 0 := by omega
     subst this
-    simp [Polynomial.coeff_add, Polynomial.coeff_X, Polynomial.coeff_C]
-  · simp [Polynomial.coeff_add, Polynomial.coeff_X]
+    simp [coeff_add, coeff_X, coeff_C]
+  · simp [coeff_add, coeff_X]
   · rw [if_neg (by omega)]
-    simp [Polynomial.coeff_add, Polynomial.coeff_X, Polynomial.coeff_C,
+    simp [coeff_add, coeff_X, coeff_C,
       show 1 ≠ j by omega, show j ≠ 0 by omega]
 
 private lemma topHom_X_pow_sub_X {p : ℕ} (hp : 1 < p) :
@@ -329,16 +329,16 @@ private lemma topHom_X_pow_sub_X {p : ℕ} (hp : 1 < p) :
   ext j
   rw [coeff_topHom]
   split_ifs with hj
-  · rw [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_X]
+  · rw [coeff_sub, coeff_X_pow, coeff_X]
     rcases eq_or_ne j p with rfl | hjp
     · rw [if_pos rfl, if_neg hp.ne'.symm]
-      simp [Polynomial.coeff_X_pow]
+      simp [coeff_X_pow]
     · rcases eq_or_ne j 1 with rfl | hj1
       · rw [if_neg hjp, if_pos rfl]
-        simp [Polynomial.coeff_one, show p - 1 ≠ 0 by omega, Polynomial.coeff_X_pow, hjp]
+        simp [coeff_one, show p - 1 ≠ 0 by omega, coeff_X_pow, hjp]
       · rw [if_neg hjp, if_neg hj1.symm]
-        simp [Polynomial.coeff_X_pow, hjp]
-  · rw [Polynomial.coeff_X_pow, if_neg (by omega)]
+        simp [coeff_X_pow, hjp]
+  · rw [coeff_X_pow, if_neg (by omega)]
 
 private lemma topHom_C_X_pow_sub_X {p : ℕ} (hp : 1 < p) :
     topHom (p := p) p (C (X ^ p - X : Polynomial (ZMod p))) = 1 := by
@@ -346,11 +346,11 @@ private lemma topHom_C_X_pow_sub_X {p : ℕ} (hp : 1 < p) :
   rw [coeff_topHom]
   split_ifs with hj
   · rcases eq_or_ne j 0 with rfl | hj0
-    · rw [Polynomial.coeff_C, if_pos rfl, Nat.sub_zero, Polynomial.coeff_sub,
-        Polynomial.coeff_X_pow, Polynomial.coeff_X, if_pos rfl, if_neg hp.ne'.symm, sub_zero,
-        Polynomial.coeff_one, if_pos rfl]
-    · rw [Polynomial.coeff_C, if_neg hj0, Polynomial.coeff_zero, Polynomial.coeff_one, if_neg hj0]
-  · simp [Polynomial.coeff_one, show j ≠ 0 by omega]
+    · rw [coeff_C, if_pos rfl, Nat.sub_zero, coeff_sub,
+        coeff_X_pow, coeff_X, if_pos rfl, if_neg hp.ne'.symm, sub_zero,
+        coeff_one, if_pos rfl]
+    · rw [coeff_C, if_neg hj0, coeff_zero, coeff_one, if_neg hj0]
+  · simp [coeff_one, show j ≠ 0 by omega]
 
 private lemma deriv_eq_zero_natDeg_lt {p : ℕ} (hp : p.Prime)
     {q : Polynomial (ZMod p)} (hq_deg : q.natDegree < p) (hq_deriv : q.derivative = 0) :
@@ -363,39 +363,39 @@ private lemma deriv_eq_zero_natDeg_lt {p : ℕ} (hp : p.Prime)
     subst h0
     simp at hpos
   have hcoeff : q.derivative.coeff (q.natDegree - 1) = (q.natDegree : ZMod p) * q.leadingCoeff := by
-    rw [Polynomial.coeff_derivative, Nat.sub_add_cancel h1, ← Polynomial.leadingCoeff,
+    rw [coeff_derivative, Nat.sub_add_cancel h1, ← leadingCoeff,
       Nat.cast_sub h1, Nat.cast_one, sub_add_cancel, mul_comm]
-  rw [hq_deriv, Polynomial.coeff_zero] at hcoeff
+  rw [hq_deriv, coeff_zero] at hcoeff
   have hnat_ne : (q.natDegree : ZMod p) ≠ 0 := by
     rw [Ne, ZMod.natCast_eq_zero_iff]
     exact Nat.not_dvd_of_pos_of_lt h1 hq_deg
-  have hlead_ne : q.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hq_ne
+  have hlead_ne : q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hq_ne
   exact mul_ne_zero hnat_ne hlead_ne hcoeff.symm
 
 private lemma totalDegLe_lin {p : ℕ} (a b : ZMod p) :
-    TotalDegLe 1 (Polynomial.X + C (Polynomial.X * C a + C b)) := by
+    TotalDegLe 1 (X + C (X * C a + C b)) := by
   intro j
   rcases Nat.lt_trichotomy j 1 with hj0 | rfl | hj1
   · have : j = 0 := by omega
     subst this
     right
-    simp only [Polynomial.coeff_add, Polynomial.coeff_X_zero, zero_add,
-      Polynomial.coeff_C_zero, add_zero]
-    have h1 : (Polynomial.X * C a).natDegree ≤ 1 := by
-      have hmul : (Polynomial.X * C a).natDegree ≤ Polynomial.X.natDegree + (C a).natDegree :=
-        Polynomial.natDegree_mul_le
-      have hX : (Polynomial.X : Polynomial (ZMod p)).natDegree ≤ 1 := Polynomial.natDegree_X_le
-      have hC : (C a).natDegree = 0 := Polynomial.natDegree_C a
+    simp only [coeff_add, coeff_X_zero, zero_add,
+      coeff_C_zero, add_zero]
+    have h1 : (X * C a).natDegree ≤ 1 := by
+      have hmul : (X * C a).natDegree ≤ X.natDegree + (C a).natDegree :=
+        natDegree_mul_le
+      have hX : (X : Polynomial (ZMod p)).natDegree ≤ 1 := natDegree_X_le
+      have hC : (C a).natDegree = 0 := natDegree_C a
       omega
-    have h2 : (C b).natDegree = 0 := Polynomial.natDegree_C b
-    have h3 : (Polynomial.X * C a + C b).natDegree ≤ max (Polynomial.X * C a).natDegree (C b).natDegree :=
-      Polynomial.natDegree_add_le _ _
+    have h2 : (C b).natDegree = 0 := natDegree_C b
+    have h3 : (X * C a + C b).natDegree ≤ max (X * C a).natDegree (C b).natDegree :=
+      natDegree_add_le _ _
     omega
   · right
-    have hcoeff1 : (Polynomial.X + C (Polynomial.X * C a + C b)).coeff 1 = 1 := by simp
-    rw [hcoeff1, Polynomial.natDegree_one]
+    have hcoeff1 : (X + C (X * C a + C b)).coeff 1 = 1 := by simp
+    rw [hcoeff1, natDegree_one]
   · left
-    simp [Polynomial.coeff_add, Polynomial.coeff_X, Polynomial.coeff_C,
+    simp [coeff_add, coeff_X, coeff_C,
       show 1 ≠ j by omega, show j ≠ 0 by omega]
 
 private lemma sh20_general_aux :
@@ -549,29 +549,29 @@ private lemma sh20_general_aux :
   by_cases hAL_lt_p : A.card * L < p
   · let P : Polynomial (ZMod p) := ∏ a ∈ A, ∏ b ∈ B, (X + C (a + b))
     have hP_monic : P.Monic := by
-      apply Polynomial.monic_prod_of_monic
+      apply monic_prod_of_monic
       intro a _
-      apply Polynomial.monic_prod_of_monic
+      apply monic_prod_of_monic
       intro b _
-      exact Polynomial.monic_X_add_C _
+      exact monic_X_add_C _
     have hP_deg : P.natDegree = A.card * L := by
-      rw [Polynomial.natDegree_prod_of_monic]
-      · simp only [Polynomial.natDegree_prod_of_monic _ _ (fun b _ => Polynomial.monic_X_add_C _),
-          Polynomial.natDegree_X_add_C, Finset.sum_const, smul_eq_mul, mul_one, hB_card]
+      rw [natDegree_prod_of_monic]
+      · simp only [natDegree_prod_of_monic _ _ (fun b _ => monic_X_add_C _),
+          natDegree_X_add_C, Finset.sum_const, smul_eq_mul, mul_one, hB_card]
       · intro a _
-        exact Polynomial.monic_prod_of_monic _ _ (fun b _ => Polynomial.monic_X_add_C _)
+        exact monic_prod_of_monic _ _ (fun b _ => monic_X_add_C _)
     have hP_roots : ∀ t : ZMod p, P.IsRoot t := by
       intro t
-      rw [Polynomial.IsRoot, Polynomial.eval_prod]
+      rw [IsRoot, eval_prod]
       have h1 := h_vanish 1 t
       simp only [one_mul] at h1
-      simpa [P, Polynomial.eval_prod, add_assoc] using h1
+      simpa [P, eval_prod, add_assoc] using h1
     have hcard_le : p ≤ P.roots.card := by
       calc p = (Finset.univ : Finset (ZMod p)).card := (ZMod.card p).symm
         _ ≤ P.roots.toFinset.card := Finset.card_le_card (fun t _ =>
-            Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hP_monic.ne_zero).mpr (hP_roots t)))
+            Multiset.mem_toFinset.mpr ((mem_roots hP_monic.ne_zero).mpr (hP_roots t)))
         _ ≤ P.roots.card := Multiset.toFinset_card_le _
-    have hroots_deg : P.roots.card ≤ P.natDegree := Polynomial.card_roots' P
+    have hroots_deg : P.roots.card ≤ P.natDegree := card_roots' P
     omega
   have hp_le_AL : p ≤ A.card * L := Nat.le_of_not_lt hAL_lt_p
   set k := A.card * L - p + 1
@@ -579,15 +579,15 @@ private lemma sh20_general_aux :
   have hk_lt_p : k < p := by omega
   have hD_eq : A.card * L + 1 = p + k := by omega
   let W : Polynomial (Polynomial (ZMod p)) :=
-    C Polynomial.X * ∏ a ∈ A, ∏ b ∈ B, (Polynomial.X + C (Polynomial.X * C a + C b))
-  have hCX_deg : TotalDegLe 1 (C (Polynomial.X : Polynomial (ZMod p))) := by
+    C X * ∏ a ∈ A, ∏ b ∈ B, (X + C (X * C a + C b))
+  have hCX_deg : TotalDegLe 1 (C (X : Polynomial (ZMod p))) := by
     intro j
     rcases eq_or_ne j 0 with rfl | hj
     · right; simp
-    · left; simp [Polynomial.coeff_C, hj]
+    · left; simp [coeff_C, hj]
   have h_inner_top : ∀ a : ZMod p,
-      TotalDegLe L (∏ b ∈ B, (Polynomial.X + C (Polynomial.X * C a + C b))) ∧
-      topHom L (∏ b ∈ B, (Polynomial.X + C (Polynomial.X * C a + C b))) = (X + C a) ^ L := by
+      TotalDegLe L (∏ b ∈ B, (X + C (X * C a + C b))) ∧
+      topHom L (∏ b ∈ B, (X + C (X * C a + C b))) = (X + C a) ^ L := by
     intro a
     rw [← hB_card]
     induction B using Finset.induction with
@@ -597,19 +597,19 @@ private lemma sh20_general_aux :
       · intro j
         rcases eq_or_ne j 0 with rfl | hj
         · right; simp
-        · left; simp [Polynomial.coeff_one, hj]
+        · left; simp [coeff_one, hj]
       · ext j
         rw [coeff_topHom]
         rcases eq_or_ne j 0 with rfl | hj
         · simp
-        · split_ifs <;> simp [Polynomial.coeff_one, hj]
+        · split_ifs <;> simp [coeff_one, hj]
     | insert b s hbs ih =>
       rw [Finset.prod_insert hbs, Finset.card_insert_of_notMem hbs, pow_succ', add_comm s.card 1]
       refine ⟨totalDegLe_mul (totalDegLe_lin a b) ih.1, ?_⟩
       rw [topHom_mul (totalDegLe_lin a b) ih.1, topHom_lin, ih.2]
   have h_outer_top : ∀ s : Finset (ZMod p),
-      TotalDegLe (s.card * L) (∏ a ∈ s, ∏ b ∈ B, (Polynomial.X + C (Polynomial.X * C a + C b))) ∧
-      topHom (s.card * L) (∏ a ∈ s, ∏ b ∈ B, (Polynomial.X + C (Polynomial.X * C a + C b))) =
+      TotalDegLe (s.card * L) (∏ a ∈ s, ∏ b ∈ B, (X + C (X * C a + C b))) ∧
+      topHom (s.card * L) (∏ a ∈ s, ∏ b ∈ B, (X + C (X * C a + C b))) =
         ∏ a ∈ s, (X + C a) ^ L := by
     intro s
     induction s using Finset.induction with
@@ -619,18 +619,18 @@ private lemma sh20_general_aux :
       · intro j
         rcases eq_or_ne j 0 with rfl | hj
         · right; simp
-        · left; simp [Polynomial.coeff_one, hj]
+        · left; simp [coeff_one, hj]
       · ext j
         rw [coeff_topHom]
         rcases eq_or_ne j 0 with rfl | hj
         · simp
-        · split_ifs <;> simp [Polynomial.coeff_one, hj]
+        · split_ifs <;> simp [coeff_one, hj]
     | insert a s has ih =>
       rw [Finset.prod_insert has, Finset.card_insert_of_notMem has, add_mul, one_mul,
         add_comm (s.card * L) L, Finset.prod_insert has]
       refine ⟨totalDegLe_mul (h_inner_top a).1 ih.1, ?_⟩
       rw [topHom_mul (h_inner_top a).1 ih.1, (h_inner_top a).2, ih.2]
-  have hprod_deg : TotalDegLe (A.card * L) (∏ a ∈ A, ∏ b ∈ B, (Polynomial.X + C (Polynomial.X * C a + C b))) :=
+  have hprod_deg : TotalDegLe (A.card * L) (∏ a ∈ A, ∏ b ∈ B, (X + C (X * C a + C b))) :=
     (h_outer_top A).1
   have hW_deg : TotalDegLe (A.card * L + 1) W := by
     rw [add_comm (A.card * L) 1]
@@ -641,56 +641,56 @@ private lemma sh20_general_aux :
   have hR_coeff_vanish : ∀ j : ℕ, ∀ d₀ : ZMod p, (R.coeff j).eval d₀ = 0 := by
     intro j d₀
     let φ : Polynomial (Polynomial (ZMod p)) →+* Polynomial (ZMod p) :=
-      Polynomial.mapRingHom (Polynomial.evalRingHom d₀)
+      mapRingHom (evalRingHom d₀)
     have hφR_eval : ∀ t₀ : ZMod p, (φ R).eval t₀ = 0 := by
       intro t₀
       have hφW : φ W = C d₀ * ∏ a ∈ A, ∏ b ∈ B, (X + C (d₀ * a + b)) := by
-        simp only [W, φ, Polynomial.coe_mapRingHom, Polynomial.map_mul, Polynomial.map_prod,
-          Polynomial.map_add, Polynomial.map_C, Polynomial.coe_evalRingHom, Polynomial.eval_add,
-          Polynomial.eval_X, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.map_X, add_assoc]
+        simp only [W, φ, coe_mapRingHom, map_mul, map_prod,
+          map_add, map_C, coe_evalRingHom, eval_add,
+          eval_X, eval_mul, eval_C, map_X, add_assoc]
       have hW_t₀ : (φ W).eval t₀ = 0 := by
         rw [hφW]
-        simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod,
-          Polynomial.eval_add, Polynomial.eval_X, ← add_assoc]
+        simp only [eval_mul, eval_C, eval_prod,
+          eval_add, eval_X, ← add_assoc]
         exact h_vanish d₀ t₀
       have hφW_eq : φ W = (X ^ p - X) * φ U + φ R := by
         have := congrArg φ hW_eq
-        simpa only [φ, Polynomial.coe_mapRingHom, Polynomial.map_add, Polynomial.map_mul,
-          Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X] using this
+        simpa only [φ, coe_mapRingHom, map_add, map_mul,
+          map_sub, map_pow, map_X] using this
       have hXpX : (X ^ p - X : Polynomial (ZMod p)).eval t₀ = 0 := by
         simp [ZMod.pow_card t₀]
-      rw [hφW_eq, Polynomial.eval_add, Polynomial.eval_mul, hXpX, zero_mul, zero_add] at hW_t₀
+      rw [hφW_eq, eval_add, eval_mul, hXpX, zero_mul, zero_add] at hW_t₀
       exact hW_t₀
     have hφR_zero : φ R = 0 := by
       by_contra hne
-      have hdeg_lt : (φ R).natDegree < p := lt_of_le_of_lt Polynomial.natDegree_map_le hR_deg
+      have hdeg_lt : (φ R).natDegree < p := lt_of_le_of_lt natDegree_map_le hR_deg
       have hcard_le : p ≤ (φ R).roots.card := by
         calc p = (Finset.univ : Finset (ZMod p)).card := (ZMod.card p).symm
           _ ≤ (φ R).roots.toFinset.card := Finset.card_le_card (fun t _ =>
-              Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr (hφR_eval t)))
+              Multiset.mem_toFinset.mpr ((mem_roots hne).mpr (hφR_eval t)))
           _ ≤ (φ R).roots.card := Multiset.toFinset_card_le _
-      have hroots : (φ R).roots.card ≤ (φ R).natDegree := Polynomial.card_roots' (φ R)
+      have hroots : (φ R).roots.card ≤ (φ R).natDegree := card_roots' (φ R)
       omega
     have hcoeff : (φ R).coeff j = (R.coeff j).eval d₀ := by
       simp [φ]
-    rw [← hcoeff, hφR_zero, Polynomial.coeff_zero]
+    rw [← hcoeff, hφR_zero, coeff_zero]
   have hXpX_deg : (X ^ p - X : Polynomial (ZMod p)).natDegree = p := by
-    rw [Polynomial.natDegree_sub_eq_left_of_natDegree_lt]
-    · exact Polynomial.natDegree_X_pow p
-    · rw [Polynomial.natDegree_X, Polynomial.natDegree_X_pow]
+    rw [natDegree_sub_eq_left_of_natDegree_lt]
+    · exact natDegree_X_pow p
+    · rw [natDegree_X, natDegree_X_pow]
       exact hp.one_lt
   have hXpX_monic : (X ^ p - X : Polynomial (ZMod p)).Monic := by
-    rw [Polynomial.Monic, Polynomial.leadingCoeff, hXpX_deg, Polynomial.coeff_sub,
-      Polynomial.coeff_X_pow, Polynomial.coeff_X, if_pos rfl, if_neg hp.one_lt.ne, sub_zero]
+    rw [Monic, leadingCoeff, hXpX_deg, coeff_sub,
+      coeff_X_pow, coeff_X, if_pos rfl, if_neg hp.one_lt.ne, sub_zero]
   have hR_dvd : ∀ j : ℕ, R.coeff j = (X ^ p - X) * (R.coeff j /ₘ (X ^ p - X)) := by
     intro j
     set q := R.coeff j
     have hmod_eval : ∀ d₀ : ZMod p, (q %ₘ (X ^ p - X)).eval d₀ = 0 := by
       intro d₀
-      have hdiv := Polynomial.modByMonic_add_div q (X ^ p - X)
-      have heval := congrArg (Polynomial.eval d₀) hdiv
-      simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_sub,
-        Polynomial.eval_pow, Polynomial.eval_X, ZMod.pow_card d₀, sub_self, zero_mul,
+      have hdiv := modByMonic_add_div q (X ^ p - X)
+      have heval := congrArg (eval d₀) hdiv
+      simp only [eval_add, eval_mul, eval_sub,
+        eval_pow, eval_X, ZMod.pow_card d₀, sub_self, zero_mul,
         add_zero] at heval
       rw [hR_coeff_vanish j d₀] at heval
       exact heval
@@ -698,27 +698,27 @@ private lemma sh20_general_aux :
       by_contra hne
       have hdeg_lt : (q %ₘ (X ^ p - X)).natDegree < p := by
         have hdeg : (q %ₘ (X ^ p - X)).degree < (X ^ p - X : Polynomial (ZMod p)).degree :=
-          Polynomial.degree_modByMonic_lt q hXpX_monic
-        rw [Polynomial.degree_eq_natDegree hne, Polynomial.degree_eq_natDegree hXpX_monic.ne_zero,
+          degree_modByMonic_lt q hXpX_monic
+        rw [degree_eq_natDegree hne, degree_eq_natDegree hXpX_monic.ne_zero,
           hXpX_deg] at hdeg
         exact_mod_cast hdeg
       have hcard_le : p ≤ (q %ₘ (X ^ p - X)).roots.card := by
         calc p = (Finset.univ : Finset (ZMod p)).card := (ZMod.card p).symm
           _ ≤ (q %ₘ (X ^ p - X)).roots.toFinset.card := Finset.card_le_card (fun d _ =>
-              Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr (hmod_eval d)))
+              Multiset.mem_toFinset.mpr ((mem_roots hne).mpr (hmod_eval d)))
           _ ≤ (q %ₘ (X ^ p - X)).roots.card := Multiset.toFinset_card_le _
       have hroots : (q %ₘ (X ^ p - X)).roots.card ≤ (q %ₘ (X ^ p - X)).natDegree :=
-        Polynomial.card_roots' _
+        card_roots' _
       omega
-    have hdiv := Polynomial.modByMonic_add_div q (X ^ p - X)
+    have hdiv := modByMonic_add_div q (X ^ p - X)
     rw [hmod_zero, zero_add] at hdiv
     exact hdiv.symm
   let V : Polynomial (Polynomial (ZMod p)) :=
     ∑ j ∈ Finset.range (R.natDegree + 1), C (R.coeff j /ₘ (X ^ p - X)) * X ^ j
   have hR_eq_CV : R = C (X ^ p - X) * V := by
     ext j
-    rw [Polynomial.coeff_C_mul]
-    simp only [V, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    rw [coeff_C_mul]
+    simp only [V, finsetSum_coeff, coeff_C_mul_X_pow]
     by_cases hj : j < R.natDegree + 1
     · rw [Finset.sum_eq_single j]
       · rw [if_pos rfl, ← hR_dvd j]
@@ -727,7 +727,7 @@ private lemma sh20_general_aux :
       · intro hnot
         exact absurd (Finset.mem_range.mpr hj) hnot
     · have hj_gt : R.natDegree < j := by omega
-      rw [Polynomial.coeff_eq_zero_of_natDegree_lt hj_gt]
+      rw [coeff_eq_zero_of_natDegree_lt hj_gt]
       have hsum0 : (∑ i ∈ Finset.range (R.natDegree + 1), if j = i then R.coeff i /ₘ (X ^ p - X) else 0) = 0 := by
         apply Finset.sum_eq_zero
         intro i hi
@@ -736,7 +736,7 @@ private lemma sh20_general_aux :
       rw [hsum0, mul_zero]
   have hV_deg : TotalDegLe k V := by
     intro j
-    simp only [V, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    simp only [V, finsetSum_coeff, coeff_C_mul_X_pow]
     by_cases hj : j < R.natDegree + 1
     · rw [Finset.sum_eq_single j]
       · rw [if_pos rfl]
@@ -751,7 +751,7 @@ private lemma sh20_general_aux :
             exact this.resolve_left hRj_ne
           have hmul_deg : (R.coeff j).natDegree = p + (R.coeff j /ₘ (X ^ p - X)).natDegree := by
             conv_lhs => rw [hR_dvd j]
-            rw [Polynomial.natDegree_mul hXpX_monic.ne_zero h0, hXpX_deg]
+            rw [natDegree_mul hXpX_monic.ne_zero h0, hXpX_deg]
           have hk_def : k = A.card * L - p + 1 := rfl
           omega
       · intro i _ hij
@@ -769,14 +769,14 @@ private lemma sh20_general_aux :
   have hf_eq : f = X ^ p * g + h := by
     have h_lhs : topHom (A.card * L + 1) W = f := by
       rw [add_comm (A.card * L) 1]
-      change topHom (1 + A.card * L) (C Polynomial.X * _) = f
+      change topHom (1 + A.card * L) (C X * _) = f
       rw [topHom_mul hCX_deg hprod_deg, topHom_C_X, one_mul, (h_outer_top A).2]
     have h_rhs : topHom (p + k) ((X ^ p - X) * U + C (X ^ p - X) * V) = X ^ p * g + h := by
       have hCXpX_deg : TotalDegLe p (C (X ^ p - X : Polynomial (ZMod p))) := by
         intro j
         rcases eq_or_ne j 0 with rfl | hj
-        · right; rw [Polynomial.coeff_C, if_pos rfl, add_zero, hXpX_deg]
-        · left; rw [Polynomial.coeff_C, if_neg hj]
+        · right; rw [coeff_C, if_pos rfl, add_zero, hXpX_deg]
+        · left; rw [coeff_C, if_neg hj]
       rw [topHom_add, topHom_mul (totalDegLe_X_pow_sub_X hp.one_lt) hU_deg,
         topHom_mul hCXpX_deg hV_deg, topHom_X_pow_sub_X hp.one_lt,
         topHom_C_X_pow_sub_X hp.one_lt, one_mul]
@@ -784,9 +784,9 @@ private lemma sh20_general_aux :
   have hg_deg : g.natDegree ≤ k := topHom_natDegree_le k U
   have hh_deg : h.natDegree ≤ k := topHom_natDegree_le k V
   have hXp_deriv : (X ^ p : Polynomial (ZMod p)).derivative = 0 := by
-    rw [Polynomial.derivative_X_pow, CharP.cast_eq_zero, C_0, zero_mul]
+    rw [derivative_X_pow, CharP.cast_eq_zero, C_0, zero_mul]
   have hf_deriv : f.derivative = X ^ p * g.derivative + h.derivative := by
-    rw [hf_eq, Polynomial.derivative_add, Polynomial.derivative_mul, hXp_deriv, zero_mul, zero_add]
+    rw [hf_eq, derivative_add, derivative_mul, hXp_deriv, zero_mul, zero_add]
   have h_wronskian : f.derivative * g - f * g.derivative = h.derivative * g - h * g.derivative := by
     rw [hf_deriv, hf_eq]
     ring
@@ -803,8 +803,8 @@ private lemma sh20_general_aux :
       rw [hpow, mul_assoc]
       exact dvd_mul_right _ _
     have hdvd_fd : (X + C a) ^ (L - 1) ∣ f.derivative := by
-      rw [hf_split, Polynomial.derivative_mul, Polynomial.derivative_pow,
-        Polynomial.derivative_X_add_C, mul_one]
+      rw [hf_split, derivative_mul, derivative_pow,
+        derivative_X_add_C, mul_one]
       have hpow : (X + C a) ^ L = (X + C a) ^ (L - 1) * (X + C a) := by
         conv_lhs => rw [show L = (L - 1) + 1 by omega]
         rw [pow_succ]
@@ -824,26 +824,26 @@ private lemma sh20_general_aux :
         _ = 1 := by rw [inv_mul_cancel₀ hdiff, C_1]
     · exact h_dvd_each
   by_cases hW_ne : h.derivative * g - h * g.derivative ≠ 0
-  · have hdeg_le := Polynomial.natDegree_le_of_dvd h_prod_dvd hW_ne
+  · have hdeg_le := natDegree_le_of_dvd h_prod_dvd hW_ne
     have hlhs_deg : (∏ a ∈ A, (X + C a) ^ (L - 1)).natDegree = A.card * (L - 1) := by
       have hmon : ∀ a ∈ A, ((X + C a) ^ (L - 1)).Monic := fun a _ =>
-        (Polynomial.monic_X_add_C a).pow (L - 1)
-      rw [Polynomial.natDegree_prod_of_monic _ _ hmon]
-      simp [Polynomial.natDegree_X_add_C]
+        (monic_X_add_C a).pow (L - 1)
+      rw [natDegree_prod_of_monic _ _ hmon]
+      simp [natDegree_X_add_C]
     have hrhs_deg : (h.derivative * g - h * g.derivative).natDegree ≤ 2 * k - 1 := by
       have hd1 : h.derivative.natDegree ≤ k - 1 := by
-        have := Polynomial.natDegree_derivative_le (p := h)
+        have := natDegree_derivative_le (p := h)
         omega
       have hd2 : g.derivative.natDegree ≤ k - 1 := by
-        have := Polynomial.natDegree_derivative_le (p := g)
+        have := natDegree_derivative_le (p := g)
         omega
       have hm1 : (h.derivative * g).natDegree ≤ h.derivative.natDegree + g.natDegree :=
-        Polynomial.natDegree_mul_le
+        natDegree_mul_le
       have hm2 : (h * g.derivative).natDegree ≤ h.natDegree + g.derivative.natDegree :=
-        Polynomial.natDegree_mul_le
+        natDegree_mul_le
       have hs : (h.derivative * g - h * g.derivative).natDegree ≤
           max (h.derivative * g).natDegree (h * g.derivative).natDegree :=
-        Polynomial.natDegree_sub_le _ _
+        natDegree_sub_le _ _
       omega
     rw [hlhs_deg] at hdeg_le
     have hk_def : k = A.card * L - p + 1 := rfl
@@ -855,8 +855,8 @@ private lemma sh20_general_aux :
     intro hg0
     rw [hg0, mul_zero, zero_add] at hf_eq
     have hf_deg : f.natDegree = A.card * L := by
-      rw [Polynomial.natDegree_prod_of_monic _ _ (fun a _ => (Polynomial.monic_X_add_C a).pow L)]
-      simp [Polynomial.natDegree_X_add_C]
+      rw [natDegree_prod_of_monic _ _ (fun a _ => (monic_X_add_C a).pow L)]
+      simp [natDegree_X_add_C]
     rw [hf_eq] at hf_deg
     omega
   set D := EuclideanDomain.gcd g h
@@ -880,10 +880,10 @@ private lemma sh20_general_aux :
   have h_deriv_red : h₁.derivative * g₁ = h₁ * g₁.derivative := by
     have hhd : h.derivative = D.derivative * h₁ + D * h₁.derivative := by
       conv_lhs => rw [hh₁]
-      exact Polynomial.derivative_mul
+      exact derivative_mul
     have hgd : g.derivative = D.derivative * g₁ + D * g₁.derivative := by
       conv_lhs => rw [hg₁]
-      exact Polynomial.derivative_mul
+      exact derivative_mul
     have h1 : D * D * (h₁.derivative * g₁) = D * D * (h₁ * g₁.derivative) := by
       have hL : h.derivative * g = (D.derivative * h₁ + D * h₁.derivative) * (D * g₁) := by
         rw [hhd]; conv_lhs => rhs; rw [hg₁]
@@ -900,24 +900,24 @@ private lemma sh20_general_aux :
     exact h_coprime.symm.dvd_of_dvd_mul_left hdvd
   have hg₁_deriv_zero : g₁.derivative = 0 := by
     by_contra hne
-    have hle := Polynomial.natDegree_le_of_dvd hg₁_dvd hne
+    have hle := natDegree_le_of_dvd hg₁_dvd hne
     have hlt : g₁.derivative.natDegree < g₁.natDegree := by
       have h1 : g₁.natDegree ≠ 0 := by
         intro h0
-        rw [Polynomial.eq_C_of_natDegree_eq_zero h0, Polynomial.derivative_C] at hne
+        rw [eq_C_of_natDegree_eq_zero h0, derivative_C] at hne
         exact hne rfl
-      have h2 := Polynomial.natDegree_derivative_le (p := g₁)
+      have h2 := natDegree_derivative_le (p := g₁)
       omega
     omega
   have hh₁_deriv_zero : h₁.derivative = 0 := by
     by_contra hne
-    have hle := Polynomial.natDegree_le_of_dvd hh₁_dvd hne
+    have hle := natDegree_le_of_dvd hh₁_dvd hne
     have hlt : h₁.derivative.natDegree < h₁.natDegree := by
       have h1 : h₁.natDegree ≠ 0 := by
         intro h0
-        rw [Polynomial.eq_C_of_natDegree_eq_zero h0, Polynomial.derivative_C] at hne
+        rw [eq_C_of_natDegree_eq_zero h0, derivative_C] at hne
         exact hne rfl
-      have h2 := Polynomial.natDegree_derivative_le (p := h₁)
+      have h2 := natDegree_derivative_le (p := h₁)
       omega
     omega
   have hg₁_ne : g₁ ≠ 0 := by
@@ -925,7 +925,7 @@ private lemma sh20_general_aux :
     rw [h0, mul_zero] at hg₁
     exact hg_ne hg₁
   have hg₁_deg_le : g₁.natDegree ≤ g.natDegree :=
-    Polynomial.natDegree_le_of_dvd ⟨D, by rw [hg₁]; ring⟩ hg_ne
+    natDegree_le_of_dvd ⟨D, by rw [hg₁]; ring⟩ hg_ne
   have hh₁_deg_le : h₁.natDegree ≤ h.natDegree := by
     by_cases hh0 : h = 0
     · have hh₁' : 0 = D * h₁ := hh0 ▸ hh₁
@@ -934,13 +934,13 @@ private lemma sh20_general_aux :
         · exact absurd hD0 hD_ne
         · exact h10
       rw [hh₁0]; simp
-    · exact Polynomial.natDegree_le_of_dvd ⟨D, by rw [hh₁]; ring⟩ hh0
+    · exact natDegree_le_of_dvd ⟨D, by rw [hh₁]; ring⟩ hh0
   have hg₁_deg0 : g₁.natDegree = 0 :=
     deriv_eq_zero_natDeg_lt hp (lt_of_le_of_lt (hg₁_deg_le.trans hg_deg) hk_lt_p) hg₁_deriv_zero
   have hh₁_deg0 : h₁.natDegree = 0 :=
     deriv_eq_zero_natDeg_lt hp (lt_of_le_of_lt (hh₁_deg_le.trans hh_deg) hk_lt_p) hh₁_deriv_zero
-  have hg₁_C : g₁ = C (g₁.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hg₁_deg0
-  have hh₁_C : h₁ = C (h₁.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hh₁_deg0
+  have hg₁_C : g₁ = C (g₁.coeff 0) := eq_C_of_natDegree_eq_zero hg₁_deg0
+  have hh₁_C : h₁ = C (h₁.coeff 0) := eq_C_of_natDegree_eq_zero hh₁_deg0
   have hc₁_ne : g₁.coeff 0 ≠ 0 := by
     intro h0
     rw [h0, C_0] at hg₁_C
@@ -964,13 +964,13 @@ private lemma sh20_general_aux :
     ring
   have hf_ne : f ≠ 0 := by
     have hf_monic : f.Monic :=
-      Polynomial.monic_prod_of_monic _ _ (fun a _ => (Polynomial.monic_X_add_C a).pow L)
+      monic_prod_of_monic _ _ (fun a _ => (monic_X_add_C a).pow L)
     exact hf_monic.ne_zero
   have hdvd_frob : (X - C (-c)) ^ p ∣ f := by
     refine ⟨g, ?_⟩
     simpa [sub_neg_eq_add] using hf_frob
   have hp_le_mult : p ≤ f.rootMultiplicity (-c) :=
-    (Polynomial.le_rootMultiplicity_iff hf_ne).mpr hdvd_frob
+    (le_rootMultiplicity_iff hf_ne).mpr hdvd_frob
   have hmult_le_L : f.rootMultiplicity (-c) ≤ L := by
     have h_ind : ∀ s : Finset (ZMod p),
         (∏ a ∈ s, (X + C a) ^ L).rootMultiplicity (-c) ≤ if c ∈ s then L else 0 := by
@@ -979,30 +979,30 @@ private lemma sh20_general_aux :
       | empty =>
         simp
       | insert a s has ih =>
-        have ha_ne : (X + C a) ^ L ≠ 0 := ((Polynomial.monic_X_add_C a).pow L).ne_zero
+        have ha_ne : (X + C a) ^ L ≠ 0 := ((monic_X_add_C a).pow L).ne_zero
         have hs_ne : (∏ x ∈ s, (X + C x) ^ L) ≠ 0 :=
-          (Polynomial.monic_prod_of_monic _ _ (fun x _ => (Polynomial.monic_X_add_C x).pow L)).ne_zero
-        rw [Finset.prod_insert has, Polynomial.rootMultiplicity_mul (mul_ne_zero ha_ne hs_ne)]
+          (monic_prod_of_monic _ _ (fun x _ => (monic_X_add_C x).pow L)).ne_zero
+        rw [Finset.prod_insert has, rootMultiplicity_mul (mul_ne_zero ha_ne hs_ne)]
         by_cases hac : a = c
         · subst hac
           have h1 : ((X + C c) ^ L).rootMultiplicity (-c) ≤ L := by
-            have hdvd := Polynomial.pow_rootMultiplicity_dvd ((X + C c) ^ L) (-c)
-            have hdeg := Polynomial.natDegree_le_of_dvd hdvd ha_ne
-            rw [Polynomial.natDegree_pow, Polynomial.natDegree_X_sub_C, mul_one] at hdeg
-            rw [Polynomial.natDegree_pow, Polynomial.natDegree_X_add_C, mul_one] at hdeg
+            have hdvd := pow_rootMultiplicity_dvd ((X + C c) ^ L) (-c)
+            have hdeg := natDegree_le_of_dvd hdvd ha_ne
+            rw [natDegree_pow, natDegree_X_sub_C, mul_one] at hdeg
+            rw [natDegree_pow, natDegree_X_add_C, mul_one] at hdeg
             exact hdeg
           have h2 : c ∉ s := has
           simp only [if_neg h2] at ih
           rw [if_pos (Finset.mem_insert_self c s)]
           omega
         · have hne_eval : ((X + C a) ^ L).eval (-c) ≠ 0 := by
-            simp only [Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C]
+            simp only [eval_pow, eval_add, eval_X, eval_C]
             apply pow_ne_zero
             intro h0
             apply hac
             linear_combination h0
           have h1 : ((X + C a) ^ L).rootMultiplicity (-c) = 0 :=
-            Polynomial.rootMultiplicity_eq_zero hne_eval
+            rootMultiplicity_eq_zero hne_eval
           rw [h1, zero_add]
           simpa [Finset.mem_insert, Ne.symm hac] using ih
     calc f.rootMultiplicity (-c)

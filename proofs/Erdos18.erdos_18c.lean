@@ -63,9 +63,9 @@ def Trie.accepts : {h : Nat} → Trie h → Nat → Prop
 def Trie.child {h : Nat} : Trie (h + 1) → Bool → Trie h
   | .node even odd, b => if b then odd else even
 
-def maskList (f : Nat → Bool) : Nat → List Bool
+def q13 (f : Nat → Bool) : Nat → List Bool
   | 0 => []
-  | h + 1 => f 0 :: maskList (fun j => f (j + 1)) h
+  | h + 1 => f 0 :: q13 (fun j => f (j + 1)) h
 
 theorem Trie.cons_mem_masks {h : Nat} (t : Trie (h+1)) (b : Bool) (m : List Bool) :
     b :: m ∈ t.masks ↔
@@ -93,7 +93,7 @@ theorem Trie.accepts_join {h : Nat} (t : Trie (h+1)) (b : Bool) (y : Nat) :
   cases t
   cases b <;> simp [accepts, child, Nat.add_mul_div_left]
 
-private theorem prescribe_parity {ι : Type*} [Fintype ι] [DecidableEq ι]
+private theorem q49 {ι : Type*} [Fintype ι] [DecidableEq ι]
     (a : ι → Bool) (j : ι) (offset r : Nat) :
     ∃ b : ι → Bool, (∀ i, i ≠ j → b i = a i) ∧
       (offset + ∑ i, (b i).toNat) % 2 = r % 2 := by
@@ -113,9 +113,9 @@ private theorem prescribe_parity {ι : Type*} [Fintype ι] [DecidableEq ι]
   · simp [c, hh]
     omega
 
-private theorem cover_with_offset {ι : Type*} [Fintype ι] (h : Nat)
+private theorem q43 {ι : Type*} [Fintype ι] (h : Nat)
     (t : ι → Trie h) (m : ι → Nat → Bool)
-    (feasible : ∀ i, maskList (m i) h ∈ (t i).masks)
+    (feasible : ∀ i, q13 (m i) h ∈ (t i).masks)
     (cover : ∀ j < h, ∃ i, m i j = true) (offset r : Nat) :
     ∃ x : ι → Nat, (∀ i, x i < 2^h ∧ (t i).accepts (x i)) ∧
       offset + ∑ i, x i ≡ r [MOD 2^h] := by
@@ -127,10 +127,10 @@ private theorem cover_with_offset {ι : Type*} [Fintype ι] (h : Nat)
     cases e : t i with
     | leaf present =>
       rw [e] at h
-      cases present <;> simp_all [Trie.masks, Trie.accepts, maskList]
+      cases present <;> simp_all [Trie.masks, Trie.accepts, q13]
   | succ h ih =>
     let tail := fun i j => m i (j+1)
-    let nextMask := fun i => maskList (tail i) h
+    let nextMask := fun i => q13 (tail i) h
     have specs (i : ι) := ((t i).cons_mem_masks (m i 0) (nextMask i)).mp (feasible i)
     have alt (i : ι) : ∃ b : Bool, nextMask i ∈ ((t i).child b).masks := by
       have hi := specs i
@@ -143,7 +143,7 @@ private theorem cover_with_offset {ι : Type*} [Fintype ι] (h : Nat)
         exact ⟨false,hi.1⟩
     choose a ha using alt
     obtain ⟨pivot, hpivot⟩ := cover 0 (Nat.succ_pos _)
-    obtain ⟨b, hb, hparity⟩ := prescribe_parity a pivot offset r
+    obtain ⟨b, hb, hparity⟩ := q49 a pivot offset r
     have hnext (i : ι) : nextMask i ∈ ((t i).child (b i)).masks := by
       by_cases e : i = pivot
       · subst i
@@ -175,12 +175,12 @@ private theorem cover_with_offset {ι : Type*} [Fintype ι] (h : Nat)
 
 /-- Once the feasible branching levels cover all bit positions, the sumset
 contains every residue modulo the power of two. -/
-theorem cover_residues {ι : Type*} [Fintype ι] (h : Nat) (t : ι → Trie h)
-    (m : ι → Nat → Bool) (feasible : ∀ i, maskList (m i) h ∈ (t i).masks)
+theorem q63 {ι : Type*} [Fintype ι] (h : Nat) (t : ι → Trie h)
+    (m : ι → Nat → Bool) (feasible : ∀ i, q13 (m i) h ∈ (t i).masks)
     (cover : ∀ j < h, ∃ i, m i j = true) (r : Nat) :
     ∃ x : ι → Nat, (∀ i, x i < 2^h ∧ (t i).accepts (x i)) ∧
       (∑ i, x i) ≡ r [MOD 2^h] := by
-  simpa using cover_with_offset h t m feasible cover 0 r
+  simpa using q43 h t m feasible cover 0 r
 
 end FactorialTrie
 
@@ -194,7 +194,7 @@ def ofFinset : (L : ℕ) → Finset ℕ → Trie L
   | 0, D => .leaf (decide (0 ∈ D))
   | L + 1, D => .node (ofFinset L (tails D 0)) (ofFinset L (tails D 1))
 
-private theorem tails_card (D : Finset ℕ) (r : ℕ) :
+private theorem q84 (D : Finset ℕ) (r : ℕ) :
     (tails D r).card = (D.filter fun x ↦ x % 2 = r).card := by
   apply Finset.card_image_iff.mpr
   intro x hx y hy hxy
@@ -203,7 +203,7 @@ private theorem tails_card (D : Finset ℕ) (r : ℕ) :
   dsimp at hxy
   omega
 
-private theorem tails_bound {D : Finset ℕ} {L : ℕ}
+private theorem q77 {D : Finset ℕ} {L : ℕ}
     (h : ∀ x ∈ D, x < 2 ^ (L + 1)) (r : ℕ) : ∀ y ∈ tails D r, y < 2 ^ L := by
   intro y hy
   obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
@@ -223,10 +223,10 @@ theorem leafCount_ofFinset (L : ℕ) (D : Finset ℕ) (h : ∀ x ∈ D, x < 2 ^ 
       simp [heq, ofFinset, leafCount]
   | succ L ih =>
     have hp (x : ℕ) : x % 2 = 1 ↔ ¬ x % 2 = 0 := by omega
-    simpa only [ofFinset, leafCount, ih _ (tails_bound h _), tails_card, hp] using
+    simpa only [ofFinset, leafCount, ih _ (q77 h _), q84, hp] using
       (Finset.card_filter_add_card_filter_not (s := D) fun x ↦ x % 2 = 0)
 
-private theorem mem_tails_iff (D : Finset ℕ) (x : ℕ) :
+private theorem q38 (D : Finset ℕ) (x : ℕ) :
     x / 2 ∈ tails D (x % 2) ↔ x ∈ D := by
   constructor
   · intro hx
@@ -237,7 +237,7 @@ private theorem mem_tails_iff (D : Finset ℕ) (x : ℕ) :
   · intro hx
     exact Finset.mem_image.mpr ⟨x, Finset.mem_filter.mpr ⟨hx, rfl⟩, rfl⟩
 
-theorem accepts_ofFinset (L : ℕ) (D : Finset ℕ) (x : ℕ) (hx : x < 2 ^ L) :
+theorem q50 (L : ℕ) (D : Finset ℕ) (x : ℕ) (hx : x < 2 ^ L) :
     (ofFinset L D).accepts x ↔ x ∈ D := by
   induction L generalizing D x with
   | zero =>
@@ -248,10 +248,10 @@ theorem accepts_ofFinset (L : ℕ) (D : Finset ℕ) (x : ℕ) (hx : x < 2 ^ L) :
     have hq : x / 2 < 2 ^ L := by omega
     simp only [ofFinset, accepts]
     split
-    next h => simpa only [ih _ _ hq, ← h] using (mem_tails_iff D x)
+    next h => simpa only [ih _ _ hq, ← h] using (q38 D x)
     next h =>
       have hodd : x % 2 = 1 := by omega
-      simpa only [ih _ _ hq, ← hodd] using (mem_tails_iff D x)
+      simpa only [ih _ _ hq, ← hodd] using (q38 D x)
 
 
 end FactorialTrie.Trie
@@ -271,33 +271,33 @@ theorem mem_maskPositions {m : List Bool} {j : Nat} :
   | cons b m ih =>
     cases b <;> cases j <;> simp [maskPositions, ih, Finset.mem_image]
 
-theorem card_maskPositions (m : List Bool) : (maskPositions m).card = m.count true := by
+theorem q39 (m : List Bool) : (maskPositions m).card = m.count true := by
   induction m with
   | nil => simp [maskPositions]
   | cons b m ih =>
     cases b <;> simp [maskPositions, Finset.card_image_of_injective _ Nat.succ_injective, ih]
 
-theorem maskPositions_subset_range (m : List Bool) : maskPositions m ⊆ Finset.range m.length := by
+theorem q2 (m : List Bool) : maskPositions m ⊆ Finset.range m.length := by
   intro j hj
   rw [mem_maskPositions] at hj
   exact Finset.mem_range.mpr (List.getElem?_eq_some_iff.mp hj).1
 
-private theorem maskList_eq (m : List Bool) :
-    maskList (fun j => m[j]?.getD false) m.length = m := by
+private theorem q78 (m : List Bool) :
+    q13 (fun j => m[j]?.getD false) m.length = m := by
   induction m with
   | nil => rfl
   | cons b m ih =>
-    simp [maskList, ih]
+    simp [q13, ih]
 
-theorem cover_residues_of_masks {ι : Type*} [Fintype ι] (k : Nat)
+theorem q22 {ι : Type*} [Fintype ι] (k : Nat)
     (t : ι → Trie k) (m : ι → List Bool)
     (feasible : ∀ i, m i ∈ (t i).masks)
     (cover : ∀ j < k, ∃ i, j ∈ maskPositions (m i)) (r : Nat) :
     ∃ x : ι → Nat, (∀ i, x i < 2^k ∧ (t i).accepts (x i)) ∧
       (∑ i, x i) ≡ r [MOD 2^k] := by
-  apply cover_residues k t (fun i j => (m i)[j]?.getD false) _ _ r
+  apply q63 k t (fun i j => (m i)[j]?.getD false) _ _ r
   · intro i
-    have he := maskList_eq (m i)
+    have he := q78 (m i)
     rw [Trie.length_of_mem_masks (feasible i)] at he
     rw [he]
     exact feasible i
@@ -305,10 +305,10 @@ theorem cover_residues_of_masks {ι : Type*} [Fintype ι] (k : Nat)
     obtain ⟨i,hi⟩ := cover j hj
     exact ⟨i, by simp [mem_maskPositions.mp hi]⟩
 
-theorem shifted_mem_maskPositions {j : Nat} {m : List Bool} (hj : j ∈ maskPositions m)
+theorem q16 {j : Nat} {m : List Bool} (hj : j ∈ maskPositions m)
     (a z : Nat) :
     a+j ∈ maskPositions (List.replicate a false ++ m ++ List.replicate z false) := by
-  have hjlt := Finset.mem_range.mp (maskPositions_subset_range m hj)
+  have hjlt := Finset.mem_range.mp (q2 m hj)
   rw [mem_maskPositions] at *
   rw [List.getElem?_append_left (by simp; omega), List.getElem?_append_right (by simp)]
   simpa using hj
@@ -317,33 +317,33 @@ end FactorialTrie
 
 namespace FactorialTrie.Trie
 
-private def emptyTrie : (h : ℕ) → Trie h
+private def q4 : (h : ℕ) → Trie h
   | 0 => .leaf false
-  | h + 1 => .node (emptyTrie h) (emptyTrie h)
+  | h + 1 => .node (q4 h) (q4 h)
 
-private theorem emptyTrie_rejects (h x : ℕ) : ¬ (emptyTrie h).accepts x := by
+private theorem q18 (h x : ℕ) : ¬ (q4 h).accepts x := by
   induction h generalizing x with
-  | zero => simp [emptyTrie, accepts]
-  | succ h ih => simpa [emptyTrie, accepts] using ih (x / 2)
+  | zero => simp [q4, accepts]
+  | succ h ih => simpa [q4, accepts] using ih (x / 2)
 
-private def shiftLow {L : ℕ} (t : Trie L) : (s : ℕ) → Trie (L + s)
+private def q14 {L : ℕ} (t : Trie L) : (s : ℕ) → Trie (L + s)
   | 0 => t
-  | s + 1 => .node (shiftLow t s) (emptyTrie (L + s))
+  | s + 1 => .node (q14 t s) (q4 (L + s))
 
-private theorem shiftLow_masks {L : ℕ} (t : Trie L) (s : ℕ) (m : List Bool)
-    (hm : m ∈ t.masks) : List.replicate s false ++ m ∈ (shiftLow t s).masks := by
+private theorem q64 {L : ℕ} (t : Trie L) (s : ℕ) (m : List Bool)
+    (hm : m ∈ t.masks) : List.replicate s false ++ m ∈ (q14 t s).masks := by
   induction s with
-  | zero => simpa [shiftLow] using hm
+  | zero => simpa [q14] using hm
   | succ s ih =>
-    rw [List.replicate_succ, List.cons_append, shiftLow, cons_mem_masks]
+    rw [List.replicate_succ, List.cons_append, q14, cons_mem_masks]
     exact Or.inl ih
 
-private theorem shiftLow_accepts {L : ℕ} (t : Trie L) (s x : ℕ) (hx : x < 2^(L+s))
-    (ha : (shiftLow t s).accepts x) : ∃ d < 2^L, t.accepts d ∧ x = 2^s*d := by
+private theorem q51 {L : ℕ} (t : Trie L) (s x : ℕ) (hx : x < 2^(L+s))
+    (ha : (q14 t s).accepts x) : ∃ d < 2^L, t.accepts d ∧ x = 2^s*d := by
   induction s generalizing x with
   | zero => exact ⟨x, hx, ha, by simp⟩
   | succ s ih =>
-    simp only [shiftLow, accepts] at ha
+    simp only [q14, accepts] at ha
     split at ha
     next h =>
       rw [Nat.add_succ, pow_succ] at hx
@@ -351,64 +351,64 @@ private theorem shiftLow_accepts {L : ℕ} (t : Trie L) (s x : ℕ) (hx : x < 2^
       refine ⟨d, hd, had, ?_⟩
       rw [pow_succ', Nat.mul_assoc, ← heq]
       omega
-    next h => exact (emptyTrie_rejects _ _ ha).elim
+    next h => exact (q18 _ _ ha).elim
 
-private def highLeaf (present : Bool) : (p : ℕ) → Trie p
+private def q15 (present : Bool) : (p : ℕ) → Trie p
   | 0 => .leaf present
-  | p + 1 => .node (highLeaf present p) (emptyTrie p)
+  | p + 1 => .node (q15 present p) (q4 p)
 
-private theorem highLeaf_masks (p : ℕ) : List.replicate p false ∈ (highLeaf true p).masks := by
+private theorem q65 (p : ℕ) : List.replicate p false ∈ (q15 true p).masks := by
   induction p with
-  | zero => simp [highLeaf, masks]
+  | zero => simp [q15, masks]
   | succ p ih =>
-    rw [List.replicate_succ, highLeaf, cons_mem_masks]
+    rw [List.replicate_succ, q15, cons_mem_masks]
     exact Or.inl ih
 
-private theorem highLeaf_accepts (p : ℕ) (present : Bool) (x : ℕ) (hx : x < 2^p)
-    (ha : (highLeaf present p).accepts x) : x = 0 ∧ present = true := by
+private theorem q52 (p : ℕ) (present : Bool) (x : ℕ) (hx : x < 2^p)
+    (ha : (q15 present p).accepts x) : x = 0 ∧ present = true := by
   induction p generalizing x with
   | zero => exact ⟨by simpa using hx, ha⟩
   | succ p ih =>
-    simp only [highLeaf, accepts] at ha
+    simp only [q15, accepts] at ha
     split at ha
     next hb =>
       rw [pow_succ] at hx
       obtain ⟨hzero, hp⟩ := ih (x/2) (by omega) ha
       exact ⟨by omega, hp⟩
-    next hb => exact (emptyTrie_rejects _ _ ha).elim
+    next hb => exact (q18 _ _ ha).elim
 
-private def padHigh (p : ℕ) : {h : ℕ} → Trie h → Trie (p+h)
-  | _, .leaf present => highLeaf present p
-  | _, .node even odd => .node (padHigh p even) (padHigh p odd)
+private def q11 (p : ℕ) : {h : ℕ} → Trie h → Trie (p+h)
+  | _, .leaf present => q15 present p
+  | _, .node even odd => .node (q11 p even) (q11 p odd)
 
-private theorem padHigh_masks (p : ℕ) {h : ℕ} (t : Trie h) (m : List Bool)
-    (hm : m ∈ t.masks) : m ++ List.replicate p false ∈ (padHigh p t).masks := by
+private theorem q67 (p : ℕ) {h : ℕ} (t : Trie h) (m : List Bool)
+    (hm : m ∈ t.masks) : m ++ List.replicate p false ∈ (q11 p t).masks := by
   induction t generalizing m with
   | leaf present =>
     cases present
     · simp [masks] at hm
     · simp [masks] at hm
       subst m
-      simpa [padHigh] using highLeaf_masks p
+      simpa [q11] using q65 p
   | node even odd he ho =>
     cases m with
     | nil => simp [masks, Finset.mem_image] at hm
     | cons b m =>
-      rw [List.cons_append, padHigh, cons_mem_masks]
+      rw [List.cons_append, q11, cons_mem_masks]
       rw [cons_mem_masks] at hm
       cases b
       · exact hm.elim (fun H ↦ Or.inl (he m H)) (fun H ↦ Or.inr (ho m H))
       · exact ⟨he m hm.1, ho m hm.2⟩
 
-private theorem padHigh_accepts (p : ℕ) {h : ℕ} (t : Trie h) (x : ℕ) (hx : x < 2^(p+h))
-    (ha : (padHigh p t).accepts x) : x < 2^h ∧ t.accepts x := by
+private theorem q59 (p : ℕ) {h : ℕ} (t : Trie h) (x : ℕ) (hx : x < 2^(p+h))
+    (ha : (q11 p t).accepts x) : x < 2^h ∧ t.accepts x := by
   induction t generalizing x with
   | leaf present =>
-    obtain ⟨rfl, hp⟩ := highLeaf_accepts p present x hx ha
+    obtain ⟨rfl, hp⟩ := q52 p present x hx ha
     exact ⟨by simp, hp⟩
   | @node h even odd he ho =>
     rw [Nat.add_succ, pow_succ] at hx
-    simp only [padHigh, accepts] at ha
+    simp only [q11, accepts] at ha
     rw [pow_succ, accepts]
     split at ha
     next hbit =>
@@ -427,13 +427,13 @@ theorem padded_ofFinset (D : Finset ℕ) (L s k : ℕ) (hs : s + L ≤ k) (m : L
   have heq : k = p+L+s := by omega
   subst k
   let t := ofFinset L D
-  refine ⟨shiftLow (padHigh p t) s, ?_, ?_⟩
+  refine ⟨q14 (q11 p t) s, ?_, ?_⟩
   · rw [List.append_assoc]
-    exact shiftLow_masks _ _ _ (padHigh_masks p t m hm)
+    exact q64 _ _ _ (q67 p t m hm)
   · intro x hx ha
-    obtain ⟨d, hd, hacc, hmul⟩ := shiftLow_accepts (padHigh p t) s x hx ha
-    obtain ⟨hbound, hdacc⟩ := padHigh_accepts p t d hd hacc
-    exact ⟨d, (accepts_ofFinset L D d hbound).mp hdacc, hmul⟩
+    obtain ⟨d, hd, hacc, hmul⟩ := q51 (q11 p t) s x hx ha
+    obtain ⟨hbound, hdacc⟩ := q59 p t d hd hacc
+    exact ⟨d, (q50 L D d hbound).mp hdacc, hmul⟩
 
 
 end FactorialTrie.Trie
@@ -442,7 +442,7 @@ namespace FactorialTrie
 
 /-- Feasible masks of independently shifted digit sets give simultaneous small
 integer representatives for every residue when their shifts cover every bit. -/
-theorem shifted_digit_sum {ι : Type*} [Fintype ι] (k : Nat)
+theorem q44 {ι : Type*} [Fintype ι] (k : Nat)
     (L a : ι → Nat) (D : ι → Finset Nat) (m : ι → List Bool)
     (fits : ∀ i, a i + L i ≤ k)
     (feasible : ∀ i, m i ∈ (Trie.ofFinset (L i) (D i)).masks)
@@ -456,8 +456,8 @@ theorem shifted_digit_sum {ι : Type*} [Fintype ι] (k : Nat)
   choose t ht ha using parents
   have hc (j : Nat) (hj : j < k) : ∃ i, j ∈ maskPositions (padded i) := by
     obtain ⟨i,p,hp,rfl⟩ := cover j hj
-    exact ⟨i, shifted_mem_maskPositions hp _ _⟩
-  obtain ⟨x,hx,hmod⟩ := cover_residues_of_masks k t padded ht hc r
+    exact ⟨i, q16 hp _ _⟩
+  obtain ⟨x,hx,hmod⟩ := q22 k t padded ht hc r
   choose d hd heq using fun i => ha i (x i) (hx i).1 (hx i).2
   refine ⟨d, fun i => ⟨hd i, by simpa only [← heq i] using (hx i).1⟩, ?_⟩
   simpa only [← heq] using hmod
@@ -474,30 +474,30 @@ def divisorDigits (k L : ℕ) : Finset ℕ :=
     d ∈ divisorDigits k L ↔ d < 2^L ∧ (d = 0 ∨ d ∣ Nat.lcmUpto (128*k)) := by
   simp [divisorDigits]
 
-private def boundedMasks : ℕ → ℕ → Finset (List Bool)
+private def q0 : ℕ → ℕ → Finset (List Bool)
   | 0, _ => {[]}
-  | n+1, 0 => (boundedMasks n 0).image (false :: ·)
-  | n+1, s+1 => ((boundedMasks n (s+1)).image (false :: ·)) ∪
-      ((boundedMasks n s).image (true :: ·))
+  | n+1, 0 => (q0 n 0).image (false :: ·)
+  | n+1, s+1 => ((q0 n (s+1)).image (false :: ·)) ∪
+      ((q0 n s).image (true :: ·))
 
-private theorem mem_boundedMasks {l : List Bool} (s : ℕ) (hs : l.count true ≤ s) :
-    l ∈ boundedMasks l.length s := by
+private theorem q53 {l : List Bool} (s : ℕ) (hs : l.count true ≤ s) :
+    l ∈ q0 l.length s := by
   induction l generalizing s with
-  | nil => simp [boundedMasks]
+  | nil => simp [q0]
   | cons b l ih =>
-    cases b <;> cases s <;> simp_all [boundedMasks]
+    cases b <;> cases s <;> simp_all [q0]
 
-private theorem card_boundedMasks (n s : ℕ) :
-    (boundedMasks n s).card ≤ (n+1)^s := by
+private theorem q45 (n s : ℕ) :
+    (q0 n s).card ≤ (n+1)^s := by
   induction n generalizing s with
-  | zero => simp [boundedMasks]
+  | zero => simp [q0]
   | succ n ih =>
     cases s with
     | zero =>
-      simpa only [boundedMasks, pow_zero] using
-        (Finset.card_image_le (s := boundedMasks n 0) (f := (false :: ·))).trans (ih 0)
+      simpa only [q0, pow_zero] using
+        (Finset.card_image_le (s := q0 n 0) (f := (false :: ·))).trans (ih 0)
     | succ s =>
-      unfold boundedMasks
+      unfold q0
       calc
         _ ≤ _ := Finset.card_union_le _ _
         _ ≤ (n+1)^(s+1) + (n+1)^s := Nat.add_le_add
@@ -505,16 +505,16 @@ private theorem card_boundedMasks (n s : ℕ) :
         _ = (n+1)^s * (n+2) := by rw [pow_succ]; ring
         _ ≤ (n+2)^(s+1) := by rw [pow_succ]; gcongr; omega
 
-private theorem digit_prime_bound (k : ℕ) : 128*k ≤ 2^(Nat.log 2 k+8) := by
+private theorem q19 (k : ℕ) : 128*k ≤ 2^(Nat.log 2 k+8) := by
   have h := Nat.lt_pow_succ_log_self (by decide : 1<2) k
   rw [show Nat.log 2 k+8 = (Nat.log 2 k+1)+7 by omega, pow_add]
   norm_num at *; omega
 
-private theorem primes_supply (k : ℕ) (hk : 0<k) :
+private theorem q68 (k : ℕ) (hk : 0<k) :
     k ≤ (Nat.log 2 k + 8) * (Nat.primesLE (128*k)).card := by
   let m := 128*k
   let T := Nat.log 2 k + 8
-  have hm : m ≤ 2^T := digit_prime_bound k
+  have hm : m ≤ 2^T := q19 k
   have hp : Nat.lcmUpto m ≤ (2^T)^((Nat.primesLE m).card) := by
     rw [Nat.lcmUpto_eq_prod_pow_log, ← Finset.prod_const]
     apply Finset.prod_le_prod'
@@ -530,7 +530,7 @@ private theorem primes_supply (k : ℕ) (hk : 0<k) :
   dsimp [m,T] at *; omega
 
 /-- Every subset of a fixed set of bounded primes gives a distinct divisor digit. -/
-theorem divisorDigits_card_lower {k L : ℕ} (hL : 0 < L) (hLk : L ≤ k) :
+theorem q21 {k L : ℕ} (hL : 0 < L) (hLk : L ≤ k) :
     2^((L-1)/(Nat.log 2 k + 8)) ≤ (divisorDigits k L).card := by
   let m := 128*k
   let T := Nat.log 2 k + 8
@@ -539,7 +539,7 @@ theorem divisorDigits_card_lower {k L : ℕ} (hL : 0 < L) (hLk : L ≤ k) :
   have hvL : T*v ≤ L-1 := by simpa [v, Nat.mul_comm] using Nat.div_mul_le_self (L-1) T
   have hv : v ≤ (Nat.primesLE m).card := by
     apply Nat.le_of_mul_le_mul_left _ hT
-    exact hvL.trans ((by omega : L-1 ≤ k).trans (primes_supply k (by omega)))
+    exact hvL.trans ((by omega : L-1 ≤ k).trans (q68 k (by omega)))
   obtain ⟨S, hS, hSc⟩ := Finset.exists_subset_card_eq hv
   let f : Finset ℕ → ℕ := fun A ↦ ∏ p ∈ A, p
   have hp {A : Finset ℕ} (h : A ∈ S.powerset) : ∀ p ∈ A, p.Prime :=
@@ -553,7 +553,7 @@ theorem divisorDigits_card_lower {k L : ℕ} (hL : 0 < L) (hLk : L ≤ k) :
     obtain ⟨A, hA, rfl⟩ := Finset.mem_image.mp hx
     have hAS := Finset.mem_powerset.mp hA
     have hAP := hAS.trans hS
-    have hm : m ≤ 2^T := digit_prime_bound k
+    have hm : m ≤ 2^T := q19 k
     apply mem_divisorDigits.mpr
     constructor
     · calc
@@ -569,7 +569,7 @@ theorem divisorDigits_card_lower {k L : ℕ} (hL : 0 < L) (hLk : L ≤ k) :
   have h := Finset.card_le_card hsub
   rwa [Finset.card_image_of_injOn hf, Finset.card_powerset, hSc] at h
 
-private theorem two_le_digits {k L : ℕ} (hL : 0<L) : 2 ≤ (divisorDigits k L).card := by
+private theorem q69 {k L : ℕ} (hL : 0<L) : 2 ≤ (divisorDigits k L).card := by
   have h2 : 1 < 2^L := Nat.one_lt_two_pow hL.ne'
   have hsub : ({0,1} : Finset ℕ) ⊆ divisorDigits k L := by
     intro x hx
@@ -579,21 +579,21 @@ private theorem two_le_digits {k L : ℕ} (hL : 0<L) : 2 ≤ (divisorDigits k L)
 
 /-- A divisor-digit trie contains a mask occupying at least a reciprocal quadratic-log fraction
 of the available levels. -/
-theorem exists_large_digit_mask {k L : ℕ} (hL : 0<L) (hLk : L≤k) :
+theorem q23 {k L : ℕ} (hL : 0<L) (hLk : L≤k) :
     ∃ a ∈ (Trie.ofFinset L (divisorDigits k L)).masks,
       0 < a.count true ∧ L ≤ 32 * (1+Nat.log 2 k)^2 * a.count true := by
   let t := Trie.ofFinset L (divisorDigits k L)
   have hc : t.masks.card = (divisorDigits k L).card := by
     rw [Trie.card_masks, Trie.leafCount_ofFinset]; exact fun d hd ↦ (mem_divisorDigits.mp hd).1
-  have htwo : 2 ≤ t.masks.card := hc ▸ two_le_digits hL
+  have htwo : 2 ≤ t.masks.card := hc ▸ q69 hL
   have hne := Finset.card_pos.mp (by omega : 0<t.masks.card)
   obtain ⟨a, ha, hmax⟩ := t.masks.exists_max_image (fun a ↦ a.count true) hne
   let s := a.count true
   have hbound : t.masks.card ≤ (L+1)^s := by
-    apply le_trans (Finset.card_le_card (t := boundedMasks L s) ?_) (card_boundedMasks L s)
+    apply le_trans (Finset.card_le_card (t := q0 L s) ?_) (q45 L s)
     intro b hb
     rw [← Trie.length_of_mem_masks hb]
-    exact mem_boundedMasks s (hmax b hb)
+    exact q53 s (hmax b hb)
   have hs : 0<s := by
     by_contra! h
     have he : s=0 := by omega
@@ -607,7 +607,7 @@ theorem exists_large_digit_mask {k L : ℕ} (hL : 0<L) (hLk : L≤k) :
     have h := Nat.lt_pow_succ_log_self (by decide : 1<2) k
     dsimp [w]; rw [Nat.add_comm 1 (Nat.log 2 k)]; omega
   have hpow : 2^((L-1)/T) ≤ 2^(w*s) := calc
-    _ ≤ (divisorDigits k L).card := divisorDigits_card_lower hL hLk
+    _ ≤ (divisorDigits k L).card := q21 hL hLk
     _ = t.masks.card := hc.symm
     _ ≤ (L+1)^s := hbound
     _ ≤ (2^w)^s := Nat.pow_le_pow_left hlw _
@@ -627,20 +627,20 @@ end FactorialTrie
 namespace Erdos18Trie
 
 /-- Admissible starts of bands of length 2^s, including the two reflected bands. -/
-def bandStarts (k s : ℕ) : Finset ℕ :=
+def q5 (k s : ℕ) : Finset ℕ :=
   ({2 ^ s, 2 * 2 ^ s, k - 2 * 2 ^ s, k - 3 * 2 ^ s} : Finset ℕ).filter
     (fun b ↦ 2 ^ s ≤ b ∧ b + 2 * 2 ^ s ≤ k)
 
-theorem bandStarts_card_le_four (k s : ℕ) : (bandStarts k s).card ≤ 4 := by
-  unfold bandStarts
+theorem q24 (k s : ℕ) : (q5 k s).card ≤ 4 := by
+  unfold q5
   apply (Finset.card_filter_le _ _).trans
   grw [Finset.card_insert_le, Finset.card_insert_le, Finset.card_insert_le]
   simp
 
-theorem bandStarts_bounds {k s b : ℕ} (hb : b ∈ bandStarts k s) :
+theorem q20 {k s b : ℕ} (hb : b ∈ q5 k s) :
     2 ^ s ≤ b ∧ b + 2 * 2 ^ s ≤ k := (Finset.mem_filter.mp hb).2
 
-private theorem exists_left_band {k j : ℕ} (hk : 3 ≤ k) (hj : 0 < j) (hhalf : 2 * j < k) :
+private theorem q25 {k j : ℕ} (hk : 3 ≤ k) (hj : 0 < j) (hhalf : 2 * j < k) :
     ∃ s ≤ k.log2, ∃ b : ℕ, (b = 2 ^ s ∨ b = 2 * 2 ^ s) ∧
       2 ^ s ≤ b ∧ b + 2 * 2 ^ s ≤ k ∧ b ≤ j ∧ j < b + 2 ^ s := by
   obtain ⟨hl, hu⟩ := (Nat.log2_eq_iff (by omega : j ≠ 0)).mp rfl
@@ -654,36 +654,36 @@ private theorem exists_left_band {k j : ℕ} (hk : 3 ≤ k) (hj : 0 < j) (hhalf 
       rw [he, pow_succ] at hl hu h
       exact ⟨s, by omega, 2 * 2 ^ s, Or.inr rfl, by omega, by omega, by omega, by omega⟩
 
-theorem exists_mem_band {k j : ℕ} (hk : 3 ≤ k) (hj₀ : 0 < j) (hj₁ : j + 1 < k) :
-    ∃ s ∈ Finset.range (k.log2 + 1), ∃ b ∈ bandStarts k s, b ≤ j ∧ j < b + 2 ^ s := by
+theorem q60 {k j : ℕ} (hk : 3 ≤ k) (hj₀ : 0 < j) (hj₁ : j + 1 < k) :
+    ∃ s ∈ Finset.range (k.log2 + 1), ∃ b ∈ q5 k s, b ≤ j ∧ j < b + 2 ^ s := by
   by_cases h : 2 * j < k
-  · obtain ⟨s, hs, b, hb, h1, h2, h3, h4⟩ := exists_left_band hk hj₀ h
+  · obtain ⟨s, hs, b, hb, h1, h2, h3, h4⟩ := q25 hk hj₀ h
     refine ⟨s, Finset.mem_range.mpr (by omega), b, Finset.mem_filter.mpr ⟨?_, h1, h2⟩, h3, h4⟩
     rcases hb with rfl | rfl <;> simp
   · obtain ⟨s, hs, b, hb, h1, h2, h3, h4⟩ :=
-      exists_left_band (j := k - 1 - j) hk (by omega) (by omega)
+      q25 (j := k - 1 - j) hk (by omega) (by omega)
     refine ⟨s, Finset.mem_range.mpr (by omega), k - b - 2 ^ s,
       Finset.mem_filter.mpr ⟨?_, by omega, by omega⟩, by omega, by omega⟩
     rcases hb with rfl | rfl <;> simp only [Finset.mem_insert, Finset.mem_singleton] <;> omega
 
 /-- Pairs (exponent, start) indexing all the selected dyadic bands. -/
 def bands (k : ℕ) : Finset (ℕ × ℕ) :=
-  (Finset.range (k.log2 + 1)).biUnion fun s ↦ (bandStarts k s).image (Prod.mk s)
+  (Finset.range (k.log2 + 1)).biUnion fun s ↦ (q5 k s).image (Prod.mk s)
 
 @[simp] theorem mem_bands {k s b : ℕ} :
-    (s, b) ∈ bands k ↔ s < k.log2 + 1 ∧ b ∈ bandStarts k s := by
+    (s, b) ∈ bands k ↔ s < k.log2 + 1 ∧ b ∈ q5 k s := by
   simp [bands]
 
-theorem bands_card_le (k : ℕ) : (bands k).card ≤ 4 * (k.log2 + 1) := by
+theorem q70 (k : ℕ) : (bands k).card ≤ 4 * (k.log2 + 1) := by
   unfold bands
   rw [Nat.mul_comm]
   apply (Finset.card_biUnion_le_card_mul _ _ 4 ?_).trans_eq
   · simp
-  · exact fun s _ ↦ Finset.card_image_le.trans (bandStarts_card_le_four k s)
+  · exact fun s _ ↦ Finset.card_image_le.trans (q24 k s)
 
-theorem bands_cover {k j : ℕ} (hk : 3 ≤ k) (hj₀ : 0 < j) (hj₁ : j + 1 < k) :
+theorem q79 {k j : ℕ} (hk : 3 ≤ k) (hj₀ : 0 < j) (hj₁ : j + 1 < k) :
     ∃ s b, (s, b) ∈ bands k ∧ b ≤ j ∧ j < b + 2 ^ s := by
-  obtain ⟨s, hs, b, hb, h⟩ := exists_mem_band hk hj₀ hj₁
+  obtain ⟨s, hs, b, hb, h⟩ := q60 hk hj₀ hj₁
   exact ⟨s, b, mem_bands.mpr ⟨Finset.mem_range.mp hs, hb⟩, h⟩
 
 
@@ -694,17 +694,17 @@ namespace FactorialTrie
 open Finset
 
 /-- Positions attainable with one copy of a branching mask at the indicated shift. -/
-def shiftMask (a : ℕ) (I : Finset ℕ) : Finset ℕ := I.image (a + ·)
+def q3 (a : ℕ) (I : Finset ℕ) : Finset ℕ := I.image (a + ·)
 
-private theorem useful_shift {b L D : ℕ} {I X : Finset ℕ}
+private theorem q74 {b L D : ℕ} {I X : Finset ℕ}
     (hL : 0 < L) (hb : L ≤ b) (hI : I ⊆ range L) (hdense : L ≤ D * I.card)
     (hX : X ⊆ Ico b (b+L)) :
-    ∃ a ∈ Ico (b-L) (b+L), X.card ≤ 2*D * (X ∩ shiftMask a I).card := by
+    ∃ a ∈ Ico (b-L) (b+L), X.card ≤ 2*D * (X ∩ q3 a I).card := by
   classical
   let A := Ico (b-L) (b+L)
   have hA : A.Nonempty := ⟨b, mem_Ico.mpr (by omega)⟩
   have hcA : A.card = 2*L := by simp [A]; omega
-  let rel := fun x a : ℕ ↦ x ∈ shiftMask a I
+  let rel := fun x a : ℕ ↦ x ∈ q3 a I
   have hcov (x : ℕ) (hx : x ∈ X) : I.card ≤ (A.bipartiteAbove rel x).card := by
     obtain ⟨hxb,hxe⟩ := mem_Ico.mp (hX hx)
     apply card_le_card_of_injOn (fun i ↦ x-i)
@@ -720,18 +720,18 @@ private theorem useful_shift {b L D : ℕ} {I X : Finset ℕ}
   obtain ⟨a,ha,hamax⟩ := A.exists_max_image (fun i ↦ (X.bipartiteBelow rel i).card) hA
   have hcnt := card_nsmul_le_card_nsmul (R := ℕ) rel hcov hamax
   rw [hcA] at hcnt
-  have eqI : X.bipartiteBelow rel a = X ∩ shiftMask a I := by ext; simp [rel]
+  have eqI : X.bipartiteBelow rel a = X ∩ q3 a I := by ext; simp [rel]
   simp only [smul_eq_mul, eqI] at hcnt
   refine ⟨a, ha, ?_⟩
   have hpos : 0 < I.card := by by_contra! h; simp [Nat.eq_zero_of_le_zero h] at hdense; omega
   apply Nat.le_of_mul_le_mul_right (c := I.card)
-  · calc X.card * I.card ≤ 2*L*(X ∩ shiftMask a I).card := hcnt
-         _ ≤ 2*(D*I.card)*(X ∩ shiftMask a I).card := by gcongr
+  · calc X.card * I.card ≤ 2*L*(X ∩ q3 a I).card := hcnt
+         _ ≤ 2*(D*I.card)*(X ∩ q3 a I).card := by gcongr
          _ = _ := by ring
   · exact hpos
 
 /-- A batch of D greedy choices at least halves a set of size below 2B. -/
-private theorem halve_cover {A X : Finset ℕ} (f : ℕ → Finset ℕ) {D B : ℕ} (hD : 0<D)
+private theorem q80 {A X : Finset ℕ} (f : ℕ → Finset ℕ) {D B : ℕ} (hD : 0<D)
     (hX : X.card < 2*B)
     (pick : ∀ T ⊆ X, ∃ a ∈ A, T.card ≤ D*(T ∩ f a).card) :
     ∃ S ⊆ A, S.card ≤ D ∧ ∃ T ⊆ X, T.card < B ∧
@@ -771,7 +771,7 @@ private theorem halve_cover {A X : Finset ℕ} (f : ℕ → Finset ℕ) {D B : �
     have := Nat.le_of_mul_le_mul_left h hD
     omega
 
-private theorem cover_by_halves {A X : Finset ℕ} (f : ℕ → Finset ℕ) {D : ℕ} (hD : 0<D)
+private theorem q61 {A X : Finset ℕ} (f : ℕ → Finset ℕ) {D : ℕ} (hD : 0<D)
     (pick : ∀ T ⊆ X, ∃ a ∈ A, T.card ≤ D*(T ∩ f a).card)
     (s : ℕ) (hX : X.card < 2^s) :
     ∃ S ⊆ A, S.card ≤ s*D ∧ ∀ j ∈ X, ∃ a ∈ S, j ∈ f a := by
@@ -781,7 +781,7 @@ private theorem cover_by_halves {A X : Finset ℕ} (f : ℕ → Finset ℕ) {D :
     have hzero : X = ∅ := card_eq_zero.mp (by simpa using hX)
     subst X; exact ⟨∅, empty_subset _, by simp, by simp⟩
   | succ s ih =>
-    obtain ⟨S,hSA,hSD,T,hTX,hT,hcov⟩ := halve_cover (B := 2^s) f hD (by simpa [pow_succ, mul_comm] using hX) pick
+    obtain ⟨S,hSA,hSD,T,hTX,hT,hcov⟩ := q80 (B := 2^s) f hD (by simpa [pow_succ, mul_comm] using hX) pick
     obtain ⟨S₁,hS₁A,hS₁D,hcov₁⟩ := ih (X := T) (fun U h ↦ pick U (h.trans hTX)) hT
     refine ⟨S ∪ S₁, union_subset hSA hS₁A, ?_, ?_⟩
     · have := card_union_le S S₁; rw [Nat.succ_mul]; omega
@@ -792,12 +792,12 @@ private theorem cover_by_halves {A X : Finset ℕ} (f : ℕ → Finset ℕ) {D :
       · exact ⟨a, mem_union_left _ ha, hja⟩
 
 /-- A band of length L is covered by logarithmically many batches of translations. -/
-theorem band_shift_cover {b L D : ℕ} {I : Finset ℕ}
+theorem q54 {b L D : ℕ} {I : Finset ℕ}
     (hL : 0 < L) (hb : L ≤ b) (hI : I ⊆ range L) (hdense : L ≤ D * I.card) :
     ∃ S ⊆ Ico (b-L) (b+L), S.card ≤ (L.log2+1)*(2*D) ∧
-      ∀ j ∈ Ico b (b+L), ∃ a ∈ S, j ∈ shiftMask a I := by
+      ∀ j ∈ Ico b (b+L), ∃ a ∈ S, j ∈ q3 a I := by
   have hD : 0 < D := by by_contra! h; simp [Nat.eq_zero_of_le_zero h] at hdense; omega
-  apply cover_by_halves (f := fun a ↦ shiftMask a I) (by omega) (fun T hT ↦ useful_shift hL hb hI hdense hT)
+  apply q61 (f := fun a ↦ q3 a I) (by omega) (fun T hT ↦ q74 hL hb hI hdense hT)
   simpa using (Nat.lt_log2_self (n := L))
 
 end FactorialTrie
@@ -808,7 +808,7 @@ open Finset Erdos18Trie
 
 set_option maxHeartbeats 1000000 in
 /-- A family of (length, shift) pairs covering every bit. Every mask fits below bit k. -/
-theorem all_shift_cover (k D : ℕ) (hk : 3 ≤ k) (I : ℕ → Finset ℕ)
+theorem q62 (k D : ℕ) (hk : 3 ≤ k) (I : ℕ → Finset ℕ)
     (hI : ∀ L, 0 < L → L ≤ k → I L ⊆ range L)
     (hdense : ∀ L, 0 < L → L ≤ k → L ≤ D * (I L).card) :
     ∃ P : Finset (ℕ × ℕ), P.card ≤ 2 + 8*D*(k.log2+1)^2 ∧
@@ -817,12 +817,12 @@ theorem all_shift_cover (k D : ℕ) (hk : 3 ≤ k) (I : ℕ → Finset ℕ)
   classical
   have localCover (p : ℕ × ℕ) (hp : p ∈ bands k) :
       ∃ S ⊆ Ico (p.2-2^p.1) (p.2+2^p.1), S.card ≤ (k.log2+1)*(2*D) ∧
-        ∀ j ∈ Ico p.2 (p.2+2^p.1), ∃ a ∈ S, j ∈ shiftMask a (I (2^p.1)) := by
+        ∀ j ∈ Ico p.2 (p.2+2^p.1), ∃ a ∈ S, j ∈ q3 a (I (2^p.1)) := by
     obtain ⟨_,hband⟩ := mem_bands.mp hp
-    obtain ⟨hb,he⟩ := bandStarts_bounds hband
+    obtain ⟨hb,he⟩ := q20 hband
     have hL : 0 < 2^p.1 := by positivity
     have hLk : 2^p.1 ≤ k := by omega
-    obtain ⟨S,hSA,hSc,hcov⟩ := band_shift_cover hL hb (hI _ hL hLk) (hdense _ hL hLk)
+    obtain ⟨S,hSA,hSc,hcov⟩ := q54 hL hb (hI _ hL hLk) (hdense _ hL hLk)
     refine ⟨S,hSA,hSc.trans ?_,hcov⟩
     gcongr
     rw [Nat.log2_two_pow]
@@ -833,7 +833,7 @@ theorem all_shift_cover (k D : ℕ) (hk : 3 ≤ k) (I : ℕ → Finset ℕ)
   have hcard : interior.card ≤ 8*D*(k.log2+1)^2 := by
     calc interior.card ≤ (bands k).card * ((k.log2+1)*(2*D)) :=
            card_biUnion_le_card_mul _ _ _ (fun p hp ↦ card_image_le.trans (hSc p hp))
-         _ ≤ (4*(k.log2+1)) * ((k.log2+1)*(2*D)) := by gcongr; exact bands_card_le k
+         _ ≤ (4*(k.log2+1)) * ((k.log2+1)*(2*D)) := by gcongr; exact q70 k
          _ = _ := by ring
   let P := insert (1,0) (insert (1,k-1) interior)
   have hzero : 0 ∈ I 1 := by
@@ -858,7 +858,7 @@ theorem all_shift_cover (k D : ℕ) (hk : 3 ≤ k) (I : ℕ → Finset ℕ)
       change (L,a) ∈ (S p).image (Prod.mk (2^p.1)) at hm
       obtain ⟨a₀,ha,he⟩ := mem_image.mp hm
       cases he
-      obtain ⟨_,he⟩ := bandStarts_bounds (k := k) (s := p.1) (b := p.2) (mem_bands.mp hpBand).2
+      obtain ⟨_,he⟩ := q20 (k := k) (s := p.1) (b := p.2) (mem_bands.mp hpBand).2
       have ht := (mem_Ico.mp (hSA p hpBand ha)).2
       exact ⟨by positivity, by simp only; omega⟩
   · intro j hj
@@ -866,7 +866,7 @@ theorem all_shift_cover (k D : ℕ) (hk : 3 ≤ k) (I : ℕ → Finset ℕ)
     · exact ⟨(1,0), mem_insert_self .., 0, hzero, by simp [hlow]⟩
     by_cases hhigh : j=k-1
     · exact ⟨(1,k-1), mem_insert_of_mem (mem_insert_self ..), 0, hzero, by simp [hhigh]⟩
-    obtain ⟨s,b,hb,hbj,hje⟩ := bands_cover hk (by omega : 0<j) (by omega : j+1<k)
+    obtain ⟨s,b,hb,hbj,hje⟩ := q79 hk (by omega : 0<j) (by omega : j+1<k)
     obtain ⟨a,ha,hm⟩ := hcov (s,b) hb j (mem_Ico.mpr ⟨hbj,hje⟩)
     obtain ⟨i,hi,he⟩ := mem_image.mp hm
     exact ⟨(2^s,a), mem_insert_of_mem (mem_insert_of_mem
@@ -885,7 +885,7 @@ def Good (base x : ℕ) : Prop :=
   ∃ a d : ℕ, 0 < d ∧ d ∣ base ∧ x = 2 ^ a * d
 
 /-- Every residue has a multiset representation by a polylogarithmic number of small terms. -/
-theorem localMod (k r : ℕ) (hk : 3 ≤ k) :
+theorem q88 (k r : ℕ) (hk : 3 ≤ k) :
     ∃ s : Multiset ℕ, s.card ≤ 258 * (Nat.log 2 k + 1)^4 ∧
       (∀ x ∈ s, x < 2^k ∧ (x = 0 ∨ Good (Nat.lcmUpto (128 * k)) x)) ∧
       Nat.ModEq (2^k) r s.sum := by
@@ -895,21 +895,21 @@ theorem localMod (k r : ℕ) (hk : 3 ≤ k) :
   have available (L : ℕ) : ∃ m : List Bool, (0 < L ∧ L ≤ k) →
       m ∈ (Trie.ofFinset L (divisorDigits k L)).masks ∧ L ≤ D * m.count true := by
     by_cases hL : 0 < L ∧ L ≤ k
-    · obtain ⟨m, hm, _, hlarge⟩ := exists_large_digit_mask hL.1 hL.2
+    · obtain ⟨m, hm, _, hlarge⟩ := q23 hL.1 hL.2
       exact ⟨m, fun _ ↦ ⟨hm, by simpa [D, w, Nat.add_comm 1] using hlarge⟩⟩
     · exact ⟨[], fun h ↦ (hL h).elim⟩
   choose m hm using available
   let I (L : ℕ) := maskPositions (m L)
   have hI (L : ℕ) (hL : 0 < L) (hLk : L ≤ k) : I L ⊆ Finset.range L := by
     simpa only [I, Trie.length_of_mem_masks (hm L ⟨hL, hLk⟩).1] using
-      maskPositions_subset_range (m L)
+      q2 (m L)
   have hdense (L : ℕ) (hL : 0 < L) (hLk : L ≤ k) : L ≤ D * (I L).card := by
-    rw [show (I L).card = (m L).count true from card_maskPositions (m L)]
+    rw [show (I L).card = (m L).count true from q39 (m L)]
     exact (hm L ⟨hL, hLk⟩).2
-  obtain ⟨P, hcard, hfits, hcover⟩ := all_shift_cover k D hk I hI hdense
+  obtain ⟨P, hcard, hfits, hcover⟩ := q62 k D hk I hI hdense
   let len (p : P) := p.val.1
   let shift (p : P) := p.val.2
-  obtain ⟨d, hd, hmod⟩ := shifted_digit_sum k len shift
+  obtain ⟨d, hd, hmod⟩ := q44 k len shift
     (fun p ↦ divisorDigits k (len p)) (fun p ↦ m (len p))
     (fun p ↦ (hfits p.val p.prop).2)
     (fun p ↦ (hm _ ⟨(hfits p.val p.prop).1, by
@@ -953,13 +953,13 @@ namespace E18Global
 
 open Multiset
 
-theorem distinct_sum {P : ℕ → Prop} (dbl : ∀ x, P x → P (2*x)) (s : Multiset ℕ)
+theorem q26 {P : ℕ → Prop} (dbl : ∀ x, P x → P (2*x)) (s : Multiset ℕ)
     (hs : ∀ x ∈ s, x = 0 ∨ P x) :
     ∃ F : Finset ℕ, F.card ≤ s.card ∧ F.sum id = s.sum ∧ ∀ x ∈ F, P x := by
   classical
   by_cases hz : 0 ∈ s
   · obtain ⟨t, rfl⟩ := Multiset.exists_cons_of_mem hz
-    obtain ⟨F, hF, hsum, hP⟩ := distinct_sum dbl t (fun x hx ↦ hs x (by simp [hx]))
+    obtain ⟨F, hF, hsum, hP⟩ := q26 dbl t (fun x hx ↦ hs x (by simp [hx]))
     exact ⟨F, by simpa using hF.trans (Nat.le_succ _), by simpa using hsum, hP⟩
   by_cases hn : s.Nodup
   · exact ⟨⟨s, hn⟩, le_rfl, by simp [Finset.sum_mk], fun x hx ↦
@@ -972,7 +972,7 @@ theorem distinct_sum {P : ℕ → Prop} (dbl : ∀ x, P x → P (2*x)) (s : Mult
     rcases Multiset.mem_cons.mp hy with rfl | hy
     · exact Or.inr (dbl x hx)
     · exact hs y (by simp [hy])
-  obtain ⟨F, hF, hsum, hP⟩ := distinct_sum dbl ((2*x) ::ₘ t) hnew
+  obtain ⟨F, hF, hsum, hP⟩ := q26 dbl ((2*x) ::ₘ t) hnew
   exact ⟨F, by simp only [Multiset.card_cons] at *; omega,
     by simp only [Multiset.sum_cons] at *; omega, hP⟩
 termination_by s.card
@@ -985,7 +985,7 @@ end E18Global
 
 namespace E18Global
 
-theorem binary_lift {q k v : ℕ} (hq : q < 2 ^ (v - k)) :
+theorem q57 {q k v : ℕ} (hq : q < 2 ^ (v - k)) :
     ∃ s : Multiset ℕ, s.card ≤ v - k ∧ s.sum = 2 ^ k * q ∧
       ∀ x ∈ s, ∃ a : ℕ, x = 2 ^ a := by
   have hsub : q.bitIndices.toFinset ⊆ Finset.range (v - k) := by
@@ -1009,7 +1009,7 @@ namespace E18Global
 
 /-- Reserve enough leading bits for the largest sum of small representatives.
 The remaining high binary digits also fit the logarithmic budget. -/
-theorem lift_width (C k₀ : ℕ) :
+theorem q85 (C k₀ : ℕ) :
     ∃ A : ℕ, ∀ v : ℕ, v ≤ A * (Nat.log 2 v + 1)^4 ∨
       ∃ k : ℕ, k₀ ≤ k ∧ k ≤ v ∧
         C * (Nat.log 2 k + 1)^4 * 2^k ≤ 2^(v-1) ∧
@@ -1055,10 +1055,10 @@ namespace E18Global
 /-- A common host for the shifted divisor digits at scale `u`. -/
 def host (u : ℕ) : ℕ := 2 ^ u * Nat.lcmUpto (128 * u)
 
-theorem host_pos (u : ℕ) : 0 < host u := by
+theorem q7 (u : ℕ) : 0 < host u := by
   exact Nat.mul_pos (pow_pos (by decide) _) (Nat.lcmUpto_pos _)
 
-theorem host_dvd_host {u v : ℕ} (h : u ≤ v) : host u ∣ host v := by
+theorem q71 {u v : ℕ} (h : u ≤ v) : host u ∣ host v := by
   apply mul_dvd_mul
   · exact pow_dvd_pow _ h
   · unfold Nat.lcmUpto
@@ -1068,10 +1068,10 @@ theorem host_dvd_host {u v : ℕ} (h : u ≤ v) : host u ∣ host v := by
     have hi' := Finset.mem_Icc.mp hi
     exact Finset.mem_Icc.mpr ⟨hi'.1, hi'.2.trans (Nat.mul_le_mul_left 128 h)⟩
 
-theorem host_dvd_host_double (u : ℕ) : host u ∣ host (2 * u) :=
-  host_dvd_host (by omega)
+theorem q29 (u : ℕ) : host u ∣ host (2 * u) :=
+  q71 (by omega)
 
-theorem two_pow_dvd_factorial_double (u : ℕ) : 2 ^ u ∣ (2 * u).factorial := by
+theorem q9 (u : ℕ) : 2 ^ u ∣ (2 * u).factorial := by
   induction u with
   | zero => simp
   | succ u hu =>
@@ -1080,13 +1080,13 @@ theorem two_pow_dvd_factorial_double (u : ℕ) : 2 ^ u ∣ (2 * u).factorial := 
     have h₁ := mul_dvd_mul htwo (dvd_mul_of_dvd_right hu (2 * u + 1))
     simpa only [Nat.mul_comm 2 (2 ^ u)] using h₁
 
-theorem host_dvd_factorial (u : ℕ) : host u ∣ (130 * u).factorial := by
+theorem q40 (u : ℕ) : host u ∣ (130 * u).factorial := by
   rw [show 130 * u = 2 * u + 128 * u by omega]
-  exact (mul_dvd_mul (two_pow_dvd_factorial_double u)
+  exact (mul_dvd_mul (q9 u)
     (Nat.lcmUpto_dvd_factorial (128 * u))).trans
       (Nat.factorial_mul_factorial_dvd_factorial_add _ _)
 
-theorem host_le_two_pow (u : ℕ) : host u ≤ 2 ^ (1025 * u) := by
+theorem q27 (u : ℕ) : host u ≤ 2 ^ (1025 * u) := by
   have hlogtwo : (2 / 3 : ℝ) < Real.log 2 := by
     linarith [Real.log_two_gt_d9]
   have hψ := Chebyshev.psi_le_const_mul_self (x := ((128 * u : ℕ) : ℝ)) (by positivity)
@@ -1107,30 +1107,30 @@ theorem host_le_two_pow (u : ℕ) : host u ≤ 2 ^ (1025 * u) := by
       (by exact_mod_cast Nat.lcmUpto_ne_zero (128 * u)), Real.log_pow, Real.log_pow]
     push_cast
     nlinarith only [hmul]
-  exact_mod_cast (Real.log_le_log_iff (by exact_mod_cast host_pos u) (by positivity)).mp hmain
+  exact_mod_cast (Real.log_le_log_iff (by exact_mod_cast q7 u) (by positivity)).mp hmain
 
 theorem host_double_le_two_pow (u : ℕ) : host (2 * u) ≤ 2 ^ (2050 * u) := by
-  simpa only [← Nat.mul_assoc] using host_le_two_pow (2 * u)
+  simpa only [← Nat.mul_assoc] using q27 (2 * u)
 
-theorem host_log_le (u : ℕ) : Nat.log 2 (host u) ≤ 1025 * u := by
+theorem q81 (u : ℕ) : Nat.log 2 (host u) ≤ 1025 * u := by
   exact (Nat.pow_le_pow_iff_right Nat.one_lt_two).mp
-    ((Nat.pow_log_le_self 2 (host_pos u).ne').trans (host_le_two_pow u))
+    ((Nat.pow_log_le_self 2 (q7 u).ne').trans (q27 u))
 
-theorem host_double_log_le (u : ℕ) : Nat.log 2 (host (2 * u)) ≤ 2050 * u := by
-  simpa only [← Nat.mul_assoc] using host_log_le (2 * u)
+theorem q41 (u : ℕ) : Nat.log 2 (host (2 * u)) ≤ 2050 * u := by
+  simpa only [← Nat.mul_assoc] using q81 (2 * u)
 
-theorem prime_le_of_dvd_host {p u : ℕ} (hu : 0 < u) (hp : p.Prime)
+theorem q30 {p u : ℕ} (hu : 0 < u) (hp : p.Prime)
     (hd : p ∣ host u) : p ≤ 128 * u := by
   rcases hp.dvd_mul.mp hd with htwo | hlcm
   · have h := Nat.le_of_dvd (by decide : 0 < 2) (hp.dvd_of_dvd_pow htwo)
     omega
   · exact hp.dvd_factorial.mp (hlcm.trans (Nat.lcmUpto_dvd_factorial _))
 
-theorem prime_le_of_dvd_host_double {p u : ℕ} (hu : 0 < u) (hp : p.Prime)
+theorem q12 {p u : ℕ} (hu : 0 < u) (hp : p.Prime)
     (hd : p ∣ host (2 * u)) : p ≤ 256 * u := by
-  simpa only [← Nat.mul_assoc] using prime_le_of_dvd_host (by omega : 0 < 2 * u) hp hd
+  simpa only [← Nat.mul_assoc] using q30 (by omega : 0 < 2 * u) hp hd
 
-theorem prime_le_of_dvd_factorial {p n : ℕ} (hp : p.Prime) (hd : p ∣ n.factorial) : p ≤ n :=
+theorem q17 {p n : ℕ} (hp : p.Prime) (hd : p ∣ n.factorial) : p ≤ n :=
   hp.dvd_factorial.mp hd
 
 end E18Global
@@ -1157,7 +1157,7 @@ theorem Short.practicalH_le {N k : ℕ} (h : Short N (N+1) k) : Erdos18.practica
     F ⊆ N.divisors ∧ F.card = k ∧ m ∈ subsetSums F} from
     ⟨D, hD, rfl, D, subset_rfl, hsum.symm⟩)).trans hsize
 
-theorem short_of_practical {N : ℕ} (h : N.IsPractical) :
+theorem q1 {N : ℕ} (h : N.IsPractical) :
     Short N (N+1) (Erdos18.practicalH N) := by
   intro m hm
   by_cases h0 : m = 0
@@ -1185,7 +1185,7 @@ theorem Short.restrict {N R R' k : ℕ} (hR' : R' ≤ R)
     (h : Short N R k) : Short N R' k :=
   fun m hm ↦ h m (hm.trans_le hR')
 
-theorem short_mul {N q k w : ℕ} (hN : 0 < N) (hq : 0 < q)
+theorem q55 {N q k w : ℕ} (hN : 0 < N) (hq : 0 < q)
     (hMain : Short N (N+1) k) (hLow : Short N q w) :
     Short (N*q) (N*q+1) (k+w) := by
   classical
@@ -1229,7 +1229,7 @@ theorem short_mul {N q k w : ℕ} (hN : 0 < N) (hq : 0 < q)
     change r + q * (F.sum id) = m
     rw [hFsum, ← hEq]
 
-theorem isPractical_two_pow (u : ℕ) : (2^u : ℕ).IsPractical := by
+theorem q34 (u : ℕ) : (2^u : ℕ).IsPractical := by
   induction u with
   | zero =>
     norm_num
@@ -1244,9 +1244,9 @@ theorem isPractical_two_pow (u : ℕ) : (2^u : ℕ).IsPractical := by
       interval_cases m
       · exact ⟨∅, by simp, by simp, by simp⟩
       · exact ⟨{1}, by simp [Nat.mem_divisors], by simp, by simp⟩
-    exact (short_mul (by positivity) (by decide) (short_of_practical ih) hR).practical
+    exact (q55 (by positivity) (by decide) (q1 ih) hR).practical
 
-private theorem practical_mul_primes {N A : ℕ} (hN : 0 < N) (hA : 0 < A)
+private theorem q31 {N A : ℕ} (hN : 0 < N) (hA : 0 < A)
     (hPr : N.IsPractical) (hSmall : ∀ p, p.Prime → p ∣ A → p ≤ N+1) :
     (N*A).IsPractical := by
   induction A using Nat.strong_induction_on with
@@ -1267,16 +1267,16 @@ private theorem practical_mul_primes {N A : ℕ} (hN : 0 < N) (hA : 0 < A)
     have hpD : p ∣ A := ⟨q, hq⟩
     have hlow : Short (N*q) p (Erdos18.practicalH N) := by
       apply Short.of_dvd (Nat.dvd_mul_right _ _) (by positivity)
-      exact (short_of_practical hPr).restrict (hSmall p hp hpD)
+      exact (q1 hPr).restrict (hSmall p hp hpD)
     rw [hq, ← mul_assoc, mul_comm N p, mul_assoc, ← mul_comm (N*q) p]
-    exact (short_mul (by positivity) hp.pos (short_of_practical hqPr) hlow).practical
+    exact (q55 (by positivity) hp.pos (q1 hqPr) hlow).practical
 
-theorem practical_of_pow_base {u A : ℕ} (hA : 0 < A)
+theorem q28 {u A : ℕ} (hA : 0 < A)
     (hp : ∀ p, p.Prime → p ∣ A → p ≤ 2^u) : (2^u*A).IsPractical :=
-  practical_mul_primes (by positivity) hA (isPractical_two_pow u)
+  q31 (by positivity) hA (q34 u)
     (fun p hprime hd ↦ (hp p hprime hd).trans (Nat.le_succ _))
 
-private theorem exists_large_factor {A t : ℕ} (hLarge : 2^t ≤ A) (ht : 0 < t)
+private theorem q35 {A t : ℕ} (hLarge : 2^t ≤ A) (ht : 0 < t)
     (hPr : ∀ p, p.Prime → p ∣ A → p ≤ 2^t) :
     ∃ d, d ∣ A ∧ 2^t ≤ d ∧ d ≤ 2^(2*t) := by
   induction A using Nat.strong_induction_on with
@@ -1304,7 +1304,7 @@ private theorem exists_large_factor {A t : ℕ} (hLarge : 2^t ≤ A) (ht : 0 < t
         _ ≤ 2^t * 2^t := Nat.mul_le_mul (hPr p hp ⟨q,hq⟩) (le_of_not_ge hqL)
         _ = _ := by rw [← pow_add, two_mul]
 
-theorem prime_blocks {A t : ℕ} (hA : 0 < A) (ht : 0 < t)
+theorem q75 {A t : ℕ} (hA : 0 < A) (ht : 0 < t)
     (hPr : ∀ p, p.Prime → p ∣ A → p ≤ 2^t) :
     ∃ B : List ℕ, B.prod = A ∧ B.length ≤ Nat.log 2 A / t + 1 ∧
       ∀ q ∈ B, 0 < q ∧ q ≤ 2^(2*t) := by
@@ -1317,7 +1317,7 @@ theorem prime_blocks {A t : ℕ} (hA : 0 < A) (ht : 0 < t)
       simp only [List.mem_singleton] at hq
       subst q
       refine ⟨hA, hLess.le.trans (Nat.pow_le_pow_right (by decide) (by omega))⟩
-    · obtain ⟨d, ⟨q,hq⟩, hdLo, hdHi⟩ := exists_large_factor (le_of_not_gt hLess) ht hPr
+    · obtain ⟨d, ⟨q,hq⟩, hdLo, hdHi⟩ := q35 (le_of_not_gt hLess) ht hPr
       have hqPos : 0 < q := by
         by_contra! hq0
         have : q = 0 := by omega
@@ -1350,11 +1350,11 @@ theorem radix {M A t w : ℕ} (hM : 0 < M) (hPr : M.IsPractical) (hA : 0 < A)
     (hSmall : Short M (2^(2*t)) w) :
     (M*A).IsPractical ∧
       Erdos18.practicalH (M*A) ≤ Erdos18.practicalH M + (Nat.log 2 A / t + 1)*w := by
-  obtain ⟨B, rfl, hLen, hB⟩ := prime_blocks hA ht hPrime
+  obtain ⟨B, rfl, hLen, hB⟩ := q75 hA ht hPrime
   have transfer (C : List ℕ) (hC : ∀ q ∈ C, 0 < q ∧ q ≤ 2^(2*t)) :
     Short (M*C.prod) (M*C.prod+1) (Erdos18.practicalH M + C.length*w) := by
     induction C with
-    | nil => simpa using short_of_practical hPr
+    | nil => simpa using q1 hPr
     | cons q C ih =>
       have hq := hC q (List.mem_cons_self ..)
       have hC' : ∀ r ∈ C, 0 < r ∧ r ≤ 2^(2*t) := fun r hr ↦ hC r (List.mem_cons_of_mem q hr)
@@ -1362,7 +1362,7 @@ theorem radix {M A t w : ℕ} (hM : 0 < M) (hPr : M.IsPractical) (hA : 0 < A)
       have hNpos : 0 < M*C.prod := mul_pos hM hCpos
       have hLow : Short (M*C.prod) q w :=
         (hSmall.restrict hq.2).of_dvd (Nat.dvd_mul_right _ _) hNpos
-      have hh := short_mul hNpos hq.1 (ih hC') hLow
+      have hh := q55 hNpos hq.1 (ih hC') hLow
       rw [List.prod_cons, List.length_cons, Nat.succ_mul, ← Nat.add_assoc, ← Nat.mul_left_comm,
         Nat.mul_comm q (M*C.prod)]
       exact hh
@@ -1378,7 +1378,7 @@ namespace E18Global
 
 open Filter
 
-theorem real_fifth_of_fifth
+theorem q10
     (h : ∃ C : ℕ, ∀ᶠ n : ℕ in atTop,
       Erdos18.practicalH n.factorial ≤ C * (Nat.log 2 n + 1) ^ 5) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in atTop,
@@ -1405,11 +1405,11 @@ theorem real_fifth_of_fifth
     _ ≤ C * (3 * Real.log n) ^ 5 := by gcongr
     _ = (C : ℝ) * 3 ^ 5 * (Real.log n) ^ 5 := by rw [mul_pow, mul_assoc]
 
-theorem strict_six_of_fifth
+theorem q36
     (h : ∃ C : ℕ, ∀ᶠ n : ℕ in atTop,
       Erdos18.practicalH n.factorial ≤ C * (Nat.log 2 n + 1) ^ 5) :
     ∀ᶠ n : ℕ in atTop, (Erdos18.practicalH n.factorial : ℝ) < (Real.log n) ^ (6 : ℕ) := by
-  obtain ⟨C, hC, hBound⟩ := real_fifth_of_fifth h
+  obtain ⟨C, hC, hBound⟩ := q10 h
   have ht : Tendsto (fun n : ℕ ↦ Real.log (n : ℝ)) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   filter_upwards [hBound, ht.eventually (eventually_gt_atTop C)] with n hn hlog
@@ -1428,18 +1428,18 @@ namespace E18Global
 
 open Filter
 
-private theorem exponential_room_aux (t : ℕ) (ht : 16 ≤ t) : 2048 * t ≤ 2 ^ t := by
+private theorem q32 (t : ℕ) (ht : 16 ≤ t) : 2048 * t ≤ 2 ^ t := by
   induction t, ht using Nat.le_induction with
   | base => decide
   | succ t ht ih =>
     rw [pow_succ]
     omega
 
-private theorem exponential_room (u : ℕ) (hu : 32 ≤ u) : 512 * u ≤ 2 ^ (u / 2) := by
-  have ha := exponential_room_aux (u / 2) (by omega)
+private theorem q6 (u : ℕ) (hu : 32 ≤ u) : 512 * u ≤ 2 ^ (u / 2) := by
+  have ha := q32 (u / 2) (by omega)
   omega
 
-private theorem log_factorial_le (n : ℕ) :
+private theorem q56 (n : ℕ) :
     Nat.log 2 n.factorial ≤ n * (Nat.log 2 n + 1) := by
   have h₁ := Nat.factorial_le_pow n
   have h₂ := Nat.pow_le_pow_left (Nat.lt_pow_succ_log_self Nat.one_lt_two n).le n
@@ -1449,7 +1449,7 @@ private theorem log_factorial_le (n : ℕ) :
       _ = _ := by rw [← pow_mul, Nat.mul_comm n]
   simpa only [Nat.log_pow Nat.one_lt_two] using Nat.log_mono_right (b := 2) h₃
 
-private theorem choose_host (n j₀ : ℕ) (hn : 2 ^ (j₀ + 8) ≤ n) :
+private theorem q82 (n j₀ : ℕ) (hn : 2 ^ (j₀ + 8) ≤ n) :
     ∃ j, j₀ ≤ j ∧ 130 * 2 ^ j ≤ n ∧ n ≤ 512 * 2 ^ j ∧ j ≤ Nat.log 2 n := by
   have hlog := Nat.le_log_of_pow_le Nat.one_lt_two hn
   let j := Nat.log 2 n - 8
@@ -1463,7 +1463,7 @@ private theorem choose_host (n j₀ : ℕ) (hn : 2 ^ (j₀ + 8) ≤ n) :
   rw [hcut, show (j+8).succ = j+9 by omega, pow_add] at h₂
   refine ⟨j, ?_, ?_, ?_, ?_⟩ <;> omega
 
-private theorem sum_doublings (H : ℕ → ℕ) (C j₀ : ℕ)
+private theorem q72 (H : ℕ → ℕ) (C j₀ : ℕ)
     (step : ∀ j ≥ j₀, H (j+1) ≤ H j + C * (j+1)^4)
     (j : ℕ) (hj : j₀ ≤ j) : H j ≤ H j₀ + j * (C * (j+1)^4) := by
   induction j, hj using Nat.le_induction with
@@ -1475,7 +1475,7 @@ private theorem sum_doublings (H : ℕ → ℕ) (C j₀ : ℕ)
       _ = H j₀ + (j+1) * (C * (j+1)^4) := by ring
       _ ≤ H j₀ + (j+1) * (C * ((j+1)+1)^4) := by gcongr; omega
 
-private theorem collapse_bound (B C K j x : ℕ) (hx : 1 ≤ x) (hj : j ≤ x) :
+private theorem q66 (B C K j x : ℕ) (hx : 1 ≤ x) (hj : j ≤ x) :
     B + j*(C*x^4) + (1536*x+1)*(K*x^4) ≤ (B+C+1537*K)*x^5 := by
   have hb : B ≤ B*x^5 := by
     calc B = B*1 := by simp
@@ -1485,50 +1485,50 @@ private theorem collapse_bound (B C K j x : ℕ) (hx : 1 ≤ x) (hj : j ≤ x) :
     _ ≤ B*x^5 + x*(C*x^4) + (1537*x)*(K*x^4) := by gcongr
     _ = _ := by ring
 
-private theorem host_practical (u : ℕ) (hu : 32 ≤ u) : (host u).IsPractical := by
-  apply practical_of_pow_base (Nat.lcmUpto_pos _)
+private theorem q33 (u : ℕ) (hu : 32 ≤ u) : (host u).IsPractical := by
+  apply q28 (Nat.lcmUpto_pos _)
   intro p hp hd
   have hp' : p ≤ 128*u := hp.dvd_factorial.mp (hd.trans (Nat.lcmUpto_dvd_factorial _))
-  exact (by omega : p ≤ 512*u).trans ((exponential_room _ hu).trans
+  exact (by omega : p ≤ 512*u).trans ((q6 _ hu).trans
     (Nat.pow_le_pow_right (by decide) (Nat.div_le_self _ _)))
 
-private theorem double_bound {K u : ℕ} (hu : 32 ≤ u) (hP : (host u).IsPractical)
+private theorem q76 {K u : ℕ} (hu : 32 ≤ u) (hP : (host u).IsPractical)
     (hl : Short (host u) (2^u) (K*(Nat.log 2 u+1)^4)) :
     Erdos18.practicalH (host (2*u)) ≤ Erdos18.practicalH (host u) +
       (6151*K)*(Nat.log 2 u+1)^4 := by
-  obtain ⟨A, hA⟩ := host_dvd_host_double u
+  obtain ⟨A, hA⟩ := q29 u
   have hAp : 0 < A := by
     by_contra! h
     have : A = 0 := by omega
-    have := host_pos (2*u)
+    have := q7 (2*u)
     simp_all
   have ha : A ≤ host (2*u) := by
     rw [hA]
-    exact Nat.le_mul_of_pos_left _ (host_pos _)
-  have hlog := (Nat.log_mono_right (b := 2) ha).trans (host_double_log_le u)
+    exact Nat.le_mul_of_pos_left _ (q7 _)
+  have hlog := (Nat.log_mono_right (b := 2) ha).trans (q41 u)
   have hblocks : Nat.log 2 A / (u/2) + 1 ≤ 6151 := by
     have := Nat.div_le_of_le_mul (show Nat.log 2 A ≤ (u/2)*6150 by omega)
     omega
   have prime : ∀ p, p.Prime → p ∣ A → p ≤ 2 ^ (u/2) := by
     intro p hp hd
     have hd' : p ∣ host (2*u) := hA ▸ dvd_mul_of_dvd_right hd _
-    have := prime_le_of_dvd_host_double (by omega : 0 < u) hp hd'
-    exact (by omega : p ≤ 512*u).trans (exponential_room u hu)
+    have := q12 (by omega : 0 < u) hp hd'
+    exact (by omega : p ≤ 512*u).trans (q6 u hu)
   have hshort := Short.restrict
     (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 2*(u/2) ≤ u)) hl
-  have h := (radix (host_pos _) hP hAp (by omega : 0 < u/2) prime hshort).2
+  have h := (radix (q7 _) hP hAp (by omega : 0 < u/2) prime hshort).2
   rw [← hA] at h
   calc
     _ ≤ _ := h
     _ ≤ Erdos18.practicalH (host u) + 6151*(K*(Nat.log 2 u+1)^4) := by gcongr
     _ = _ := by ring
 
-private theorem top_bound {K n u : ℕ} (hu : 32 ≤ u) (hP : (host u).IsPractical)
+private theorem q86 {K n u : ℕ} (hu : 32 ≤ u) (hP : (host u).IsPractical)
     (hsmall : 130*u ≤ n) (hlarge : n ≤ 512*u)
     (hl : Short (host u) (2^u) (K*(Nat.log 2 u+1)^4)) :
     Erdos18.practicalH n.factorial ≤ Erdos18.practicalH (host u) +
       (1536*(Nat.log 2 n+1)+1)*(K*(Nat.log 2 u+1)^4) := by
-  obtain ⟨A, hA⟩ := (host_dvd_factorial u).trans (Nat.factorial_dvd_factorial hsmall)
+  obtain ⟨A, hA⟩ := (q40 u).trans (Nat.factorial_dvd_factorial hsmall)
   have hAp : 0 < A := by
     by_contra! h
     have : A = 0 := by omega
@@ -1536,8 +1536,8 @@ private theorem top_bound {K n u : ℕ} (hu : 32 ≤ u) (hP : (host u).IsPractic
     simp_all
   have ha : A ≤ n.factorial := by
     rw [hA]
-    exact Nat.le_mul_of_pos_left _ (host_pos _)
-  have hlog := (Nat.log_mono_right (b := 2) ha).trans (log_factorial_le n)
+    exact Nat.le_mul_of_pos_left _ (q7 _)
+  have hlog := (Nat.log_mono_right (b := 2) ha).trans (q56 n)
   have hg : n ≤ (u/2)*1536 := by omega
   have hblocks : Nat.log 2 A / (u/2) ≤ 1536*(Nat.log 2 n+1) := by
     apply Nat.div_le_of_le_mul
@@ -1548,16 +1548,16 @@ private theorem top_bound {K n u : ℕ} (hu : 32 ≤ u) (hP : (host u).IsPractic
   have prime : ∀ p, p.Prime → p ∣ A → p ≤ 2 ^ (u/2) := by
     intro p hp hd
     have hd' : p ∣ n.factorial := hA ▸ dvd_mul_of_dvd_right hd _
-    exact ((prime_le_of_dvd_factorial hp hd').trans hlarge).trans (exponential_room u hu)
+    exact ((q17 hp hd').trans hlarge).trans (q6 u hu)
   have hshort := Short.restrict
     (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 2*(u/2) ≤ u)) hl
-  have h := (radix (host_pos _) hP hAp (by omega : 0 < u/2) prime hshort).2
+  have h := (radix (q7 _) hP hAp (by omega : 0 < u/2) prime hshort).2
   rw [← hA] at h
   calc
     _ ≤ _ := h
     _ ≤ _ := by gcongr
 
-theorem fifth_power_of_local (localBound :
+theorem q8 (localBound :
     ∃ K u₀ : ℕ, ∀ u ≥ u₀, Short (host u) (2^u) (K*(Nat.log 2 u+1)^4)) :
     ∃ C : ℕ, ∀ᶠ n : ℕ in atTop, Erdos18.practicalH n.factorial ≤ C*(Nat.log 2 n+1)^5 := by
   obtain ⟨K,u₀,hl⟩ := localBound
@@ -1571,15 +1571,15 @@ theorem fifth_power_of_local (localBound :
   have hstep : ∀ j ≥ j₀, H (j+1) ≤ H j + (6151*K)*(j+1)^4 := by
     intro j hj
     obtain ⟨hu,hu₀⟩ := hstart j hj
-    have h := double_bound hu (host_practical _ hu) (hl _ hu₀)
+    have h := q76 hu (q33 _ hu) (hl _ hu₀)
     simpa only [H, pow_succ', Nat.log_pow Nat.one_lt_two] using h
   refine ⟨H j₀+6151*K+1537*K, ?_⟩
   filter_upwards [eventually_ge_atTop (2^(j₀+8))] with n hn
-  obtain ⟨j,hj,hsmall,hlarge,hjn⟩ := choose_host n j₀ hn
+  obtain ⟨j,hj,hsmall,hlarge,hjn⟩ := q82 n j₀ hn
   obtain ⟨hu,hu₀⟩ := hstart j hj
-  have htop := top_bound hu (host_practical _ hu) hsmall hlarge (hl _ hu₀)
+  have htop := q86 hu (q33 _ hu) hsmall hlarge (hl _ hu₀)
   rw [Nat.log_pow Nat.one_lt_two] at htop
-  have hhost := sum_doublings H (6151*K) j₀ hstep j hj
+  have hhost := q72 H (6151*K) j₀ hstep j hj
   let x := Nat.log 2 n+1
   have hx : j+1 ≤ x := by dsimp [x]; omega
   calc
@@ -1588,64 +1588,64 @@ theorem fifth_power_of_local (localBound :
       have h₁ : H j ≤ H j₀ + j*((6151*K)*x^4) := hhost.trans (by gcongr)
       gcongr
     _ ≤ (H j₀+6151*K+1537*K)*x^5 :=
-      collapse_bound _ _ _ _ _ (by dsimp [x]; omega) (by omega)
+      q66 _ _ _ _ _ (by dsimp [x]; omega) (by omega)
 
-theorem strict_six_of_local (localBound :
+theorem q37 (localBound :
     ∃ K u₀ : ℕ, ∀ u ≥ u₀, Short (host u) (2^u) (K*(Nat.log 2 u+1)^4)) :
     ∀ᶠ n : ℕ in atTop, (Erdos18.practicalH n.factorial : ℝ) < (Real.log n) ^ (6 : ℕ) :=
-  strict_six_of_fifth (fifth_power_of_local localBound)
+  q36 (q8 localBound)
 
-theorem erdos_18c_of_local (localBound :
+theorem q42 (localBound :
     ∃ K u₀ : ℕ, ∀ u ≥ u₀, Short (host u) (2^u) (K*(Nat.log 2 u+1)^4)) :
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ n : ℕ in atTop,
       (Erdos18.practicalH n.factorial : ℝ) < Real.log n ^ C := by
   refine ⟨(6 : ℕ), by norm_num, ?_⟩
-  simpa only [Real.rpow_natCast] using strict_six_of_local localBound
+  simpa only [Real.rpow_natCast] using q37 localBound
 
 end E18Global
 
 namespace E18Global
 
-private theorem lcmUpto_dvd_of_le {m n : ℕ} (h : m ≤ n) : Nat.lcmUpto m ∣ Nat.lcmUpto n := by
+private theorem q46 {m n : ℕ} (h : m ≤ n) : Nat.lcmUpto m ∣ Nat.lcmUpto n := by
   unfold Nat.lcmUpto
   apply Finset.lcm_dvd
   intro i hi
   apply Finset.dvd_lcm
   exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hi).1, (Finset.mem_Icc.mp hi).2.trans h⟩
 
-private theorem good_two_pow (b a : ℕ) : Good b (2^a) :=
+private theorem q47 (b a : ℕ) : Good b (2^a) :=
   ⟨a, 1, by decide, one_dvd _, by simp⟩
 
-private theorem good_double (b x : ℕ) (h : Good b x) : Good b (2*x) := by
+private theorem q83 (b x : ℕ) (h : Good b x) : Good b (2*x) := by
   obtain ⟨a, d, hp, hd, rfl⟩ := h
   exact ⟨a+1, d, hp, hd, by rw [pow_succ']; ring⟩
 
-private theorem good_mono {k u x : ℕ} (hk : k ≤ u)
+private theorem q87 {k u x : ℕ} (hk : k ≤ u)
     (h : Good (Nat.lcmUpto (128*k)) x) : Good (Nat.lcmUpto (128*u)) x := by
   obtain ⟨a, d, hp, hd, rfl⟩ := h
-  exact ⟨a, d, hp, hd.trans (lcmUpto_dvd_of_le (Nat.mul_le_mul_left 128 hk)), rfl⟩
+  exact ⟨a, d, hp, hd.trans (q46 (Nat.mul_le_mul_left 128 hk)), rfl⟩
 
-private theorem good_dvd_host {x u : ℕ} (hx : x < 2^u)
+private theorem q73 {x u : ℕ} (hx : x < 2^u)
     (h : Good (Nat.lcmUpto (128*u)) x) : x ∣ host u := by
   obtain ⟨a, d, hp, hd, rfl⟩ := h
   have ha := (Nat.le_mul_of_pos_right (2^a) hp).trans hx.le
   exact mul_dvd_mul (pow_dvd_pow _ ((Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp ha)) hd
 
-private theorem complete_sum {u r w : ℕ} (hr : r < 2^u) (s : Multiset ℕ)
+private theorem q48 {u r w : ℕ} (hr : r < 2^u) (s : Multiset ℕ)
     (hc : s.card ≤ w) (he : s.sum = r)
     (hg : ∀ x ∈ s, x = 0 ∨ Good (Nat.lcmUpto (128*u)) x) :
     ∃ F : Finset ℕ, F ⊆ (host u).divisors ∧ F.card ≤ w ∧ F.sum id = r := by
-  obtain ⟨F, hF, hsum, hgood⟩ := distinct_sum (good_double _) s hg
+  obtain ⟨F, hF, hsum, hgood⟩ := q26 (q83 _) s hg
   refine ⟨F, ?_, hF.trans hc, hsum.trans he⟩
   intro x hx
   have hxle := Finset.single_le_sum (f := id) (fun a _ ↦ Nat.zero_le a) hx
   change x ≤ F.sum id at hxle
-  exact Nat.mem_divisors.mpr ⟨good_dvd_host (hxle.trans_lt (by rwa [hsum, he])) (hgood x hx),
-    (host_pos u).ne'⟩
+  exact Nat.mem_divisors.mpr ⟨q73 (hxle.trans_lt (by rwa [hsum, he])) (hgood x hx),
+    (q7 u).ne'⟩
 
 /-- Exact small integers as short sums of distinct divisors of a nested host. -/
-theorem local_exact : ∃ K u₀ : ℕ, ∀ u ≥ u₀, Short (host u) (2^u) (K*(Nat.log 2 u+1)^4) := by
-  obtain ⟨A, hw⟩ := lift_width 258 3
+theorem q58 : ∃ K u₀ : ℕ, ∀ u ≥ u₀, Short (host u) (2^u) (K*(Nat.log 2 u+1)^4) := by
+  obtain ⟨A, hw⟩ := q85 258 3
   refine ⟨258+A, 0, fun u _ r hr ↦ ?_⟩
   by_cases hz : r = 0
   · exact ⟨∅, by simp, by simp, by simp [hz]⟩
@@ -1656,16 +1656,16 @@ theorem local_exact : ∃ K u₀ : ℕ, ∀ u ≥ u₀, Short (host u) (2^u) (K*
   have hvCost : (Nat.log 2 v+1)^4 ≤ (Nat.log 2 u+1)^4 := by
     gcongr
   rcases hw v with hs | ⟨k, h3, hkv, hcap, htail⟩
-  · obtain ⟨s, hcard, hsum, hbits⟩ := binary_lift (k := 0) (v := v) (by simpa using hrv)
-    apply complete_sum hr s
+  · obtain ⟨s, hcard, hsum, hbits⟩ := q57 (k := 0) (v := v) (by simpa using hrv)
+    apply q48 hr s
     · simp only [Nat.sub_zero] at hcard
       rw [Nat.add_mul]
       exact (hcard.trans (hs.trans (Nat.mul_le_mul_left A hvCost))).trans (Nat.le_add_left _ _)
     · simpa using hsum
     · intro x hx
       obtain ⟨a, rfl⟩ := hbits x hx
-      exact Or.inr (good_two_pow _ _)
-  · obtain ⟨s, hcard, hdigits, hmod⟩ := localMod k r h3
+      exact Or.inr (q47 _ _)
+  · obtain ⟨s, hcard, hdigits, hmod⟩ := q88 k r h3
     have hs : s.sum ≤ r := calc
       _ ≤ s.card * 2^k := Multiset.sum_le_card_nsmul s _ (fun x hx ↦ (hdigits x hx).1.le)
       _ ≤ (258 * (Nat.log 2 k + 1)^4) * 2^k := Nat.mul_le_mul_right _ hcard
@@ -1676,8 +1676,8 @@ theorem local_exact : ∃ K u₀ : ℕ, ∀ u ≥ u₀, Short (host u) (2^u) (K*
       rw [← pow_add, Nat.add_sub_of_le hkv]
       omega
     have hqsmall : q < 2^(v-k) := Nat.lt_of_mul_lt_mul_left hscale
-    obtain ⟨t, htcard, htsum, hbits⟩ := binary_lift (k := k) (v := v) hqsmall
-    apply complete_sum hr (s+t)
+    obtain ⟨t, htcard, htsum, hbits⟩ := q57 (k := k) (v := v) hqsmall
+    apply q48 hr (s+t)
     · rw [Multiset.card_add, Nat.add_mul]
       apply Nat.add_le_add
       · apply hcard.trans
@@ -1687,17 +1687,17 @@ theorem local_exact : ∃ K u₀ : ℕ, ∀ u ≥ u₀, Short (host u) (2^u) (K*
     · rwa [Multiset.sum_add, htsum]
     · intro x hx
       rcases Multiset.mem_add.mp hx with hx | hx
-      · exact (hdigits x hx).2.imp_right (good_mono (hkv.trans hvu))
+      · exact (hdigits x hx).2.imp_right (q87 (hkv.trans hvu))
       · obtain ⟨a, rfl⟩ := hbits x hx
-        exact Or.inr (good_two_pow _ _)
+        exact Or.inr (q47 _ _)
 
 theorem factorial_fifth : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
     (Erdos18.practicalH n.factorial : ℝ) ≤ C * (Real.log n)^(5 : ℕ) :=
-  real_fifth_of_fifth (fifth_power_of_local local_exact)
+  q10 (q8 q58)
 
 theorem factorial_polylog : ∃ C : ℝ, 0 < C ∧ ∀ᶠ n : ℕ in Filter.atTop,
     (Erdos18.practicalH n.factorial : ℝ) < Real.log n ^ C :=
-  erdos_18c_of_local local_exact
+  q42 q58
 
 
 end E18Global

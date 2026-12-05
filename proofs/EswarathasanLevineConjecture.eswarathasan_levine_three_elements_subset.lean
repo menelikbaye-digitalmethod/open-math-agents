@@ -1,4 +1,8 @@
 import FormalConjectures.Wikipedia.EswarathasanLevineConjecture
+import Mathlib.FieldTheory.Finite.Basic
+
+-- Shortening: use the finite-field power-sum identity for the two reciprocal sums.
+-- Original construction and all remaining arguments: @TheWaler.
 
 /-!
 # Proof of the Eswarathasan–Levine three-element inclusion theorem
@@ -129,54 +133,15 @@ private lemma sum_Ico_zmod_eq_univ {p : ℕ} [Fact p.Prime] (f : ZMod p → ZMod
 
 private lemma zmod_sum_inv_eq_zero {p : ℕ} [Fact p.Prime] (hp5 : 5 ≤ p) :
     ∑ x : ZMod p, x⁻¹ = 0 := by
-  have h2 : (2 : ZMod p) ≠ 0 := by
-    intro h0
-    have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using h0)
-    have hle : p ≤ 2 := Nat.le_of_dvd (by omega) hdvd
-    omega
-  have hneg : ∑ x : ZMod p, (-x)⁻¹ = ∑ x : ZMod p, x⁻¹ :=
-    Equiv.sum_comp (Equiv.neg (ZMod p)) (fun x => x⁻¹)
-  have hneg2 : ∑ x : ZMod p, (-x)⁻¹ = -∑ x : ZMod p, x⁻¹ := by
-    simp [inv_neg, Finset.sum_neg_distrib]
-  have hsum_zero : (2 : ZMod p) * ∑ x : ZMod p, x⁻¹ = 0 := by
-    have hEq : -∑ x : ZMod p, x⁻¹ = ∑ x : ZMod p, x⁻¹ := hneg2.symm.trans hneg
-    calc
-      (2 : ZMod p) * ∑ x : ZMod p, x⁻¹ = ∑ x : ZMod p, x⁻¹ + ∑ x : ZMod p, x⁻¹ := by ring
-      _ = ∑ x : ZMod p, x⁻¹ + -∑ x : ZMod p, x⁻¹ := by rw [hEq]
-      _ = 0 := add_neg_cancel _
-  exact (mul_eq_zero.mp hsum_zero).resolve_left h2
+  simpa [Equiv.inv] using
+    (Equiv.sum_comp (Equiv.inv (ZMod p)) (fun x : ZMod p => x ^ 1)).trans
+      (FiniteField.sum_pow_lt_card_sub_one (ZMod p) 1 (by simp only [ZMod.card]; omega))
 
 private lemma zmod_sum_sq_inv_eq_zero {p : ℕ} [Fact p.Prime] (hp5 : 5 ≤ p) :
     ∑ x : ZMod p, (x ^ 2)⁻¹ = 0 := by
-  have h2 : (2 : ZMod p) ≠ 0 := by
-    intro h0
-    have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using h0)
-    have hle : p ≤ 2 := Nat.le_of_dvd (by omega) hdvd
-    omega
-  have h3 : (3 : ZMod p) ≠ 0 := by
-    intro h0
-    have hdvd : p ∣ 3 := (ZMod.natCast_eq_zero_iff 3 p).mp (by simpa using h0)
-    have hle : p ≤ 3 := Nat.le_of_dvd (by omega) hdvd
-    omega
-  have hsq : ∑ x : ZMod p, x ^ 2 = 0 := by
-    have hbij : ∑ x : ZMod p, ((2 : ZMod p) * x) ^ 2 = ∑ x : ZMod p, x ^ 2 :=
-      Equiv.sum_comp (Equiv.mulLeft₀ (2 : ZMod p) h2) (fun x => x ^ 2)
-    have h4 : ∑ x : ZMod p, ((2 : ZMod p) * x) ^ 2 = (4 : ZMod p) * ∑ x : ZMod p, x ^ 2 := by
-      simp_rw [mul_pow, ← Finset.mul_sum]
-      norm_num
-    have hmul : (3 : ZMod p) * ∑ x : ZMod p, x ^ 2 = 0 := by
-      have hEq : (4 : ZMod p) * ∑ x : ZMod p, x ^ 2 = ∑ x : ZMod p, x ^ 2 := h4.symm.trans hbij
-      calc
-        (3 : ZMod p) * ∑ x : ZMod p, x ^ 2 =
-            (4 : ZMod p) * ∑ x : ZMod p, x ^ 2 - ∑ x : ZMod p, x ^ 2 := by ring
-        _ = 0 := sub_eq_zero.mpr hEq
-    exact (mul_eq_zero.mp hmul).resolve_left h3
-  have hinv_eq : ∑ x : ZMod p, (x ^ 2)⁻¹ = ∑ x : ZMod p, (x⁻¹) ^ 2 := by
-    simp [inv_pow]
-  rw [hinv_eq]
-  have hinv_bij : ∑ x : ZMod p, (x⁻¹) ^ 2 = ∑ x : ZMod p, x ^ 2 :=
-    Equiv.sum_comp (Equiv.inv (ZMod p)) (fun x => x ^ 2)
-  rw [hinv_bij, hsq]
+  simpa [Equiv.inv, inv_pow] using
+    (Equiv.sum_comp (Equiv.inv (ZMod p)) (fun x : ZMod p => x ^ 2)).trans
+      (FiniteField.sum_pow_lt_card_sub_one (ZMod p) 2 (by simp only [ZMod.card]; omega))
 
 private def blockSum (p j : ℕ) : ℚ :=
   ∑ r ∈ Finset.Ico 1 p, ((j * p + r : ℕ) : ℚ)⁻¹
@@ -343,3 +308,4 @@ theorem OMA.solution : type_of% @EswarathasanLevineConjecture.eswarathasan_levin
       rfl
     rw [hharm]
     exact isPDvd_dvd_num hp (isPDvd_add hp hp2p_dvd (isPDvd_blockSum hp hp5 (p - 1)))
+

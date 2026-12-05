@@ -11,76 +11,13 @@ graphs by the Erdős-Rubin-Taylor comparison. -/
 
 open SimpleGraph
 
-lemma OMA.property_b_extract_three {V : Type*} [DecidableEq V] (H : Finset (Finset V))
-    (k : ℕ) (hk : 2 ≤ k) (hU : H.IsUniform k) (hNot : ¬ H.HypergraphColorable 2) :
-    ∃ J ⊆ H, J.IsUniform k ∧ J.HasHypergraphChromaticNumber 3 := by
-  classical
-  let bad := H.powerset.filter fun J => ¬ J.HypergraphColorable 2
-  have hbad : bad.Nonempty :=
-    ⟨H, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (fun _ h => h), hNot⟩⟩
-  obtain ⟨J, hJ, hmin⟩ := bad.exists_min_image Finset.card hbad
-  obtain ⟨hJ_mem, hJ_not⟩ := Finset.mem_filter.mp hJ
-  have hJ_sub := Finset.mem_powerset.mp hJ_mem
-  have hJ_U : J.IsUniform k := fun e he => hU e (hJ_sub he)
-  have hJ_ne : J.Nonempty := by
-    by_contra h
-    have hEmpty := Finset.not_nonempty_iff_eq_empty.mp h
-    exact hJ_not ⟨fun _ => 0, by simp [hEmpty, Finset.IsProperHypergraphColoring]⟩
-  obtain ⟨e, he⟩ := hJ_ne
-  have hErase : (J.erase e).HypergraphColorable 2 := by
-    by_contra h
-    have hbadErase : J.erase e ∈ bad := Finset.mem_filter.mpr
-      ⟨Finset.mem_powerset.mpr ((Finset.erase_subset e J).trans hJ_sub), h⟩
-    have hle := hmin _ hbadErase
-    have hpos := Finset.card_pos.mpr (show J.Nonempty from ⟨e, he⟩)
-    rw [Finset.card_erase_of_mem he] at hle
-    omega
-  obtain ⟨col, hcol⟩ := hErase
-  obtain ⟨a, ha, b, hb, hab⟩ :=
-    Finset.one_lt_card.mp (show 1 < e.card by rw [hJ_U e he]; omega)
-  let extend (x : V) : Fin 3 := if x = a then 2 else Fin.castLE (by decide : 2 ≤ 3) (col x)
-  have hA : extend a = 2 := if_pos rfl
-  have hOther (x : V) (hx : x ≠ a) :
-      extend x = Fin.castLE (by decide : 2 ≤ 3) (col x) := if_neg hx
-  have hDifferent : ∀ t : Fin 2, Fin.castLE (by decide : 2 ≤ 3) t ≠ 2 := by decide
-  refine ⟨J, hJ_sub, hJ_U, ⟨extend, ?_⟩, ?_⟩
-  · intro f hf
-    by_cases hfe : f = e
-    · subst f
-      refine ⟨a, ha, b, hb, ?_⟩
-      rw [hA, hOther b hab.symm]
-      exact (hDifferent _).symm
-    · obtain ⟨x, hx, y, hy, hxy⟩ := hcol f (Finset.mem_erase.mpr ⟨hfe, hf⟩)
-      refine ⟨x, hx, y, hy, ?_⟩
-      have hne : x ≠ y := fun h => hxy (congrArg col h)
-      by_cases hxa : x = a
-      · subst x
-        rw [hA, hOther y hne.symm]
-        exact (hDifferent _).symm
-      · rw [hOther x hxa]
-        by_cases hya : y = a
-        · subst y
-          rw [hA]
-          exact hDifferent _
-        · rw [hOther y hya]
-          exact (Fin.castLE_injective (by decide : 2 ≤ 3)).ne hxy
-  · intro j hj hJcol
-    obtain ⟨c, hc⟩ := hJcol
-    have hj' : j ≤ 2 := by omega
-    apply hJ_not
-    refine ⟨fun x => Fin.castLE hj' (c x), ?_⟩
-    intro f hf
-    obtain ⟨x, hx, y, hy, hxy⟩ := hc f hf
-    exact ⟨x, hx, y, hy, (Fin.castLE_injective hj').ne hxy⟩
-
-lemma OMA.property_b_finite_witness (k : ℕ) (hk : 2 ≤ k) :
-    ∃ (m : ℕ) (H : Finset (Finset (Fin m))), H.IsUniform k ∧ H.HasHypergraphChromaticNumber 3 := by
+lemma OMA.property_b_finite_witness (k : ℕ) :
+    ∃ (m : ℕ) (H : Finset (Finset (Fin m))), H.IsUniform k ∧ ¬ H.HypergraphColorable 2 := by
   classical
   let m := 2 * k - 1
   let H := (Finset.univ : Finset (Fin m)).powersetCard k
-  have hU : H.IsUniform k := fun e he => (Finset.mem_powersetCard.mp he).2
-  have hNot : ¬ H.HypergraphColorable 2 := by
-    rintro ⟨c, hc⟩
+  refine ⟨m, H, fun e he => (Finset.mem_powersetCard.mp he).2, ?_⟩
+  · rintro ⟨c, hc⟩
     let A : Finset (Fin m) := Finset.univ.filter fun x => c x = 0
     let B : Finset (Fin m) := Finset.univ \ A
     have hB : B.card = m - A.card := by
@@ -101,28 +38,6 @@ lemma OMA.property_b_finite_witness (k : ℕ) (hk : 2 ≤ k) :
       have hx0 : c x ≠ 0 := fun h => hxA (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
       have hcases : ∀ t : Fin 2, t ≠ 0 → t = 1 := by decide
       exact hcases _ hx0
-  obtain ⟨J, _, hJ_U, hJ_col⟩ := OMA.property_b_extract_three H k hk hU hNot
-  exact ⟨m, J, hJ_U, hJ_col⟩
-
-lemma OMA.property_b_min_le {k m : ℕ} (H : Finset (Finset (Fin m))) (hU : H.IsUniform k)
-    (hC : H.HasHypergraphChromaticNumber 3) :
-    Hypergraph.minChromaticEdges k 3 ≤ (H.card : ENat) := by
-  unfold Hypergraph.minChromaticEdges
-  exact iInf_le_of_le m (iInf_le_of_le H (iInf_le_of_le hU (iInf_le_of_le hC le_rfl)))
-
-lemma OMA.property_b_min_attains (k : ℕ) (hk : 2 ≤ k) :
-    ∃ (m : ℕ) (H : Finset (Finset (Fin m))), H.IsUniform k ∧ H.HasHypergraphChromaticNumber 3 ∧
-      Hypergraph.minChromaticEdges k 3 = (H.card : ENat) := by
-  let sizes : Set ℕ := {d | ∃ (m : ℕ) (J : Finset (Finset (Fin m))),
-    J.IsUniform k ∧ J.HasHypergraphChromaticNumber 3 ∧ J.card = d}
-  obtain ⟨m₀, H₀, hU₀, hC₀⟩ := OMA.property_b_finite_witness k hk
-  have hs : sizes.Nonempty := ⟨H₀.card, m₀, H₀, hU₀, hC₀, rfl⟩
-  obtain ⟨m, H, hU, hC, hCard⟩ := Nat.sInf_mem hs
-  refine ⟨m, H, hU, hC, le_antisymm (OMA.property_b_min_le H hU hC) ?_⟩
-  rw [hCard]
-  unfold Hypergraph.minChromaticEdges
-  refine le_iInf fun n => le_iInf fun J => le_iInf fun hJ_U => le_iInf fun hJ_C => ?_
-  exact_mod_cast (Nat.sInf_le (show J.card ∈ sizes from ⟨n, J, hJ_U, hJ_C, rfl⟩))
 
 lemma OMA.property_b_choosable_mono {V : Type*} {G : SimpleGraph V} {k l : ℕ}
     (hkl : k ≤ l) (hk : G.IsKChoosable k) : G.IsKChoosable l := by
@@ -195,9 +110,9 @@ lemma OMA.property_b_to_bipartite {k m : ℕ} (H : Finset (Finset (Fin m)))
   by_contra! hle
   exact hBad (OMA.property_b_choosable_mono hle hmin)
 
-lemma OMA.property_b_from_bipartite {k n : ℕ} (hk : 2 ≤ k) (G : SimpleGraph (Fin n))
+lemma OMA.property_b_from_bipartite {k n : ℕ} (G : SimpleGraph (Fin n))
     (hG : G.Colorable 2) (hBad : ¬ G.IsKChoosable k) :
-    ∃ (m : ℕ) (H : Finset (Finset (Fin m))), H.IsUniform k ∧ H.HasHypergraphChromaticNumber 3 ∧ H.card ≤ n := by
+    ∃ (m : ℕ) (H : Finset (Finset (Fin m))), H.IsUniform k ∧ ¬ H.HypergraphColorable 2 ∧ H.card ≤ n := by
   classical
   have hObstruction : ∃ L : Fin n → Finset ℕ, (∀ v, (L v).card = k) ∧
       ¬ ∃ C : G.Coloring ℕ, ∀ v, C v ∈ L v := by
@@ -244,33 +159,7 @@ lemma OMA.property_b_from_bipartite {k n : ℕ} (hk : 2 ≤ k) (G : SimpleGraph 
       apply C.valid hab
       rw [← hqColor a, ← hqColor b, hqEq]
     exact hNo ⟨Coloring.mk (fun v => (q v).val) hValid, hqL⟩
-  obtain ⟨J, hSub, hJ_U, hJ_col⟩ := OMA.property_b_extract_three H k hk hU hNot
-  have hH_card : H.card ≤ n := by
-    exact Finset.card_image_le.trans_eq (by simp)
-  exact ⟨P.card, J, hJ_U, hJ_col, (Finset.card_le_card hSub).trans hH_card⟩
-
-lemma OMA.property_b_main : ∀ k : ℕ, 2 ≤ k →
-    (Hypergraph.minChromaticEdges k 3).toNat ≤ Erdos629.n k ∧
-      Erdos629.n k ≤ 2 * (Hypergraph.minChromaticEdges k 3).toNat := by
-  intro k hk
-  obtain ⟨m, H, hU, hC, hmin⟩ := OMA.property_b_min_attains k hk
-  have hNot : ¬ H.HypergraphColorable 2 := hC.2 2 (by decide)
-  obtain ⟨G, hG, hGList⟩ := OMA.property_b_to_bipartite H hU hNot
-  have hUpper : Erdos629.n k ≤ 2 * H.card := Erdos629.n_le G hG hGList
-  have hex : {v : ℕ | ∃ J : SimpleGraph (Fin v),
-      J.Colorable 2 ∧ k < J.listChromaticNumber}.Nonempty :=
-    ⟨2 * H.card, G, hG, hGList⟩
-  have hGmin : ∃ J : SimpleGraph (Fin (Erdos629.n k)),
-      J.Colorable 2 ∧ k < J.listChromaticNumber := Nat.sInf_mem hex
-  obtain ⟨J, hJ, hJList⟩ := hGmin
-  have hJBad : ¬ J.IsKChoosable k := fun h =>
-    (not_le_of_gt hJList) (Nat.sInf_le h)
-  obtain ⟨_, K, hK_U, hK_C, hK_card⟩ := OMA.property_b_from_bipartite hk J hJ hJBad
-  have hK_min := OMA.property_b_min_le K hK_U hK_C
-  rw [hmin] at hK_min
-  have hK_le : H.card ≤ K.card := by exact_mod_cast hK_min
-  rw [hmin, ENat.toNat_natCast]
-  exact ⟨hK_le.trans hK_card, hUpper⟩
+  exact ⟨P.card, H, hU, hNot, Finset.card_image_le.trans_eq (by simp)⟩
 
 namespace OMA
 
@@ -834,19 +723,16 @@ end OMA
 theorem OMA.solution : type_of% @Erdos629.erdos_629.variants.radhakrishnan_srinivasan := by
   refine ⟨1 / 8, by norm_num, ?_⟩
   filter_upwards [Filter.eventually_ge_atTop 3] with k hk
-  have hk2 : 2 ≤ k := by omega
-  obtain ⟨m, H, hU, hC, hmin⟩ := OMA.property_b_min_attains k hk2
-  have hNot : ¬ H.HypergraphColorable 2 := hC.2 2 (by decide)
-  have hle : (Hypergraph.minChromaticEdges k 3).toNat ≤ Erdos629.n k :=
-    (OMA.property_b_main k hk2).1
-  rw [hmin, ENat.toNat_natCast] at hle
+  obtain ⟨m₀, H₀, hU₀, hN₀⟩ := OMA.property_b_finite_witness k
+  obtain ⟨G, hG, hGL⟩ := OMA.property_b_to_bipartite H₀ hU₀ hN₀
+  obtain ⟨J, hJ, hJL⟩ : ∃ J : SimpleGraph (Fin (Erdos629.n k)),
+      J.Colorable 2 ∧ k < J.listChromaticNumber :=
+    Nat.sInf_mem (s := {v | ∃ J : SimpleGraph (Fin v), J.Colorable 2 ∧ k < J.listChromaticNumber})
+      ⟨_, G, hG, hGL⟩
+  obtain ⟨_, H, hU, hNot, hcard⟩ :=
+    OMA.property_b_from_bipartite J hJ fun h => (not_le_of_gt hJL) (Nat.sInf_le h)
   by_contra hcon
-  have hcon' : (Erdos629.n k : ℝ) < 1 / 8 * 2 ^ k * Real.sqrt (k / Real.log k) :=
-    not_le.mp hcon
   have hH : (H.card : ℝ) < 1 / 8 * 2 ^ k * Real.sqrt (k / Real.log k) :=
-    lt_of_le_of_lt (by exact_mod_cast hle) hcon'
-  have hLlt : Nat.log 2 k < 2 * k := by
-    have := Nat.log_le_self 2 k
-    omega
-  exact hNot (OMA.rs_core hk2 H hU (Nat.log 2 k) hLlt
+    lt_of_le_of_lt (by exact_mod_cast hcard) (not_le.mp hcon)
+  exact hNot (OMA.rs_core (by omega) H hU (Nat.log 2 k) (by have := Nat.log_le_self 2 k; omega)
     (OMA.rs_numeric hk (H.card : ℝ) (by positivity) hH))

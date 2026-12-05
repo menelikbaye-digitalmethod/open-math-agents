@@ -1,5 +1,9 @@
 import OMAReductions.R_PoincareConjecture_poincare_conjecture_R1_H1_R1_H2_R1_H2_R1_H2_R1
 
+-- Step PoincareConjecture.poincare_conjecture.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2
+-- Shorter proof of the identical statement: port of the merged proof of PoincareConjecture.poincare_conjecture.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2 on main.
+-- Submitted by @McCune1 (LeanSolver). Original author credit stays with that proof.
+
 open CategoryTheory Limits HomologicalComplex
 
 /-! The two monomorphisms and their cokernels form short exact rows. Their
@@ -17,12 +21,11 @@ theorem OMA.solution :
     { τ₁ := 𝟙 A
       τ₂ := f
       τ₃ := g
-      comm₁₂ := by simpa [S, T] using w.symm
+      comm₁₂ := by grind
       comm₂₃ := by simp [S, T, g] }
   have hleft : QuasiIso φ.τ₁ := by
     change QuasiIso (𝟙 A)
     infer_instance
-  have hmiddle : QuasiIso φ.τ₂ := by
-    refine ⟨fun k => (quasiIsoAt_iff_isIso_homologyMap f k).mpr (hiso k)⟩
+  have hmiddle : QuasiIso φ.τ₂ := by tauto
   have hright : QuasiIso φ.τ₃ := HomologySequence.quasiIso_τ₃ φ hS hT hleft hmiddle
   exact (quasiIsoAt_iff_isIso_homologyMap φ.τ₃ n).mp (hright.quasiIsoAt n)

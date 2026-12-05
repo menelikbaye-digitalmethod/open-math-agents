@@ -43,7 +43,7 @@ private theorem count_slice {α : Type*} (X : Set α) (hX : ¬X.Countable) (f : 
   apply hX
   apply (countable_iUnion h).mono
   intro a ha
-  exact mem_iUnion.mpr ⟨f a, ha, rfl⟩
+  exact mem_iUnion.2 ⟨f a, ha, rfl⟩
 
 /-- Thin an uncountable family of finite sets until all but finitely many coordinates
 occur only countably often. Maximize the size of a common finite subset. -/
@@ -60,12 +60,12 @@ private theorem thin {α β : Type*} (X : Set α) (hX : ¬X.Countable) (F : α �
   intro b hb
   by_contra H
   let T := {x ∈ U | insert b r ⊆ F x}
-  have ht : ¬T.Countable := fun h => H (h.mono (fun x hx =>
-    (show x ∈ T from ⟨hx.1.1, Finset.insert_subset_iff.mpr ⟨hx.2, hx.1.2⟩⟩)))
-  obtain ⟨x,hx⟩ : T.Nonempty := Set.nonempty_iff_ne_empty.mpr fun h => ht (h ▸ countable_empty)
-  have hle : (insert b r).card ≤ n := (Finset.card_le_card hx.2).trans_eq hx.1.2
-  refine Nat.findGreatest_is_greatest (P := P) ?_ hle ⟨_, rfl, ht⟩
-  rw [Finset.card_insert_of_notMem hb, hr]
+  have ht : ¬T.Countable := fun h => H (h.mono fun x hx =>
+    (show x ∈ T from ⟨hx.1.1, Finset.insert_subset_iff.2 ⟨hx.2, hx.1.2⟩⟩))
+  obtain ⟨x, hx⟩ : T.Nonempty := nonempty_iff_ne_empty.2 fun h => ht (h ▸ countable_empty)
+  have hle := (Finset.card_le_card hx.2).trans_eq hx.1.2
+  have hmax := Nat.le_findGreatest (P := P) hle ⟨_, rfl, ht⟩
+  rw [Finset.card_insert_of_notMem hb, hr] at hmax
   omega
 
 /-- Choose along a well-order with countable initial segments, avoiding countably
@@ -88,9 +88,8 @@ private theorem pick {D : Type*} [LinearOrder D] [WellFoundedLT D]
   refine ⟨fun j => (f j).val, fun j => (f j).property, ?_⟩
   intro i j hij
   have heq : f j = (step j (fun i _ => f i)).choose := WellFounded.fix_eq _ _ _
-  exact (show (f j).val ∉ B i (f i).val j from by
-    nth_rw 1 [heq]
-    exact (step j (fun i _ => f i)).choose_spec i hij)
+  change (f j).val ∉ B i (f i).val j
+  exact heq ▸ (step j (fun i _ => f i)).choose_spec i hij
 
 private theorem emb_big {X : Set W.{u}} (hX : ¬ X.Countable) :
     ∃ f : W.{u} → W.{u}, StrictMono f ∧ ∀ x, f x ∈ X := by
@@ -111,18 +110,12 @@ private theorem emb_inf {X : Set W.{u}} (hX : X.Infinite) :
   exact ⟨fun x => (e x).val, fun _ _ h => e.map_rel_iff.mpr h, fun x => (e x).property⟩
 
 
-private theorem big_diff {α : Type*} {X T : Set α} (hX : ¬X.Countable) (hT : T.Countable) :
-    ¬(X \ T).Countable := by
-  intro h
-  apply hX
-  exact (h.union hT).mono (fun x hx => by by_cases ht : x ∈ T <;> simp [hx, ht])
-
 private theorem free_rows (R : W.{u} → Finset W.{u}) :
     ∃ f : V.{u} → W.{u}, StrictMono f ∧ ∀ i j, i ≠ j → f j ∉ R (f i) := by
   classical
   obtain ⟨Y, r, _, hY, hrare⟩ := thin univ w_big R
   let U := Y \ (↑r : Set W)
-  have hU : ¬U.Countable := big_diff hY r.finite_toSet.countable
+  have hU : ¬U.Countable := fun h => hY (h.of_sdiff r.finite_toSet.countable)
   let B (a : W.{u}) := Iic a ∪ (↑(R a) : Set W) ∪ {x ∈ Y | a ∈ R x}
   have hB (a : W) (ha : a ∈ U) : (B a).Countable :=
     ((w_iic a).union (R a).finite_toSet.countable).union (hrare a ha.2)
@@ -179,9 +172,7 @@ private theorem sparse (E : Edge.{u}) (hsym : ∀ i a j b, E i a j b → E j b i
     let e := toLex (b,j)
     rcases lt_trichotomy d e with h|h|h
     · exact hb d e h (Or.inr ⟨hc e, he⟩)
-    · have hij : i = j := congrArg (fun x => (ofLex x).2) h
-      have hab : a = b := congrArg (fun x => (ofLex x).1) h
-      subst j; subst b
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (toLex_inj.1 h)
       exact hloop _ _ he
     · exact hb e d h (Or.inr ⟨hc d, hsym _ _ _ _ he⟩)
 
@@ -218,7 +209,7 @@ private theorem rectangle (E : Edge.{u})
     · simp [T,he]
     · simpa [T,he] using hr (f i) (f j) (hfree i j he)
   let U (i : V.{u}) := Y (f i) \ ⋃ j, T i j
-  apply h (sparse E hsym hloop f hf U (fun i => big_diff (hY _) (countable_iUnion (ht i))) ?_)
+  apply h (sparse E hsym hloop f hf U (fun i h => hY _ (h.of_sdiff (countable_iUnion (ht i)))) ?_)
   intro i a ha j
   have hsub (j : V.{u}) : U j ⊆ X (f j) := fun b hb => hYX _ hb.1
   have hcnt : {b ∈ X (f j) | E (f i) a (f j) b}.Countable := by
@@ -234,14 +225,8 @@ private theorem blue_triangle {A : Type u} {G : SimpleGraph A} {x y z : A}
     (hxy : G.Adj x y) (hxz : G.Adj x z) (hyz : G.Adj y z) :
     ∃ S : Set A, G.IsClique S ∧ #S = 3 := by
   classical
-  let F : Finset A := {x,y,z}
-  refine ⟨(F : Set A), ?_, ?_⟩
-  · intro a ha b hb hab
-    simp only [F, Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at ha hb
-    rcases ha with rfl|rfl|rfl <;> rcases hb with rfl|rfl|rfl <;>
-      first | exact hxy | exact hxy.symm | exact hxz | exact hxz.symm |
-        exact hyz | exact hyz.symm | exact False.elim (hab rfl)
-  · simp [F, hxy.ne, hxz.ne, hyz.ne]
+  refine ⟨↑({x, y, z} : Finset A), ?_, by simp [hxy.ne, hxz.ne, hyz.ne]⟩
+  simp [SimpleGraph.isClique_insert, hxy, hxz, hyz]
 
 private theorem square_rel : OrdinalCardinalRamsey.{u} (ω₁ ^ 2) (ω₁ * ω) 3 := by
   classical
@@ -267,8 +252,8 @@ private theorem square_rel : OrdinalCardinalRamsey.{u} (ω₁ ^ 2) (ω₁ * ω) 
     apply e.map_rel_iff.mpr
     apply Prod.Lex.toLex_lt_toLex.mpr
     rcases Prod.Lex.lt_iff.mp h with h|⟨he,h⟩
-    · exact Or.inl (hf h)
-    · exact Or.inr ⟨congrArg f he, by simp only [he]; exact hc _ h⟩
+    · exact .inl (hf h)
+    · exact .inr ⟨congrArg f he, he ▸ hc _ h⟩
   refine ⟨Set.range g, ?_, ?_⟩
   · rintro _ ⟨x,rfl⟩ _ ⟨y,rfl⟩ hne
     have hab : (red ⊔ blue).Adj (g x) (g y) := by rw [hcomp.sup_eq_top]; exact hne

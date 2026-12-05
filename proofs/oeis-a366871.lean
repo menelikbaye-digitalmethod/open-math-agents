@@ -3,13 +3,13 @@ import Mathlib
 
 open Filter Asymptotics
 
-namespace OMA.A366871
+namespace OMA.L0
 
 set_option maxHeartbeats 600000 in
-lemma error_bound (a : ℕ → ℕ) (h0 : a 0 = 0)
+lemma L1 (a : ℕ → ℕ) (h0 : a 0 = 0)
     (hrec : ∀ n : ℕ, 1 ≤ n → a n = n - a (a (n - 1) / 5))
     (c : ℝ) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hq : c ^ 2 + 5*c = 5) (n : ℕ) :
-    |(a n : ℝ) - c*n| ≤ 10 * Real.sqrt n := by
+    |(a n : ℝ) - c*n| ≤ 10 * √n := by
   have ha (i : ℕ) : a i ≤ i := by
     cases i with
     | zero => simp [h0]
@@ -32,26 +32,19 @@ lemma error_bound (a : ℕ → ℕ) (h0 : a 0 = 0)
       have hb := ih m (by omega)
       have hd := ih k (by omega)
       rw [abs_le] at hb hd
-      have hsK : Real.sqrt (k:ℝ) ≤ Real.sqrt ((k:ℝ)+1) := Real.sqrt_le_sqrt (by linarith)
+      have hsK : √(k:ℝ) ≤ √((k:ℝ)+1) := Real.sqrt_le_sqrt (by linarith)
       have sm := Real.sq_sqrt (Nat.cast_nonneg m : 0 ≤ (m:ℝ))
       have sk := Real.sq_sqrt (show 0 ≤ (k:ℝ)+1 by positivity)
-      have hlow : 1 ≤ Real.sqrt ((k:ℝ)+1) := by
-        calc
-          1 = Real.sqrt 1 := by norm_num
-          _ ≤ _ := Real.sqrt_le_sqrt (by linarith [Nat.cast_nonneg (α := ℝ) k])
-      have hsm : 2*Real.sqrt (m:ℝ) ≤ Real.sqrt ((k:ℝ)+1) := by
+      have hlow : 1 ≤ √((k:ℝ)+1) := Real.one_le_sqrt.mpr (by simp)
+      have hsm : 2*√(m:ℝ) ≤ √((k:ℝ)+1) := by
         have hmR : 5*(m:ℝ) ≤ k := by exact_mod_cast hm
         nlinarith [Real.sqrt_nonneg (m:ℝ), Real.sqrt_nonneg ((k:ℝ)+1),
           Nat.cast_nonneg (α := ℝ) m]
-      have hu : c*((a k:ℝ)-c*k) ≤ 10*Real.sqrt ((k:ℝ)+1) := by
-        calc
-          _ ≤ c*(10*Real.sqrt (k:ℝ)) := mul_le_mul_of_nonneg_left hd.2 hc
-          _ ≤ 1*(10*Real.sqrt (k:ℝ)) := mul_le_mul_of_nonneg_right hc1 (by positivity)
-          _ ≤ _ := by linarith
-      have hl : -(10*Real.sqrt ((k:ℝ)+1)) ≤ c*((a k:ℝ)-c*k) := by
-        have h := mul_le_mul_of_nonneg_left hd.1 hc
-        have hh := mul_le_mul_of_nonneg_right hc1 (show 0 ≤ 10*Real.sqrt (k:ℝ) by positivity)
-        linarith
+      have hcd : |c*((a k:ℝ)-c*k)| ≤ 10*√((k:ℝ)+1) := calc
+        _ = c*|(a k:ℝ)-c*k| := by rw [abs_mul, abs_of_nonneg hc]
+        _ ≤ |(a k:ℝ)-c*k| := mul_le_of_le_one_left (abs_nonneg _) hc1
+        _ ≤ _ := (abs_le.mpr hd).trans (by gcongr)
+      obtain ⟨hl, hu⟩ := abs_le.mp hcd
       have hrR : (r:ℝ) ≤ 4 := by exact_mod_cast hr
       have hcr : c*(r:ℝ) ≤ 4 := by
         calc
@@ -68,11 +61,11 @@ lemma error_bound (a : ℕ → ℕ) (h0 : a 0 = 0)
       · linarith only [he, hb.2, hu, hsm, hlow, mul_nonneg hc (Nat.cast_nonneg (α := ℝ) r), sq_nonneg c]
       · nlinarith only [he, hb.1, hl, hsm, hlow, hcr, hc1, mul_nonneg hc (sub_nonneg.mpr hc1)]
 
-end OMA.A366871
+end OMA.L0
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a366871.main := by
   intro a h0 hrec
-  let c : ℝ := (3*Real.sqrt 5-5)/2
+  let c : ℝ := (3*√5-5)/2
   have hs := Real.sq_sqrt (show (0:ℝ) ≤ 5 by norm_num)
   have hc : 0 < c := by dsimp [c]; nlinarith [Real.sqrt_nonneg 5]
   have hc1 : c ≤ 1 := by dsimp [c]; nlinarith [Real.sqrt_nonneg 5]
@@ -81,14 +74,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a366871.main := by
   apply (isLittleO_const_mul_right_iff hc.ne').2
   apply isLittleO_iff.mpr
   intro ε hε
-  have ht : Tendsto (fun n : ℕ => Real.sqrt (n:ℝ)) atTop atTop :=
+  have ht : Tendsto (fun n : ℕ => √(n:ℝ)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
   filter_upwards [ht.eventually_ge_atTop (10/ε)] with n hn
-  have hεn : 10 ≤ ε*Real.sqrt (n:ℝ) := by
+  have hεn : 10 ≤ ε*√(n:ℝ) := by
     simpa [mul_comm] using (div_le_iff₀ hε).mp hn
   simp only [Real.norm_eq_abs, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) n)]
   calc
-    _ ≤ 10*Real.sqrt (n:ℝ) := OMA.A366871.error_bound a h0 hrec c hc.le hc1 hq n
-    _ ≤ (ε*Real.sqrt (n:ℝ))*Real.sqrt (n:ℝ) :=
+    _ ≤ 10*√(n:ℝ) := OMA.L0.L1 a h0 hrec c hc.le hc1 hq n
+    _ ≤ (ε*√(n:ℝ))*√(n:ℝ) :=
       mul_le_mul_of_nonneg_right hεn (Real.sqrt_nonneg _)
     _ = ε*(n:ℝ) := by rw [mul_assoc, Real.mul_self_sqrt (Nat.cast_nonneg n)]

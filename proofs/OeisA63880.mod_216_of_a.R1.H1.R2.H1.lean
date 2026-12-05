@@ -348,327 +348,327 @@ private theorem check_sound {q r : ℕ} (hq : 2≤q) (hr : 2≤r) (t : Tree)
 private def initial (r : ℕ) : Box :=
   ⟨⟨1,0⟩, ⟨1,0⟩, ⟨1,0⟩, ⟨2,0⟩, ⟨r+1,0⟩⟩
 
-private def tree_5_7_0 : Tree :=
-  .cut .s 10 (.cut .a 3 (.cut .b 2 .leaf (.cut .s 8 (.composite 2) (.cut .s 9 (.composite 3) (.composite 2)))) (.cut .b 2 (.cut .s 8 (.composite 2) (.cut .s 9 (.composite 3) (.composite 2))) (.cut .s 8 (.composite 2) (.cut .s 9 (.composite 3) (.composite 2))))) (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .s 13 (.cut .s 11 (.cut .a 4 (.cut .b 3 (.cut .d 2 .leaf .leaf) .leaf) .leaf) (.cut .s 12 (.composite 2) (.cut .a 4 .leaf (.cut .b 3 (.cut .d 2 .leaf (.cut .a 5 (.cut .d 3 .leaf .leaf) .leaf)) .leaf)))) (.cut .s 14 (.composite 2) (.cut .a 4 .leaf (.cut .s 15 (.composite 3) (.composite 2)))))))
 
-private def tree_5_7_1 : Tree :=
-  .cut .s 16 (.cut .s 10 (.cut .b 2 (.cut .s 8 (.composite 2) (.cut .s 9 (.composite 3) (.composite 2))) .leaf) (.cut .b 2 .leaf (.cut .s 13 (.cut .s 11 .leaf (.cut .c 2 (.cut .s 12 (.composite 2) (.cut .b 3 .leaf (.cut .d 2 .leaf .leaf))) .leaf)) (.cut .c 2 .leaf (.cut .s 14 (.composite 2) (.cut .s 15 (.composite 3) (.composite 2))))))) (.cut .s 34 (.cut .b 2 .leaf (.cut .s 22 (.cut .c 2 .leaf (.cut .s 19 (.cut .s 17 (.cut .b 3 .leaf (.cut .d 2 (.cut .c 3 (.cut .b 4 .leaf (.cut .b 5 .leaf .leaf)) .leaf) .leaf)) (.cut .b 3 .leaf (.cut .s 18 (.composite 2) (.cut .c 3 .leaf (.cut .d 2 .leaf (.cut .b 4 .leaf (.cut .c 4 (.cut .b 5 .leaf (.cut .d 3 .leaf .leaf)) (.cut .b 5 (.cut .d 3 (.cut .c 5 .leaf .leaf) .leaf) .leaf)))))))) .leaf)) .leaf)) .leaf)
 
-private def tree_5_7_2 : Tree :=
-  .cut .s 142 (.cut .s 94 .leaf (.cut .s 113 (.cut .c 3 (.cut .s 103 (.cut .s 98 .leaf (.cut .s 100 .leaf (.cut .s 101 .leaf (.cut .s 102 (.composite 2) .leaf)))) .leaf) .leaf) (.cut .c 3 .leaf .leaf))) (.cut .s 286 (.cut .s 190 (.cut .c 3 .leaf (.cut .s 163 (.cut .s 152 (.cut .s 147 (.cut .c 4 (.cut .s 144 (.cut .s 143 (.composite 11) (.composite 2)) (.cut .s 145 (.composite 5) .leaf)) .leaf) (.cut .c 4 .leaf .leaf)) (.cut .s 157 (.cut .c 4 .leaf (.cut .s 154 (.cut .s 153 (.composite 3) (.composite 2)) (.cut .s 155 (.composite 5) (.cut .s 156 (.composite 2) .leaf)))) .leaf)) .leaf)) .leaf) .leaf)
 
-private def tree_5_7_3 : Tree :=
-  .cut .b 1 (.cut .c 1 .leaf (.cut .a 2 .leaf (.cut .s 16 (.cut .s 10 (.cut .a 3 .leaf (.cut .s 8 (.composite 2) .leaf)) .leaf) .leaf))) (.cut .c 1 (.cut .a 2 .leaf (.cut .s 16 tree_5_7_0 .leaf)) (.cut .a 2 tree_5_7_1 (.cut .s 16 .leaf (.cut .s 34 (.cut .a 3 (.cut .b 2 (.cut .s 22 .leaf (.cut .c 2 (.cut .s 27 .leaf (.cut .s 30 .leaf (.cut .s 32 .leaf (.cut .s 33 (.composite 3) (.composite 2))))) .leaf)) .leaf) .leaf) (.cut .a 3 (.cut .b 2 (.cut .s 70 (.cut .c 2 .leaf .leaf) (.cut .c 2 .leaf tree_5_7_2)) .leaf) .leaf)))))
 
-private def tree_5_7 : Tree :=
-  .cut .a 1 .leaf tree_5_7_3
+
+
+
+
+
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem accepted_5_7 : check 5 7 tree_5_7 (initial 7) = true := by decide +kernel
+private theorem accepted_5_7 : check 5 7 (
+  .cut .a 1 .leaf (
+  .cut .b 1 (.cut .c 1 .leaf (.cut .a 2 .leaf (.cut .s 16 (.cut .s 10 (.cut .a 3 .leaf (.cut .s 8 (.composite 2) .leaf)) .leaf) .leaf))) (.cut .c 1 (.cut .a 2 .leaf (.cut .s 16 (
+  .cut .s 10 (.cut .a 3 (.cut .b 2 .leaf (.cut .s 8 (.composite 2) (.cut .s 9 (.composite 3) (.composite 2)))) (.cut .b 2 (.cut .s 8 (.composite 2) (.cut .s 9 (.composite 3) (.composite 2))) (.cut .s 8 (.composite 2) (.cut .s 9 (.composite 3) (.composite 2))))) (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .s 13 (.cut .s 11 (.cut .a 4 (.cut .b 3 (.cut .d 2 .leaf .leaf) .leaf) .leaf) (.cut .s 12 (.composite 2) (.cut .a 4 .leaf (.cut .b 3 (.cut .d 2 .leaf (.cut .a 5 (.cut .d 3 .leaf .leaf) .leaf)) .leaf)))) (.cut .s 14 (.composite 2) (.cut .a 4 .leaf (.cut .s 15 (.composite 3) (.composite 2)))))))) .leaf)) (.cut .a 2 (
+  .cut .s 16 (.cut .s 10 (.cut .b 2 (.cut .s 8 (.composite 2) (.cut .s 9 (.composite 3) (.composite 2))) .leaf) (.cut .b 2 .leaf (.cut .s 13 (.cut .s 11 .leaf (.cut .c 2 (.cut .s 12 (.composite 2) (.cut .b 3 .leaf (.cut .d 2 .leaf .leaf))) .leaf)) (.cut .c 2 .leaf (.cut .s 14 (.composite 2) (.cut .s 15 (.composite 3) (.composite 2))))))) (.cut .s 34 (.cut .b 2 .leaf (.cut .s 22 (.cut .c 2 .leaf (.cut .s 19 (.cut .s 17 (.cut .b 3 .leaf (.cut .d 2 (.cut .c 3 (.cut .b 4 .leaf (.cut .b 5 .leaf .leaf)) .leaf) .leaf)) (.cut .b 3 .leaf (.cut .s 18 (.composite 2) (.cut .c 3 .leaf (.cut .d 2 .leaf (.cut .b 4 .leaf (.cut .c 4 (.cut .b 5 .leaf (.cut .d 3 .leaf .leaf)) (.cut .b 5 (.cut .d 3 (.cut .c 5 .leaf .leaf) .leaf) .leaf)))))))) .leaf)) .leaf)) .leaf)) (.cut .s 16 .leaf (.cut .s 34 (.cut .a 3 (.cut .b 2 (.cut .s 22 .leaf (.cut .c 2 (.cut .s 27 .leaf (.cut .s 30 .leaf (.cut .s 32 .leaf (.cut .s 33 (.composite 3) (.composite 2))))) .leaf)) .leaf) .leaf) (.cut .a 3 (.cut .b 2 (.cut .s 70 (.cut .c 2 .leaf .leaf) (.cut .c 2 .leaf (
+  .cut .s 142 (.cut .s 94 .leaf (.cut .s 113 (.cut .c 3 (.cut .s 103 (.cut .s 98 .leaf (.cut .s 100 .leaf (.cut .s 101 .leaf (.cut .s 102 (.composite 2) .leaf)))) .leaf) .leaf) (.cut .c 3 .leaf .leaf))) (.cut .s 286 (.cut .s 190 (.cut .c 3 .leaf (.cut .s 163 (.cut .s 152 (.cut .s 147 (.cut .c 4 (.cut .s 144 (.cut .s 143 (.composite 11) (.composite 2)) (.cut .s 145 (.composite 5) .leaf)) .leaf) (.cut .c 4 .leaf .leaf)) (.cut .s 157 (.cut .c 4 .leaf (.cut .s 154 (.cut .s 153 (.composite 3) (.composite 2)) (.cut .s 155 (.composite 5) (.cut .s 156 (.composite 2) .leaf)))) .leaf)) .leaf)) .leaf) .leaf)))) .leaf) .leaf))))))) (initial 7) = true := by decide +kernel
 
-private def tree_5_11_0 : Tree :=
-  .cut .s 40 (.cut .b 3 (.cut .c 2 .leaf (.cut .s 36 (.cut .s 34 (.composite 2) (.cut .s 35 (.composite 5) (.composite 2))) .leaf)) (.cut .c 2 (.cut .s 36 (.cut .s 34 (.composite 2) (.cut .s 35 (.composite 5) (.composite 2))) (.cut .s 38 (.cut .s 37 (.cut .b 4 .leaf (.cut .d 2 .leaf (.cut .b 5 (.cut .d 3 .leaf .leaf) .leaf))) (.composite 2)) .leaf)) .leaf)) (.cut .b 3 .leaf (.cut .c 2 .leaf (.cut .s 45 .leaf (.cut .s 47 (.cut .b 4 (.cut .s 46 (.composite 2) .leaf) .leaf) (.cut .b 4 (.cut .s 48 (.composite 2) (.cut .s 49 (.composite 7) (.composite 2))) .leaf)))))
 
-private def tree_5_11_1 : Tree :=
-  .cut .s 50 (.cut .s 33 (.cut .s 28 (.cut .b 3 (.cut .c 2 (.cut .s 26 (.cut .s 25 (.composite 5) (.composite 2)) (.cut .s 27 (.composite 3) (.composite 2))) .leaf) .leaf) (.cut .b 3 (.cut .c 2 .leaf .leaf) .leaf)) tree_5_11_0) (.cut .s 102 (.cut .s 68 (.cut .b 3 .leaf (.cut .c 2 .leaf (.cut .s 58 (.cut .s 54 (.cut .b 4 .leaf (.cut .s 52 (.cut .s 51 (.composite 3) (.composite 2)) (.cut .s 53 (.cut .c 3 (.cut .b 5 .leaf (.cut .d 2 .leaf .leaf)) .leaf) (.composite 2)))) (.cut .b 4 .leaf (.cut .s 56 (.cut .s 55 (.composite 5) (.composite 2)) .leaf))) .leaf))) .leaf) .leaf)
 
-private def tree_5_11_2 : Tree :=
-  .cut .s 40 (.cut .c 2 (.cut .s 36 (.cut .a 5 .leaf (.cut .s 34 (.composite 2) (.cut .s 35 (.composite 5) (.composite 2)))) (.cut .a 5 .leaf (.cut .s 38 (.cut .s 37 (.cut .a 6 (.cut .d 2 .leaf .leaf) .leaf) (.composite 2)) (.cut .s 39 (.composite 3) (.composite 2))))) .leaf) (.cut .c 2 .leaf (.cut .a 5 (.cut .s 45 (.cut .s 42 .leaf (.cut .s 43 .leaf (.cut .s 44 (.composite 2) (.composite 3)))) (.cut .s 47 (.cut .s 46 (.composite 2) .leaf) .leaf)) .leaf))
 
-private def tree_5_11_3 : Tree :=
-  .cut .s 58 (.cut .s 54 (.cut .a 6 (.cut .s 52 (.cut .s 51 (.composite 3) (.composite 2)) (.cut .s 53 (.cut .c 3 .leaf .leaf) (.composite 2))) .leaf) (.cut .a 6 (.cut .s 56 (.cut .s 55 (.composite 5) (.composite 2)) .leaf) (.cut .s 56 (.cut .s 55 (.composite 5) (.composite 2)) (.cut .s 57 (.composite 3) (.composite 2))))) (.cut .s 63 (.cut .a 6 .leaf (.cut .s 60 (.cut .s 59 (.cut .c 3 .leaf (.cut .a 7 (.cut .d 2 .leaf (.cut .c 4 .leaf (.cut .c 5 .leaf (.cut .d 3 .leaf .leaf)))) .leaf)) (.composite 2)) (.cut .s 61 (.cut .c 3 .leaf (.cut .a 7 .leaf (.cut .d 2 .leaf (.cut .a 8 .leaf (.cut .c 4 .leaf (.cut .a 9 .leaf .leaf)))))) .leaf))) .leaf)
 
-private def tree_5_11_4 : Tree :=
-  .cut .b 2 (.cut .s 50 (.cut .s 33 (.cut .a 4 (.cut .s 28 (.cut .c 2 .leaf .leaf) (.cut .c 2 .leaf (.cut .s 30 (.cut .s 29 .leaf (.composite 2)) .leaf))) (.cut .s 28 .leaf (.cut .c 2 (.cut .s 30 .leaf (.cut .a 5 (.cut .s 31 .leaf (.cut .s 32 (.composite 2) (.composite 3))) .leaf)) .leaf))) (.cut .a 4 .leaf tree_5_11_2)) (.cut .s 102 (.cut .a 4 .leaf (.cut .s 68 (.cut .c 2 .leaf (.cut .a 5 .leaf tree_5_11_3)) .leaf)) .leaf)) (.cut .s 50 .leaf (.cut .s 102 .leaf (.cut .a 4 (.cut .s 206 .leaf (.cut .b 3 (.cut .c 2 (.cut .s 414 (.cut .s 276 (.cut .s 236 .leaf (.cut .s 255 (.cut .s 245 (.cut .s 240 (.cut .s 238 .leaf (.cut .s 239 .leaf (.composite 2))) .leaf) .leaf) .leaf)) .leaf) .leaf) .leaf) .leaf)) .leaf)))
 
-private def tree_5_11_5 : Tree :=
-  .cut .s 24 (.cut .a 3 (.cut .s 16 (.cut .b 2 (.cut .s 13 (.cut .s 12 (.composite 2) (.cut .c 2 (.cut .d 2 .leaf .leaf) .leaf)) (.cut .s 14 (.composite 2) (.cut .s 15 (.composite 3) (.composite 2)))) .leaf) (.cut .b 2 .leaf .leaf)) (.cut .s 16 .leaf (.cut .b 2 (.cut .s 19 .leaf (.cut .a 4 (.cut .s 21 .leaf (.cut .c 2 (.cut .s 22 (.composite 2) (.cut .s 23 .leaf (.composite 2))) .leaf)) .leaf)) .leaf))) (.cut .a 3 (.cut .b 2 .leaf tree_5_11_1) tree_5_11_4)
 
-private def tree_5_11 : Tree :=
-  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 (.cut .s 24 (.cut .a 3 .leaf (.cut .s 16 (.cut .b 2 .leaf (.cut .s 13 (.cut .s 12 (.composite 2) (.cut .a 4 .leaf (.cut .b 3 (.cut .d 2 .leaf (.cut .a 5 (.cut .d 3 .leaf .leaf) .leaf)) .leaf))) (.cut .s 14 (.composite 2) (.cut .a 4 .leaf (.cut .s 15 (.composite 3) (.composite 2)))))) .leaf)) .leaf) tree_5_11_5)))
+
+
+
+
+
+
+
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem accepted_5_11 : check 5 11 tree_5_11 (initial 11) = true := by decide +kernel
+private theorem accepted_5_11 : check 5 11 (
+  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 (.cut .s 24 (.cut .a 3 .leaf (.cut .s 16 (.cut .b 2 .leaf (.cut .s 13 (.cut .s 12 (.composite 2) (.cut .a 4 .leaf (.cut .b 3 (.cut .d 2 .leaf (.cut .a 5 (.cut .d 3 .leaf .leaf) .leaf)) .leaf))) (.cut .s 14 (.composite 2) (.cut .a 4 .leaf (.cut .s 15 (.composite 3) (.composite 2)))))) .leaf)) .leaf) (
+  .cut .s 24 (.cut .a 3 (.cut .s 16 (.cut .b 2 (.cut .s 13 (.cut .s 12 (.composite 2) (.cut .c 2 (.cut .d 2 .leaf .leaf) .leaf)) (.cut .s 14 (.composite 2) (.cut .s 15 (.composite 3) (.composite 2)))) .leaf) (.cut .b 2 .leaf .leaf)) (.cut .s 16 .leaf (.cut .b 2 (.cut .s 19 .leaf (.cut .a 4 (.cut .s 21 .leaf (.cut .c 2 (.cut .s 22 (.composite 2) (.cut .s 23 .leaf (.composite 2))) .leaf)) .leaf)) .leaf))) (.cut .a 3 (.cut .b 2 .leaf (
+  .cut .s 50 (.cut .s 33 (.cut .s 28 (.cut .b 3 (.cut .c 2 (.cut .s 26 (.cut .s 25 (.composite 5) (.composite 2)) (.cut .s 27 (.composite 3) (.composite 2))) .leaf) .leaf) (.cut .b 3 (.cut .c 2 .leaf .leaf) .leaf)) (
+  .cut .s 40 (.cut .b 3 (.cut .c 2 .leaf (.cut .s 36 (.cut .s 34 (.composite 2) (.cut .s 35 (.composite 5) (.composite 2))) .leaf)) (.cut .c 2 (.cut .s 36 (.cut .s 34 (.composite 2) (.cut .s 35 (.composite 5) (.composite 2))) (.cut .s 38 (.cut .s 37 (.cut .b 4 .leaf (.cut .d 2 .leaf (.cut .b 5 (.cut .d 3 .leaf .leaf) .leaf))) (.composite 2)) .leaf)) .leaf)) (.cut .b 3 .leaf (.cut .c 2 .leaf (.cut .s 45 .leaf (.cut .s 47 (.cut .b 4 (.cut .s 46 (.composite 2) .leaf) .leaf) (.cut .b 4 (.cut .s 48 (.composite 2) (.cut .s 49 (.composite 7) (.composite 2))) .leaf))))))) (.cut .s 102 (.cut .s 68 (.cut .b 3 .leaf (.cut .c 2 .leaf (.cut .s 58 (.cut .s 54 (.cut .b 4 .leaf (.cut .s 52 (.cut .s 51 (.composite 3) (.composite 2)) (.cut .s 53 (.cut .c 3 (.cut .b 5 .leaf (.cut .d 2 .leaf .leaf)) .leaf) (.composite 2)))) (.cut .b 4 .leaf (.cut .s 56 (.cut .s 55 (.composite 5) (.composite 2)) .leaf))) .leaf))) .leaf) .leaf))) (
+  .cut .b 2 (.cut .s 50 (.cut .s 33 (.cut .a 4 (.cut .s 28 (.cut .c 2 .leaf .leaf) (.cut .c 2 .leaf (.cut .s 30 (.cut .s 29 .leaf (.composite 2)) .leaf))) (.cut .s 28 .leaf (.cut .c 2 (.cut .s 30 .leaf (.cut .a 5 (.cut .s 31 .leaf (.cut .s 32 (.composite 2) (.composite 3))) .leaf)) .leaf))) (.cut .a 4 .leaf (
+  .cut .s 40 (.cut .c 2 (.cut .s 36 (.cut .a 5 .leaf (.cut .s 34 (.composite 2) (.cut .s 35 (.composite 5) (.composite 2)))) (.cut .a 5 .leaf (.cut .s 38 (.cut .s 37 (.cut .a 6 (.cut .d 2 .leaf .leaf) .leaf) (.composite 2)) (.cut .s 39 (.composite 3) (.composite 2))))) .leaf) (.cut .c 2 .leaf (.cut .a 5 (.cut .s 45 (.cut .s 42 .leaf (.cut .s 43 .leaf (.cut .s 44 (.composite 2) (.composite 3)))) (.cut .s 47 (.cut .s 46 (.composite 2) .leaf) .leaf)) .leaf))))) (.cut .s 102 (.cut .a 4 .leaf (.cut .s 68 (.cut .c 2 .leaf (.cut .a 5 .leaf (
+  .cut .s 58 (.cut .s 54 (.cut .a 6 (.cut .s 52 (.cut .s 51 (.composite 3) (.composite 2)) (.cut .s 53 (.cut .c 3 .leaf .leaf) (.composite 2))) .leaf) (.cut .a 6 (.cut .s 56 (.cut .s 55 (.composite 5) (.composite 2)) .leaf) (.cut .s 56 (.cut .s 55 (.composite 5) (.composite 2)) (.cut .s 57 (.composite 3) (.composite 2))))) (.cut .s 63 (.cut .a 6 .leaf (.cut .s 60 (.cut .s 59 (.cut .c 3 .leaf (.cut .a 7 (.cut .d 2 .leaf (.cut .c 4 .leaf (.cut .c 5 .leaf (.cut .d 3 .leaf .leaf)))) .leaf)) (.composite 2)) (.cut .s 61 (.cut .c 3 .leaf (.cut .a 7 .leaf (.cut .d 2 .leaf (.cut .a 8 .leaf (.cut .c 4 .leaf (.cut .a 9 .leaf .leaf)))))) .leaf))) .leaf)))) .leaf)) .leaf)) (.cut .s 50 .leaf (.cut .s 102 .leaf (.cut .a 4 (.cut .s 206 .leaf (.cut .b 3 (.cut .c 2 (.cut .s 414 (.cut .s 276 (.cut .s 236 .leaf (.cut .s 255 (.cut .s 245 (.cut .s 240 (.cut .s 238 .leaf (.cut .s 239 .leaf (.composite 2))) .leaf) .leaf) .leaf)) .leaf) .leaf) .leaf) .leaf)) .leaf)))))))))) (initial 11) = true := by decide +kernel
 
-private def tree_5_13_0 : Tree :=
-  .cut .b 2 .leaf (.cut .s 18 .leaf (.cut .s 22 (.cut .s 20 (.cut .b 3 (.cut .s 19 .leaf (.composite 2)) .leaf) (.cut .b 3 (.cut .c 2 .leaf (.cut .s 21 (.composite 3) (.composite 2))) .leaf)) (.cut .s 25 (.cut .b 3 (.cut .s 23 (.cut .c 2 .leaf (.cut .d 2 .leaf .leaf)) .leaf) (.cut .s 23 .leaf (.cut .c 2 (.cut .s 24 (.composite 2) (.composite 5)) .leaf))) (.cut .b 3 .leaf (.cut .c 2 .leaf (.cut .s 26 (.composite 2) (.cut .s 27 (.composite 3) (.composite 2))))))))
 
-private def tree_5_13_1 : Tree :=
-  .cut .s 22 (.cut .a 4 (.cut .s 20 (.cut .s 19 (.cut .c 2 .leaf .leaf) (.composite 2)) (.cut .c 2 .leaf (.cut .s 21 (.composite 3) (.composite 2)))) (.cut .s 20 .leaf (.cut .c 2 (.cut .s 21 (.composite 3) (.composite 2)) .leaf))) (.cut .a 4 .leaf (.cut .s 25 (.cut .s 23 (.cut .c 2 (.cut .a 5 (.cut .d 2 .leaf .leaf) .leaf) .leaf) (.cut .c 2 (.cut .a 5 .leaf (.cut .s 24 (.composite 2) (.composite 5))) .leaf)) (.cut .c 2 (.cut .a 5 .leaf (.cut .s 26 (.composite 2) .leaf)) (.cut .a 5 (.cut .s 26 (.composite 2) (.cut .s 27 (.composite 3) (.composite 2))) (.cut .s 26 (.composite 2) (.cut .s 27 (.composite 3) (.composite 2)))))))
 
-private def tree_5_13_2 : Tree :=
-  .cut .s 78 (.cut .c 2 (.cut .s 67 (.cut .s 62 (.cut .s 60 (.cut .s 59 (.cut .d 2 .leaf .leaf) (.composite 2)) .leaf) .leaf) .leaf) .leaf) (.cut .c 2 .leaf (.cut .s 94 (.cut .s 85 .leaf (.cut .s 89 .leaf (.cut .s 91 (.cut .c 3 (.cut .s 90 (.composite 2) (.composite 7)) .leaf) (.cut .c 3 .leaf (.cut .s 92 (.composite 2) (.cut .s 93 (.composite 3) (.composite 2))))))) (.cut .s 105 (.cut .s 99 (.cut .s 96 (.cut .c 3 .leaf (.cut .s 95 (.composite 5) (.composite 2))) .leaf) .leaf) .leaf)))
 
-private def tree_5_13_3 : Tree :=
-  .cut .s 158 (.cut .s 135 (.cut .b 4 .leaf (.cut .s 126 .leaf (.cut .s 130 (.cut .b 5 (.cut .s 128 .leaf (.cut .s 129 (.composite 3) (.composite 2))) .leaf) (.cut .b 5 (.cut .s 132 (.cut .s 131 (.cut .d 2 .leaf .leaf) (.composite 2)) .leaf) .leaf)))) (.cut .b 4 .leaf (.cut .s 146 (.cut .s 140 (.cut .b 5 .leaf (.cut .s 137 (.cut .s 136 (.composite 2) (.cut .b 6 (.cut .d 2 .leaf .leaf) .leaf)) (.cut .s 138 (.composite 2) .leaf))) .leaf) .leaf))) .leaf
 
-private def tree_5_13_4 : Tree :=
-  .cut .s 318 (.cut .b 4 (.cut .s 272 .leaf (.cut .s 293 .leaf (.cut .c 3 (.cut .s 305 (.cut .s 299 .leaf (.cut .s 302 (.cut .s 300 (.composite 2) (.cut .s 301 (.composite 7) (.composite 2))) (.cut .s 303 (.composite 3) .leaf))) .leaf) .leaf))) .leaf) (.cut .b 4 (.cut .s 382 (.cut .s 347 (.cut .c 3 .leaf .leaf) (.cut .c 3 .leaf (.cut .s 364 (.cut .s 355 (.cut .s 351 (.cut .s 349 .leaf (.cut .c 4 (.cut .s 350 (.composite 2) (.composite 3)) .leaf)) (.cut .s 353 (.cut .c 4 .leaf .leaf) (.cut .c 4 .leaf (.cut .s 354 (.composite 2) (.composite 5))))) (.cut .s 359 (.cut .s 357 (.cut .c 4 .leaf (.cut .s 356 (.composite 2) (.composite 3))) .leaf) .leaf)) .leaf))) .leaf) .leaf)
 
-private def tree_5_13_5 : Tree :=
-  .cut .s 729 (.cut .b 6 .leaf (.cut .s 712 .leaf (.cut .s 720 (.cut .s 716 (.cut .b 7 (.cut .s 714 .leaf (.cut .s 715 (.composite 5) (.composite 2))) .leaf) (.cut .b 7 (.cut .s 718 (.cut .s 717 (.composite 3) (.composite 2)) .leaf) .leaf)) (.cut .s 724 (.cut .b 7 .leaf (.cut .s 722 (.cut .s 721 (.composite 7) (.composite 2)) (.cut .s 723 (.composite 3) (.composite 2)))) (.cut .b 7 .leaf (.cut .s 726 (.cut .s 725 (.composite 5) (.composite 2)) .leaf)))))) .leaf
 
-private def tree_5_13_6 : Tree :=
-  .cut .c 3 (.cut .b 5 .leaf (.cut .s 696 (.cut .s 666 .leaf (.cut .b 6 (.cut .s 681 .leaf (.cut .s 688 (.cut .s 684 .leaf (.cut .s 686 (.cut .s 685 (.composite 5) (.composite 2)) (.cut .s 687 (.composite 3) (.composite 2)))) .leaf)) .leaf)) tree_5_13_5)) (.cut .b 5 (.cut .s 696 .leaf (.cut .s 729 .leaf (.cut .s 747 .leaf (.cut .c 4 (.cut .s 756 .leaf (.cut .s 761 .leaf (.cut .s 763 (.cut .s 762 (.composite 2) (.composite 7)) .leaf))) .leaf)))) .leaf)
 
-private def tree_5_13_7 : Tree :=
-  .cut .s 638 (.cut .s 547 .leaf (.cut .c 3 (.cut .b 5 (.cut .s 589 (.cut .s 567 (.cut .s 557 .leaf (.cut .s 562 .leaf (.cut .s 564 .leaf (.cut .s 565 (.composite 5) (.cut .s 566 (.composite 2) (.composite 3)))))) .leaf) .leaf) .leaf) .leaf)) (.cut .s 766 tree_5_13_6 (.cut .c 3 .leaf (.cut .b 5 (.cut .s 851 (.cut .s 806 (.cut .s 786 (.cut .c 4 .leaf (.cut .s 776 .leaf (.cut .s 781 .leaf (.cut .s 783 (.cut .s 782 (.composite 2) (.composite 3)) (.cut .s 784 (.composite 2) (.cut .s 785 (.composite 5) (.composite 2))))))) .leaf) .leaf) .leaf) .leaf)))
 
-private def tree_5_13_8 : Tree :=
-  .cut .c 4 (.cut .s 1076 (.cut .s 1066 (.cut .b 7 (.cut .s 1061 (.cut .s 1059 .leaf (.cut .s 1060 (.composite 2) (.cut .d 2 .leaf .leaf))) .leaf) .leaf) (.cut .b 7 .leaf (.cut .s 1071 .leaf (.cut .s 1073 .leaf (.cut .s 1074 (.composite 2) (.cut .b 8 (.cut .s 1075 (.composite 5) (.composite 2)) .leaf)))))) (.cut .s 1085 (.cut .b 7 .leaf (.cut .s 1080 (.cut .s 1078 (.cut .b 8 .leaf (.cut .s 1077 (.composite 3) (.composite 2))) .leaf) .leaf)) .leaf)) .leaf
 
-private def tree_5_13_9 : Tree :=
-  .cut .s 1022 (.cut .b 6 (.cut .s 989 .leaf (.cut .c 4 (.cut .s 1005 (.cut .s 997 (.cut .s 993 .leaf (.cut .s 995 (.cut .s 994 (.composite 2) (.composite 5)) (.cut .s 996 (.composite 2) .leaf))) .leaf) .leaf) .leaf)) .leaf) (.cut .b 6 (.cut .s 1057 (.cut .c 4 .leaf (.cut .s 1039 (.cut .s 1030 .leaf (.cut .s 1034 (.cut .s 1032 (.cut .c 5 (.cut .s 1031 .leaf (.composite 2)) .leaf) (.cut .c 5 .leaf (.cut .s 1033 .leaf (.composite 2)))) (.cut .s 1036 (.cut .c 5 .leaf (.cut .s 1035 (.composite 3) (.composite 2))) .leaf))) .leaf)) .leaf) (.cut .s 1057 .leaf tree_5_13_8))
 
-private def tree_5_13_10 : Tree :=
-  .cut .s 1120 (.cut .s 1117 (.cut .b 8 (.cut .c 5 (.cut .s 1116 (.composite 2) (.cut .d 2 .leaf .leaf)) .leaf) .leaf) (.cut .s 1118 (.composite 2) (.cut .b 8 (.cut .c 5 .leaf (.cut .s 1119 (.composite 3) (.composite 2))) (.cut .c 5 (.cut .s 1119 (.composite 3) (.composite 2)) .leaf)))) (.cut .s 1122 (.cut .b 8 .leaf (.cut .c 5 .leaf (.cut .s 1121 (.composite 19) (.composite 2)))) (.cut .s 1123 (.cut .b 8 .leaf (.cut .c 5 .leaf (.cut .d 2 (.cut .b 9 .leaf .leaf) .leaf))) (.cut .b 8 .leaf (.cut .c 5 .leaf (.cut .s 1124 (.composite 2) (.composite 3))))))
 
-private def tree_5_13_11 : Tree :=
-  .cut .s 1136 (.cut .c 4 .leaf (.cut .s 1115 (.cut .s 1105 (.cut .b 7 (.cut .s 1100 (.cut .s 1097 .leaf (.cut .s 1098 (.composite 2) (.cut .c 5 (.cut .s 1099 (.composite 7) (.composite 2)) .leaf))) (.cut .s 1102 (.cut .c 5 (.cut .s 1101 (.composite 3) (.composite 2)) .leaf) (.cut .s 1103 (.cut .c 5 .leaf .leaf) (.cut .c 5 .leaf (.cut .s 1104 (.composite 2) (.composite 5)))))) .leaf) (.cut .b 7 .leaf .leaf)) (.cut .s 1125 (.cut .b 7 .leaf tree_5_13_10) .leaf))) .leaf
 
-private def tree_5_13_12 : Tree :=
-  .cut .a 7 (.cut .s 1278 (.cut .s 1095 (.cut .s 1022 (.cut .s 989 (.cut .s 973 (.cut .s 965 .leaf (.cut .s 969 .leaf (.cut .s 971 (.cut .s 970 (.composite 2) (.cut .d 2 .leaf .leaf)) .leaf))) .leaf) .leaf) .leaf) .leaf) .leaf) (.cut .s 1278 .leaf (.cut .s 1534 .leaf (.cut .a 8 (.cut .s 1705 (.cut .s 1615 (.cut .s 1573 .leaf (.cut .s 1594 .leaf (.cut .s 1604 (.cut .s 1599 .leaf (.cut .s 1601 .leaf (.cut .s 1602 (.composite 2) (.cut .s 1603 (.composite 7) (.composite 2))))) .leaf))) .leaf) .leaf) .leaf)))
 
-private def tree_5_13_13 : Tree :=
-  .cut .s 2273 (.cut .a 10 (.cut .s 2232 .leaf (.cut .s 2252 .leaf (.cut .s 2262 (.cut .s 2257 (.cut .s 2254 .leaf (.cut .s 2255 (.composite 5) (.cut .s 2256 (.composite 2) (.composite 37)))) (.cut .s 2259 (.cut .s 2258 (.composite 2) (.composite 3)) .leaf)) .leaf))) .leaf) (.cut .a 10 .leaf (.cut .s 2316 .leaf (.cut .s 2338 (.cut .a 11 (.cut .s 2327 .leaf (.cut .s 2332 .leaf (.cut .s 2335 .leaf (.cut .s 2336 (.composite 2) (.cut .s 2337 (.composite 3) (.composite 2)))))) .leaf) (.cut .a 11 .leaf .leaf))))
 
-private def tree_5_13_14 : Tree :=
-  .cut .s 2372 (.cut .a 12 (.cut .s 2366 (.cut .s 2363 .leaf (.cut .s 2364 (.composite 2) (.cut .s 2365 (.composite 5) (.composite 2)))) .leaf) .leaf) (.cut .a 12 .leaf (.cut .s 2378 (.cut .s 2375 (.cut .a 13 (.cut .s 2373 (.composite 3) (.cut .s 2374 (.composite 2) (.composite 5))) .leaf) (.cut .a 13 .leaf (.cut .s 2376 (.composite 2) (.cut .s 2377 .leaf (.composite 2))))) (.cut .s 2381 (.cut .a 13 .leaf (.cut .s 2379 (.composite 3) (.cut .s 2380 (.composite 2) .leaf))) .leaf)))
 
-private def tree_5_13_15 : Tree :=
-  .cut .s 2558 (.cut .a 8 .leaf (.cut .s 2192 (.cut .a 9 (.cut .s 2046 .leaf (.cut .s 2117 (.cut .s 2081 (.cut .s 2063 (.cut .s 2054 (.cut .s 2050 (.cut .s 2048 (.cut .s 2047 (.composite 23) (.composite 2)) (.cut .s 2049 (.composite 3) (.composite 2))) .leaf) .leaf) .leaf) .leaf) .leaf)) .leaf) (.cut .a 9 .leaf (.cut .s 2361 tree_5_13_13 (.cut .s 2456 (.cut .a 10 .leaf (.cut .s 2408 (.cut .s 2384 (.cut .a 11 .leaf tree_5_13_14) .leaf) .leaf)) .leaf))))) .leaf
 
-private def tree_5_13_16 : Tree :=
-  .cut .s 15358 .leaf (.cut .s 30718 (.cut .s 20478 .leaf (.cut .s 24574 .leaf (.cut .s 27305 .leaf (.cut .s 28911 (.cut .s 28085 .leaf (.cut .s 28492 .leaf (.cut .s 28700 .leaf (.cut .s 28805 (.cut .s 28752 (.cut .s 28726 .leaf (.cut .s 28739 (.cut .s 28732 (.cut .s 28729 (.cut .s 28727 (.composite 23) (.cut .s 28728 (.composite 2) .leaf)) (.cut .s 28730 (.composite 2) (.cut .s 28731 (.composite 3) (.composite 2)))) .leaf) .leaf)) .leaf) .leaf)))) .leaf)))) .leaf)
 
-private def tree_5_13_17 : Tree :=
-  .cut .c 2 (.cut .a 5 .leaf (.cut .s 478 (.cut .s 318 .leaf (.cut .a 6 (.cut .s 382 .leaf (.cut .s 425 .leaf (.cut .s 450 (.cut .s 437 .leaf (.cut .s 443 .leaf (.cut .s 446 (.cut .s 444 (.composite 2) (.cut .s 445 (.composite 5) (.composite 2))) .leaf))) .leaf))) .leaf)) (.cut .s 958 (.cut .a 6 .leaf .leaf) (.cut .a 6 .leaf (.cut .s 1918 tree_5_13_12 (.cut .a 7 .leaf (.cut .s 3838 tree_5_13_15 .leaf))))))) (.cut .a 5 (.cut .s 478 .leaf (.cut .s 958 .leaf (.cut .s 1918 .leaf (.cut .s 3838 .leaf (.cut .c 3 (.cut .s 7678 .leaf tree_5_13_16) .leaf))))) .leaf)
 
-private def tree_5_13_18 : Tree :=
-  .cut .a 4 (.cut .b 3 .leaf (.cut .s 238 (.cut .c 2 tree_5_13_3 .leaf) (.cut .c 2 .leaf (.cut .s 478 tree_5_13_4 (.cut .s 958 (.cut .b 4 .leaf tree_5_13_7) (.cut .b 4 .leaf (.cut .s 1918 (.cut .s 1278 (.cut .c 3 .leaf (.cut .b 5 .leaf (.cut .s 1095 tree_5_13_9 (.cut .s 1180 (.cut .b 6 .leaf tree_5_13_11) .leaf)))) .leaf) .leaf))))))) (.cut .b 3 (.cut .s 238 (.cut .c 2 (.cut .a 5 (.cut .s 158 .leaf (.cut .s 190 (.cut .s 173 (.cut .s 165 .leaf (.cut .s 169 (.cut .s 167 .leaf (.cut .s 168 (.composite 2) (.composite 13))) (.cut .s 171 (.cut .s 170 (.composite 2) (.composite 3)) .leaf))) .leaf) .leaf)) .leaf) .leaf) tree_5_13_17) .leaf)
 
-private def tree_5_13_19 : Tree :=
-  .cut .s 58 (.cut .s 38 .leaf (.cut .a 4 (.cut .b 3 (.cut .s 46 .leaf (.cut .c 2 (.cut .s 51 .leaf (.cut .s 54 .leaf (.cut .s 56 .leaf (.cut .s 57 (.composite 3) (.composite 2))))) .leaf)) .leaf) .leaf)) (.cut .s 118 (.cut .a 4 (.cut .b 3 tree_5_13_2 (.cut .s 78 .leaf (.cut .c 2 (.cut .s 94 .leaf (.cut .s 105 .leaf (.cut .b 4 (.cut .s 111 (.cut .s 108 (.cut .s 106 (.composite 2) (.cut .s 107 .leaf (.composite 2))) (.cut .s 109 (.cut .d 2 .leaf .leaf) .leaf)) .leaf) .leaf))) .leaf))) .leaf) tree_5_13_18)
 
-private def tree_5_13_20 : Tree :=
-  .cut .a 3 (.cut .b 2 .leaf (.cut .s 58 (.cut .s 38 (.cut .s 32 (.cut .b 3 .leaf (.cut .c 2 .leaf (.cut .s 30 (.cut .s 29 (.cut .b 4 .leaf (.cut .d 2 (.cut .c 3 (.cut .b 5 .leaf .leaf) .leaf) .leaf)) (.composite 2)) .leaf))) .leaf) .leaf) .leaf)) (.cut .b 2 (.cut .s 58 (.cut .s 38 (.cut .a 4 .leaf (.cut .s 32 (.cut .c 2 .leaf (.cut .a 5 .leaf (.cut .s 30 (.cut .s 29 (.cut .a 6 (.cut .d 2 (.cut .c 3 .leaf .leaf) .leaf) .leaf) (.composite 2)) (.cut .s 31 (.cut .a 6 .leaf (.cut .d 2 .leaf (.cut .a 7 (.cut .c 3 .leaf .leaf) .leaf))) (.composite 2))))) .leaf)) .leaf) .leaf) tree_5_13_19)
 
-private def tree_5_13 : Tree :=
-  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 (.cut .s 28 (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .s 18 (.cut .s 15 (.cut .a 4 .leaf (.cut .s 14 (.composite 2) (.composite 3))) (.cut .a 4 .leaf (.cut .s 16 (.composite 2) .leaf))) .leaf))) .leaf) (.cut .s 28 (.cut .a 3 tree_5_13_0 (.cut .b 2 (.cut .s 18 (.cut .s 15 .leaf (.cut .a 4 (.cut .s 16 (.composite 2) (.cut .s 17 .leaf (.composite 2))) .leaf)) tree_5_13_1) .leaf)) tree_5_13_20))))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem accepted_5_13 : check 5 13 tree_5_13 (initial 13) = true := by decide +kernel
+private theorem accepted_5_13 : check 5 13 (
+  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 (.cut .s 28 (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .s 18 (.cut .s 15 (.cut .a 4 .leaf (.cut .s 14 (.composite 2) (.composite 3))) (.cut .a 4 .leaf (.cut .s 16 (.composite 2) .leaf))) .leaf))) .leaf) (.cut .s 28 (.cut .a 3 (
+  .cut .b 2 .leaf (.cut .s 18 .leaf (.cut .s 22 (.cut .s 20 (.cut .b 3 (.cut .s 19 .leaf (.composite 2)) .leaf) (.cut .b 3 (.cut .c 2 .leaf (.cut .s 21 (.composite 3) (.composite 2))) .leaf)) (.cut .s 25 (.cut .b 3 (.cut .s 23 (.cut .c 2 .leaf (.cut .d 2 .leaf .leaf)) .leaf) (.cut .s 23 .leaf (.cut .c 2 (.cut .s 24 (.composite 2) (.composite 5)) .leaf))) (.cut .b 3 .leaf (.cut .c 2 .leaf (.cut .s 26 (.composite 2) (.cut .s 27 (.composite 3) (.composite 2))))))))) (.cut .b 2 (.cut .s 18 (.cut .s 15 .leaf (.cut .a 4 (.cut .s 16 (.composite 2) (.cut .s 17 .leaf (.composite 2))) .leaf)) (
+  .cut .s 22 (.cut .a 4 (.cut .s 20 (.cut .s 19 (.cut .c 2 .leaf .leaf) (.composite 2)) (.cut .c 2 .leaf (.cut .s 21 (.composite 3) (.composite 2)))) (.cut .s 20 .leaf (.cut .c 2 (.cut .s 21 (.composite 3) (.composite 2)) .leaf))) (.cut .a 4 .leaf (.cut .s 25 (.cut .s 23 (.cut .c 2 (.cut .a 5 (.cut .d 2 .leaf .leaf) .leaf) .leaf) (.cut .c 2 (.cut .a 5 .leaf (.cut .s 24 (.composite 2) (.composite 5))) .leaf)) (.cut .c 2 (.cut .a 5 .leaf (.cut .s 26 (.composite 2) .leaf)) (.cut .a 5 (.cut .s 26 (.composite 2) (.cut .s 27 (.composite 3) (.composite 2))) (.cut .s 26 (.composite 2) (.cut .s 27 (.composite 3) (.composite 2))))))))) .leaf)) (
+  .cut .a 3 (.cut .b 2 .leaf (.cut .s 58 (.cut .s 38 (.cut .s 32 (.cut .b 3 .leaf (.cut .c 2 .leaf (.cut .s 30 (.cut .s 29 (.cut .b 4 .leaf (.cut .d 2 (.cut .c 3 (.cut .b 5 .leaf .leaf) .leaf) .leaf)) (.composite 2)) .leaf))) .leaf) .leaf) .leaf)) (.cut .b 2 (.cut .s 58 (.cut .s 38 (.cut .a 4 .leaf (.cut .s 32 (.cut .c 2 .leaf (.cut .a 5 .leaf (.cut .s 30 (.cut .s 29 (.cut .a 6 (.cut .d 2 (.cut .c 3 .leaf .leaf) .leaf) .leaf) (.composite 2)) (.cut .s 31 (.cut .a 6 .leaf (.cut .d 2 .leaf (.cut .a 7 (.cut .c 3 .leaf .leaf) .leaf))) (.composite 2))))) .leaf)) .leaf) .leaf) (
+  .cut .s 58 (.cut .s 38 .leaf (.cut .a 4 (.cut .b 3 (.cut .s 46 .leaf (.cut .c 2 (.cut .s 51 .leaf (.cut .s 54 .leaf (.cut .s 56 .leaf (.cut .s 57 (.composite 3) (.composite 2))))) .leaf)) .leaf) .leaf)) (.cut .s 118 (.cut .a 4 (.cut .b 3 (
+  .cut .s 78 (.cut .c 2 (.cut .s 67 (.cut .s 62 (.cut .s 60 (.cut .s 59 (.cut .d 2 .leaf .leaf) (.composite 2)) .leaf) .leaf) .leaf) .leaf) (.cut .c 2 .leaf (.cut .s 94 (.cut .s 85 .leaf (.cut .s 89 .leaf (.cut .s 91 (.cut .c 3 (.cut .s 90 (.composite 2) (.composite 7)) .leaf) (.cut .c 3 .leaf (.cut .s 92 (.composite 2) (.cut .s 93 (.composite 3) (.composite 2))))))) (.cut .s 105 (.cut .s 99 (.cut .s 96 (.cut .c 3 .leaf (.cut .s 95 (.composite 5) (.composite 2))) .leaf) .leaf) .leaf)))) (.cut .s 78 .leaf (.cut .c 2 (.cut .s 94 .leaf (.cut .s 105 .leaf (.cut .b 4 (.cut .s 111 (.cut .s 108 (.cut .s 106 (.composite 2) (.cut .s 107 .leaf (.composite 2))) (.cut .s 109 (.cut .d 2 .leaf .leaf) .leaf)) .leaf) .leaf))) .leaf))) .leaf) (
+  .cut .a 4 (.cut .b 3 .leaf (.cut .s 238 (.cut .c 2 (
+  .cut .s 158 (.cut .s 135 (.cut .b 4 .leaf (.cut .s 126 .leaf (.cut .s 130 (.cut .b 5 (.cut .s 128 .leaf (.cut .s 129 (.composite 3) (.composite 2))) .leaf) (.cut .b 5 (.cut .s 132 (.cut .s 131 (.cut .d 2 .leaf .leaf) (.composite 2)) .leaf) .leaf)))) (.cut .b 4 .leaf (.cut .s 146 (.cut .s 140 (.cut .b 5 .leaf (.cut .s 137 (.cut .s 136 (.composite 2) (.cut .b 6 (.cut .d 2 .leaf .leaf) .leaf)) (.cut .s 138 (.composite 2) .leaf))) .leaf) .leaf))) .leaf) .leaf) (.cut .c 2 .leaf (.cut .s 478 (
+  .cut .s 318 (.cut .b 4 (.cut .s 272 .leaf (.cut .s 293 .leaf (.cut .c 3 (.cut .s 305 (.cut .s 299 .leaf (.cut .s 302 (.cut .s 300 (.composite 2) (.cut .s 301 (.composite 7) (.composite 2))) (.cut .s 303 (.composite 3) .leaf))) .leaf) .leaf))) .leaf) (.cut .b 4 (.cut .s 382 (.cut .s 347 (.cut .c 3 .leaf .leaf) (.cut .c 3 .leaf (.cut .s 364 (.cut .s 355 (.cut .s 351 (.cut .s 349 .leaf (.cut .c 4 (.cut .s 350 (.composite 2) (.composite 3)) .leaf)) (.cut .s 353 (.cut .c 4 .leaf .leaf) (.cut .c 4 .leaf (.cut .s 354 (.composite 2) (.composite 5))))) (.cut .s 359 (.cut .s 357 (.cut .c 4 .leaf (.cut .s 356 (.composite 2) (.composite 3))) .leaf) .leaf)) .leaf))) .leaf) .leaf)) (.cut .s 958 (.cut .b 4 .leaf (
+  .cut .s 638 (.cut .s 547 .leaf (.cut .c 3 (.cut .b 5 (.cut .s 589 (.cut .s 567 (.cut .s 557 .leaf (.cut .s 562 .leaf (.cut .s 564 .leaf (.cut .s 565 (.composite 5) (.cut .s 566 (.composite 2) (.composite 3)))))) .leaf) .leaf) .leaf) .leaf)) (.cut .s 766 (
+  .cut .c 3 (.cut .b 5 .leaf (.cut .s 696 (.cut .s 666 .leaf (.cut .b 6 (.cut .s 681 .leaf (.cut .s 688 (.cut .s 684 .leaf (.cut .s 686 (.cut .s 685 (.composite 5) (.composite 2)) (.cut .s 687 (.composite 3) (.composite 2)))) .leaf)) .leaf)) (
+  .cut .s 729 (.cut .b 6 .leaf (.cut .s 712 .leaf (.cut .s 720 (.cut .s 716 (.cut .b 7 (.cut .s 714 .leaf (.cut .s 715 (.composite 5) (.composite 2))) .leaf) (.cut .b 7 (.cut .s 718 (.cut .s 717 (.composite 3) (.composite 2)) .leaf) .leaf)) (.cut .s 724 (.cut .b 7 .leaf (.cut .s 722 (.cut .s 721 (.composite 7) (.composite 2)) (.cut .s 723 (.composite 3) (.composite 2)))) (.cut .b 7 .leaf (.cut .s 726 (.cut .s 725 (.composite 5) (.composite 2)) .leaf)))))) .leaf))) (.cut .b 5 (.cut .s 696 .leaf (.cut .s 729 .leaf (.cut .s 747 .leaf (.cut .c 4 (.cut .s 756 .leaf (.cut .s 761 .leaf (.cut .s 763 (.cut .s 762 (.composite 2) (.composite 7)) .leaf))) .leaf)))) .leaf)) (.cut .c 3 .leaf (.cut .b 5 (.cut .s 851 (.cut .s 806 (.cut .s 786 (.cut .c 4 .leaf (.cut .s 776 .leaf (.cut .s 781 .leaf (.cut .s 783 (.cut .s 782 (.composite 2) (.composite 3)) (.cut .s 784 (.composite 2) (.cut .s 785 (.composite 5) (.composite 2))))))) .leaf) .leaf) .leaf) .leaf))))) (.cut .b 4 .leaf (.cut .s 1918 (.cut .s 1278 (.cut .c 3 .leaf (.cut .b 5 .leaf (.cut .s 1095 (
+  .cut .s 1022 (.cut .b 6 (.cut .s 989 .leaf (.cut .c 4 (.cut .s 1005 (.cut .s 997 (.cut .s 993 .leaf (.cut .s 995 (.cut .s 994 (.composite 2) (.composite 5)) (.cut .s 996 (.composite 2) .leaf))) .leaf) .leaf) .leaf)) .leaf) (.cut .b 6 (.cut .s 1057 (.cut .c 4 .leaf (.cut .s 1039 (.cut .s 1030 .leaf (.cut .s 1034 (.cut .s 1032 (.cut .c 5 (.cut .s 1031 .leaf (.composite 2)) .leaf) (.cut .c 5 .leaf (.cut .s 1033 .leaf (.composite 2)))) (.cut .s 1036 (.cut .c 5 .leaf (.cut .s 1035 (.composite 3) (.composite 2))) .leaf))) .leaf)) .leaf) (.cut .s 1057 .leaf (
+  .cut .c 4 (.cut .s 1076 (.cut .s 1066 (.cut .b 7 (.cut .s 1061 (.cut .s 1059 .leaf (.cut .s 1060 (.composite 2) (.cut .d 2 .leaf .leaf))) .leaf) .leaf) (.cut .b 7 .leaf (.cut .s 1071 .leaf (.cut .s 1073 .leaf (.cut .s 1074 (.composite 2) (.cut .b 8 (.cut .s 1075 (.composite 5) (.composite 2)) .leaf)))))) (.cut .s 1085 (.cut .b 7 .leaf (.cut .s 1080 (.cut .s 1078 (.cut .b 8 .leaf (.cut .s 1077 (.composite 3) (.composite 2))) .leaf) .leaf)) .leaf)) .leaf)))) (.cut .s 1180 (.cut .b 6 .leaf (
+  .cut .s 1136 (.cut .c 4 .leaf (.cut .s 1115 (.cut .s 1105 (.cut .b 7 (.cut .s 1100 (.cut .s 1097 .leaf (.cut .s 1098 (.composite 2) (.cut .c 5 (.cut .s 1099 (.composite 7) (.composite 2)) .leaf))) (.cut .s 1102 (.cut .c 5 (.cut .s 1101 (.composite 3) (.composite 2)) .leaf) (.cut .s 1103 (.cut .c 5 .leaf .leaf) (.cut .c 5 .leaf (.cut .s 1104 (.composite 2) (.composite 5)))))) .leaf) (.cut .b 7 .leaf .leaf)) (.cut .s 1125 (.cut .b 7 .leaf (
+  .cut .s 1120 (.cut .s 1117 (.cut .b 8 (.cut .c 5 (.cut .s 1116 (.composite 2) (.cut .d 2 .leaf .leaf)) .leaf) .leaf) (.cut .s 1118 (.composite 2) (.cut .b 8 (.cut .c 5 .leaf (.cut .s 1119 (.composite 3) (.composite 2))) (.cut .c 5 (.cut .s 1119 (.composite 3) (.composite 2)) .leaf)))) (.cut .s 1122 (.cut .b 8 .leaf (.cut .c 5 .leaf (.cut .s 1121 (.composite 19) (.composite 2)))) (.cut .s 1123 (.cut .b 8 .leaf (.cut .c 5 .leaf (.cut .d 2 (.cut .b 9 .leaf .leaf) .leaf))) (.cut .b 8 .leaf (.cut .c 5 .leaf (.cut .s 1124 (.composite 2) (.composite 3)))))))) .leaf))) .leaf)) .leaf)))) .leaf) .leaf))))))) (.cut .b 3 (.cut .s 238 (.cut .c 2 (.cut .a 5 (.cut .s 158 .leaf (.cut .s 190 (.cut .s 173 (.cut .s 165 .leaf (.cut .s 169 (.cut .s 167 .leaf (.cut .s 168 (.composite 2) (.composite 13))) (.cut .s 171 (.cut .s 170 (.composite 2) (.composite 3)) .leaf))) .leaf) .leaf)) .leaf) .leaf) (
+  .cut .c 2 (.cut .a 5 .leaf (.cut .s 478 (.cut .s 318 .leaf (.cut .a 6 (.cut .s 382 .leaf (.cut .s 425 .leaf (.cut .s 450 (.cut .s 437 .leaf (.cut .s 443 .leaf (.cut .s 446 (.cut .s 444 (.composite 2) (.cut .s 445 (.composite 5) (.composite 2))) .leaf))) .leaf))) .leaf)) (.cut .s 958 (.cut .a 6 .leaf .leaf) (.cut .a 6 .leaf (.cut .s 1918 (
+  .cut .a 7 (.cut .s 1278 (.cut .s 1095 (.cut .s 1022 (.cut .s 989 (.cut .s 973 (.cut .s 965 .leaf (.cut .s 969 .leaf (.cut .s 971 (.cut .s 970 (.composite 2) (.cut .d 2 .leaf .leaf)) .leaf))) .leaf) .leaf) .leaf) .leaf) .leaf) (.cut .s 1278 .leaf (.cut .s 1534 .leaf (.cut .a 8 (.cut .s 1705 (.cut .s 1615 (.cut .s 1573 .leaf (.cut .s 1594 .leaf (.cut .s 1604 (.cut .s 1599 .leaf (.cut .s 1601 .leaf (.cut .s 1602 (.composite 2) (.cut .s 1603 (.composite 7) (.composite 2))))) .leaf))) .leaf) .leaf) .leaf)))) (.cut .a 7 .leaf (.cut .s 3838 (
+  .cut .s 2558 (.cut .a 8 .leaf (.cut .s 2192 (.cut .a 9 (.cut .s 2046 .leaf (.cut .s 2117 (.cut .s 2081 (.cut .s 2063 (.cut .s 2054 (.cut .s 2050 (.cut .s 2048 (.cut .s 2047 (.composite 23) (.composite 2)) (.cut .s 2049 (.composite 3) (.composite 2))) .leaf) .leaf) .leaf) .leaf) .leaf)) .leaf) (.cut .a 9 .leaf (.cut .s 2361 (
+  .cut .s 2273 (.cut .a 10 (.cut .s 2232 .leaf (.cut .s 2252 .leaf (.cut .s 2262 (.cut .s 2257 (.cut .s 2254 .leaf (.cut .s 2255 (.composite 5) (.cut .s 2256 (.composite 2) (.composite 37)))) (.cut .s 2259 (.cut .s 2258 (.composite 2) (.composite 3)) .leaf)) .leaf))) .leaf) (.cut .a 10 .leaf (.cut .s 2316 .leaf (.cut .s 2338 (.cut .a 11 (.cut .s 2327 .leaf (.cut .s 2332 .leaf (.cut .s 2335 .leaf (.cut .s 2336 (.composite 2) (.cut .s 2337 (.composite 3) (.composite 2)))))) .leaf) (.cut .a 11 .leaf .leaf))))) (.cut .s 2456 (.cut .a 10 .leaf (.cut .s 2408 (.cut .s 2384 (.cut .a 11 .leaf (
+  .cut .s 2372 (.cut .a 12 (.cut .s 2366 (.cut .s 2363 .leaf (.cut .s 2364 (.composite 2) (.cut .s 2365 (.composite 5) (.composite 2)))) .leaf) .leaf) (.cut .a 12 .leaf (.cut .s 2378 (.cut .s 2375 (.cut .a 13 (.cut .s 2373 (.composite 3) (.cut .s 2374 (.composite 2) (.composite 5))) .leaf) (.cut .a 13 .leaf (.cut .s 2376 (.composite 2) (.cut .s 2377 .leaf (.composite 2))))) (.cut .s 2381 (.cut .a 13 .leaf (.cut .s 2379 (.composite 3) (.cut .s 2380 (.composite 2) .leaf))) .leaf))))) .leaf) .leaf)) .leaf))))) .leaf) .leaf))))))) (.cut .a 5 (.cut .s 478 .leaf (.cut .s 958 .leaf (.cut .s 1918 .leaf (.cut .s 3838 .leaf (.cut .c 3 (.cut .s 7678 .leaf (
+  .cut .s 15358 .leaf (.cut .s 30718 (.cut .s 20478 .leaf (.cut .s 24574 .leaf (.cut .s 27305 .leaf (.cut .s 28911 (.cut .s 28085 .leaf (.cut .s 28492 .leaf (.cut .s 28700 .leaf (.cut .s 28805 (.cut .s 28752 (.cut .s 28726 .leaf (.cut .s 28739 (.cut .s 28732 (.cut .s 28729 (.cut .s 28727 (.composite 23) (.cut .s 28728 (.composite 2) .leaf)) (.cut .s 28730 (.composite 2) (.cut .s 28731 (.composite 3) (.composite 2)))) .leaf) .leaf)) .leaf) .leaf)))) .leaf)))) .leaf))) .leaf))))) .leaf))) .leaf))))))))))) (initial 13) = true := by decide +kernel
 
-private def tree_5_17_0 : Tree :=
-  .cut .b 2 (.cut .s 24 (.cut .s 20 (.cut .a 4 .leaf (.cut .s 18 (.composite 2) (.cut .s 19 (.cut .a 5 .leaf (.cut .c 2 .leaf (.cut .d 2 .leaf .leaf))) (.composite 2)))) .leaf) .leaf) (.cut .s 24 .leaf (.cut .a 4 (.cut .s 29 (.cut .b 3 (.cut .s 26 .leaf (.cut .s 27 (.composite 3) (.cut .c 2 (.cut .s 28 (.composite 2) .leaf) .leaf))) .leaf) (.cut .b 3 (.cut .s 32 (.cut .s 30 (.composite 2) (.cut .c 2 .leaf (.cut .s 31 .leaf (.composite 2)))) (.cut .s 34 (.cut .c 2 .leaf (.cut .s 33 (.composite 3) (.composite 2))) .leaf)) .leaf)) .leaf))
 
-private def tree_5_17_1 : Tree :=
-  .cut .s 42 (.cut .s 39 (.cut .c 2 (.cut .s 37 .leaf (.cut .s 38 (.composite 2) (.composite 3))) .leaf) (.cut .c 2 (.cut .s 40 (.composite 2) (.cut .b 4 .leaf (.cut .s 41 (.cut .d 2 (.cut .b 5 .leaf .leaf) .leaf) (.composite 2)))) .leaf)) (.cut .s 45 (.cut .c 2 .leaf (.cut .s 43 .leaf (.cut .b 4 (.cut .s 44 (.composite 2) (.composite 3)) .leaf))) (.cut .c 2 .leaf (.cut .s 47 (.cut .b 4 .leaf (.cut .s 46 (.composite 2) .leaf)) (.cut .b 4 .leaf (.cut .s 48 (.composite 2) (.composite 7))))))
 
-private def tree_5_17_2 : Tree :=
-  .cut .a 5 (.cut .s 54 (.cut .c 2 .leaf (.cut .s 51 (.cut .s 50 (.composite 2) (.composite 3)) (.cut .s 52 (.composite 2) (.cut .s 53 (.cut .d 2 .leaf (.cut .c 3 .leaf .leaf)) (.composite 2))))) .leaf) (.cut .s 54 (.cut .c 2 (.cut .s 51 .leaf (.cut .a 6 (.cut .s 52 (.composite 2) (.cut .s 53 (.cut .d 2 .leaf .leaf) (.composite 2))) .leaf)) .leaf) (.cut .c 2 (.cut .a 6 .leaf (.cut .s 56 (.cut .s 55 (.composite 5) (.composite 2)) (.cut .s 57 (.composite 3) (.cut .s 58 (.composite 2) .leaf)))) .leaf))
 
-private def tree_5_17_3 : Tree :=
-  .cut .s 66 (.cut .s 62 .leaf (.cut .a 6 (.cut .s 64 (.cut .s 63 (.composite 3) (.composite 2)) (.cut .s 65 (.composite 5) (.composite 2))) .leaf)) (.cut .a 6 .leaf (.cut .s 70 (.cut .s 68 .leaf (.cut .s 69 (.composite 3) (.composite 2))) (.cut .s 72 (.cut .a 7 (.cut .s 71 (.cut .c 3 .leaf (.cut .d 2 .leaf .leaf)) (.composite 2)) (.cut .s 71 .leaf (.composite 2))) (.cut .a 7 .leaf (.cut .s 73 (.cut .c 3 (.cut .a 8 .leaf (.cut .d 2 .leaf .leaf)) (.cut .a 8 (.cut .d 2 .leaf .leaf) .leaf)) (.composite 2))))))
 
-private def tree_5_17_4 : Tree :=
-  .cut .s 49 (.cut .b 3 (.cut .s 42 .leaf (.cut .a 5 (.cut .s 45 (.cut .c 2 (.cut .s 43 .leaf (.cut .s 44 (.composite 2) (.composite 3))) .leaf) (.cut .c 2 .leaf .leaf)) .leaf)) .leaf) (.cut .b 3 (.cut .s 59 tree_5_17_2 (.cut .a 5 .leaf (.cut .c 2 .leaf tree_5_17_3))) (.cut .s 59 .leaf (.cut .a 5 (.cut .c 2 (.cut .s 66 (.cut .s 62 .leaf (.cut .b 4 (.cut .s 64 .leaf (.cut .s 65 (.composite 5) (.composite 2))) .leaf)) (.cut .b 4 (.cut .s 70 (.cut .s 68 (.cut .s 67 (.cut .d 2 .leaf .leaf) (.composite 2)) .leaf) .leaf) (.cut .s 70 .leaf (.cut .s 72 .leaf (.cut .s 73 .leaf (.composite 2)))))) .leaf) .leaf)))
 
-private def tree_5_17_5 : Tree :=
-  .cut .a 5 (.cut .c 2 (.cut .s 85 (.cut .b 4 .leaf (.cut .s 79 (.cut .s 76 (.cut .s 75 (.composite 3) (.composite 2)) (.cut .s 77 (.composite 7) .leaf)) .leaf)) .leaf) (.cut .s 85 .leaf (.cut .b 4 (.cut .s 92 (.cut .s 88 (.cut .s 86 (.composite 2) (.cut .s 87 (.composite 3) (.composite 2))) .leaf) .leaf) (.cut .s 92 .leaf (.cut .s 96 .leaf (.cut .s 98 .leaf (.cut .b 5 (.cut .s 99 (.composite 3) (.composite 2)) .leaf))))))) (.cut .c 2 (.cut .s 85 .leaf (.cut .b 4 (.cut .s 92 (.cut .a 6 (.cut .s 88 (.cut .s 86 (.composite 2) (.cut .s 87 (.composite 3) (.composite 2))) .leaf) .leaf) (.cut .a 6 .leaf (.cut .s 96 .leaf (.cut .a 7 (.cut .s 98 (.cut .s 97 .leaf (.composite 2)) (.cut .s 99 (.composite 3) (.composite 2))) .leaf)))) .leaf)) .leaf)
 
-private def tree_5_17_6 : Tree :=
-  .cut .a 6 (.cut .s 109 (.cut .s 104 (.cut .s 102 (.cut .b 5 (.cut .s 101 .leaf (.composite 2)) .leaf) (.cut .b 5 .leaf .leaf)) (.cut .s 106 (.cut .b 5 .leaf (.cut .s 105 (.composite 3) (.composite 2))) .leaf)) .leaf) (.cut .s 109 .leaf (.cut .s 114 .leaf (.cut .a 7 (.cut .s 117 (.cut .b 5 (.cut .s 115 (.composite 5) (.cut .s 116 (.composite 2) (.composite 3))) .leaf) (.cut .b 5 .leaf (.cut .s 118 (.composite 2) (.cut .s 119 (.composite 7) (.composite 2))))) .leaf)))
 
-private def tree_5_17_7 : Tree :=
-  .cut .s 129 (.cut .b 5 .leaf (.cut .s 127 (.cut .a 8 (.cut .b 6 (.cut .d 2 .leaf .leaf) .leaf) .leaf) (.cut .a 8 (.cut .s 128 (.composite 2) (.composite 3)) (.cut .s 128 (.composite 2) (.composite 3))))) (.cut .b 5 .leaf (.cut .s 131 (.cut .a 8 .leaf (.cut .s 130 (.composite 2) (.cut .b 6 (.cut .a 9 .leaf (.cut .d 2 .leaf (.cut .a 10 .leaf .leaf))) (.cut .a 9 (.cut .d 2 .leaf .leaf) (.cut .d 2 (.cut .a 10 (.cut .b 7 .leaf .leaf) .leaf) .leaf))))) (.cut .a 8 .leaf (.cut .s 132 (.composite 2) (.composite 7)))))
 
-private def tree_5_17_8 : Tree :=
-  .cut .s 126 (.cut .a 7 (.cut .s 123 (.cut .b 5 .leaf (.cut .s 121 (.composite 11) (.cut .s 122 (.composite 2) (.composite 3)))) .leaf) (.cut .s 123 (.cut .b 5 (.cut .s 121 (.composite 11) (.cut .a 8 (.cut .s 122 (.composite 2) (.composite 3)) .leaf)) .leaf) (.cut .b 5 (.cut .s 124 (.composite 2) (.cut .a 8 .leaf (.cut .s 125 (.composite 5) (.composite 2)))) (.cut .s 124 (.composite 2) (.cut .a 8 (.cut .s 125 (.composite 5) (.composite 2)) .leaf))))) (.cut .a 7 .leaf tree_5_17_7)
 
-private def tree_5_17_9 : Tree :=
-  .cut .a 6 (.cut .s 133 (.cut .s 126 (.cut .s 123 .leaf (.cut .s 124 (.composite 2) (.cut .c 3 (.cut .s 125 (.composite 5) (.composite 2)) .leaf))) (.cut .s 129 (.cut .s 127 (.cut .c 3 (.cut .d 2 .leaf .leaf) .leaf) (.cut .c 3 .leaf (.cut .s 128 (.composite 2) (.composite 3)))) (.cut .s 131 (.cut .c 3 .leaf (.cut .s 130 (.composite 2) (.cut .d 2 .leaf (.cut .c 4 .leaf .leaf)))) .leaf))) .leaf) (.cut .s 133 .leaf (.cut .s 141 .leaf (.cut .a 7 (.cut .s 145 .leaf (.cut .s 147 .leaf (.cut .c 3 (.cut .s 148 (.composite 2) (.cut .s 149 .leaf (.composite 2))) .leaf))) .leaf)))
 
-private def tree_5_17_10 : Tree :=
-  .cut .a 5 (.cut .c 2 .leaf (.cut .s 120 (.cut .b 4 .leaf (.cut .s 109 (.cut .s 104 (.cut .s 102 (.cut .b 5 (.cut .s 101 (.cut .c 3 .leaf .leaf) (.composite 2)) (.cut .s 101 .leaf (.composite 2))) (.cut .b 5 .leaf (.cut .s 103 (.cut .c 3 (.cut .d 2 (.cut .b 6 .leaf .leaf) .leaf) .leaf) (.composite 2)))) (.cut .s 106 (.cut .b 5 .leaf (.cut .s 105 (.composite 3) (.composite 2))) .leaf)) .leaf)) .leaf)) (.cut .c 2 (.cut .s 120 (.cut .b 4 (.cut .a 6 .leaf (.cut .s 109 (.cut .s 104 (.cut .a 7 .leaf (.cut .s 102 (.cut .s 101 .leaf (.composite 2)) (.cut .s 103 (.cut .a 8 (.cut .d 2 .leaf .leaf) .leaf) (.composite 2)))) (.cut .a 7 .leaf (.cut .s 106 (.cut .s 105 (.composite 3) (.composite 2)) .leaf))) .leaf)) tree_5_17_6) (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 133 tree_5_17_8 .leaf)))) (.cut .s 120 .leaf (.cut .b 4 tree_5_17_9 .leaf)))
 
-private def tree_5_17_11 : Tree :=
-  .cut .s 166 (.cut .s 163 (.cut .c 3 (.cut .a 8 .leaf (.cut .s 161 (.composite 7) (.cut .s 162 (.composite 2) .leaf))) .leaf) (.cut .c 3 (.cut .a 8 .leaf (.cut .s 164 (.composite 2) (.cut .s 165 (.composite 3) (.composite 2)))) (.cut .a 8 (.cut .s 164 (.composite 2) (.cut .s 165 (.composite 3) (.composite 2))) .leaf))) (.cut .s 169 (.cut .c 3 .leaf (.cut .a 8 .leaf (.cut .s 167 .leaf (.cut .s 168 (.composite 2) (.composite 13))))) (.cut .c 3 .leaf (.cut .a 8 .leaf (.cut .s 170 (.composite 2) (.cut .s 171 (.composite 3) (.composite 2))))))
 
-private def tree_5_17_12 : Tree :=
-  .cut .s 166 (.cut .b 5 (.cut .s 163 (.cut .c 3 .leaf (.cut .s 161 (.composite 7) (.cut .s 162 (.composite 2) (.cut .d 2 .leaf .leaf)))) .leaf) (.cut .s 163 .leaf (.cut .c 3 (.cut .s 164 (.composite 2) (.cut .s 165 (.composite 3) (.composite 2))) .leaf))) (.cut .b 5 .leaf (.cut .s 169 (.cut .c 3 (.cut .s 167 (.cut .b 6 .leaf (.cut .d 2 (.cut .b 7 .leaf .leaf) .leaf)) (.cut .s 168 (.composite 2) (.composite 13))) .leaf) (.cut .c 3 .leaf (.cut .s 170 (.composite 2) (.cut .s 171 (.composite 3) (.composite 2))))))
 
-private def tree_5_17_13 : Tree :=
-  .cut .a 6 (.cut .s 172 (.cut .s 160 (.cut .s 155 .leaf (.cut .b 5 (.cut .s 157 (.cut .c 3 (.cut .s 156 (.composite 2) .leaf) .leaf) (.cut .c 3 (.cut .s 158 (.composite 2) .leaf) .leaf)) .leaf)) tree_5_17_12) (.cut .s 185 (.cut .s 178 (.cut .b 5 .leaf (.cut .s 175 (.cut .c 3 .leaf (.cut .s 173 (.cut .b 6 .leaf (.cut .d 2 (.cut .b 7 (.cut .c 4 .leaf .leaf) .leaf) .leaf)) (.cut .s 174 (.composite 2) (.composite 5)))) .leaf)) .leaf) .leaf)) (.cut .s 172 .leaf (.cut .s 185 .leaf (.cut .a 7 (.cut .s 193 .leaf (.cut .b 5 (.cut .s 197 (.cut .c 3 (.cut .s 195 (.cut .s 194 (.composite 2) (.composite 3)) .leaf) .leaf) (.cut .c 3 .leaf .leaf)) .leaf)) .leaf)))
 
-private def tree_5_17_14 : Tree :=
-  .cut .s 210 (.cut .b 5 (.cut .s 205 (.cut .c 3 .leaf (.cut .s 203 (.cut .s 202 (.composite 2) (.composite 7)) (.cut .s 204 (.composite 2) (.composite 5)))) .leaf) (.cut .s 205 .leaf (.cut .c 3 (.cut .s 207 (.cut .b 6 (.cut .s 206 (.composite 2) (.composite 3)) .leaf) (.cut .s 208 (.composite 2) (.cut .b 6 .leaf (.cut .s 209 (.composite 11) (.composite 2))))) .leaf))) (.cut .b 5 .leaf (.cut .s 215 (.cut .c 3 (.cut .s 212 (.cut .b 6 .leaf (.cut .s 211 (.cut .d 2 .leaf (.cut .b 7 .leaf .leaf)) (.composite 2))) .leaf) .leaf) (.cut .c 3 .leaf (.cut .s 217 (.cut .b 6 (.cut .s 216 (.composite 2) (.composite 7)) .leaf) (.cut .s 218 (.composite 2) (.cut .b 6 .leaf (.cut .s 219 (.composite 3) (.composite 2))))))))
 
-private def tree_5_17_15 : Tree :=
-  .cut .s 225 (.cut .c 3 (.cut .a 8 .leaf (.cut .s 222 (.cut .a 9 .leaf (.cut .s 221 (.composite 13) (.composite 2))) .leaf)) (.cut .a 8 (.cut .s 222 (.cut .s 221 (.composite 13) (.composite 2)) .leaf) .leaf)) (.cut .c 3 .leaf (.cut .a 8 .leaf (.cut .s 228 (.cut .s 226 (.composite 2) (.cut .a 9 (.cut .s 227 .leaf (.composite 2)) .leaf)) (.cut .s 229 (.cut .a 9 (.cut .d 2 .leaf (.cut .c 4 .leaf .leaf)) .leaf) (.cut .a 9 .leaf (.cut .s 230 (.composite 2) (.composite 3)))))))
 
-private def tree_5_17_16 : Tree :=
-  .cut .s 236 (.cut .a 8 .leaf (.cut .s 233 (.cut .b 6 (.cut .a 9 (.cut .s 232 (.composite 2) .leaf) .leaf) .leaf) (.cut .b 6 (.cut .s 234 (.composite 2) (.cut .a 9 .leaf (.cut .s 235 (.composite 5) (.composite 2)))) (.cut .s 234 (.composite 2) (.cut .a 9 (.cut .s 235 (.composite 5) (.composite 2)) .leaf))))) (.cut .a 8 .leaf (.cut .s 239 (.cut .b 6 (.cut .s 237 (.composite 3) (.cut .a 9 .leaf (.cut .s 238 (.composite 2) .leaf))) (.cut .s 237 (.composite 3) (.cut .a 9 (.cut .s 238 (.composite 2) .leaf) (.cut .s 238 (.composite 2) .leaf)))) (.cut .b 6 .leaf (.cut .s 240 (.composite 2) (.cut .a 9 .leaf (.cut .s 241 (.cut .a 10 (.cut .d 2 .leaf (.cut .b 7 .leaf .leaf)) (.cut .d 2 (.cut .b 7 .leaf .leaf) .leaf)) (.composite 2)))))))
 
-private def tree_5_17_17 : Tree :=
-  .cut .b 5 (.cut .c 3 .leaf (.cut .s 236 (.cut .a 8 .leaf (.cut .s 233 (.cut .a 9 .leaf (.cut .s 232 (.composite 2) (.cut .a 10 .leaf (.cut .d 2 .leaf (.cut .c 4 .leaf (.cut .a 11 .leaf (.cut .a 12 (.cut .c 5 .leaf .leaf) .leaf))))))) .leaf)) .leaf)) (.cut .c 3 tree_5_17_16 (.cut .s 236 .leaf (.cut .a 8 (.cut .s 239 (.cut .b 6 (.cut .s 237 (.composite 3) (.cut .s 238 (.composite 2) .leaf)) .leaf) (.cut .b 6 .leaf (.cut .s 240 (.composite 2) (.cut .s 241 (.cut .d 2 (.cut .b 7 (.cut .c 4 .leaf .leaf) .leaf) .leaf) (.composite 2))))) .leaf)))
 
-private def tree_5_17_18 : Tree :=
-  .cut .a 7 (.cut .s 231 (.cut .b 5 .leaf (.cut .s 225 (.cut .c 3 .leaf (.cut .s 222 (.cut .b 6 .leaf (.cut .s 221 (.composite 13) (.composite 2))) .leaf)) .leaf)) .leaf) (.cut .s 231 (.cut .b 5 tree_5_17_15 (.cut .s 225 .leaf (.cut .c 3 (.cut .a 8 (.cut .s 228 (.cut .s 226 (.composite 2) (.cut .b 6 (.cut .s 227 (.cut .d 2 .leaf .leaf) (.composite 2)) .leaf)) (.cut .b 6 .leaf (.cut .s 229 .leaf (.cut .s 230 (.composite 2) (.composite 3))))) .leaf) .leaf))) tree_5_17_17)
 
-private def tree_5_17_19 : Tree :=
-  .cut .s 251 (.cut .b 6 (.cut .a 9 .leaf (.cut .s 249 (.composite 3) (.cut .s 250 (.composite 2) (.cut .a 10 .leaf (.cut .d 2 .leaf (.cut .c 4 .leaf (.cut .a 11 .leaf (.cut .a 12 .leaf (.cut .a 13 (.cut .c 5 .leaf .leaf) .leaf))))))))) (.cut .a 9 (.cut .s 249 (.composite 3) (.cut .s 250 (.composite 2) (.cut .d 2 .leaf (.cut .b 7 .leaf (.cut .c 4 .leaf .leaf))))) (.cut .s 249 (.composite 3) (.cut .s 250 (.composite 2) .leaf)))) (.cut .s 253 (.cut .b 6 .leaf (.cut .a 9 .leaf (.cut .s 252 (.composite 2) (.composite 11)))) (.cut .b 6 .leaf (.cut .a 9 .leaf (.cut .s 254 (.composite 2) (.composite 3)))))
 
-private def tree_5_17_20 : Tree :=
-  .cut .s 248 (.cut .c 3 .leaf (.cut .a 8 (.cut .s 245 (.cut .b 6 .leaf (.cut .s 243 (.composite 3) .leaf)) .leaf) (.cut .s 245 (.cut .b 6 (.cut .a 9 (.cut .s 243 (.composite 3) (.cut .s 244 (.composite 2) (.composite 5))) .leaf) .leaf) (.cut .b 6 (.cut .a 9 (.cut .s 246 (.composite 2) .leaf) (.cut .s 246 (.composite 2) (.cut .s 247 (.composite 13) (.composite 2)))) (.cut .a 9 (.cut .s 246 (.composite 2) (.cut .s 247 (.composite 13) (.composite 2))) .leaf))))) (.cut .c 3 .leaf (.cut .a 8 .leaf tree_5_17_19))
 
-private def tree_5_17_21 : Tree :=
-  .cut .s 242 (.cut .s 220 (.cut .a 7 tree_5_17_14 (.cut .s 210 .leaf (.cut .b 5 (.cut .s 215 (.cut .c 3 (.cut .a 8 (.cut .s 212 (.cut .s 211 .leaf (.composite 2)) .leaf) .leaf) .leaf) (.cut .c 3 (.cut .a 8 .leaf (.cut .s 217 (.cut .a 9 (.cut .s 216 (.composite 2) (.composite 7)) .leaf) (.cut .s 218 (.composite 2) (.cut .a 9 .leaf (.cut .s 219 (.composite 3) (.composite 2)))))) .leaf)) .leaf))) tree_5_17_18) (.cut .s 269 (.cut .a 7 .leaf (.cut .s 255 (.cut .b 5 .leaf tree_5_17_20) (.cut .b 5 .leaf (.cut .s 262 (.cut .c 3 .leaf (.cut .a 8 .leaf (.cut .s 258 (.cut .b 6 .leaf (.cut .a 9 .leaf (.cut .s 256 (.composite 2) .leaf))) .leaf))) .leaf)))) .leaf)
 
-private def tree_5_17_22 : Tree :=
-  .cut .s 201 (.cut .b 4 (.cut .a 6 .leaf (.cut .s 172 (.cut .s 160 (.cut .a 7 (.cut .s 155 (.cut .s 152 (.cut .c 3 .leaf .leaf) (.cut .c 3 .leaf (.cut .s 153 (.composite 3) (.cut .s 154 (.composite 2) (.composite 5))))) .leaf) (.cut .s 155 .leaf (.cut .s 157 .leaf (.cut .c 3 (.cut .a 8 (.cut .s 158 (.composite 2) (.cut .s 159 (.composite 3) (.composite 2))) .leaf) .leaf)))) (.cut .a 7 .leaf tree_5_17_11)) .leaf)) tree_5_17_13) (.cut .b 4 .leaf (.cut .a 6 .leaf tree_5_17_21))
 
-private def tree_5_17_23 : Tree :=
-  .cut .s 36 (.cut .a 3 (.cut .b 2 .leaf (.cut .s 24 (.cut .s 20 (.cut .s 18 (.composite 2) (.cut .b 3 .leaf (.cut .s 19 (.cut .c 2 .leaf (.cut .d 2 .leaf (.cut .b 4 .leaf .leaf))) (.composite 2)))) .leaf) .leaf)) tree_5_17_0) (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .s 74 (.cut .a 4 (.cut .s 49 (.cut .b 3 .leaf tree_5_17_1) .leaf) tree_5_17_4) (.cut .a 4 .leaf (.cut .s 150 (.cut .b 3 .leaf (.cut .s 100 tree_5_17_5 tree_5_17_10)) (.cut .b 3 .leaf (.cut .s 302 (.cut .a 5 .leaf (.cut .c 2 .leaf tree_5_17_22)) .leaf)))))))
 
-private def tree_5_17 : Tree :=
-  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 .leaf tree_5_17_23)))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem accepted_5_17 : check 5 17 tree_5_17 (initial 17) = true := by decide +kernel
+private theorem accepted_5_17 : check 5 17 (
+  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 .leaf (
+  .cut .s 36 (.cut .a 3 (.cut .b 2 .leaf (.cut .s 24 (.cut .s 20 (.cut .s 18 (.composite 2) (.cut .b 3 .leaf (.cut .s 19 (.cut .c 2 .leaf (.cut .d 2 .leaf (.cut .b 4 .leaf .leaf))) (.composite 2)))) .leaf) .leaf)) (
+  .cut .b 2 (.cut .s 24 (.cut .s 20 (.cut .a 4 .leaf (.cut .s 18 (.composite 2) (.cut .s 19 (.cut .a 5 .leaf (.cut .c 2 .leaf (.cut .d 2 .leaf .leaf))) (.composite 2)))) .leaf) .leaf) (.cut .s 24 .leaf (.cut .a 4 (.cut .s 29 (.cut .b 3 (.cut .s 26 .leaf (.cut .s 27 (.composite 3) (.cut .c 2 (.cut .s 28 (.composite 2) .leaf) .leaf))) .leaf) (.cut .b 3 (.cut .s 32 (.cut .s 30 (.composite 2) (.cut .c 2 .leaf (.cut .s 31 .leaf (.composite 2)))) (.cut .s 34 (.cut .c 2 .leaf (.cut .s 33 (.composite 3) (.composite 2))) .leaf)) .leaf)) .leaf)))) (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .s 74 (.cut .a 4 (.cut .s 49 (.cut .b 3 .leaf (
+  .cut .s 42 (.cut .s 39 (.cut .c 2 (.cut .s 37 .leaf (.cut .s 38 (.composite 2) (.composite 3))) .leaf) (.cut .c 2 (.cut .s 40 (.composite 2) (.cut .b 4 .leaf (.cut .s 41 (.cut .d 2 (.cut .b 5 .leaf .leaf) .leaf) (.composite 2)))) .leaf)) (.cut .s 45 (.cut .c 2 .leaf (.cut .s 43 .leaf (.cut .b 4 (.cut .s 44 (.composite 2) (.composite 3)) .leaf))) (.cut .c 2 .leaf (.cut .s 47 (.cut .b 4 .leaf (.cut .s 46 (.composite 2) .leaf)) (.cut .b 4 .leaf (.cut .s 48 (.composite 2) (.composite 7)))))))) .leaf) (
+  .cut .s 49 (.cut .b 3 (.cut .s 42 .leaf (.cut .a 5 (.cut .s 45 (.cut .c 2 (.cut .s 43 .leaf (.cut .s 44 (.composite 2) (.composite 3))) .leaf) (.cut .c 2 .leaf .leaf)) .leaf)) .leaf) (.cut .b 3 (.cut .s 59 (
+  .cut .a 5 (.cut .s 54 (.cut .c 2 .leaf (.cut .s 51 (.cut .s 50 (.composite 2) (.composite 3)) (.cut .s 52 (.composite 2) (.cut .s 53 (.cut .d 2 .leaf (.cut .c 3 .leaf .leaf)) (.composite 2))))) .leaf) (.cut .s 54 (.cut .c 2 (.cut .s 51 .leaf (.cut .a 6 (.cut .s 52 (.composite 2) (.cut .s 53 (.cut .d 2 .leaf .leaf) (.composite 2))) .leaf)) .leaf) (.cut .c 2 (.cut .a 6 .leaf (.cut .s 56 (.cut .s 55 (.composite 5) (.composite 2)) (.cut .s 57 (.composite 3) (.cut .s 58 (.composite 2) .leaf)))) .leaf))) (.cut .a 5 .leaf (.cut .c 2 .leaf (
+  .cut .s 66 (.cut .s 62 .leaf (.cut .a 6 (.cut .s 64 (.cut .s 63 (.composite 3) (.composite 2)) (.cut .s 65 (.composite 5) (.composite 2))) .leaf)) (.cut .a 6 .leaf (.cut .s 70 (.cut .s 68 .leaf (.cut .s 69 (.composite 3) (.composite 2))) (.cut .s 72 (.cut .a 7 (.cut .s 71 (.cut .c 3 .leaf (.cut .d 2 .leaf .leaf)) (.composite 2)) (.cut .s 71 .leaf (.composite 2))) (.cut .a 7 .leaf (.cut .s 73 (.cut .c 3 (.cut .a 8 .leaf (.cut .d 2 .leaf .leaf)) (.cut .a 8 (.cut .d 2 .leaf .leaf) .leaf)) (.composite 2)))))))))) (.cut .s 59 .leaf (.cut .a 5 (.cut .c 2 (.cut .s 66 (.cut .s 62 .leaf (.cut .b 4 (.cut .s 64 .leaf (.cut .s 65 (.composite 5) (.composite 2))) .leaf)) (.cut .b 4 (.cut .s 70 (.cut .s 68 (.cut .s 67 (.cut .d 2 .leaf .leaf) (.composite 2)) .leaf) .leaf) (.cut .s 70 .leaf (.cut .s 72 .leaf (.cut .s 73 .leaf (.composite 2)))))) .leaf) .leaf))))) (.cut .a 4 .leaf (.cut .s 150 (.cut .b 3 .leaf (.cut .s 100 (
+  .cut .a 5 (.cut .c 2 (.cut .s 85 (.cut .b 4 .leaf (.cut .s 79 (.cut .s 76 (.cut .s 75 (.composite 3) (.composite 2)) (.cut .s 77 (.composite 7) .leaf)) .leaf)) .leaf) (.cut .s 85 .leaf (.cut .b 4 (.cut .s 92 (.cut .s 88 (.cut .s 86 (.composite 2) (.cut .s 87 (.composite 3) (.composite 2))) .leaf) .leaf) (.cut .s 92 .leaf (.cut .s 96 .leaf (.cut .s 98 .leaf (.cut .b 5 (.cut .s 99 (.composite 3) (.composite 2)) .leaf))))))) (.cut .c 2 (.cut .s 85 .leaf (.cut .b 4 (.cut .s 92 (.cut .a 6 (.cut .s 88 (.cut .s 86 (.composite 2) (.cut .s 87 (.composite 3) (.composite 2))) .leaf) .leaf) (.cut .a 6 .leaf (.cut .s 96 .leaf (.cut .a 7 (.cut .s 98 (.cut .s 97 .leaf (.composite 2)) (.cut .s 99 (.composite 3) (.composite 2))) .leaf)))) .leaf)) .leaf)) (
+  .cut .a 5 (.cut .c 2 .leaf (.cut .s 120 (.cut .b 4 .leaf (.cut .s 109 (.cut .s 104 (.cut .s 102 (.cut .b 5 (.cut .s 101 (.cut .c 3 .leaf .leaf) (.composite 2)) (.cut .s 101 .leaf (.composite 2))) (.cut .b 5 .leaf (.cut .s 103 (.cut .c 3 (.cut .d 2 (.cut .b 6 .leaf .leaf) .leaf) .leaf) (.composite 2)))) (.cut .s 106 (.cut .b 5 .leaf (.cut .s 105 (.composite 3) (.composite 2))) .leaf)) .leaf)) .leaf)) (.cut .c 2 (.cut .s 120 (.cut .b 4 (.cut .a 6 .leaf (.cut .s 109 (.cut .s 104 (.cut .a 7 .leaf (.cut .s 102 (.cut .s 101 .leaf (.composite 2)) (.cut .s 103 (.cut .a 8 (.cut .d 2 .leaf .leaf) .leaf) (.composite 2)))) (.cut .a 7 .leaf (.cut .s 106 (.cut .s 105 (.composite 3) (.composite 2)) .leaf))) .leaf)) (
+  .cut .a 6 (.cut .s 109 (.cut .s 104 (.cut .s 102 (.cut .b 5 (.cut .s 101 .leaf (.composite 2)) .leaf) (.cut .b 5 .leaf .leaf)) (.cut .s 106 (.cut .b 5 .leaf (.cut .s 105 (.composite 3) (.composite 2))) .leaf)) .leaf) (.cut .s 109 .leaf (.cut .s 114 .leaf (.cut .a 7 (.cut .s 117 (.cut .b 5 (.cut .s 115 (.composite 5) (.cut .s 116 (.composite 2) (.composite 3))) .leaf) (.cut .b 5 .leaf (.cut .s 118 (.composite 2) (.cut .s 119 (.composite 7) (.composite 2))))) .leaf))))) (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 133 (
+  .cut .s 126 (.cut .a 7 (.cut .s 123 (.cut .b 5 .leaf (.cut .s 121 (.composite 11) (.cut .s 122 (.composite 2) (.composite 3)))) .leaf) (.cut .s 123 (.cut .b 5 (.cut .s 121 (.composite 11) (.cut .a 8 (.cut .s 122 (.composite 2) (.composite 3)) .leaf)) .leaf) (.cut .b 5 (.cut .s 124 (.composite 2) (.cut .a 8 .leaf (.cut .s 125 (.composite 5) (.composite 2)))) (.cut .s 124 (.composite 2) (.cut .a 8 (.cut .s 125 (.composite 5) (.composite 2)) .leaf))))) (.cut .a 7 .leaf (
+  .cut .s 129 (.cut .b 5 .leaf (.cut .s 127 (.cut .a 8 (.cut .b 6 (.cut .d 2 .leaf .leaf) .leaf) .leaf) (.cut .a 8 (.cut .s 128 (.composite 2) (.composite 3)) (.cut .s 128 (.composite 2) (.composite 3))))) (.cut .b 5 .leaf (.cut .s 131 (.cut .a 8 .leaf (.cut .s 130 (.composite 2) (.cut .b 6 (.cut .a 9 .leaf (.cut .d 2 .leaf (.cut .a 10 .leaf .leaf))) (.cut .a 9 (.cut .d 2 .leaf .leaf) (.cut .d 2 (.cut .a 10 (.cut .b 7 .leaf .leaf) .leaf) .leaf))))) (.cut .a 8 .leaf (.cut .s 132 (.composite 2) (.composite 7)))))))) .leaf)))) (.cut .s 120 .leaf (.cut .b 4 (
+  .cut .a 6 (.cut .s 133 (.cut .s 126 (.cut .s 123 .leaf (.cut .s 124 (.composite 2) (.cut .c 3 (.cut .s 125 (.composite 5) (.composite 2)) .leaf))) (.cut .s 129 (.cut .s 127 (.cut .c 3 (.cut .d 2 .leaf .leaf) .leaf) (.cut .c 3 .leaf (.cut .s 128 (.composite 2) (.composite 3)))) (.cut .s 131 (.cut .c 3 .leaf (.cut .s 130 (.composite 2) (.cut .d 2 .leaf (.cut .c 4 .leaf .leaf)))) .leaf))) .leaf) (.cut .s 133 .leaf (.cut .s 141 .leaf (.cut .a 7 (.cut .s 145 .leaf (.cut .s 147 .leaf (.cut .c 3 (.cut .s 148 (.composite 2) (.cut .s 149 .leaf (.composite 2))) .leaf))) .leaf)))) .leaf)))))) (.cut .b 3 .leaf (.cut .s 302 (.cut .a 5 .leaf (.cut .c 2 .leaf (
+  .cut .s 201 (.cut .b 4 (.cut .a 6 .leaf (.cut .s 172 (.cut .s 160 (.cut .a 7 (.cut .s 155 (.cut .s 152 (.cut .c 3 .leaf .leaf) (.cut .c 3 .leaf (.cut .s 153 (.composite 3) (.cut .s 154 (.composite 2) (.composite 5))))) .leaf) (.cut .s 155 .leaf (.cut .s 157 .leaf (.cut .c 3 (.cut .a 8 (.cut .s 158 (.composite 2) (.cut .s 159 (.composite 3) (.composite 2))) .leaf) .leaf)))) (.cut .a 7 .leaf (
+  .cut .s 166 (.cut .s 163 (.cut .c 3 (.cut .a 8 .leaf (.cut .s 161 (.composite 7) (.cut .s 162 (.composite 2) .leaf))) .leaf) (.cut .c 3 (.cut .a 8 .leaf (.cut .s 164 (.composite 2) (.cut .s 165 (.composite 3) (.composite 2)))) (.cut .a 8 (.cut .s 164 (.composite 2) (.cut .s 165 (.composite 3) (.composite 2))) .leaf))) (.cut .s 169 (.cut .c 3 .leaf (.cut .a 8 .leaf (.cut .s 167 .leaf (.cut .s 168 (.composite 2) (.composite 13))))) (.cut .c 3 .leaf (.cut .a 8 .leaf (.cut .s 170 (.composite 2) (.cut .s 171 (.composite 3) (.composite 2))))))))) .leaf)) (
+  .cut .a 6 (.cut .s 172 (.cut .s 160 (.cut .s 155 .leaf (.cut .b 5 (.cut .s 157 (.cut .c 3 (.cut .s 156 (.composite 2) .leaf) .leaf) (.cut .c 3 (.cut .s 158 (.composite 2) .leaf) .leaf)) .leaf)) (
+  .cut .s 166 (.cut .b 5 (.cut .s 163 (.cut .c 3 .leaf (.cut .s 161 (.composite 7) (.cut .s 162 (.composite 2) (.cut .d 2 .leaf .leaf)))) .leaf) (.cut .s 163 .leaf (.cut .c 3 (.cut .s 164 (.composite 2) (.cut .s 165 (.composite 3) (.composite 2))) .leaf))) (.cut .b 5 .leaf (.cut .s 169 (.cut .c 3 (.cut .s 167 (.cut .b 6 .leaf (.cut .d 2 (.cut .b 7 .leaf .leaf) .leaf)) (.cut .s 168 (.composite 2) (.composite 13))) .leaf) (.cut .c 3 .leaf (.cut .s 170 (.composite 2) (.cut .s 171 (.composite 3) (.composite 2)))))))) (.cut .s 185 (.cut .s 178 (.cut .b 5 .leaf (.cut .s 175 (.cut .c 3 .leaf (.cut .s 173 (.cut .b 6 .leaf (.cut .d 2 (.cut .b 7 (.cut .c 4 .leaf .leaf) .leaf) .leaf)) (.cut .s 174 (.composite 2) (.composite 5)))) .leaf)) .leaf) .leaf)) (.cut .s 172 .leaf (.cut .s 185 .leaf (.cut .a 7 (.cut .s 193 .leaf (.cut .b 5 (.cut .s 197 (.cut .c 3 (.cut .s 195 (.cut .s 194 (.composite 2) (.composite 3)) .leaf) .leaf) (.cut .c 3 .leaf .leaf)) .leaf)) .leaf))))) (.cut .b 4 .leaf (.cut .a 6 .leaf (
+  .cut .s 242 (.cut .s 220 (.cut .a 7 (
+  .cut .s 210 (.cut .b 5 (.cut .s 205 (.cut .c 3 .leaf (.cut .s 203 (.cut .s 202 (.composite 2) (.composite 7)) (.cut .s 204 (.composite 2) (.composite 5)))) .leaf) (.cut .s 205 .leaf (.cut .c 3 (.cut .s 207 (.cut .b 6 (.cut .s 206 (.composite 2) (.composite 3)) .leaf) (.cut .s 208 (.composite 2) (.cut .b 6 .leaf (.cut .s 209 (.composite 11) (.composite 2))))) .leaf))) (.cut .b 5 .leaf (.cut .s 215 (.cut .c 3 (.cut .s 212 (.cut .b 6 .leaf (.cut .s 211 (.cut .d 2 .leaf (.cut .b 7 .leaf .leaf)) (.composite 2))) .leaf) .leaf) (.cut .c 3 .leaf (.cut .s 217 (.cut .b 6 (.cut .s 216 (.composite 2) (.composite 7)) .leaf) (.cut .s 218 (.composite 2) (.cut .b 6 .leaf (.cut .s 219 (.composite 3) (.composite 2))))))))) (.cut .s 210 .leaf (.cut .b 5 (.cut .s 215 (.cut .c 3 (.cut .a 8 (.cut .s 212 (.cut .s 211 .leaf (.composite 2)) .leaf) .leaf) .leaf) (.cut .c 3 (.cut .a 8 .leaf (.cut .s 217 (.cut .a 9 (.cut .s 216 (.composite 2) (.composite 7)) .leaf) (.cut .s 218 (.composite 2) (.cut .a 9 .leaf (.cut .s 219 (.composite 3) (.composite 2)))))) .leaf)) .leaf))) (
+  .cut .a 7 (.cut .s 231 (.cut .b 5 .leaf (.cut .s 225 (.cut .c 3 .leaf (.cut .s 222 (.cut .b 6 .leaf (.cut .s 221 (.composite 13) (.composite 2))) .leaf)) .leaf)) .leaf) (.cut .s 231 (.cut .b 5 (
+  .cut .s 225 (.cut .c 3 (.cut .a 8 .leaf (.cut .s 222 (.cut .a 9 .leaf (.cut .s 221 (.composite 13) (.composite 2))) .leaf)) (.cut .a 8 (.cut .s 222 (.cut .s 221 (.composite 13) (.composite 2)) .leaf) .leaf)) (.cut .c 3 .leaf (.cut .a 8 .leaf (.cut .s 228 (.cut .s 226 (.composite 2) (.cut .a 9 (.cut .s 227 .leaf (.composite 2)) .leaf)) (.cut .s 229 (.cut .a 9 (.cut .d 2 .leaf (.cut .c 4 .leaf .leaf)) .leaf) (.cut .a 9 .leaf (.cut .s 230 (.composite 2) (.composite 3)))))))) (.cut .s 225 .leaf (.cut .c 3 (.cut .a 8 (.cut .s 228 (.cut .s 226 (.composite 2) (.cut .b 6 (.cut .s 227 (.cut .d 2 .leaf .leaf) (.composite 2)) .leaf)) (.cut .b 6 .leaf (.cut .s 229 .leaf (.cut .s 230 (.composite 2) (.composite 3))))) .leaf) .leaf))) (
+  .cut .b 5 (.cut .c 3 .leaf (.cut .s 236 (.cut .a 8 .leaf (.cut .s 233 (.cut .a 9 .leaf (.cut .s 232 (.composite 2) (.cut .a 10 .leaf (.cut .d 2 .leaf (.cut .c 4 .leaf (.cut .a 11 .leaf (.cut .a 12 (.cut .c 5 .leaf .leaf) .leaf))))))) .leaf)) .leaf)) (.cut .c 3 (
+  .cut .s 236 (.cut .a 8 .leaf (.cut .s 233 (.cut .b 6 (.cut .a 9 (.cut .s 232 (.composite 2) .leaf) .leaf) .leaf) (.cut .b 6 (.cut .s 234 (.composite 2) (.cut .a 9 .leaf (.cut .s 235 (.composite 5) (.composite 2)))) (.cut .s 234 (.composite 2) (.cut .a 9 (.cut .s 235 (.composite 5) (.composite 2)) .leaf))))) (.cut .a 8 .leaf (.cut .s 239 (.cut .b 6 (.cut .s 237 (.composite 3) (.cut .a 9 .leaf (.cut .s 238 (.composite 2) .leaf))) (.cut .s 237 (.composite 3) (.cut .a 9 (.cut .s 238 (.composite 2) .leaf) (.cut .s 238 (.composite 2) .leaf)))) (.cut .b 6 .leaf (.cut .s 240 (.composite 2) (.cut .a 9 .leaf (.cut .s 241 (.cut .a 10 (.cut .d 2 .leaf (.cut .b 7 .leaf .leaf)) (.cut .d 2 (.cut .b 7 .leaf .leaf) .leaf)) (.composite 2)))))))) (.cut .s 236 .leaf (.cut .a 8 (.cut .s 239 (.cut .b 6 (.cut .s 237 (.composite 3) (.cut .s 238 (.composite 2) .leaf)) .leaf) (.cut .b 6 .leaf (.cut .s 240 (.composite 2) (.cut .s 241 (.cut .d 2 (.cut .b 7 (.cut .c 4 .leaf .leaf) .leaf) .leaf) (.composite 2))))) .leaf))))))) (.cut .s 269 (.cut .a 7 .leaf (.cut .s 255 (.cut .b 5 .leaf (
+  .cut .s 248 (.cut .c 3 .leaf (.cut .a 8 (.cut .s 245 (.cut .b 6 .leaf (.cut .s 243 (.composite 3) .leaf)) .leaf) (.cut .s 245 (.cut .b 6 (.cut .a 9 (.cut .s 243 (.composite 3) (.cut .s 244 (.composite 2) (.composite 5))) .leaf) .leaf) (.cut .b 6 (.cut .a 9 (.cut .s 246 (.composite 2) .leaf) (.cut .s 246 (.composite 2) (.cut .s 247 (.composite 13) (.composite 2)))) (.cut .a 9 (.cut .s 246 (.composite 2) (.cut .s 247 (.composite 13) (.composite 2))) .leaf))))) (.cut .c 3 .leaf (.cut .a 8 .leaf (
+  .cut .s 251 (.cut .b 6 (.cut .a 9 .leaf (.cut .s 249 (.composite 3) (.cut .s 250 (.composite 2) (.cut .a 10 .leaf (.cut .d 2 .leaf (.cut .c 4 .leaf (.cut .a 11 .leaf (.cut .a 12 .leaf (.cut .a 13 (.cut .c 5 .leaf .leaf) .leaf))))))))) (.cut .a 9 (.cut .s 249 (.composite 3) (.cut .s 250 (.composite 2) (.cut .d 2 .leaf (.cut .b 7 .leaf (.cut .c 4 .leaf .leaf))))) (.cut .s 249 (.composite 3) (.cut .s 250 (.composite 2) .leaf)))) (.cut .s 253 (.cut .b 6 .leaf (.cut .a 9 .leaf (.cut .s 252 (.composite 2) (.composite 11)))) (.cut .b 6 .leaf (.cut .a 9 .leaf (.cut .s 254 (.composite 2) (.composite 3)))))))))) (.cut .b 5 .leaf (.cut .s 262 (.cut .c 3 .leaf (.cut .a 8 .leaf (.cut .s 258 (.cut .b 6 .leaf (.cut .a 9 .leaf (.cut .s 256 (.composite 2) .leaf))) .leaf))) .leaf)))) .leaf))))))) .leaf)))))))))))) (initial 17) = true := by decide +kernel
 
-private def tree_5_19_0 : Tree :=
-  .cut .s 32 (.cut .b 3 (.cut .s 29 (.cut .s 27 (.composite 3) .leaf) .leaf) (.cut .s 29 .leaf (.cut .s 30 (.composite 2) (.cut .s 31 .leaf (.composite 2))))) (.cut .b 3 .leaf (.cut .s 36 (.cut .s 34 (.cut .c 2 (.cut .s 33 (.composite 3) (.composite 2)) (.cut .s 33 (.composite 3) (.composite 2))) (.cut .c 2 .leaf (.cut .s 35 (.composite 5) (.composite 2)))) (.cut .s 38 (.cut .c 2 .leaf (.cut .s 37 (.cut .b 4 .leaf (.cut .d 2 .leaf (.cut .b 5 (.cut .c 3 .leaf .leaf) .leaf))) (.composite 2))) .leaf)))
 
-private def tree_5_19_1 : Tree :=
-  .cut .s 26 (.cut .a 4 (.cut .s 22 .leaf (.cut .b 3 (.cut .s 24 (.cut .s 23 .leaf (.composite 2)) (.cut .s 25 (.composite 5) (.composite 2))) .leaf)) .leaf) (.cut .a 4 tree_5_19_0 (.cut .s 32 .leaf (.cut .b 3 (.cut .s 36 (.cut .a 5 (.cut .s 34 (.cut .c 2 (.cut .s 33 (.composite 3) (.composite 2)) .leaf) (.cut .c 2 (.cut .s 35 (.composite 5) (.composite 2)) .leaf)) .leaf) (.cut .a 5 (.cut .s 38 (.cut .c 2 .leaf (.cut .s 37 .leaf (.composite 2))) (.cut .c 2 .leaf (.cut .s 39 (.composite 3) (.composite 2)))) (.cut .s 38 .leaf (.cut .c 2 (.cut .s 39 (.composite 3) (.composite 2)) .leaf)))) .leaf)))
 
-private def tree_5_19_2 : Tree :=
-  .cut .s 46 (.cut .a 5 .leaf (.cut .s 43 (.cut .c 2 (.cut .s 41 (.cut .a 6 .leaf .leaf) (.cut .a 6 .leaf (.cut .s 42 (.composite 2) (.cut .a 7 .leaf (.cut .d 2 (.cut .a 8 .leaf (.cut .a 9 .leaf .leaf)) .leaf))))) .leaf) (.cut .c 2 (.cut .s 44 (.composite 2) .leaf) (.cut .s 44 (.composite 2) (.cut .a 6 (.cut .s 45 (.composite 3) (.composite 2)) .leaf))))) (.cut .a 5 .leaf (.cut .s 50 (.cut .c 2 .leaf (.cut .s 48 (.cut .a 6 .leaf (.cut .s 47 .leaf (.composite 2))) (.cut .a 6 .leaf (.cut .s 49 (.composite 7) (.composite 2))))) .leaf))
 
-private def tree_5_19_3 : Tree :=
-  .cut .a 5 (.cut .s 59 (.cut .c 2 .leaf (.cut .b 4 (.cut .s 56 (.cut .s 55 (.composite 5) (.composite 2)) .leaf) .leaf)) (.cut .c 2 .leaf (.cut .b 4 .leaf (.cut .s 62 (.cut .s 60 (.composite 2) (.cut .s 61 (.cut .b 5 (.cut .d 2 .leaf .leaf) .leaf) (.composite 2))) (.cut .s 63 (.composite 3) .leaf))))) (.cut .s 59 (.cut .c 2 (.cut .b 4 (.cut .a 6 (.cut .s 56 .leaf (.cut .s 57 (.composite 3) (.cut .s 58 (.composite 2) .leaf))) .leaf) .leaf) .leaf) (.cut .c 2 (.cut .b 4 (.cut .a 6 .leaf (.cut .s 62 (.cut .s 60 (.composite 2) (.cut .s 61 .leaf (.composite 2))) (.cut .s 63 (.composite 3) (.cut .s 64 (.composite 2) (.composite 5))))) (.cut .a 6 (.cut .s 62 .leaf (.cut .s 63 (.composite 3) (.cut .s 64 (.composite 2) (.composite 5)))) .leaf)) .leaf))
 
-private def tree_5_19_4 : Tree :=
-  .cut .s 69 (.cut .a 6 (.cut .s 67 (.cut .s 66 (.composite 2) .leaf) .leaf) (.cut .s 67 .leaf (.cut .s 68 (.composite 2) (.composite 3)))) (.cut .a 6 .leaf (.cut .s 71 (.cut .a 7 (.cut .s 70 (.composite 2) (.cut .b 5 .leaf (.cut .d 2 .leaf .leaf))) (.cut .s 70 (.composite 2) .leaf)) (.cut .a 7 .leaf (.cut .s 72 (.composite 2) (.cut .b 5 (.cut .a 8 .leaf (.cut .d 2 .leaf (.cut .a 9 .leaf .leaf))) (.cut .a 8 (.cut .d 2 (.cut .b 6 .leaf .leaf) .leaf) .leaf))))))
 
-private def tree_5_19_5 : Tree :=
-  .cut .a 6 .leaf (.cut .s 77 (.cut .s 75 (.cut .a 7 (.cut .s 74 (.composite 2) (.composite 3)) .leaf) (.cut .a 7 (.cut .s 76 (.composite 2) (.composite 7)) (.cut .s 76 (.composite 2) (.composite 7)))) (.cut .s 79 (.cut .a 7 .leaf (.cut .s 78 (.composite 2) (.cut .a 8 (.cut .d 2 .leaf (.cut .c 3 .leaf .leaf)) (.cut .d 2 (.cut .c 3 (.cut .a 9 .leaf .leaf) .leaf) .leaf)))) (.cut .a 7 .leaf (.cut .s 80 (.composite 2) (.cut .s 81 (.composite 3) (.composite 2))))))
 
-private def tree_5_19_6 : Tree :=
-  .cut .s 73 (.cut .c 2 (.cut .b 4 .leaf tree_5_19_4) (.cut .b 4 (.cut .s 69 (.cut .a 6 (.cut .s 67 .leaf (.cut .s 68 (.composite 2) (.composite 3))) .leaf) (.cut .a 6 (.cut .s 71 (.cut .s 70 (.composite 2) .leaf) .leaf) .leaf)) .leaf)) (.cut .c 2 (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 77 (.cut .s 75 (.cut .a 7 .leaf (.cut .s 74 (.composite 2) (.composite 3))) .leaf) .leaf))) (.cut .b 4 tree_5_19_5 (.cut .a 6 (.cut .s 77 (.cut .s 75 .leaf (.cut .s 76 (.composite 2) (.composite 7))) (.cut .s 79 (.cut .s 78 (.composite 2) (.cut .b 5 (.cut .d 2 .leaf (.cut .c 3 .leaf .leaf)) .leaf)) (.cut .s 80 (.composite 2) (.cut .s 81 (.composite 3) (.composite 2))))) .leaf)))
 
-private def tree_5_19_7 : Tree :=
-  .cut .s 54 (.cut .b 3 tree_5_19_2 (.cut .s 46 .leaf (.cut .a 5 (.cut .s 50 (.cut .c 2 (.cut .s 48 (.cut .b 4 (.cut .s 47 .leaf (.composite 2)) .leaf) (.cut .b 4 .leaf .leaf)) .leaf) (.cut .c 2 (.cut .b 4 .leaf (.cut .s 52 (.cut .s 51 (.composite 3) (.composite 2)) (.cut .s 53 (.cut .b 5 .leaf (.cut .d 2 .leaf .leaf)) (.composite 2)))) (.cut .b 4 (.cut .s 52 .leaf (.cut .s 53 .leaf (.composite 2))) .leaf))) .leaf))) (.cut .b 3 .leaf (.cut .s 65 tree_5_19_3 (.cut .a 5 .leaf tree_5_19_6)))
 
-private def tree_5_19_8 : Tree :=
-  .cut .s 91 (.cut .a 7 (.cut .s 89 (.cut .b 5 .leaf (.cut .c 3 (.cut .d 2 .leaf (.cut .b 6 .leaf .leaf)) .leaf)) (.cut .b 5 .leaf (.cut .s 90 (.composite 2) (.composite 7)))) (.cut .s 89 (.cut .b 5 (.cut .a 8 (.cut .c 3 (.cut .d 2 .leaf .leaf) .leaf) .leaf) .leaf) (.cut .b 5 (.cut .s 90 (.composite 2) (.composite 7)) (.cut .s 90 (.composite 2) (.composite 7))))) (.cut .a 7 .leaf (.cut .s 92 (.composite 2) (.cut .b 5 .leaf (.cut .s 93 (.composite 3) (.composite 2)))))
 
-private def tree_5_19_9 : Tree :=
-  .cut .s 94 (.cut .c 2 .leaf (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 88 (.cut .s 85 (.cut .a 7 (.cut .s 83 .leaf (.cut .s 84 (.composite 2) (.composite 5))) .leaf) (.cut .a 7 (.cut .s 86 (.composite 2) (.cut .s 87 (.composite 3) (.composite 2))) (.cut .s 86 (.composite 2) (.cut .s 87 (.composite 3) (.composite 2))))) tree_5_19_8)))) (.cut .c 2 .leaf (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 101 (.cut .s 97 (.cut .a 7 .leaf (.cut .s 95 (.composite 5) (.cut .b 5 .leaf (.cut .s 96 (.composite 2) .leaf)))) .leaf) .leaf))))
 
-private def tree_5_19 : Tree :=
-  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 .leaf (.cut .s 40 (.cut .a 3 .leaf (.cut .b 2 .leaf tree_5_19_1)) (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .s 82 (.cut .a 4 .leaf tree_5_19_7) (.cut .a 4 .leaf (.cut .s 166 (.cut .b 3 .leaf (.cut .s 110 (.cut .a 5 .leaf tree_5_19_9) .leaf)) .leaf)))))))))
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem accepted_5_19 : check 5 19 tree_5_19 (initial 19) = true := by decide +kernel
 
-private def tree_5_23_0 : Tree :=
-  .cut .a 4 (.cut .s 27 (.cut .b 3 .leaf (.cut .s 25 (.cut .s 24 (.composite 2) (.composite 5)) (.cut .s 26 (.composite 2) (.composite 3)))) .leaf) (.cut .s 27 (.cut .b 3 (.cut .s 25 .leaf (.cut .a 5 (.cut .s 26 (.composite 2) (.composite 3)) .leaf)) .leaf) (.cut .b 3 (.cut .s 29 (.cut .a 5 (.cut .s 28 (.composite 2) .leaf) (.cut .s 28 (.composite 2) .leaf)) (.cut .a 5 .leaf (.cut .s 30 (.composite 2) (.cut .s 31 (.cut .c 2 (.cut .a 6 .leaf (.cut .d 2 (.cut .a 7 .leaf (.cut .a 8 .leaf .leaf)) .leaf)) .leaf) (.composite 2))))) .leaf))
 
-private def tree_5_23_1 : Tree :=
-  .cut .s 41 (.cut .c 2 (.cut .b 4 (.cut .a 6 .leaf (.cut .s 40 (.composite 2) (.cut .a 7 (.cut .d 2 .leaf .leaf) (.cut .d 2 (.cut .a 8 .leaf .leaf) .leaf)))) (.cut .a 6 (.cut .s 40 (.composite 2) (.cut .d 2 (.cut .b 5 .leaf .leaf) .leaf)) .leaf)) (.cut .b 4 (.cut .a 6 (.cut .s 40 (.composite 2) .leaf) .leaf) .leaf)) (.cut .c 2 (.cut .b 4 (.cut .a 6 .leaf (.cut .s 42 (.composite 2) .leaf)) (.cut .a 6 (.cut .s 42 (.composite 2) .leaf) (.cut .s 42 (.composite 2) (.cut .a 7 (.cut .d 2 (.cut .b 5 .leaf .leaf) .leaf) .leaf)))) (.cut .b 4 (.cut .a 6 (.cut .s 42 (.composite 2) .leaf) (.cut .s 42 (.composite 2) .leaf)) .leaf))
 
-private def tree_5_23_2 : Tree :=
-  .cut .s 43 tree_5_23_1 (.cut .s 45 (.cut .c 2 (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 44 (.composite 2) (.composite 3)))) (.cut .b 4 (.cut .a 6 .leaf (.cut .s 44 (.composite 2) (.composite 3))) (.cut .a 6 (.cut .s 44 (.composite 2) (.composite 3)) .leaf))) (.cut .c 2 .leaf (.cut .b 4 .leaf (.cut .a 6 (.cut .s 46 (.composite 2) .leaf) (.cut .s 46 (.composite 2) (.cut .s 47 (.cut .a 7 (.cut .d 2 (.cut .b 5 .leaf .leaf) .leaf) .leaf) (.composite 2)))))))
 
-private def tree_5_23_3 : Tree :=
-  .cut .s 39 (.cut .b 3 (.cut .s 35 (.cut .a 5 .leaf (.cut .s 33 (.composite 3) (.cut .s 34 (.composite 2) (.composite 5)))) .leaf) (.cut .s 35 (.cut .a 5 (.cut .s 33 (.composite 3) (.cut .s 34 (.composite 2) (.composite 5))) .leaf) (.cut .a 5 (.cut .s 37 (.cut .s 36 (.composite 2) (.cut .c 2 .leaf (.cut .b 4 .leaf .leaf))) (.cut .s 38 (.composite 2) (.composite 3))) (.cut .s 37 .leaf (.cut .s 38 (.composite 2) (.composite 3)))))) (.cut .b 3 .leaf (.cut .a 5 .leaf tree_5_23_2))
 
-private def tree_5_23 : Tree :=
-  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .c 1 .leaf (.cut .s 48 (.cut .s 32 tree_5_23_0 (.cut .a 4 .leaf tree_5_23_3)) (.cut .s 98 (.cut .a 4 .leaf (.cut .s 65 (.cut .b 3 .leaf (.cut .s 55 (.cut .a 5 .leaf (.cut .s 51 (.cut .c 2 .leaf (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 49 (.composite 7) (.cut .s 50 (.composite 2) (.composite 3)))))) .leaf)) .leaf)) .leaf)) .leaf)))))))
+
+
+
+
+
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem accepted_5_23 : check 5 23 tree_5_23 (initial 23) = true := by decide +kernel
+private theorem accepted_5_19 : check 5 19 (
+  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 .leaf (.cut .s 40 (.cut .a 3 .leaf (.cut .b 2 .leaf (
+  .cut .s 26 (.cut .a 4 (.cut .s 22 .leaf (.cut .b 3 (.cut .s 24 (.cut .s 23 .leaf (.composite 2)) (.cut .s 25 (.composite 5) (.composite 2))) .leaf)) .leaf) (.cut .a 4 (
+  .cut .s 32 (.cut .b 3 (.cut .s 29 (.cut .s 27 (.composite 3) .leaf) .leaf) (.cut .s 29 .leaf (.cut .s 30 (.composite 2) (.cut .s 31 .leaf (.composite 2))))) (.cut .b 3 .leaf (.cut .s 36 (.cut .s 34 (.cut .c 2 (.cut .s 33 (.composite 3) (.composite 2)) (.cut .s 33 (.composite 3) (.composite 2))) (.cut .c 2 .leaf (.cut .s 35 (.composite 5) (.composite 2)))) (.cut .s 38 (.cut .c 2 .leaf (.cut .s 37 (.cut .b 4 .leaf (.cut .d 2 .leaf (.cut .b 5 (.cut .c 3 .leaf .leaf) .leaf))) (.composite 2))) .leaf)))) (.cut .s 32 .leaf (.cut .b 3 (.cut .s 36 (.cut .a 5 (.cut .s 34 (.cut .c 2 (.cut .s 33 (.composite 3) (.composite 2)) .leaf) (.cut .c 2 (.cut .s 35 (.composite 5) (.composite 2)) .leaf)) .leaf) (.cut .a 5 (.cut .s 38 (.cut .c 2 .leaf (.cut .s 37 .leaf (.composite 2))) (.cut .c 2 .leaf (.cut .s 39 (.composite 3) (.composite 2)))) (.cut .s 38 .leaf (.cut .c 2 (.cut .s 39 (.composite 3) (.composite 2)) .leaf)))) .leaf)))))) (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .s 82 (.cut .a 4 .leaf (
+  .cut .s 54 (.cut .b 3 (
+  .cut .s 46 (.cut .a 5 .leaf (.cut .s 43 (.cut .c 2 (.cut .s 41 (.cut .a 6 .leaf .leaf) (.cut .a 6 .leaf (.cut .s 42 (.composite 2) (.cut .a 7 .leaf (.cut .d 2 (.cut .a 8 .leaf (.cut .a 9 .leaf .leaf)) .leaf))))) .leaf) (.cut .c 2 (.cut .s 44 (.composite 2) .leaf) (.cut .s 44 (.composite 2) (.cut .a 6 (.cut .s 45 (.composite 3) (.composite 2)) .leaf))))) (.cut .a 5 .leaf (.cut .s 50 (.cut .c 2 .leaf (.cut .s 48 (.cut .a 6 .leaf (.cut .s 47 .leaf (.composite 2))) (.cut .a 6 .leaf (.cut .s 49 (.composite 7) (.composite 2))))) .leaf))) (.cut .s 46 .leaf (.cut .a 5 (.cut .s 50 (.cut .c 2 (.cut .s 48 (.cut .b 4 (.cut .s 47 .leaf (.composite 2)) .leaf) (.cut .b 4 .leaf .leaf)) .leaf) (.cut .c 2 (.cut .b 4 .leaf (.cut .s 52 (.cut .s 51 (.composite 3) (.composite 2)) (.cut .s 53 (.cut .b 5 .leaf (.cut .d 2 .leaf .leaf)) (.composite 2)))) (.cut .b 4 (.cut .s 52 .leaf (.cut .s 53 .leaf (.composite 2))) .leaf))) .leaf))) (.cut .b 3 .leaf (.cut .s 65 (
+  .cut .a 5 (.cut .s 59 (.cut .c 2 .leaf (.cut .b 4 (.cut .s 56 (.cut .s 55 (.composite 5) (.composite 2)) .leaf) .leaf)) (.cut .c 2 .leaf (.cut .b 4 .leaf (.cut .s 62 (.cut .s 60 (.composite 2) (.cut .s 61 (.cut .b 5 (.cut .d 2 .leaf .leaf) .leaf) (.composite 2))) (.cut .s 63 (.composite 3) .leaf))))) (.cut .s 59 (.cut .c 2 (.cut .b 4 (.cut .a 6 (.cut .s 56 .leaf (.cut .s 57 (.composite 3) (.cut .s 58 (.composite 2) .leaf))) .leaf) .leaf) .leaf) (.cut .c 2 (.cut .b 4 (.cut .a 6 .leaf (.cut .s 62 (.cut .s 60 (.composite 2) (.cut .s 61 .leaf (.composite 2))) (.cut .s 63 (.composite 3) (.cut .s 64 (.composite 2) (.composite 5))))) (.cut .a 6 (.cut .s 62 .leaf (.cut .s 63 (.composite 3) (.cut .s 64 (.composite 2) (.composite 5)))) .leaf)) .leaf))) (.cut .a 5 .leaf (
+  .cut .s 73 (.cut .c 2 (.cut .b 4 .leaf (
+  .cut .s 69 (.cut .a 6 (.cut .s 67 (.cut .s 66 (.composite 2) .leaf) .leaf) (.cut .s 67 .leaf (.cut .s 68 (.composite 2) (.composite 3)))) (.cut .a 6 .leaf (.cut .s 71 (.cut .a 7 (.cut .s 70 (.composite 2) (.cut .b 5 .leaf (.cut .d 2 .leaf .leaf))) (.cut .s 70 (.composite 2) .leaf)) (.cut .a 7 .leaf (.cut .s 72 (.composite 2) (.cut .b 5 (.cut .a 8 .leaf (.cut .d 2 .leaf (.cut .a 9 .leaf .leaf))) (.cut .a 8 (.cut .d 2 (.cut .b 6 .leaf .leaf) .leaf) .leaf)))))))) (.cut .b 4 (.cut .s 69 (.cut .a 6 (.cut .s 67 .leaf (.cut .s 68 (.composite 2) (.composite 3))) .leaf) (.cut .a 6 (.cut .s 71 (.cut .s 70 (.composite 2) .leaf) .leaf) .leaf)) .leaf)) (.cut .c 2 (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 77 (.cut .s 75 (.cut .a 7 .leaf (.cut .s 74 (.composite 2) (.composite 3))) .leaf) .leaf))) (.cut .b 4 (
+  .cut .a 6 .leaf (.cut .s 77 (.cut .s 75 (.cut .a 7 (.cut .s 74 (.composite 2) (.composite 3)) .leaf) (.cut .a 7 (.cut .s 76 (.composite 2) (.composite 7)) (.cut .s 76 (.composite 2) (.composite 7)))) (.cut .s 79 (.cut .a 7 .leaf (.cut .s 78 (.composite 2) (.cut .a 8 (.cut .d 2 .leaf (.cut .c 3 .leaf .leaf)) (.cut .d 2 (.cut .c 3 (.cut .a 9 .leaf .leaf) .leaf) .leaf)))) (.cut .a 7 .leaf (.cut .s 80 (.composite 2) (.cut .s 81 (.composite 3) (.composite 2))))))) (.cut .a 6 (.cut .s 77 (.cut .s 75 .leaf (.cut .s 76 (.composite 2) (.composite 7))) (.cut .s 79 (.cut .s 78 (.composite 2) (.cut .b 5 (.cut .d 2 .leaf (.cut .c 3 .leaf .leaf)) .leaf)) (.cut .s 80 (.composite 2) (.cut .s 81 (.composite 3) (.composite 2))))) .leaf))))))))) (.cut .a 4 .leaf (.cut .s 166 (.cut .b 3 .leaf (.cut .s 110 (.cut .a 5 .leaf (
+  .cut .s 94 (.cut .c 2 .leaf (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 88 (.cut .s 85 (.cut .a 7 (.cut .s 83 .leaf (.cut .s 84 (.composite 2) (.composite 5))) .leaf) (.cut .a 7 (.cut .s 86 (.composite 2) (.cut .s 87 (.composite 3) (.composite 2))) (.cut .s 86 (.composite 2) (.cut .s 87 (.composite 3) (.composite 2))))) (
+  .cut .s 91 (.cut .a 7 (.cut .s 89 (.cut .b 5 .leaf (.cut .c 3 (.cut .d 2 .leaf (.cut .b 6 .leaf .leaf)) .leaf)) (.cut .b 5 .leaf (.cut .s 90 (.composite 2) (.composite 7)))) (.cut .s 89 (.cut .b 5 (.cut .a 8 (.cut .c 3 (.cut .d 2 .leaf .leaf) .leaf) .leaf) .leaf) (.cut .b 5 (.cut .s 90 (.composite 2) (.composite 7)) (.cut .s 90 (.composite 2) (.composite 7))))) (.cut .a 7 .leaf (.cut .s 92 (.composite 2) (.cut .b 5 .leaf (.cut .s 93 (.composite 3) (.composite 2)))))))))) (.cut .c 2 .leaf (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 101 (.cut .s 97 (.cut .a 7 .leaf (.cut .s 95 (.composite 5) (.cut .b 5 .leaf (.cut .s 96 (.composite 2) .leaf)))) .leaf) .leaf)))))) .leaf)) .leaf)))))))))) (initial 19) = true := by decide +kernel
 
-private def tree_5_29_0 : Tree :=
-  .cut .s 60 (.cut .s 40 (.cut .a 4 .leaf (.cut .s 34 (.cut .b 3 .leaf (.cut .s 31 (.cut .a 5 .leaf (.cut .s 30 (.composite 2) (.cut .b 4 (.cut .a 6 .leaf (.cut .c 2 (.cut .d 2 .leaf (.cut .a 7 .leaf (.cut .a 8 .leaf .leaf))) (.cut .d 2 (.cut .a 7 .leaf .leaf) .leaf))) (.cut .a 6 (.cut .c 2 (.cut .d 2 .leaf (.cut .b 5 .leaf .leaf)) .leaf) .leaf)))) (.cut .a 5 .leaf (.cut .s 32 (.composite 2) (.cut .s 33 (.composite 3) (.composite 2)))))) .leaf)) .leaf) .leaf
 
-private def tree_5_29 : Tree :=
-  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .c 1 .leaf tree_5_29_0)))))
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem accepted_5_29 : check 5 29 tree_5_29 (initial 29) = true := by decide +kernel
 
-private def tree_5_31 : Tree :=
-  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .c 1 .leaf (.cut .s 64 (.cut .s 42 (.cut .a 4 .leaf (.cut .b 3 .leaf (.cut .s 36 (.cut .a 5 .leaf (.cut .s 33 (.cut .s 32 (.composite 2) (.composite 3)) .leaf)) .leaf))) .leaf) .leaf))))))
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem accepted_5_31 : check 5 31 tree_5_31 (initial 31) = true := by decide +kernel
 
-private def tree_7_11_0 : Tree :=
-  .cut .s 19 (.cut .a 4 (.cut .s 17 (.cut .c 2 .leaf (.cut .d 2 (.cut .b 3 .leaf .leaf) .leaf)) (.cut .c 2 .leaf (.cut .s 18 (.composite 2) .leaf))) (.cut .s 17 .leaf (.cut .c 2 (.cut .s 18 (.composite 2) (.cut .a 5 (.cut .b 3 .leaf (.cut .d 2 .leaf .leaf)) (.cut .b 3 (.cut .d 2 (.cut .a 6 .leaf .leaf) .leaf) .leaf))) .leaf))) (.cut .a 4 .leaf (.cut .s 21 (.cut .c 2 (.cut .s 20 (.composite 2) (.composite 3)) (.cut .s 20 (.composite 2) (.composite 3))) (.cut .c 2 .leaf (.cut .s 22 (.composite 2) (.cut .a 5 (.cut .s 23 (.cut .b 3 .leaf (.cut .d 2 .leaf (.cut .c 3 .leaf .leaf))) (.composite 2)) (.cut .s 23 (.cut .b 3 (.cut .d 2 (.cut .a 6 .leaf (.cut .c 3 (.cut .a 7 .leaf (.cut .a 8 .leaf .leaf)) .leaf)) .leaf) .leaf) (.composite 2)))))))
 
-private def tree_7_11_1 : Tree :=
-  .cut .a 3 (.cut .s 16 (.cut .s 13 (.cut .b 2 .leaf (.cut .s 12 (.composite 2) .leaf)) .leaf) .leaf) (.cut .s 16 (.cut .s 13 (.cut .b 2 (.cut .s 12 (.composite 2) (.cut .a 4 (.cut .c 2 .leaf (.cut .d 2 .leaf .leaf)) (.cut .c 2 (.cut .d 2 (.cut .a 5 .leaf .leaf) .leaf) .leaf))) .leaf) (.cut .b 2 (.cut .s 14 (.composite 2) (.cut .a 4 .leaf (.cut .s 15 (.composite 3) (.composite 2)))) (.cut .s 14 (.composite 2) (.cut .a 4 (.cut .s 15 (.composite 3) (.composite 2)) .leaf)))) (.cut .b 2 .leaf tree_7_11_0))
 
-private def tree_7_11 : Tree :=
-  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 .leaf (.cut .s 24 tree_7_11_1 (.cut .a 3 .leaf (.cut .s 50 (.cut .b 2 .leaf (.cut .s 33 (.cut .a 4 .leaf (.cut .s 28 (.cut .c 2 .leaf (.cut .s 26 (.cut .a 5 .leaf (.cut .s 25 (.composite 5) (.composite 2))) .leaf)) .leaf)) .leaf)) .leaf))))))
+
+
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem accepted_7_11 : check 7 11 tree_7_11 (initial 11) = true := by decide +kernel
+private theorem accepted_5_23 : check 5 23 (
+  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .c 1 .leaf (.cut .s 48 (.cut .s 32 (
+  .cut .a 4 (.cut .s 27 (.cut .b 3 .leaf (.cut .s 25 (.cut .s 24 (.composite 2) (.composite 5)) (.cut .s 26 (.composite 2) (.composite 3)))) .leaf) (.cut .s 27 (.cut .b 3 (.cut .s 25 .leaf (.cut .a 5 (.cut .s 26 (.composite 2) (.composite 3)) .leaf)) .leaf) (.cut .b 3 (.cut .s 29 (.cut .a 5 (.cut .s 28 (.composite 2) .leaf) (.cut .s 28 (.composite 2) .leaf)) (.cut .a 5 .leaf (.cut .s 30 (.composite 2) (.cut .s 31 (.cut .c 2 (.cut .a 6 .leaf (.cut .d 2 (.cut .a 7 .leaf (.cut .a 8 .leaf .leaf)) .leaf)) .leaf) (.composite 2))))) .leaf))) (.cut .a 4 .leaf (
+  .cut .s 39 (.cut .b 3 (.cut .s 35 (.cut .a 5 .leaf (.cut .s 33 (.composite 3) (.cut .s 34 (.composite 2) (.composite 5)))) .leaf) (.cut .s 35 (.cut .a 5 (.cut .s 33 (.composite 3) (.cut .s 34 (.composite 2) (.composite 5))) .leaf) (.cut .a 5 (.cut .s 37 (.cut .s 36 (.composite 2) (.cut .c 2 .leaf (.cut .b 4 .leaf .leaf))) (.cut .s 38 (.composite 2) (.composite 3))) (.cut .s 37 .leaf (.cut .s 38 (.composite 2) (.composite 3)))))) (.cut .b 3 .leaf (.cut .a 5 .leaf (
+  .cut .s 43 (
+  .cut .s 41 (.cut .c 2 (.cut .b 4 (.cut .a 6 .leaf (.cut .s 40 (.composite 2) (.cut .a 7 (.cut .d 2 .leaf .leaf) (.cut .d 2 (.cut .a 8 .leaf .leaf) .leaf)))) (.cut .a 6 (.cut .s 40 (.composite 2) (.cut .d 2 (.cut .b 5 .leaf .leaf) .leaf)) .leaf)) (.cut .b 4 (.cut .a 6 (.cut .s 40 (.composite 2) .leaf) .leaf) .leaf)) (.cut .c 2 (.cut .b 4 (.cut .a 6 .leaf (.cut .s 42 (.composite 2) .leaf)) (.cut .a 6 (.cut .s 42 (.composite 2) .leaf) (.cut .s 42 (.composite 2) (.cut .a 7 (.cut .d 2 (.cut .b 5 .leaf .leaf) .leaf) .leaf)))) (.cut .b 4 (.cut .a 6 (.cut .s 42 (.composite 2) .leaf) (.cut .s 42 (.composite 2) .leaf)) .leaf))) (.cut .s 45 (.cut .c 2 (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 44 (.composite 2) (.composite 3)))) (.cut .b 4 (.cut .a 6 .leaf (.cut .s 44 (.composite 2) (.composite 3))) (.cut .a 6 (.cut .s 44 (.composite 2) (.composite 3)) .leaf))) (.cut .c 2 .leaf (.cut .b 4 .leaf (.cut .a 6 (.cut .s 46 (.composite 2) .leaf) (.cut .s 46 (.composite 2) (.cut .s 47 (.cut .a 7 (.cut .d 2 (.cut .b 5 .leaf .leaf) .leaf) .leaf) (.composite 2))))))))))))) (.cut .s 98 (.cut .a 4 .leaf (.cut .s 65 (.cut .b 3 .leaf (.cut .s 55 (.cut .a 5 .leaf (.cut .s 51 (.cut .c 2 .leaf (.cut .b 4 .leaf (.cut .a 6 .leaf (.cut .s 49 (.composite 7) (.cut .s 50 (.composite 2) (.composite 3)))))) .leaf)) .leaf)) .leaf)) .leaf)))))))) (initial 23) = true := by decide +kernel
 
-private def tree_7_13_0 : Tree :=
-  .cut .s 15 (.cut .a 4 (.cut .s 14 (.composite 2) (.composite 3)) (.cut .s 14 (.composite 2) (.composite 3))) (.cut .a 4 .leaf (.cut .s 16 (.composite 2) (.cut .s 17 (.cut .c 2 (.cut .a 5 .leaf (.cut .d 2 .leaf (.cut .b 3 .leaf (.cut .a 6 .leaf (.cut .a 7 (.cut .b 4 .leaf (.cut .d 3 .leaf .leaf)) (.cut .b 4 (.cut .d 3 (.cut .a 8 .leaf .leaf) .leaf) .leaf)))))) (.cut .a 5 (.cut .d 2 .leaf (.cut .b 3 .leaf .leaf)) (.cut .d 2 (.cut .b 3 (.cut .a 6 .leaf (.cut .a 7 .leaf (.cut .c 3 .leaf (.cut .a 8 .leaf .leaf)))) .leaf) .leaf))) (.composite 2))))
 
-private def tree_7_13_1 : Tree :=
-  .cut .s 18 (.cut .b 2 .leaf tree_7_13_0) (.cut .b 2 .leaf (.cut .s 22 (.cut .a 4 .leaf (.cut .s 20 (.cut .s 19 (.cut .c 2 .leaf (.cut .a 5 .leaf (.cut .b 3 .leaf (.cut .d 2 .leaf (.cut .a 6 .leaf (.cut .a 7 .leaf (.cut .c 3 (.cut .b 4 .leaf (.cut .a 8 .leaf (.cut .d 3 .leaf (.cut .b 5 (.cut .a 9 .leaf (.cut .a 10 .leaf .leaf)) .leaf)))) (.cut .b 4 (.cut .a 8 .leaf (.cut .d 3 .leaf (.cut .a 9 (.cut .c 4 .leaf .leaf) .leaf))) .leaf)))))))) (.composite 2)) .leaf)) .leaf))
 
-private def tree_7_13 : Tree :=
-  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 .leaf (.cut .s 28 (.cut .a 3 .leaf tree_7_13_1) .leaf))))
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem accepted_7_13 : check 7 13 tree_7_13 (initial 13) = true := by decide +kernel
-
-private def tree_7_17 : Tree := .leaf
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem accepted_7_17 : check 7 17 tree_7_17 (initial 17) = true := by decide +kernel
+private theorem accepted_5_29 : check 5 29 (
+  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .c 1 .leaf (
+  .cut .s 60 (.cut .s 40 (.cut .a 4 .leaf (.cut .s 34 (.cut .b 3 .leaf (.cut .s 31 (.cut .a 5 .leaf (.cut .s 30 (.composite 2) (.cut .b 4 (.cut .a 6 .leaf (.cut .c 2 (.cut .d 2 .leaf (.cut .a 7 .leaf (.cut .a 8 .leaf .leaf))) (.cut .d 2 (.cut .a 7 .leaf .leaf) .leaf))) (.cut .a 6 (.cut .c 2 (.cut .d 2 .leaf (.cut .b 5 .leaf .leaf)) .leaf) .leaf)))) (.cut .a 5 .leaf (.cut .s 32 (.composite 2) (.cut .s 33 (.composite 3) (.composite 2)))))) .leaf)) .leaf) .leaf))))))) (initial 29) = true := by decide +kernel
 
-private def tree_7_19 : Tree := .leaf
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem accepted_7_19 : check 7 19 tree_7_19 (initial 19) = true := by decide +kernel
-
-private def tree_7_23 : Tree := .leaf
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem accepted_7_23 : check 7 23 tree_7_23 (initial 23) = true := by decide +kernel
+private theorem accepted_5_31 : check 5 31 (
+  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .a 3 .leaf (.cut .b 2 .leaf (.cut .c 1 .leaf (.cut .s 64 (.cut .s 42 (.cut .a 4 .leaf (.cut .b 3 .leaf (.cut .s 36 (.cut .a 5 .leaf (.cut .s 33 (.cut .s 32 (.composite 2) (.composite 3)) .leaf)) .leaf))) .leaf) .leaf))))))) (initial 31) = true := by decide +kernel
 
-private def tree_7_29 : Tree := .leaf
+
+
+
+
+
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem accepted_7_29 : check 7 29 tree_7_29 (initial 29) = true := by decide +kernel
+private theorem accepted_7_11 : check 7 11 (
+  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 .leaf (.cut .s 24 (
+  .cut .a 3 (.cut .s 16 (.cut .s 13 (.cut .b 2 .leaf (.cut .s 12 (.composite 2) .leaf)) .leaf) .leaf) (.cut .s 16 (.cut .s 13 (.cut .b 2 (.cut .s 12 (.composite 2) (.cut .a 4 (.cut .c 2 .leaf (.cut .d 2 .leaf .leaf)) (.cut .c 2 (.cut .d 2 (.cut .a 5 .leaf .leaf) .leaf) .leaf))) .leaf) (.cut .b 2 (.cut .s 14 (.composite 2) (.cut .a 4 .leaf (.cut .s 15 (.composite 3) (.composite 2)))) (.cut .s 14 (.composite 2) (.cut .a 4 (.cut .s 15 (.composite 3) (.composite 2)) .leaf)))) (.cut .b 2 .leaf (
+  .cut .s 19 (.cut .a 4 (.cut .s 17 (.cut .c 2 .leaf (.cut .d 2 (.cut .b 3 .leaf .leaf) .leaf)) (.cut .c 2 .leaf (.cut .s 18 (.composite 2) .leaf))) (.cut .s 17 .leaf (.cut .c 2 (.cut .s 18 (.composite 2) (.cut .a 5 (.cut .b 3 .leaf (.cut .d 2 .leaf .leaf)) (.cut .b 3 (.cut .d 2 (.cut .a 6 .leaf .leaf) .leaf) .leaf))) .leaf))) (.cut .a 4 .leaf (.cut .s 21 (.cut .c 2 (.cut .s 20 (.composite 2) (.composite 3)) (.cut .s 20 (.composite 2) (.composite 3))) (.cut .c 2 .leaf (.cut .s 22 (.composite 2) (.cut .a 5 (.cut .s 23 (.cut .b 3 .leaf (.cut .d 2 .leaf (.cut .c 3 .leaf .leaf))) (.composite 2)) (.cut .s 23 (.cut .b 3 (.cut .d 2 (.cut .a 6 .leaf (.cut .c 3 (.cut .a 7 .leaf (.cut .a 8 .leaf .leaf)) .leaf)) .leaf) .leaf) (.composite 2))))))))))) (.cut .a 3 .leaf (.cut .s 50 (.cut .b 2 .leaf (.cut .s 33 (.cut .a 4 .leaf (.cut .s 28 (.cut .c 2 .leaf (.cut .s 26 (.cut .a 5 .leaf (.cut .s 25 (.composite 5) (.composite 2))) .leaf)) .leaf)) .leaf)) .leaf))))))) (initial 11) = true := by decide +kernel
 
-private def tree_7_31 : Tree := .leaf
+
+
+
+
+
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem accepted_7_31 : check 7 31 tree_7_31 (initial 31) = true := by decide +kernel
+private theorem accepted_7_13 : check 7 13 (
+  .cut .a 1 .leaf (.cut .b 1 .leaf (.cut .a 2 .leaf (.cut .c 1 .leaf (.cut .s 28 (.cut .a 3 .leaf (
+  .cut .s 18 (.cut .b 2 .leaf (
+  .cut .s 15 (.cut .a 4 (.cut .s 14 (.composite 2) (.composite 3)) (.cut .s 14 (.composite 2) (.composite 3))) (.cut .a 4 .leaf (.cut .s 16 (.composite 2) (.cut .s 17 (.cut .c 2 (.cut .a 5 .leaf (.cut .d 2 .leaf (.cut .b 3 .leaf (.cut .a 6 .leaf (.cut .a 7 (.cut .b 4 .leaf (.cut .d 3 .leaf .leaf)) (.cut .b 4 (.cut .d 3 (.cut .a 8 .leaf .leaf) .leaf) .leaf)))))) (.cut .a 5 (.cut .d 2 .leaf (.cut .b 3 .leaf .leaf)) (.cut .d 2 (.cut .b 3 (.cut .a 6 .leaf (.cut .a 7 .leaf (.cut .c 3 .leaf (.cut .a 8 .leaf .leaf)))) .leaf) .leaf))) (.composite 2)))))) (.cut .b 2 .leaf (.cut .s 22 (.cut .a 4 .leaf (.cut .s 20 (.cut .s 19 (.cut .c 2 .leaf (.cut .a 5 .leaf (.cut .b 3 .leaf (.cut .d 2 .leaf (.cut .a 6 .leaf (.cut .a 7 .leaf (.cut .c 3 (.cut .b 4 .leaf (.cut .a 8 .leaf (.cut .d 3 .leaf (.cut .b 5 (.cut .a 9 .leaf (.cut .a 10 .leaf .leaf)) .leaf)))) (.cut .b 4 (.cut .a 8 .leaf (.cut .d 3 .leaf (.cut .a 9 (.cut .c 4 .leaf .leaf) .leaf))) .leaf)))))))) (.composite 2)) .leaf)) .leaf)))) .leaf))))) (initial 13) = true := by decide +kernel
+
+
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 4000000 in
+private theorem accepted_7_17 : check 7 17 (.leaf) (initial 17) = true := by decide +kernel
+
+
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 4000000 in
+private theorem accepted_7_19 : check 7 19 (.leaf) (initial 19) = true := by decide +kernel
+
+
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 4000000 in
+private theorem accepted_7_23 : check 7 23 (.leaf) (initial 23) = true := by decide +kernel
+
+
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 4000000 in
+private theorem accepted_7_29 : check 7 29 (.leaf) (initial 29) = true := by decide +kernel
+
+
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 4000000 in
+private theorem accepted_7_31 : check 7 31 (.leaf) (initial 31) = true := by decide +kernel
 
 /- The prime-power decomposition here follows PanPapag and desenyon in the parent reductions. -/
 private theorem splitUnitary {m q : ℕ} (hm : 0 < m) (hq : IsPrimePow q)

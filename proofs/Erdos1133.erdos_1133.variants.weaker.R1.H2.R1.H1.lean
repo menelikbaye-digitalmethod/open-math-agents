@@ -1,45 +1,4 @@
 import OMAReductions.R_Erdos1133_erdos_1133_variants_weaker_R1_H2_R1
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.BigOperators.Pi
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Module.LinearMap.Defs
-import Mathlib.Algebra.Module.Pi
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Algebra.Order.Floor.Semiring
-import Mathlib.Analysis.Complex.Trigonometric
-import Mathlib.Analysis.Convex.Cone.Extension
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Normed.Group.Constructions
-import Mathlib.Analysis.Normed.Group.Real
-import Mathlib.Analysis.Normed.Module.Basic
-import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-import Mathlib.Data.Finset.Sort
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Fintype.EquivFin
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import Mathlib.LinearAlgebra.Isomorphisms
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Tactic.Convert
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FunProp
-import Mathlib.Tactic.GCongr
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Positivity.Basic
-import Mathlib.Tactic.Push
-import Mathlib.Tactic.Ring
-import Mathlib.Topology.MetricSpace.CoveringNumbers
 
 section
 
@@ -51,7 +10,7 @@ noncomputable def value {n : ℕ} (a : Fin (n+1) → ℝ) (x : ℝ) : ℝ :=
   ∑ k, a k * Real.cos ((k.val : ℝ) * x)
 
 /-- A finite cosine polynomial attains its global absolute maximum. -/
-theorem exists_peak {n : ℕ} (a : Fin (n+1) → ℝ) :
+theorem rx {n : ℕ} (a : Fin (n+1) → ℝ) :
     ∃ θ : ℝ, ∀ x : ℝ, |value a x| ≤ |value a θ| := by
   let P : Polynomial ℝ :=
     ∑ k : Fin (n+1), C (a k) * Chebyshev.T ℝ (k.val : ℤ)
@@ -73,13 +32,13 @@ theorem exists_peak {n : ℕ} (a : Fin (n+1) → ℝ) :
 
 /-- Negating the pointwise obstruction gives one dominating sampled node
 for each cosine polynomial, uniformly over all real evaluation angles. -/
-theorem norming_of_no_witness {n m : ℕ} (hm : 0 < m) {C : ℝ} (hC : 0 ≤ C)
+theorem sz {n m : ℕ} (hm : 0 < m) {C : ℝ} (hC : 0 ≤ C)
     (φ : Fin m → ℝ) (h : ¬ ∃ (a : Fin (n+1) → ℝ) (θ : ℝ),
       0 < |value a θ| ∧ ∀ i, C*|value a (φ i)| < |value a θ|) :
     ∀ a : Fin (n+1) → ℝ, ∃ i : Fin m, ∀ x, |value a x| ≤ C*|value a (φ i)| := by
   classical
   intro a
-  obtain ⟨θ, hpeak⟩ := exists_peak a
+  obtain ⟨θ, hpeak⟩ := rx a
   by_cases hθ : 0 < |value a θ|
   · have hi : ¬ ∀ i, C*|value a (φ i)| < |value a θ| := fun hh => h ⟨a,θ,hθ,hh⟩
     push Not at hi
@@ -97,11 +56,11 @@ theorem bounded_family {n m : ℕ} (hm : 0 < m) {C : ℝ} (hC : 0 ≤ C)
       (∀ a, 0 ≤ M a) ∧ (∀ a x, |value a x| ≤ M a) ∧
       ∀ a, ∃ i : Fin m, M a ≤ C*|value a (φ i)| := by
   classical
-  let θ := fun (a : Fin (n+1) → ℝ) => (exists_peak a).choose
+  let θ := fun (a : Fin (n+1) → ℝ) => (rx a).choose
   refine ⟨fun a => |value a (θ a)|, fun a => abs_nonneg _, fun a x =>
-    (exists_peak a).choose_spec x, ?_⟩
+    (rx a).choose_spec x, ?_⟩
   intro a
-  obtain ⟨i,hi⟩ := norming_of_no_witness hm hC φ h a
+  obtain ⟨i,hi⟩ := sz hm hC φ h a
   exact ⟨i, hi (θ a)⟩
 
 end Erdos1133.Norming
@@ -116,7 +75,7 @@ namespace Erdos1133.CosineTrace
 
 /-- Applies to the normalized row sum of the modulated harmonic kernel.
 The uniform kernel and high-frequency estimates enter as independent bounds. -/
-theorem harmonic_trace_bound {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] {S : Finset ℕ} {dlo dhi b : ℕ → R} {W E : R}
+theorem tt {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] {S : Finset ℕ} {dlo dhi b : ℕ → R} {W E : R}
     (hb : ∀ j ∈ S, 0 ≤ b j)
     (hlo : ∀ j ∈ S, dlo j = 1/2)
     (hkernel : |∑ j ∈ S, b j * (dlo j - dhi j)| ≤ W)
@@ -147,7 +106,7 @@ theorem coordinate_diagonal {R : Type*} [Field R] (N p : ℕ)
 
 /-- Reproduction of a low column transfers a discrete orthogonality identity to
 the reconstructed high coefficient. -/
-theorem reconstructed_orthogonality {R : Type*} [CommSemiring R] (N p : ℕ)
+theorem qw {R : Type*} [CommSemiring R] (N p : ℕ)
     (z y : ℕ → R) (w : ℕ → ℕ → R) (v : ℕ → R)
     (hrep : ∀ t < N, ∑ i ∈ range p, w t i * v i = y t)
     (horth : ∑ t ∈ range N, z t * y t = 0) :
@@ -194,7 +153,7 @@ noncomputable def rowTrace {R : Type*} [Field R] (N p : ℕ) (w : ℕ → ℕ �
     simp_rw [mul_left_comm (w _ _) c, ← Finset.mul_sum]
     ring
 
-theorem trace_elementary_tensor {R : Type*} [Field R] (N p : ℕ)
+theorem rz {R : Type*} [Field R] (N p : ℕ)
     (w : ℕ → ℕ → R) (z v : ℕ → R) :
     rowTrace N p w (fun t i => z t * v i) =
       (∑ t ∈ range N, z t * ∑ i ∈ range p, w t i * v i)/(N:R) := by
@@ -203,7 +162,7 @@ theorem trace_elementary_tensor {R : Type*} [Field R] (N p : ℕ)
 
 /-- Finite matrix trace comparison. The two tensor families may be indexed
 arbitrarily; the cosine specialization uses k=n-j and k=n+j. -/
-theorem finite_trace_contradiction {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+theorem rr {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
     (S : Finset ℕ) (N p : ℕ) (w : ℕ → ℕ → R) (b : ℕ → R)
     (lo hi : ℕ → ℕ → ℕ → R) {C D E : R} (hN : 0 < N) (hD : 0 ≤ D)
     (hb : ∀ j ∈ S, 0 ≤ b j)
@@ -219,7 +178,7 @@ theorem finite_trace_contradiction {R : Type*} [Field R] [LinearOrder R] [IsStri
     simp [K]
   have hbound : |rowTrace N p w K| ≤ C*D := averaged_row_bound w K hN hD hw hk
   rw [heq] at hbound
-  exact (not_lt_of_ge (harmonic_trace_bound hb hlo hbound hhi)) hlarge
+  exact (not_lt_of_ge (tt hb hlo hbound hhi)) hlarge
 
 
 end Erdos1133.CosineTrace
@@ -416,7 +375,7 @@ private theorem prefix_bound (x : ℝ) (L : ℕ) :
     exact tail_bound x M (L-M) hM hm1
   nlinarith [hsmall M]
 
-theorem sine_harmonic_bound (x : ℝ) (J L : ℕ) :
+theorem tx (x : ℝ) (J L : ℕ) :
     |∑ j ∈ Ico J L, Real.sin ((j : ℝ)*x)/(j : ℝ)| ≤ 10 := by
   by_cases h : J ≤ L
   · change |∑ j ∈ Ico J L, term x j| ≤ _
@@ -455,7 +414,7 @@ theorem cosine_kernel_bound (N J L : ℕ) (θ φ : ℝ) :
   refine (abs_add_le _ _).trans ?_
   rw [abs_mul, abs_mul]
   have h (x : ℝ) : |Real.sin ((N:ℝ)*x)| * |∑ j ∈ Ico J L, term x j| ≤ 10 :=
-    (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_sin_le_one _)).trans (sine_harmonic_bound x J L)
+    (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_sin_le_one _)).trans (tx x J L)
   linarith [h (θ+φ), h (θ-φ)]
 
 end Erdos1133.KernelBound
@@ -489,10 +448,6 @@ theorem scaled_trace_bound {B C n r J D T : ℝ}
       positivity
     _ = C * Real.sqrt B := by field_simp
 
-/-- The floor in the official H2 statement respects the continuous oversampling bound. -/
-theorem floor_size {ε : ℝ} (hε : 0 ≤ ε) (n : ℕ) :
-    ((⌊(1+ε)*(n:ℝ)⌋₊:ℕ):ℝ) ≤ (1+ε)*(n:ℝ) := Nat.floor_le (by positivity)
-
 /-- The dyadic aspect ratio gives an admissible positive oversampling ratio. -/
 theorem epsilon_choice (q : ℕ) : 0 < (1:ℝ)/(4*2^q)^2 := by positivity
 
@@ -507,49 +462,6 @@ open scoped BigOperators InnerProductSpace
 namespace Erdos1133.RankBound
 
 variable {κ ι V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-/-- Bessel's inequality summed over all sample coordinates. -/
-theorem coordinate_bessel [Fintype ι] (s : Finset κ) (z : κ → V)
-    (hz : Orthonormal ℝ z) (w : ι → V) :
-    (∑ k ∈ s, ∑ i, ⟪z k, w i⟫_ℝ ^ 2) ≤ ∑ i, ‖w i‖ ^ 2 := by
-  classical
-  rw [Finset.sum_comm]
-  apply Finset.sum_le_sum
-  intro i _
-  simpa only [Real.norm_eq_abs, sq_abs] using
-    (hz.sum_inner_products_le (s := s) (w i))
-
-/-- Transpose a real-coordinate sampling estimate using only finite Cauchy–Schwarz. -/
-theorem scalar_frame_of_synthesis {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    (s : Finset κ) (t : Finset ι) (v : κ → ι → R) (L : R) (hL : 0 ≤ L)
-    (hSynth : ∀ a : κ → R, (∑ i ∈ t, (∑ k ∈ s, a k * v k i) ^ 2) ≤
-      L * ∑ k ∈ s, a k ^ 2) (h : ι → R) :
-    (∑ k ∈ s, (∑ i ∈ t, h i * v k i) ^ 2) ≤ L * ∑ i ∈ t, h i ^ 2 := by
-  let a (k : κ) := ∑ i ∈ t, h i * v k i
-  let u (i : ι) := ∑ k ∈ s, a k * v k i
-  let Q := ∑ k ∈ s, a k ^ 2
-  have hQ : 0 ≤ Q := Finset.sum_nonneg fun k _ => sq_nonneg (a k)
-  have hEq : (∑ i ∈ t, h i * u i) = Q := by
-    calc
-      _ = ∑ k ∈ s, ∑ i ∈ t, h i * (a k * v k i) := by
-        simp only [u, Finset.mul_sum]
-        rw [Finset.sum_comm]
-      _ = ∑ k ∈ s, a k * ∑ i ∈ t, h i * v k i := by
-        simp only [Finset.mul_sum, mul_left_comm]
-      _ = Q := by simp only [Q, a, sq]
-  have base := Finset.sum_mul_sq_le_sq_mul_sq t h u
-  rw [hEq] at base
-  have bound := base.trans (mul_le_mul_of_nonneg_left (hSynth a)
-    (Finset.sum_nonneg fun i _ => sq_nonneg (h i)))
-  change Q ≤ L * ∑ i ∈ t, h i ^ 2
-  rcases eq_or_lt_of_le hQ with hzero | hpos
-  · rw [← hzero]
-    exact mul_nonneg hL (Finset.sum_nonneg fun i _ => sq_nonneg _)
-  · apply le_of_mul_le_mul_right _ hpos
-    calc
-      Q * Q = Q ^ 2 := (sq Q).symm
-      _ ≤ (∑ i ∈ t, h i ^ 2) * (L * Q) := bound
-      _ = (L * ∑ i ∈ t, h i ^ 2) * Q := by ac_rfl
 
 /-- A bound on finite linear combinations also bounds the transposed sampling map. -/
 theorem frame_of_synthesis (s : Finset κ) (v : κ → V) (L : ℝ)
@@ -598,25 +510,6 @@ theorem projection_energy (s : Finset κ) (v : κ → V) (W : Submodule ℝ V)
           have hn : ‖(e j : V)‖ = 1 := e.norm_eq_one j
           simpa only [hn, one_pow, mul_one] using hFrame (e j : V)
     _ = L * Module.finrank ℝ W := by simp [nsmul_eq_mul, mul_comm]
-
-/-- In coordinates indexed by r basis elements, a per-coordinate frame bound gives
-an absolute diagonal trace bound with squared factor L*r. -/
-theorem coordinate_rank_trace_sq {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    (s : Finset κ) (t : Finset ι) (b v : κ → ι → R) (L : R)
-    (hCol : ∀ i ∈ t, (∑ k ∈ s, v k i ^ 2) ≤ L) :
-    (∑ k ∈ s, |∑ i ∈ t, b k i * v k i|) ^ 2 ≤
-      (∑ k ∈ s, ∑ i ∈ t, b k i ^ 2) * (L * t.card) := by
-  have hEnergy : (∑ k ∈ s, ∑ i ∈ t, v k i ^ 2) ≤ L * t.card := by
-    rw [Finset.sum_comm]
-    exact (Finset.sum_le_sum hCol).trans_eq (by simp [nsmul_eq_mul, mul_comm])
-  have hk (k : κ) : |∑ i ∈ t, b k i * v k i| ^ 2 ≤
-      (∑ i ∈ t, b k i ^ 2) * ∑ i ∈ t, v k i ^ 2 := by
-    simpa only [sq_abs] using Finset.sum_mul_sq_le_sq_mul_sq t (b k) (v k)
-  exact (Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul s
-    (fun k _ => Finset.sum_nonneg fun i _ => sq_nonneg (b k i))
-    (fun k _ => Finset.sum_nonneg fun i _ => sq_nonneg (v k i))
-    (fun k _ => hk k)).trans (mul_le_mul_of_nonneg_left hEnergy
-      (Finset.sum_nonneg fun k _ => Finset.sum_nonneg fun i _ => sq_nonneg (b k i)))
 
 /-- Absolute high-frequency diagonal trace bound when all coefficient vectors lie in W. -/
 theorem high_trace_sq (s : Finset κ) (v : κ → V) (W : Submodule ℝ V)
@@ -688,7 +581,7 @@ theorem scalar_bessel {R τ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedR
 
 /-- Apply the trace estimate to the orthogonal complement of the low modes.
 The result only depends on the common coefficient norm bound M and the codimension r. -/
-theorem high_trace_of_codimension [FiniteDimensional ℝ V]
+theorem ru [FiniteDimensional ℝ V]
     (s : Finset κ) (v : κ → V) (U : Submodule ℝ V) (b : κ → Uᗮ)
     (L M : ℝ) (hL : 0 ≤ L) (hM : 0 ≤ M) (r : ℕ)
     (hr : Module.finrank ℝ U + r = Module.finrank ℝ V)
@@ -703,7 +596,7 @@ theorem high_trace_of_codimension [FiniteDimensional ℝ V]
 /-- Recovering an orthogonal family with nonzero diagonal Gram entries from the sampled
 columns makes those columns linearly independent. The row for the constant mode may
 have a different squared length. -/
-theorem independent_of_reproduced_modes {R E τ : Type*} [Field R] [AddCommGroup E] [Module R E] [Fintype ι] [DecidableEq ι]
+theorem qs {R E τ : Type*} [Field R] [AddCommGroup E] [Module R E] [Fintype ι] [DecidableEq ι]
     (t : Finset τ) (v : ι → E) (z : ι → τ → R) (w : τ → E →ₗ[R] R)
     (d : ι → R) (hd : ∀ j, d j ≠ 0)
     (hRep : ∀ i ∈ t, ∀ j, w i (v j) = z j i)
@@ -741,7 +634,7 @@ theorem codimension_numeric {R : Type*} [Field R] [LinearOrder R] [IsStrictOrder
 
 /-- Rank and codimension arithmetic for n+1 sampled columns, valid for every
 complement whose dimension adds to the ambient dimension p. -/
-theorem sampled_rank_given_complement {R E : Type*} [Field R] [LinearOrder R]
+theorem qt {R E : Type*} [Field R] [LinearOrder R]
     [IsStrictOrderedRing R] [AddCommGroup E] [Module R E] {n p r : ℕ}
     (v : Fin (n+1) → E) (hv : LinearIndependent R v) (ε : R)
     (hsplit : Module.finrank R (Submodule.span R (Set.range v)) + r = p)
@@ -753,17 +646,17 @@ theorem sampled_rank_given_complement {R E : Type*} [Field R] [LinearOrder R]
   exact ⟨hdim, codimension_numeric ε hsplit hsize⟩
 
 /-- Exact rank and real codimension estimate, including the constant column. -/
-theorem sampled_span_rank_codim [FiniteDimensional ℝ V] {n : ℕ}
+theorem sr [FiniteDimensional ℝ V] {n : ℕ}
     (v : Fin (n+1) → V) (hv : LinearIndependent ℝ v) (ε : ℝ)
     (hsize : (Module.finrank ℝ V : ℝ) ≤ (1+ε) * n) :
     let U := Submodule.span ℝ (Set.range v)
     Module.finrank ℝ U = n+1 ∧ (Module.finrank ℝ Uᗮ : ℝ) ≤ ε * n := by
   let U := Submodule.span ℝ (Set.range v)
-  exact sampled_rank_given_complement v hv ε U.finrank_add_finrank_orthogonal hsize
+  exact qt v hv ε U.finrank_add_finrank_orthogonal hsize
 
 /-- Squared energy of the normalized Fourier coefficients. This statement uses the same
 raw arrays, row bounds and common Gram entry N/2 as the finite cosine trace. -/
-theorem averaged_coefficient_energy {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] (s : Finset ℕ) (N p : ℕ) (hN : 0 < N)
+theorem qx {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] (s : Finset ℕ) (N p : ℕ) (hN : 0 < N)
     (z w : ℕ → ℕ → R) (C : R)
     (hGram : ∀ j ∈ s, ∀ k ∈ s, (∑ t ∈ Finset.range N, z j t * z k t) =
       if j = k then (N : R)/2 else 0)
@@ -806,13 +699,13 @@ theorem averaged_coefficient_energy {R : Type*} [Field R] [LinearOrder R] [IsStr
 noncomputable def sampleVec (p : ℕ) (x : ℕ → ℝ) : EuclideanSpace ℝ (Fin p) :=
   WithLp.toLp 2 fun i => x i
 
-theorem sampleVec_inner (p : ℕ) (x y : ℕ → ℝ) :
+theorem qv (p : ℕ) (x y : ℕ → ℝ) :
     ⟪sampleVec p x, sampleVec p y⟫_ℝ = ∑ i ∈ Finset.range p, x i * y i := by
   rw [PiLp.inner_apply]
   simp only [Real.inner_apply]
   exact Fin.sum_univ_eq_sum_range (fun i => x i * y i) p
 
-theorem sampleVec_norm_sq (p : ℕ) (x : ℕ → ℝ) :
+theorem rv (p : ℕ) (x : ℕ → ℝ) :
     ‖sampleVec p x‖ ^ 2 = ∑ i ∈ Finset.range p, x i ^ 2 := by
   rw [EuclideanSpace.real_norm_sq_eq]
   exact Fin.sum_univ_eq_sum_range (fun i => x i ^ 2) p
@@ -833,7 +726,7 @@ theorem sampleVec_sum_smul (p : ℕ) (s : Finset κ) (a : κ → ℝ) (v : κ �
 
 /-- Pointwise annihilation of the low columns suffices for membership in their
 orthogonal complement, also when a frequency lives in a restricted high-frequency set. -/
-theorem mem_span_orthogonal_of_annihilates (v : ι → V) (y : V)
+theorem qr (v : ι → V) (y : V)
     (hy : ∀ i, ⟪y, v i⟫_ℝ = 0) :
     y ∈ (Submodule.span ℝ (Set.range v))ᗮ := by
   have hker : Submodule.span ℝ (Set.range v) ≤ (innerSL ℝ y).ker := by
@@ -934,7 +827,7 @@ theorem separated_energy {ι : Type*} [Fintype ι] {F D : ℝ → ℝ}
     _ = _ := (intervalIntegral.integral_of_le hab).symm
 
 
-private theorem integral_cos_integer (z : ℤ) :
+private theorem qu (z : ℤ) :
     (∫ x in (0:ℝ)..2*Real.pi, Real.cos ((z:ℝ)*x)) =
       if z = 0 then 2*Real.pi else 0 := by
   by_cases hz : z = 0
@@ -953,7 +846,7 @@ private theorem integral_cos_integer (z : ℤ) :
   simp
 
 /-- Full-period real sine and cosine orthogonality with matching normalization. -/
-theorem integral_mode_pair (sinMode : Bool) {k l : ℕ} (hk : 0 < k) (hl : 0 < l) :
+theorem rq (sinMode : Bool) {k l : ℕ} (hk : 0 < k) (hl : 0 < l) :
     (∫ x in (0:ℝ)..2*Real.pi,
       (if sinMode then Real.sin ((k:ℝ)*x) else Real.cos ((k:ℝ)*x)) *
       (if sinMode then Real.sin ((l:ℝ)*x) else Real.cos ((l:ℝ)*x))) =
@@ -963,9 +856,9 @@ theorem integral_mode_pair (sinMode : Bool) {k l : ℕ} (hk : 0 < k) (hl : 0 < l
   have hp : Continuous plus := by dsimp [plus]; fun_prop
   have hm : Continuous minus := by dsimp [minus]; fun_prop
   have hplus : (∫ x in (0:ℝ)..2*Real.pi, plus x) = 0 := by
-    exact (integral_cos_integer _).trans (if_neg (by omega))
+    exact (qu _).trans (if_neg (by omega))
   have hminus : (∫ x in (0:ℝ)..2*Real.pi, minus x) = if k = l then 2*Real.pi else 0 := by
-    rw [show (∫ x in (0:ℝ)..2*Real.pi, minus x) = _ from integral_cos_integer _]
+    rw [show (∫ x in (0:ℝ)..2*Real.pi, minus x) = _ from qu _]
     split_ifs <;> first | rfl | omega
   have htrig (x : ℝ) :
       (if sinMode then Real.sin ((k:ℝ)*x) else Real.cos ((k:ℝ)*x)) *
@@ -982,7 +875,7 @@ theorem integral_mode_pair (sinMode : Bool) {k l : ℕ} (hk : 0 < k) (hl : 0 < l
     hplus, hminus]
   split_ifs <;> ring
 
-private theorem parseval_of_pair {κ : Type*} [Fintype κ] [DecidableEq κ] (v : κ → ℝ → ℝ)
+private theorem ss {κ : Type*} [Fintype κ] [DecidableEq κ] (v : κ → ℝ → ℝ)
     (hv : ∀ k, Continuous (v k))
     (ho : ∀ k l, (∫ x in (0:ℝ)..2*Real.pi, v k x*v l x) = if k=l then Real.pi else 0)
     (a : κ → ℝ) :
@@ -1031,11 +924,11 @@ theorem high_band_sampling {ι κ : Type*} [Fintype ι] [Fintype κ]
     simp only [id_eq, mul_one]
     ring
   have eqC : (∫ x in (0:ℝ)..2*Real.pi, F x^2) = Real.pi*(∑ j, a j^2) :=
-    parseval_of_pair C hC (fun i j => by
-      simpa [C,hinj.eq_iff] using integral_mode_pair false (hfreq i).1 (hfreq j).1) a
+    ss C hC (fun i j => by
+      simpa [C,hinj.eq_iff] using rq false (hfreq i).1 (hfreq j).1) a
   have eqD : (∫ x in (0:ℝ)..2*Real.pi, D x^2) = Real.pi*(∑ j, b j^2) :=
-    parseval_of_pair S hS (fun i j => by
-      simpa [S,hinj.eq_iff] using integral_mode_pair true (hfreq i).1 (hfreq j).1) b
+    ss S hS (fun i j => by
+      simpa [S,hinj.eq_iff] using rq true (hfreq i).1 (hfreq j).1) b
   have hnr : (0:ℝ) < n := by exact_mod_cast hn
   have hb : (∑ j, b j^2) ≤ (2*(n:ℝ))^2*(∑ j, a j^2) := by
     rw [Finset.mul_sum]
@@ -1074,7 +967,7 @@ theorem high_band_sampling {ι κ : Type*} [Fintype ι] [Fintype κ]
 `Erdos1133.SparseSampling`. It applies to any subset of positive distinct
 frequencies at most 2n, including a shifted dyadic band. No fit hypothesis
 on C or L is needed, since we truncate the forward arcs at length one. -/
-theorem separated_range_synthesis (p : ℕ) (φ : ℕ → ℝ) (s : Finset ℕ)
+theorem rt (p : ℕ) (φ : ℕ → ℝ) (s : Finset ℕ)
     (k : ℕ → ℕ) (a : ℕ → ℝ) {n : ℕ} {C L : ℝ} (hn : 0 < n)
     (hC : 0 < C) (hL : 0 < L) (hφ : ∀ i < p, φ i ∈ Icc 0 Real.pi)
     (hsep : ∀ i < p, ∀ j < p, i ≠ j → 1/(2*C*(L*n)) < |φ i - φ j|)
@@ -1127,7 +1020,7 @@ namespace Erdos1133Reconstruction
 
 /-- A bounded functional on a finite supremum-norm product has real
 coordinate weights whose absolute values sum to at most the bound. -/
-theorem weights_of_functional {ι : Type*} [Fintype ι] (g : (ι → ℝ) →ₗ[ℝ] ℝ)
+theorem sx {ι : Type*} [Fintype ι] (g : (ι → ℝ) →ₗ[ℝ] ℝ)
     {C : ℝ} (hC : 0 ≤ C) (hg : ∀ v, ‖g v‖ ≤ C * ‖v‖) :
     ∃ w : ι → ℝ, (∑ i, |w i|) ≤ C ∧ ∀ v, (∑ i, w i * v i) = g v := by
   classical
@@ -1200,7 +1093,7 @@ theorem separated_cover (X : Finset ℝ) (h : ℝ≥0) :
 
 /-- The same subset works for every member of the function family. In the
 application, M is the continuous supremum and L*n is its Bernstein factor. -/
-theorem sparsify_norming_set {α : Type*} (X : Finset ℝ) (Q : α → ℝ → ℝ)
+theorem tr {α : Type*} (X : Finset ℝ) (Q : α → ℝ → ℝ)
     (M : α → ℝ) {C L : ℝ} (n : ℕ) (h : ℝ≥0)
     (hC : 0 ≤ C) (hL : 0 ≤ L) (hM : ∀ a, 0 ≤ M a)
     (hsmall : C * (L*n) * (h : ℝ) ≤ 1/2)
@@ -1242,7 +1135,7 @@ theorem sparsify_at_degree {α : Type*} (X : Finset ℝ) (Q : α → ℝ → ℝ
     change C * (L*n) * (1/(2*C*(L*n))) ≤ 1/2
     apply le_of_eq
     field_simp [hC.ne', hL.ne', hn'.ne']
-  exact sparsify_norming_set X Q M n h hC.le hL.le hM hsmall hnorm hlip
+  exact tr X Q M n h hC.le hL.le hM hsmall hnorm hlip
 
 end Erdos1133.SparseSampling
 
@@ -1416,59 +1309,6 @@ theorem lipschitz (n : ℕ) (a b : ℕ → ℝ) (c : ℝ) {M : ℝ}
   rw [abs_div, abs_of_pos (show (0:ℝ)<2 by norm_num)] at hi
   linarith
 
-private theorem sequence_expansion (S : Polynomial.Sequence ℝ) (n : ℕ)
-    (P : Polynomial ℝ) (hd : P.natDegree < n) :
-    ∃ c : ℕ → ℝ, ∑ k ∈ range n, C (c k) * S k = P := by
-  have hm : P ∈ Submodule.span ℝ (S '' (range n : Set ℕ)) := by
-    rw [Finset.coe_range, S.span_degreeLT (fun k _ =>
-      isUnit_iff_ne_zero.mpr (leadingCoeff_ne_zero.mpr (S.ne_zero k)))]
-    apply Polynomial.mem_degreeLT.mpr
-    exact degree_le_natDegree.trans_lt (by exact_mod_cast hd)
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_image_finset_iff_exists_fun' ℝ).mp hm
-  exact ⟨c, by simpa only [Polynomial.smul_eq_C_mul] using hc⟩
-
-/-- The `A(cos x) + sin x B(cos x)` form in the proposed reduction. -/
-theorem polynomial_lipschitz (d : ℕ) (A B : Polynomial ℝ) (hA : A.natDegree ≤ d)
-    (hB : B.natDegree < d) :
-    let q := fun s : ℝ => A.eval (Real.cos s) + Real.sin s * B.eval (Real.cos s)
-    ∀ M : ℝ, (∀ s, |q s| ≤ M) →
-      ∀ s u : ℝ, |q s - q u| ≤ d*M*|s-u| := by
-  dsimp only
-  intro M hbd s u
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hbd 0)
-  rcases hM0.eq_or_lt with heq | hM
-  · subst M
-    have hz (y : ℝ) : A.eval (Real.cos y) + Real.sin y * B.eval (Real.cos y) = 0 :=
-      abs_nonpos_iff.mp (hbd y)
-    simp [hz]
-  let U : Polynomial.Sequence ℝ :=
-    ⟨fun k => Chebyshev.U ℝ (k:ℤ), fun k => Chebyshev.degree_U_natCast ℝ k⟩
-  obtain ⟨a, ha⟩ := sequence_expansion (Chebyshev.chebyshevTsequence ℝ) (d+1) A (by omega)
-  obtain ⟨b, hb⟩ := sequence_expansion U d B hB
-  change ∑ k ∈ range (d+1), C (a k) * Chebyshev.T ℝ (k:ℤ) = A at ha
-  change ∑ k ∈ range d, C (b k) * Chebyshev.U ℝ (k:ℤ) = B at hb
-  have hrep (y : ℝ) : trig d (fun k => a (k+1)) b (a 0) y =
-      A.eval (Real.cos y) + Real.sin y * B.eval (Real.cos y) := by
-    have h₁ := congrArg (fun P : Polynomial ℝ => P.eval (Real.cos y)) ha
-    have h₂ := congrArg (fun P : Polynomial ℝ => P.eval (Real.cos y)) hb
-    simp only [eval_finsetSum, eval_mul, eval_C, Chebyshev.T_real_cos,
-      Int.cast_natCast] at h₁ h₂
-    rw [sum_range_succ'] at h₁
-    simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_mul, Real.cos_zero,
-      mul_one] at h₁
-    have hsin : ∑ k ∈ range d, b k * Real.sin (((k:ℝ)+1)*y) =
-        B.eval (Real.cos y) * Real.sin y := by
-      rw [← h₂, sum_mul]
-      apply sum_congr rfl
-      intro k hk
-      rw [mul_assoc, Chebyshev.U_real_cos]
-      simp
-    dsimp only [trig]
-    rw [sum_add_distrib, hsin]
-    linarith
-  simpa only [hrep] using
-    lipschitz d (fun k => a (k+1)) b (a 0) hM (fun y => by simpa only [hrep] using hbd y) s u
-
 end Erdos1133.BernsteinEndpoint
 
 end
@@ -1527,7 +1367,7 @@ theorem circle_of_growth
     dsimp [r]
     rw [div_mul_eq_mul_div, div_le_iff₀ hx, one_mul]
     exact h.le
-  obtain ⟨z,hmax⟩ := Norming.exists_peak a
+  obtain ⟨z,hmax⟩ := Norming.rx a
   let t := fold z
   have ht : Norming.value a t = Norming.value a z := hval _ _ (hfold z)
   refine ⟨C r * P,0,(natDegree_C_mul_le _ _).trans hPdeg,by simpa using hd0,?_⟩
@@ -1563,7 +1403,7 @@ open scoped BigOperators
 noncomputable def angle (N t : ℕ) : ℝ := ((t : ℝ) + 1/2) * Real.pi / N
 noncomputable def mode (N k t : ℕ) : ℝ := Real.cos ((k : ℝ) * angle N t)
 
-theorem sum_mode_zero {N k : ℕ} (hk : 0 < k) (hkn : k < 2*N) :
+theorem ry {N k : ℕ} (hk : 0 < k) (hkn : k < 2*N) :
     ∑ t ∈ range N, mode N k t = 0 := by
   have hN : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
   have hk' : (0 : ℝ) < k := by exact_mod_cast hk
@@ -1594,21 +1434,21 @@ theorem mode_product {N k l : ℕ} (hle : l ≤ k) (t : ℕ) :
   rw [add_mul, sub_mul, Real.cos_add, Real.cos_sub]
   ring
 
-theorem sum_mode_product {N k l : ℕ} (hlo : l < k) (hhi : k+l < 2*N) :
+theorem qq {N k l : ℕ} (hlo : l < k) (hhi : k+l < 2*N) :
     ∑ t ∈ range N, mode N k t * mode N l t = 0 := by
   have hsum := Finset.sum_congr (s₁ := range N) rfl
     (fun t _ => mode_product (N := N) hlo.le t)
   rw [← Finset.mul_sum, Finset.sum_add_distrib,
-      sum_mode_zero (by omega) hhi,
-      sum_mode_zero (by omega) (by omega)] at hsum
+      ry (by omega) hhi,
+      ry (by omega) (by omega)] at hsum
   linarith
 
-theorem sum_mode_square {N k : ℕ} (hk : 0 < k) (hkN : k < N) :
+theorem sw {N k : ℕ} (hk : 0 < k) (hkN : k < N) :
     ∑ t ∈ range N, mode N k t * mode N k t = (N : ℝ)/2 := by
   have hsum := Finset.sum_congr (s₁ := range N) rfl
     (fun t _ => mode_product (N := N) (k := k) (l := k) le_rfl t)
   rw [← Finset.mul_sum, Finset.sum_add_distrib,
-      sum_mode_zero (by omega) (by omega)] at hsum
+      ry (by omega) (by omega)] at hsum
   simp [mode] at hsum
   unfold mode
   linarith
@@ -1620,10 +1460,10 @@ theorem gram_positive {N k l : ℕ} (hk : 0 < k) (hkN : k < N) (hlN : l < N) :
       if k = l then (N : ℝ)/2 else 0 := by
   split_ifs with h
   · subst l
-    exact sum_mode_square hk hkN
+    exact sw hk hkN
   · rcases lt_or_gt_of_ne h with hkl | hlk
-    · simpa only [mul_comm] using sum_mode_product (N := N) hkl (by omega)
-    · exact sum_mode_product hlk (by omega)
+    · simpa only [mul_comm] using qq (N := N) hkl (by omega)
+    · exact qq hlk (by omega)
 
 
 /-- Includes the constant column, whose unnormalized squared length is N. -/
@@ -1635,7 +1475,7 @@ theorem gram_all_low {N k l : ℕ} (hkN : k < N) (hlN : l < N) :
     by_cases hl : l = 0
     · subst l
       simp [mode]
-    · have h := sum_mode_product (N := N) (l := 0) (k := l) (Nat.pos_of_ne_zero hl) (by omega)
+    · have h := qq (N := N) (l := 0) (k := l) (Nat.pos_of_ne_zero hl) (by omega)
       simpa [mode, hl, Ne.symm hl] using h
   · simpa [hk] using gram_positive (Nat.pos_of_ne_zero hk) hkN hlN
 
@@ -1656,23 +1496,23 @@ theorem low_diag {N p k : ℕ} {w v : ℕ → ℕ → ℝ} (hk : 0 < k) (hkN : k
   have hr : (∑ t ∈ range N, mode N k t * ∑ i ∈ range p, w t i * v k i) =
       ∑ t ∈ range N, mode N k t * mode N k t :=
     Finset.sum_congr rfl (fun t ht => by rw [hw t (mem_range.mp ht)])
-  rw [hr, sum_mode_square hk hkN]
+  rw [hr, sw hk hkN]
   have hN : (N : ℝ) ≠ 0 := by exact_mod_cast (show N ≠ 0 by omega)
   field_simp
 
-theorem high_annihilates_low {N p k l : ℕ} {w v : ℕ → ℕ → ℝ}
+theorem ts {N p k l : ℕ} {w v : ℕ → ℕ → ℝ}
     (hlo : l < k) (hhi : k+l < 2*N)
     (hw : ∀ t < N, ∑ i ∈ range p, w t i * v l i = mode N l t) :
     ∑ i ∈ range p, (∑ t ∈ range N, mode N k t * w t i) * v l i = 0 := by
-  exact reconstructed_orthogonality N p (mode N k) (mode N l) w (v l) hw
-    (sum_mode_product hlo hhi)
+  exact qw N p (mode N k) (mode N l) w (v l) hw
+    (qq hlo hhi)
 
 noncomputable def tensorMode (N : ℕ) (v : ℕ → ℕ → ℝ) (k : ℕ) (t i : ℕ) : ℝ :=
   mode N k t * v k i
 
 theorem trace_tensor (N p : ℕ) (w v : ℕ → ℕ → ℝ) (k : ℕ) :
     rowTrace N p w (tensorMode N v k) = diag N p w v k := by
-  exact trace_elementary_tensor N p w (mode N k) (v k)
+  exact rz N p w (mode N k) (v k)
 
 /-- Final contradiction once the node separation and high-frequency estimates are supplied. -/
 theorem impossible_trace {N p : ℕ} (S : Finset ℕ)
@@ -1685,7 +1525,7 @@ theorem impossible_trace {N p : ℕ} (S : Finset ℕ)
           ∀ t < N, ∀ i < p, |K t i| ≤ D)
     (hhigh : ∑ j ∈ S, b j * |diag N p w v (hi j)| ≤ E)
     (hlarge : C*D + E < (1/2 : ℝ) * ∑ j ∈ S, b j) : False := by
-  apply finite_trace_contradiction S N p w b
+  apply rr S N p w b
     (fun j => tensorMode N v (lo j)) (fun j => tensorMode N v (hi j))
     hN hD hb hw _ hk _ hlarge
   · intro j hj
@@ -1706,7 +1546,7 @@ theorem weighted_high {J L : ℕ} (hJ : 0 < J) (d : ℕ → ℝ) :
 
 /-- Combines the dyadic harmonic lower bound with the cosine trace comparison.
 The only analytic inputs left here are a kernel bound and a high-frequency estimate. -/
-theorem dyadic_contradiction {N p n J q : ℕ} (w v : ℕ → ℕ → ℝ)
+theorem tv {N p n J q : ℕ} (w v : ℕ → ℕ → ℝ)
     {C D E : ℝ} (hJ : 0 < J) (hD : 0 ≤ D) (hnN : n < N)
     (hend : 2^q*J ≤ n)
     (hw : ∀ t < N, ∑ i ∈ range p, |w t i| ≤ C)
@@ -1733,7 +1573,7 @@ theorem dyadic_contradiction {N p n J q : ℕ} (w v : ℕ → ℕ → ℝ)
   · exact (weighted_high hJ (fun j => diag N p w v (n+j))).trans hhigh
   · exact hlarge
 
-theorem normalized_annihilates_low {N p k l : ℕ} {w v : ℕ → ℕ → ℝ}
+theorem qz {N p k l : ℕ} {w v : ℕ → ℕ → ℝ}
     (hlo : l < k) (hhi : k+l < 2*N)
     (hw : ∀ t < N, ∑ i ∈ range p, w t i * v l i = mode N l t) :
     ∑ i ∈ range p, ((∑ t ∈ range N, mode N k t * w t i)/(N:ℝ)) * v l i = 0 := by
@@ -1745,7 +1585,7 @@ theorem normalized_annihilates_low {N p k l : ℕ} {w v : ℕ → ℕ → ℝ}
       apply Finset.sum_congr rfl
       intro t ht
       ring
-    _ = 0 := by rw [high_annihilates_low hlo hhi hw, zero_div]
+    _ = 0 := by rw [ts hlo hhi hw, zero_div]
 
 theorem gram_low_fin {N n : ℕ} (hn : n < N) (k l : Fin (n+1)) :
     (∑ t ∈ range N, mode N k.val t * mode N l.val t) =
@@ -1803,7 +1643,7 @@ theorem dyadic_tail {J : ℕ} (hJ : 0 < J) (k : ℕ) :
     linarith [dyadic_block hpos]
 
 /-- Every uniform trace bound eventually fails on an explicitly chosen band. -/
-theorem eventually_large_band (W : ℝ) :
+theorem tq (W : ℝ) :
     ∃ k : ℕ, ∀ n : ℕ, 2*2^k ≤ n →
       ∃ J : ℕ, 0 < J ∧ 2*(2^k*J) ≤ n ∧ n ≤ 4*(2^k*J) ∧
         W < (1/2 : ℝ) * ∑ j ∈ Ico J (2^k*J), (1:ℝ)/j := by
@@ -1826,7 +1666,7 @@ namespace Erdos1133Reconstruction
 
 /-- Extend a functional on a subspace of a finite product, keeping its bound as
 an ℓ¹ estimate on its representing weights. The product has the supremum norm. -/
-theorem weights_on_subspace {ι : Type*} [Fintype ι]
+theorem tw {ι : Type*} [Fintype ι]
     (U : Submodule ℝ (ι → ℝ)) (L : U →ₗ[ℝ] ℝ) {C : ℝ} (hC : 0 ≤ C)
     (hb : ∀ x : U, ‖L x‖ ≤ C * ‖x‖) :
     ∃ w : ι → ℝ, (∑ i, |w i|) ≤ C ∧
@@ -1845,12 +1685,12 @@ theorem weights_on_subspace {ι : Type*} [Fintype ι]
     apply abs_le.mpr
     have hminus : -(g x) ≤ C * ‖x‖ := by simpa [N] using hg (-x)
     exact ⟨neg_le.mp hminus, hg x⟩
-  obtain ⟨w, hw, hrep⟩ := weights_of_functional g hC hgb
+  obtain ⟨w, hw, hrep⟩ := sx g hC hgb
   exact ⟨w, hw, fun x => (hrep x).trans (hmatch x)⟩
 
 /-- A point evaluation dominated by finite samples factors through their values
 even if the sampling map has a kernel. -/
-theorem weights_of_sampling_bound {E ι : Type*} [AddCommGroup E] [Module ℝ E]
+theorem rs {E ι : Type*} [AddCommGroup E] [Module ℝ E]
     [Fintype ι] (S : E →ₗ[ℝ] (ι → ℝ)) (eval : E →ₗ[ℝ] ℝ)
     {C : ℝ} (hC : 0 ≤ C) (hb : ∀ a : E, ‖eval a‖ ≤ C * ‖S a‖) :
     ∃ w : ι → ℝ, (∑ i, |w i|) ≤ C ∧
@@ -1868,7 +1708,7 @@ theorem weights_of_sampling_bound {E ι : Type*} [AddCommGroup E] [Module ℝ E]
     rcases x with ⟨_, ⟨a, rfl⟩⟩
     rw [hfac]
     exact hb a
-  obtain ⟨w, hw, h⟩ := weights_on_subspace (LinearMap.range S) L hC hL
+  obtain ⟨w, hw, h⟩ := tw (LinearMap.range S) L hC hL
   exact ⟨w, hw, fun a => (h ⟨S a, LinearMap.mem_range_self S a⟩).trans (hfac a)⟩
 
 /-- Matrix-row formulation ready to apply to v k i = cos (k * φ i) and
@@ -1886,13 +1726,13 @@ theorem weights_for_modes {κ ι : Type*} [Fintype κ] [Fintype ι]
     { toFun := fun a => ∑ k, a k * p k
       map_add' := by intro a b; simp [add_mul, Finset.sum_add_distrib]
       map_smul' := by intro c a; simp [smul_eq_mul, Finset.mul_sum, mul_assoc] }
-  obtain ⟨w, hw, h⟩ := weights_of_sampling_bound S T hC hb
+  obtain ⟨w, hw, h⟩ := rs S T hC hb
   refine ⟨w, hw, fun k => ?_⟩
   simpa [S, T, ite_mul] using h (fun j => if j = k then 1 else 0)
 
 /-- Select reconstruction rows for every reference evaluation. The sampling
 hypothesis allows the witnessing node to depend on the coefficients and row. -/
-theorem reconstruction_matrix {κ ι τ : Type*} [Fintype κ] [Fintype ι]
+theorem sy {κ ι τ : Type*} [Fintype κ] [Fintype ι]
     (v : κ → ι → ℝ) (p : τ → κ → ℝ) {C : ℝ} (hC : 0 ≤ C)
     (hb : ∀ t (a : κ → ℝ), ∃ i : ι,
       |∑ k, a k * p t k| ≤ C * |∑ k, a k * v k i|) :
@@ -1925,7 +1765,7 @@ open scoped BigOperators
 /-- A uniform high trace and a bounded cosine reconstruction cannot coexist at critical density.
 The selected aspect ratio bounds are the ones needed to estimate the high trace
 in terms of the original node oversampling ratio. -/
-theorem choose_impossible_band (C E : ℝ) :
+theorem sv (C E : ℝ) :
     ∃ q : ℕ, ∀ n : ℕ, 2*2^q ≤ n →
       ∃ J : ℕ, 0 < J ∧ 2*(2^q*J) ≤ n ∧ n ≤ 4*(2^q*J) ∧
       ∀ (p : ℕ) (φ : ℕ → ℝ) (w : ℕ → ℕ → ℝ),
@@ -1934,14 +1774,14 @@ theorem choose_impossible_band (C E : ℝ) :
           = mode (4*n+1) k t) →
         (1/(J : ℝ)) * (∑ j ∈ Ico J (2^q*J),
           |diag (4*n+1) p w (fun k i => Real.cos ((k : ℝ)*φ i)) (n+j)|) > E := by
-  obtain ⟨q,hq⟩ := Erdos1133.HarmonicGap.eventually_large_band (C*20+E)
+  obtain ⟨q,hq⟩ := Erdos1133.HarmonicGap.tq (C*20+E)
   refine ⟨q, fun n hn => ?_⟩
   obtain ⟨J,hJ,hend,hwidth,hlarge⟩ := hq n hn
   refine ⟨J,hJ,hend,hwidth,?_⟩
   intro p φ w hw hrep
   apply lt_of_not_ge
   intro hhigh
-  apply dyadic_contradiction (N := 4*n+1) (p := p) (n := n) (q := q)
+  apply tv (N := 4*n+1) (p := p) (n := n) (q := q)
     w (fun k i => Real.cos ((k : ℝ)*φ i)) hJ (by norm_num : (0 : ℝ) ≤ 20)
     (by omega) (by omega) hw hrep _ hhigh hlarge
   intro t ht i hi
@@ -1969,7 +1809,7 @@ namespace Erdos1133.SparseSampling
 
 /-- Simultaneously thin the angular nodes and reconstruct all reference
 evaluations, in the finite-range format expected by the trace comparison. -/
-theorem sparse_reconstruction_rows {κ : Type*} [Fintype κ]
+theorem qy {κ : Type*} [Fintype κ]
     (X : Finset ℝ) (v : κ → ℝ → ℝ) (r : ℕ → κ → ℝ) (N n : ℕ)
     (M : (κ → ℝ) → ℝ) {C L : ℝ} (hC : 0 < C) (hL : 0 < L) (hn : 0 < n)
     (hM : ∀ a, 0 ≤ M a)
@@ -1994,7 +1834,7 @@ theorem sparse_reconstruction_rows {κ : Type*} [Fintype κ]
     let i : Fin Y.card := e.symm ⟨y, hy⟩
     refine ⟨i, ?_⟩
     simpa [hφ, i] using (hdom t t.isLt a).trans hb
-  obtain ⟨W, hW, hrep⟩ := Erdos1133Reconstruction.reconstruction_matrix
+  obtain ⟨W, hW, hrep⟩ := Erdos1133Reconstruction.sy
     (fun k (i : Fin Y.card) => v k (φ i)) (fun (t : Fin N) k => r t k)
     (mul_nonneg (zero_le_two : (0 : ℝ) ≤ 2) hC.le) hrows
   let w (t i : ℕ) : ℝ := if ht : t < N then
@@ -2033,7 +1873,7 @@ open Erdos1133.RankBound
 
 /-- From raw DCT reconstruction and a scalar synthesis inequality on the selected band
 to the high-frequency diagonal estimate. All arrays use the same natural indices. -/
-theorem high_diagonal_from_rows {N p n : ℕ} (s : Finset ℕ) (w v : ℕ → ℕ → ℝ)
+theorem st {N p n : ℕ} (s : Finset ℕ) (w v : ℕ → ℕ → ℝ)
     {C ε L : ℝ} (hN : 2*n < N) (hC : 0 ≤ C) (hL : 0 ≤ L)
     (hsize : (p:ℝ) ≤ (1+ε)*n)
     (hj : ∀ j ∈ s, 0 < j ∧ j ≤ n)
@@ -2051,23 +1891,23 @@ theorem high_diagonal_from_rows {N p n : ℕ} (s : Finset ℕ) (w v : ℕ → �
   let rowF (t : ℕ) := (innerSL ℝ (sampleVec p (w t))).toLinearMap
   have hNR : (0:ℝ) < N := Nat.cast_pos.mpr (by omega)
   have hind : LinearIndependent ℝ vL := by
-    apply independent_of_reproduced_modes (range N) vL
+    apply qs (range N) vL
       (fun k t => mode N k.val t) rowF
       (fun k => if k.val = 0 then (N : ℝ) else (N : ℝ)/2)
     · intro k; split <;> positivity
     · intro t ht k
       change ⟪sampleVec p (w t), sampleVec p (v k.val)⟫_ℝ = _
-      rw [sampleVec_inner]
+      rw [qv]
       exact hrep k.val (by omega) t (mem_range.mp ht)
     · intro k l
       exact gram_low_fin (by omega) k l
-  obtain ⟨hdim,hcodim⟩ := sampled_span_rank_codim vL hind ε
+  obtain ⟨hdim,hcodim⟩ := sr vL hind ε
       (by simpa [finrank_euclideanSpace_fin] using hsize)
   have hmem (j : ℕ) (hj' : j ∈ s) : sampleVec p (f j) ∈ Uᗮ := by
-    apply mem_span_orthogonal_of_annihilates vL
+    apply qr vL
     intro k
-    rw [show vL k = sampleVec p (v k.val) by rfl, sampleVec_inner]
-    exact normalized_annihilates_low (N := N) (p := p) (k := n+j) (l := k.val)
+    rw [show vL k = sampleVec p (v k.val) by rfl, qv]
+    exact qz (N := N) (p := p) (k := n+j) (l := k.val)
       (w := w) (v := v) (by have := hj j hj'; omega)
       (by have := hj j hj'; omega) (hrep k.val (by omega))
   let b (j : ℕ) : Uᗮ := if h : j ∈ s then ⟨sampleVec p (f j), hmem j h⟩ else 0
@@ -2083,26 +1923,26 @@ theorem high_diagonal_from_rows {N p n : ℕ} (s : Finset ℕ) (w v : ℕ → �
         apply Finset.sum_congr rfl
         intro j hj'
         change ‖((b j : Uᗮ) : EuclideanSpace ℝ (Fin p))‖^2 = _
-        rw [bval j hj', sampleVec_norm_sq]
-      _ ≤ C^2 := averaged_coefficient_energy s N p (by omega) (fun j t => mode N (n+j) t)
+        rw [bval j hj', rv]
+      _ ≤ C^2 := qx s N p (by omega) (fun j t => mode N (n+j) t)
         w C hG hrow
   have hSy (a : ℕ → ℝ) : ‖∑ j ∈ s, a j • col j‖^2 ≤ L * ∑ j ∈ s, a j^2 := by
     change ‖∑ j ∈ s, a j • sampleVec p (v (n+j))‖^2 ≤ _
-    rw [sampleVec_sum_smul p s a (fun j => v (n+j)), sampleVec_norm_sq]
+    rw [sampleVec_sum_smul p s a (fun j => v (n+j)), rv]
     exact hSynth a
   refine ⟨Module.finrank ℝ Uᗮ, hcodim, ?_⟩
-  have htrace := high_trace_of_codimension s col U b L C hL hC (Module.finrank ℝ Uᗮ)
+  have htrace := ru s col U b L C hL hC (Module.finrank ℝ Uᗮ)
     U.finrank_add_finrank_orthogonal hEnergy hSy
   calc
     _ = ∑ j ∈ s, |⟪((b j : Uᗮ) : EuclideanSpace ℝ (Fin p)), col j⟫_ℝ| := by
       apply Finset.sum_congr rfl
       intro j hj'
-      rw [bval j hj', show col j = sampleVec p (v (n+j)) by rfl, sampleVec_inner]
+      rw [bval j hj', show col j = sampleVec p (v (n+j)) by rfl, qv]
       exact congrArg abs (diag_as_coeff_sum N p w v (n+j))
     _ ≤ _ := htrace
 
 /-- Use the verified-paper choice epsilon = (4*2^q)^(-2). -/
-theorem impossible_sparse_rows (C B : ℝ) (hC : 0 ≤ C) (hB : 0 ≤ B) :
+theorem su (C B : ℝ) (hC : 0 ≤ C) (hB : 0 ≤ B) :
     ∃ ε > (0:ℝ), ∃ q : ℕ, ∀ n : ℕ, 2*2^q ≤ n →
       ∃ J : ℕ, 0 < J ∧ 2*(2^q*J) ≤ n ∧ n ≤ 4*(2^q*J) ∧
       ∀ (p : ℕ) (φ : ℕ → ℝ) (w : ℕ → ℕ → ℝ),
@@ -2112,7 +1952,7 @@ theorem impossible_sparse_rows (C B : ℝ) (hC : 0 ≤ C) (hB : 0 ≤ B) :
           = mode (4*n+1) k t) →
         ¬ ∀ a : ℕ → ℝ, (∑ i ∈ range p, (∑ j ∈ Ico J (2^q*J),
           a j * Real.cos (((n+j : ℕ):ℝ)*φ i))^2) ≤ (B*n) * ∑ j ∈ Ico J (2^q*J), a j^2 := by
-  obtain ⟨q,hq⟩ := choose_impossible_band C (C*Real.sqrt B)
+  obtain ⟨q,hq⟩ := sv C (C*Real.sqrt B)
   let D := 4*(2:ℝ)^q
   have hD : 0 < D := by dsimp [D]; positivity
   refine ⟨1/D^2, Erdos1133.Ratio.epsilon_choice q, q, fun n hn => ?_⟩
@@ -2121,7 +1961,7 @@ theorem impossible_sparse_rows (C B : ℝ) (hC : 0 ≤ C) (hB : 0 ≤ B) :
   intro p φ w hsize hrow hrep hSyn
   let s := Ico J (2^q*J)
   let v (k i : ℕ) := Real.cos ((k:ℝ)*φ i)
-  obtain ⟨r,hr,ht⟩ := high_diagonal_from_rows (N := 4*n+1) (n := n) s w v
+  obtain ⟨r,hr,ht⟩ := st (N := 4*n+1) (n := n) s w v
     (by omega) hC (mul_nonneg hB (Nat.cast_nonneg n)) hsize
     (fun j hj => by have h := mem_Ico.mp hj; omega) hrow hrep hSyn
   have hw' : (n:ℝ) ≤ D*J := by
@@ -2190,7 +2030,7 @@ theorem rows_of_no_witness {n m N : ℕ} (hn : 0 < n) (hm : 0 < m)
     obtain ⟨i, hi⟩ := hold a
     exact ⟨node i, Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩, hi⟩
   obtain ⟨p, φ, w, hp, hmem, hsep, hrows, hrep⟩ :=
-    sparse_reconstruction_rows X v (fun t k => v k (θ t)) N n M hC zero_lt_one hn
+    qy X v (fun t k => v k (θ t)) N n M hC zero_lt_one hn
       hM (fun t _ a => hglob a (θ t)) hin
       (fun a x _ y _ => by simpa only [one_mul, Norming.value, v] using cosine_lipschitz a (hM a) (hglob a) x y)
   refine ⟨p, φ, w, hp.trans ?_, ?_, ?_, hrows, ?_⟩
@@ -2216,7 +2056,7 @@ open scoped BigOperators
 
 /-- Every sufficiently large degree admits a cosine polynomial whose value at one
 angle exceeds C times its absolute value at each near-critical sampling node. -/
-theorem exists_cosine_growth (C : ℝ) (hC : 0 < C) :
+theorem tu (C : ℝ) (hC : 0 < C) :
     ∃ ε > (0:ℝ), ∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ m : ℕ, (m:ℝ) ≤ (1+ε)*n →
       ∀ node : Fin m → ℝ, (∀ i, node i ∈ Set.Icc 0 Real.pi) →
       ∃ (a : Fin (n+1) → ℝ) (x : ℝ), 0 < |Erdos1133.Norming.value a x| ∧
@@ -2224,7 +2064,7 @@ theorem exists_cosine_growth (C : ℝ) (hC : 0 < C) :
   classical
   let B := Real.pi*(2*C*1+6)
   have hB : 0 ≤ B := by dsimp [B]; positivity
-  obtain ⟨ε,hε,q,hq⟩ := impossible_sparse_rows (2*C) B (by positivity) hB
+  obtain ⟨ε,hε,q,hq⟩ := su (2*C) B (by positivity) hB
   refine ⟨ε,hε,2*2^q,?_⟩
   intro n hn m hm node hnode
   have hpw : 0 < (2:ℕ)^q := Nat.pow_pos (by decide)
@@ -2237,7 +2077,7 @@ theorem exists_cosine_growth (C : ℝ) (hC : 0 < C) :
     obtain ⟨J,hJ,hend,hwidth,hNo⟩ := hq n hn
     apply hNo p φ w ((Nat.cast_le.mpr hp).trans hm) hrow hrep
     intro a
-    apply Erdos1133.Sampling.separated_range_synthesis p φ (Ico J (2^q*J))
+    apply Erdos1133.Sampling.rt p φ (Ico J (2^q*J))
       (fun j => n+j) a hn' hC (L := 1) zero_lt_one
     · intro i hi
       obtain ⟨j,hj⟩ := hφ i hi
@@ -2261,6 +2101,6 @@ end
 section
 
 theorem OMA.solution : OMA.R_Erdos1133_erdos_1133_variants_weaker_R1_H2_R1.H1 :=
-  Erdos1133.CircleTransfer.circle_of_growth Erdos1133.CosineTrace.exists_cosine_growth
+  Erdos1133.CircleTransfer.circle_of_growth Erdos1133.CosineTrace.tu
 
 end

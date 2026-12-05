@@ -552,46 +552,7 @@ namespace CriticalTensor.FiveGrid
 
 open MvPolynomial
 
-/-- A single surjective specialization gives a polynomial whose nonvanishing
-guarantees surjectivity. Its determinant uses a fixed right inverse at that point. -/
-lemma surjectivity_polynomial {I J V : Type} [Fintype I] [DecidableEq I] [Fintype J]
-    (M : Matrix I J (MvPolynomial V ℂ)) (x₀ : V → ℂ)
-    (h₀ : Function.Surjective (M.map (eval x₀)).mulVec) :
-    ∃ Q : MvPolynomial V ℂ, Q ≠ 0 ∧ ∀ x : V → ℂ,
-      eval x Q ≠ 0 → Function.Surjective (M.map (eval x)).mulVec := by
-  obtain ⟨B, hB⟩ := Matrix.mulVec_surjective_iff_exists_right_inverse.mp h₀
-  let D := M * B.map (C : ℂ →+* MvPolynomial V ℂ)
-  have specialize (x : V → ℂ) : eval x D.det = (M.map (eval x) * B).det := by
-    have hconst : (B.map (C : ℂ →+* MvPolynomial V ℂ)).map (eval x) = B := by
-      ext i j
-      simp [Matrix.map_apply]
-    rw [RingHom.map_det, RingHom.mapMatrix_apply, show D = _ from rfl, Matrix.map_mul, hconst]
-  have hvalue : eval x₀ D.det = 1 := by rw [specialize, hB, Matrix.det_one]
-  refine ⟨D.det, ?_, ?_⟩
-  · intro he
-    rw [he, map_zero] at hvalue
-    exact zero_ne_one hvalue
-  · intro x hx
-    rw [specialize] at hx
-    have hprod : Function.Surjective (M.map (eval x) * B).mulVec :=
-      Matrix.mulVec_surjective_iff_isUnit.mpr
-        ((Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hx))
-    intro y
-    obtain ⟨z, hz⟩ := hprod y
-    refine ⟨B.mulVec z, ?_⟩
-    rw [Matrix.mulVec_mulVec]
-    exact hz
-
-lemma avoid_two {V : Type} {P Q : MvPolynomial V ℂ} (hP : P ≠ 0) (hQ : Q ≠ 0) :
-    ∃ x : V → ℂ, eval x P ≠ 0 ∧ eval x Q ≠ 0 := by
-  by_contra! h
-  apply (mul_ne_zero hP hQ)
-  apply MvPolynomial.funext
-  intro x
-  rw [map_mul, map_zero]
-  by_cases hx : eval x P = 0
-  · exact mul_eq_zero.mpr (Or.inl hx)
-  · exact mul_eq_zero.mpr (Or.inr (h x hx))
+open CriticalTensor.Growth (surjectivity_polynomial avoid_two)
 
 /-- Separate specializations can verify blocks depending on the same parameters:
 the product of their certificate polynomials is nonzero over the complex numbers. -/
@@ -1554,6 +1515,14 @@ def start (f : ℕ → Bool) : RowWindow f 0 := ⟨before_zero f⟩
 
 def nextWindow {f : ℕ → Bool} {b : ℕ} (prev : RowWindow f b) (n : ℕ)
     (h : window f b n = true) : RowWindow f (b+n) := ⟨extend prev.verified h⟩
+lemma window_of_before {f : ℕ → Bool} {b n : ℕ} (h : Before f (b+n)) :
+    window f b n = true := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [window]
+    rw [ih (fun i hi => h i (by omega)), h (b+n) (by omega)]
+    rfl
 
 end CriticalTensor.FiveBorder.Seven
 
@@ -1701,47 +1670,25 @@ def pick (t : Fin 60) := (colEquiv 2 5 5 2 0).symm (Fin.ofNat 73 (pivots[t.val]?
 private def checkRow (i : ℕ) :=
   allBelow (fun j => decide (M ((rowEquiv 2 5).symm (Fin.ofNat 60 i)) (pick (Fin.ofNat 60 j)) = (digit original 8 i j : ℤ))) 60 &&
   allBelow (fun j => dot (digit original 8) (digit rightInverse 4) i j 60 % 7 == (if i=j then 1 else 0)) 60
-private def w2 : RowWindow checkRow 2 := nextWindow (start checkRow) 2 (by decide +kernel)
-private def w4 : RowWindow checkRow 4 := nextWindow w2 2 (by decide +kernel)
-private def w6 : RowWindow checkRow 6 := nextWindow w4 2 (by decide +kernel)
-private def w8 : RowWindow checkRow 8 := nextWindow w6 2 (by decide +kernel)
-private def w10 : RowWindow checkRow 10 := nextWindow w8 2 (by decide +kernel)
-private def w12 : RowWindow checkRow 12 := nextWindow w10 2 (by decide +kernel)
-private def w14 : RowWindow checkRow 14 := nextWindow w12 2 (by decide +kernel)
-private def w16 : RowWindow checkRow 16 := nextWindow w14 2 (by decide +kernel)
-private def w18 : RowWindow checkRow 18 := nextWindow w16 2 (by decide +kernel)
-private def w20 : RowWindow checkRow 20 := nextWindow w18 2 (by decide +kernel)
-private def w22 : RowWindow checkRow 22 := nextWindow w20 2 (by decide +kernel)
-private def w24 : RowWindow checkRow 24 := nextWindow w22 2 (by decide +kernel)
-private def w26 : RowWindow checkRow 26 := nextWindow w24 2 (by decide +kernel)
-private def w28 : RowWindow checkRow 28 := nextWindow w26 2 (by decide +kernel)
-private def w30 : RowWindow checkRow 30 := nextWindow w28 2 (by decide +kernel)
-private def w32 : RowWindow checkRow 32 := nextWindow w30 2 (by decide +kernel)
-private def w34 : RowWindow checkRow 34 := nextWindow w32 2 (by decide +kernel)
-private def w36 : RowWindow checkRow 36 := nextWindow w34 2 (by decide +kernel)
-private def w38 : RowWindow checkRow 38 := nextWindow w36 2 (by decide +kernel)
-private def w40 : RowWindow checkRow 40 := nextWindow w38 2 (by decide +kernel)
-private def w42 : RowWindow checkRow 42 := nextWindow w40 2 (by decide +kernel)
-private def w44 : RowWindow checkRow 44 := nextWindow w42 2 (by decide +kernel)
-private def w46 : RowWindow checkRow 46 := nextWindow w44 2 (by decide +kernel)
-private def w48 : RowWindow checkRow 48 := nextWindow w46 2 (by decide +kernel)
-private def w50 : RowWindow checkRow 50 := nextWindow w48 2 (by decide +kernel)
-private def w52 : RowWindow checkRow 52 := nextWindow w50 2 (by decide +kernel)
-private def w54 : RowWindow checkRow 54 := nextWindow w52 2 (by decide +kernel)
-private def w56 : RowWindow checkRow 56 := nextWindow w54 2 (by decide +kernel)
-private def w58 : RowWindow checkRow 58 := nextWindow w56 2 (by decide +kernel)
-private def w60 : RowWindow checkRow 60 := nextWindow w58 2 (by decide +kernel)
+private lemma before60_fin : ∀ i : Fin 60, checkRow i.val = true := by decide +kernel
+private lemma before60 : Before checkRow 60 := fun i hi => before60_fin ⟨i, hi⟩
+private def wchain (m : ℕ) (hm : m ≤ 30) : RowWindow checkRow (2*m) :=
+  match m with
+  | 0 => start checkRow
+  | k+1 =>
+      nextWindow (wchain k (by omega)) 2
+        (window_of_before (fun i hi => before60 i (by omega)))
 lemma rank : Function.Surjective (M.map (Int.castRingHom ℂ)).mulVec := by
   classical
   apply certified M (rowEquiv 2 5) pick (digit original 8) (digit rightInverse 4)
   · intro i j
-    have h := (allBelow_iff _ _).mp (Bool.and_eq_true_iff.mp (w60.verified i.val i.isLt)).1 j.val j.isLt
+    have h := (allBelow_iff _ _).mp (Bool.and_eq_true_iff.mp ((wchain 30 (by omega)).verified i.val i.isLt)).1 j.val j.isLt
     have hi : Fin.ofNat 60 i.val=i := Fin.ext (Nat.mod_eq_of_lt i.isLt)
     have hj : Fin.ofNat 60 j.val=j := Fin.ext (Nat.mod_eq_of_lt j.isLt)
     simpa only [decide_eq_true_eq,hi,hj] using h
   · apply (allBelow_iff _ _).mpr
     intro i hi
-    exact (Bool.and_eq_true_iff.mp (w60.verified i hi)).2
+    exact (Bool.and_eq_true_iff.mp ((wchain 30 (by omega)).verified i hi)).2
 
 lemma spans : Room 2 5 5 2 0 := certified_room ax bx ai bi ci aq bq rank
 
@@ -1927,57 +1874,25 @@ def pick (t : Fin 80) := (colEquiv 3 5 5 4 0).symm (Fin.ofNat 91 (pivots[t.val]?
 private def checkRow (i : ℕ) :=
   allBelow (fun j => decide (M ((rowEquiv 3 5).symm (Fin.ofNat 80 i)) (pick (Fin.ofNat 80 j)) = (digit original 8 i j : ℤ))) 80 &&
   allBelow (fun j => dot (digit original 8) (digit rightInverse 4) i j 80 % 7 == (if i=j then 1 else 0)) 80
-private def w2 : RowWindow checkRow 2 := nextWindow (start checkRow) 2 (by decide +kernel)
-private def w4 : RowWindow checkRow 4 := nextWindow w2 2 (by decide +kernel)
-private def w6 : RowWindow checkRow 6 := nextWindow w4 2 (by decide +kernel)
-private def w8 : RowWindow checkRow 8 := nextWindow w6 2 (by decide +kernel)
-private def w10 : RowWindow checkRow 10 := nextWindow w8 2 (by decide +kernel)
-private def w12 : RowWindow checkRow 12 := nextWindow w10 2 (by decide +kernel)
-private def w14 : RowWindow checkRow 14 := nextWindow w12 2 (by decide +kernel)
-private def w16 : RowWindow checkRow 16 := nextWindow w14 2 (by decide +kernel)
-private def w18 : RowWindow checkRow 18 := nextWindow w16 2 (by decide +kernel)
-private def w20 : RowWindow checkRow 20 := nextWindow w18 2 (by decide +kernel)
-private def w22 : RowWindow checkRow 22 := nextWindow w20 2 (by decide +kernel)
-private def w24 : RowWindow checkRow 24 := nextWindow w22 2 (by decide +kernel)
-private def w26 : RowWindow checkRow 26 := nextWindow w24 2 (by decide +kernel)
-private def w28 : RowWindow checkRow 28 := nextWindow w26 2 (by decide +kernel)
-private def w30 : RowWindow checkRow 30 := nextWindow w28 2 (by decide +kernel)
-private def w32 : RowWindow checkRow 32 := nextWindow w30 2 (by decide +kernel)
-private def w34 : RowWindow checkRow 34 := nextWindow w32 2 (by decide +kernel)
-private def w36 : RowWindow checkRow 36 := nextWindow w34 2 (by decide +kernel)
-private def w38 : RowWindow checkRow 38 := nextWindow w36 2 (by decide +kernel)
-private def w40 : RowWindow checkRow 40 := nextWindow w38 2 (by decide +kernel)
-private def w42 : RowWindow checkRow 42 := nextWindow w40 2 (by decide +kernel)
-private def w44 : RowWindow checkRow 44 := nextWindow w42 2 (by decide +kernel)
-private def w46 : RowWindow checkRow 46 := nextWindow w44 2 (by decide +kernel)
-private def w48 : RowWindow checkRow 48 := nextWindow w46 2 (by decide +kernel)
-private def w50 : RowWindow checkRow 50 := nextWindow w48 2 (by decide +kernel)
-private def w52 : RowWindow checkRow 52 := nextWindow w50 2 (by decide +kernel)
-private def w54 : RowWindow checkRow 54 := nextWindow w52 2 (by decide +kernel)
-private def w56 : RowWindow checkRow 56 := nextWindow w54 2 (by decide +kernel)
-private def w58 : RowWindow checkRow 58 := nextWindow w56 2 (by decide +kernel)
-private def w60 : RowWindow checkRow 60 := nextWindow w58 2 (by decide +kernel)
-private def w62 : RowWindow checkRow 62 := nextWindow w60 2 (by decide +kernel)
-private def w64 : RowWindow checkRow 64 := nextWindow w62 2 (by decide +kernel)
-private def w66 : RowWindow checkRow 66 := nextWindow w64 2 (by decide +kernel)
-private def w68 : RowWindow checkRow 68 := nextWindow w66 2 (by decide +kernel)
-private def w70 : RowWindow checkRow 70 := nextWindow w68 2 (by decide +kernel)
-private def w72 : RowWindow checkRow 72 := nextWindow w70 2 (by decide +kernel)
-private def w74 : RowWindow checkRow 74 := nextWindow w72 2 (by decide +kernel)
-private def w76 : RowWindow checkRow 76 := nextWindow w74 2 (by decide +kernel)
-private def w78 : RowWindow checkRow 78 := nextWindow w76 2 (by decide +kernel)
-private def w80 : RowWindow checkRow 80 := nextWindow w78 2 (by decide +kernel)
+private lemma before80_fin : ∀ i : Fin 80, checkRow i.val = true := by decide +kernel
+private lemma before80 : Before checkRow 80 := fun i hi => before80_fin ⟨i, hi⟩
+private def wchain (m : ℕ) (hm : m ≤ 40) : RowWindow checkRow (2*m) :=
+  match m with
+  | 0 => start checkRow
+  | k+1 =>
+      nextWindow (wchain k (by omega)) 2
+        (window_of_before (fun i hi => before80 i (by omega)))
 lemma rank : Function.Surjective (M.map (Int.castRingHom ℂ)).mulVec := by
   classical
   apply certified M (rowEquiv 3 5) pick (digit original 8) (digit rightInverse 4)
   · intro i j
-    have h := (allBelow_iff _ _).mp (Bool.and_eq_true_iff.mp (w80.verified i.val i.isLt)).1 j.val j.isLt
+    have h := (allBelow_iff _ _).mp (Bool.and_eq_true_iff.mp ((wchain 40 (by omega)).verified i.val i.isLt)).1 j.val j.isLt
     have hi : Fin.ofNat 80 i.val=i := Fin.ext (Nat.mod_eq_of_lt i.isLt)
     have hj : Fin.ofNat 80 j.val=j := Fin.ext (Nat.mod_eq_of_lt j.isLt)
     simpa only [decide_eq_true_eq,hi,hj] using h
   · apply (allBelow_iff _ _).mpr
     intro i hi
-    exact (Bool.and_eq_true_iff.mp (w80.verified i hi)).2
+    exact (Bool.and_eq_true_iff.mp ((wchain 40 (by omega)).verified i hi)).2
 
 lemma spans : Room 3 5 5 4 0 := certified_room ax bx ai bi ci aq bq rank
 
@@ -2044,27 +1959,25 @@ def pick (t : Fin 20) := (armCols 2 5 5 5 0).symm (Fin.ofNat 20 (pivots[t.val]?.
 private def checkRow (i : ℕ) :=
   allBelow (fun j => decide (M ((armRows 2 5).symm (Fin.ofNat 20 i)) (pick (Fin.ofNat 20 j)) = (digit original 8 i j : ℤ))) 20 &&
   allBelow (fun j => dot (digit original 8) (digit rightInverse 4) i j 20 % 7 == (if i=j then 1 else 0)) 20
-private def w2 : RowWindow checkRow 2 := nextWindow (start checkRow) 2 (by decide +kernel)
-private def w4 : RowWindow checkRow 4 := nextWindow w2 2 (by decide +kernel)
-private def w6 : RowWindow checkRow 6 := nextWindow w4 2 (by decide +kernel)
-private def w8 : RowWindow checkRow 8 := nextWindow w6 2 (by decide +kernel)
-private def w10 : RowWindow checkRow 10 := nextWindow w8 2 (by decide +kernel)
-private def w12 : RowWindow checkRow 12 := nextWindow w10 2 (by decide +kernel)
-private def w14 : RowWindow checkRow 14 := nextWindow w12 2 (by decide +kernel)
-private def w16 : RowWindow checkRow 16 := nextWindow w14 2 (by decide +kernel)
-private def w18 : RowWindow checkRow 18 := nextWindow w16 2 (by decide +kernel)
-private def w20 : RowWindow checkRow 20 := nextWindow w18 2 (by decide +kernel)
+private lemma before20_fin : ∀ i : Fin 20, checkRow i.val = true := by decide +kernel
+private lemma before20 : Before checkRow 20 := fun i hi => before20_fin ⟨i, hi⟩
+private def wchain (m : ℕ) (hm : m ≤ 10) : RowWindow checkRow (2*m) :=
+  match m with
+  | 0 => start checkRow
+  | k+1 =>
+      nextWindow (wchain k (by omega)) 2
+        (window_of_before (fun i hi => before20 i (by omega)))
 lemma rank : Function.Surjective (M.map (Int.castRingHom ℂ)).mulVec := by
   classical
   apply certified M (armRows 2 5) pick (digit original 8) (digit rightInverse 4)
   · intro i j
-    have h := (allBelow_iff _ _).mp (Bool.and_eq_true_iff.mp (w20.verified i.val i.isLt)).1 j.val j.isLt
+    have h := (allBelow_iff _ _).mp (Bool.and_eq_true_iff.mp ((wchain 10 (by omega)).verified i.val i.isLt)).1 j.val j.isLt
     have hi : Fin.ofNat 20 i.val=i := Fin.ext (Nat.mod_eq_of_lt i.isLt)
     have hj : Fin.ofNat 20 j.val=j := Fin.ext (Nat.mod_eq_of_lt j.isLt)
     simpa only [decide_eq_true_eq,hi,hj] using h
   · apply (allBelow_iff _ _).mpr
     intro i hi
-    exact (Bool.and_eq_true_iff.mp (w20.verified i hi)).2
+    exact (Bool.and_eq_true_iff.mp ((wchain 10 (by omega)).verified i hi)).2
 
 end Left
 
@@ -2120,27 +2033,25 @@ def pick (t : Fin 20) := (armCols 2 5 5 5 0).symm (Fin.ofNat 20 (pivots[t.val]?.
 private def checkRow (i : ℕ) :=
   allBelow (fun j => decide (M ((armRows 2 5).symm (Fin.ofNat 20 i)) (pick (Fin.ofNat 20 j)) = (digit original 8 i j : ℤ))) 20 &&
   allBelow (fun j => dot (digit original 8) (digit rightInverse 4) i j 20 % 7 == (if i=j then 1 else 0)) 20
-private def w2 : RowWindow checkRow 2 := nextWindow (start checkRow) 2 (by decide +kernel)
-private def w4 : RowWindow checkRow 4 := nextWindow w2 2 (by decide +kernel)
-private def w6 : RowWindow checkRow 6 := nextWindow w4 2 (by decide +kernel)
-private def w8 : RowWindow checkRow 8 := nextWindow w6 2 (by decide +kernel)
-private def w10 : RowWindow checkRow 10 := nextWindow w8 2 (by decide +kernel)
-private def w12 : RowWindow checkRow 12 := nextWindow w10 2 (by decide +kernel)
-private def w14 : RowWindow checkRow 14 := nextWindow w12 2 (by decide +kernel)
-private def w16 : RowWindow checkRow 16 := nextWindow w14 2 (by decide +kernel)
-private def w18 : RowWindow checkRow 18 := nextWindow w16 2 (by decide +kernel)
-private def w20 : RowWindow checkRow 20 := nextWindow w18 2 (by decide +kernel)
+private lemma before20_fin : ∀ i : Fin 20, checkRow i.val = true := by decide +kernel
+private lemma before20 : Before checkRow 20 := fun i hi => before20_fin ⟨i, hi⟩
+private def wchain (m : ℕ) (hm : m ≤ 10) : RowWindow checkRow (2*m) :=
+  match m with
+  | 0 => start checkRow
+  | k+1 =>
+      nextWindow (wchain k (by omega)) 2
+        (window_of_before (fun i hi => before20 i (by omega)))
 lemma rank : Function.Surjective (M.map (Int.castRingHom ℂ)).mulVec := by
   classical
   apply certified M (armRows 2 5) pick (digit original 8) (digit rightInverse 4)
   · intro i j
-    have h := (allBelow_iff _ _).mp (Bool.and_eq_true_iff.mp (w20.verified i.val i.isLt)).1 j.val j.isLt
+    have h := (allBelow_iff _ _).mp (Bool.and_eq_true_iff.mp ((wchain 10 (by omega)).verified i.val i.isLt)).1 j.val j.isLt
     have hi : Fin.ofNat 20 i.val=i := Fin.ext (Nat.mod_eq_of_lt i.isLt)
     have hj : Fin.ofNat 20 j.val=j := Fin.ext (Nat.mod_eq_of_lt j.isLt)
     simpa only [decide_eq_true_eq,hi,hj] using h
   · apply (allBelow_iff _ _).mpr
     intro i hi
-    exact (Bool.and_eq_true_iff.mp (w20.verified i hi)).2
+    exact (Bool.and_eq_true_iff.mp ((wchain 10 (by omega)).verified i hi)).2
 
 end Right
 

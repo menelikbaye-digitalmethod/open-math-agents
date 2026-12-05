@@ -1,0 +1,23 @@
+import OMAStatements.S_mo_212865
+
+-- Subtract three unit fractions from 5/n, keeping each remainder positive.
+-- The last denominator is the reciprocal of the remaining fraction.
+private def denominators (n : ℕ) : ℕ × ℕ × ℕ × ℕ :=
+  let a := n / 5 + 1
+  let u := 5 * a - n
+  let v := n * a
+  let extra := if n = 61 then 9 else if n = 31 ∨ n = 91 then 1 else 0
+  let b := v / u + 1 + extra
+  let w := u * b - v
+  let z := v * b
+  let c := z / w + 1
+  (a, b, c, z * c / (w * c - z))
+
+theorem OMA.solution : type_of% @OMA.S_mo_212865.main := by
+  have checked : ∀ n : Fin 101, 2 ≤ n.val →
+      let (a, b, c, d) := denominators n.val
+      0 < a ∧ 0 < b ∧ 0 < c ∧ 0 < d ∧
+        (5 : ℚ) / n.val = 1 / a + 1 / b + 1 / c + 1 / d := by decide +kernel
+  intro n lo hi
+  rcases h : denominators n with ⟨a, b, c, d⟩
+  exact ⟨a, b, c, d, by simpa [h] using checked ⟨n, by omega⟩ lo⟩

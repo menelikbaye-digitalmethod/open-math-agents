@@ -45,30 +45,6 @@ theorem IndepSetFree.comap {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph
   exact CliqueFree.comap
     (((Embedding.complEquiv (G := H) (H := G)).toFun f).isContained) h
 
-def Iso.compl {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β}
-    (e : G ≃g H) : Gᶜ ≃g Hᶜ where
-  toEquiv := e.toEquiv
-  map_rel_iff' := by
-    intro v w
-    by_cases hvw : v = w
-    · subst hvw
-      simp
-    · simpa [compl_adj, hvw, e.injective.ne_iff] using
-        not_congr (e.map_adj_iff (v := v) (w := w))
-
-theorem Iso.cliqueFree_iff {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β} {n : ℕ}
-    (e : G ≃g H) : G.CliqueFree n ↔ H.CliqueFree n := by
-  constructor
-  · intro h
-    exact CliqueFree.comap e.symm.toEmbedding.isContained h
-  · intro h
-    exact CliqueFree.comap e.toEmbedding.isContained h
-
-theorem Iso.indepSetFree_iff {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β} {n : ℕ}
-    (e : G ≃g H) : G.IndepSetFree n ↔ H.IndepSetFree n := by
-  simpa [indepSetFree_compl] using
-    (Iso.cliqueFree_iff (n := n) (e := Iso.compl e))
-
 end SimpleGraph
 
 namespace Ramsey
@@ -77,11 +53,11 @@ namespace Ramsey
 The Ramsey property on `n` vertices: every finite simple graph on `n` vertices contains
 either a `k`-clique or an independent set of size `l`.
 -/
-def RamseyProperty (k l n : ℕ) : Prop :=
+def q18 (k l n : ℕ) : Prop :=
   ∀ G : SimpleGraph (Fin n), ¬ (G.CliqueFree k ∧ G.IndepSetFree l)
 
-lemma ramseyProperty_of_card {k l n : ℕ} {α : Type*} [Fintype α]
-    (hcard : Fintype.card α = n) (hprop : RamseyProperty k l n) :
+lemma q45 {k l n : ℕ} {α : Type*} [Fintype α]
+    (hcard : Fintype.card α = n) (hprop : q18 k l n) :
     ∀ G : SimpleGraph α, ¬ (G.CliqueFree k ∧ G.IndepSetFree l) := by
   intro G hbad
   let H : SimpleGraph (Fin n) := G.overFin hcard
@@ -97,7 +73,7 @@ lemma ramseyProperty_of_card {k l n : ℕ} {α : Type*} [Fintype α]
   exact hprop H ⟨hcf, hif⟩
 
 lemma ramseyProperty_mono {k l n m : ℕ} (hnm : n ≤ m) :
-    RamseyProperty k l n → RamseyProperty k l m := by
+    q18 k l n → q18 k l m := by
   intro h G hbad
   let f : Fin n ↪ Fin m := Fin.castLEEmb hnm
   have hcf : (G.comap f).CliqueFree k :=
@@ -106,8 +82,8 @@ lemma ramseyProperty_mono {k l n m : ℕ} (hnm : n ≤ m) :
     SimpleGraph.IndepSetFree.comap (SimpleGraph.Embedding.comap f G) hbad.2
   exact h (G.comap f) ⟨hcf, hif⟩
 
-/-- Finite Ramsey's theorem, packaged as the existence of a size satisfying `RamseyProperty`. -/
-theorem ramseyProperty_exists (k l : ℕ) : ∃ n, RamseyProperty k l n := by
+/-- Finite Ramsey's theorem, packaged as the existence of a size satisfying `q18`. -/
+theorem ramseyProperty_exists (k l : ℕ) : ∃ n, q18 k l n := by
   revert l
   induction k with
   | zero =>
@@ -131,7 +107,7 @@ theorem ramseyProperty_exists (k l : ℕ) : ∃ n, RamseyProperty k l n := by
           let v : Fin (m + n + 1) := 0
           by_cases hdeg : m ≤ G.degree v
           · let H : SimpleGraph (G.neighborSet v) := G.induce (G.neighborSet v)
-            have hprop : RamseyProperty k (l + 1) (G.degree v) := ramseyProperty_mono hdeg hm
+            have hprop : q18 k (l + 1) (G.degree v) := ramseyProperty_mono hdeg hm
             have hcf : H.CliqueFree k := by
               intro t ht
               let t' : Finset (Fin (m + n + 1)) :=
@@ -152,12 +128,12 @@ theorem ramseyProperty_exists (k l : ℕ) : ∃ n, RamseyProperty k l n := by
             have hif : H.IndepSetFree (l + 1) := by
               exact SimpleGraph.IndepSetFree.comap
                 (SimpleGraph.Embedding.induce (G := G) (s := G.neighborSet v)) hbad.2
-            exact ramseyProperty_of_card (G.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
+            exact q45 (G.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
           · let H : SimpleGraph (Gᶜ.neighborSet v) := G.induce (Gᶜ.neighborSet v)
             have hcompdeg : n ≤ Gᶜ.degree v := by
               rw [G.degree_compl (v := v), Fintype.card_fin]
               omega
-            have hprop : RamseyProperty (k + 1) l (Gᶜ.degree v) :=
+            have hprop : q18 (k + 1) l (Gᶜ.degree v) :=
               ramseyProperty_mono hcompdeg hn
             have hcf : H.CliqueFree (k + 1) := by
               exact hbad.1.comap
@@ -184,182 +160,7 @@ theorem ramseyProperty_exists (k l : ℕ) : ∃ n, RamseyProperty k l n := by
               have ht'' : G.IsNIndepSet (l + 1) (insert v t') := by
                 simpa using ht'compl.insert hvt
               exact hbad.2 _ ht''
-            exact ramseyProperty_of_card (Gᶜ.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
-
-/-- The off-diagonal Ramsey number `R(k, l)`. -/
-def ramseyNumber (k l : ℕ) : ℕ :=
-  by
-    classical
-    exact Nat.find (ramseyProperty_exists k l)
-
-lemma ramseyNumber_spec (k l : ℕ) : RamseyProperty k l (ramseyNumber k l) :=
-  by
-    classical
-    exact Nat.find_spec (ramseyProperty_exists k l)
-
-lemma ramseyProperty_one_left (l : ℕ) : RamseyProperty 1 l 1 := by
-  intro G hbad
-  simpa [SimpleGraph.cliqueFree_one] using hbad.1
-
-lemma ramseyProperty_mono_vertices {k l n m : ℕ} (hnm : n ≤ m) :
-    RamseyProperty k l n → RamseyProperty k l m := by
-  intro h G hbad
-  let f : Fin n ↪ Fin m := Fin.castLEEmb hnm
-  have hcf : (G.comap f).CliqueFree k :=
-    hbad.1.comap (SimpleGraph.Embedding.comap f G).isContained
-  have hif : (G.comap f).IndepSetFree l :=
-    SimpleGraph.IndepSetFree.comap (SimpleGraph.Embedding.comap f G) hbad.2
-  exact h (G.comap f) ⟨hcf, hif⟩
-
-lemma ramseyNumber_le_of_property {k l n : ℕ} (hn : RamseyProperty k l n) :
-    ramseyNumber k l ≤ n := by
-  classical
-  exact Nat.find_min' (ramseyProperty_exists k l) hn
-
-lemma ramseyProperty_of_ramseyNumber_le {k l n : ℕ} (hn : ramseyNumber k l ≤ n) :
-    RamseyProperty k l n :=
-  ramseyProperty_mono_vertices hn (ramseyNumber_spec k l)
-
-lemma ramseyProperty_zero_right (k : ℕ) : RamseyProperty k 0 0 := by
-  intro G hbad
-  have hnil : G.IsNIndepSet 0 (∅ : Finset (Fin 0)) := by
-    simp [SimpleGraph.isNIndepSet_iff]
-  exact hbad.2 _ hnil
-
-lemma ramseyNumber_zero_right (k : ℕ) : ramseyNumber k 0 = 0 := by
-  exact le_antisymm (ramseyNumber_le_of_property (ramseyProperty_zero_right k)) (Nat.zero_le _)
-
-lemma ramseyNumber_pos {u m : ℕ} (hu : 1 ≤ u) (hm : 1 ≤ m) : 0 < ramseyNumber u m := by
-  by_contra hpos
-  have hz : ramseyNumber u m = 0 := Nat.eq_zero_of_not_pos hpos
-  have hprop : RamseyProperty u m 0 := by
-    simpa [hz] using ramseyNumber_spec u m
-  let G : SimpleGraph (Fin 0) := ⊥
-  have hcf : G.CliqueFree u := by
-    have hcard : Fintype.card (Fin 0) < u := by
-      simpa [Fintype.card_fin] using (Nat.succ_le_iff.mp hu)
-    exact SimpleGraph.cliqueFree_of_card_lt (G := G) hcard
-  have hif : G.IndepSetFree m := by
-    rw [← SimpleGraph.cliqueFree_compl]
-    have hcard : Fintype.card (Fin 0) < m := by
-      simpa [Fintype.card_fin] using (Nat.succ_le_iff.mp hm)
-    exact SimpleGraph.cliqueFree_of_card_lt (G := Gᶜ) hcard
-  exact hprop G ⟨hcf, hif⟩
-
-lemma ramseyProperty_one_right (k : ℕ) : RamseyProperty k 1 1 := by
-  intro G hbad
-  have hs : G.IsNIndepSet 1 (Finset.univ : Finset (Fin 1)) := by
-    refine ⟨?_, by simp⟩
-    simp [SimpleGraph.isIndepSet_iff]
-  exact hbad.2 _ hs
-
-lemma ramseyProperty_succ_succ_of_sum {k l m n : ℕ}
-    (hm : RamseyProperty k (l + 1) m)
-    (hn : RamseyProperty (k + 1) l n)
-    (hpos : 0 < m + n) :
-    RamseyProperty (k + 1) (l + 1) (m + n) := by
-  intro G hbad
-  classical
-  let v : Fin (m + n) := ⟨0, hpos⟩
-  by_cases hdeg : m ≤ G.degree v
-  · let H : SimpleGraph (G.neighborSet v) := G.induce (G.neighborSet v)
-    have hprop : RamseyProperty k (l + 1) (G.degree v) := ramseyProperty_mono hdeg hm
-    have hcf : H.CliqueFree k := by
-      intro t ht
-      let t' : Finset (Fin (m + n)) := Finset.map ⟨Subtype.val, Subtype.val_injective⟩ t
-      have htInd :
-          (((⊤ : SimpleGraph.Subgraph G).induce (G.neighborSet v)).coe).IsNClique k t := by
-        rw [← SimpleGraph.induce_eq_coe_induce_top]
-        exact ht
-      have ht' : G.IsNClique k t' := by
-        simpa [H, t'] using
-          (SimpleGraph.IsNClique.of_induce
-            (S := (⊤ : SimpleGraph.Subgraph G)) (F := G.neighborSet v) (cc := htInd))
-      have hvt : ∀ b ∈ t', G.Adj v b := by
-        intro b hb
-        rcases Finset.mem_map.mp hb with ⟨x, hx, rfl⟩
-        exact x.property
-      exact hbad.1 _ (ht'.insert hvt)
-    have hif : H.IndepSetFree (l + 1) := by
-      exact SimpleGraph.IndepSetFree.comap
-        (SimpleGraph.Embedding.induce (G := G) (s := G.neighborSet v)) hbad.2
-    exact ramseyProperty_of_card (G.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
-  · let H : SimpleGraph (Gᶜ.neighborSet v) := G.induce (Gᶜ.neighborSet v)
-    have hcompdeg : n ≤ Gᶜ.degree v := by
-      rw [G.degree_compl (v := v), Fintype.card_fin]
-      omega
-    have hprop : RamseyProperty (k + 1) l (Gᶜ.degree v) := ramseyProperty_mono hcompdeg hn
-    have hcf : H.CliqueFree (k + 1) := by
-      exact hbad.1.comap
-        (SimpleGraph.Embedding.induce (G := G) (s := Gᶜ.neighborSet v)).isContained
-    have hif : H.IndepSetFree l := by
-      intro t ht
-      let t' : Finset (Fin (m + n)) := Finset.map ⟨Subtype.val, Subtype.val_injective⟩ t
-      have htInd :
-          (((⊤ : SimpleGraph.Subgraph G).induce
-            (Gᶜ.neighborSet v)).coe).IsNIndepSet l t := by
-        rw [← SimpleGraph.induce_eq_coe_induce_top]
-        exact ht
-      have ht' : G.IsNIndepSet l t' := by
-        simpa [H, t'] using
-          (SimpleGraph.isNIndepSet_induce
-            (G := G) (F := Gᶜ.neighborSet v) (s := t) (n := l)).1 htInd
-      have ht'compl : Gᶜ.IsNClique l t' := by
-        simpa using ht'
-      have hvt : ∀ b ∈ t', Gᶜ.Adj v b := by
-        intro b hb
-        rcases Finset.mem_map.mp hb with ⟨x, hx, rfl⟩
-        exact x.property
-      have ht'' : G.IsNIndepSet (l + 1) (insert v t') := by
-        simpa using ht'compl.insert hvt
-      exact hbad.2 _ ht''
-    exact ramseyProperty_of_card (Gᶜ.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
-
-lemma ramseyNumber_recurrence (u m : ℕ) (hu : 1 ≤ u) :
-    ramseyNumber (u + 1) (m + 1) ≤ ramseyNumber u (m + 1) + ramseyNumber (u + 1) m := by
-  apply ramseyNumber_le_of_property
-  have hpos : 0 < ramseyNumber u (m + 1) + ramseyNumber (u + 1) m := by
-    exact Nat.add_pos_left (ramseyNumber_pos hu (by omega)) _
-  exact ramseyProperty_succ_succ_of_sum
-    (ramseyNumber_spec u (m + 1))
-    (ramseyNumber_spec (u + 1) m)
-    hpos
-
-lemma ramseyNumber_le_choose (u : ℕ) :
-    ∀ m, ramseyNumber (u + 1) m ≤ Nat.choose (u + m - 1) u := by
-  induction u with
-  | zero =>
-      intro m
-      cases m with
-      | zero =>
-          simp [ramseyNumber_zero_right]
-      | succ m =>
-          have hle : ramseyNumber 1 (m + 1) ≤ 1 := by
-            exact ramseyNumber_le_of_property (ramseyProperty_one_left (m + 1))
-          simpa using hle
-  | succ u ihu =>
-      intro m
-      induction m with
-      | zero =>
-          rw [ramseyNumber_zero_right]
-          simp
-      | succ m ihm =>
-          have hrec : ramseyNumber (u + 2) (m + 1) ≤
-              ramseyNumber (u + 1) (m + 1) + ramseyNumber (u + 2) m := by
-            exact ramseyNumber_recurrence (u + 1) m (by omega)
-          have hleft : ramseyNumber (u + 1) (m + 1) ≤ Nat.choose (u + m) u := by
-            simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using ihu (m + 1)
-          have hright : ramseyNumber (u + 2) m ≤ Nat.choose (u + m) (u + 1) := by
-            simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using ihm
-          calc
-            ramseyNumber (u + 2) (m + 1)
-                ≤ ramseyNumber (u + 1) (m + 1) + ramseyNumber (u + 2) m := hrec
-            _ ≤ Nat.choose (u + m) u + Nat.choose (u + m) (u + 1) := by
-              exact Nat.add_le_add hleft hright
-            _ = Nat.choose (u + m + 1) (u + 1) := by
-              rw [Nat.choose_succ_succ' (u + m) u]
-            _ = Nat.choose (u + 1 + (m + 1) - 1) (u + 1) := by
-              simp [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
+            exact q45 (Gᶜ.card_neighborSet_eq_degree v) hprop H ⟨hcf, hif⟩
 
 end Ramsey
 
@@ -373,7 +174,7 @@ The problem concerns ordinary (not necessarily induced) subgraphs.  To quantify 
 graphs without carrying a vertex type and a `Fintype` instance everywhere, we use canonical
 codes: a graph with `n` vertices is represented by a simple graph on `Fin n`.
 
-`RamseyAt F H N` says that every red/blue colouring of the edges of `K_N` has a red copy of
+`q8 F H N` says that every red/blue colouring of the edges of `K_N` has a red copy of
 `F` or a blue copy of `H`.  A colouring is represented by its red graph `C`; its blue graph is
 then `Cᶜ`.  Thus the definition is the usual (non-induced) graph Ramsey property.
 -/
@@ -385,63 +186,63 @@ noncomputable section
 namespace E79P
 /-- A canonical code for a finite simple graph: the first component is the number of vertices
 and the second is a graph on `Fin` of that number. -/
-abbrev GraphCode := Σ n : ℕ, SimpleGraph (Fin n)
+abbrev q1 := Σ n : ℕ, SimpleGraph (Fin n)
 
-namespace GraphCode
+namespace q1
 
 /-- The number of vertices of a coded graph. -/
-abbrev vertexCount (G : GraphCode) : ℕ := G.1
+abbrev q2 (G : q1) : ℕ := G.1
 
 /-- The simple graph carried by a code. -/
-abbrev graph (G : GraphCode) : SimpleGraph (Fin G.vertexCount) := G.2
+abbrev graph (G : q1) : SimpleGraph (Fin G.q2) := G.2
 
 /-- The number of (unordered) edges of a coded graph. -/
-noncomputable def edgeCount (G : GraphCode) : ℕ :=
+noncomputable def edgeCount (G : q1) : ℕ :=
   Nat.card G.graph.edgeSet
 
 @[simp] theorem vertexCount_mk (n : ℕ) (G : SimpleGraph (Fin n)) :
-    GraphCode.vertexCount (⟨n, G⟩ : GraphCode) = n := rfl
+    q1.q2 (⟨n, G⟩ : q1) = n := rfl
 
 @[simp] theorem graph_mk (n : ℕ) (G : SimpleGraph (Fin n)) :
-    GraphCode.graph (⟨n, G⟩ : GraphCode) = G := rfl
+    q1.graph (⟨n, G⟩ : q1) = G := rfl
 
 @[simp] theorem edgeCount_mk (n : ℕ) (G : SimpleGraph (Fin n)) :
-    GraphCode.edgeCount (⟨n, G⟩ : GraphCode) = Nat.card G.edgeSet := rfl
+    q1.edgeCount (⟨n, G⟩ : q1) = Nat.card G.edgeSet := rfl
 
 /-- On choosing a decidable adjacency relation, `edgeCount` is the cardinality of Mathlib's
 finite edge set. -/
-theorem edgeCount_eq_card_edgeFinset (G : GraphCode) [DecidableRel G.graph.Adj] :
+theorem edgeCount_eq_card_edgeFinset (G : q1) [DecidableRel G.graph.Adj] :
     G.edgeCount = G.graph.edgeFinset.card := by
   rw [edgeCount, Nat.card_eq_fintype_card, SimpleGraph.card_edgeSet]
 
-end GraphCode
+end q1
 
 /-- Ordinary, non-induced containment of coded finite graphs.  `IsContained F G` means that
 `G` has a (not necessarily induced) subgraph isomorphic to `F`. -/
-abbrev IsContained (F G : GraphCode) : Prop := F.graph ⊑ G.graph
+abbrev IsContained (F G : q1) : Prop := F.graph ⊑ G.graph
 
 /-- Isomorphism of coded finite graphs. -/
-abbrev Isomorphic (F G : GraphCode) : Prop := Nonempty (F.graph ≃g G.graph)
+abbrev Isomorphic (F G : q1) : Prop := Nonempty (F.graph ≃g G.graph)
 
 namespace IsContained
 
-theorem refl (G : GraphCode) : IsContained G G :=
+theorem refl (G : q1) : IsContained G G :=
   SimpleGraph.IsContained.refl G.graph
 
-theorem rfl {G : GraphCode} : IsContained G G := refl G
+theorem rfl {G : q1} : IsContained G G := refl G
 
-theorem trans {F G H : GraphCode} (hFG : IsContained F G)
+theorem trans {F G H : q1} (hFG : IsContained F G)
     (hGH : IsContained G H) : IsContained F H :=
   SimpleGraph.IsContained.trans hFG hGH
 
 /-- Containment cannot decrease the number of available vertices. -/
-theorem vertexCount_le {F G : GraphCode} (h : IsContained F G) :
-    F.vertexCount ≤ G.vertexCount := by
+theorem vertexCount_le {F G : q1} (h : IsContained F G) :
+    F.q2 ≤ G.q2 := by
   rcases h with ⟨f⟩
   simpa using Fintype.card_le_of_embedding f.toEmbedding
 
 /-- Containment cannot decrease the number of edges. -/
-theorem edgeCount_le {F G : GraphCode} (h : IsContained F G) :
+theorem edgeCount_le {F G : q1} (h : IsContained F G) :
     F.edgeCount ≤ G.edgeCount := by
   rcases h with ⟨f⟩
   exact Finite.card_le_of_embedding f.mapEdgeSet
@@ -450,40 +251,27 @@ end IsContained
 
 namespace Isomorphic
 
-theorem refl (G : GraphCode) : Isomorphic G G :=
+theorem refl (G : q1) : Isomorphic G G :=
   ⟨SimpleGraph.Iso.refl⟩
 
-theorem rfl {G : GraphCode} : Isomorphic G G := refl G
+theorem rfl {G : q1} : Isomorphic G G := refl G
 
-theorem symm {F G : GraphCode} (h : Isomorphic F G) : Isomorphic G F := by
+theorem symm {F G : q1} (h : Isomorphic F G) : Isomorphic G F := by
   rcases h with ⟨e⟩
   exact ⟨e.symm⟩
 
-theorem trans {F G H : GraphCode} (hFG : Isomorphic F G)
+theorem trans {F G H : q1} (hFG : Isomorphic F G)
     (hGH : Isomorphic G H) : Isomorphic F H := by
   rcases hFG with ⟨eFG⟩
   rcases hGH with ⟨eGH⟩
   exact ⟨eGH.comp eFG⟩
 
-theorem isContained {F G : GraphCode} (h : Isomorphic F G) : IsContained F G := by
+theorem isContained {F G : q1} (h : Isomorphic F G) : IsContained F G := by
   rcases h with ⟨e⟩
   exact e.isContained
 
-theorem isContained' {F G : GraphCode} (h : Isomorphic F G) : IsContained G F :=
+theorem isContained' {F G : q1} (h : Isomorphic F G) : IsContained G F :=
   h.symm.isContained
-
-/-- Isomorphic coded graphs have the same number of vertices. -/
-theorem vertexCount_eq {F G : GraphCode} (h : Isomorphic F G) :
-    F.vertexCount = G.vertexCount := by
-  rcases h with ⟨e⟩
-  simpa using Fintype.card_congr e.toEquiv
-
-/-- Isomorphic coded graphs have the same number of edges. -/
-theorem edgeCount_eq {F G : GraphCode} (h : Isomorphic F G) :
-    F.edgeCount = G.edgeCount := by
-  apply Nat.le_antisymm
-  · exact h.isContained.edgeCount_le
-  · exact h.isContained'.edgeCount_le
 
 end Isomorphic
 
@@ -491,56 +279,50 @@ end Isomorphic
 
 Every graph `C` on `Fin N` is viewed as the red graph of a two-colouring of `K_N`; `Cᶜ` is
 the blue graph.  Copies are ordinary, non-induced copies. -/
-def RamseyAt (F H : GraphCode) (N : ℕ) : Prop :=
+def q8 (F H : q1) (N : ℕ) : Prop :=
   ∀ C : SimpleGraph (Fin N), F.graph ⊑ C ∨ H.graph ⊑ Cᶜ
 
-namespace RamseyAt
+namespace q8
 
 /-- Making the first forbidden graph smaller preserves a Ramsey assertion. -/
-theorem mono_left {F F' H : GraphCode} {N : ℕ} (hFF' : IsContained F' F)
-    (h : RamseyAt F H N) : RamseyAt F' H N := by
+theorem mono_left {F F' H : q1} {N : ℕ} (hFF' : IsContained F' F)
+    (h : q8 F H N) : q8 F' H N := by
   intro C
   exact (h C).imp (fun hFC ↦ SimpleGraph.IsContained.trans hFF' hFC) id
 
 /-- Making the second forbidden graph smaller preserves a Ramsey assertion. -/
-theorem mono_right {F H H' : GraphCode} {N : ℕ} (hHH' : IsContained H' H)
-    (h : RamseyAt F H N) : RamseyAt F H' N := by
+theorem mono_right {F H H' : q1} {N : ℕ} (hHH' : IsContained H' H)
+    (h : q8 F H N) : q8 F H' N := by
   intro C
   exact (h C).imp id (fun hHC ↦ SimpleGraph.IsContained.trans hHH' hHC)
 
 /-- Simultaneous antitonicity in the two forbidden graphs. -/
-theorem mono {F F' H H' : GraphCode} {N : ℕ} (hFF' : IsContained F' F)
-    (hHH' : IsContained H' H) (h : RamseyAt F H N) : RamseyAt F' H' N :=
+theorem mono {F F' H H' : q1} {N : ℕ} (hFF' : IsContained F' F)
+    (hHH' : IsContained H' H) (h : q8 F H N) : q8 F' H' N :=
   (h.mono_left hFF').mono_right hHH'
 
 /-- Replacing the first forbidden graph by an isomorphic graph changes nothing. -/
-theorem congr_left {F F' H : GraphCode} {N : ℕ} (hFF' : Isomorphic F F') :
-    RamseyAt F H N ↔ RamseyAt F' H N := by
+theorem congr_left {F F' H : q1} {N : ℕ} (hFF' : Isomorphic F F') :
+    q8 F H N ↔ q8 F' H N := by
   constructor
   · exact mono_left hFF'.isContained'
   · exact mono_left hFF'.isContained
 
 /-- Replacing the second forbidden graph by an isomorphic graph changes nothing. -/
-theorem congr_right {F H H' : GraphCode} {N : ℕ} (hHH' : Isomorphic H H') :
-    RamseyAt F H N ↔ RamseyAt F H' N := by
+theorem congr_right {F H H' : q1} {N : ℕ} (hHH' : Isomorphic H H') :
+    q8 F H N ↔ q8 F H' N := by
   constructor
   · exact mono_right hHH'.isContained'
   · exact mono_right hHH'.isContained
 
 /-- Isomorphism invariance in both forbidden graphs. -/
-theorem congr {F F' H H' : GraphCode} {N : ℕ} (hFF' : Isomorphic F F')
-    (hHH' : Isomorphic H H') : RamseyAt F H N ↔ RamseyAt F' H' N := by
+theorem congr {F F' H H' : q1} {N : ℕ} (hFF' : Isomorphic F F')
+    (hHH' : Isomorphic H H') : q8 F H N ↔ q8 F' H' N := by
   rw [congr_left hFF', congr_right hHH']
 
-/-- The graph Ramsey property is symmetric in its two forbidden graphs. -/
-theorem comm (F H : GraphCode) (N : ℕ) : RamseyAt F H N ↔ RamseyAt H F N := by
-  constructor <;> intro h C
-  · simpa only [compl_compl] using (h Cᶜ).symm
-  · simpa only [compl_compl] using (h Cᶜ).symm
-
 /-- Once the Ramsey property holds, it continues to hold after adding ambient vertices. -/
-theorem mono_vertices {F H : GraphCode} {N M : ℕ} (hNM : N ≤ M)
-    (h : RamseyAt F H N) : RamseyAt F H M := by
+theorem mono_vertices {F H : q1} {N M : ℕ} (hNM : N ≤ M)
+    (h : q8 F H N) : q8 F H M := by
   intro C
   let f : Fin N ↪ Fin M := Fin.castLEEmb hNM
   rcases h (C.comap f) with hF | hH
@@ -555,115 +337,65 @@ theorem mono_vertices {F H : GraphCode} {N M : ℕ} (hNM : N ≤ M)
       simpa only [hcomp] using hH
     exact hHC.trans (SimpleGraph.Embedding.comap f Cᶜ).isContained
 
-end RamseyAt
+end q8
 
 /-- Every pair of coded finite graphs has a finite Ramsey bound. -/
-theorem ramseyAt_exists (F H : GraphCode) : ∃ N, RamseyAt F H N := by
-  obtain ⟨N, hN⟩ := Ramsey.ramseyProperty_exists F.vertexCount H.vertexCount
+theorem ramseyAt_exists (F H : q1) : ∃ N, q8 F H N := by
+  obtain ⟨N, hN⟩ := Ramsey.ramseyProperty_exists F.q2 H.q2
   refine ⟨N, ?_⟩
   intro C
-  have hor : ¬ C.CliqueFree F.vertexCount ∨ ¬ C.IndepSetFree H.vertexCount :=
+  have hor : ¬ C.CliqueFree F.q2 ∨ ¬ C.IndepSetFree H.q2 :=
     not_and_or.mp (hN C)
   rcases hor with hred | hblue
   · left
-    have htop : (⊤ : SimpleGraph (Fin F.vertexCount)) ⊑ C := by
+    have htop : (⊤ : SimpleGraph (Fin F.q2)) ⊑ C := by
       simpa only [SimpleGraph.completeGraph_eq_top] using
-        (SimpleGraph.not_cliqueFree_iff_top_isContained F.vertexCount).mp hred
+        (SimpleGraph.not_cliqueFree_iff_top_isContained F.q2).mp hred
     exact (SimpleGraph.IsContained.of_le le_top).trans htop
   · right
-    have hblue' : ¬ Cᶜ.CliqueFree H.vertexCount := by
+    have hblue' : ¬ Cᶜ.CliqueFree H.q2 := by
       simpa only [SimpleGraph.cliqueFree_compl] using hblue
-    have htop : (⊤ : SimpleGraph (Fin H.vertexCount)) ⊑ Cᶜ := by
+    have htop : (⊤ : SimpleGraph (Fin H.q2)) ⊑ Cᶜ := by
       simpa only [SimpleGraph.completeGraph_eq_top] using
-        (SimpleGraph.not_cliqueFree_iff_top_isContained H.vertexCount).mp hblue'
+        (SimpleGraph.not_cliqueFree_iff_top_isContained H.q2).mp hblue'
     exact (SimpleGraph.IsContained.of_le le_top).trans htop
 
 /-- The least ambient order at which the graph Ramsey property holds. -/
-noncomputable def graphRamseyNumber (F H : GraphCode) : ℕ :=
+noncomputable def q10 (F H : q1) : ℕ :=
   by
     classical
     exact Nat.find (ramseyAt_exists F H)
 
-theorem graphRamseyNumber_spec (F H : GraphCode) :
-    RamseyAt F H (graphRamseyNumber F H) := by
+theorem q46 (F H : q1) :
+    q8 F H (q10 F H) := by
   classical
-  simpa only [graphRamseyNumber] using Nat.find_spec (ramseyAt_exists F H)
+  simpa only [q10] using Nat.find_spec (ramseyAt_exists F H)
 
-theorem graphRamseyNumber_le_of_ramseyAt {F H : GraphCode} {N : ℕ}
-    (h : RamseyAt F H N) : graphRamseyNumber F H ≤ N := by
+theorem q28 {F H : q1} {N : ℕ}
+    (h : q8 F H N) : q10 F H ≤ N := by
   classical
-  simpa only [graphRamseyNumber] using Nat.find_min' (ramseyAt_exists F H) h
+  simpa only [q10] using Nat.find_min' (ramseyAt_exists F H) h
 
-theorem ramseyAt_of_graphRamseyNumber_le {F H : GraphCode} {N : ℕ}
-    (h : graphRamseyNumber F H ≤ N) : RamseyAt F H N :=
-  (graphRamseyNumber_spec F H).mono_vertices h
+theorem ramseyAt_of_graphRamseyNumber_le {F H : q1} {N : ℕ}
+    (h : q10 F H ≤ N) : q8 F H N :=
+  (q46 F H).mono_vertices h
 
-theorem ramseyAt_iff_graphRamseyNumber_le {F H : GraphCode} {N : ℕ} :
-    RamseyAt F H N ↔ graphRamseyNumber F H ≤ N :=
-  ⟨graphRamseyNumber_le_of_ramseyAt, ramseyAt_of_graphRamseyNumber_le⟩
-
-/-- Isomorphism invariance of the graph Ramsey number in both arguments. -/
-theorem graphRamseyNumber_congr {F F' H H' : GraphCode} (hFF' : Isomorphic F F')
-    (hHH' : Isomorphic H H') : graphRamseyNumber F H = graphRamseyNumber F' H' := by
-  apply Nat.le_antisymm
-  · apply graphRamseyNumber_le_of_ramseyAt
-    exact (RamseyAt.congr hFF' hHH').mpr (graphRamseyNumber_spec F' H')
-  · apply graphRamseyNumber_le_of_ramseyAt
-    exact (RamseyAt.congr hFF' hHH').mp (graphRamseyNumber_spec F H)
-
-/-- Symmetry of the graph Ramsey number. -/
-theorem graphRamseyNumber_comm (F H : GraphCode) :
-    graphRamseyNumber F H = graphRamseyNumber H F := by
-  apply Nat.le_antisymm
-  · apply graphRamseyNumber_le_of_ramseyAt
-    exact (RamseyAt.comm F H _).mpr (graphRamseyNumber_spec H F)
-  · apply graphRamseyNumber_le_of_ramseyAt
-    exact (RamseyAt.comm F H _).mp (graphRamseyNumber_spec F H)
+theorem ramseyAt_iff_graphRamseyNumber_le {F H : q1} {N : ℕ} :
+    q8 F H N ↔ q10 F H ≤ N :=
+  ⟨q28, ramseyAt_of_graphRamseyNumber_le⟩
 
 /-- The canonical code of a complete graph. -/
-def completeCode (n : ℕ) : GraphCode := ⟨n, ⊤⟩
-
-/-- On complete forbidden graphs, `RamseyAt` is exactly the `Util.Ramsey` property. -/
-theorem ramseyAt_completeCode_iff (k l N : ℕ) :
-    RamseyAt (completeCode k) (completeCode l) N ↔ Ramsey.RamseyProperty k l N := by
-  constructor
-  · intro h C hfree
-    rcases h C with hred | hblue
-    · exact SimpleGraph.IsContained.not_cliqueFree hred hfree.1
-    · have hnot : ¬ Cᶜ.CliqueFree l :=
-        SimpleGraph.IsContained.not_cliqueFree hblue
-      exact hnot (by simpa only [SimpleGraph.cliqueFree_compl] using hfree.2)
-  · intro h C
-    have hor : ¬ C.CliqueFree k ∨ ¬ C.IndepSetFree l := not_and_or.mp (h C)
-    rcases hor with hred | hblue
-    · left
-      simpa [completeCode, SimpleGraph.completeGraph_eq_top] using
-        (SimpleGraph.not_cliqueFree_iff_top_isContained k).mp hred
-    · right
-      have hblue' : ¬ Cᶜ.CliqueFree l := by
-        simpa only [SimpleGraph.cliqueFree_compl] using hblue
-      simpa [completeCode, SimpleGraph.completeGraph_eq_top] using
-        (SimpleGraph.not_cliqueFree_iff_top_isContained l).mp hblue'
-
-/-- The generalized graph Ramsey number extends the off-diagonal Ramsey number in `Util.Ramsey`. -/
-theorem graphRamseyNumber_completeCode (k l : ℕ) :
-    graphRamseyNumber (completeCode k) (completeCode l) = Ramsey.ramseyNumber k l := by
-  apply Nat.le_antisymm
-  · apply graphRamseyNumber_le_of_ramseyAt
-    exact (ramseyAt_completeCode_iff k l _).mpr (Ramsey.ramseyNumber_spec k l)
-  · apply Ramsey.ramseyNumber_le_of_property
-    exact (ramseyAt_completeCode_iff k l _).mp
-      (graphRamseyNumber_spec (completeCode k) (completeCode l))
+def q25 (n : ℕ) : q1 := ⟨n, ⊤⟩
 
 /-- A coded graph has no isolated vertices.  The empty graph satisfies this predicate
 vacuously, as is standard. -/
-def NoIsolated (G : GraphCode) : Prop :=
+def q24 (G : q1) : Prop :=
   ∀ v, ¬ G.graph.IsIsolated v
 
-namespace NoIsolated
+namespace q24
 
 /-- Absence of isolated vertices is invariant under graph isomorphism. -/
-theorem congr {F G : GraphCode} (hFG : Isomorphic F G) : NoIsolated F ↔ NoIsolated G := by
+theorem congr {F G : q1} (hFG : Isomorphic F G) : q24 F ↔ q24 G := by
   rcases hFG with ⟨e⟩
   constructor
   · intro h w
@@ -678,49 +410,49 @@ theorem congr {F G : GraphCode} (hFG : Isomorphic F G) : NoIsolated F ↔ NoIsol
     exact ⟨e.symm u, by simpa [w] using e.symm.map_rel_iff.mpr hwu⟩
 
 /-- A finite graph without isolated vertices has at most twice as many vertices as edges. -/
-theorem vertexCount_le_twice_edgeCount {G : GraphCode} (hG : NoIsolated G) :
-    G.vertexCount ≤ 2 * G.edgeCount := by
+theorem q31 {G : q1} (hG : q24 G) :
+    G.q2 ≤ 2 * G.edgeCount := by
   classical
   calc
-    G.vertexCount = ∑ _v : Fin G.vertexCount, 1 := by simp
-    _ ≤ ∑ v : Fin G.vertexCount, G.graph.degree v := by
+    G.q2 = ∑ _v : Fin G.q2, 1 := by simp
+    _ ≤ ∑ v : Fin G.q2, G.graph.degree v := by
       apply Finset.sum_le_sum
       intro v _hv
       exact (G.graph.degree_pos v).mpr (hG v)
     _ = 2 * G.graph.edgeFinset.card := G.graph.sum_degrees_eq_twice_card_edges
     _ = 2 * G.edgeCount := by rw [G.edgeCount_eq_card_edgeFinset]
 
-end NoIsolated
+end q24
 
 /-- `F` is Ramsey size linear if one natural constant works uniformly for every coded graph
 `H` without isolated vertices, with the Ramsey assertion holding already at the exact order
 `C * e(H)`. -/
-def RamseySizeLinear (F : GraphCode) : Prop :=
-  ∃ C : ℕ, ∀ H : GraphCode, NoIsolated H → RamseyAt F H (C * H.edgeCount)
+def q4 (F : q1) : Prop :=
+  ∃ C : ℕ, ∀ H : q1, q24 H → q8 F H (C * H.edgeCount)
 
-namespace RamseySizeLinear
+namespace q4
 
 /-- An equivalent least-Ramsey-number formulation of Ramsey size linearity. -/
-theorem iff_graphRamseyNumber_le {F : GraphCode} :
-    RamseySizeLinear F ↔
-      ∃ C : ℕ, ∀ H : GraphCode, NoIsolated H →
-        graphRamseyNumber F H ≤ C * H.edgeCount := by
-  simp only [RamseySizeLinear, ramseyAt_iff_graphRamseyNumber_le]
+theorem iff_graphRamseyNumber_le {F : q1} :
+    q4 F ↔
+      ∃ C : ℕ, ∀ H : q1, q24 H →
+        q10 F H ≤ C * H.edgeCount := by
+  simp only [q4, ramseyAt_iff_graphRamseyNumber_le]
 
 /-- If `F'` is contained in a Ramsey-size-linear graph `F`, then `F'` is Ramsey size linear. -/
-theorem mono {F F' : GraphCode} (hF'F : IsContained F' F) (hF : RamseySizeLinear F) :
-    RamseySizeLinear F' := by
+theorem mono {F F' : q1} (hF'F : IsContained F' F) (hF : q4 F) :
+    q4 F' := by
   rcases hF with ⟨C, hC⟩
   exact ⟨C, fun H hH ↦ (hC H hH).mono_left hF'F⟩
 
 /-- Ramsey size linearity is invariant under graph isomorphism. -/
-theorem congr {F F' : GraphCode} (hFF' : Isomorphic F F') :
-    RamseySizeLinear F ↔ RamseySizeLinear F' := by
+theorem congr {F F' : q1} (hFF' : Isomorphic F F') :
+    q4 F ↔ q4 F' := by
   constructor
   · exact mono hFF'.isContained'
   · exact mono hFF'.isContained
 
-end RamseySizeLinear
+end q4
 
 end E79P
 
@@ -735,7 +467,7 @@ variable {U V : Type} {T : _root_.SimpleGraph U} {G : _root_.SimpleGraph V}
 
 /-- A finite tree embeds in every nonempty finite graph whose minimum degree is at least
 one less than the number of vertices of the tree. -/
-theorem isContained_of_isTree_of_card_sub_one_le_minDegree
+theorem q37
     [Fintype U] [Fintype V] [Nonempty V]
     [DecidableRel G.Adj]
     (hT : T.IsTree) (hdeg : Fintype.card U - 1 ≤ G.minDegree) : T ⊑ G := by
@@ -882,8 +614,8 @@ end SimpleGraph
 
 /-- Chvátal's tree-versus-clique bound
 `R(T, K_s) ≤ (|T| - 1)(s - 1) + 1`. -/
-theorem ramseyAt_tree_completeCode (F : GraphCode) (hF : F.graph.IsTree) (s : ℕ) :
-    RamseyAt F (completeCode s) ((F.vertexCount - 1) * (s - 1) + 1) := by
+theorem ramseyAt_tree_completeCode (F : q1) (hF : F.graph.IsTree) (s : ℕ) :
+    q8 F (q25 s) ((F.q2 - 1) * (s - 1) + 1) := by
   classical
   induction s using Nat.twoStepInduction with
   | zero =>
@@ -904,32 +636,32 @@ theorem ramseyAt_tree_completeCode (F : GraphCode) (hF : F.graph.IsTree) (s : �
       exact ((⊤ : _root_.SimpleGraph (Fin 1)).loopless.irrefl i hij).elim
   | more k hk hk1 =>
       rw [show k + 2 - 1 = k + 1 by omega]
-      let N := (F.vertexCount - 1) * (k + 1) + 1
-      change RamseyAt F (completeCode (k + 2)) N
+      let N := (F.q2 - 1) * (k + 1) + 1
+      change q8 F (q25 (k + 2)) N
       intro C
       by_cases hred : F.graph ⊑ C
       · exact Or.inl hred
       right
       have hNpos : 0 < N := by simp [N]
       let : Nonempty (Fin N) := Fin.pos_iff_nonempty.mp hNpos
-      have hmindeg : ¬ F.vertexCount - 1 ≤ C.minDegree := by
+      have hmindeg : ¬ F.q2 - 1 ≤ C.minDegree := by
         intro h
         apply hred
-        apply SimpleGraph.isContained_of_isTree_of_card_sub_one_le_minDegree hF
+        apply SimpleGraph.q37 hF
         simpa using h
       obtain ⟨v, hv⟩ := C.exists_minimal_degree_vertex
-      have hvlt : C.degree v < F.vertexCount - 1 := by
+      have hvlt : C.degree v < F.q2 - 1 := by
         rw [← hv]
         exact Nat.lt_of_not_ge hmindeg
-      let M := (F.vertexCount - 1) * k + 1
+      let M := (F.q2 - 1) * k + 1
       have hblue_degree : M ≤ Cᶜ.degree v := by
         rw [C.degree_compl]
         simp only [Fintype.card_fin]
         dsimp [N, M]
         calc
-          (F.vertexCount - 1) * k + 1 ≤
-              (F.vertexCount - 1) * k + (F.vertexCount - 1) - C.degree v := by omega
-          _ = (F.vertexCount - 1) * (k + 1) - C.degree v :=
+          (F.q2 - 1) * k + 1 ≤
+              (F.q2 - 1) * k + (F.q2 - 1) - C.degree v := by omega
+          _ = (F.q2 - 1) * (k + 1) - C.degree v :=
             congrArg (fun z ↦ z - C.degree v) (Nat.mul_succ _ _).symm
       let S := Cᶜ.neighborSet v
       have hMcard : M ≤ Fintype.card S := by
@@ -939,7 +671,7 @@ theorem ramseyAt_tree_completeCode (F : GraphCode) (hF : F.graph.IsTree) (s : �
       let j : Fin M ↪ S :=
         (Function.Embedding.nonempty_of_card_le (by simpa using hMcard)).some
       let f : Fin M ↪ Fin N := j.trans (Function.Embedding.subtype _)
-      have hrec : RamseyAt F (completeCode (k + 1)) M := by
+      have hrec : q8 F (q25 (k + 1)) M := by
         simpa [M] using hk1
       rcases hrec (C.comap f) with hsmallred | hsmallblue
       · exact (hred (hsmallred.trans (SimpleGraph.Embedding.comap f C).isContained)).elim
@@ -960,51 +692,51 @@ theorem ramseyAt_tree_completeCode (F : GraphCode) (hF : F.graph.IsTree) (s : �
         exact SimpleGraph.top_succ_isContained_of_copy_of_adj v q hq
 
 /-- Every finite forest is Ramsey size linear. -/
-theorem ramseySizeLinear_of_isAcyclic (F : GraphCode) (hF : F.graph.IsAcyclic) :
-    RamseySizeLinear F := by
+theorem ramseySizeLinear_of_isAcyclic (F : q1) (hF : F.graph.IsAcyclic) :
+    q4 F := by
   classical
-  by_cases hF0 : F.vertexCount = 0
+  by_cases hF0 : F.q2 = 0
   · refine ⟨0, fun H hH C ↦ ?_⟩
     left
-    have : IsEmpty (Fin F.vertexCount) := by rw [hF0]; infer_instance
+    have : IsEmpty (Fin F.q2) := by rw [hF0]; infer_instance
     exact SimpleGraph.IsContained.of_isEmpty
-  · have hFpos : 0 < F.vertexCount := Nat.pos_of_ne_zero hF0
-    let : Nonempty (Fin F.vertexCount) := Fin.pos_iff_nonempty.mp hFpos
-    have htop : (⊤ : _root_.SimpleGraph (Fin F.vertexCount)).Connected :=
+  · have hFpos : 0 < F.q2 := Nat.pos_of_ne_zero hF0
+    let : Nonempty (Fin F.q2) := Fin.pos_iff_nonempty.mp hFpos
+    have htop : (⊤ : _root_.SimpleGraph (Fin F.q2)).Connected :=
       _root_.SimpleGraph.connected_top
     obtain ⟨T, hFT, _hTtop, hT⟩ := htop.exists_isTree_le_of_le_of_isAcyclic le_top hF
-    let FT : GraphCode := ⟨F.vertexCount, T⟩
-    refine ⟨2 * F.vertexCount + 1, fun H hH ↦ ?_⟩
+    let FT : q1 := ⟨F.q2, T⟩
+    refine ⟨2 * F.q2 + 1, fun H hH ↦ ?_⟩
     by_cases hm : H.edgeCount = 0
     · rw [hm, Nat.mul_zero]
-      have hH0 : H.vertexCount = 0 := by
-        have := hH.vertexCount_le_twice_edgeCount
+      have hH0 : H.q2 = 0 := by
+        have := hH.q31
         omega
       intro C
       right
-      have : IsEmpty (Fin H.vertexCount) := by rw [hH0]; infer_instance
+      have : IsEmpty (Fin H.q2) := by rw [hH0]; infer_instance
       exact SimpleGraph.IsContained.of_isEmpty
     · have hmpos : 0 < H.edgeCount := Nat.pos_of_ne_zero hm
-      have hHK : IsContained H (completeCode H.vertexCount) := by
-        change H.graph ⊑ (⊤ : _root_.SimpleGraph (Fin H.vertexCount))
+      have hHK : IsContained H (q25 H.q2) := by
+        change H.graph ⊑ (⊤ : _root_.SimpleGraph (Fin H.q2))
         exact _root_.SimpleGraph.IsContained.of_le le_top
       have hramsey :
-          RamseyAt FT H ((F.vertexCount - 1) * (H.vertexCount - 1) + 1) :=
-        (ramseyAt_tree_completeCode FT hT H.vertexCount).mono_right hHK
+          q8 FT H ((F.q2 - 1) * (H.q2 - 1) + 1) :=
+        (ramseyAt_tree_completeCode FT hT H.q2).mono_right hHK
       have hbound :
-          (F.vertexCount - 1) * (H.vertexCount - 1) + 1 ≤
-            (2 * F.vertexCount + 1) * H.edgeCount := by
+          (F.q2 - 1) * (H.q2 - 1) + 1 ≤
+            (2 * F.q2 + 1) * H.edgeCount := by
         calc
-          (F.vertexCount - 1) * (H.vertexCount - 1) + 1 ≤
-              F.vertexCount * H.vertexCount + 1 :=
+          (F.q2 - 1) * (H.q2 - 1) + 1 ≤
+              F.q2 * H.q2 + 1 :=
             Nat.add_le_add_right
               (Nat.mul_le_mul (Nat.sub_le _ _) (Nat.sub_le _ _)) 1
-          _ ≤ F.vertexCount * (2 * H.edgeCount) + 1 :=
+          _ ≤ F.q2 * (2 * H.edgeCount) + 1 :=
             Nat.add_le_add_right
-              (Nat.mul_le_mul_left F.vertexCount hH.vertexCount_le_twice_edgeCount) 1
-          _ ≤ (2 * F.vertexCount + 1) * H.edgeCount := by
+              (Nat.mul_le_mul_left F.q2 hH.q31) 1
+          _ ≤ (2 * F.q2 + 1) * H.edgeCount := by
             simpa [Nat.add_mul, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] using
-              Nat.add_le_add_left hmpos (2 * F.vertexCount * H.edgeCount)
+              Nat.add_le_add_left hmpos (2 * F.q2 * H.edgeCount)
       have hFFT : IsContained F FT := by
         change F.graph ⊑ T
         exact _root_.SimpleGraph.IsContained.of_le hFT
@@ -1121,43 +853,43 @@ theorem card_below {q r : ℕ} (hrq : r ≤ q) : (below q r).card = r := by
     _ = r := Fintype.card_fin r
 
 /-- Outcomes with label `< r` at every coordinate of `s`. -/
-def thresholdCylinder {ι : Type*} [Fintype ι] [DecidableEq ι]
+def q14 {ι : Type*} [Fintype ι] [DecidableEq ι]
     (q r : ℕ) (s : Finset ι) : Finset (Outcome ι q) :=
   cylinder q s (below q r)
 
 @[simp]
 theorem mem_thresholdCylinder {ι : Type*} [Fintype ι] [DecidableEq ι]
     {q r : ℕ} {s : Finset ι} {ω : Outcome ι q} :
-    ω ∈ thresholdCylinder q r s ↔ ∀ i ∈ s, (ω i : ℕ) < r := by
-  simp [thresholdCylinder]
+    ω ∈ q14 q r s ↔ ∀ i ∈ s, (ω i : ℕ) < r := by
+  simp [q14]
 
 /-- Exact cardinality of a threshold cylinder. -/
-theorem card_thresholdCylinder {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem q47 {ι : Type*} [Fintype ι] [DecidableEq ι]
     {q r : ℕ} (hrq : r ≤ q) (s : Finset ι) :
-    (thresholdCylinder q r s).card =
+    (q14 q r s).card =
       r ^ s.card * q ^ (Fintype.card ι - s.card) := by
-  simp [thresholdCylinder, card_cylinder, card_below hrq]
+  simp [q14, card_cylinder, card_below hrq]
 
 /-- The labels other than a specified label. -/
-def exceptLabel {q : ℕ} (a : Fin q) : Finset (Fin q) :=
+def q38 {q : ℕ} (a : Fin q) : Finset (Fin q) :=
   Finset.univ.erase a
 
 @[simp]
 theorem mem_exceptLabel {q : ℕ} {a x : Fin q} :
-    x ∈ exceptLabel a ↔ x ≠ a := by
-  simp [exceptLabel]
+    x ∈ q38 a ↔ x ≠ a := by
+  simp [q38]
 
 @[simp]
 theorem card_exceptLabel {q : ℕ} (a : Fin q) :
-    (exceptLabel a).card = q - 1 := by
-  simp [exceptLabel]
+    (q38 a).card = q - 1 := by
+  simp [q38]
 
 /-- A cylinder requiring every coordinate in `s` to avoid one specified
 label.  This is the form used to count a completely blue vertex set when one
 label is interpreted as red. -/
 def avoidingLabelCylinder {ι : Type*} [Fintype ι] [DecidableEq ι]
     {q : ℕ} (a : Fin q) (s : Finset ι) : Finset (Outcome ι q) :=
-  cylinder q s (exceptLabel a)
+  cylinder q s (q38 a)
 
 @[simp]
 theorem mem_avoidingLabelCylinder {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -1165,78 +897,10 @@ theorem mem_avoidingLabelCylinder {ι : Type*} [Fintype ι] [DecidableEq ι]
     ω ∈ avoidingLabelCylinder a s ↔ ∀ i ∈ s, ω i ≠ a := by
   simp [avoidingLabelCylinder]
 
-theorem card_avoidingLabelCylinder {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {q : ℕ} (a : Fin q) (s : Finset ι) :
-    (avoidingLabelCylinder a s).card =
-      (q - 1) ^ s.card * q ^ (Fintype.card ι - s.card) := by
-  simp [avoidingLabelCylinder, card_cylinder]
-
-/-- Cardinality form of the finite union bound. -/
-theorem card_biUnion_le {J Ω : Type*} [DecidableEq Ω]
-    (I : Finset J) (B : J → Finset Ω) :
-    (I.biUnion B).card ≤ ∑ j ∈ I, (B j).card := by
-  classical
-  induction I using Finset.induction_on with
-  | empty => simp
-  | @insert a I ha ih =>
-      rw [Finset.biUnion_insert, Finset.sum_insert ha]
-      exact (Finset.card_union_le (B a) (I.biUnion B)).trans
-        (Nat.add_le_add_left ih (B a).card)
-
-/-- First-moment principle: if the sum of the sizes of the bad events is
-smaller than the sample space, some outcome avoids every bad event. -/
-theorem exists_avoiding_of_sum_card_lt {J Ω : Type*}
-    [Fintype Ω] (I : Finset J) (B : J → Finset Ω)
-    (h : (∑ j ∈ I, (B j).card) < Fintype.card Ω) :
-    ∃ ω : Ω, ∀ j ∈ I, ω ∉ B j := by
-  classical
-  have hcard : (I.biUnion B).card < (Finset.univ : Finset Ω).card := by
-    simpa using (card_biUnion_le I B).trans_lt h
-  obtain ⟨ω, -, hω⟩ := Finset.exists_mem_notMem_of_card_lt_card hcard
-  refine ⟨ω, ?_⟩
-  intro j hj hmem
-  exact hω (Finset.mem_biUnion.mpr ⟨j, hj, hmem⟩)
-
-/-- Predicate version of the first-moment principle. -/
-theorem exists_avoiding_predicates_of_sum_card_lt {J Ω : Type*}
-    [Fintype Ω] (I : Finset J) (bad : J → Ω → Prop)
-    [∀ j, DecidablePred (bad j)]
-    (h : (∑ j ∈ I, (Finset.univ.filter (bad j)).card) < Fintype.card Ω) :
-    ∃ ω : Ω, ∀ j ∈ I, ¬ bad j ω := by
-  classical
-  obtain ⟨ω, hω⟩ := exists_avoiding_of_sum_card_lt I
-    (fun j ↦ Finset.univ.filter (bad j)) h
-  exact ⟨ω, fun j hj hbad ↦ hω j hj (by simp [hbad])⟩
-
-/-- Cylinder-specialized first-moment principle. -/
-theorem exists_avoiding_cylinders_of_sum_lt {ι J : Type*}
-    [Fintype ι] (q : ℕ) (I : Finset J)
-    (support : J → Finset ι) (allowed : J → Finset (Fin q))
-    (h : (∑ j ∈ I,
-        (allowed j).card ^ (support j).card *
-          q ^ (Fintype.card ι - (support j).card)) <
-        q ^ Fintype.card ι) :
-    ∃ ω : Outcome ι q,
-      ∀ j ∈ I, ∃ i ∈ support j, ω i ∉ allowed j := by
-  classical
-  have h' : (∑ j ∈ I, (cylinder q (support j) (allowed j)).card) <
-      Fintype.card (Outcome ι q) := by
-    simpa [card_cylinder, card_outcome] using h
-  obtain ⟨ω, hω⟩ := exists_avoiding_of_sum_card_lt I
-    (fun j ↦ cylinder q (support j) (allowed j)) h'
-  refine ⟨ω, ?_⟩
-  intro j hj
-  by_contra hno
-  apply hω j hj
-  rw [mem_cylinder]
-  intro i hi
-  by_contra hbad
-  exact hno ⟨i, hi, hbad⟩
-
 /-- Double-counting identity underlying finite first-moment calculations:
 sum event sizes by event, or sum the number of events containing each
 outcome. -/
-theorem sum_card_eq_sum_memberships {J Ω : Type*}
+theorem q34 {J Ω : Type*}
     [Fintype J] [Fintype Ω] [DecidableEq Ω] (B : J → Finset Ω) :
     ∑ j, (B j).card =
       ∑ ω, ((Finset.univ.filter fun j ↦ ω ∈ B j).card) := by
@@ -1254,29 +918,6 @@ theorem sum_card_eq_sum_memberships {J Ω : Type*}
       simp
 
 section ExponentialBounds
-
-/-- Raising `1 - x ≤ exp (-x)` to a natural power.  This is the elementary
-exponential estimate used for the blue-clique term in a union bound. -/
-theorem one_sub_pow_le_exp_neg_mul {x : ℝ} (_hx₀ : 0 ≤ x) (hx₁ : x ≤ 1)
-    (n : ℕ) :
-    (1 - x) ^ n ≤ Real.exp (-(n : ℝ) * x) := by
-  calc
-    (1 - x) ^ n ≤ Real.exp (-x) ^ n :=
-      pow_le_pow_left₀ (sub_nonneg.mpr hx₁) (Real.one_sub_le_exp_neg x) n
-    _ = Real.exp ((n : ℝ) * (-x)) := (Real.exp_nat_mul (-x) n).symm
-    _ = Real.exp (-(n : ℝ) * x) := by ring_nf
-
-/-- Crude exponential upper bound for a binomial coefficient. -/
-theorem cast_choose_le_exp_mul_log {n k : ℕ} (hn : 0 < n) :
-    (n.choose k : ℝ) ≤ Real.exp ((k : ℝ) * Real.log (n : ℝ)) := by
-  calc
-    (n.choose k : ℝ) ≤ (n ^ k : ℕ) := by
-      exact_mod_cast Nat.choose_le_pow n k
-    _ = (n : ℝ) ^ k := by norm_num
-    _ = Real.exp (Real.log (n : ℝ)) ^ k := by
-      rw [Real.exp_log (by positivity : (0 : ℝ) < n)]
-    _ = Real.exp ((k : ℝ) * Real.log (n : ℝ)) :=
-      (Real.exp_nat_mul (Real.log (n : ℝ)) k).symm
 
 end ExponentialBounds
 
@@ -1321,41 +962,35 @@ private theorem card_cycleGraph_edges {l : ℕ} (hl : 3 ≤ l) :
     simpa [mul_comm] using hsum
   omega
 
-private abbrev CompleteEdge (L : ℕ) := (⊤ : SimpleGraph (Fin L)).edgeSet
+private abbrev q6 (L : ℕ) := (⊤ : SimpleGraph (Fin L)).edgeSet
 
-private abbrev EdgeOutcome (L : ℕ) := Uniform.Outcome (CompleteEdge L) L
+private abbrev q5 (L : ℕ) := Uniform.Outcome (q6 L) L
 
 /-- Retain precisely the complete-graph edges whose uniform label is below `24`. -/
-private def sampledGraph {L : ℕ} (w : EdgeOutcome L) : SimpleGraph (Fin L) :=
+private def q9 {L : ℕ} (w : q5 L) : SimpleGraph (Fin L) :=
   SimpleGraph.fromEdgeSet
     {e | ∃ he : e ∈ (⊤ : SimpleGraph (Fin L)).edgeSet, (w ⟨e, he⟩ : ℕ) < 24}
 
-private theorem mem_sampledGraph_edgeSet {L : ℕ} {w : EdgeOutcome L} {e : Sym2 (Fin L)} :
-    e ∈ (sampledGraph w).edgeSet ↔
+private theorem q26 {L : ℕ} {w : q5 L} {e : Sym2 (Fin L)} :
+    e ∈ (q9 w).edgeSet ↔
       ∃ he : e ∈ (⊤ : SimpleGraph (Fin L)).edgeSet, (w ⟨e, he⟩ : ℕ) < 24 := by
-  rw [sampledGraph, SimpleGraph.edgeSet_fromEdgeSet]
+  rw [q9, SimpleGraph.edgeSet_fromEdgeSet]
   constructor
   · exact fun he ↦ he.1
   · intro h
     exact ⟨h, by simpa using h.choose⟩
 
-private theorem sampledGraph_adj_iff {L : ℕ} {w : EdgeOutcome L} {u v : Fin L} :
-    (sampledGraph w).Adj u v ↔
-      ∃ huv : u ≠ v, (w ⟨s(u, v), by simpa using huv⟩ : ℕ) < 24 := by
-  rw [← SimpleGraph.mem_edgeSet, mem_sampledGraph_edgeSet]
-  simp only [SimpleGraph.mem_edgeSet, SimpleGraph.top_adj]
+private noncomputable instance q9.edgeSetFintype {L : ℕ} (w : q5 L) :
+    Fintype (q9 w).edgeSet := Fintype.ofFinite _
 
-private noncomputable instance sampledGraph.edgeSetFintype {L : ℕ} (w : EdgeOutcome L) :
-    Fintype (sampledGraph w).edgeSet := Fintype.ofFinite _
-
-private theorem sampledGraph_edgeCard {L : ℕ} (w : EdgeOutcome L) :
-    #(sampledGraph w).edgeFinset =
-      #((Finset.univ : Finset (CompleteEdge L)).filter fun e ↦ (w e : ℕ) < 24) := by
+private theorem sampledGraph_edgeCard {L : ℕ} (w : q5 L) :
+    #(q9 w).edgeFinset =
+      #((Finset.univ : Finset (q6 L)).filter fun e ↦ (w e : ℕ) < 24) := by
   classical
   rw [SimpleGraph.edgeFinset_card]
-  let f : (sampledGraph w).edgeSet →
-      {e : CompleteEdge L // (w e : ℕ) < 24} := fun e ↦ by
-    have he := mem_sampledGraph_edgeSet.mp e.2
+  let f : (q9 w).edgeSet →
+      {e : q6 L // (w e : ℕ) < 24} := fun e ↦ by
+    have he := q26.mp e.2
     exact ⟨⟨e.1, he.choose⟩, he.choose_spec⟩
   have hf : Injective f := by
     intro e e' h
@@ -1363,21 +998,21 @@ private theorem sampledGraph_edgeCard {L : ℕ} (w : EdgeOutcome L) :
     exact congrArg (fun x ↦ x.1.1) h
   have hsurj : Surjective f := by
     rintro ⟨⟨e, he⟩, hw⟩
-    refine ⟨⟨e, mem_sampledGraph_edgeSet.mpr ⟨he, hw⟩⟩, ?_⟩
+    refine ⟨⟨e, q26.mpr ⟨he, hw⟩⟩, ?_⟩
     rfl
   calc
-    Fintype.card (sampledGraph w).edgeSet =
-        Fintype.card {e : CompleteEdge L // (w e : ℕ) < 24} :=
+    Fintype.card (q9 w).edgeSet =
+        Fintype.card {e : q6 L // (w e : ℕ) < 24} :=
       Fintype.card_congr (Equiv.ofBijective f ⟨hf, hsurj⟩)
     _ = Fintype.card
-        ↑((Finset.univ : Finset (CompleteEdge L)).filter fun e ↦ (w e : ℕ) < 24) := by
+        ↑((Finset.univ : Finset (q6 L)).filter fun e ↦ (w e : ℕ) < 24) := by
       apply Fintype.card_congr
       exact
         { toFun := fun e ↦ ⟨e.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.2⟩⟩
           invFun := fun e ↦ ⟨e.1, (Finset.mem_filter.mp e.2).2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
-    _ = #((Finset.univ : Finset (CompleteEdge L)).filter fun e ↦ (w e : ℕ) < 24) :=
+    _ = #((Finset.univ : Finset (q6 L)).filter fun e ↦ (w e : ℕ) < 24) :=
       Fintype.card_coe _
 
 private def completeCycleCopy {l L : ℕ} (f : Fin l ↪ Fin L) :
@@ -1389,44 +1024,44 @@ private def completeCycleCopy {l L : ℕ} (f : Fin l ↪ Fin L) :
 
 /-- The complete-graph edges which must be retained in order for `f` to give a labelled copy of
 the `l`-cycle. -/
-private def cycleSupport {l L : ℕ} (f : Fin l ↪ Fin L) : Finset (CompleteEdge L) :=
+private def q27 {l L : ℕ} (f : Fin l ↪ Fin L) : Finset (q6 L) :=
   Finset.univ.map (completeCycleCopy f).mapEdgeSet
 
 private theorem card_cycleSupport {l L : ℕ} (hl : 3 ≤ l) (f : Fin l ↪ Fin L) :
-    #(cycleSupport f) = l := by
+    #(q27 f) = l := by
   classical
-  rw [cycleSupport, Finset.card_map, Finset.card_univ,
+  rw [q27, Finset.card_map, Finset.card_univ,
     SimpleGraph.card_edgeSet, card_cycleGraph_edges hl]
 
 /-- Number of injective labelled `l`-cycles whose required edges all survive in the outcome. -/
-private abbrev CycleCandidates {L : ℕ} (w : EdgeOutcome L) (l : ℕ) :=
+private abbrev CycleCandidates {L : ℕ} (w : q5 L) (l : ℕ) :=
   {f : Fin l ↪ Fin L // f ∈
     (Finset.univ.filter fun f ↦
-      w ∈ Uniform.thresholdCylinder L 24 (cycleSupport f))}
+      w ∈ Uniform.q14 L 24 (q27 f))}
 
-private def cycleCandidateCount {L : ℕ} (w : EdgeOutcome L) (l : ℕ) : ℕ :=
+private def q17 {L : ℕ} (w : q5 L) (l : ℕ) : ℕ :=
   Nat.card (CycleCandidates w l)
 
-private theorem copyEmbedding_mem_candidates {L l : ℕ} (w : EdgeOutcome L)
-    (c : SimpleGraph.Copy (SimpleGraph.cycleGraph l) (sampledGraph w)) :
+private theorem copyEmbedding_mem_candidates {L l : ℕ} (w : q5 L)
+    (c : SimpleGraph.Copy (SimpleGraph.cycleGraph l) (q9 w)) :
     c.toEmbedding ∈ (Finset.univ.filter fun f : Fin l ↪ Fin L ↦
-      w ∈ Uniform.thresholdCylinder L 24 (cycleSupport f)) := by
+      w ∈ Uniform.q14 L 24 (q27 f)) := by
   rw [Finset.mem_filter]
   refine ⟨Finset.mem_univ _, Uniform.mem_thresholdCylinder.mpr ?_⟩
   intro e he
-  rw [cycleSupport, Finset.mem_map] at he
+  rw [q27, Finset.mem_map] at he
   obtain ⟨e', -, rfl⟩ := he
   have hmem := c.toHom.map_mem_edgeSet e'.2
-  have hlow := (mem_sampledGraph_edgeSet.mp hmem).choose_spec
+  have hlow := (q26.mp hmem).choose_spec
   simpa [completeCycleCopy, SimpleGraph.Copy.mapEdgeSet,
     SimpleGraph.Hom.mapEdgeSet, SimpleGraph.Copy.toEmbedding] using hlow
 
-private def copyToCandidate {L l : ℕ} (w : EdgeOutcome L) :
-    SimpleGraph.Copy (SimpleGraph.cycleGraph l) (sampledGraph w) →
+private def copyToCandidate {L l : ℕ} (w : q5 L) :
+    SimpleGraph.Copy (SimpleGraph.cycleGraph l) (q9 w) →
       CycleCandidates w l :=
   fun c ↦ ⟨c.toEmbedding, copyEmbedding_mem_candidates w c⟩
 
-private theorem copyToCandidate_injective {L l : ℕ} (w : EdgeOutcome L) :
+private theorem copyToCandidate_injective {L l : ℕ} (w : q5 L) :
     Injective (copyToCandidate (l := l) w) := by
   intro c c' h
   apply SimpleGraph.Copy.ext
@@ -1440,9 +1075,9 @@ private theorem labelledCopyCount_eq_natCard {V W : Type*} [Fintype V] [Fintype 
   unfold SimpleGraph.labelledCopyCount
   exact Nat.card_eq_fintype_card.symm
 
-private theorem labelledCopyCount_cycle_le_candidateCount {L l : ℕ} (w : EdgeOutcome L) :
-    (sampledGraph w).labelledCopyCount (SimpleGraph.cycleGraph l) ≤
-      cycleCandidateCount w l := by
+private theorem labelledCopyCount_cycle_le_candidateCount {L l : ℕ} (w : q5 L) :
+    (q9 w).labelledCopyCount (SimpleGraph.cycleGraph l) ≤
+      q17 w l := by
   rw [labelledCopyCount_eq_natCard]
   exact Nat.card_le_card_of_injective (copyToCandidate (l := l) w)
     (copyToCandidate_injective w)
@@ -1452,37 +1087,37 @@ private theorem edgeFinset_card_eq_natCard {V : Type*} (G : SimpleGraph V)
   rw [SimpleGraph.edgeFinset_card, Nat.card_eq_fintype_card]
 
 private theorem card_completeEdge (L : ℕ) :
-    Fintype.card (CompleteEdge L) = L.choose 2 := by
+    Fintype.card (q6 L) = L.choose 2 := by
   rw [← SimpleGraph.edgeFinset_card,
     SimpleGraph.card_edgeFinset_top_eq_card_choose_two]
   simp
 
 private theorem sum_sampledGraph_edgeCard {L : ℕ} (hL : 24 ≤ L) :
-    (∑ w : EdgeOutcome L, #(sampledGraph w).edgeFinset) =
-      Fintype.card (CompleteEdge L) *
-        (24 * L ^ (Fintype.card (CompleteEdge L) - 1)) := by
+    (∑ w : q5 L, #(q9 w).edgeFinset) =
+      Fintype.card (q6 L) *
+        (24 * L ^ (Fintype.card (q6 L) - 1)) := by
   classical
-  let B : CompleteEdge L → Finset (EdgeOutcome L) := fun e ↦
-    Uniform.thresholdCylinder L 24 {e}
-  have hdouble := Uniform.sum_card_eq_sum_memberships B
+  let B : q6 L → Finset (q5 L) := fun e ↦
+    Uniform.q14 L 24 {e}
+  have hdouble := Uniform.q34 B
   calc
-    (∑ w : EdgeOutcome L, #(sampledGraph w).edgeFinset) =
-        ∑ w : EdgeOutcome L,
-          #((Finset.univ : Finset (CompleteEdge L)).filter fun e ↦ (w e : ℕ) < 24) := by
+    (∑ w : q5 L, #(q9 w).edgeFinset) =
+        ∑ w : q5 L,
+          #((Finset.univ : Finset (q6 L)).filter fun e ↦ (w e : ℕ) < 24) := by
       apply Finset.sum_congr rfl
       intro w _
       exact sampledGraph_edgeCard w
-    _ = ∑ w : EdgeOutcome L,
-          #((Finset.univ : Finset (CompleteEdge L)).filter fun e ↦ w ∈ B e) := by
+    _ = ∑ w : q5 L,
+          #((Finset.univ : Finset (q6 L)).filter fun e ↦ w ∈ B e) := by
       apply Finset.sum_congr rfl
       intro w _
       apply congrArg Finset.card
       ext e
       simp [B, Uniform.mem_thresholdCylinder]
-    _ = ∑ e : CompleteEdge L, #(B e) := hdouble.symm
-    _ = Fintype.card (CompleteEdge L) *
-        (24 * L ^ (Fintype.card (CompleteEdge L) - 1)) := by
-      simp [B, Uniform.card_thresholdCylinder hL]
+    _ = ∑ e : q6 L, #(B e) := hdouble.symm
+    _ = Fintype.card (q6 L) *
+        (24 * L ^ (Fintype.card (q6 L) - 1)) := by
+      simp [B, Uniform.q47 hL]
 
 private theorem card_embedding_le_functions (l L : ℕ) :
     Fintype.card (Fin l ↪ Fin L) ≤ L ^ l := by
@@ -1493,22 +1128,22 @@ private theorem card_embedding_le_functions (l L : ℕ) :
   simpa [Fintype.card_fun] using h
 
 private theorem sum_cycleCandidateCount_le {L l : ℕ} (hL : 24 ≤ L) (hl : 3 ≤ l) :
-    (∑ w : EdgeOutcome L, cycleCandidateCount w l) ≤
-      24 ^ l * L ^ Fintype.card (CompleteEdge L) := by
+    (∑ w : q5 L, q17 w l) ≤
+      24 ^ l * L ^ Fintype.card (q6 L) := by
   classical
   cases isEmpty_or_nonempty (Fin l ↪ Fin L) with
-  | inl hempty => simp [cycleCandidateCount, CycleCandidates]
+  | inl hempty => simp [q17, CycleCandidates]
   | inr hnempty =>
-      let B : (Fin l ↪ Fin L) → Finset (EdgeOutcome L) := fun f ↦
-        Uniform.thresholdCylinder L 24 (cycleSupport f)
-      have hdouble := Uniform.sum_card_eq_sum_memberships B
+      let B : (Fin l ↪ Fin L) → Finset (q5 L) := fun f ↦
+        Uniform.q14 L 24 (q27 f)
+      have hdouble := Uniform.q34 B
       let f₀ : Fin l ↪ Fin L := Classical.choice hnempty
-      have hlM : l ≤ Fintype.card (CompleteEdge L) := by
+      have hlM : l ≤ Fintype.card (q6 L) := by
         rw [← card_cycleSupport hl f₀]
         exact Finset.card_le_univ _
       calc
-        (∑ w : EdgeOutcome L, cycleCandidateCount w l) =
-            ∑ w : EdgeOutcome L,
+        (∑ w : q5 L, q17 w l) =
+            ∑ w : q5 L,
               #((Finset.univ : Finset (Fin l ↪ Fin L)).filter fun f ↦ w ∈ B f) := by
           apply Finset.sum_congr rfl
           intro w _
@@ -1518,51 +1153,51 @@ private theorem sum_cycleCandidateCount_le {L l : ℕ} (hL : 24 ≤ L) (hl : 3 �
           rw [Nat.card_eq_fintype_card, Fintype.card_coe]
         _ = ∑ f : Fin l ↪ Fin L, #(B f) := hdouble.symm
         _ = Fintype.card (Fin l ↪ Fin L) *
-            (24 ^ l * L ^ (Fintype.card (CompleteEdge L) - l)) := by
-          simp [B, Uniform.card_thresholdCylinder hL, card_cycleSupport hl]
-        _ ≤ L ^ l * (24 ^ l * L ^ (Fintype.card (CompleteEdge L) - l)) :=
+            (24 ^ l * L ^ (Fintype.card (q6 L) - l)) := by
+          simp [B, Uniform.q47 hL, card_cycleSupport hl]
+        _ ≤ L ^ l * (24 ^ l * L ^ (Fintype.card (q6 L) - l)) :=
           Nat.mul_le_mul_right _ (card_embedding_le_functions l L)
-        _ = 24 ^ l * L ^ Fintype.card (CompleteEdge L) := by
+        _ = 24 ^ l * L ^ Fintype.card (q6 L) := by
           calc
-            L ^ l * (24 ^ l * L ^ (Fintype.card (CompleteEdge L) - l)) =
-                24 ^ l * (L ^ l * L ^ (Fintype.card (CompleteEdge L) - l)) := by
+            L ^ l * (24 ^ l * L ^ (Fintype.card (q6 L) - l)) =
+                24 ^ l * (L ^ l * L ^ (Fintype.card (q6 L) - l)) := by
               ac_rfl
-            _ = 24 ^ l * L ^ Fintype.card (CompleteEdge L) := by
+            _ = 24 ^ l * L ^ Fintype.card (q6 L) := by
               rw [← pow_add, Nat.add_sub_of_le hlM]
 
-private def shortCycleBudget (g : ℕ) : ℕ :=
+private def q19 (g : ℕ) : ℕ :=
   ∑ i ∈ Finset.range (g - 3), 24 ^ (i + 3)
 
-private def shortCycleCount {L : ℕ} (w : EdgeOutcome L) (g : ℕ) : ℕ :=
-  ∑ i ∈ Finset.range (g - 3), cycleCandidateCount w (i + 3)
+private def q16 {L : ℕ} (w : q5 L) (g : ℕ) : ℕ :=
+  ∑ i ∈ Finset.range (g - 3), q17 w (i + 3)
 
 private theorem sum_shortCycleCount_le {L g : ℕ} (hL : 24 ≤ L) :
-    (∑ w : EdgeOutcome L, shortCycleCount w g) ≤
-      shortCycleBudget g * L ^ Fintype.card (CompleteEdge L) := by
+    (∑ w : q5 L, q16 w g) ≤
+      q19 g * L ^ Fintype.card (q6 L) := by
   classical
   calc
-    (∑ w : EdgeOutcome L, shortCycleCount w g) =
-        ∑ i ∈ Finset.range (g - 3), ∑ w : EdgeOutcome L, cycleCandidateCount w (i + 3) := by
-      simp only [shortCycleCount]
+    (∑ w : q5 L, q16 w g) =
+        ∑ i ∈ Finset.range (g - 3), ∑ w : q5 L, q17 w (i + 3) := by
+      simp only [q16]
       rw [Finset.sum_comm]
     _ ≤ ∑ i ∈ Finset.range (g - 3),
-        24 ^ (i + 3) * L ^ Fintype.card (CompleteEdge L) := by
+        24 ^ (i + 3) * L ^ Fintype.card (q6 L) := by
       apply Finset.sum_le_sum
       intro i _
       exact sum_cycleCandidateCount_le hL (by omega)
-    _ = shortCycleBudget g * L ^ Fintype.card (CompleteEdge L) := by
-      simp [shortCycleBudget, Finset.sum_mul]
+    _ = q19 g * L ^ Fintype.card (q6 L) := by
+      simp [q19, Finset.sum_mul]
 
 private theorem exists_goodSample (g : ℕ) :
-    let B := shortCycleBudget g
+    let B := q19 g
     let L := B + 25
-    ∃ w : EdgeOutcome L,
-      shortCycleCount w g + 6 * L < #(sampledGraph w).edgeFinset := by
+    ∃ w : q5 L,
+      q16 w g + 6 * L < #(q9 w).edgeFinset := by
   classical
   dsimp only
-  let B := shortCycleBudget g
+  let B := q19 g
   let L := B + 25
-  let M := Fintype.card (CompleteEdge L)
+  let M := Fintype.card (q6 L)
   have hL : L = B + 25 := rfl
   have hL24 : 24 ≤ L := by omega
   have hMcard : M = L.choose 2 := card_completeEdge L
@@ -1592,23 +1227,23 @@ private theorem exists_goodSample (g : ℕ) :
   have hedge := sum_sampledGraph_edgeCard hL24
   have hcycle := sum_shortCycleCount_le (g := g) hL24
   have hstrict :
-      (∑ w : EdgeOutcome L, shortCycleCount w g) +
-          ∑ _w : EdgeOutcome L, 6 * L <
-        ∑ w : EdgeOutcome L, #(sampledGraph w).edgeFinset := by
+      (∑ w : q5 L, q16 w g) +
+          ∑ _w : q5 L, 6 * L <
+        ∑ w : q5 L, #(q9 w).edgeFinset := by
     calc
-      (∑ w : EdgeOutcome L, shortCycleCount w g) +
-            ∑ _w : EdgeOutcome L, 6 * L ≤
+      (∑ w : q5 L, q16 w g) +
+            ∑ _w : q5 L, 6 * L ≤
           B * L ^ M + (6 * L) * L ^ M := by
         apply Nat.add_le_add hcycle
         simp [M, mul_comm, mul_assoc]
       _ < M * (24 * L ^ (M - 1)) := harith
-      _ = ∑ w : EdgeOutcome L, #(sampledGraph w).edgeFinset := by
+      _ = ∑ w : q5 L, #(q9 w).edgeFinset := by
         simpa [M] using hedge.symm
   by_contra hnone
   push Not at hnone
   have hle :
-      (∑ w : EdgeOutcome L, #(sampledGraph w).edgeFinset) ≤
-        ∑ w : EdgeOutcome L, (shortCycleCount w g + 6 * L) :=
+      (∑ w : q5 L, #(q9 w).edgeFinset) ≤
+        ∑ w : q5 L, (q16 w g + 6 * L) :=
     Finset.sum_le_sum fun w _ ↦ hnone w
   rw [Finset.sum_add_distrib] at hle
   omega
@@ -1629,20 +1264,20 @@ private theorem labelledCopyCount_mono {V W : Type*} [Fintype V] [Fintype W]
 
 /-- Starting with `G`, successively remove one edge from every copy of the cycle graphs of
 lengths `3, 4, ..., n + 2`. -/
-private noncomputable def killShortCycles {V : Type*} (G : SimpleGraph V) :
+private noncomputable def q7 {V : Type*} (G : SimpleGraph V) :
     ℕ → SimpleGraph V
   | 0 => G
-  | n + 1 => (killShortCycles G n).killCopies (SimpleGraph.cycleGraph (n + 3))
+  | n + 1 => (q7 G n).killCopies (SimpleGraph.cycleGraph (n + 3))
 
 private theorem killShortCycles_le {V : Type*} (G : SimpleGraph V) (n : ℕ) :
-    killShortCycles G n ≤ G := by
+    q7 G n ≤ G := by
   induction n with
   | zero => exact le_rfl
   | succ n ih => exact SimpleGraph.killCopies_le_left.trans ih
 
-private noncomputable instance killShortCycles.edgeSetFintype {V : Type*}
+private noncomputable instance q7.edgeSetFintype {V : Type*}
     [Finite V] (G : SimpleGraph V) (n : ℕ) :
-    Fintype (killShortCycles G n).edgeSet := Fintype.ofFinite _
+    Fintype (q7 G n).edgeSet := Fintype.ofFinite _
 
 private theorem free_mono_right {V W : Type*} {H : SimpleGraph W} {G G' : SimpleGraph V}
     (hfree : H.Free G) (hle : G' ≤ G) : H.Free G' := by
@@ -1651,7 +1286,7 @@ private theorem free_mono_right {V W : Type*} {H : SimpleGraph W} {G G' : Simple
 
 private theorem killShortCycles_free {V : Type*} (G : SimpleGraph V) {i n : ℕ}
     (hi : i < n) :
-    (SimpleGraph.cycleGraph (i + 3)).Free (killShortCycles G n) := by
+    (SimpleGraph.cycleGraph (i + 3)).Free (q7 G n) := by
   induction n with
   | zero => simp at hi
   | succ n ih =>
@@ -1670,7 +1305,7 @@ private theorem killShortCycles_free {V : Type*} (G : SimpleGraph V) {i n : ℕ}
 
 private theorem edgeCard_le_killShortCycles_add {V : Type*} [Fintype V]
     (G : SimpleGraph V) [Fintype G.edgeSet] (n : ℕ) :
-    #G.edgeFinset ≤ #(killShortCycles G n).edgeFinset +
+    #G.edgeFinset ≤ #(q7 G n).edgeFinset +
       ∑ i ∈ Finset.range n, G.labelledCopyCount (SimpleGraph.cycleGraph (i + 3)) := by
   classical
   induction n with
@@ -1682,7 +1317,7 @@ private theorem edgeCard_le_killShortCycles_add {V : Type*} [Fintype V]
       rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeFinset]
       rfl
   | succ n ih =>
-      let P := killShortCycles G n
+      let P := q7 G n
       let C := SimpleGraph.cycleGraph (n + 3)
       have hkill : #P.edgeFinset ≤ #(P.killCopies C).edgeFinset + P.copyCount C :=
         SimpleGraph.le_card_edgeFinset_killCopies_add_copyCount
@@ -1690,8 +1325,8 @@ private theorem edgeCard_le_killShortCycles_add {V : Type*} [Fintype V]
         (SimpleGraph.copyCount_le_labelledCopyCount).trans
           (labelledCopyCount_mono (killShortCycles_le G n) C)
       dsimp [P, C] at hkill hcopy
-      have hsucc : #(killShortCycles G (n + 1)).edgeFinset =
-          #((killShortCycles G n).killCopies
+      have hsucc : #(q7 G (n + 1)).edgeFinset =
+          #((q7 G n).killCopies
             (SimpleGraph.cycleGraph (n + 3))).edgeFinset := by
         apply congrArg Finset.card
         ext e
@@ -1699,16 +1334,16 @@ private theorem edgeCard_le_killShortCycles_add {V : Type*} [Fintype V]
         rfl
       rw [hsucc, Finset.sum_range_succ]
       calc
-        #G.edgeFinset ≤ #(killShortCycles G n).edgeFinset +
+        #G.edgeFinset ≤ #(q7 G n).edgeFinset +
             ∑ i ∈ Finset.range n,
               G.labelledCopyCount (SimpleGraph.cycleGraph (i + 3)) := ih
-        _ ≤ (#((killShortCycles G n).killCopies
+        _ ≤ (#((q7 G n).killCopies
               (SimpleGraph.cycleGraph (n + 3))).edgeFinset +
-              (killShortCycles G n).copyCount (SimpleGraph.cycleGraph (n + 3))) +
+              (q7 G n).copyCount (SimpleGraph.cycleGraph (n + 3))) +
             ∑ i ∈ Finset.range n,
               G.labelledCopyCount (SimpleGraph.cycleGraph (i + 3)) :=
           Nat.add_le_add_right hkill _
-        _ ≤ (#((killShortCycles G n).killCopies
+        _ ≤ (#((q7 G n).killCopies
               (SimpleGraph.cycleGraph (n + 3))).edgeFinset +
               G.labelledCopyCount (SimpleGraph.cycleGraph (n + 3))) +
             ∑ i ∈ Finset.range n,
@@ -1716,7 +1351,7 @@ private theorem edgeCard_le_killShortCycles_add {V : Type*} [Fintype V]
         _ = _ := by omega
 
 private theorem egirth_killShortCycles {V : Type*} (G : SimpleGraph V) (g : ℕ) :
-    (g : ℕ∞) ≤ (killShortCycles G (g - 3)).egirth := by
+    (g : ℕ∞) ≤ (q7 G (g - 3)).egirth := by
   rw [SimpleGraph.le_egirth]
   intro a w hw
   by_contra hnot
@@ -1734,24 +1369,24 @@ private theorem egirth_killShortCycles {V : Type*} (G : SimpleGraph V) (g : ℕ)
 /-- For every prescribed lower bound on the girth, there is a finite graph with more than six
 edges per vertex.  This is the dense high-girth input used in the resolution of Erdős Problem 79. -/
 theorem exists_dense_highGirth (g : ℕ) :
-    ∃ G : GraphCode,
-      (g : ℕ∞) ≤ G.graph.egirth ∧ 6 * G.vertexCount < G.edgeCount := by
+    ∃ G : q1,
+      (g : ℕ∞) ≤ G.graph.egirth ∧ 6 * G.q2 < G.edgeCount := by
   classical
-  let B := shortCycleBudget g
+  let B := q19 g
   let L := B + 25
   obtain ⟨w, hw⟩ := exists_goodSample g
-  let Y := sampledGraph w
-  let X := killShortCycles Y (g - 3)
+  let Y := q9 w
+  let X := q7 Y (g - 3)
   have hedge := edgeCard_le_killShortCycles_add Y (g - 3)
   have hcopies :
       (∑ i ∈ Finset.range (g - 3),
           Y.labelledCopyCount (SimpleGraph.cycleGraph (i + 3))) ≤
-        shortCycleCount w g := by
+        q16 w g := by
     apply Finset.sum_le_sum
     intro i _
     exact labelledCopyCount_cycle_le_candidateCount w
   have hdense : 6 * L < #X.edgeFinset := by
-    have hbound : #Y.edgeFinset ≤ #X.edgeFinset + shortCycleCount w g :=
+    have hbound : #Y.edgeFinset ≤ #X.edgeFinset + q16 w g :=
       hedge.trans (Nat.add_le_add_left hcopies _)
     dsimp [Y] at hw hbound
     omega
@@ -1779,34 +1414,34 @@ noncomputable section
 
 namespace E79P
 /-- The size used to well-found ordinary containment of finite graphs. -/
-def GraphCode.size (G : GraphCode) : ℕ := G.vertexCount + G.edgeCount
+def q1.size (G : q1) : ℕ := G.q2 + G.edgeCount
 
 /-- Ordinary proper subgraph containment, taken up to graph isomorphism. -/
-def ProperSubgraph (F G : GraphCode) : Prop :=
+def ProperSubgraph (F G : q1) : Prop :=
   IsContained F G ∧ ¬ Isomorphic F G
 
 /-- A graph which is not Ramsey size linear although every proper subgraph is. -/
-def MinimallyNonRamseySizeLinear (G : GraphCode) : Prop :=
-  ¬ RamseySizeLinear G ∧
-    ∀ F : GraphCode, ProperSubgraph F G → RamseySizeLinear F
+def q3 (G : q1) : Prop :=
+  ¬ q4 G ∧
+    ∀ F : q1, ProperSubgraph F G → q4 F
 
 namespace IsContained
 
 /-- A containment between finite graphs with the same numbers of vertices and edges is an
 isomorphism.  Surjectivity on vertices follows from the vertex count; equality of the finite
 edge sets upgrades the edge-preserving copy to an adjacency-reflecting equivalence. -/
-theorem isomorphic_of_vertexCount_eq_of_edgeCount_eq {F G : GraphCode}
-    (h : IsContained F G) (hv : F.vertexCount = G.vertexCount)
+theorem q42 {F G : q1}
+    (h : IsContained F G) (hv : F.q2 = G.q2)
     (he : F.edgeCount = G.edgeCount) : Isomorphic F G := by
   classical
   rcases h with ⟨f⟩
   have hf_surj : Function.Surjective f.toEmbedding := by
     exact ((Fintype.bijective_iff_injective_and_card f.toEmbedding).mpr
       ⟨f.injective, by simpa using hv⟩).surjective
-  let e : Fin F.vertexCount ≃ Fin G.vertexCount :=
+  let e : Fin F.q2 ≃ Fin G.q2 :=
     f.toEmbedding.equivOfSurjective hf_surj
   have hedge_card : Fintype.card F.graph.edgeSet = Fintype.card G.graph.edgeSet := by
-    simpa only [GraphCode.edgeCount, Nat.card_eq_fintype_card] using he
+    simpa only [q1.edgeCount, Nat.card_eq_fintype_card] using he
   have hedge_surj : Function.Surjective f.mapEdgeSet :=
     ((Fintype.bijective_iff_injective_and_card f.mapEdgeSet).mpr
       ⟨f.mapEdgeSet.injective, hedge_card⟩).surjective
@@ -1817,7 +1452,7 @@ theorem isomorphic_of_vertexCount_eq_of_edgeCount_eq {F G : GraphCode}
   · intro huv
     let eg : G.graph.edgeSet := ⟨s(f u, f v), huv⟩
     obtain ⟨ef, hef⟩ := hedge_surj eg
-    have hedge : (ef : Sym2 (Fin F.vertexCount)) = s(u, v) := by
+    have hedge : (ef : Sym2 (Fin F.q2)) = s(u, v) := by
       apply Sym2.map.injective f.injective
       have hval := congrArg Subtype.val hef
       simpa [eg, SimpleGraph.Copy.mapEdgeSet, SimpleGraph.Hom.mapEdgeSet] using hval
@@ -1826,19 +1461,19 @@ theorem isomorphic_of_vertexCount_eq_of_edgeCount_eq {F G : GraphCode}
   · exact f.toHom.map_adj
 
 /-- Equal total size under containment forces isomorphism. -/
-theorem isomorphic_of_size_eq {F G : GraphCode} (h : IsContained F G)
+theorem isomorphic_of_size_eq {F G : q1} (h : IsContained F G)
     (hs : F.size = G.size) : Isomorphic F G := by
   have hv := h.vertexCount_le
   have he := h.edgeCount_le
-  simp only [GraphCode.size] at hs
-  apply h.isomorphic_of_vertexCount_eq_of_edgeCount_eq
+  simp only [q1.size] at hs
+  apply h.q42
   · omega
   · omega
 
 end IsContained
 
-/-- Proper containment strictly decreases `vertexCount + edgeCount`. -/
-theorem ProperSubgraph.size_lt {F G : GraphCode} (h : ProperSubgraph F G) :
+/-- Proper containment strictly decreases `q2 + edgeCount`. -/
+theorem ProperSubgraph.size_lt {F G : q1} (h : ProperSubgraph F G) :
     F.size < G.size := by
   rcases h with ⟨hFG, hniso⟩
   have hv := hFG.vertexCount_le
@@ -1846,26 +1481,17 @@ theorem ProperSubgraph.size_lt {F G : GraphCode} (h : ProperSubgraph F G) :
   have hle : F.size ≤ G.size := Nat.add_le_add hv he
   exact hle.lt_of_ne fun hs ↦ hniso (hFG.isomorphic_of_size_eq hs)
 
-namespace MinimallyNonRamseySizeLinear
-
-/-- A minimal obstruction is, in particular, not Ramsey size linear. -/
-theorem not_ramseySizeLinear {G : GraphCode} (hG : MinimallyNonRamseySizeLinear G) :
-    ¬ RamseySizeLinear G := hG.1
-
-/-- Every proper subgraph of a minimal obstruction is Ramsey size linear. -/
-theorem proper_subgraph {G : GraphCode} (hG : MinimallyNonRamseySizeLinear G)
-    {F : GraphCode} (hFG : ProperSubgraph F G) : RamseySizeLinear F :=
-  hG.2 F hFG
+namespace q3
 
 /-- Minimal-obstruction status is invariant under graph isomorphism. -/
-theorem congr {F G : GraphCode} (hFG : Isomorphic F G) :
-    MinimallyNonRamseySizeLinear F ↔ MinimallyNonRamseySizeLinear G := by
-  have forward : ∀ {A B : GraphCode}, Isomorphic A B →
-      MinimallyNonRamseySizeLinear A → MinimallyNonRamseySizeLinear B := by
+theorem congr {F G : q1} (hFG : Isomorphic F G) :
+    q3 F ↔ q3 G := by
+  have forward : ∀ {A B : q1}, Isomorphic A B →
+      q3 A → q3 B := by
     intro A B hAB
     rintro ⟨hbad, hproper⟩
     refine ⟨?_, ?_⟩
-    · exact fun hB ↦ hbad ((RamseySizeLinear.congr hAB).mpr hB)
+    · exact fun hB ↦ hbad ((q4.congr hAB).mpr hB)
     · intro H hHB
       apply hproper H
       refine ⟨hHB.1.trans hAB.isContained', ?_⟩
@@ -1873,30 +1499,30 @@ theorem congr {F G : GraphCode} (hFG : Isomorphic F G) :
       exact hHB.2 (hHA.trans hAB)
   exact ⟨forward hFG, forward hFG.symm⟩
 
-end MinimallyNonRamseySizeLinear
+end q3
 
 /- ## Finite minimality -/
 
 /-- The natural-number sizes attained by non-Ramsey-size-linear subgraphs of `X`. -/
-def badSubgraphSizes (X : GraphCode) : Set ℕ :=
-  {n | ∃ F : GraphCode, IsContained F X ∧ ¬ RamseySizeLinear F ∧ F.size = n}
+def q29 (X : q1) : Set ℕ :=
+  {n | ∃ F : q1, IsContained F X ∧ ¬ q4 F ∧ F.size = n}
 
-theorem badSubgraphSizes_nonempty {X : GraphCode} (hX : ¬ RamseySizeLinear X) :
-    (badSubgraphSizes X).Nonempty := by
+theorem badSubgraphSizes_nonempty {X : q1} (hX : ¬ q4 X) :
+    (q29 X).Nonempty := by
   exact ⟨X.size, X, IsContained.rfl, hX, rfl⟩
 
 /-- A finite non-Ramsey-size-linear graph contains a containment-minimal obstruction. -/
-theorem exists_minimallyNonRamseySizeLinear_subgraph {X : GraphCode}
-    (hX : ¬ RamseySizeLinear X) :
-    ∃ G : GraphCode, IsContained G X ∧ MinimallyNonRamseySizeLinear G := by
-  let n := sInf (badSubgraphSizes X)
-  have hn_mem : n ∈ badSubgraphSizes X :=
+theorem q43 {X : q1}
+    (hX : ¬ q4 X) :
+    ∃ G : q1, IsContained G X ∧ q3 G := by
+  let n := sInf (q29 X)
+  have hn_mem : n ∈ q29 X :=
     Nat.sInf_mem (badSubgraphSizes_nonempty hX)
   obtain ⟨G, hGX, hbadG, hsizeG⟩ := hn_mem
   refine ⟨G, hGX, hbadG, ?_⟩
   intro F hFG
   by_contra hbadF
-  have hFmem : F.size ∈ badSubgraphSizes X :=
+  have hFmem : F.size ∈ q29 X :=
     ⟨F, hFG.1.trans hGX, hbadF, rfl⟩
   have hmin : n ≤ F.size := Nat.sInf_le hFmem
   rw [← hsizeG] at hmin
@@ -1905,41 +1531,41 @@ theorem exists_minimallyNonRamseySizeLinear_subgraph {X : GraphCode}
 /- ## Cycles and finite-family girth avoidance -/
 
 /-- If all finite forests are Ramsey size linear, every minimal obstruction is cyclic. -/
-theorem MinimallyNonRamseySizeLinear.not_isAcyclic
-    (forest_ramseySizeLinear : ∀ F : GraphCode,
-      F.graph.IsAcyclic → RamseySizeLinear F)
-    {G : GraphCode} (hG : MinimallyNonRamseySizeLinear G) :
+theorem q3.not_isAcyclic
+    (forest_ramseySizeLinear : ∀ F : q1,
+      F.graph.IsAcyclic → q4 F)
+    {G : q1} (hG : q3 G) :
     ¬ G.graph.IsAcyclic := by
   intro hacyc
   exact hG.1 (forest_ramseySizeLinear G hacyc)
 
 /-- A natural girth threshold strictly exceeding the girth of every graph in `s`.
 The extra `max 3` makes it a valid graph-girth request even for the empty family. -/
-def familyGirthBound (s : Finset GraphCode) : ℕ :=
+def q21 (s : Finset q1) : ℕ :=
   max 3 (s.sup fun G ↦ G.graph.girth + 1)
 
-theorem three_le_familyGirthBound (s : Finset GraphCode) :
-    3 ≤ familyGirthBound s := le_max_left _ _
+theorem three_le_familyGirthBound (s : Finset q1) :
+    3 ≤ q21 s := le_max_left _ _
 
-theorem girth_lt_familyGirthBound {s : Finset GraphCode} {G : GraphCode}
-    (hGs : G ∈ s) : G.graph.girth < familyGirthBound s := by
+theorem girth_lt_familyGirthBound {s : Finset q1} {G : q1}
+    (hGs : G ∈ s) : G.graph.girth < q21 s := by
   have hsup : G.graph.girth + 1 ≤ s.sup (fun H ↦ H.graph.girth + 1) :=
-    Finset.le_sup (f := fun H : GraphCode ↦ H.graph.girth + 1) hGs
+    Finset.le_sup (f := fun H : q1 ↦ H.graph.girth + 1) hGs
   exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (hsup.trans (le_max_right _ _))
 
-/-- A graph whose extended girth reaches `familyGirthBound s` contains no cyclic member of `s`.
+/-- A graph whose extended girth reaches `q21 s` contains no cyclic member of `s`.
 Using extended girth here lets the high-girth construction return an acyclic graph as a harmless
 degenerate possibility, although the dense graphs used in the final application are cyclic. -/
-theorem not_isContained_of_familyGirthBound_le_egirth
-    {s : Finset GraphCode} {X : GraphCode}
+theorem q40
+    {s : Finset q1} {X : q1}
     (hcyclic : ∀ G ∈ s, ¬ G.graph.IsAcyclic)
-    (hgirth : (familyGirthBound s : ℕ∞) ≤ X.graph.egirth) :
+    (hgirth : (q21 s : ℕ∞) ≤ X.graph.egirth) :
     ∀ G ∈ s, ¬ IsContained G X := by
   intro G hGs hGX
   have hle : X.graph.egirth ≤ G.graph.egirth := hGX.egirth_le
   have hfinite : (G.graph.girth : ℕ∞) = G.graph.egirth := by
     exact ENat.natCast_toNat (SimpleGraph.egirth_eq_top.not.mpr (hcyclic G hGs))
-  have hbound : (familyGirthBound s : ℕ∞) ≤ (G.graph.girth : ℕ∞) := by
+  have hbound : (q21 s : ℕ∞) ≤ (G.graph.girth : ℕ∞) := by
     rw [hfinite]
     exact hgirth.trans hle
   exact (not_le_of_gt (girth_lt_familyGirthBound hGs))
@@ -1948,23 +1574,23 @@ theorem not_isContained_of_familyGirthBound_le_egirth
 /- ## Assembly from the two quantitative inputs -/
 
 /-- The two mathematical inputs needed by the purely order-theoretic infinitude argument. -/
-structure InfinitudeInputs : Prop where
-  forest_ramseySizeLinear : ∀ F : GraphCode,
-    F.graph.IsAcyclic → RamseySizeLinear F
+structure q30 : Prop where
+  forest_ramseySizeLinear : ∀ F : q1,
+    F.graph.IsAcyclic → q4 F
   nonRamseySizeLinear_largeGirth : ∀ g : ℕ, 3 ≤ g →
-    ∃ X : GraphCode, ¬ RamseySizeLinear X ∧ (g : ℕ∞) ≤ X.graph.egirth
+    ∃ X : q1, ¬ q4 X ∧ (g : ℕ∞) ≤ X.graph.egirth
 
 /-- Package the exact interfaces supplied by the forest, density-obstruction, and dense
 high-girth modules.  The high-girth construction gives the stronger inequality `6v < e`, while
 the first-moment obstruction only needs `5v < e`. -/
 theorem infinitudeInputs_of_dense_highGirth
-    (forest_ramseySizeLinear : ∀ F : GraphCode,
-      F.graph.IsAcyclic → RamseySizeLinear F)
-    (dense_not_ramseySizeLinear : ∀ F : GraphCode,
-      5 * F.vertexCount < F.edgeCount → ¬ RamseySizeLinear F)
-    (dense_highGirth : ∀ g : ℕ, ∃ X : GraphCode,
-      (g : ℕ∞) ≤ X.graph.egirth ∧ 6 * X.vertexCount < X.edgeCount) :
-    InfinitudeInputs := by
+    (forest_ramseySizeLinear : ∀ F : q1,
+      F.graph.IsAcyclic → q4 F)
+    (dense_not_ramseySizeLinear : ∀ F : q1,
+      5 * F.q2 < F.edgeCount → ¬ q4 F)
+    (dense_highGirth : ∀ g : ℕ, ∃ X : q1,
+      (g : ℕ∞) ≤ X.graph.egirth ∧ 6 * X.q2 < X.edgeCount) :
+    q30 := by
   refine ⟨forest_ramseySizeLinear, ?_⟩
   intro g _hg
   obtain ⟨X, hgirth, hdense⟩ := dense_highGirth g
@@ -1973,20 +1599,20 @@ theorem infinitudeInputs_of_dense_highGirth
 
 /-- Given the forest theorem and non-linear graphs of arbitrary girth, every finite family of
 minimal obstructions can be avoided up to isomorphism. -/
-theorem exists_minimal_avoiding_finset (inputs : InfinitudeInputs)
-    (s : Finset GraphCode)
-    (hs : ∀ G ∈ s, MinimallyNonRamseySizeLinear G) :
-    ∃ G : GraphCode, MinimallyNonRamseySizeLinear G ∧
+theorem exists_minimal_avoiding_finset (inputs : q30)
+    (s : Finset q1)
+    (hs : ∀ G ∈ s, q3 G) :
+    ∃ G : q1, q3 G ∧
       ∀ H ∈ s, ¬ Isomorphic G H := by
   obtain ⟨X, hbadX, hgirthX⟩ :=
-    inputs.nonRamseySizeLinear_largeGirth (familyGirthBound s)
+    inputs.nonRamseySizeLinear_largeGirth (q21 s)
       (three_le_familyGirthBound s)
   have hcyclic : ∀ H ∈ s, ¬ H.graph.IsAcyclic := by
     intro H hHs
     exact (hs H hHs).not_isAcyclic inputs.forest_ramseySizeLinear
   have havoids : ∀ H ∈ s, ¬ IsContained H X :=
-    not_isContained_of_familyGirthBound_le_egirth hcyclic hgirthX
-  obtain ⟨G, hGX, hminG⟩ := exists_minimallyNonRamseySizeLinear_subgraph hbadX
+    q40 hcyclic hgirthX
+  obtain ⟨G, hGX, hminG⟩ := q43 hbadX
   refine ⟨G, hminG, ?_⟩
   intro H hHs hGH
   exact havoids H hHs (hGH.isContained'.trans hGX)
@@ -1995,109 +1621,109 @@ theorem exists_minimal_avoiding_finset (inputs : InfinitudeInputs)
 
 /-- The representation-independent finite-family avoidance principle. -/
 abbrev FiniteFamilyAvoidance : Prop :=
-  ∀ s : Finset GraphCode,
-  (∀ G ∈ s, MinimallyNonRamseySizeLinear G) →
-    ∃ G : GraphCode, MinimallyNonRamseySizeLinear G ∧
+  ∀ s : Finset q1,
+  (∀ G ∈ s, q3 G) →
+    ∃ G : q1, q3 G ∧
       ∀ H ∈ s, ¬ Isomorphic G H
 
 variable (avoid : FiniteFamilyAvoidance)
 
 /-- A deterministic choice of a new obstruction outside a finite family.  The fallback branch is
 never reached in the recursive construction below. -/
-noncomputable def freshObstruction (s : Finset GraphCode) : GraphCode :=
+noncomputable def q20 (s : Finset q1) : q1 :=
   by
     classical
-    exact if hs : ∀ G ∈ s, MinimallyNonRamseySizeLinear G then
+    exact if hs : ∀ G ∈ s, q3 G then
       Classical.choose (avoid s hs)
-    else completeCode 0
+    else q25 0
 
-theorem freshObstruction_minimal {s : Finset GraphCode}
-    (hs : ∀ G ∈ s, MinimallyNonRamseySizeLinear G) :
-    MinimallyNonRamseySizeLinear (freshObstruction avoid s) := by
+theorem q39 {s : Finset q1}
+    (hs : ∀ G ∈ s, q3 G) :
+    q3 (q20 avoid s) := by
   classical
-  simp only [freshObstruction, dif_pos hs]
+  simp only [q20, dif_pos hs]
   exact (Classical.choose_spec (avoid s hs)).1
 
-theorem freshObstruction_not_isomorphic {s : Finset GraphCode}
-    (hs : ∀ G ∈ s, MinimallyNonRamseySizeLinear G)
-    {H : GraphCode} (hHs : H ∈ s) :
-    ¬ Isomorphic (freshObstruction avoid s) H := by
+theorem freshObstruction_not_isomorphic {s : Finset q1}
+    (hs : ∀ G ∈ s, q3 G)
+    {H : q1} (hHs : H ∈ s) :
+    ¬ Isomorphic (q20 avoid s) H := by
   classical
-  simp only [freshObstruction, dif_pos hs]
+  simp only [q20, dif_pos hs]
   exact (Classical.choose_spec (avoid s hs)).2 H hHs
 
 /-- The finite set of obstructions selected during the first `n` stages. -/
-noncomputable def obstructionSets : ℕ → Finset GraphCode
+noncomputable def q13 : ℕ → Finset q1
   | 0 => ∅
   | n + 1 => by
       classical
-      exact insert (freshObstruction avoid (obstructionSets n)) (obstructionSets n)
+      exact insert (q20 avoid (q13 n)) (q13 n)
 
-theorem obstructionSets_mono : Monotone (obstructionSets avoid) := by
+theorem obstructionSets_mono : Monotone (q13 avoid) := by
   classical
   apply monotone_nat_of_le_succ
   intro n
-  simp only [obstructionSets]
+  simp only [q13]
   exact Finset.subset_insert _ _
 
-theorem obstructionSets_all_minimal (n : ℕ) :
-    ∀ G ∈ obstructionSets avoid n, MinimallyNonRamseySizeLinear G := by
+theorem q35 (n : ℕ) :
+    ∀ G ∈ q13 avoid n, q3 G := by
   classical
   induction n with
-  | zero => simp [obstructionSets]
+  | zero => simp [q13]
   | succ n ih =>
       intro G hG
-      rw [obstructionSets] at hG
+      rw [q13] at hG
       rcases Finset.mem_insert.mp hG with rfl | hG
-      · exact freshObstruction_minimal avoid ih
+      · exact q39 avoid ih
       · exact ih G hG
 
 /-- The recursively selected sequence of minimal obstructions. -/
-noncomputable def obstructionSequence (n : ℕ) : GraphCode :=
-  freshObstruction avoid (obstructionSets avoid n)
+noncomputable def q15 (n : ℕ) : q1 :=
+  q20 avoid (q13 avoid n)
 
 theorem obstructionSequence_minimal (n : ℕ) :
-    MinimallyNonRamseySizeLinear (obstructionSequence avoid n) :=
-  freshObstruction_minimal avoid (obstructionSets_all_minimal avoid n)
+    q3 (q15 avoid n) :=
+  q39 avoid (q35 avoid n)
 
-theorem obstructionSequence_mem_obstructionSets_succ (n : ℕ) :
-    obstructionSequence avoid n ∈ obstructionSets avoid (n + 1) := by
+theorem q41 (n : ℕ) :
+    q15 avoid n ∈ q13 avoid (n + 1) := by
   classical
-  simp [obstructionSequence, obstructionSets]
+  simp [q15, q13]
 
 theorem obstructionSequence_mem_obstructionSets {i j : ℕ} (hij : i < j) :
-    obstructionSequence avoid i ∈ obstructionSets avoid j := by
+    q15 avoid i ∈ q13 avoid j := by
   exact obstructionSets_mono avoid (Nat.succ_le_iff.mpr hij)
-    (obstructionSequence_mem_obstructionSets_succ avoid i)
+    (q41 avoid i)
 
-theorem obstructionSequence_not_isomorphic_of_lt {i j : ℕ} (hij : i < j) :
-    ¬ Isomorphic (obstructionSequence avoid i) (obstructionSequence avoid j) := by
+theorem q23 {i j : ℕ} (hij : i < j) :
+    ¬ Isomorphic (q15 avoid i) (q15 avoid j) := by
   intro hijIso
   have hnew := freshObstruction_not_isomorphic avoid
-    (obstructionSets_all_minimal avoid j)
+    (q35 avoid j)
     (obstructionSequence_mem_obstructionSets avoid hij)
   exact hnew hijIso.symm
 
 /-- Finite-family avoidance yields a natural-number-indexed pairwise non-isomorphic sequence of
 minimal non-Ramsey-size-linear finite graphs. -/
-theorem exists_pairwise_nonisomorphic_sequence_of_avoidance
+theorem q36
     (avoid : FiniteFamilyAvoidance) :
-    ∃ f : ℕ → GraphCode,
-      (∀ n, MinimallyNonRamseySizeLinear (f n)) ∧
+    ∃ f : ℕ → q1,
+      (∀ n, q3 (f n)) ∧
       Pairwise fun i j ↦ ¬ Isomorphic (f i) (f j) := by
-  refine ⟨obstructionSequence avoid, obstructionSequence_minimal avoid, ?_⟩
+  refine ⟨q15 avoid, obstructionSequence_minimal avoid, ?_⟩
   intro i j hij
   rcases lt_or_gt_of_ne hij with hij | hji
-  · exact obstructionSequence_not_isomorphic_of_lt avoid hij
+  · exact q23 avoid hij
   · intro h
-    exact obstructionSequence_not_isomorphic_of_lt avoid hji h.symm
+    exact q23 avoid hji h.symm
 
 /-- The quantitative inputs imply a pairwise non-isomorphic sequence of minimal obstructions. -/
-theorem exists_pairwise_nonisomorphic_sequence (inputs : InfinitudeInputs) :
-    ∃ f : ℕ → GraphCode,
-      (∀ n, MinimallyNonRamseySizeLinear (f n)) ∧
+theorem exists_pairwise_nonisomorphic_sequence (inputs : q30) :
+    ∃ f : ℕ → q1,
+      (∀ n, q3 (f n)) ∧
       Pairwise fun i j ↦ ¬ Isomorphic (f i) (f j) := by
-  exact exists_pairwise_nonisomorphic_sequence_of_avoidance
+  exact q36
     (fun s hs ↦ exists_minimal_avoiding_finset inputs s hs)
 
 end E79P
@@ -2126,24 +1752,24 @@ namespace E79P
 namespace Nonlinear
 
 /-- The required host edges for a fixed injective labelling of a graph. -/
-noncomputable def requiredEdges {a N : ℕ} (A : SimpleGraph (Fin a)) (f : Fin a ↪ Fin N) :
+noncomputable def q22 {a N : ℕ} (A : SimpleGraph (Fin a)) (f : Fin a ↪ Fin N) :
     Finset (Sym2 (Fin N)) := by
   classical
   exact A.edgeSet.toFinite.toFinset.map f.sym2Map
 
 @[simp] theorem card_requiredEdges {a N : ℕ} (A : SimpleGraph (Fin a))
     (f : Fin a ↪ Fin N) :
-    (requiredEdges A f).card = Nat.card A.edgeSet := by
+    (q22 A f).card = Nat.card A.edgeSet := by
   classical
   calc
-    (requiredEdges A f).card = A.edgeSet.toFinite.toFinset.card := by
-      simp [requiredEdges]
+    (q22 A f).card = A.edgeSet.toFinite.toFinset.card := by
+      simp [q22]
     _ = Fintype.card A.edgeSet := Set.Finite.card_toFinset A.edgeSet.toFinite
     _ = Nat.card A.edgeSet := by rw [Nat.card_eq_fintype_card]
 
-theorem requiredEdges_subset_diagCompl {a N : ℕ} (A : SimpleGraph (Fin a))
+theorem q32 {a N : ℕ} (A : SimpleGraph (Fin a))
     (f : Fin a ↪ Fin N) :
-    (↑(requiredEdges A f) : Set (Sym2 (Fin N))) ⊆ Sym2.diagSetᶜ := by
+    (↑(q22 A f) : Set (Sym2 (Fin N))) ⊆ Sym2.diagSetᶜ := by
   classical
   intro e he
   rcases Finset.mem_map.mp he with ⟨e', he', rfl⟩
@@ -2201,44 +1827,44 @@ theorem setBernoulli_disjoint_finset {ι : Type*} [Finite ι]
 /-- Red-copy bad event for one injective vertex labelling. -/
 def redEvent {a N : ℕ} (A : SimpleGraph (Fin a)) (f : Fin a ↪ Fin N) :
     Set (Set (Sym2 (Fin N))) :=
-  { ω | (↑(requiredEdges A f) : Set (Sym2 (Fin N))) ⊆ ω }
+  { ω | (↑(q22 A f) : Set (Sym2 (Fin N))) ⊆ ω }
 
 /-- Blue-copy bad event for one injective vertex labelling. -/
 def blueEvent {a N : ℕ} (A : SimpleGraph (Fin a)) (f : Fin a ↪ Fin N) :
     Set (Set (Sym2 (Fin N))) :=
-  { ω | Disjoint (↑(requiredEdges A f) : Set (Sym2 (Fin N))) ω }
+  { ω | Disjoint (↑(q22 A f) : Set (Sym2 (Fin N))) ω }
 
 theorem measure_redEvent {a N : ℕ} (A : SimpleGraph (Fin a)) (f : Fin a ↪ Fin N)
     (p : I) :
     setBer((Sym2.diagSetᶜ : Set (Sym2 (Fin N))), p) (redEvent A f) =
       toNNReal p ^ Nat.card A.edgeSet := by
-  rw [redEvent, setBernoulli_superset_finset _ _ _ (requiredEdges_subset_diagCompl A f),
+  rw [redEvent, setBernoulli_superset_finset _ _ _ (q32 A f),
     card_requiredEdges]
 
 theorem measure_blueEvent {a N : ℕ} (A : SimpleGraph (Fin a)) (f : Fin a ↪ Fin N)
     (p : I) :
     setBer((Sym2.diagSetᶜ : Set (Sym2 (Fin N))), p) (blueEvent A f) =
       toNNReal (σ p) ^ Nat.card A.edgeSet := by
-  rw [blueEvent, setBernoulli_disjoint_finset _ _ _ (requiredEdges_subset_diagCompl A f),
+  rw [blueEvent, setBernoulli_disjoint_finset _ _ _ (q32 A f),
     card_requiredEdges]
 
 /-- The union of all injectively labelled red copies. -/
-def badRed {a N : ℕ} (A : SimpleGraph (Fin a)) : Set (Set (Sym2 (Fin N))) :=
+def q44 {a N : ℕ} (A : SimpleGraph (Fin a)) : Set (Set (Sym2 (Fin N))) :=
   ⋃ f : Fin a ↪ Fin N, redEvent A f
 
 /-- The union of all injectively labelled blue copies. -/
-def badBlue {a N : ℕ} (A : SimpleGraph (Fin a)) : Set (Set (Sym2 (Fin N))) :=
+def q33 {a N : ℕ} (A : SimpleGraph (Fin a)) : Set (Set (Sym2 (Fin N))) :=
   ⋃ f : Fin a ↪ Fin N, blueEvent A f
 
 theorem measure_badRed_le {a N : ℕ} (A : SimpleGraph (Fin a)) (p : I) :
-    setBer((Sym2.diagSetᶜ : Set (Sym2 (Fin N))), p) (badRed (N := N) A) ≤
+    setBer((Sym2.diagSetᶜ : Set (Sym2 (Fin N))), p) (q44 (N := N) A) ≤
       (N : ℝ≥0∞) ^ a * (toNNReal p : ℝ≥0∞) ^ Nat.card A.edgeSet := by
   classical
   let μ : Measure (Set (Sym2 (Fin N))) :=
     setBer((Sym2.diagSetᶜ : Set (Sym2 (Fin N))), p)
   calc
-    μ (badRed (N := N) A) ≤ ∑ f : Fin a ↪ Fin N, μ (redEvent A f) := by
-      simpa [badRed] using measure_iUnion_fintype_le μ (fun f : Fin a ↪ Fin N ↦ redEvent A f)
+    μ (q44 (N := N) A) ≤ ∑ f : Fin a ↪ Fin N, μ (redEvent A f) := by
+      simpa [q44] using measure_iUnion_fintype_le μ (fun f : Fin a ↪ Fin N ↦ redEvent A f)
     _ = (Fintype.card (Fin a ↪ Fin N) : ℝ≥0∞) *
         (toNNReal p : ℝ≥0∞) ^ Nat.card A.edgeSet := by
       simp [μ, measure_redEvent]
@@ -2253,14 +1879,14 @@ theorem measure_badRed_le {a N : ℕ} (A : SimpleGraph (Fin a)) (p : I) :
         _ = N ^ a := by simp
 
 theorem measure_badBlue_le {a N : ℕ} (A : SimpleGraph (Fin a)) (p : I) :
-    setBer((Sym2.diagSetᶜ : Set (Sym2 (Fin N))), p) (badBlue (N := N) A) ≤
+    setBer((Sym2.diagSetᶜ : Set (Sym2 (Fin N))), p) (q33 (N := N) A) ≤
       (N : ℝ≥0∞) ^ a * (toNNReal (σ p) : ℝ≥0∞) ^ Nat.card A.edgeSet := by
   classical
   let μ : Measure (Set (Sym2 (Fin N))) :=
     setBer((Sym2.diagSetᶜ : Set (Sym2 (Fin N))), p)
   calc
-    μ (badBlue (N := N) A) ≤ ∑ f : Fin a ↪ Fin N, μ (blueEvent A f) := by
-      simpa [badBlue] using measure_iUnion_fintype_le μ (fun f : Fin a ↪ Fin N ↦ blueEvent A f)
+    μ (q33 (N := N) A) ≤ ∑ f : Fin a ↪ Fin N, μ (blueEvent A f) := by
+      simpa [q33] using measure_iUnion_fintype_le μ (fun f : Fin a ↪ Fin N ↦ blueEvent A f)
     _ = (Fintype.card (Fin a ↪ Fin N) : ℝ≥0∞) *
         (toNNReal (σ p) : ℝ≥0∞) ^ Nat.card A.edgeSet := by
       simp [μ, measure_blueEvent]
@@ -2277,7 +1903,7 @@ theorem measure_badBlue_le {a N : ℕ} (A : SimpleGraph (Fin a)) (p : I) :
 /-- Every actual red copy belongs to one of the labelled red-copy events. -/
 theorem mem_badRed_of_isContained {a N : ℕ} (A : SimpleGraph (Fin a))
     (ω : Set (Sym2 (Fin N))) (h : A ⊑ SimpleGraph.fromEdgeSet ω) :
-    ω ∈ badRed (N := N) A := by
+    ω ∈ q44 (N := N) A := by
   classical
   rcases h with ⟨c⟩
   refine Set.mem_iUnion.2 ⟨c.toEmbedding, ?_⟩
@@ -2298,11 +1924,11 @@ theorem mem_badRed_of_isContained {a N : ℕ} (A : SimpleGraph (Fin a))
 /-- Every actual blue copy belongs to one of the labelled blue-copy events. -/
 theorem mem_badBlue_of_isContained {a N : ℕ} (A : SimpleGraph (Fin a))
     (ω : Set (Sym2 (Fin N))) (h : A ⊑ (SimpleGraph.fromEdgeSet ω)ᶜ) :
-    ω ∈ badBlue (N := N) A := by
+    ω ∈ q33 (N := N) A := by
   classical
   rcases h with ⟨c⟩
   refine Set.mem_iUnion.2 ⟨c.toEmbedding, ?_⟩
-  change Disjoint (↑(requiredEdges A c.toEmbedding) : Set (Sym2 (Fin N))) ω
+  change Disjoint (↑(q22 A c.toEmbedding) : Set (Sym2 (Fin N))) ω
   rw [Set.disjoint_left]
   intro e he hω
   rcases Finset.mem_map.mp he with ⟨e', heA, rfl⟩
@@ -2492,20 +2118,20 @@ The witness against a proposed constant `C` is the complete graph on `k ^ 2` ver
 where `k` is a sufficiently large power of two.  A finite Bernoulli count on graphs with
 `k ^ 5` vertices gives a colouring with neither a red copy of `G` nor a blue `K_(k^2)`.
 -/
-theorem not_ramseySizeLinear_of_five_mul_vertexCount_lt_edgeCount (G : GraphCode)
-    (hG : 5 * G.vertexCount < G.edgeCount) : ¬ RamseySizeLinear G := by
+theorem q12 (G : q1)
+    (hG : 5 * G.q2 < G.edgeCount) : ¬ q4 G := by
   intro hlinear
   rcases hlinear with ⟨C, hC⟩
   obtain ⟨t, d, k, s, N, r, p, ht, hd, hk, hs, hN, hr, hambient, hchoose,
       hredBound, hblueBound⟩ :=
-    firstMoment_parameters C G.vertexCount G.edgeCount hG
-  let H : GraphCode := completeCode s
+    firstMoment_parameters C G.q2 G.edgeCount hG
+  let H : q1 := q25 s
   have hsfour : 4 ≤ s := by
     have hdpos : 0 < d := by rw [hd]; positivity
     have hk2 : 2 ≤ k := by rw [hk]; omega
     rw [hs]
     nlinarith
-  have hHNoIsolated : NoIsolated H := by
+  have hHNoIsolated : q24 H := by
     have : Nontrivial (Fin s) := Fin.nontrivial_iff_two_le.mpr (by omega)
     change ∀ v : Fin s, ¬ (⊤ : SimpleGraph (Fin s)).IsIsolated v
     intro v
@@ -2514,16 +2140,16 @@ theorem not_ramseySizeLinear_of_five_mul_vertexCount_lt_edgeCount (G : GraphCode
     exact ⟨w, by simpa using hw.symm⟩
   let μ : Measure (Set (Sym2 (Fin N))) :=
     setBer((Sym2.diagSetᶜ : Set (Sym2 (Fin N))), p)
-  have hredMeasure : μ (badRed (N := N) G.graph) ≤ 1 / 4 := by
+  have hredMeasure : μ (q44 (N := N) G.graph) ≤ 1 / 4 := by
     calc
-      μ (badRed (N := N) G.graph) ≤
-          (N : ℝ≥0∞) ^ G.vertexCount *
+      μ (q44 (N := N) G.graph) ≤
+          (N : ℝ≥0∞) ^ G.q2 *
             (toNNReal p : ℝ≥0∞) ^ Nat.card G.graph.edgeSet := by
               simpa [μ] using measure_badRed_le (N := N) G.graph p
-      _ ≤ 1 / 4 := by simpa [GraphCode.edgeCount] using hredBound
-  have hblueMeasure : μ (badBlue (N := N) (⊤ : SimpleGraph (Fin s))) ≤ 1 / 4 := by
+      _ ≤ 1 / 4 := by simpa [q1.edgeCount] using hredBound
+  have hblueMeasure : μ (q33 (N := N) (⊤ : SimpleGraph (Fin s))) ≤ 1 / 4 := by
     calc
-      μ (badBlue (N := N) (⊤ : SimpleGraph (Fin s))) ≤
+      μ (q33 (N := N) (⊤ : SimpleGraph (Fin s))) ≤
           (N : ℝ≥0∞) ^ s *
             (toNNReal (σ p) : ℝ≥0∞) ^ Nat.card (⊤ : SimpleGraph (Fin s)).edgeSet := by
               simpa [μ] using measure_badBlue_le (N := N) (⊤ : SimpleGraph (Fin s)) p
@@ -2531,11 +2157,11 @@ theorem not_ramseySizeLinear_of_five_mul_vertexCount_lt_edgeCount (G : GraphCode
         rw [natCard_edgeSet_top]
         exact hblueBound
   have hbadMeasure :
-      μ (badRed (N := N) G.graph ∪ badBlue (N := N) (⊤ : SimpleGraph (Fin s))) < 1 := by
+      μ (q44 (N := N) G.graph ∪ q33 (N := N) (⊤ : SimpleGraph (Fin s))) < 1 := by
     calc
-      μ (badRed (N := N) G.graph ∪ badBlue (N := N) (⊤ : SimpleGraph (Fin s))) ≤
-          μ (badRed (N := N) G.graph) +
-            μ (badBlue (N := N) (⊤ : SimpleGraph (Fin s))) := measure_union_le _ _
+      μ (q44 (N := N) G.graph ∪ q33 (N := N) (⊤ : SimpleGraph (Fin s))) ≤
+          μ (q44 (N := N) G.graph) +
+            μ (q33 (N := N) (⊤ : SimpleGraph (Fin s))) := measure_union_le _ _
       _ ≤ 1 / 4 + 1 / 4 := add_le_add hredMeasure hblueMeasure
       _ < 1 := by
         have htr :
@@ -2543,7 +2169,7 @@ theorem not_ramseySizeLinear_of_five_mul_vertexCount_lt_edgeCount (G : GraphCode
           norm_num [ENNReal.toReal_add]
         exact (ENNReal.toReal_lt_toReal (by simp) (by simp)).1 htr
   have hbadNeUniv :
-      badRed (N := N) G.graph ∪ badBlue (N := N) (⊤ : SimpleGraph (Fin s)) ≠ Set.univ := by
+      q44 (N := N) G.graph ∪ q33 (N := N) (⊤ : SimpleGraph (Fin s)) ≠ Set.univ := by
     intro hall
     rw [hall] at hbadMeasure
     simp [μ] at hbadMeasure
@@ -2557,11 +2183,11 @@ theorem not_ramseySizeLinear_of_five_mul_vertexCount_lt_edgeCount (G : GraphCode
     intro hcopy
     apply hω
     exact Or.inr (mem_badBlue_of_isContained (⊤ : SimpleGraph (Fin s)) ω hcopy)
-  have hnotRamsey : ¬ RamseyAt G H N := by
+  have hnotRamsey : ¬ q8 G H N := by
     intro hramsey
     rcases hramsey X with hred | hblue
     · exact hredFree hred
-    · exact hblueFree (by simpa [H, completeCode] using hblue)
+    · exact hblueFree (by simpa [H, q25] using hblue)
   apply hnotRamsey
   have hHedges : H.edgeCount = Nat.choose s 2 := by
     change Nat.card (⊤ : SimpleGraph (Fin s)).edgeSet = Nat.choose s 2
@@ -2573,9 +2199,9 @@ theorem not_ramseySizeLinear_of_five_mul_vertexCount_lt_edgeCount (G : GraphCode
 end Nonlinear
 
 /-- Namespace-level form of the elementary first-moment obstruction. -/
-theorem not_ramseySizeLinear_of_five_mul_vertexCount_lt_edgeCount (G : GraphCode)
-    (hG : 5 * G.vertexCount < G.edgeCount) : ¬ RamseySizeLinear G :=
-  Nonlinear.not_ramseySizeLinear_of_five_mul_vertexCount_lt_edgeCount G hG
+theorem q12 (G : q1)
+    (hG : 5 * G.q2 < G.edgeCount) : ¬ q4 G :=
+  Nonlinear.q12 G hG
 
 end E79P
 
@@ -2618,22 +2244,22 @@ noncomputable section
 
 namespace E79P
 /-- The closed pair of inputs used by the representation-independent infinitude assembly. -/
-theorem infinitudeInputs : InfinitudeInputs :=
+theorem infinitudeInputs : q30 :=
   infinitudeInputs_of_dense_highGirth
     ramseySizeLinear_of_isAcyclic
-    not_ramseySizeLinear_of_five_mul_vertexCount_lt_edgeCount
+    q12
     exists_dense_highGirth
 
 /-- **Resolution of Erdős Problem 79.**
 
 There is a natural-number-indexed sequence of pairwise non-isomorphic finite graphs, every one
 of which is not Ramsey size linear while each of its proper ordinary subgraphs is Ramsey size
-linear.  `GraphCode` represents a finite graph on `Fin n`; `Isomorphic` is ordinary graph
+linear.  `q1` represents a finite graph on `Fin n`; `Isomorphic` is ordinary graph
 isomorphism, so pairwise non-isomorphism states infinitude of isomorphism classes rather than
 mere infinitude of labelled presentations. -/
 theorem erdos_79 :
-    ∃ f : ℕ → GraphCode,
-      (∀ n, MinimallyNonRamseySizeLinear (f n)) ∧
+    ∃ f : ℕ → q1,
+      (∀ n, q3 (f n)) ∧
       Pairwise fun i j ↦ ¬ Isomorphic (f i) (f j) :=
   exists_pairwise_nonisomorphic_sequence infinitudeInputs
 
@@ -2648,31 +2274,31 @@ namespace OMA79
 /-- The Ramsey number of formal-conjectures agrees with the ported least Ramsey order. -/
 theorem graphRamsey_eq {α : Type*} {inst : Fintype α} {n m : ℕ} (G : SimpleGraph α)
     (G' : SimpleGraph (Fin n)) (e : G ≃g G') (H : SimpleGraph (Fin m)) :
-    SimpleGraph.graphRamsey G H = E79P.graphRamseyNumber ⟨n, G'⟩ ⟨m, H⟩ := by
+    SimpleGraph.graphRamsey G H = E79P.q10 ⟨n, G'⟩ ⟨m, H⟩ := by
   have hset : {N : ℕ | ∀ C : SimpleGraph (Fin N), G.IsContained C ∨ H.IsContained Cᶜ}
-      = {N | E79P.RamseyAt ⟨n, G'⟩ ⟨m, H⟩ N} := by
+      = {N | E79P.q8 ⟨n, G'⟩ ⟨m, H⟩ N} := by
     ext N
-    simp only [Set.mem_ofPred_eq, E79P.RamseyAt]
+    simp only [Set.mem_ofPred_eq, E79P.q8]
     refine forall_congr' fun C => or_congr ?_ Iff.rfl
     exact ⟨fun h => (e.symm.isContained).trans h, fun h => (e.isContained).trans h⟩
   unfold SimpleGraph.graphRamsey
   rw [hset]
-  have hmem : E79P.graphRamseyNumber ⟨n, G'⟩ ⟨m, H⟩ ∈
-      {N | E79P.RamseyAt ⟨n, G'⟩ ⟨m, H⟩ N} := E79P.graphRamseyNumber_spec _ _
+  have hmem : E79P.q10 ⟨n, G'⟩ ⟨m, H⟩ ∈
+      {N | E79P.q8 ⟨n, G'⟩ ⟨m, H⟩ N} := E79P.q46 _ _
   apply le_antisymm
   · exact Nat.sInf_le hmem
-  · apply E79P.graphRamseyNumber_le_of_ramseyAt
+  · apply E79P.q28
     exact Nat.sInf_mem ⟨_, hmem⟩
 
 theorem edgeCount_cast {m : ℕ} (H : SimpleGraph (Fin m)) :
-    (H.edgeSet.ncard : ℝ) = (E79P.GraphCode.edgeCount ⟨m, H⟩ : ℝ) := by
-  rw [E79P.GraphCode.edgeCount_mk, Nat.card_coe_set_eq]
+    (H.edgeSet.ncard : ℝ) = (E79P.q1.edgeCount ⟨m, H⟩ : ℝ) := by
+  rw [E79P.q1.edgeCount_mk, Nat.card_coe_set_eq]
 
 /-- Ramsey size linearity in the sense of formal-conjectures agrees with the ported notion. -/
 theorem linear_iff {α : Type*} {inst : Fintype α} {n : ℕ} (G : SimpleGraph α)
     (G' : SimpleGraph (Fin n)) (e : G ≃g G') :
-    G.IsRamseySizeLinear ↔ E79P.RamseySizeLinear ⟨n, G'⟩ := by
-  rw [E79P.RamseySizeLinear.iff_graphRamseyNumber_le]
+    G.IsRamseySizeLinear ↔ E79P.q4 ⟨n, G'⟩ := by
+  rw [E79P.q4.iff_graphRamseyNumber_le]
   constructor
   · rintro ⟨c, hc, h⟩
     refine ⟨⌈c⌉₊, ?_⟩
@@ -2681,21 +2307,21 @@ theorem linear_iff {α : Type*} {inst : Fintype α} {n : ℕ} (G : SimpleGraph �
     have h1 := h m H (fun v => (H.degree_pos v).mpr (hH v))
     rw [graphRamsey_eq G G' e H, edgeCount_cast] at h1
     have h3 : (c : ℝ) ≤ ⌈c⌉₊ := Nat.le_ceil c
-    have h4 : ((E79P.graphRamseyNumber ⟨n, G'⟩ ⟨m, H⟩ : ℕ) : ℝ) ≤
-        ((⌈c⌉₊ * E79P.GraphCode.edgeCount ⟨m, H⟩ : ℕ) : ℝ) := by
+    have h4 : ((E79P.q10 ⟨n, G'⟩ ⟨m, H⟩ : ℕ) : ℝ) ≤
+        ((⌈c⌉₊ * E79P.q1.edgeCount ⟨m, H⟩ : ℕ) : ℝ) := by
       push_cast
       exact h1.trans (mul_le_mul_of_nonneg_right h3 (Nat.cast_nonneg _))
     exact_mod_cast h4
   · rintro ⟨C, h⟩
     refine ⟨(C : ℝ) + 1, by positivity, ?_⟩
     intro m H inst' hdeg
-    have hH : E79P.NoIsolated ⟨m, H⟩ := fun v => (H.degree_pos v).mp (hdeg v)
+    have hH : E79P.q24 ⟨m, H⟩ := fun v => (H.degree_pos v).mp (hdeg v)
     have h1 := h ⟨m, H⟩ hH
     rw [graphRamsey_eq G G' e H, edgeCount_cast]
-    have h4 : ((E79P.graphRamseyNumber ⟨n, G'⟩ ⟨m, H⟩ : ℕ) : ℝ) ≤
-        ((C * E79P.GraphCode.edgeCount ⟨m, H⟩ : ℕ) : ℝ) := by exact_mod_cast h1
+    have h4 : ((E79P.q10 ⟨n, G'⟩ ⟨m, H⟩ : ℕ) : ℝ) ≤
+        ((C * E79P.q1.edgeCount ⟨m, H⟩ : ℕ) : ℝ) := by exact_mod_cast h1
     push_cast at h4
-    nlinarith [Nat.cast_nonneg (α := ℝ) (E79P.GraphCode.edgeCount ⟨m, H⟩)]
+    nlinarith [Nat.cast_nonneg (α := ℝ) (E79P.q1.edgeCount ⟨m, H⟩)]
 
 /-- A proper subgraph is not isomorphic to the whole graph. -/
 theorem not_iso_of_lt_top {n : ℕ} (G : SimpleGraph (Fin n)) (H : G.Subgraph) (hH : H < ⊤)
@@ -2730,7 +2356,7 @@ theorem not_iso_of_lt_top {n : ℕ} (G : SimpleGraph (Fin n)) (H : G.Subgraph) (
   exact hH.ne htop
 
 /-- A pairwise non-isomorphic sequence of coded graphs has members of arbitrarily large order. -/
-theorem exists_large (f : ℕ → E79P.GraphCode)
+theorem exists_large (f : ℕ → E79P.q1)
     (hf : Pairwise fun i j => ¬ E79P.Isomorphic (f i) (f j)) (N : ℕ) : ∃ i, N ≤ (f i).1 := by
   by_contra hcon
   simp only [not_exists, not_le] at hcon
@@ -2741,7 +2367,7 @@ theorem exists_large (f : ℕ → E79P.GraphCode)
     apply hf hne
     have h1 : f i = f j := by
       have := congrArg (fun x : Σ k : Fin N, SimpleGraph (Fin k) =>
-        (⟨x.1.1, x.2⟩ : E79P.GraphCode)) hij
+        (⟨x.1.1, x.2⟩ : E79P.q1)) hij
       simpa [g] using this
     rw [h1]
     exact E79P.Isomorphic.refl _

@@ -30,7 +30,7 @@ end Nat
 
 namespace KummerCriterion
 
-lemma voronoi_permutation
+lemma q45
     {p : ℕ} [hp : Fact p.Prime] {a : ℕ} (ha_coprime : ¬ (p : ℕ) ∣ a)
     {R : Type*} [AddCommMonoid R] (f : ℕ → R) :
     ∑ j ∈ Finset.range p, f ((j * a) % p) = ∑ j ∈ Finset.range p, f j := by
@@ -95,7 +95,7 @@ theorem exists_prime_dvd_num_of_one_lt_abs
 
 /-- If a prime divides the reduced numerator of a rational number, then the
 rational is congruent to zero modulo `p` in the `p`-adic integers. -/
-theorem padic_eq_p_mul_of_prime_dvd_num
+theorem q37
     {p : ℕ} [Fact p.Prime] {q : ℚ}
     (hdiv : (p : ℤ) ∣ q.num) :
     ∃ z : ℤ_[p], (q : ℚ_[p]) = (p : ℚ_[p]) * (z : ℚ_[p]) := by
@@ -128,7 +128,7 @@ theorem padic_eq_p_mul_of_prime_dvd_num
 
 /-- If a rational number is `p` times a `p`-adic integer, then `p` divides its
 reduced numerator. -/
-theorem prime_dvd_num_of_padic_eq_p_mul
+theorem q36
     {p : ℕ} [Fact p.Prime] {q : ℚ}
     (hzero : ∃ z : ℤ_[p], (q : ℚ_[p]) = (p : ℚ_[p]) * (z : ℚ_[p])) :
     (p : ℤ) ∣ q.num := by
@@ -152,15 +152,15 @@ theorem prime_dvd_num_of_padic_eq_p_mul
   exact (PadicInt.norm_int_lt_one_iff_dvd (p := p) q.num).mp hnorm
 
 /-- Transport numerator divisibility across a `p`-adic congruence. -/
-theorem prime_dvd_num_of_padic_sub_eq_p_mul
+theorem q28
     {p : ℕ} [Fact p.Prime] {q r : ℚ}
     (hdiv : (p : ℤ) ∣ q.num)
     (hcong : ∃ z : ℤ_[p],
       (q : ℚ_[p]) - (r : ℚ_[p]) = (p : ℚ_[p]) * (z : ℚ_[p])) :
     (p : ℤ) ∣ r.num := by
-  obtain ⟨zq, hzq⟩ := padic_eq_p_mul_of_prime_dvd_num (p := p) (q := q) hdiv
+  obtain ⟨zq, hzq⟩ := q37 (p := p) (q := q) hdiv
   obtain ⟨zdiff, hzdiff⟩ := hcong
-  apply prime_dvd_num_of_padic_eq_p_mul (p := p) (q := r)
+  apply q36 (p := p) (q := r)
   refine ⟨zq - zdiff, ?_⟩
   calc
     (r : ℚ_[p]) = (q : ℚ_[p]) - ((q : ℚ_[p]) - (r : ℚ_[p])) := by ring
@@ -174,7 +174,7 @@ theorem prime_dvd_num_of_padic_sub_eq_p_mul
 
 /-- For a positive natural denominator, any prime divisor of the reduced
 numerator of `q / n` already divides the reduced numerator of `q`. -/
-theorem dvd_num_of_dvd_div_nat_num
+theorem q25
     {p n : ℕ} {q : ℚ} (hn_pos : 0 < n)
     (hdiv : (p : ℤ) ∣ ((q / n : ℚ).num)) :
     (p : ℤ) ∣ q.num := by
@@ -193,25 +193,25 @@ end KummerCriterion
 namespace KummerCriterion
 
 /-- The finite correction-prime set appearing in von Staudt-Clausen for `B_n`. -/
-def vonStaudtPrimesFor (n : ℕ) : Finset ℕ :=
+def q7 (n : ℕ) : Finset ℕ :=
   (Finset.range (n + 2)).filter fun q => q.Prime ∧ (q - 1) ∣ n
 
 /-- Public even-index wrapper around mathlib's von Staudt-Clausen theorem. -/
-theorem bernoulli_add_vonStaudtCorrection_mem_int {n : ℕ} (hn_even : Even n) :
-    bernoulli n + ∑ q ∈ vonStaudtPrimesFor n, (1 : ℚ) / q ∈ Set.range Int.cast := by
+theorem q9 {n : ℕ} (hn_even : Even n) :
+    bernoulli n + ∑ q ∈ q7 n, (1 : ℚ) / q ∈ Set.range Int.cast := by
   obtain ⟨k, hk⟩ := hn_even
   rw [hk]
-  simpa [vonStaudtPrimesFor, two_mul, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+  simpa [q7, two_mul, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
     using Bernoulli.vonStaudt_clausen k
 
-theorem not_dvd_num_bernoulli_of_sub_one_dvd {p n : ℕ} (hp : p.Prime)
+theorem q27 {p n : ℕ} (hp : p.Prime)
     (hn_pos : 0 < n) (hn_even : Even n) (hdiv : p-1 ∣ n) : ¬ (p : ℤ) ∣ (bernoulli n).num := by
   intro h
   letI : Fact p.Prime := ⟨hp⟩
   have hb : Rat.padicValuation p (bernoulli n) ≤ 1 := by
     apply Rat.padicValuation_le_one_iff.mpr
     exact fun hd => Nat.not_coprime_of_dvd_of_dvd hp.one_lt ((Int.natCast_dvd).mp h) hd (bernoulli n).reduced
-  let S := vonStaudtPrimesFor n
+  let S := q7 n
   have hpS : p ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by
     have := Nat.le_of_dvd hn_pos hdiv
     omega), hp,hdiv⟩
@@ -222,7 +222,7 @@ theorem not_dvd_num_bernoulli_of_sub_one_dvd {p n : ℕ} (hp : p.Prime)
     have hprime := (Finset.mem_filter.mp hS).2.1
     apply Rat.padicValuation_le_one_iff.mpr
     simpa [hprime.ne_zero] using (hp.coprime_iff_not_dvd.mp ((Nat.coprime_primes hp hprime).mpr hne.symm))
-  obtain ⟨z,hz⟩ := bernoulli_add_vonStaudtCorrection_mem_int hn_even
+  obtain ⟨z,hz⟩ := q9 hn_even
   change (z : ℚ) = bernoulli n + ∑ q ∈ S, (1:ℚ)/q at hz
   rw [← Finset.add_sum_erase _ _ hpS] at hz
   have heq : (1:ℚ)/p = (z:ℚ) - bernoulli n - ∑ q ∈ S.erase p, (1:ℚ)/q := by linarith
@@ -234,23 +234,23 @@ theorem not_dvd_num_bernoulli_of_sub_one_dvd {p n : ℕ} (hp : p.Prime)
 
 
 
-theorem not_dvd_num_bernoulli_div_self_of_sub_one_dvd
+theorem q15
     {p n : ℕ} (hp : p.Prime) (hn_pos : 0 < n) (hn_even : Even n)
     (hdiv : p - 1 ∣ n) :
     ¬ (p : ℤ) ∣ (((bernoulli n : ℚ) / n : ℚ).num) := fun hnum =>
-  not_dvd_num_bernoulli_of_sub_one_dvd hp hn_pos hn_even hdiv
-    (dvd_num_of_dvd_div_nat_num (q := bernoulli n) hn_pos hnum)
+  q27 hp hn_pos hn_even hdiv
+    (q25 (q := bernoulli n) hn_pos hnum)
 
 /-- A numerator prime for `B_n / n` cannot satisfy `p - 1 ∣ n`. -/
-theorem sub_one_not_dvd_of_dvd_num_bernoulli_div_self
+theorem q13
     {p n : ℕ} (hp : p.Prime) (hn_pos : 0 < n) (hn_even : Even n)
     (hnum : (p : ℤ) ∣ (((bernoulli n : ℚ) / n : ℚ).num)) :
     ¬ (p - 1) ∣ n := fun hdiv =>
-  not_dvd_num_bernoulli_div_self_of_sub_one_dvd hp hn_pos hn_even hdiv hnum
+  q15 hp hn_pos hn_even hdiv hnum
 
 /-- For a prime correction term `1/q`, multiplying by `p` gives a
 `p`-adic integer. -/
-theorem p_mul_inv_nat_prime_mem_padicInt
+theorem q34
     {p q : ℕ} [Fact p.Prime] (hq : q.Prime) :
     ∃ z : ℤ_[p], (((p : ℚ) * ((1 : ℚ) / q) : ℚ) : ℚ_[p]) = (z : ℚ_[p]) := by
   by_cases hpq : p = q
@@ -275,19 +275,19 @@ theorem p_mul_inv_nat_prime_mem_padicInt
 
 /-- The von Staudt correction sum becomes `p`-integral after multiplication
 by `p`. -/
-theorem p_mul_vonStaudtCorrection_mem_padicInt
+theorem q23
     {p n : ℕ} [Fact p.Prime] :
     ∃ z : ℤ_[p],
-      ((p : ℚ_[p]) * (((∑ q ∈ vonStaudtPrimesFor n, (1 : ℚ) / q) : ℚ) : ℚ_[p])) =
+      ((p : ℚ_[p]) * (((∑ q ∈ q7 n, (1 : ℚ) / q) : ℚ) : ℚ_[p])) =
         (z : ℚ_[p]) := by
   classical
-  let s := vonStaudtPrimesFor n
+  let s := q7 n
   have hterm : ∀ q ∈ s,
       ∃ z : ℤ_[p], (((p : ℚ) * ((1 : ℚ) / q) : ℚ) : ℚ_[p]) = (z : ℚ_[p]) := by
     intro q hq
     dsimp [s] at hq
-    rw [vonStaudtPrimesFor, Finset.mem_filter] at hq
-    exact p_mul_inv_nat_prime_mem_padicInt hq.2.1
+    rw [q7, Finset.mem_filter] at hq
+    exact q34 hq.2.1
   choose z hz using hterm
   refine ⟨∑ x ∈ s.attach, z x.val x.property, ?_⟩
   rw [PadicInt.coe_sum]
@@ -302,18 +302,18 @@ theorem p_mul_vonStaudtCorrection_mem_padicInt
 
 /-- Direct von Staudt-Clausen consequence: for every even index, `p * B_n`
 is a `p`-adic integer. -/
-theorem p_mul_bernoulli_mem_padicInt_vonStaudt
+theorem q24
     {p n : ℕ} [Fact p.Prime] (hn_even : Even n) :
     ∃ z : ℤ_[p], (p : ℚ_[p]) * ((bernoulli n : ℚ) : ℚ_[p]) = (z : ℚ_[p]) := by
-  obtain ⟨T, hT⟩ := bernoulli_add_vonStaudtCorrection_mem_int hn_even
-  obtain ⟨C, hC⟩ := p_mul_vonStaudtCorrection_mem_padicInt (p := p) (n := n)
+  obtain ⟨T, hT⟩ := q9 hn_even
+  obtain ⟨C, hC⟩ := q23 (p := p) (n := n)
   refine ⟨(p : ℤ_[p]) * T - C, ?_⟩
-  have hTQ : ((bernoulli n + ∑ q ∈ vonStaudtPrimesFor n, (1 : ℚ) / q : ℚ) :
+  have hTQ : ((bernoulli n + ∑ q ∈ q7 n, (1 : ℚ) / q : ℚ) :
       ℚ_[p]) = (T : ℚ_[p]) := by
     exact_mod_cast hT.symm
   have hmain : (p : ℚ_[p]) * ((bernoulli n : ℚ) : ℚ_[p]) =
       (p : ℚ_[p]) * (T : ℚ_[p]) -
-        (p : ℚ_[p]) * (((∑ q ∈ vonStaudtPrimesFor n, (1 : ℚ) / q) : ℚ) :
+        (p : ℚ_[p]) * (((∑ q ∈ q7 n, (1 : ℚ) / q) : ℚ) :
           ℚ_[p]) := by
     rw [← hTQ]
     push_cast
@@ -331,7 +331,7 @@ namespace KummerCriterion
 /-! ### Basic congruence and p-unit bookkeeping -/
 
 /-- A natural number not divisible by `p` is a unit in `ℤ_[p]`. -/
-theorem padicInt_natCast_isUnit_of_not_dvd
+theorem q0
     {p n : ℕ} [Fact p.Prime] (h : ¬ p ∣ n) :
     IsUnit ((n : ℕ) : ℤ_[p]) := by
   have hp : Nat.Prime p := Fact.out
@@ -339,32 +339,32 @@ theorem padicInt_natCast_isUnit_of_not_dvd
   exact hp.coprime_iff_not_dvd.mpr h
 
 /-- Split a positive natural number into its exact `p`-power and p-prime part. -/
-theorem nat_eq_primePow_factorization_mul_unitPart
+theorem q18
     {p n : ℕ} (_hn : n ≠ 0) :
     n = p ^ n.factorization p * (n / p ^ n.factorization p) :=
   (Nat.ordProj_mul_ordCompl_eq_self n p).symm
 
 /-- The p-prime part of a nonzero natural number is not divisible by `p`. -/
-theorem prime_not_dvd_factorization_unitPart
+theorem q8
     {p n : ℕ} (hp : p.Prime) (hn : n ≠ 0) :
     ¬ p ∣ n / p ^ n.factorization p :=
   hp.coprime_iff_not_dvd.mp (Nat.coprime_ordCompl hp hn)
 
 /-- Cast the exact `p`-power decomposition of a natural number to `ℚ_[p]`. -/
-theorem qpadic_natCast_eq_primePow_mul_unitPart
+theorem q5
     {p n : ℕ} [Fact p.Prime] (hn : n ≠ 0) :
     ((n : ℕ) : ℚ_[p]) =
       (p : ℚ_[p]) ^ n.factorization p *
         ((n / p ^ n.factorization p : ℕ) : ℚ_[p]) := by
   conv_lhs =>
-    rw [nat_eq_primePow_factorization_mul_unitPart (p := p) (n := n) hn]
+    rw [q18 (p := p) (n := n) hn]
   push_cast
   ring
 
 /-- Divide a natural numerator by a natural denominator after the numerator has
 enough exact `p`-power to cover the denominator's `p`-part and an additional
 `p^r`.  The remaining denominator is a p-adic unit. -/
-theorem qpadic_natCast_div_natCast_eq_primePow_mul_of_primePow_dvd
+theorem q2
     {p A q r : ℕ} [Fact p.Prime] (hq_pos : 0 < q)
     (hdiv : p ^ (q.factorization p + r) ∣ A) :
     ∃ z : ℤ_[p],
@@ -376,9 +376,9 @@ theorem qpadic_natCast_div_natCast_eq_primePow_mul_of_primePow_dvd
   have hq_ne : q ≠ 0 := hq_pos.ne'
   have hu_not_dvd : ¬ p ∣ u := by
     rw [hu_def, hs_def]
-    exact prime_not_dvd_factorization_unitPart (p := p) (n := q) hp hq_ne
+    exact q8 (p := p) (n := q) hp hq_ne
   have hu_unit : IsUnit ((u : ℕ) : ℤ_[p]) :=
-    padicInt_natCast_isUnit_of_not_dvd (p := p) (n := u) hu_not_dvd
+    q0 (p := p) (n := u) hu_not_dvd
   set uInv : ℤ_[p] := (hu_unit.unit⁻¹ : (ℤ_[p])ˣ).val
   have huInv_mul : ((u : ℕ) : ℤ_[p]) * uInv = 1 := by
     change ((hu_unit.unit * hu_unit.unit⁻¹ : (ℤ_[p])ˣ).val : ℤ_[p]) = 1
@@ -390,7 +390,7 @@ theorem qpadic_natCast_div_natCast_eq_primePow_mul_of_primePow_dvd
   have hq_cast :
       ((q : ℕ) : ℚ_[p]) = (p : ℚ_[p]) ^ s * ((u : ℕ) : ℚ_[p]) := by
     rw [hs_def, hu_def]
-    exact qpadic_natCast_eq_primePow_mul_unitPart (p := p) (n := q) hq_ne
+    exact q5 (p := p) (n := q) hq_ne
   have hpQ_ne : (p : ℚ_[p]) ≠ 0 := by exact_mod_cast hp.ne_zero
   have hp_pow_ne : (p : ℚ_[p]) ^ s ≠ 0 := pow_ne_zero _ hpQ_ne
   rw [hc]
@@ -412,7 +412,7 @@ theorem qpadic_natCast_div_natCast_eq_primePow_mul_of_primePow_dvd
 /-- Under the non-boundary even-index hypotheses of Kummer, an odd prime is
 automatically at least `5`: the only excluded odd prime case is `p = 3`, where
 `p - 1 = 2` divides every even index. -/
-theorem five_le_of_odd_prime_and_even_nonboundary
+theorem q19
     {p n : ℕ} [Fact p.Prime] (hp_odd : p ≠ 2)
     (hn_even : Even n) (hnot : ¬ (p - 1) ∣ n) :
     5 ≤ p := by
@@ -428,7 +428,7 @@ theorem five_le_of_odd_prime_and_even_nonboundary
 `p ≥ 5`, the combined `p`-adic contributions of consecutive denominators
 `s` and `s + 1` leave at least two powers beyond the `p`-adic contribution
 already present in the index `h`. -/
-theorem factorization_add_succ_factorization_add_two_le
+theorem q11
     {p s : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p) (hs : 2 ≤ s) :
     s.factorization p + (s + 1).factorization p + 2 ≤ s := by
   have hp : Nat.Prime p := Fact.out
@@ -459,7 +459,7 @@ theorem factorization_add_succ_factorization_add_two_le
 factor `Nat.choose h s` supplies the difference between `v_p(s)` and
 `v_p(h)`, while `p^(s+1)` has enough remaining p-power to absorb the
 denominator `s + 1` and leave three extra powers relative to `h`. -/
-theorem primePow_succFactorization_add_indexFactorization_add_three_dvd_choose_mul_primePow
+theorem q3
     {p h s : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (hs_two : 2 ≤ s) (hs_le : s ≤ h) :
     p ^ ((s + 1).factorization p + (h.factorization p + 3)) ∣
@@ -474,7 +474,7 @@ theorem primePow_succFactorization_add_indexFactorization_add_three_dvd_choose_m
       h.factorization p ≤ (Nat.choose h s).factorization p + s.factorization p :=
     Nat.factorization_le_factorization_choose_add (p := p) hs_le (by omega)
   have hden :=
-    factorization_add_succ_factorization_add_two_le (p := p) hp_ge_five hs_two
+    q11 (p := p) hp_ge_five hs_two
   have htarget_le :
       (s + 1).factorization p + (h.factorization p + 3) ≤
         (Nat.choose h s).factorization p + (s + 1) := by
@@ -489,7 +489,7 @@ theorem primePow_succFactorization_add_indexFactorization_add_three_dvd_choose_m
 
 /-- Convert a `p^(v_p(h)+3)` factor into an `h*p^3` multiple.  This is used before
 multiplying by a Bernoulli number, whose denominator may contain one `p`. -/
-theorem primePow_indexFactorization_add_three_mul_padicInt_eq_natCast_mul_primeCubed
+theorem q4
     {p h : ℕ} [Fact p.Prime] (hh_pos : 0 < h) (z : ℤ_[p]) :
     ∃ w : ℤ_[p],
       (p : ℚ_[p]) ^ (h.factorization p + 3) * (z : ℚ_[p]) =
@@ -500,9 +500,9 @@ theorem primePow_indexFactorization_add_three_mul_padicInt_eq_natCast_mul_primeC
   have hh_ne : h ≠ 0 := hh_pos.ne'
   have hu_not_dvd : ¬ p ∣ u := by
     rw [hu_def, hv_def]
-    exact prime_not_dvd_factorization_unitPart (p := p) (n := h) hp hh_ne
+    exact q8 (p := p) (n := h) hp hh_ne
   have hu_unit : IsUnit ((u : ℕ) : ℤ_[p]) :=
-    padicInt_natCast_isUnit_of_not_dvd (p := p) (n := u) hu_not_dvd
+    q0 (p := p) (n := u) hu_not_dvd
   set uInv : ℤ_[p] := (hu_unit.unit⁻¹ : (ℤ_[p])ˣ).val
   have hu_mul_inv : ((u : ℕ) : ℤ_[p]) * uInv = 1 := by
     change ((hu_unit.unit * hu_unit.unit⁻¹ : (ℤ_[p])ˣ).val : ℤ_[p]) = 1
@@ -513,7 +513,7 @@ theorem primePow_indexFactorization_add_three_mul_padicInt_eq_natCast_mul_primeC
   have hh_cast :
       ((h : ℕ) : ℚ_[p]) = (p : ℚ_[p]) ^ v * ((u : ℕ) : ℚ_[p]) := by
     rw [hv_def, hu_def]
-    exact qpadic_natCast_eq_primePow_mul_unitPart (p := p) (n := h) hh_ne
+    exact q5 (p := p) (n := h) hh_ne
   rw [hh_cast]
   push_cast
   rw [pow_add]
@@ -530,7 +530,7 @@ theorem primePow_indexFactorization_add_three_mul_padicInt_eq_natCast_mul_primeC
 
 /-- Cubic-strength version of `binomial_divisor_term_mem_h_p_sq`, used before
 the possible single `p` in a Bernoulli denominator is absorbed. -/
-theorem binomial_divisor_term_mem_h_p_cubed
+theorem q30
     {p h s : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (hh_pos : 0 < h) (hs_two : 2 ≤ s) (hs_le : s ≤ h) :
     ∃ z : ℤ_[p],
@@ -540,14 +540,14 @@ theorem binomial_divisor_term_mem_h_p_cubed
   have hdiv :
       p ^ ((s + 1).factorization p + (h.factorization p + 3)) ∣
         Nat.choose h s * p ^ (s + 1) :=
-    primePow_succFactorization_add_indexFactorization_add_three_dvd_choose_mul_primePow
+    q3
       (p := p) hp_ge_five hs_two hs_le
   obtain ⟨z, hz⟩ :=
-    qpadic_natCast_div_natCast_eq_primePow_mul_of_primePow_dvd
+    q2
       (p := p) (A := Nat.choose h s * p ^ (s + 1)) (q := s + 1)
       (r := h.factorization p + 3) (by omega) hdiv
   obtain ⟨w, hw⟩ :=
-    primePow_indexFactorization_add_three_mul_padicInt_eq_natCast_mul_primeCubed
+    q4
       (p := p) (h := h) hh_pos z
   refine ⟨w, ?_⟩
   calc
@@ -559,16 +559,16 @@ theorem binomial_divisor_term_mem_h_p_cubed
 
 /-- Von Staudt denominator control in the only form needed by the strong
 Faulhaber proof: `p*B_n` is always p-adically integral. -/
-theorem p_mul_bernoulli_mem_padicInt
+theorem q42
     {p n : ℕ} [Fact p.Prime] (hp_odd : p ≠ 2) :
     ∃ z : ℤ_[p],
       (p : ℚ_[p]) * ((bernoulli n : ℚ) : ℚ_[p]) = (z : ℚ_[p]) := by
   rcases Nat.even_or_odd n with hn_even | hn_odd
-  · exact p_mul_bernoulli_mem_padicInt_vonStaudt (p := p) (n := n) hn_even
+  · exact q24 (p := p) (n := n) hn_even
   · rcases eq_or_ne n 1 with rfl | hn_ne_one
     · have hp : Nat.Prime p := Fact.out
       have h2_unit : IsUnit ((2 : ℕ) : ℤ_[p]) :=
-        padicInt_natCast_isUnit_of_not_dvd (p := p) (n := 2) (by
+        q0 (p := p) (n := 2) (by
           intro h
           have hp_le_two : p ≤ 2 := Nat.le_of_dvd (by omega) h
           exact hp_odd (le_antisymm hp_le_two hp.two_le))
@@ -596,7 +596,7 @@ theorem p_mul_bernoulli_mem_padicInt
 /-- Shifted higher Faulhaber terms with `s ≥ 2`: after multiplying by the
 Bernoulli factor, the cubic coefficient bound loses at most one `p` and still
 lands in `h*p^2`. -/
-theorem shifted_faulhaber_term_mem_h_p_sq_of_two_le
+theorem q17
     {p h s : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (hh_pos : 0 < h) (hs_two : 2 ≤ s) (hs_le : s ≤ h) :
     ∃ z : ℤ_[p],
@@ -606,8 +606,8 @@ theorem shifted_faulhaber_term_mem_h_p_sq_of_two_le
         (h : ℚ_[p]) * (p : ℚ_[p]) ^ 2 * (z : ℚ_[p]) := by
   have hp_odd : p ≠ 2 := by omega
   obtain ⟨c, hc⟩ :=
-    binomial_divisor_term_mem_h_p_cubed (p := p) hp_ge_five hh_pos hs_two hs_le
-  obtain ⟨b, hb⟩ := p_mul_bernoulli_mem_padicInt (p := p) (n := h - s) hp_odd
+    q30 (p := p) hp_ge_five hh_pos hs_two hs_le
+  obtain ⟨b, hb⟩ := q42 (p := p) (n := h - s) hp_odd
   refine ⟨b * c, ?_⟩
   rw [hc]
   push_cast
@@ -616,7 +616,7 @@ theorem shifted_faulhaber_term_mem_h_p_sq_of_two_le
 /-- The exceptional shifted term `s = 1` in the strong Faulhaber proof.  For
 `h > 2` it vanishes by odd Bernoulli zeroes; for `h = 2`, the denominator `4`
 is a p-adic unit because `p ≥ 5`. -/
-theorem shifted_faulhaber_one_term_mem_h_p_sq
+theorem q26
     {p h : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (hh_pos : 0 < h) (hh_even : Even h) :
     ∃ z : ℤ_[p],
@@ -626,7 +626,7 @@ theorem shifted_faulhaber_one_term_mem_h_p_sq
         (h : ℚ_[p]) * (p : ℚ_[p]) ^ 2 * (z : ℚ_[p]) := by
   rcases eq_or_ne h 2 with rfl | hh_ne_two
   · have h4_unit : IsUnit ((4 : ℕ) : ℤ_[p]) :=
-      padicInt_natCast_isUnit_of_not_dvd (p := p) (n := 4) (by
+      q0 (p := p) (n := 4) (by
         intro hdiv
         have hp_le_four : p ≤ 4 := Nat.le_of_dvd (by norm_num) hdiv
         omega)
@@ -660,7 +660,7 @@ theorem shifted_faulhaber_one_term_mem_h_p_sq
 
 /-- Algebraic binomial reindexing used to pass from mathlib's Faulhaber
 summand indexed by `i` to the TeX summand indexed by `s = h - i`. -/
-theorem choose_succ_div_eq_choose_div
+theorem q40
     {p h s : ℕ} [Fact p.Prime] (hs : s ≤ h) :
     ((Nat.choose (h + 1) (h - s) : ℕ) : ℚ_[p]) / ((h + 1 : ℕ) : ℚ_[p]) =
       ((Nat.choose h s : ℕ) : ℚ_[p]) / ((s + 1 : ℕ) : ℚ_[p]) := by
@@ -684,7 +684,7 @@ theorem choose_succ_div_eq_choose_div
 
 /-- Each non-leading Faulhaber summand is an `h*p^2` multiple, after
 reindexing `i < h` as `s = h - i`. -/
-theorem faulhaber_remainder_term_mem_h_p_sq
+theorem q29
     {p h i : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (hh_pos : 0 < h) (hh_even : Even h) (hi : i < h) :
     ∃ z : ℤ_[p],
@@ -701,7 +701,7 @@ theorem faulhaber_remainder_term_mem_h_p_sq
           ((p : ℚ_[p]) ^ (s + 1)) / ((h + 1 : ℕ) : ℚ_[p]) =
         ((Nat.choose h s : ℕ) : ℚ_[p]) *
           ((p : ℚ_[p]) ^ (s + 1)) / ((s + 1 : ℕ) : ℚ_[p]) := by
-    have hchoose := choose_succ_div_eq_choose_div (p := p) (h := h) (s := s) hs_le
+    have hchoose := q40 (p := p) (h := h) (s := s) hs_le
     calc
       ((Nat.choose (h + 1) (h - s) : ℕ) : ℚ_[p]) *
           ((p : ℚ_[p]) ^ (s + 1)) / ((h + 1 : ℕ) : ℚ_[p]) =
@@ -712,7 +712,7 @@ theorem faulhaber_remainder_term_mem_h_p_sq
       _ = ((Nat.choose h s : ℕ) : ℚ_[p]) *
           ((p : ℚ_[p]) ^ (s + 1)) / ((s + 1 : ℕ) : ℚ_[p]) := by ring
   by_cases hs_one : s = 1
-  · obtain ⟨z, hz⟩ := shifted_faulhaber_one_term_mem_h_p_sq
+  · obtain ⟨z, hz⟩ := q26
       (p := p) (h := h) hp_ge_five hh_pos hh_even
     refine ⟨z, ?_⟩
     calc
@@ -731,7 +731,7 @@ theorem faulhaber_remainder_term_mem_h_p_sq
           rw [hs_one]
           simpa using hz
   · have hs_two : 2 ≤ s := by omega
-    obtain ⟨z, hz⟩ := shifted_faulhaber_term_mem_h_p_sq_of_two_le
+    obtain ⟨z, hz⟩ := q17
       (p := p) (h := h) (s := s) hp_ge_five hh_pos hs_two hs_le
     refine ⟨z, ?_⟩
     calc
@@ -749,7 +749,7 @@ theorem faulhaber_remainder_term_mem_h_p_sq
       _ = (h : ℚ_[p]) * (p : ℚ_[p]) ^ 2 * (z : ℚ_[p]) := hz
 
 /-- Sum of all non-leading Faulhaber summands. -/
-theorem faulhaber_remainder_sum_mem_h_p_sq
+theorem q32
     {p h : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (hh_pos : 0 < h) (hh_even : Even h) :
     ∃ W : ℤ_[p],
@@ -758,7 +758,7 @@ theorem faulhaber_remainder_sum_mem_h_p_sq
           ((p : ℚ_[p]) ^ (h + 1 - i)) / ((h + 1 : ℕ) : ℚ_[p])) =
         (h : ℚ_[p]) * (p : ℚ_[p]) ^ 2 * (W : ℚ_[p]) := by
   choose w hw using (fun (i : ℕ) (hi : i < h) =>
-    faulhaber_remainder_term_mem_h_p_sq (p := p) (h := h) (i := i)
+    q29 (p := p) (h := h) (i := i)
       hp_ge_five hh_pos hh_even hi)
   set W : ℤ_[p] := ∑ i ∈ Finset.attach (Finset.range h),
     w i.val (Finset.mem_range.mp i.property) with hW_def
@@ -775,7 +775,7 @@ theorem faulhaber_remainder_sum_mem_h_p_sq
 
 /-- Strong Faulhaber power-sum congruence from the TeX proof: the usual
 `S_h(p) - p*B_h` difference carries the stronger modulus `h*p^2`. -/
-theorem sum_range_pow_sub_p_mul_bernoulli_strong
+theorem q21
     {p h : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (hh_pos : 0 < h) (hh_even : Even h)
     (_hnot : ¬ (p - 1) ∣ h) :
@@ -783,7 +783,7 @@ theorem sum_range_pow_sub_p_mul_bernoulli_strong
       ((∑ k ∈ Finset.range p, (k : ℚ_[p]) ^ h)) -
           (p : ℚ_[p]) * ((bernoulli h : ℚ) : ℚ_[p]) =
         (h : ℚ_[p]) * (p : ℚ_[p]) ^ 2 * (z : ℚ_[p]) := by
-  obtain ⟨W, hW⟩ := faulhaber_remainder_sum_mem_h_p_sq
+  obtain ⟨W, hW⟩ := q32
     (p := p) (h := h) hp_ge_five hh_pos hh_even
   refine ⟨W, ?_⟩
   have h_faulhaber_Q : (∑ k ∈ Finset.range p, (k : ℚ) ^ h) =
@@ -822,7 +822,7 @@ theorem sum_range_pow_sub_p_mul_bernoulli_strong
 
 /-- For `p ≥ 5`, every `ν ≥ 2` carries enough p-power to leave two powers
 after removing the exact p-part of `ν`. -/
-theorem factorization_add_two_le_self
+theorem q39
     {p nu : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p) (hnu_two : 2 ≤ nu) :
     nu.factorization p + 2 ≤ nu := by
   have hp : Nat.Prime p := Fact.out
@@ -839,7 +839,7 @@ theorem factorization_add_two_le_self
 
 /-- The high-order Voronoi binomial coefficient `choose h ν * p^ν`, with
 `ν ≥ 2`, is divisible by the p-part of `h` and two more powers of `p`. -/
-theorem primePow_indexFactorization_add_two_dvd_choose_mul_primePow
+theorem q1
     {p h nu : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (hnu_two : 2 ≤ nu) (hnu_le : nu ≤ h) :
     p ^ (h.factorization p + 2) ∣ Nat.choose h nu * p ^ nu := by
@@ -853,7 +853,7 @@ theorem primePow_indexFactorization_add_two_dvd_choose_mul_primePow
       h.factorization p ≤ (Nat.choose h nu).factorization p + nu.factorization p :=
     Nat.factorization_le_factorization_choose_add (p := p) hnu_le (by omega)
   have hnu_fac : nu.factorization p + 2 ≤ nu :=
-    factorization_add_two_le_self (p := p) hp_ge_five hnu_two
+    q39 (p := p) hp_ge_five hnu_two
   have htarget_le : h.factorization p + 2 ≤ (Nat.choose h nu).factorization p + nu := by
     omega
   refine (hp.pow_dvd_iff_le_factorization hprod_ne).mpr ?_
@@ -865,7 +865,7 @@ theorem primePow_indexFactorization_add_two_dvd_choose_mul_primePow
 
 /-- Convert a `p^(v_p(h)+2)` multiple into the strong Voronoi modulus
 `h*p^2`. -/
-theorem primePow_indexFactorization_add_two_mul_padicInt_eq_natCast_mul_primeSq
+theorem q6
     {p h : ℕ} [Fact p.Prime] (hh_pos : 0 < h) (z : ℤ_[p]) :
     ∃ w : ℤ_[p],
       (p : ℚ_[p]) ^ (h.factorization p + 2) * (z : ℚ_[p]) =
@@ -876,9 +876,9 @@ theorem primePow_indexFactorization_add_two_mul_padicInt_eq_natCast_mul_primeSq
   have hh_ne : h ≠ 0 := hh_pos.ne'
   have hu_not_dvd : ¬ p ∣ u := by
     rw [hu_def, hv_def]
-    exact prime_not_dvd_factorization_unitPart (p := p) (n := h) hp hh_ne
+    exact q8 (p := p) (n := h) hp hh_ne
   have hu_unit : IsUnit ((u : ℕ) : ℤ_[p]) :=
-    padicInt_natCast_isUnit_of_not_dvd (p := p) (n := u) hu_not_dvd
+    q0 (p := p) (n := u) hu_not_dvd
   set uInv : ℤ_[p] := (hu_unit.unit⁻¹ : (ℤ_[p])ˣ).val
   have hu_mul_inv : ((u : ℕ) : ℤ_[p]) * uInv = 1 := by
     change ((hu_unit.unit * hu_unit.unit⁻¹ : (ℤ_[p])ˣ).val : ℤ_[p]) = 1
@@ -889,7 +889,7 @@ theorem primePow_indexFactorization_add_two_mul_padicInt_eq_natCast_mul_primeSq
   have hh_cast :
       ((h : ℕ) : ℚ_[p]) = (p : ℚ_[p]) ^ v * ((u : ℕ) : ℚ_[p]) := by
     rw [hv_def, hu_def]
-    exact qpadic_natCast_eq_primePow_mul_unitPart (p := p) (n := h) hh_ne
+    exact q5 (p := p) (n := h) hh_ne
   rw [hh_cast]
   push_cast
   rw [pow_add]
@@ -905,22 +905,22 @@ theorem primePow_indexFactorization_add_two_mul_padicInt_eq_natCast_mul_primeSq
       ring
 
 /-- P-adic form of
-`primePow_indexFactorization_add_two_dvd_choose_mul_primePow`. -/
-theorem choose_mul_primePow_mem_h_p_sq
+`q1`. -/
+theorem q38
     {p h nu : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (hh_pos : 0 < h) (hnu_two : 2 ≤ nu) (hnu_le : nu ≤ h) :
     ∃ z : ℤ_[p],
       ((Nat.choose h nu : ℕ) : ℚ_[p]) * (p : ℚ_[p]) ^ nu =
         (h : ℚ_[p]) * (p : ℚ_[p]) ^ 2 * (z : ℚ_[p]) := by
   have hdiv : p ^ (h.factorization p + 2) ∣ Nat.choose h nu * p ^ nu :=
-    primePow_indexFactorization_add_two_dvd_choose_mul_primePow
+    q1
       (p := p) hp_ge_five hnu_two hnu_le
   obtain ⟨z, hz⟩ :=
-    qpadic_natCast_div_natCast_eq_primePow_mul_of_primePow_dvd
+    q2
       (p := p) (A := Nat.choose h nu * p ^ nu) (q := 1)
       (r := h.factorization p + 2) (by omega) (by simpa using hdiv)
   obtain ⟨w, hw⟩ :=
-    primePow_indexFactorization_add_two_mul_padicInt_eq_natCast_mul_primeSq
+    q6
       (p := p) (h := h) hh_pos z
   refine ⟨w, ?_⟩
   calc
@@ -931,14 +931,14 @@ theorem choose_mul_primePow_mem_h_p_sq
 
 /-- A high-order binomial term in `(X - p*Y)^h`, with order `ν ≥ 2`, is a
 multiple of `h*p^2`. -/
-theorem binomial_high_term_mem_h_p_sq
+theorem q41
     {p h nu X Y : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (hh_pos : 0 < h) (hnu_two : 2 ≤ nu) (hnu_le : nu ≤ h) :
     ∃ z : ℤ_[p],
       ((X : ℚ_[p]) ^ (h - nu)) * (-(p : ℚ_[p]) * (Y : ℚ_[p])) ^ nu *
           ((Nat.choose h (h - nu) : ℕ) : ℚ_[p]) =
         (h : ℚ_[p]) * (p : ℚ_[p]) ^ 2 * (z : ℚ_[p]) := by
-  obtain ⟨c, hc⟩ := choose_mul_primePow_mem_h_p_sq
+  obtain ⟨c, hc⟩ := q38
     (p := p) (h := h) (nu := nu) hp_ge_five hh_pos hnu_two hnu_le
   refine ⟨((X : ℕ) : ℤ_[p]) ^ (h - nu) * ((-1 : ℤ_[p]) ^ nu) *
     ((Y : ℕ) : ℤ_[p]) ^ nu * c, ?_⟩
@@ -950,7 +950,7 @@ theorem binomial_high_term_mem_h_p_sq
     ((X : ℚ_[p]) ^ (h - nu) * (-1 : ℚ_[p]) ^ nu * (Y : ℚ_[p]) ^ nu) * hc
 
 /-- Pointwise strong Voronoi binomial approximation for one residue. -/
-theorem voronoi_term_mod_h_p_sq
+theorem q44
     {p a h j : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p) (hh_pos : 0 < h) :
     ∃ z : ℤ_[p],
       ((((j * a) % p : ℕ) : ℚ_[p]) ^ h) =
@@ -980,7 +980,7 @@ theorem voronoi_term_mod_h_p_sq
     ring
   · have hh_two : 2 ≤ h := by omega
     choose w hw using (fun (m : ℕ) (hm : m < h - 1) =>
-      binomial_high_term_mem_h_p_sq (p := p) (h := h) (nu := h - m)
+      q41 (p := p) (h := h) (nu := h - m)
         (X := X) (Y := Y) hp_ge_five hh_pos (by omega) (by omega))
     set W : ℤ_[p] := ∑ m ∈ Finset.attach (Finset.range (h - 1)),
       w m.val (Finset.mem_range.mp m.property) with hW_def
@@ -1037,7 +1037,7 @@ theorem voronoi_term_mod_h_p_sq
 /-- Strong Voronoi binomial/permutation identity with modulus `h*p^2`.  This
 is the side-condition-free replacement for the old `p^2` identity in the
 Voronoi route. -/
-theorem voronoi_sum_mod_h_p_sq
+theorem q35
     {p a h : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (ha_coprime : ¬ p ∣ a) (hh_pos : 0 < h) :
     ∃ W : ℤ_[p],
@@ -1047,7 +1047,7 @@ theorem voronoi_sum_mod_h_p_sq
             (x : ℚ_[p]) ^ (h - 1) * ((x * a / p : ℕ) : ℚ_[p])) =
       (h : ℚ_[p]) * (p : ℚ_[p]) ^ 2 * (W : ℚ_[p]) := by
   choose w hw using (fun (j : ℕ) (_hj : j ∈ Finset.range p) =>
-    voronoi_term_mod_h_p_sq (p := p) (a := a) (h := h) (j := j) hp_ge_five hh_pos)
+    q44 (p := p) (a := a) (h := h) (j := j) hp_ge_five hh_pos)
   set wt : ℕ → ℤ_[p] := fun j => if hj : j ∈ Finset.range p then w j hj else 0
     with hwt_def
   have hwt_eq : ∀ (j : ℕ) (hj : j ∈ Finset.range p), wt j = w j hj := by
@@ -1062,7 +1062,7 @@ theorem voronoi_sum_mod_h_p_sq
   have h_perm :
       (∑ j ∈ Finset.range p, (((j * a) % p : ℕ) : ℚ_[p]) ^ h) = S1 := by
     rw [hS1_def]
-    exact voronoi_permutation ha_coprime (fun n : ℕ => (n : ℚ_[p]) ^ h)
+    exact q45 ha_coprime (fun n : ℕ => (n : ℚ_[p]) ^ h)
   have h_sum_binom :
       (∑ j ∈ Finset.range p, (((j * a) % p : ℕ) : ℚ_[p]) ^ h) =
         ∑ j ∈ Finset.range p,
@@ -1122,9 +1122,9 @@ theorem voronoi_sum_mod_h_p_sq
   linear_combination -h_sum
 
 /-- Side-condition-free Voronoi congruence modulo `p`, obtained by
-substituting the strong Faulhaber congruence into `voronoi_sum_mod_h_p_sq`
+substituting the strong Faulhaber congruence into `q35`
 and cancelling the nonzero rational factor `h*p` in `ℚ_[p]`. -/
-theorem voronoi_congruence_mod_p_strong
+theorem q12
     {p a h : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (ha_coprime : ¬ p ∣ a)
     (hh_pos : 0 < h) (hh_even : Even h)
@@ -1136,9 +1136,9 @@ theorem voronoi_congruence_mod_p_strong
           (∑ x ∈ Finset.range p,
             (x : ℚ_[p]) ^ (h - 1) * ((x * a / p : ℕ) : ℚ_[p])) =
       (p : ℚ_[p]) * (z : ℚ_[p]) := by
-  obtain ⟨Wv, hWv⟩ := voronoi_sum_mod_h_p_sq (p := p) (a := a) (h := h)
+  obtain ⟨Wv, hWv⟩ := q35 (p := p) (a := a) (h := h)
     hp_ge_five ha_coprime hh_pos
-  obtain ⟨Wf, hWf⟩ := sum_range_pow_sub_p_mul_bernoulli_strong
+  obtain ⟨Wf, hWf⟩ := q21
     (p := p) (h := h) hp_ge_five hh_pos hh_even hnot
   set S : ℚ_[p] := ∑ x ∈ Finset.range p, (x : ℚ_[p]) ^ h with hS_def
   set Q : ℚ_[p] := ∑ x ∈ Finset.range p,
@@ -1186,7 +1186,7 @@ theorem voronoi_congruence_mod_p_strong
 
 /-- Powers of a chosen unit generator only depend on the exponent modulo
 `p - 1`, once the generator order has been identified with `p - 1`. -/
-theorem primitiveRoot_unit_pow_eq_of_modEq
+theorem q10
     {p m n : ℕ} [Fact p.Prime] {g : (ZMod p)ˣ}
     (hg_order : orderOf g = p - 1)
     (hmn : m ≡ n [MOD p - 1]) :
@@ -1196,7 +1196,7 @@ theorem primitiveRoot_unit_pow_eq_of_modEq
 
 /-- If two predecessor exponents are congruent modulo `p - 1`, the Voronoi
 floor sums differ by a multiple of `p` in `ℚ_[p]`. -/
-theorem voronoi_floor_sum_sModEq_of_pred_modEq
+theorem q22
     {p a m n : ℕ} [Fact p.Prime]
     (_hm_pos : 0 < m) (_hn_pos : 0 < n)
     (hmn : (m - 1) ≡ (n - 1) [MOD p - 1]) :
@@ -1263,7 +1263,7 @@ theorem voronoi_floor_sum_sModEq_of_pred_modEq
 
 /-- Full divided-Bernoulli Kummer congruence for primes `p ≥ 5`, proved from
 the side-condition-free Voronoi congruence. -/
-theorem bernoulli_div_sModEq_of_modEq_full_geFive
+theorem q20
     {p m n : ℕ} [Fact p.Prime] (hp_ge_five : 5 ≤ p)
     (hm_pos : 0 < m) (hn_pos : 0 < n)
     (hm_even : Even m) (hn_even : Even n)
@@ -1299,9 +1299,9 @@ theorem bernoulli_div_sModEq_of_modEq_full_geFive
     rw [orderOf_eq_card_of_forall_mem_zpowers hg_gen, Nat.card_eq_fintype_card,
       ZMod.card_units]
   have h_gmn_eq : g ^ m = g ^ n :=
-    primitiveRoot_unit_pow_eq_of_modEq (p := p) (g := g) hg_order hmn
+    q10 (p := p) (g := g) hg_order hmn
   have h_gmn1_eq : g ^ (m - 1) = g ^ (n - 1) :=
-    primitiveRoot_unit_pow_eq_of_modEq (p := p) (g := g) hg_order hmn_pred
+    q10 (p := p) (g := g) hg_order hmn_pred
   have h_mn_ZMod : ((a : ℕ) : ZMod p) ^ m = ((a : ℕ) : ZMod p) ^ n := by
     rw [ha_cast]
     simpa [Units.val_pow_eq_pow_val] using
@@ -1311,9 +1311,9 @@ theorem bernoulli_div_sModEq_of_modEq_full_geFive
     rw [ha_cast]
     simpa [Units.val_pow_eq_pow_val] using
       congrArg (fun u : (ZMod p)ˣ => (u : ZMod p)) h_gmn1_eq
-  obtain ⟨z_m, hz_m⟩ := voronoi_congruence_mod_p_strong
+  obtain ⟨z_m, hz_m⟩ := q12
     (p := p) (a := a) (h := m) hp_ge_five ha_coprime hm_pos hm_even hnot_m
-  obtain ⟨z_n, hz_n⟩ := voronoi_congruence_mod_p_strong
+  obtain ⟨z_n, hz_n⟩ := q12
     (p := p) (a := a) (h := n) hp_ge_five ha_coprime hn_pos hn_even hnot
   set Am : ℤ_[p] := (a : ℤ_[p]) ^ m with hAm_def
   set An : ℤ_[p] := (a : ℤ_[p]) ^ n with hAn_def
@@ -1341,7 +1341,7 @@ theorem bernoulli_div_sModEq_of_modEq_full_geFive
     exact h_mn1_ZMod
   obtain ⟨d_A1, hd_A1⟩ :=
     Ideal.mem_span_singleton.mp (h_mk_eq_zmod h_Am1_An1_toZMod)
-  obtain ⟨d_S, hd_S⟩ := voronoi_floor_sum_sModEq_of_pred_modEq
+  obtain ⟨d_S, hd_S⟩ := q22
     (p := p) (a := a) (m := m) (n := n) hm_pos hn_pos hmn_pred
   have h_ax_sub_one_unit : ∀ {k : ℕ}, ¬ (p - 1) ∣ k →
       IsUnit ((a : ℤ_[p]) ^ k - 1) := fun {k} hk => by
@@ -1498,7 +1498,7 @@ theorem bernoulli_div_sModEq_of_modEq_full_geFive
 This is the public full congruence used by the Carlitz route.  The odd-prime
 case reduces to `p ≥ 5`: if `p = 3`, then `p - 1 = 2` divides every even
 non-boundary exponent, contradicting the hypotheses. -/
-theorem bernoulli_div_sModEq_of_modEq_full
+theorem q33
     {p m n : ℕ} [Fact p.Prime] (hp_odd : p ≠ 2)
     (hm_pos : 0 < m) (hn_pos : 0 < n)
     (hm_even : Even m) (hn_even : Even n)
@@ -1509,8 +1509,8 @@ theorem bernoulli_div_sModEq_of_modEq_full
         (((bernoulli n : ℚ) / (n : ℕ) : ℚ) : ℚ_[p]) =
       (p : ℚ_[p]) * (z : ℚ_[p]) := by
   have hp_ge_five : 5 ≤ p :=
-    five_le_of_odd_prime_and_even_nonboundary (p := p) hp_odd hn_even hnot
-  exact bernoulli_div_sModEq_of_modEq_full_geFive hp_ge_five hm_pos hn_pos
+    q19 (p := p) hp_odd hn_even hnot
+  exact q20 hp_ge_five hm_pos hn_pos
     hm_even hn_even hnot hmn
 
 end KummerCriterion
@@ -1521,15 +1521,15 @@ namespace KummerCriterion
 
 /-- The least nonnegative residue modulo `p - 1`.  In the final argument this
 is positive because `(p - 1) ∤ m`. -/
-def positiveResidueModSubOne (p m : ℕ) : ℕ :=
+def q14 (p m : ℕ) : ℕ :=
   m % (p - 1)
 
-theorem positiveResidue_properties
+theorem q43
     {p m : ℕ} (hp : p.Prime) (hp_odd : p ≠ 2)
     (hm_even : Even m) (hnot : ¬ (p - 1) ∣ m) :
-    let m' := positiveResidueModSubOne p m
+    let m' := q14 p m
     0 < m' ∧ m' < p - 1 ∧ Even m' ∧ m ≡ m' [MOD p - 1] := by
-  dsimp [positiveResidueModSubOne]
+  dsimp [q14]
   have hpodd : Odd p := hp.odd_of_ne_two hp_odd
   have hp3 : 3 ≤ p := hp.odd_iff.mp hpodd
   have hp_sub_pos : 0 < p - 1 := by omega
@@ -1543,7 +1543,7 @@ theorem positiveResidue_properties
     Even.mod_even hm_even hp_sub_even, ?_⟩
   exact (Nat.mod_modEq m (p - 1)).symm
 
-theorem positiveResidue_in_irregular_range
+theorem q31
     {p m' : ℕ} (hp : p.Prime) (hp_odd : p ≠ 2)
     (hm'_pos : 0 < m') (hm'_lt : m' < p - 1) (hm'_even : Even m') :
     1 ≤ m' / 2 ∧ 2 * (m' / 2) ≤ p - 3 := by
@@ -1560,7 +1560,7 @@ theorem positiveResidue_in_irregular_range
       omega
     omega
 
-theorem dvd_bernoulli_num_of_padic_congruent_residue
+theorem q16
     {p m m' : ℕ} [Fact p.Prime] (hm'_pos : 0 < m')
     (hcong : ∃ z : ℤ_[p],
       (((bernoulli m : ℚ) / (m : ℕ) : ℚ) : ℚ_[p]) -
@@ -1570,23 +1570,23 @@ theorem dvd_bernoulli_num_of_padic_congruent_residue
     (p : ℤ) ∣ (bernoulli m').num := by
   have hdiv_quot :
       (p : ℤ) ∣ (((bernoulli m' : ℚ) / (m' : ℕ) : ℚ).num) :=
-    prime_dvd_num_of_padic_sub_eq_p_mul (p := p) (q := ((bernoulli m : ℚ) / (m : ℕ) : ℚ))
+    q28 (p := p) (q := ((bernoulli m : ℚ) / (m : ℕ) : ℚ))
       (r := ((bernoulli m' : ℚ) / (m' : ℕ) : ℚ)) hdiv hcong
-  exact dvd_num_of_dvd_div_nat_num (q := bernoulli m') hm'_pos hdiv_quot
+  exact q25 (q := bernoulli m') hm'_pos hdiv_quot
 
 end KummerCriterion
 open KummerCriterion
 theorem OMA.solution : OMA.R_RegularPrimes_infinitude_of_irregularprimes_R1.H2 := by
   intro p n hp hn heven hnum
   haveI : Fact p.Prime := ⟨hp⟩
-  have hnot := sub_one_not_dvd_of_dvd_num_bernoulli_div_self hp hn heven hnum
+  have hnot := q13 hp hn heven hnum
   have hpodd : p ≠ 2 := by rintro rfl; exact hnot (by simp)
-  let k := positiveResidueModSubOne p n
-  obtain ⟨hpos,hlt,hev,hmod⟩ := positiveResidue_properties hp hpodd heven hnot
+  let k := q14 p n
+  obtain ⟨hpos,hlt,hev,hmod⟩ := q43 hp hpodd heven hnot
   have nk : ¬ (p-1) ∣ k := Nat.not_dvd_of_pos_of_lt hpos hlt
-  have cong := bernoulli_div_sModEq_of_modEq_full (p := p) hpodd hn hpos heven hev nk hmod
-  have num := dvd_bernoulli_num_of_padic_congruent_residue hpos cong hnum
-  obtain ⟨hlo,hhi⟩ := positiveResidue_in_irregular_range hp hpodd hpos hlt hev
+  have cong := q33 (p := p) hpodd hn hpos heven hev nk hmod
+  have num := q16 hpos cong hnum
+  obtain ⟨hlo,hhi⟩ := q31 hp hpodd hpos hlt hev
   have eq : 2*(k/2)=k := Nat.two_mul_div_two_of_even hev
   have hr : k ∈ Finset.Icc 2 (p-3) := Finset.mem_Icc.mpr (by omega)
   refine ⟨k,hr,hev,hmod,?_⟩

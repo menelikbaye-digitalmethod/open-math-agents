@@ -15,7 +15,7 @@ Edmonds: https://doi.org/10.6028/jres.069b.004
 Question and comment: https://mathoverflow.net/q/506603
 -/
 
-namespace TwoChoice
+namespace N1
 
 open Module Submodule
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
@@ -24,7 +24,7 @@ noncomputable abbrev dim (X : Submodule K V) := finrank K X
 
 def Hall (F : ι → Submodule K V) : Prop := ∀ J : Finset ι, J.card ≤ dim (J.sup F)
 
-lemma tight_inter [DecidableEq ι] {F : ι → Submodule K V} (hF : Hall F) {T U : Finset ι}
+lemma Q17 [DecidableEq ι] {F : ι → Submodule K V} (hF : Hall F) {T U : Finset ι}
     (ht : dim (T.sup F) = T.card) (hu : dim (U.sup F) = U.card) :
     dim ((T ∩ U).sup F) = (T ∩ U).card := by
   have hle : (T ∩ U).sup F ≤ T.sup F ⊓ U.sup F :=
@@ -40,7 +40,7 @@ lemma tight_inter [DecidableEq ι] {F : ι → Submodule K V} (hF : Hall F) {T U
   omega
 
 omit [FiniteDimensional K V] in
-lemma sup_update_away [DecidableEq ι] (F : ι → Submodule K V) (i : ι) (a : Submodule K V)
+lemma Q8 [DecidableEq ι] (F : ι → Submodule K V) (i : ι) (a : Submodule K V)
     {J : Finset ι} (h : i ∉ J) : J.sup (Function.update F i a) = J.sup F := by
   apply Finset.sup_congr rfl
   intro j hj
@@ -48,18 +48,18 @@ lemma sup_update_away [DecidableEq ι] (F : ι → Submodule K V) (i : ι) (a : 
   simp [Function.update_of_ne hji]
 
 omit [FiniteDimensional K V] in
-lemma sup_update_at [DecidableEq ι] (F : ι → Submodule K V) (i : ι) (a : Submodule K V)
+lemma Q5 [DecidableEq ι] (F : ι → Submodule K V) (i : ι) (a : Submodule K V)
     {J : Finset ι} (h : i ∈ J) : J.sup (Function.update F i a) = a ⊔ (J.erase i).sup F := by
   conv_lhs => rw [← Finset.insert_erase h]
-  rw [Finset.sup_insert, Function.update_self, sup_update_away F i a (Finset.notMem_erase _ _)]
+  rw [Finset.sup_insert, Function.update_self, Q8 F i a (Finset.notMem_erase _ _)]
 
 omit [FiniteDimensional K V] in
-lemma sup_at [DecidableEq ι] (F : ι → Submodule K V) (i : ι) {J : Finset ι} (h : i ∈ J) :
+lemma Q21 [DecidableEq ι] (F : ι → Submodule K V) (i : ι) {J : Finset ι} (h : i ∈ J) :
     J.sup F = F i ⊔ (J.erase i).sup F := by
   conv_lhs => rw [← Finset.insert_erase h]
   exact Finset.sup_insert
 
-lemma bad_witness [DecidableEq ι] {F : ι → Submodule K V} (hF : Hall F) (i : ι)
+lemma Q13 [DecidableEq ι] {F : ι → Submodule K V} (hF : Hall F) (i : ι)
     (a b : Submodule K V) (hs : F i = a ⊔ b) (hb : finrank K b ≤ 1)
     (hbad : ¬ Hall (Function.update F i a)) :
     ∃ T : Finset ι, i ∈ T ∧ dim (T.sup F) = T.card ∧
@@ -70,13 +70,13 @@ lemma bad_witness [DecidableEq ι] {F : ι → Submodule K V} (hF : Hall F) (i :
   have hfull := hF T
   have hi : i ∈ T := by
     by_contra h
-    rw [sup_update_away F i a h] at hT
+    rw [Q8 F i a h] at hT
     omega
   let X := T.sup (Function.update F i a)
   have he : T.sup F = X ⊔ b := by
-    rw [sup_at F i hi, hs]
+    rw [Q21 F i hi, hs]
     dsimp [X]
-    rw [sup_update_at F i a hi]
+    rw [Q5 F i a hi]
     ac_rfl
   have hdim := Submodule.finrank_sup_add_finrank_inf_eq X b
   change finrank K X < T.card at hT
@@ -89,12 +89,12 @@ lemma bad_witness [DecidableEq ι] {F : ι → Submodule K V} (hF : Hall F) (i :
     rw [he, this] at hfull
     exact (not_lt_of_ge hfull) hT
 
-lemma choose_one [DecidableEq ι] {F : ι → Submodule K V} (hF : Hall F) (i : ι)
+lemma Q18 [DecidableEq ι] {F : ι → Submodule K V} (hF : Hall F) (i : ι)
     (a b : Submodule K V) (hs : F i = a ⊔ b) (ha : finrank K a ≤ 1) (hb : finrank K b ≤ 1) :
     Hall (Function.update F i a) ∨ Hall (Function.update F i b) := by
   by_contra! h
-  obtain ⟨T, hTi, ht, hbt⟩ := bad_witness hF i a b hs hb h.1
-  obtain ⟨U, hUi, hu, hau⟩ := bad_witness hF i b a (hs.trans (sup_comm ..)) ha h.2
+  obtain ⟨T, hTi, ht, hbt⟩ := Q13 hF i a b hs hb h.1
+  obtain ⟨U, hUi, hu, hau⟩ := Q13 hF i b a (hs.trans (sup_comm ..)) ha h.2
   let W := T ∩ U
   have hi : i ∈ W := Finset.mem_inter.mpr ⟨hTi, hUi⟩
   have hWt : W ⊆ T := Finset.inter_subset_left
@@ -102,20 +102,20 @@ lemma choose_one [DecidableEq ι] {F : ι → Submodule K V} (hF : Hall F) (i : 
   let Y := (W.erase i).sup F
   have hnotb : ¬ b ≤ a ⊔ Y := by
     have h := Finset.sup_mono (f := Function.update F i a) hWt
-    rw [sup_update_at F i a hi] at h
+    rw [Q5 F i a hi] at h
     exact fun hle => hbt (hle.trans h)
   have hnota : ¬ a ≤ Y := by
     have h := Finset.sup_mono (f := Function.update F i b) hWu
-    rw [sup_update_at F i b hi] at h
+    rw [Q5 F i b hi] at h
     exact fun hle => hau (hle.trans (le_sup_right.trans h))
   have hlt1 : Y < a ⊔ Y := lt_of_le_not_ge le_sup_right (fun hg => hnota (le_sup_left.trans hg))
   have hlt2 : a ⊔ Y < (a ⊔ Y) ⊔ b :=
     lt_of_le_not_ge le_sup_left (fun hg => hnotb (le_sup_right.trans hg))
   have h1 := Submodule.finrank_lt_finrank_of_lt hlt1
   have h2 := Submodule.finrank_lt_finrank_of_lt hlt2
-  have h3 := tight_inter hF ht hu
+  have h3 := Q17 hF ht hu
   change dim (W.sup F) = W.card at h3
-  have he : W.sup F = (a ⊔ Y) ⊔ b := by rw [sup_at F i hi, hs]; dsimp [Y]; ac_rfl
+  have he : W.sup F = (a ⊔ Y) ⊔ b := by rw [Q21 F i hi, hs]; dsimp [Y]; ac_rfl
   rw [he] at h3
   have h4 : (W.erase i).card ≤ finrank K Y := hF _
   have hcard := Finset.card_erase_add_one hi
@@ -123,7 +123,7 @@ lemma choose_one [DecidableEq ι] {F : ι → Submodule K V} (hF : Hall F) (i : 
   omega
 
 omit [FiniteDimensional K V] in
-lemma sup_lines (f : ι → V) (J : Finset ι) :
+lemma Q11 (f : ι → V) (J : Finset ι) :
     J.sup (fun i => K ∙ f i) = span K (f '' (J : Set ι)) := by
   classical
   induction J using Finset.induction_on with
@@ -131,12 +131,12 @@ lemma sup_lines (f : ι → V) (J : Finset ι) :
   | insert a J ha ih => simp [Finset.sup_insert, ih, Set.image_insert_eq, span_insert]
 
 omit [FiniteDimensional K V] in
-lemma line_dim_le (v : V) : finrank K (K ∙ v) ≤ 1 := by
+lemma Q14 (v : V) : finrank K (K ∙ v) ≤ 1 := by
   classical
   exact finrank_span_le_card ({v} : Set V)
 
 /-- The linear marriage theorem with two available vectors for each index. -/
-theorem representatives [Fintype ι] (u v : ι → V)
+lemma representatives [Fintype ι] (u v : ι → V)
     (h : Hall (fun i => (K ∙ u i) ⊔ (K ∙ v i))) :
     ∃ f : ι → V, (∀ i, f i = u i ∨ f i = v i) ∧ LinearIndependent K f := by
   classical
@@ -149,7 +149,7 @@ theorem representatives [Fintype ι] (u v : ι → V)
     | insert i J hi ih =>
       obtain ⟨w, hw, hF⟩ := ih
       have hs : F J w i = (K ∙ u i) ⊔ (K ∙ v i) := by simp [F, hi]
-      have ho := choose_one hF i _ _ hs (line_dim_le (K := K) _) (line_dim_le (K := K) _)
+      have ho := Q18 hF i _ _ hs (Q14 (K := K) _) (Q14 (K := K) _)
       obtain ⟨z, hz, hsel⟩ : ∃ z : V, (z = u i ∨ z = v i) ∧ Hall (Function.update (F J w) i (K ∙ z)) := by
         rcases ho with h1 | h2
         · exact ⟨u i, Or.inl rfl, h1⟩
@@ -170,20 +170,20 @@ theorem representatives [Fintype ι] (u v : ι → V)
   refine ⟨w, fun i => hw i (Finset.mem_univ _), linearIndependent_iff_card_le_finrank_span.mpr ?_⟩
   have hc := hF Finset.univ
   have hfun : F Finset.univ w = fun i => K ∙ w i := by funext i; simp [F]
-  rw [hfun, sup_lines] at hc
+  rw [hfun, Q11] at hc
   rw [Finset.coe_univ, Set.image_univ] at hc
   exact hc
 
-end TwoChoice
+end N1
 
-namespace TwoChoice
+namespace N1
 
 open Module Submodule
 
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
 omit [FiniteDimensional K V] in
-private def prodSelfEquiv (p : Submodule K V) : p.prod p ≃ₗ[K] (p × p) where
+def Q16 (p : Submodule K V) : p.prod p ≃ₗ[K] (p × p) where
   toFun x := (⟨x.1.1, x.2.1⟩, ⟨x.1.2, x.2.2⟩)
   invFun x := ⟨(x.1.1,x.2.1), x.1.2, x.2.2⟩
   left_inv _ := rfl
@@ -192,7 +192,7 @@ private def prodSelfEquiv (p : Submodule K V) : p.prod p ≃ₗ[K] (p × p) wher
   map_smul' _ _ := rfl
 
 /-- A family of vectors partitions into two independent families under the doubled dimension test. -/
-theorem independent_partition [Fintype ι] [DecidableEq ι] (v : ι → V)
+lemma Q9 [Fintype ι] [DecidableEq ι] (v : ι → V)
     (h : ∀ J : Finset ι, J.card ≤ 2 * finrank K (span K (v '' (J : Set ι)))) :
     ∃ T : Finset ι, LinearIndependent K (fun i : T => v i) ∧
       LinearIndependent K (fun i : ↥(Tᶜ) => v i) := by
@@ -206,11 +206,11 @@ theorem independent_partition [Fintype ι] [DecidableEq ι] (v : ι → V)
     let Y := span K (v '' (J : Set ι))
     have he : J.sup (fun i => (K ∙ u i) ⊔ (K ∙ w i)) = Y.prod Y := by
       change J.sup ((fun i => K ∙ u i) ⊔ (fun i => K ∙ w i)) = _
-      rw [Finset.sup_sup, sup_lines, sup_lines, ← span_union]
+      rw [Finset.sup_sup, Q11, Q11, ← span_union]
       simpa only [u, w, l, r, Set.image_comp, Y] using
         (LinearMap.span_inl_union_inr (R := K) (s := v '' (J : Set ι)) (t := v '' (J : Set ι)))
     rw [he]
-    have hf := (prodSelfEquiv Y).finrank_eq
+    have hf := (Q16 Y).finrank_eq
     rw [Module.finrank_prod] at hf
     change J.card ≤ finrank K (Y.prod Y)
     rw [hf, ← two_mul]
@@ -233,9 +233,9 @@ theorem independent_partition [Fintype ι] [DecidableEq ι] (v : ι → V)
     rw [he]
     exact hf.comp _ Subtype.val_injective
 
-end TwoChoice
+end N1
 
-namespace TwoChoice
+namespace N1
 
 open Module Submodule
 
@@ -243,7 +243,7 @@ variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensi
 
 /-- A partition into two independent families gives the doubled dimension
 bound on every subset of the column labels. -/
-theorem counting_of_independent_partition [Fintype ι] [DecidableEq ι] (v : ι → V) (T : Finset ι)
+lemma Q1 [Fintype ι] [DecidableEq ι] (v : ι → V) (T : Finset ι)
     (hT : LinearIndependent K (fun i : T => v i))
     (hC : LinearIndependent K (fun i : ↥(Tᶜ) => v i)) (J : Finset ι) :
     J.card ≤ 2 * finrank K (span K (v '' (J : Set ι))) := by
@@ -266,46 +266,46 @@ theorem counting_of_independent_partition [Fintype ι] [DecidableEq ι] (v : ι 
   have hc := Finset.card_inter_add_card_sdiff J T
   omega
 
-end TwoChoice
+end N1
 
-namespace TwoChoice
+namespace N1
 
 open Module Submodule
 
-theorem independent_partition_iff {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
+lemma Q3 {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] [Fintype ι] [DecidableEq ι] (v : ι → V) :
     (∃ T : Finset ι, LinearIndependent K (fun i : T => v i) ∧
       LinearIndependent K (fun i : ↥(Tᶜ) => v i)) ↔
       ∀ J : Finset ι, J.card ≤ 2 * finrank K (span K (v '' (J : Set ι))) := by
   constructor
   · rintro ⟨T, hT, hC⟩
-    exact counting_of_independent_partition v T hT hC
-  · exact independent_partition v
+    exact Q1 v T hT hC
+  · exact Q9 v
 
-end TwoChoice
+end N1
 
-namespace ComplementaryMinors
+namespace N2
 
 open OMA.S_mo_506603 Module Submodule
 
 variable {K : Type*} [Field K] {n : ℕ}
 
 /-- The columns of the augmented matrix [I | A], with the two sets of labels disjoint. -/
-noncomputable def augCol (A : Matrix (Fin n) (Fin n) K) :
+noncomputable def Q12 (A : Matrix (Fin n) (Fin n) K) :
     Fin n ⊕ Fin n → Fin n → K := Sum.elim (fun i => Pi.single i 1) A.col
 
-noncomputable def augRank (A : Matrix (Fin n) (Fin n) K) (S : Finset (Fin n ⊕ Fin n)) : ℕ :=
-  finrank K (span K (augCol A '' (S : Set _)))
+noncomputable def Q10 (A : Matrix (Fin n) (Fin n) K) (S : Finset (Fin n ⊕ Fin n)) : ℕ :=
+  finrank K (span K (Q12 A '' (S : Set _)))
 
-theorem independent_iff (A : Matrix (Fin n) (Fin n) K) (S : Finset (Fin n ⊕ Fin n)) :
-    LinearIndependent K (fun i : S => augCol A i) ↔ S.card = augRank A S := by
-  rw [linearIndependent_iff_card_eq_finrank_span, augRank, Set.image_eq_range, Fintype.card_coe]
+lemma Q15 (A : Matrix (Fin n) (Fin n) K) (S : Finset (Fin n ⊕ Fin n)) :
+    LinearIndependent K (fun i : S => Q12 A i) ↔ S.card = Q10 A S := by
+  rw [linearIndependent_iff_card_eq_finrank_span, Q10, Set.image_eq_range, Fintype.card_coe]
   rfl
 
-theorem augRank_eq (A : Matrix (Fin n) (Fin n) K) (S : Finset (Fin n ⊕ Fin n)) :
-    augRank A S = S.toLeft.card + submatrixRank A S.toLeftᶜ S.toRight := by
+lemma Q19 (A : Matrix (Fin n) (Fin n) K) (S : Finset (Fin n ⊕ Fin n)) :
+    Q10 A S = S.toLeft.card + submatrixRank A S.toLeftᶜ S.toRight := by
   classical
-  let V := span K (augCol A '' (S : Set _))
+  let V := span K (Q12 A '' (S : Set _))
   let p := LinearMap.funLeft K K (Subtype.val : ↥(S.toLeftᶜ) → Fin n)
   have pk : p.ker ≤ V := by
     intro v hv
@@ -336,11 +336,11 @@ theorem augRank_eq (A : Matrix (Fin n) (Fin n) K) (S : Finset (Fin n ⊕ Fin n))
     apply le_antisymm
     · apply span_le.mpr
       rintro _ ⟨i | j, h, rfl⟩
-      · have h0 : p (augCol A (.inl i)) = 0 := by
+      · have h0 : p (Q12 A (.inl i)) = 0 := by
           ext k
           have hi := Finset.mem_toLeft.mpr h
           have hne : (k:Fin n) ≠ i := fun eq => Finset.mem_compl.mp k.property (eq ▸ hi)
-          simp [p, augCol, hne]
+          simp [p, Q12, hne]
         simp [h0]
       · exact subset_span ⟨⟨j, Finset.mem_toRight.mpr h⟩, rfl⟩
     · apply span_le.mpr
@@ -351,24 +351,24 @@ theorem augRank_eq (A : Matrix (Fin n) (Fin n) K) (S : Finset (Fin n ⊕ Fin n))
     (Submodule.comapSubtypeEquivOfLe pk).finrank_eq, pkdim, ← Matrix.rank_eq_finrank_span_cols] at nd
   exact nd.symm.trans (Nat.add_comm _ _)
 
-end ComplementaryMinors
+end N2
 
-namespace ComplementaryClassification
+namespace N0
 open Finset OMA.S_mo_506603
 
-private lemma left_compl {α β : Type*} [Fintype α] [Fintype β]
+lemma Q6 {α β : Type*} [Fintype α] [Fintype β]
     [DecidableEq α] [DecidableEq β] (S : Finset (α ⊕ β)) :
     Sᶜ.toLeft = S.toLeftᶜ := by ext i; simp
 
-private lemma right_compl {α β : Type*} [Fintype α] [Fintype β]
+lemma Q4 {α β : Type*} [Fintype α] [Fintype β]
     [DecidableEq α] [DecidableEq β] (S : Finset (α ⊕ β)) :
     Sᶜ.toRight = S.toRightᶜ := by ext i; simp
 
-private lemma card_compl_plus {n : ℕ} (R : Finset (Fin n)) :
+lemma Q0 {n : ℕ} (R : Finset (Fin n)) :
     Rᶜ.card + R.card = n := by
   simp
 
-private lemma rank_le_rows {K : Type*} [Field K] {n : ℕ}
+lemma Q2 {K : Type*} [Field K] {n : ℕ}
     (A : Matrix (Fin n) (Fin n) K) (R C : Finset (Fin n)) :
     submatrixRank A R C ≤ R.card := by
   simpa [submatrixRank] using (A.submatrix (fun i : R => (i : Fin n))
@@ -376,7 +376,7 @@ private lemma rank_le_rows {K : Type*} [Field K] {n : ℕ}
 
 /-- A partition of the 2n columns into two independent families is the
 same as two complementary nonsingular minors. -/
-private theorem bases_iff {K : Type*} [Field K] {n : ℕ}
+lemma Q20 {K : Type*} [Field K] {n : ℕ}
     (A : Matrix (Fin n) (Fin n) K) (ρ : Finset (Fin n ⊕ Fin n) → ℕ)
     (hr : ∀ S, ρ S = S.toLeft.card + submatrixRank A S.toLeftᶜ S.toRight) :
     (∃ S, S.card = ρ S ∧ Sᶜ.card = ρ Sᶜ) ↔
@@ -385,27 +385,27 @@ private theorem bases_iff {K : Type*} [Field K] {n : ℕ}
   constructor
   · rintro ⟨S, hS, hcom⟩
     rw [hr] at hS
-    rw [hr, left_compl, right_compl, compl_compl] at hcom
+    rw [hr, Q6, Q4, compl_compl] at hcom
     have hsize := S.card_toLeft_add_card_toRight
     have hcsize := Sᶜ.card_toLeft_add_card_toRight
-    rw [left_compl,right_compl] at hcsize
-    have h1 := rank_le_rows A S.toLeftᶜ S.toRight
-    have h2 := rank_le_rows A S.toLeft S.toRightᶜ
-    have hl := card_compl_plus S.toLeft
-    have hc := card_compl_plus S.toRight
+    rw [Q6,Q4] at hcsize
+    have h1 := Q2 A S.toLeftᶜ S.toRight
+    have h2 := Q2 A S.toLeft S.toRightᶜ
+    have hl := Q0 S.toLeft
+    have hc := Q0 S.toRight
     refine ⟨S.toLeftᶜ, S.toRight, by omega, by omega, ?_⟩
     rw [compl_compl]
     omega
   · rintro ⟨R, C, hRC, ha, hb⟩
     use Rᶜ.disjSum C
     have hcard := (Rᶜ.disjSum C)ᶜ.card_toLeft_add_card_toRight
-    simp only [left_compl,right_compl,toLeft_disjSum,toRight_disjSum,compl_compl] at hcard
-    have hl := card_compl_plus R
-    have hc := card_compl_plus C
-    simp only [hr,left_compl,right_compl,toLeft_disjSum,toRight_disjSum,compl_compl,card_disjSum]
+    simp only [Q6,Q4,toLeft_disjSum,toRight_disjSum,compl_compl] at hcard
+    have hl := Q0 R
+    have hc := Q0 C
+    simp only [hr,Q6,Q4,toLeft_disjSum,toRight_disjSum,compl_compl,card_disjSum]
     omega
 
-theorem of_partition_criterion {K : Type*} [Field K] {n : ℕ}
+lemma Q7 {K : Type*} [Field K] {n : ℕ}
     (A : Matrix (Fin n) (Fin n) K) (ρ : Finset (Fin n ⊕ Fin n) → ℕ)
     (hr : ∀ S, ρ S = S.toLeft.card + submatrixRank A S.toLeftᶜ S.toRight)
     (hall : (∃ S, S.card = ρ S ∧ Sᶜ.card = ρ Sᶜ) ↔ ∀ S, S.card ≤ 2 * ρ S) :
@@ -421,28 +421,28 @@ theorem of_partition_criterion {K : Type*} [Field K] {n : ℕ}
     · rintro h ⟨R, C, he, ha, hb⟩
       rcases h R C he with h | h <;> omega
     · intro h R C he
-      have h1 := rank_le_rows A R C
-      have h2 := rank_le_rows A Rᶜ Cᶜ
+      have h1 := Q2 A R C
+      have h2 := Q2 A Rᶜ Cᶜ
       by_contra! hn
       exact h ⟨R,C,he,by omega,by omega⟩
-  rw [noPair, ← bases_iff A ρ hr, hall, not_forall]
+  rw [noPair, ← Q20 A ρ hr, hall, not_forall]
   constructor
   · rintro ⟨S, hs⟩
     have h := S.card_toLeft_add_card_toRight
     rw [hr] at hs
-    have hc := card_compl_plus S.toLeft
+    have hc := Q0 S.toLeft
     exact ⟨S.toLeftᶜ,S.toRight,by omega⟩
   · rintro ⟨R,C,h⟩
     refine ⟨Rᶜ.disjSum C, ?_⟩
     simp only [hr, card_disjSum, toLeft_disjSum, toRight_disjSum, compl_compl]
-    have hc := card_compl_plus R
+    have hc := Q0 R
     omega
 
-end ComplementaryClassification
+end N0
 
-open ComplementaryMinors in
+open N2 in
 theorem OMA.solution : type_of% @OMA.S_mo_506603.main := by
   intro K _ n A
-  apply ComplementaryClassification.of_partition_criterion A (augRank A) (augRank_eq A)
-  have h := TwoChoice.independent_partition_iff (K := K) (augCol A)
-  simpa only [independent_iff, augRank] using h
+  apply N0.Q7 A (Q10 A) (Q19 A)
+  have h := N1.Q3 (K := K) (Q12 A)
+  simpa only [Q15, Q10] using h

@@ -299,65 +299,6 @@ theorem exists_injective_avoiding {A : Type} [Finite A] {W : Type u} (g : A → 
   exact ⟨fun x => (e2 (e x)).1, fun a b hab => e.injective (e2.injective (Subtype.ext hab)),
     fun x hx => (ht_sub (e2 (e x)).2) hx⟩
 
-theorem FTS.embeds_of_reduce_embeds (F : FTS) {W : Type u} [Infinite W]
-    {H : Hypergraph W} (h : F.reduce.Embeds H) : F.Embeds H := by
-  classical
-  obtain ⟨g, hg, hge⟩ := h
-  obtain ⟨emb, hemb_inj, hemb_range⟩ := exists_injective_avoiding g {x : F.V // F.Isolated x}
-  set f : F.V → W := fun x => if hx : ¬ F.Isolated x then g ⟨x, hx⟩ else emb ⟨x, not_not.mp hx⟩
-    with hf
-  refine ⟨f, ?_, ?_⟩
-  · intro a b hab
-    simp only [hf] at hab
-    by_cases ha : ¬ F.Isolated a <;> by_cases hb : ¬ F.Isolated b
-    · rw [dif_pos ha, dif_pos hb] at hab; exact congrArg Subtype.val (hg hab)
-    · rw [dif_pos ha, dif_neg hb] at hab
-      exact absurd ⟨_, hab⟩ (hemb_range ⟨b, not_not.mp hb⟩)
-    · rw [dif_neg ha, dif_pos hb] at hab
-      exact absurd ⟨_, hab.symm⟩ (hemb_range ⟨a, not_not.mp ha⟩)
-    · rw [dif_neg ha, dif_neg hb] at hab; exact congrArg Subtype.val (hemb_inj hab)
-  · intro e he
-    have hre : Finset.subtype (fun x => ¬ F.Isolated x) e ∈ F.reduce.edges := by
-      exact (FTS.mem_reduce_edges F _).2 ⟨⟨e, he⟩, rfl⟩
-    have hE := hge _ hre
-    convert hE using 1
-    ext w
-    simp only [Set.mem_image]
-    constructor
-    · rintro ⟨a, ha, rfl⟩
-      have haa : a ∈ e := by simpa using ha
-      have hna : ¬ F.Isolated a := fun hiso => hiso e he haa
-      refine ⟨⟨a, hna⟩, Finset.mem_coe.mpr (Finset.mem_subtype.mpr haa), ?_⟩
-      simp only [hf]; rw [dif_pos hna]
-    · rintro ⟨a, ha, rfl⟩
-      have haa : a.val ∈ e := Finset.mem_subtype.mp (Finset.mem_coe.mp ha)
-      refine ⟨a.val, Finset.mem_coe.mpr haa, ?_⟩
-      simp only [hf]; rw [dif_pos a.2]; exact congrArg g (Subtype.eta a a.2)
-
-theorem FTS.embeds_reduce_iff (F : FTS) {W : Type u} [Infinite W] (H : Hypergraph W) :
-    F.Embeds H ↔ F.reduce.Embeds H :=
-  ⟨F.reduce_embeds_of_embeds, F.embeds_of_reduce_embeds⟩
-
-theorem FTS.obligatory_reduce_iff (F : FTS) :
-    FTS.Obligatory.{u} F ↔ FTS.Obligatory.{u} F.reduce := by
-  constructor
-  · intro hF W H htri huc
-    exact F.reduce_embeds_of_embeds (hF H htri huc)
-  · intro hF W H htri huc
-    have : Infinite W := huc.infinite htri
-    exact F.embeds_of_reduce_embeds (hF H htri huc)
-
-theorem FTS.inSpec_reduce_iff (F : FTS) (lam : Cardinal.{u}) :
-    F.InSpec lam ↔ F.reduce.InSpec lam := by
-  unfold FTS.InSpec
-  constructor
-  · rintro ⟨hlam, W, H, htri, hchr, hne⟩
-    have hInf : Infinite W := Hypergraph.UncountablyChromatic.infinite htri (by
-      intro hc; exact absurd (hchr.2 ℵ₀ hlam hc) (by simp))
-    exact ⟨hlam, W, H, htri, hchr, fun hcon => hne (F.embeds_of_reduce_embeds hcon)⟩
-  · rintro ⟨hlam, W, H, htri, hchr, hne⟩
-    exact ⟨hlam, W, H, htri, hchr, fun hcon => hne (F.reduce_embeds_of_embeds hcon)⟩
-
 end Erdos593
 end
 
@@ -2066,83 +2007,6 @@ noncomputable def sepEquiv
     sepEquiv S hcov hsep v = Sum.inl ⟨v, hv⟩ := by
   simp only [sepEquiv, Equiv.coe_fn_mk]; rw [dif_pos hv]
 
-theorem sepEquiv_inr {hcov hsep} {v : F.V} (hv : ¬ IncS S v)
-    (hv' : ∃ e ∈ Sᶜ, v ∈ e.1) :
-    sepEquiv S hcov hsep v = Sum.inr ⟨v, hv'⟩ := by
-  simp only [sepEquiv, Equiv.coe_fn_mk]; rw [dif_neg hv]
-
-theorem sepEquiv_map_left {hcov hsep} {e : Finset F.V} (he : ∀ v ∈ e, IncS S v) :
-    e.map (sepEquiv S hcov hsep).toEmbedding =
-      (Finset.subtype (fun v => IncS S v) e).map Function.Embedding.inl := by
-  ext x
-  constructor
-  · intro hx
-    obtain ⟨v, hv, rfl⟩ := Finset.mem_map.1 hx
-    exact Finset.mem_map.2 ⟨⟨v, he v hv⟩, Finset.mem_subtype.2 hv,
-      (sepEquiv_inl (hcov := hcov) (hsep := hsep) S (he v hv)).symm⟩
-  · intro hx
-    obtain ⟨⟨v, hvS⟩, hv, rfl⟩ := Finset.mem_map.1 hx
-    exact Finset.mem_map.2 ⟨v, Finset.mem_subtype.1 hv,
-      sepEquiv_inl (hcov := hcov) (hsep := hsep) S hvS⟩
-
-theorem sepEquiv_map_right {hcov hsep} {e : Finset F.V} (he : ∀ v ∈ e, ¬ IncS S v)
-    (he' : ∀ v ∈ e, ∃ e' ∈ Sᶜ, v ∈ e'.1) :
-    e.map (sepEquiv S hcov hsep).toEmbedding =
-      (Finset.subtype (fun v => ∃ e' ∈ Sᶜ, v ∈ e'.1) e).map Function.Embedding.inr := by
-  ext x
-  constructor
-  · intro hx
-    obtain ⟨v, hv, rfl⟩ := Finset.mem_map.1 hx
-    exact Finset.mem_map.2 ⟨⟨v, he' v hv⟩, Finset.mem_subtype.2 hv,
-      (sepEquiv_inr (hcov := hcov) (hsep := hsep) S (he v hv) (he' v hv)).symm⟩
-  · intro hx
-    obtain ⟨⟨v, hvT⟩, hv, rfl⟩ := Finset.mem_map.1 hx
-    exact Finset.mem_map.2 ⟨v, Finset.mem_subtype.1 hv,
-      sepEquiv_inr (hcov := hcov) (hsep := hsep) S (he v (Finset.mem_subtype.1 hv)) hvT⟩
-
-theorem FTS.mem_disjUnion_edges_iff (F G : FTS) (e : Finset (F.disjUnion G).V) :
-    e ∈ (F.disjUnion G).edges ↔
-      (∃ a ∈ F.edges, Finset.map Function.Embedding.inl a = e) ∨
-      (∃ a ∈ G.edges, Finset.map Function.Embedding.inr a = e) := by
-  constructor
-  · intro h
-    rcases Finset.mem_union.1 h with h | h
-    · exact Or.inl (Finset.mem_image.1 h)
-    · exact Or.inr (Finset.mem_image.1 h)
-  · rintro (h | h)
-    · exact Finset.mem_union.2 (Or.inl (Finset.mem_image.2 h))
-    · exact Finset.mem_union.2 (Or.inr (Finset.mem_image.2 h))
-
-theorem recon_disjUnion
-    (hcov : ∀ v : F.V, IncS S v ∨ (∃ e ∈ Sᶜ, v ∈ e.1))
-    (hsep : ∀ v : F.V, IncS S v → (∃ e ∈ Sᶜ, v ∈ e.1) → False) :
-    FTS.Iso F (FTS.disjUnion (F.restrict S) (F.restrict Sᶜ)) := by
-  refine ⟨sepEquiv S hcov hsep, fun e => ?_⟩
-  refine Iff.trans ?_ (FTS.mem_disjUnion_edges_iff _ _
-    (e.map (sepEquiv S hcov hsep).toEmbedding)).symm
-  constructor
-  · intro he
-    by_cases h : ⟨e, he⟩ ∈ S
-    · exact Or.inl ⟨Finset.subtype (fun v => IncS S v) e,
-        FTS.mem_restrict_edges.mpr ⟨⟨e, he⟩, h, rfl⟩,
-        (sepEquiv_map_left (hcov := hcov) (hsep := hsep) S (fun v hv => ⟨⟨e, he⟩, h, hv⟩)).symm⟩
-    · exact Or.inr ⟨Finset.subtype (fun v => ∃ e' ∈ Sᶜ, v ∈ e'.1) e,
-        FTS.mem_restrict_edges.mpr ⟨⟨e, he⟩, Finset.mem_compl.mpr h, rfl⟩,
-        (sepEquiv_map_right (hcov := hcov) (hsep := hsep) S
-          (fun v hv hvS => hsep v hvS ⟨⟨e, he⟩, Finset.mem_compl.mpr h, hv⟩)
-          (fun v hv => ⟨⟨e, he⟩, Finset.mem_compl.mpr h, hv⟩)).symm⟩
-  · rintro (⟨d, hd, hd'⟩ | ⟨d, hd, hd'⟩)
-    · obtain ⟨e₀, he₀, rfl⟩ := FTS.mem_restrict_edges.mp hd
-      have h_eq := (sepEquiv_map_left (hcov := hcov) (hsep := hsep) S
-        (fun v hv => ⟨e₀, he₀, hv⟩)).trans hd'
-      rw [← Finset.map_injective _ h_eq]
-      exact e₀.2
-    · obtain ⟨e₀, he₀, rfl⟩ := FTS.mem_restrict_edges.mp hd
-      have h_eq := (sepEquiv_map_right (hcov := hcov) (hsep := hsep) S
-        (fun v hv hvS => hsep v hvS ⟨e₀, he₀, hv⟩) (fun v hv => ⟨e₀, he₀, hv⟩)).trans hd'
-      rw [← Finset.map_injective _ h_eq]
-      exact e₀.2
-
 variable (g : F.V)
 
 noncomputable def amalgEquiv
@@ -2281,7 +2145,6 @@ namespace Erdos593
 open Classical
 
 universe u
-
 
 variable {F : FTS}
 
@@ -2526,7 +2389,6 @@ namespace Erdos593
 open Classical
 
 universe u
-
 
 variable {F : FTS}
 
@@ -3240,12 +3102,6 @@ theorem amalgClosure_holds : AmalgClosure.{u} :=
 def NegativeCore : Prop :=
   ∀ (F : FTS) (lam : Cardinal.{u}), ¬ Bclass F → ℵ₀ < lam → F.FGnonempty lam
 
-def FiniteDecomposition : Prop :=
-  ∀ (F : FTS), Bclass F ↔ F.reduce.IntrinsicObligatory
-
-theorem finiteDecomposition_valid : FiniteDecomposition :=
-  finiteDecomposition_holds
-
 theorem bclass_obligatory (hexp : ReiherExpansion.{u})
     (F : FTS) (h : Bclass F) : FTS.Obligatory.{u} F := by
   induction h with
@@ -3254,21 +3110,6 @@ theorem bclass_obligatory (hexp : ReiherExpansion.{u})
   | iso hiso _ ih => exact obligatory_iso hiso ih
   | union _ _ ihF ihG => exact obligatory_disjUnion ihF ihG
   | amalg x y _ _ ihF ihG => exact amalgClosure_holds x y ihF ihG
-
-theorem classification (hexp : ReiherExpansion.{u})
-    (hneg : NegativeCore.{u}) (F : FTS) :
-    (FTS.Obligatory.{u} F ↔ Bclass F) ∧
-    (Bclass F ↔ F.reduce.IntrinsicObligatory) := by
-  refine ⟨⟨fun hobl => ?_, bclass_obligatory hexp F⟩, finiteDecomposition_holds F⟩
-  by_contra hnb
-  obtain ⟨W, H, htri, hchr, hne⟩ :=
-    hneg F (Order.succ (ℵ₀ : Cardinal.{u})) hnb (Order.lt_succ _)
-  exact hne (hobl H htri (hchr.2 ℵ₀ (Order.lt_succ _)))
-
-theorem obligatory_iff_bclass (hexp : ReiherExpansion.{u})
-    (hneg : NegativeCore.{u}) (F : FTS) :
-    FTS.Obligatory.{u} F ↔ Bclass F :=
-  (classification hexp hneg F).1
 
 theorem spectrum_dichotomy (hexp : ReiherExpansion.{u})
     (hneg : NegativeCore.{u}) (F : FTS) (lam : Cardinal.{u}) :
@@ -3279,13 +3120,6 @@ theorem spectrum_dichotomy (hexp : ReiherExpansion.{u})
       hspec.1⟩
   · rintro ⟨hb, hlam⟩
     exact ⟨hlam, hneg F lam hb hlam⟩
-
-theorem problem_1177_part3 (hexp : ReiherExpansion.{u})
-    (hneg : NegativeCore.{u}) (G : FTS) (kappa : Cardinal.{u}) (hk : ℵ₀ < kappa)
-    (h : G.FGnonempty kappa) (lam : Cardinal.{u}) (hlam : ℵ₀ < lam) :
-    G.FGnonempty lam := by
-  have hnb : ¬ Bclass G := ((spectrum_dichotomy hexp hneg G kappa).mp ⟨hk, h⟩).1
-  exact ((spectrum_dichotomy hexp hneg G lam).mpr ⟨hnb, hlam⟩).2
 
 end Erdos593
 end
@@ -3358,9 +3192,6 @@ namespace Erdos593
 
 universe u
 
-def E1_EHR_nonlinear : Prop :=
-  ∀ (F : FTS), ¬ F.Linear → ¬ FTS.Obligatory.{u} F
-
 def NoShortOddCycle {V : Type u} (A : SimpleGraph V) (s : ℕ) : Prop :=
   ∀ m : ℕ, Odd m → 3 ≤ m → m ≤ 2 * s + 1 →
     ¬ ∃ v : ZMod m → V, Function.Injective v ∧ ∀ i : ZMod m, A.Adj (v i) (v (i + 1))
@@ -3381,18 +3212,6 @@ open Classical in
 def E4_Reiher : Prop :=
   ∀ n : ℕ,
     FTS.Obligatory.{u} (graphExpansion (completeBipartiteGraph (Fin n) (Fin n)))
-
-open Classical in
-
-theorem completeBipartite_colorable_two (n : ℕ) :
-    (completeBipartiteGraph (Fin n) (Fin n)).Colorable 2 := by
-  refine ⟨SimpleGraph.Coloring.mk (fun x => Sum.elim (fun _ => 0) (fun _ => 1) x) ?_⟩
-  rintro (a | a) (b | b) hadj <;> simp_all [completeBipartiteGraph]
-
-open Classical in
-
-theorem E4_Reiher_of_reiherExpansion (h : ReiherExpansion.{u}) : E4_Reiher.{u} :=
-  fun n => h (J := completeBipartiteGraph (Fin n) (Fin n)) (completeBipartite_colorable_two n)
 
 theorem colorableBy_mono {V : Type u} {E F : Set (Set V)} (hEF : E ⊆ F)
     {θ : Cardinal.{u}} (h : (⟨F⟩ : Hypergraph V).ColorableBy θ) :
@@ -3428,30 +3247,6 @@ theorem uncountablyChromatic_diff {V : Type u} (E E' : Set (Set V))
     (by intro x hx; by_cases h : x ∈ E' <;> [left; right] <;> simp_all)
     (colorableBy_aleph0_union E' (E \ E') hE' hdiff))
 
-def FTS.LinearlyObligatory (F : FTS) : Prop :=
-  ∀ {W : Type u} (H : Hypergraph W),
-    H.IsTripleSystem → H.Linear → H.UncountablyChromatic → F.Embeds H
-
-open Classical in
-
-noncomputable def looseCycle7 : FTS where
-  V := Fin 7 ⊕ Fin 7
-  edges := (Finset.univ : Finset (Fin 7)).image
-      (fun i => ({Sum.inl i, Sum.inl (i + 1), Sum.inr i} : Finset (Fin 7 ⊕ Fin 7)))
-  card3 := by
-    have hne : ∀ j : Fin 7, j ≠ j + 1 := by decide
-    intro e he
-    simp only [Finset.mem_image, Finset.mem_univ, true_and] at he
-    obtain ⟨i, rfl⟩ := he
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-    · simp
-    · simp only [Finset.mem_insert, Finset.mem_singleton]
-      push_neg
-      exact ⟨fun h => hne i (Sum.inl_injective h), fun h => Sum.inl_ne_inr h⟩
-
-def E5_HK_loose7 : Prop :=
-  FTS.LinearlyObligatory.{u} looseCycle7
-
 end Erdos593
 end
 
@@ -3485,10 +3280,6 @@ theorem succ_le_two_pow (μ : Cardinal.{u}) :
 theorem pow_two_pow_self (ρ : Cardinal.{u}) (hρ : ℵ₀ ≤ ρ) :
     ((2:Cardinal.{u}) ^ ρ) ^ ρ = (2:Cardinal.{u}) ^ ρ := by
   rw [ ← Cardinal.power_mul, Cardinal.mul_eq_self ] ; aesop
-
-theorem succ_le_two_pow' (ρ : Cardinal.{u}) :
-    Order.succ ρ ≤ (2:Cardinal.{u}) ^ ρ :=
-  Order.succ_le_of_lt (Cardinal.cantor ρ)
 
 theorem successors_cofinal (κ : Cardinal.{u}) (hκ : ℵ₀ < κ)
     (hlim : ∀ ν : Cardinal.{u}, κ ≠ Order.succ ν) (α : Ordinal.{u}) (hα : α < κ.ord) :
@@ -3543,7 +3334,6 @@ end
 -- ReservoirSetup
 section
 open Cardinal Ordinal
-
 
 namespace Erdos593
 
@@ -3784,7 +3574,6 @@ end
 section
 open Cardinal Ordinal
 
-
 namespace Erdos593
 
 universe u
@@ -3936,7 +3725,6 @@ end
 -- ReservoirLower
 section
 open Cardinal Ordinal
-
 
 namespace Erdos593
 
@@ -4208,31 +3996,16 @@ def Node.comparable (σ τ : Node A κ) : Prop :=
 def Node.wpre (σ τ : Node A κ) : Prop :=
   σ = τ ∨ Node.pre A κ σ τ
 
-theorem Node.pre.pos_lt {σ τ : Node A κ} (h : Node.pre A κ σ τ) : σ.pos < τ.pos :=
-  h.1
-
 theorem Node.pre.agree {σ τ : Node A κ} (h : Node.pre A κ σ τ)
     (q : Idx κ) (hq : q < σ.pos) :
     τ.seq ⟨q, lt_trans hq h.1⟩ = σ.seq ⟨q, hq⟩ :=
   h.2 q hq
-
-theorem Node.wpre_pos_eq {σ τ : Node A κ} (h : Node.wpre σ τ) (hpos : τ.pos ≤ σ.pos) :
-    σ = τ := by
-  rcases h with h | h
-  · exact h
-  · exact absurd h.1 (not_lt.mpr hpos)
 
 theorem Node.pre.trans {ρ σ τ : Node A κ} (h1 : Node.pre A κ ρ σ)
     (h2 : Node.pre A κ σ τ) : Node.pre A κ ρ τ := by
   refine ⟨lt_trans h1.1 h2.1, ?_⟩
   intro q hq
   rw [h2.2 q (lt_trans hq h1.1), h1.2 q hq]
-
-theorem Node.wpre.trans_pre {ρ σ τ : Node A κ} (h1 : Node.wpre ρ σ)
-    (h2 : Node.pre A κ σ τ) : Node.wpre ρ τ := by
-  rcases h1 with rfl | h1
-  · exact Or.inr h2
-  · exact Or.inr (h1.trans h2)
 
 theorem Node.wpre_of_comparable {ρ a b : Node A κ} (hρa : Node.wpre ρ a)
     (hcomp : Node.comparable a b) (hpos : ρ.pos ≤ b.pos) :
@@ -4643,21 +4416,10 @@ theorem negativeCore_of (hlin6 : AllLinearExists.{u}) (hE2 : E2_EH_oddgirth.{u})
     intro hemb
     exact nonlinear_not_embeds_linear hLin hHlin (F.reduce_embeds_of_embeds hemb)
 
-theorem classification_of (hexp : ReiherExpansion.{u}) (hlin6 : AllLinearExists.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (F : FTS) :
-    (FTS.Obligatory.{u} F ↔ Bclass F) ∧ (Bclass F ↔ F.reduce.IntrinsicObligatory) :=
-  classification hexp (negativeCore_of hlin6 hE2) F
-
 theorem spectrum_dichotomy_of (hexp : ReiherExpansion.{u}) (hlin6 : AllLinearExists.{u})
     (hE2 : E2_EH_oddgirth.{u}) (F : FTS) (lam : Cardinal.{u}) :
     F.InSpec lam ↔ (¬ Bclass F ∧ ℵ₀ < lam) :=
   spectrum_dichotomy hexp (negativeCore_of hlin6 hE2) F lam
-
-theorem problem_1177_part3_of (hexp : ReiherExpansion.{u}) (hlin6 : AllLinearExists.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (G : FTS) (kappa : Cardinal.{u}) (hk : ℵ₀ < kappa)
-    (h : G.FGnonempty kappa) (lam : Cardinal.{u}) (hlam : ℵ₀ < lam) :
-    G.FGnonempty lam :=
-  problem_1177_part3 hexp (negativeCore_of hlin6 hE2) G kappa hk h lam hlam
 
 end Erdos593
 end
@@ -4769,21 +4531,10 @@ theorem allLinearExists_of_E3 (h3 : E3_EGH_P.{u}) : AllLinearExists.{u} := by
     rw [hte] at hrk
     exact (Cardinal.ord_lt_ord).mp hrk
 
-theorem classification_of_E3 (hexp : ReiherExpansion.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (F : FTS) :
-    (FTS.Obligatory.{u} F ↔ Bclass F) ∧ (Bclass F ↔ F.reduce.IntrinsicObligatory) :=
-  classification_of hexp (allLinearExists_of_E3 h3) hE2 F
-
 theorem spectrum_dichotomy_of_E3 (hexp : ReiherExpansion.{u}) (h3 : E3_EGH_P.{u})
     (hE2 : E2_EH_oddgirth.{u}) (F : FTS) (lam : Cardinal.{u}) :
     F.InSpec lam ↔ (¬ Bclass F ∧ ℵ₀ < lam) :=
   spectrum_dichotomy_of hexp (allLinearExists_of_E3 h3) hE2 F lam
-
-theorem problem_1177_part3_of_E3 (hexp : ReiherExpansion.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (G : FTS) (kappa : Cardinal.{u}) (hk : ℵ₀ < kappa)
-    (h : G.FGnonempty kappa) (lam : Cardinal.{u}) (hlam : ℵ₀ < lam) :
-    G.FGnonempty lam :=
-  problem_1177_part3_of hexp (allLinearExists_of_E3 h3) hE2 G kappa hk h lam hlam
 
 end Erdos593
 end
@@ -4943,405 +4694,6 @@ namespace Erdos593
 
 universe u
 
-def twoTriplesSharingPair : FTS where
-  V := Fin 4
-  edges := {{0, 1, 2}, {0, 1, 3}}
-  card3 := by decide
-
-theorem twoTriples_not_linear : ¬ twoTriplesSharingPair.Linear := by
-  unfold FTS.Linear twoTriplesSharingPair
-  decide
-
-theorem not_bclass_twoTriples : ¬ Bclass twoTriplesSharingPair :=
-  fun h => twoTriples_not_linear (bclass_intrinsic h).1
-
-theorem ncard_three_exists_third {W : Type u} {s : Set W} (hs : s.ncard = 3) {a b : W}
-    (ha : a ∈ s) (hb : b ∈ s) (hab : a ≠ b) : ∃ c ∈ s, c ≠ a ∧ c ≠ b := by
-  by_contra hc
-  push_neg at hc
-  have hsub : s ⊆ {a, b} := by
-    intro x hx
-    by_cases hxa : x = a
-    · exact Or.inl hxa
-    · exact Or.inr (hc x hx hxa)
-  have := Set.ncard_le_ncard hsub (Set.toFinite _)
-  rw [Set.ncard_pair hab] at this
-  omega
-
-theorem ncard_three_eq_of_mem {W : Type u} {s : Set W} (hs : s.ncard = 3) {a b c : W}
-    (ha : a ∈ s) (hb : b ∈ s) (hc : c ∈ s) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
-    s = {a, b, c} := by
-  have h3 : ({a, b, c} : Set W).ncard = 3 := Set.ncard_eq_three.mpr ⟨a, b, c, hab, hac, hbc, rfl⟩
-  have hsub : ({a, b, c} : Set W) ⊆ s := by
-    intro x hx
-    rcases hx with rfl | rfl | rfl
-    · exact ha
-    · exact hb
-    · exact hc
-  exact (Set.eq_of_subset_of_ncard_le hsub (by omega)
-    (Set.finite_of_ncard_ne_zero (by omega))).symm
-
-theorem twoTriples_embeds_of_not_linear {W : Type u} (K : Hypergraph W)
-    (htri : K.IsTripleSystem) (hnl : ¬ K.Linear) :
-    twoTriplesSharingPair.Embeds K := by
-  unfold Hypergraph.Linear at hnl
-  push_neg at hnl
-  obtain ⟨e₁, he₁, e₂, he₂, hne, hcap⟩ := hnl
-  obtain ⟨a, ha, b, hb, hab⟩ := hcap
-  have h1 : e₁.ncard = 3 := htri e₁ he₁
-  have h2 : e₂.ncard = 3 := htri e₂ he₂
-  obtain ⟨c, hc, hca, hcb⟩ := ncard_three_exists_third h1 ha.1 hb.1 hab
-  obtain ⟨d, hd, hda, hdb⟩ := ncard_three_exists_third h2 ha.2 hb.2 hab
-  have he1 : e₁ = {a, b, c} := ncard_three_eq_of_mem h1 ha.1 hb.1 hc hab (Ne.symm hca) (Ne.symm hcb)
-  have he2 : e₂ = {a, b, d} := ncard_three_eq_of_mem h2 ha.2 hb.2 hd hab (Ne.symm hda) (Ne.symm hdb)
-  have hcd : c ≠ d := by
-    intro hcd
-    subst hcd
-    exact hne (he1.trans he2.symm)
-  have hcases : ∀ e : Finset (Fin 4), e ∈ ({{0, 1, 2}, {0, 1, 3}} : Finset (Finset (Fin 4))) →
-      e = {0, 1, 2} ∨ e = {0, 1, 3} := by decide
-  refine ⟨(![a, b, c, d] : Fin 4 → W), ?_, ?_⟩
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> first | rfl | (exfalso; simp at hij; simp_all)
-  · have k1 : (![a, b, c, d] : Fin 4 → W) '' ((({0, 1, 2} : Finset (Fin 4)) : Set (Fin 4))) =
-        {a, b, c} := by
-      ext x; simp [Fin.exists_fin_succ]; tauto
-    have k2 : (![a, b, c, d] : Fin 4 → W) '' ((({0, 1, 3} : Finset (Fin 4)) : Set (Fin 4))) =
-        {a, b, d} := by
-      ext x; simp [Fin.exists_fin_succ]; tauto
-    intro e he
-    rcases hcases e he with rfl | rfl
-    · rw [he1] at he₁
-      convert he₁ using 1
-      exact k1
-    · rw [he2] at he₂
-      convert he₂ using 1
-      exact k2
-
-theorem loose7_edge_inj (a b : Fin 7)
-    (h : ({Sum.inl a, Sum.inl (a + 1), Sum.inr a} : Finset (Fin 7 ⊕ Fin 7)) =
-      {Sum.inl b, Sum.inl (b + 1), Sum.inr b}) : a = b := by
-  have hmem : (Sum.inr a : Fin 7 ⊕ Fin 7) ∈
-      ({Sum.inl b, Sum.inl (b + 1), Sum.inr b} : Finset (Fin 7 ⊕ Fin 7)) := by
-    rw [← h]; simp
-  simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, false_or] at hmem
-  exact Sum.inr_injective hmem
-
-noncomputable def looseCycle7_bergeCycle : BergeCycle looseCycle7 where
-  m := 7
-  hm := by norm_num
-  v := fun i => Sum.inl i
-  e := fun i => ⟨{Sum.inl i, Sum.inl (i + 1), Sum.inr i},
-    Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩
-  vinj := fun a b h => Sum.inl_injective h
-  einj := by
-    intro a b h
-    exact loose7_edge_inj a b (congrArg Subtype.val h)
-  mem_left := fun i => Finset.mem_insert_self _ _
-  mem_right := fun i => Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)
-
-theorem not_bclass_looseCycle7 : ¬ Bclass looseCycle7 := by
-  intro h
-  have : Even (looseCycle7_bergeCycle).m := (bclass_intrinsic h).2.2 looseCycle7_bergeCycle
-  exact (by decide : ¬ Even 7) this
-
-theorem problem_1177_part2 (hexp : ReiherExpansion.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (hE5 : E5_HK_loose7.{u}) :
-    ∃ (G H : FTS),
-      G.FGnonempty (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-      H.FGnonempty (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-      ¬ ∃ (W : Type u) (K : Hypergraph W),
-          K.IsTripleSystem ∧ K.HasChromatic (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-          ¬ G.Embeds K ∧ ¬ H.Embeds K := by
-  refine ⟨twoTriplesSharingPair, looseCycle7, ?_, ?_, ?_⟩
-  · exact ((spectrum_dichotomy_of_E3 hexp h3 hE2 twoTriplesSharingPair
-      (Order.succ ℵ₀)).mpr ⟨not_bclass_twoTriples, Order.lt_succ _⟩).2
-  · exact ((spectrum_dichotomy_of_E3 hexp h3 hE2 looseCycle7
-      (Order.succ ℵ₀)).mpr ⟨not_bclass_looseCycle7, Order.lt_succ _⟩).2
-  · rintro ⟨W, K, htri, hchr, hGf, hHf⟩
-    have huc : K.UncountablyChromatic := hchr.2 ℵ₀ (Order.lt_succ _)
-    by_cases hlin : K.Linear
-    · exact hHf (hE5 K htri hlin huc)
-    · exact hGf (twoTriples_embeds_of_not_linear K htri hlin)
-
-theorem obstruction_trichotomy (F : FTS) :
-    ¬ Bclass F ↔
-      (¬ F.reduce.Linear) ∨
-      (F.reduce.Linear ∧ ∃ ed : {e : Finset F.reduce.V // e ∈ F.reduce.edges},
-          ∀ w ∈ ed.1, ¬ IsBridgeInc F.reduce w ed) ∨
-      (F.reduce.Linear ∧
-          (∀ ed : {e : Finset F.reduce.V // e ∈ F.reduce.edges},
-            ∃ w ∈ ed.1, IsBridgeInc F.reduce w ed) ∧
-          ∃ c : BergeCycle F.reduce, ¬ Even c.m) := by
-  rw [not_congr (finiteDecomposition_holds F), FTS.IntrinsicObligatory]
-  constructor
-  · intro h
-    by_cases hL : F.reduce.Linear
-    · by_cases hB : ∀ ed : {e : Finset F.reduce.V // e ∈ F.reduce.edges},
-          ∃ w ∈ ed.1, IsBridgeInc F.reduce w ed
-      · refine Or.inr (Or.inr ⟨hL, hB, ?_⟩)
-        by_contra hc; push_neg at hc; exact h ⟨hL, hB, hc⟩
-      · push_neg at hB; exact Or.inr (Or.inl ⟨hL, hB⟩)
-    · exact Or.inl hL
-  · rintro (h | ⟨hL, ed, hed⟩ | ⟨hL, _, c, hc⟩) ⟨hLin, hBr, hEv⟩
-    · exact h hLin
-    · obtain ⟨w, hw, hb⟩ := hBr ed; exact hed w hw hb
-    · exact hc (hEv c)
-
-def FTS.StronglyTripartite (F : FTS) : Prop :=
-  ∃ col : F.V → Fin 3, ∀ e ∈ F.edges, ∀ i : Fin 3, (e.filter (fun v => col v = i)).card = 1
-
-theorem stronglyTripartite_edgeless {F : FTS} (h : F.edges = ∅) : F.StronglyTripartite := by
-  refine ⟨fun _ => 0, ?_⟩
-  intro e he; rw [h] at he; exact absurd he (Finset.notMem_empty e)
-
-theorem stronglyTripartite_iso {F G : FTS} (h : FTS.Iso F G)
-    (hF : F.StronglyTripartite) : G.StronglyTripartite := by
-  rcases h with ⟨ φ, hφ ⟩;
-  obtain ⟨ colF, hcolF ⟩ := hF;
-  refine' ⟨ fun w => colF ( φ.symm w ), fun e he => _ ⟩;
-  intro i; specialize hcolF ( Finset.map φ.symm.toEmbedding e ) ; simp_all +decide [ Finset.filter_map ] ;
-  convert hcolF _ i using 1;
-  convert he using 1 ; ext ; aesop
-
-theorem card_filter_tri {α β : Type} [DecidableEq α] [DecidableEq β] (g : α → Fin 2)
-    (x y : α) (z : β) (hne : g x ≠ g y) (i : Fin 3) :
-    (({Sum.inl x, Sum.inl y, Sum.inr z} : Finset (α ⊕ β)).filter
-      (fun v => Sum.elim (fun w => Fin.castSucc (g w)) (fun _ => (2 : Fin 3)) v = i)).card = 1 := by
-  have hxy : x ≠ y := fun h => hne (h ▸ rfl)
-  rw [Finset.filter_insert, Finset.filter_insert, Finset.filter_singleton]
-  simp only [Sum.elim_inl, Sum.elim_inr]
-  have h01 : ∀ p : Fin 2, p = 0 ∨ p = 1 := by decide
-  rcases h01 (g x) with hx | hx <;> rcases h01 (g y) with hy | hy <;>
-    simp only [hx, hy] at hne ⊢ <;> fin_cases i <;> simp_all
-
-theorem stronglyTripartite_expansion {VJ : Type} [Fintype VJ] [DecidableEq VJ]
-    (J : SimpleGraph VJ) [DecidableRel J.Adj] (hJ : J.Colorable 2) :
-    (graphExpansion J).StronglyTripartite := by
-  obtain ⟨C⟩ := hJ
-  refine ⟨fun v => Sum.elim (fun x => Fin.castSucc (C x)) (fun _ => (2 : Fin 3)) v, ?_⟩
-  intro e he i
-  obtain ⟨a, rfl⟩ := expansion_edge_cases J he
-  exact card_filter_tri (α := VJ) (β := {x : Sym2 VJ // x ∈ J.edgeFinset}) C _ _ a
-    (C.valid (expansion_endpoints_adj J a)) i
-
-theorem FTS.mem_disjUnion_edges (F G : FTS) (e : Finset (F.disjUnion G).V) :
-    e ∈ (F.disjUnion G).edges ↔
-      (∃ a ∈ F.edges, Finset.map Function.Embedding.inl a = e) ∨
-      (∃ a ∈ G.edges, Finset.map Function.Embedding.inr a = e) := by
-  constructor
-  · intro h
-    rcases Finset.mem_union.1 h with h | h
-    · exact Or.inl (Finset.mem_image.1 h)
-    · exact Or.inr (Finset.mem_image.1 h)
-  · rintro (h | h)
-    · exact Finset.mem_union.2 (Or.inl (Finset.mem_image.2 h))
-    · exact Finset.mem_union.2 (Or.inr (Finset.mem_image.2 h))
-
-theorem card_filter_map_eq {α β : Type} [DecidableEq β] (f : α ↪ β) (s : Finset α)
-    (p : β → Prop) [DecidablePred p] :
-    ((s.map f).filter p).card = (s.filter (fun a => p (f a))).card := by
-  rw [Finset.filter_map, Finset.card_map]
-  rfl
-
-theorem stronglyTripartite_disjUnion {F G : FTS}
-    (hF : F.StronglyTripartite) (hG : G.StronglyTripartite) :
-    (F.disjUnion G).StronglyTripartite := by
-  obtain ⟨colF, hcolF⟩ := hF
-  obtain ⟨colG, hcolG⟩ := hG
-  refine ⟨fun v => Sum.elim colF colG v, ?_⟩
-  intro e he i
-  rcases (FTS.mem_disjUnion_edges F G e).1 he with ⟨a, ha, rfl⟩ | ⟨a, ha, rfl⟩
-  · exact (card_filter_map_eq (β := F.V ⊕ G.V) Function.Embedding.inl a _).trans (hcolF a ha i)
-  · exact (card_filter_map_eq (β := F.V ⊕ G.V) Function.Embedding.inr a _).trans (hcolG a ha i)
-
-theorem stronglyTripartite_amalgamate {F G : FTS} (x : F.V) (y : G.V)
-    (hF : F.StronglyTripartite) (hG : G.StronglyTripartite) :
-    (F.amalgamate G x y).StronglyTripartite := by
-  obtain ⟨colF, hcolF⟩ := hF
-  obtain ⟨colG, hcolG⟩ := hG
-  obtain ⟨π, hπ⟩ : ∃ π : Equiv.Perm (Fin 3), π (colG y) = colF x :=
-    ⟨Equiv.swap (colG y) (colF x), Equiv.swap_apply_left _ _⟩
-  refine ⟨fun v => Sum.elim (fun a => colF a) (fun b => π (colG b.1)) v, ?_⟩
-  intro e he i
-  rcases (FTS.mem_amalgamate_edges F G x y e).1 he with ⟨a, ha, rfl⟩ | ⟨a, ha, rfl⟩
-  · exact (card_filter_map_eq (β := F.V ⊕ {b : G.V // b ≠ y}) Function.Embedding.inl a _).trans
-      (hcolF a ha i)
-  · refine (card_filter_map_eq (β := F.V ⊕ {b : G.V // b ≠ y}) _ a _).trans ?_
-    rw [← hcolG a ha (π.symm i)]
-    congr 1
-    apply Finset.filter_congr
-    intro b _
-    have key : Sum.elim (fun a => colF a) (fun b => π (colG b.1))
-        ((if h : b = y then Sum.inl x else Sum.inr ⟨b, h⟩ : F.V ⊕ {b : G.V // b ≠ y})) =
-          π (colG b) := by
-      by_cases hb : b = y
-      · subst hb; rw [dif_pos rfl]; exact hπ.symm
-      · rw [dif_neg hb]; rfl
-    rw [Equiv.eq_symm_apply]
-    exact Iff.of_eq (congrArg (· = i) key)
-
-theorem bclass_stronglyTripartite {F : FTS} (h : Bclass F) : F.StronglyTripartite := by
-  induction h with
-  | edgeless F hF => exact stronglyTripartite_edgeless hF
-  | expansion J hJ => exact stronglyTripartite_expansion J hJ
-  | iso hiso _ ih => exact stronglyTripartite_iso hiso ih
-  | union _ _ ihF ihG => exact stronglyTripartite_disjUnion ihF ihG
-  | amalg x y _ _ ihF ihG => exact stronglyTripartite_amalgamate x y ihF ihG
-
-theorem obligatory_stronglyTripartite (hexp : ReiherExpansion.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (F : FTS) (hobl : FTS.Obligatory.{u} F) :
-    F.StronglyTripartite :=
-  bclass_stronglyTripartite ((classification_of_E3 hexp h3 hE2 F).1.mp hobl)
-
-theorem C7_linearlyObligatory_not_obligatory (hexp : ReiherExpansion.{u})
-    (h3 : E3_EGH_P.{u}) (hE2 : E2_EH_oddgirth.{u}) (hE5 : E5_HK_loose7.{u}) :
-    FTS.LinearlyObligatory.{u} looseCycle7 ∧ ¬ FTS.Obligatory.{u} looseCycle7 := by
-  refine ⟨hE5, fun hobl => ?_⟩
-  exact not_bclass_looseCycle7 ((classification_of_E3 hexp h3 hE2 looseCycle7).1.mp hobl)
-
-theorem tri_inr_eq {α β : Type} [DecidableEq α] [DecidableEq β] {x y x' y' : α} {z z' : β}
-    (h : ({Sum.inl x, Sum.inl y, Sum.inr z} : Finset (α ⊕ β)) =
-      {Sum.inl x', Sum.inl y', Sum.inr z'}) : z = z' := by
-  have hmem : (Sum.inr z : α ⊕ β) ∈ ({Sum.inl x', Sum.inl y', Sum.inr z'} : Finset (α ⊕ β)) := by
-    rw [← h]; simp
-  simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, false_or] at hmem
-  exact Sum.inr_injective hmem
-
-theorem tri_mem_inl {α β : Type} [DecidableEq α] [DecidableEq β] (x y : α) (z : β) (a : α)
-    (h : a = x ∨ a = y) : (Sum.inl a : α ⊕ β) ∈ ({Sum.inl x, Sum.inl y, Sum.inr z} : Finset (α ⊕ β)) := by
-  rcases h with rfl | rfl <;> simp
-
-theorem sym2_mem_out {α : Type} (z : Sym2 α) (a : α) (h : a ∈ z) :
-    a = (Quot.out z).1 ∨ a = (Quot.out z).2 := by
-  have hz : Quot.mk (Sym2.Rel α) (Quot.out z) = z := Quot.out_eq z
-  rcases hp : Quot.out z with ⟨p, q⟩
-  rw [hp] at hz
-  have h' : a ∈ s(p, q) := by
-    have hz' : s(p, q) = z := hz
-    rw [hz']; exact h
-  exact Sym2.mem_iff.1 h'
-
-theorem expansion_bergeCycle_of_cycle {VJ : Type} [Fintype VJ] [DecidableEq VJ]
-    (J : SimpleGraph VJ) [DecidableRel J.Adj] (m : ℕ) (hm : 3 ≤ m) (w : ZMod m → VJ)
-    (hw : Function.Injective w) (hadj : ∀ i, J.Adj (w i) (w (i + 1))) :
-    ∃ c : BergeCycle (graphExpansion J), c.m = m := by
-  have hE : ∀ i, s(w i, w (i + 1)) ∈ J.edgeFinset := fun i =>
-    SimpleGraph.mem_edgeFinset.mpr (hadj i)
-  have h2 : (2 : ZMod m) ≠ 0 := by
-    intro h
-    have : ((2 : ℕ) : ZMod m) = 0 := by exact_mod_cast h
-    rw [ZMod.natCast_eq_zero_iff] at this
-    have := Nat.le_of_dvd (by norm_num) this
-    omega
-  refine ⟨{
-    m := m
-    hm := by omega
-    v := fun i => Sum.inl (w i)
-    e := fun i => ⟨{Sum.inl (Quot.out (s(w i, w (i + 1)))).1,
-        Sum.inl (Quot.out (s(w i, w (i + 1)))).2, Sum.inr ⟨s(w i, w (i + 1)), hE i⟩},
-      Finset.mem_image_of_mem _ (Finset.mem_attach _ ⟨s(w i, w (i + 1)), hE i⟩)⟩
-    vinj := fun a b h => hw (Sum.inl_injective h)
-    einj := ?_
-    mem_left := fun i => tri_mem_inl _ _ _ _ (sym2_mem_out _ _ (Sym2.mem_mk_left _ _))
-    mem_right := fun i => tri_mem_inl _ _ _ _ (sym2_mem_out _ _ (Sym2.mem_mk_right _ _)) }, rfl⟩
-  intro i j h
-  have h' := Subtype.ext_iff.1 (tri_inr_eq (congrArg Subtype.val h))
-  rcases Sym2.eq_iff.1 h' with ⟨h1, _⟩ | ⟨h1, h3⟩
-  · exact hw h1
-  · have e1 := hw h1
-    have e3 := hw h3
-    exfalso
-    apply h2
-    have : i + 1 + 1 = i := by rw [e3, e1]
-    calc (2 : ZMod m) = (i + 1 + 1) - i := by ring
-      _ = 0 := by rw [this, sub_self]
-
-theorem cycleGraph_adj_succ (k : ℕ) (i : Fin (k + 3)) :
-    (SimpleGraph.cycleGraph (k + 3)).Adj i (i + 1) :=
-  Or.inr (add_sub_cancel_left i 1)
-
-theorem cycleExpansion_oddBergeCycle (n : ℕ) (hn : 3 ≤ n) (hodd : Odd n) :
-    ∃ c : BergeCycle (graphExpansion (SimpleGraph.cycleGraph n)), ¬ Even c.m := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-  obtain ⟨c, hc⟩ := expansion_bergeCycle_of_cycle (SimpleGraph.cycleGraph (k + 3)) (k + 3)
-    (by omega) (fun i => (i : Fin (k + 3))) (fun _ _ h => h) (fun i => cycleGraph_adj_succ k i)
-  exact ⟨c, by rw [hc]; exact Nat.not_even_iff_odd.mpr hodd⟩
-
-theorem cycleExpansion_obligatory_iff (hexp : ReiherExpansion.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (n : ℕ) (hn : 3 ≤ n) :
-    FTS.Obligatory.{u} (graphExpansion (SimpleGraph.cycleGraph n)) ↔ Even n := by
-  constructor
-  · intro hobl
-    by_contra hodd
-    rw [Nat.not_even_iff_odd] at hodd
-    obtain ⟨c, hc⟩ := cycleExpansion_oddBergeCycle n hn hodd
-    have hB : Bclass (graphExpansion (SimpleGraph.cycleGraph n)) :=
-      (classification_of_E3 hexp h3 hE2 _).1.mp hobl
-    exact hc ((bclass_intrinsic hB).2.2 c)
-  · intro heven
-    have hcol : (SimpleGraph.cycleGraph n).Colorable 2 := by
-      have := (SimpleGraph.cycleGraph.bicoloring_of_even n heven).colorable
-      simpa using this.mono (by norm_num)
-    have hB : Bclass (graphExpansion (SimpleGraph.cycleGraph n)) :=
-      Bclass.expansion (SimpleGraph.cycleGraph n) hcol
-    intro W H htri huc
-    exact bclass_obligatory hexp _ hB H htri huc
-
-def lowerRankUnion (F : FTS) (rank : {e : Finset F.V // e ∈ F.edges} → ℕ)
-    (ed : {e : Finset F.V // e ∈ F.edges}) : Finset F.V :=
-  (Finset.univ.filter (fun ed' : {e : Finset F.V // e ∈ F.edges} => rank ed' < rank ed)).sup
-    (fun ed' => ed'.1)
-
-def FTS.Forest (F : FTS) : Prop :=
-  ∃ rank : {e : Finset F.V // e ∈ F.edges} → ℕ, Function.Injective rank ∧
-    ∀ ed : {e : Finset F.V // e ∈ F.edges}, (ed.1 ∩ lowerRankUnion F rank ed).card ≤ 1
-
-theorem forest_linear {F : FTS} (h : F.Forest) : F.Linear := by
-  obtain ⟨ rank, hrank₁, hrank₂ ⟩ := h; intro e₁ he₁ e₂ he₂ hne; have := hrank₁; simp_all +decide [ FTS.Linear ] ;
-
-  wlog hlt : rank ⟨e₁, he₁⟩ < rank ⟨e₂, he₂⟩ generalizing e₁ e₂;
-  · grind only [Finset.card_inter, Finset.card_le_one, Finset.card_le_one_iff];
-  · refine' le_trans _ ( hrank₂ e₂ he₂ );
-    refine' Finset.card_le_card _;
-    simp +decide [ Finset.subset_iff, lowerRankUnion ];
-    exact fun x hx₁ hx₂ => ⟨ hx₂, e₁, ⟨ he₁, hlt ⟩, hx₁ ⟩
-
-theorem forest_no_bergeCycle {F : FTS} (h : F.Forest) (c : BergeCycle F) : False := by
-  obtain ⟨ rank, hrank₁, hrank₂ ⟩ := h;
-
-  obtain ⟨a, ha⟩ : ∃ a : ZMod c.m, ∀ i : ZMod c.m, rank (c.e i) ≤ rank (c.e a) := by
-    haveI := Fact.mk ( show 1 < c.m from by linarith [ c.hm ] );
-    simpa using Finset.exists_max_image Finset.univ ( fun i => rank ( c.e i ) ) ⟨ 0, Finset.mem_univ 0 ⟩;
-
-  have h_neighbours : rank (c.e (a - 1)) < rank (c.e a) ∧ rank (c.e (a + 1)) < rank (c.e a) := by
-    have h_neighbours : c.e (a - 1) ≠ c.e a ∧ c.e (a + 1) ≠ c.e a := by
-      haveI := Fact.mk ( show 1 < c.m from by linarith [ c.hm ] ) ; simp +decide [ sub_eq_iff_eq_add, add_eq_zero_iff_eq_neg, c.einj.eq_iff ] ;
-    exact ⟨ lt_of_le_of_ne ( ha _ ) ( hrank₁.ne h_neighbours.1 ), lt_of_le_of_ne ( ha _ ) ( hrank₁.ne h_neighbours.2 ) ⟩;
-
-  have h_subset : (c.e (a - 1)).1 ⊆ lowerRankUnion F rank (c.e a) ∧ (c.e (a + 1)).1 ⊆ lowerRankUnion F rank (c.e a) := by
-    exact ⟨ Finset.subset_iff.mpr fun x hx => Finset.mem_sup.mpr ⟨ _, Finset.mem_filter.mpr ⟨ Finset.mem_univ _, h_neighbours.1 ⟩, hx ⟩, Finset.subset_iff.mpr fun x hx => Finset.mem_sup.mpr ⟨ _, Finset.mem_filter.mpr ⟨ Finset.mem_univ _, h_neighbours.2 ⟩, hx ⟩ ⟩;
-  have h_card : 2 ≤ ( ( c.e a ).1 ∩ lowerRankUnion F rank ( c.e a ) ).card := by
-    refine' Finset.one_lt_card.mpr ⟨ c.v a, _, c.v ( a + 1 ), _, _ ⟩ <;> simp_all +decide [ Finset.subset_iff ];
-    · exact ⟨ c.mem_left a, h_subset.1 ( by simpa using c.mem_right ( a - 1 ) ) ⟩;
-    · exact ⟨ c.mem_right a, h_subset.2 ( c.mem_left _ ) ⟩;
-    · haveI := Fact.mk ( show 1 < c.m from by linarith [ c.hm ] ) ; exact c.vinj.ne ( by simp +decide [ ZMod.natCast_eq_natCast_iff' ] ) ;
-  linarith [ hrank₂ ( c.e a ) ]
-
-theorem forest_intrinsic {F : FTS} (h : F.Forest) : F.IntrinsicObligatory := by
-  refine ⟨forest_linear h, ?_, ?_⟩
-  · intro ed
-    have hcard : ed.1.card = 3 := F.card3 ed.1 ed.2
-    obtain ⟨w, hw⟩ := Finset.card_pos.mp (by omega : 0 < ed.1.card)
-    exact ⟨w, hw, hw, fun hcyc => forest_no_bergeCycle h hcyc.choose⟩
-  · intro c; exact (forest_no_bergeCycle h c).elim
-
-theorem forest_obligatory (hexp : ReiherExpansion.{u}) {F : FTS} (h : F.Forest) :
-    FTS.Obligatory.{u} F := by
-  have hB : Bclass F := intrinsic_bclass F (forest_intrinsic h)
-  intro W H htri huc
-  exact bclass_obligatory hexp _ hB H htri huc
-
 end Erdos593
 end
 
@@ -5436,9 +4788,6 @@ theorem reiherExpansion_of_E4 (hE4 : E4_Reiher.{u}) : ReiherExpansion.{u} := by
     (graphExpansion_sub_of_embedding J (completeBipartiteGraph (Fin n) (Fin n)) φ hφ hadj)
     (hE4 n)
 
-theorem reiherExpansion_iff_E4 : ReiherExpansion.{u} ↔ E4_Reiher.{u} :=
-  ⟨E4_Reiher_of_reiherExpansion, reiherExpansion_of_E4⟩
-
 end Erdos593
 end
 
@@ -5449,56 +4798,6 @@ open Cardinal
 namespace Erdos593
 
 universe u
-
-theorem classification_final (hE4 : E4_Reiher.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (F : FTS) :
-    (FTS.Obligatory.{u} F ↔ Bclass F) ∧ (Bclass F ↔ F.reduce.IntrinsicObligatory) :=
-  classification_of_E3 (reiherExpansion_of_E4 hE4) h3 hE2 F
-
-theorem obligatory_iff_bclass_final (hE4 : E4_Reiher.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (F : FTS) :
-    FTS.Obligatory.{u} F ↔ Bclass F :=
-  (classification_final hE4 h3 hE2 F).1
-
-theorem spectrum_dichotomy_final (hE4 : E4_Reiher.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (F : FTS) (lam : Cardinal.{u}) :
-    F.InSpec lam ↔ (¬ Bclass F ∧ ℵ₀ < lam) :=
-  spectrum_dichotomy_of_E3 (reiherExpansion_of_E4 hE4) h3 hE2 F lam
-
-theorem problem_1177_part3_final (hE4 : E4_Reiher.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (G : FTS) (kappa : Cardinal.{u}) (hk : ℵ₀ < kappa)
-    (h : G.FGnonempty kappa) (lam : Cardinal.{u}) (hlam : ℵ₀ < lam) :
-    G.FGnonempty lam :=
-  problem_1177_part3_of_E3 (reiherExpansion_of_E4 hE4) h3 hE2 G kappa hk h lam hlam
-
-theorem problem_1177_part2_final (hE4 : E4_Reiher.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (hE5 : E5_HK_loose7.{u}) :
-    ∃ (G H : FTS),
-      G.FGnonempty (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-      H.FGnonempty (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-      ¬ ∃ (W : Type u) (K : Hypergraph W),
-          K.IsTripleSystem ∧ K.HasChromatic (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-          ¬ G.Embeds K ∧ ¬ H.Embeds K :=
-  problem_1177_part2 (reiherExpansion_of_E4 hE4) h3 hE2 hE5
-
-theorem obligatory_stronglyTripartite_final (hE4 : E4_Reiher.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (F : FTS) (hobl : FTS.Obligatory.{u} F) :
-    F.StronglyTripartite :=
-  obligatory_stronglyTripartite (reiherExpansion_of_E4 hE4) h3 hE2 F hobl
-
-theorem forest_obligatory_final (hE4 : E4_Reiher.{u}) {F : FTS} (h : F.Forest) :
-    FTS.Obligatory.{u} F :=
-  forest_obligatory (reiherExpansion_of_E4 hE4) h
-
-theorem cycleExpansion_obligatory_iff_final (hE4 : E4_Reiher.{u}) (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (n : ℕ) (hn : 3 ≤ n) :
-    FTS.Obligatory.{u} (graphExpansion (SimpleGraph.cycleGraph n)) ↔ Even n :=
-  cycleExpansion_obligatory_iff (reiherExpansion_of_E4 hE4) h3 hE2 n hn
-
-theorem C7_linearlyObligatory_not_obligatory_final (hE4 : E4_Reiher.{u})
-    (h3 : E3_EGH_P.{u}) (hE2 : E2_EH_oddgirth.{u}) (hE5 : E5_HK_loose7.{u}) :
-    FTS.LinearlyObligatory.{u} looseCycle7 ∧ ¬ FTS.Obligatory.{u} looseCycle7 :=
-  C7_linearlyObligatory_not_obligatory (reiherExpansion_of_E4 hE4) h3 hE2 hE5
 
 end Erdos593
 end
@@ -5603,12 +4902,6 @@ theorem closeStep_card_le (G : SimpleGraph V) (n : ℕ) (hfree : ¬ HasKnAleph1 
     _ = #X + ℵ₀ := by
         rw [Cardinal.mul_eq_left hc le_add_self Cardinal.aleph0_ne_zero,
           Cardinal.add_eq_right hc le_self_add]
-
-theorem subset_closeIter (G : SimpleGraph V) (n : ℕ) (X : Set V) (k : ℕ) :
-    X ⊆ closeIter G n X k := by
-  induction' k with k ih;
-  · rfl;
-  · exact Set.Subset.trans ih ( Set.subset_union_left )
 
 theorem closeIter_mono_index (G : SimpleGraph V) (n : ℕ) (X : Set V) {k l : ℕ}
     (h : k ≤ l) : closeIter G n X k ⊆ closeIter G n X l := by
@@ -6189,12 +5482,6 @@ def Dcl (H : Hypergraph W) (t : ℕ) (X : Set W) : Set W := ⋃ k, DCloseIter H 
 
 def DClosed (H : Hypergraph W) (t : ℕ) (X : Set W) : Prop :=
   ∀ x ∈ X, ∀ y ∈ X, x ≠ y → witnessVerts H t {x, y} ⊆ X
-
-theorem subset_DCloseIter (H : Hypergraph W) (t : ℕ) (X : Set W) (k : ℕ) :
-    X ⊆ DCloseIter H t X k := by
-  induction' k with k ih
-  · rfl
-  · exact Set.Subset.trans ih Set.subset_union_left
 
 theorem DCloseIter_mono_index (H : Hypergraph W) (t : ℕ) (X : Set W) {k l : ℕ}
     (h : k ≤ l) : DCloseIter H t X k ⊆ DCloseIter H t X l := by
@@ -6855,56 +6142,6 @@ namespace Erdos593
 
 universe u
 
-theorem reiherExpansion_proved : ReiherExpansion.{u} :=
-  reiherExpansion_of_E4 e4_Reiher
-
-theorem classification_no_E4 (h3 : E3_EGH_P.{u}) (hE2 : E2_EH_oddgirth.{u}) (F : FTS) :
-    (FTS.Obligatory.{u} F ↔ Bclass F) ∧ (Bclass F ↔ F.reduce.IntrinsicObligatory) :=
-  classification_final e4_Reiher h3 hE2 F
-
-theorem obligatory_iff_bclass_no_E4 (h3 : E3_EGH_P.{u}) (hE2 : E2_EH_oddgirth.{u})
-    (F : FTS) : FTS.Obligatory.{u} F ↔ Bclass F :=
-  obligatory_iff_bclass_final e4_Reiher h3 hE2 F
-
-theorem spectrum_dichotomy_no_E4 (h3 : E3_EGH_P.{u}) (hE2 : E2_EH_oddgirth.{u})
-    (F : FTS) (lam : Cardinal.{u}) :
-    F.InSpec lam ↔ (¬ Bclass F ∧ ℵ₀ < lam) :=
-  spectrum_dichotomy_final e4_Reiher h3 hE2 F lam
-
-theorem problem_1177_part3_no_E4 (h3 : E3_EGH_P.{u}) (hE2 : E2_EH_oddgirth.{u})
-    (G : FTS) (kappa : Cardinal.{u}) (hk : ℵ₀ < kappa) (h : G.FGnonempty kappa)
-    (lam : Cardinal.{u}) (hlam : ℵ₀ < lam) :
-    G.FGnonempty lam :=
-  problem_1177_part3_final e4_Reiher h3 hE2 G kappa hk h lam hlam
-
-theorem problem_1177_part2_no_E4 (h3 : E3_EGH_P.{u}) (hE2 : E2_EH_oddgirth.{u})
-    (hE5 : E5_HK_loose7.{u}) :
-    ∃ (G H : FTS),
-      G.FGnonempty (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-      H.FGnonempty (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-      ¬ ∃ (W : Type u) (K : Hypergraph W),
-          K.IsTripleSystem ∧ K.HasChromatic (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-          ¬ G.Embeds K ∧ ¬ H.Embeds K :=
-  problem_1177_part2_final e4_Reiher h3 hE2 hE5
-
-theorem obligatory_stronglyTripartite_no_E4 (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (F : FTS) (hobl : FTS.Obligatory.{u} F) :
-    F.StronglyTripartite :=
-  obligatory_stronglyTripartite_final e4_Reiher h3 hE2 F hobl
-
-theorem forest_obligatory_no_E4 {F : FTS} (h : F.Forest) : FTS.Obligatory.{u} F :=
-  forest_obligatory_final e4_Reiher h
-
-theorem cycleExpansion_obligatory_iff_no_E4 (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (n : ℕ) (hn : 3 ≤ n) :
-    FTS.Obligatory.{u} (graphExpansion (SimpleGraph.cycleGraph n)) ↔ Even n :=
-  cycleExpansion_obligatory_iff_final e4_Reiher h3 hE2 n hn
-
-theorem C7_linearlyObligatory_not_obligatory_no_E4 (h3 : E3_EGH_P.{u})
-    (hE2 : E2_EH_oddgirth.{u}) (hE5 : E5_HK_loose7.{u}) :
-    FTS.LinearlyObligatory.{u} looseCycle7 ∧ ¬ FTS.Obligatory.{u} looseCycle7 :=
-  C7_linearlyObligatory_not_obligatory_final e4_Reiher h3 hE2 hE5
-
 end Erdos593
 end
 
@@ -7015,21 +6252,10 @@ def Types (ξ : Lv ρ) : Type u := {t : Vx ρ → Option ρ.out // IsTypeAt ρ �
 theorem mk_Lv : #(Lv ρ) = deltaRho ρ := by
   rw [Lv, Cardinal.mk_toType, Cardinal.card_ord]
 
-theorem mk_level (ξ : Lv ρ) : #({x : Vx ρ // lvl ρ x = ξ}) = ρ := by
-  have e : {x : Vx ρ // lvl ρ x = ξ} ≃ ρ.out := by
-    refine ⟨fun x => x.1.2, fun r => ⟨(ξ, r), rfl⟩, ?_, ?_⟩
-    · rintro ⟨⟨a, b⟩, h⟩; simp only [lvl] at h; subst h; rfl
-    · intro r; rfl
-  rw [Cardinal.mk_congr e, Cardinal.mk_out]
-
 theorem mk_Vx (hρ : ℵ₀ ≤ ρ) : #(Vx ρ) = ρ := by
   rw [Vx, Cardinal.mk_prod, Cardinal.mk_out, Cardinal.lift_id, Cardinal.lift_id, mk_Lv]
   exact Cardinal.mul_eq_right hρ (deltaRho_le hρ)
     ((lt_of_lt_of_le Cardinal.aleph0_pos (aleph0_le_deltaRho hρ)).ne')
-
-theorem mk_below_le (hρ : ℵ₀ ≤ ρ) (ξ : Lv ρ) :
-    #({w : Vx ρ // lvl ρ w < ξ}) ≤ ρ :=
-  le_trans (Cardinal.mk_subtype_le _) (le_of_eq (mk_Vx ρ hρ))
 
 theorem mk_small_subsets_le (hρ : ℵ₀ ≤ ρ) {α : Type u} (hα : #α ≤ ρ) :
     #({S : Set α | #S < deltaRho ρ}) ≤ ρ := by
@@ -7382,49 +6608,6 @@ namespace Erdos593
 
 universe u
 
-theorem classification_no_E34 (hE2 : E2_EH_oddgirth.{u}) (F : FTS) :
-    (FTS.Obligatory.{u} F ↔ Bclass F) ∧ (Bclass F ↔ F.reduce.IntrinsicObligatory) :=
-  classification_final e4_Reiher e3_EGH_P hE2 F
-
-theorem obligatory_iff_bclass_no_E34 (hE2 : E2_EH_oddgirth.{u}) (F : FTS) :
-    FTS.Obligatory.{u} F ↔ Bclass F :=
-  obligatory_iff_bclass_final e4_Reiher e3_EGH_P hE2 F
-
-theorem spectrum_dichotomy_no_E34 (hE2 : E2_EH_oddgirth.{u}) (F : FTS)
-    (lam : Cardinal.{u}) :
-    F.InSpec lam ↔ (¬ Bclass F ∧ ℵ₀ < lam) :=
-  spectrum_dichotomy_final e4_Reiher e3_EGH_P hE2 F lam
-
-theorem problem_1177_part3_no_E34 (hE2 : E2_EH_oddgirth.{u})
-    (G : FTS) (kappa : Cardinal.{u}) (hk : ℵ₀ < kappa) (h : G.FGnonempty kappa)
-    (lam : Cardinal.{u}) (hlam : ℵ₀ < lam) :
-    G.FGnonempty lam :=
-  problem_1177_part3_final e4_Reiher e3_EGH_P hE2 G kappa hk h lam hlam
-
-theorem problem_1177_part2_no_E34 (hE2 : E2_EH_oddgirth.{u}) (hE5 : E5_HK_loose7.{u}) :
-    ∃ (G H : FTS),
-      G.FGnonempty (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-      H.FGnonempty (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-      ¬ ∃ (W : Type u) (K : Hypergraph W),
-          K.IsTripleSystem ∧ K.HasChromatic (Order.succ (ℵ₀ : Cardinal.{u})) ∧
-          ¬ G.Embeds K ∧ ¬ H.Embeds K :=
-  problem_1177_part2_final e4_Reiher e3_EGH_P hE2 hE5
-
-theorem obligatory_stronglyTripartite_no_E34 (hE2 : E2_EH_oddgirth.{u}) (F : FTS)
-    (hobl : FTS.Obligatory.{u} F) :
-    F.StronglyTripartite :=
-  obligatory_stronglyTripartite_final e4_Reiher e3_EGH_P hE2 F hobl
-
-theorem cycleExpansion_obligatory_iff_no_E34 (hE2 : E2_EH_oddgirth.{u}) (n : ℕ)
-    (hn : 3 ≤ n) :
-    FTS.Obligatory.{u} (graphExpansion (SimpleGraph.cycleGraph n)) ↔ Even n :=
-  cycleExpansion_obligatory_iff_final e4_Reiher e3_EGH_P hE2 n hn
-
-theorem C7_linearlyObligatory_not_obligatory_no_E34 (hE2 : E2_EH_oddgirth.{u})
-    (hE5 : E5_HK_loose7.{u}) :
-    FTS.LinearlyObligatory.{u} looseCycle7 ∧ ¬ FTS.Obligatory.{u} looseCycle7 :=
-  C7_linearlyObligatory_not_obligatory_final e4_Reiher e3_EGH_P hE2 hE5
-
 end Erdos593
 end
 
@@ -7488,34 +6671,6 @@ theorem E2_of_core (h : E2Core.{u}) : E2_EH_oddgirth.{u} := by
       intro i; specialize hv₂ i; rcases v_i : v i with ( _ | _ ) <;> simp_all +decide [ paddedGraph ] ;
     choose w hw using hvW;
     exact hgirth m hm₁ hm₂ hm₃ ⟨ w, fun i j hij => by have := hv₁ ( by aesop : v i = v j ) ; aesop, fun i => by have := hv₂ i; aesop ⟩
-
-theorem completeGraph_not_colorableBy {W : Type u} {κ : Cardinal.{u}}
-    (h : Cardinal.mk W = κ) {θ : Cardinal.{u}} (hθ : θ < κ) :
-    ¬ (SimpleGraph.toHG (⊤ : SimpleGraph W)).ColorableBy θ := by
-  rintro ⟨c, hc⟩
-  have hinj : Function.Injective c := by
-    intro x y hxy
-    by_contra hne
-    obtain ⟨u, hu, v, hv, huv⟩ := hc ({x, y} : Set W) ⟨x, y, by simpa using hne, rfl⟩
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu hv
-    rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;> simp_all
-  have : κ ≤ θ := by
-    rw [← h]
-    calc Cardinal.mk W ≤ Cardinal.mk θ.out := Cardinal.mk_le_of_injective hinj
-      _ = θ := Cardinal.mk_out θ
-  exact absurd this (not_le.mpr hθ)
-
-theorem E2Core_zero (κ : Cardinal.{u}) :
-    ∃ (W : Type u) (G : SimpleGraph W),
-      Cardinal.mk W ≤ κ ∧
-      (∀ θ, θ < κ → ¬ (SimpleGraph.toHG G).ColorableBy θ) ∧
-      NoShortOddCycle G 0 := by
-  refine ⟨κ.out, ⊤, le_of_eq (Cardinal.mk_out κ), ?_, ?_⟩
-  · intro θ hθ
-    exact completeGraph_not_colorableBy (Cardinal.mk_out κ) hθ
-  ·
-    intro m _ hm3 hm1
-    omega
 
 end Erdos593
 end
@@ -7734,13 +6889,6 @@ theorem not_colorableBy (hκ : ℵ₀ < κ) {θ : Cardinal.{u}} (hθ : θ < κ) 
   have hμreg : (Order.succ (max θ ℵ₀)).IsRegular := Cardinal.isRegular_succ (le_max_right _ _)
   have hθμ : θ < Order.succ (max θ ℵ₀) := lt_of_le_of_lt (le_max_left _ _) (Order.lt_succ _)
   exact not_colorableBy_regular hμreg hθμ (colorableBy_of_le hμκ h)
-
-theorem e2Core_oddGirth_one (hκ : ℵ₀ < κ) :
-    ∃ (W : Type u) (G : SimpleGraph W),
-      Cardinal.mk W ≤ κ ∧
-      (∀ θ, θ < κ → ¬ (SimpleGraph.toHG G).ColorableBy θ) ∧
-      NoShortOddCycle G 1 :=
-  ⟨Vtx κ, graph κ, card_le hκ.le, fun _ hθ => not_colorableBy hκ hθ, noShortOddCycle_one⟩
 
 end ER60
 end Erdos593
@@ -8138,25 +7286,6 @@ theorem card_le (hk : 1 ≤ k) (hκ : ℵ₀ ≤ κ) : Cardinal.mk (Vtx k κ) �
   rw [h_card, Cardinal.power_nat_eq hκ]
   omega
 
-theorem isEdge_coord_lt (hk : 2 ≤ k) {a b : Fin k → Pt κ} (ha : StrictMono a)
-    (hb : StrictMono b) (h : IsEdge a b) (j : Fin k) : a j < b j := by
-  obtain ⟨h1, _⟩ := h
-  have hjk : (j : ℕ) < k := j.2
-  rcases Nat.eq_zero_or_pos (j : ℕ) with hj0 | hjpos
-  · have e1 : a j < a ⟨1, by omega⟩ := ha (by simp [Fin.lt_def, hj0])
-    have e2 := h1 0 (by omega)
-    have hb0 : (⟨0, by omega⟩ : Fin k) = j := by ext; simp [hj0]
-    rw [hb0] at e2
-    exact lt_trans e1 e2
-  · have e1 := h1 (j - 1) (by omega)
-    have e2 : b ⟨j - 1, by omega⟩ < b j := hb (by simp [Fin.lt_def]; omega)
-    have hj1 : (⟨(j-1)+1, by omega⟩ : Fin k) = j := by ext; simp; omega
-    rw [hj1] at e1
-    exact lt_trans e1 e2
-
-theorem isEdge_gap {a b : Fin k → Pt κ} (h : IsEdge a b) (l : ℕ) (hl : l + 2 < k) :
-    b ⟨l, by omega⟩ < a ⟨l + 2, hl⟩ := h.2 l hl
-
 def proj3 (hk : 3 ≤ k) (a : Vtx k κ) : ER60.Vtx κ :=
   ⟨fun i : Fin 3 => a.1 ⟨i, by omega⟩, by
     intro i j hij
@@ -8299,106 +7428,6 @@ theorem toTotal_prefix (k : ℕ) (c0 : Vtx k κ → θ.out) (junk : θ.out)
 theorem toTotal_mono (k : ℕ) (c0 : Vtx k κ → θ.out) (junk : θ.out)
     (w : ℕ → Pt κ) (h : StrictMono (fun i : Fin k => w i)) :
     toTotal k c0 junk w = c0 ⟨fun i : Fin k => w i, h⟩ := dif_pos h
-
-set_option maxHeartbeats 1200000 in
-theorem extract_aux (hreg : κ.IsRegular) (hθ : θ < κ) (c : (ℕ → Pt κ) → θ.out)
-    (star : θ.out) (hstar : ∀ w, stab hreg hθ c k 0 w = star) (hk : 2 ≤ k) :
-    ∀ cb, cb ≤ k - 2 → ∃ (wa wb : ℕ → Pt κ),
-      StrictMonoOn wa (Set.Iio (cb + 2)) ∧ StrictMonoOn wb (Set.Iio cb) ∧
-      stab hreg hθ c (k - (cb + 2)) (cb + 2) wa = star ∧
-      stab hreg hθ c (k - cb) cb wb = star ∧
-      (∀ i < cb, wa (i + 1) < wb i) ∧
-      (∀ i < cb, wb i < wa (i + 2)) ∧
-      (∀ i < cb, wb i < wa (cb + 1)) := by
-  intro cb hcb;
-  induction' cb with cb ih generalizing k;
-  · rcases k with ( _ | _ | k ) <;> simp_all +decide [ StrictMonoOn ];
-    obtain ⟨ z₀, hz₀ ⟩ := exists_next_star hreg hθ c ( k + 1 ) 0 ( fun _ => Classical.choose ( show ∃ p : Pt κ, True from by
-                                                                                                cases isEmpty_or_nonempty ( Pt κ ) <;> aesop ) ) ( Classical.choose ( show ∃ p : Pt κ, True from by
-                                                                                                                                                              cases hreg ; aesop ) )
-    generalize_proofs at *;
-    obtain ⟨ z₁, hz₁ ⟩ := exists_next_star hreg hθ c k 1 ( Function.update ( fun _ => Classical.choose ‹∃ p : Pt κ, True› ) 0 z₀ ) z₀
-    generalize_proofs at *;
-    use Function.update (Function.update (fun _ => Classical.choose ‹∃ p : Pt κ, True›) 0 z₀) 1 z₁;
-    simp_all +decide [ Function.update_apply ];
-    exact ⟨ fun a ha b hb hab => by interval_cases a <;> interval_cases b ; tauto, by rintro rfl; exact absurd hθ ( by simp +decide ) ⟩;
-  · obtain ⟨wa, wb, hwa_mono, hwb_mono, hwa_star, hwb_star, hwa_lt_hwb, hwb_lt_hwa, hwb_lt_hwa_last⟩ := ih hstar hk (by omega);
-
-    obtain ⟨zb, hzb_gt, hzb_tail, hzb_star⟩ : ∃ zb, wa (cb + 1) < zb ∧ zb ∈ tailSet wb cb ∧ stab hreg hθ c (k - cb - 1) (cb + 1) (Function.update wb cb zb) = star := by
-      convert exists_next_star hreg hθ c ( k - cb - 1 ) cb wb ( wa ( cb + 1 ) ) using 1;
-      grind +revert;
-
-    obtain ⟨za, hza_gt, hza_tail, hza_star⟩ : ∃ za, zb < za ∧ za ∈ tailSet wa (cb + 2) ∧ stab hreg hθ c (k - (cb + 2) - 1) (cb + 3) (Function.update wa (cb + 2) za) = star := by
-      convert exists_next_star hreg hθ c ( k - ( cb + 2 ) - 1 ) ( cb + 2 ) wa zb using 1;
-      grind +qlia;
-    refine' ⟨ Function.update wa ( cb + 2 ) za, Function.update wb cb zb, _, _, _, _, _ ⟩;
-    · intro x hx y hy hxy; simp_all +decide [ StrictMonoOn, Function.update_apply ] ;
-      split_ifs <;> try linarith;
-      · by_cases hx' : x < cb + 1;
-        · exact lt_trans ( hwa_mono ( by linarith ) ( by linarith ) ( by linarith ) ) ( lt_trans hzb_gt hza_gt );
-        · grind;
-      · exact hwa_mono ( by omega ) ( by omega ) hxy;
-    · intro i hi j hj hij; simp_all +decide [ StrictMonoOn ] ;
-      grind +splitImp;
-    · exact hza_star;
-    · grind;
-    · grind +locals
-
-set_option maxHeartbeats 1600000 in
-theorem not_colorableBy_regular_general (hreg : κ.IsRegular) (hk : 2 ≤ k)
-    (hθ : θ < κ) :
-    ¬ (SimpleGraph.toHG (graph k κ hk)).ColorableBy θ := by
-  by_contra h_contra;
-
-  obtain ⟨c0, hc0'⟩ := h_contra
-  obtain ⟨x0, hx0⟩ : ∃ x0 : Vtx k κ, True := by
-    have h_inf : Infinite (Pt κ) := by
-      have := hreg.1;
-      exact Cardinal.infinite_iff.2 ( by simpa using this );
-    obtain ⟨s, hs⟩ : ∃ s : Finset (Pt κ), s.card = k := by
-      have := h_inf.natEmbedding;
-      exact ⟨ Finset.image ( fun i : Fin k => this i ) Finset.univ, by rw [ Finset.card_image_of_injective _ fun i j hij => by simpa [ Fin.ext_iff ] using this.injective hij ] ; simp +decide ⟩;
-    exact ⟨ ⟨ fun i => s.orderEmbOfFin ( by aesop ) i, by aesop_cat ⟩, trivial ⟩
-  set junk := c0 x0;
-
-  set c := toTotal k c0 junk
-  have hc : ∀ w w' : ℕ → Pt κ, (∀ i < k, w i = w' i) → c w = c w' :=
-    fun w w' h => toTotal_prefix k c0 junk w w' h
-  obtain ⟨star, hstar⟩ : ∃ star : θ.out, ∀ w : ℕ → Pt κ, stab hreg hθ c k 0 w = star := by
-    use stab hreg hθ c k 0 (fun _ => Classical.choice (by
-    exact ⟨ x0.1 ⟨ 0, by linarith ⟩ ⟩ : Nonempty (Pt κ)));
-    intro w; exact (by
-    convert stab_congr hreg hθ c hc k 0 ( by omega ) w ( fun _ => Classical.choice ( by solve_by_elim ) ) ( fun i hi => by
-      contradiction ) using 1);
-  obtain ⟨wa, wb, hwa, hwb, hwa_star, hwb_star, hwa_wb⟩ := extract_aux hreg hθ c star hstar hk (k - 2) (Nat.le_refl (k - 2));
-  obtain ⟨zb, hzb⟩ := exists_next_star hreg hθ c 1 (k - 2) wb (wa (k - 1))
-  obtain ⟨zc, hzc⟩ := exists_next_star hreg hθ c 0 (k - 1) (Function.update wb (k - 2) zb) zb;
-
-  set a : Vtx k κ := ⟨fun i : Fin k => wa i, by
-    intro i j hij; have := hwa ( show ( i : ℕ ) < k - 2 + 2 from by omega ) ( show ( j : ℕ ) < k - 2 + 2 from by omega ) hij; aesop;⟩
-  set b : Vtx k κ := ⟨fun i : Fin k => (Function.update (Function.update wb (k - 2) zb) (k - 1) zc) i, by
-    intro i j hij; simp +decide [ Function.update_apply ] ;
-    split_ifs <;> try omega;
-    · exact hzc.1;
-    · grind +splitIndPred;
-    · grind;
-    · exact hwb ( show ( i : ℕ ) < k - 2 from by omega ) ( show ( j : ℕ ) < k - 2 from by omega ) ( by simpa [ Fin.ext_iff ] using hij )⟩
-  generalize_proofs at *;
-
-  have hcol : c0 a = star ∧ c0 b = star := by
-    have hcol : c wa = star ∧ c (Function.update (Function.update wb (k - 2) zb) (k - 1) zc) = star := by
-      rcases k with ( _ | _ | k ) <;> simp_all +decide;
-      · contradiction;
-      · contradiction;
-      · simp_all +decide [ Nat.succ_sub ];
-        exact ⟨ hwa_star, hzc.2.2 ⟩;
-    grind +locals;
-
-  have hadj : (graph k κ hk).Adj a b := by
-    refine' Or.inl ⟨ _, _ ⟩;
-    · grind;
-    · grind +splitImp;
-  exact (toHG_proper_iff _ c0).1 hc0' a b hadj (hcol.1.trans hcol.2.symm)
 
 end EHG
 end Erdos593

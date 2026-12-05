@@ -3,56 +3,55 @@ import Mathlib
 
 /-! Build the Hofstadter Q sequence by storing its previously computed entries. -/
 
-namespace HofstadterCheckedPrefix
 
-private def read (a : Array ℕ) (i : ℕ) : ℕ := a[i]?.getD 0
+private def p1 (a : Array ℕ) (i : ℕ) : ℕ := a[i]?.getD 0
 
-private def next (n : ℕ) (a : ℕ → ℕ) : ℕ :=
+private def p2 (n : ℕ) (a : ℕ → ℕ) : ℕ :=
   if n ≤ 2 then 1 else
     let u := a (n - 1)
     let v := a (n - 2)
     if 0 < u ∧ u < n ∧ 0 < v ∧ v < n then a (n - u) + a (n - v) else 0
 
-private def table : ℕ → Array ℕ
+private def p3 : ℕ → Array ℕ
   | 0 => #[]
-  | n + 1 => let a := table n; a.push (next n (read a))
+  | n + 1 => let a := p3 n; a.push (p2 n (p1 a))
 
-private theorem prefix_size (n : ℕ) : (table n).size = n := by
+private theorem p4 (n : ℕ) : (p3 n).size = n := by
   induction n with
   | zero => rfl
-  | succ n ih => simp only [table, Array.size_push, ih]
+  | succ n ih => simp only [p3, Array.size_push, ih]
 
-private def q (n : ℕ) : ℕ := read (table (n+1)) n
+private def q (n : ℕ) : ℕ := p1 (p3 (n+1)) n
 
-private theorem read_prefix {n i : ℕ} (hi : i < n) : read (table n) i = q i := by
+private theorem p5 {n i : ℕ} (hi : i < n) : p1 (p3 n) i = q i := by
   induction n with
   | zero => omega
   | succ n ih =>
       by_cases h : i < n
-      · have hi' : i < (table n).size := by simpa only [prefix_size] using h
+      · have hi' : i < (p3 n).size := by simpa only [p4] using h
         rw [← ih h]
-        unfold read
-        simp only [table, Array.getElem?_push, if_neg hi'.ne]
+        unfold p1
+        simp only [p3, Array.getElem?_push, if_neg hi'.ne]
       · have hei : i = n := by omega
         subst n
         rfl
 
-private theorem q_eq_next (n : ℕ) : q n = next n (read (table n)) := by
-  unfold q read
-  rw [table, Array.getElem?_push, prefix_size, if_pos rfl, Option.getD_some]
+private theorem p6 (n : ℕ) : q n = p2 n (p1 (p3 n)) := by
+  unfold q p1
+  rw [p3, Array.getElem?_push, p4, if_pos rfl, Option.getD_some]
   rfl
 
-private theorem q_recurrence (n : ℕ) (hn : 2 < n) :
+private theorem p7 (n : ℕ) (hn : 2 < n) :
     q n = if 0 < q (n - 1) ∧ q (n - 1) < n ∧ 0 < q (n - 2) ∧ q (n - 2) < n then
       q (n - q (n - 1)) + q (n - q (n - 2)) else 0 := by
-  rw [q_eq_next, next, if_neg (by omega),
-    read_prefix (by omega : n - 1 < n), read_prefix (by omega : n - 2 < n)]
+  rw [p6, p2, if_neg (by omega),
+    p5 (by omega : n - 1 < n), p5 (by omega : n - 2 < n)]
   dsimp only
   split
-  · rw [read_prefix, read_prefix] <;> omega
+  · rw [p5, p5] <;> omega
   · rfl
 
-private def checkedBlocks : Array (Array ℕ) := #[
+private def p8 : Array (Array ℕ) := #[
   #[1, 1, 1, 2, 3, 3, 4, 5, 5, 6, 6, 6, 8, 8, 8, 10, 9, 10, 11, 11, 12, 12, 12, 12, 16, 14, 14, 16, 16, 16, 16, 20],
   #[17, 17, 20, 21, 19, 20, 22, 21, 22, 23, 23, 24, 24, 24, 24, 24, 32, 24, 25, 30, 28, 26, 30, 30, 28, 32, 30, 32, 32, 32, 32, 40],
   #[33, 31, 38, 35, 33, 39, 40, 37, 38, 40, 39, 40, 39, 42, 40, 41, 43, 44, 43, 43, 46, 44, 45, 47, 47, 46, 48, 48, 48, 48, 48, 48],
@@ -71,27 +70,27 @@ private def checkedBlocks : Array (Array ℕ) := #[
   #[239, 234, 262, 228, 228, 286, 239, 235, 271, 249, 240, 242, 252, 261, 233, 253, 268, 243, 234, 269, 257, 244, 264, 227, 273, 273, 240, 257, 258, 245, 262, 257],
   #[256]]
 
-private def checkedValue (n : ℕ) : ℕ :=
-  read (checkedBlocks[n / 32]?.getD #[]) (n % 32)
+private def p9 (n : ℕ) : ℕ :=
+  p1 (p8[n / 32]?.getD #[]) (n % 32)
 
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-private theorem checkedValues_ok : (List.range 513).all (fun n =>
-    decide (0 < checkedValue n ∧ checkedValue n = next n checkedValue)) = true := by
+private theorem p10 : (List.range 513).all (fun n =>
+    decide (0 < p9 n ∧ p9 n = p2 n p9)) = true := by
   decide +kernel
 
-private theorem checkedValue_spec (n : ℕ) (hn : n < 513) :
-    0 < checkedValue n ∧ checkedValue n = next n checkedValue :=
-  of_decide_eq_true (List.all_eq_true.mp checkedValues_ok n (List.mem_range.mpr hn))
+private theorem p11 (n : ℕ) (hn : n < 513) :
+    0 < p9 n ∧ p9 n = p2 n p9 :=
+  of_decide_eq_true (List.all_eq_true.mp p10 n (List.mem_range.mpr hn))
 
-private theorem q_checked (n : ℕ) (hn : n < 513) : q n = checkedValue n := by
+private theorem p12 (n : ℕ) (hn : n < 513) : q n = p9 n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
-      rw [(checkedValue_spec n hn).2]
+      rw [(p11 n hn).2]
       by_cases hbase : n ≤ 2
-      · rw [q_eq_next, next, next, if_pos hbase, if_pos hbase]
-      · rw [q_recurrence n (by omega), next, if_neg hbase]
+      · rw [p6, p2, p2, if_pos hbase, if_pos hbase]
+      · rw [p7 n (by omega), p2, if_neg hbase]
         rw [ih (n-1) (by omega) (by omega), ih (n-2) (by omega) (by omega)]
         dsimp only
         split
@@ -105,12 +104,11 @@ theorem main :
         if 0 < q (n - 1) ∧ q (n - 1) < n ∧ 0 < q (n - 2) ∧ q (n - 2) < n then
           q (n - q (n - 1)) + q (n - q (n - 2)) else 0) ∧
       (∀ n : ℕ, 0 < n → n ≤ 512 → 0 < q n) := by
-  refine ⟨q, by decide, by decide, q_recurrence, ?_⟩
+  refine ⟨q, by decide, by decide, p7, ?_⟩
   intro n _ hn
-  rw [q_checked n (by omega)]
-  exact (checkedValue_spec n (by omega)).1
+  rw [p12 n (by omega)]
+  exact (p11 n (by omega)).1
 
-end HofstadterCheckedPrefix
 
 theorem OMA.solution : OMA.R_Erdos422_erdos_422_variants_well_defined_R1.H1 :=
-  HofstadterCheckedPrefix.main
+  main

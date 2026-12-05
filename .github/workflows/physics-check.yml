@@ -1,0 +1,78 @@
+# Untrusted stage for contributions to physics problems ("Physics result: <id>" pull requests): format check, then a
+# sandboxed re-run of the program for the certified and reproducible contracts. No secrets, read-only token; the
+# submitted program runs in a container with no network (tools/physics_run.sh). Its log is public on the "Checks" tab.
+# Nothing is recorded from here: a maintainer reads the result, merges, and records it in content/physics/results.json.
+#
+# OFF unless the repository variable PHYSICS_CHECKS is "1" (with the site's NEXT_PUBLIC_PHYSICS=1): the job is skipped
+# and takes no runner.
+name: physics-check
+run-name: "physics-check #${{ github.event.pull_request.number }}"
+# pull_request (never pull_request_target): for a fork, the token is read-only and no secret reaches the job. "edited"
+# re-checks a pull request whose title was fixed. Everything printed from the contribution (file names, claim values,
+# the program's errors) is printed with workflow commands stopped, so it cannot set outputs or annotations.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths: ["evidence/physics/**", "physics/**"]
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: physics-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: vars.PHYSICS_CHECKS == '1' && startsWith(github.event.pull_request.title, 'Physics result:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # The checks come from main, never from the pull request.
+      - uses: actions/checkout@v4
+        with: { ref: main, path: base, persist-credentials: false, sparse-checkout: "tools\ncontent/physics\nphysics" }
+      - uses: actions/checkout@v4
+        with: { path: pr, persist-credentials: false, fetch-depth: 2, sparse-checkout: "evidence/physics\nphysics" }
+      - name: Files of the pull request
+        id: files
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          # the problem id from the title, strictly whitelisted (it is attacker-controlled)
+          ID=$(printf '%s' "$TITLE" | sed -n 's/^Physics result: *\([a-z0-9][a-z0-9-]\{4,70\}\) *$/\1/p')
+          [ -n "$ID" ] || { echo "::error::title must be 'Physics result: <problem id>'"; exit 1; }
+          printf '%s' "$AUTHOR" | grep -Eq '^[A-Za-z0-9-]{1,39}$'
+          # HEAD is the merge of the pull request into its base: this diff is exactly the pull request's change.
+          git -C pr diff --name-status --no-renames HEAD^1 HEAD > files.txt
+          T=$(openssl rand -hex 16); echo "::stop-commands::$T"; cat files.txt; echo "::$T::"
+          if grep -vq '^A' files.txt; then echo "::error::a contribution only adds files"; exit 1; fi
+          cut -f2 files.txt > paths.txt
+          if grep -Evq '^(evidence/physics/[a-z0-9-]+/[A-Za-z0-9-]+-[0-9]+/[A-Za-z0-9_.-]+|physics/(statements|proofs)/[a-z0-9-]+\.lean)$' paths.txt; then
+            echo "::error::unexpected file names"; exit 1
+          fi
+          # the folder of a certified or reproducible contribution (the format check ensures there is only one)
+          echo "dir=$(grep -m1 '^evidence/physics/' paths.txt | xargs -r dirname)" >> "$GITHUB_OUTPUT"
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+          echo "author=$AUTHOR" >> "$GITHUB_OUTPUT"
+      - name: Format check (tools/physics_evidence_check.py from main)
+        env:
+          AUTHOR: ${{ steps.files.outputs.author }}
+          ID: ${{ steps.files.outputs.id }}
+        run: |
+          echo "::stop-commands::$(openssl rand -hex 16)"
+          xargs -a paths.txt -d '\n' python3 -I base/tools/physics_evidence_check.py --root pr --author "$AUTHOR" --problem "$ID"
+      - name: Re-run in a sandbox and compare with the claim (certified and reproducible contracts)
+        env:
+          ID: ${{ steps.files.outputs.id }}
+          D: ${{ steps.files.outputs.dir }}
+        run: |
+          set -euo pipefail
+          V=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['verify'])" "base/content/physics/problems/$ID.json")
+          case "$V" in
+            certified|reproducible)
+              [ -n "$D" ] || { echo "::error::no evidence folder"; exit 1; }
+              echo "::stop-commands::$(openssl rand -hex 16)"
+              PHYSICS_SANDBOX=docker bash base/tools/physics_run.sh "pr/$D" | tee run.txt
+              { echo "### Physics check: $V"; echo; sed 's/^/    /' run.txt; } >> "$GITHUB_STEP_SUMMARY";;
+            *) echo "The $V contract is checked by people (review) or by the Lean pipeline; nothing to re-run here." | tee -a "$GITHUB_STEP_SUMMARY";;
+          esac

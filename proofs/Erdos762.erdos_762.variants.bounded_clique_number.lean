@@ -1,314 +1,204 @@
 import FormalConjectures.ErdosProblems.«762»
 
-/-! A bounded collection of clique classes suffices in any minimum cocoloring. -/
+namespace Erdos762
 
-open SimpleGraph
+universe u
 
-namespace Erdos762Aux
-
-private def threshold (k : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | m + 1 => k * threshold k m + 1
-
-/-- Select successively from a largest remaining color class. -/
-private lemma stableSequence {A C : Type*} [Fintype C] (label : A → A → C)
-    (m : ℕ) (S : Finset A) (hS : threshold (Fintype.card C) m < S.card) :
-    ∃ a : Fin m ↪ A, (∀ i, a i ∈ S) ∧ ∃ c : Fin m → C,
-      ∀ i j, i < j → label (a i) (a j) = c i := by
+theorem ramsey (a b : ℕ) : ∃ R : ℕ, ∀ (V : Type u) (G : SimpleGraph V) (s : Finset V),
+    R ≤ s.card →
+    (∃ t ⊆ s, t.card = a ∧ G.IsClique (t : Set V)) ∨
+    (∃ t ⊆ s, t.card = b ∧ (t : Set V).Pairwise fun u v => ¬ G.Adj u v) := by
   classical
-  induction m generalizing S with
-  | zero =>
-    exact ⟨⟨Fin.elim0, fun i => i.elim0⟩, fun i => i.elim0, Fin.elim0, fun i => i.elim0⟩
-  | succ m ih =>
-    have hpos : 0 < S.card := Nat.zero_le _ |>.trans_lt hS
-    obtain ⟨x, hx⟩ := Finset.card_pos.mp hpos
-    have hc : (S.erase x).card = S.card - 1 := Finset.card_erase_of_mem hx
-    rw [threshold] at hS
-    obtain ⟨d, _, hd⟩ := Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to
-      (s := S.erase x) (t := Finset.univ) (f := label x)
-      (n := threshold (Fintype.card C) m) (fun _ _ => Finset.mem_univ _)
-      (by rw [Finset.card_univ, hc]; omega)
-    obtain ⟨a, ha, c, hlabel⟩ := ih _ hd
-    have hmem (i : Fin m) := Finset.mem_filter.mp (ha i)
-    have hnew : x ∉ Set.range a := by
-      rintro ⟨i, hi⟩
-      exact (Finset.mem_erase.mp (hmem i).1).1 hi
-    refine ⟨⟨Fin.cons x a, Fin.cons_injective_iff.mpr ⟨hnew, a.injective⟩⟩, ?_,
-      Fin.cons d c, ?_⟩
-    · intro i
-      refine Fin.cases hx (fun j => ?_) i
-      exact Finset.mem_of_mem_erase (hmem j).1
-    · intro i j hij
-      refine Fin.cases ?_ (fun i => ?_) i hij
-      · refine Fin.cases (by simp) (fun j _ => ?_) j
-        exact (hmem j).2
-      · refine Fin.cases (by simp) (fun j hij => ?_) j
-        exact hlabel i j (Fin.succ_lt_succ_iff.mp hij)
+  induction a generalizing b with
+  | zero => exact ⟨0, fun V G s _ => Or.inl ⟨∅, Finset.empty_subset _, rfl, by simp⟩⟩
+  | succ a iha =>
+    induction b with
+    | zero => exact ⟨0, fun V G s _ => Or.inr ⟨∅, Finset.empty_subset _, rfl, by simp⟩⟩
+    | succ b ihb =>
+      obtain ⟨R1, h1⟩ := iha (b + 1)
+      obtain ⟨R2, h2⟩ := ihb
+      refine ⟨R1 + R2 + 1, fun V G s hs => ?_⟩
+      have hne : s.Nonempty := Finset.card_pos.1 (by omega)
+      obtain ⟨v, hv⟩ := hne
+      set N := (s.erase v).filter (fun x => G.Adj v x) with hN
+      set M := (s.erase v).filter (fun x => ¬ G.Adj v x) with hM
+      have hcard : N.card + M.card = s.card - 1 := by
+        rw [hN, hM, Finset.card_filter_add_card_filter_not, Finset.card_erase_of_mem hv]
+      have hNs : N ⊆ s := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
+      have hMs : M ⊆ s := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
+      have hvN : v ∉ N := fun h => Finset.notMem_erase v s (Finset.mem_of_mem_filter _ h)
+      have hvM : v ∉ M := fun h => Finset.notMem_erase v s (Finset.mem_of_mem_filter _ h)
+      rcases Nat.lt_or_ge N.card R1 with hlt | hge
+      · have hM2 : R2 ≤ M.card := by omega
+        rcases h2 V G M hM2 with ⟨t, htM, htc, htcl⟩ | ⟨t, htM, htc, hti⟩
+        · exact Or.inl ⟨t, htM.trans hMs, htc, htcl⟩
+        · refine Or.inr ⟨insert v t, ?_, ?_, ?_⟩
+          · exact Finset.insert_subset hv (htM.trans hMs)
+          · rw [Finset.card_insert_of_notMem (fun h => hvM (htM h)), htc]
+          · rw [Finset.coe_insert]
+            refine hti.insert fun x hx _ => ?_
+            have hx' := (Finset.mem_filter.1 (htM hx)).2
+            exact ⟨hx', fun h => hx' h.symm⟩
+      · rcases h1 V G N hge with ⟨t, htN, htc, htcl⟩ | ⟨t, htN, htc, hti⟩
+        · refine Or.inl ⟨insert v t, ?_, ?_, ?_⟩
+          · exact Finset.insert_subset hv (htN.trans hNs)
+          · rw [Finset.card_insert_of_notMem (fun h => hvN (htN h)), htc]
+          · rw [Finset.coe_insert]
+            exact htcl.insert fun x hx _ => (Finset.mem_filter.1 (htN hx)).2
+        · exact Or.inr ⟨t, htN.trans hNs, htc, hti⟩
 
-private lemma homogeneous {A C : Type*} [Fintype A] [Fintype C] (label : A → A → C)
-    (n : ℕ) (hA : threshold (Fintype.card C) (Fintype.card C * n + 1) < Fintype.card A) :
-    ∃ a : Fin n ↪ A, ∃ d : C, ∀ i j, i < j → label (a i) (a j) = d := by
+lemma color_finset {V : Type u} (G : SimpleGraph V) (n R : ℕ) (hn : 0 < n)
+    (hR : ∀ s : Finset V, R ≤ s.card →
+      ∃ t ⊆ s, t.card = n ∧ (t : Set V).Pairwise fun u v => ¬ G.Adj u v) :
+    ∀ (k : ℕ) (s : Finset V), s.card = k →
+      ∃ c : V → ℕ, (∀ u ∈ s, ∀ v ∈ s, G.Adj u v → c u ≠ c v) ∧
+        ∀ v ∈ s, c v < s.card / n + R := by
   classical
-  let m := Fintype.card C * n + 1
-  obtain ⟨a, _, c, hc⟩ := stableSequence label m Finset.univ (by simpa [m] using hA)
-  obtain ⟨d, _, hd⟩ := Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to
-    (s := Finset.univ) (t := Finset.univ) (f := c) (n := n)
-    (fun _ _ => Finset.mem_univ _) (by simp [m])
-  obtain ⟨J, hJ, hcard⟩ := Finset.exists_subset_card_eq hd.le
-  let e := J.orderEmbOfFin hcard
-  refine ⟨e.toEmbedding.trans a, d, fun i j hij => ?_⟩
-  have hi := Finset.mem_filter.mp (hJ (J.orderEmbOfFin_mem hcard i))
-  exact (hc (e i) (e j) (e.strictMono hij)).trans hi.2
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    intro s hs
+    rcases Nat.lt_or_ge s.card R with hlt | hge
+    · refine ⟨fun v => if h : v ∈ s then (s.equivFin ⟨v, h⟩ : ℕ) else 0, ?_, ?_⟩
+      · intro u hu v hv hadj heq
+        simp only [dif_pos hu, dif_pos hv] at heq
+        have := s.equivFin.injective (Fin.ext heq)
+        exact G.ne_of_adj hadj (congrArg Subtype.val this)
+      · intro v hv
+        simp only [dif_pos hv]
+        have h1 := (s.equivFin ⟨v, hv⟩).isLt
+        exact lt_of_lt_of_le (lt_trans h1 hlt) (Nat.le_add_left _ _)
+    · obtain ⟨t, hts, htc, hti⟩ := hR s hge
+      have hcard : (s \ t).card = s.card - n := by
+        rw [Finset.card_sdiff_of_subset hts, htc]
+      have hnle : n ≤ s.card := htc ▸ Finset.card_le_card hts
+      obtain ⟨c', hc1, hc2⟩ := ih (s \ t).card (by omega) (s \ t) rfl
+      refine ⟨fun v => if v ∈ t then (s \ t).card / n + R else c' v, ?_, ?_⟩
+      · intro u hu v hv hadj heq
+        by_cases hut : u ∈ t <;> by_cases hvt : v ∈ t
+        · exact hti hut hvt (G.ne_of_adj hadj) hadj
+        · simp only [if_pos hut, if_neg hvt] at heq
+          have := hc2 v (Finset.mem_sdiff.2 ⟨hv, hvt⟩)
+          omega
+        · simp only [if_neg hut, if_pos hvt] at heq
+          have := hc2 u (Finset.mem_sdiff.2 ⟨hu, hut⟩)
+          omega
+        · simp only [if_neg hut, if_neg hvt] at heq
+          exact hc1 u (Finset.mem_sdiff.2 ⟨hu, hut⟩) v (Finset.mem_sdiff.2 ⟨hv, hvt⟩) hadj heq
+      · intro v hv
+        have hdiv : s.card / n = (s \ t).card / n + 1 := by
+          have h1 : s.card = (s \ t).card + n := by omega
+          rw [h1, Nat.add_div_right _ hn]
+        by_cases hvt : v ∈ t
+        · simp only [if_pos hvt]
+          omega
+        · simp only [if_neg hvt]
+          have := hc2 v (Finset.mem_sdiff.2 ⟨hv, hvt⟩)
+          omega
 
-private def IndependentClass {V C : Type*} (G : SimpleGraph V) (color : V → C) (i : C) :=
-  ∀ x y, color x = i → color y = i → ¬ G.Adj x y
-
-private def CompleteClass {V C : Type*} (G : SimpleGraph V) (color : V → C) (i : C) :=
-  ∀ x y, color x = i → color y = i → x ≠ y → G.Adj x y
-
-private lemma cocolorable_iff_classes {V : Type*} (G : SimpleGraph V) (k : ℕ) :
-    G.Cocolorable k ↔ ∃ color : V → Fin k,
-      ∀ i, IndependentClass G color i ∨ CompleteClass G color i := by
-  unfold SimpleGraph.Cocolorable
-  apply exists_congr
-  intro color
-  apply forall_congr'
-  intro i
-  apply or_congr
-  · rw [SimpleGraph.eq_bot_iff_forall_not_adj]
-    constructor
-    · intro h x y hx hy
-      exact h ⟨x, hx⟩ ⟨y, hy⟩
-    · rintro h ⟨x, hx⟩ ⟨y, hy⟩
-      exact h x y hx hy
-  · constructor
-    · intro h x y hx hy hxy
-      have ht : (⊤ : SimpleGraph {v | color v = i}).Adj ⟨x, hx⟩ ⟨y, hy⟩ :=
-        fun h => hxy (congrArg Subtype.val h)
-      rw [← h] at ht
-      exact ht
-    · intro h
-      apply top_unique
-      rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
-      exact h x y hx hy (fun e => hxy (Subtype.ext e))
-
-private lemma cocolorable_of_classes {V C : Type*} [Fintype C] {G : SimpleGraph V}
-    (color : V → C) (h : ∀ i, IndependentClass G color i ∨ CompleteClass G color i) :
-    G.Cocolorable (Fintype.card C) := by
-  let e := Fintype.equivFin C
-  refine (cocolorable_iff_classes G _).mpr ⟨e ∘ color, fun i => ?_⟩
-  rcases h (e.symm i) with hi | hi
-  · exact Or.inl fun x y hx hy =>
-      hi x y (e.injective (hx.trans (e.apply_symm_apply i).symm))
-        (e.injective (hy.trans (e.apply_symm_apply i).symm))
-  · exact Or.inr fun x y hx hy =>
-      hi x y (e.injective (hx.trans (e.apply_symm_apply i).symm))
-        (e.injective (hy.trans (e.apply_symm_apply i).symm))
-
-private lemma no_clique_embedding {V : Type*} {G : SimpleGraph V} {n : ℕ}
-    (hf : G.CliqueFree n) (e : Fin n ↪ V) (he : ∀ i j, i ≠ j → G.Adj (e i) (e j)) :
-    False := by
+theorem solution (n : ℕ) (hn : 2 < n) :
+    ∃ f : ℕ, ∀ (V : Type*) [Fintype V] (G : SimpleGraph V),
+      G.CliqueFree n → G.chromaticNumber ≤ G.cochromaticNumber + f := by
   classical
-  apply hf (Finset.univ.map e)
-  rw [isNClique_iff]
-  refine ⟨?_, by simp⟩
-  intro x hx y hy hxy
-  obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hx
-  obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hy
-  exact he i j (fun h => hxy (congrArg e h))
-
-private lemma completeClass_small {V C : Type*} [Fintype V] {G : SimpleGraph V} {n : ℕ}
-    (hf : G.CliqueFree n) {color : V → C} {i : C}
-    [Fintype {v // color v = i}] (hi : CompleteClass G color i) :
-    Fintype.card {v // color v = i} ≤ n - 1 := by
-  by_contra! h
-  have hcard : Fintype.card (Fin n) ≤ Fintype.card {v // color v = i} := by
-    rw [Fintype.card_fin]
-    omega
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hcard
-  exact no_clique_embedding hf (e.trans ⟨Subtype.val, Subtype.val_injective⟩)
-    (fun a b hab => hi _ _ (e a).property (e b).property
-      (fun eq => hab (e.injective (Subtype.ext eq))))
-
-end Erdos762Aux
-
-namespace Erdos762Aux
-
-private lemma optimal_coloring {V : Type*} [Fintype V] (G : SimpleGraph V) :
-    ∃ k : ℕ, G.Cocolorable k ∧ G.cochromaticNumber = k ∧
-      ∀ t : ℕ, G.Cocolorable t → k ≤ t := by
-  classical
-  have hex : ∃ k, G.Cocolorable k := by
-    obtain ⟨c, hc⟩ := (colorable_iff_induce_eq_bot G _).mp G.colorable_of_fintype
-    exact ⟨_, c, fun i => Or.inl (hc i)⟩
-  refine ⟨Nat.find hex, Nat.find_spec hex, ?_, fun t ht => Nat.find_min' hex ht⟩
-  apply le_antisymm
-  · exact iInf₂_le (Nat.find hex) (Nat.find_spec hex)
-  · apply le_iInf₂
-    intro t ht
-    exact_mod_cast (Nat.find_min' hex ht)
-
-private lemma chromatic_le_card_of_coloring {V C : Type*} [Fintype C] {G : SimpleGraph V}
-    (c : V → C) (hc : ∀ a b, G.Adj a b → c a ≠ c b) :
-    G.chromaticNumber ≤ Fintype.card C := by
-  let e := Fintype.equivFin C
-  exact chromaticNumber_le_iff_colorable.mpr
-    ⟨⟨e ∘ c, fun h he => hc _ _ h (e.injective he)⟩⟩
-
-end Erdos762Aux
-
-open Erdos762Aux
-
-theorem OMA.solution : type_of% @Erdos762.erdos_762.variants.bounded_clique_number := by
-  classical
-  intro n hn
-  let R := threshold (Fintype.card (Option (Fin (n - 1))))
-    (Fintype.card (Option (Fin (n - 1))) * n + 1)
-  refine ⟨R * (n - 1), ?_⟩
-  intro V _ G hf
-  obtain ⟨k, hk, hnum, hmin⟩ := optimal_coloring G
-  obtain ⟨c, hc⟩ := (cocolorable_iff_classes G k).mp hk
-  let Bad := {i : Fin k // ¬IndependentClass G c i}
-  let _ : Fintype Bad := inferInstanceAs (Fintype {i : Fin k // ¬IndependentClass G c i})
-  have hComplete (i : Bad) : CompleteClass G c i.val := (hc i.val).resolve_left i.property
-  have hEmb (i : Bad) : Nonempty ({v // c v = i.val} ↪ Fin (n - 1)) := by
-    apply Function.Embedding.nonempty_of_card_le
-    rw [Fintype.card_fin]
-    exact completeClass_small hf (hComplete i)
-  let index (i : Bad) : {v // c v = i.val} ↪ Fin (n - 1) := Classical.choice (hEmb i)
-  let slot (v : V) : Fin (n - 1) :=
-    if h : ¬IndependentClass G c (c v) then index ⟨c v, h⟩ ⟨v, rfl⟩ else ⟨0, by omega⟩
-  have slot_injective {x y : V} (h : c x = c y) (hb : ¬IndependentClass G c (c x))
-      (hs : slot x = slot y) : x = y := by
-    have hslot (v : V) (i : Bad) (hv : c v = i.val) : slot v = index i ⟨v, hv⟩ := by
-      rcases i with ⟨i, hi⟩
-      dsimp at hv
-      subst i
-      simp [slot, hi]
-    let i : Bad := ⟨c x, hb⟩
-    have he : index i ⟨x, rfl⟩ = index i ⟨y, h.symm⟩ :=
-      (hslot x i rfl).symm.trans (hs.trans (hslot y i h.symm))
-    exact congrArg Subtype.val ((index i).injective he)
-  -- A conflict is an edge whose endpoints have the same index in their respective classes.
-  let Conflict (i j : Bad) (d : Fin (n - 1)) :=
-    ∃ x y, c x = i.val ∧ c y = j.val ∧ slot x = d ∧ slot y = d ∧ G.Adj x y
-  let label (i j : Bad) : Option (Fin (n - 1)) :=
-    if h : ∃ d, Conflict i j d then some (Classical.choose h) else none
-  have conflict_of_some {i j : Bad} {d : Fin (n - 1)}
-      (h : label i j = some d) : Conflict i j d := by
-    unfold label at h
-    split at h
-    · rename_i hex
-      exact (Option.some.inj h) ▸ Classical.choose_spec hex
-    · contradiction
-  have no_conflict_of_none {i j : Bad} (h : label i j = none) (d : Fin (n - 1)) :
-      ¬Conflict i j d := by
-    intro hd
-    simp [label, show ∃ d, Conflict i j d from ⟨d, hd⟩] at h
-  have hBad : Fintype.card Bad ≤ R := by
-    by_contra! hlarge
-    obtain ⟨sel, d, hsel⟩ := homogeneous label n hlarge
-    cases d with
-    | some d =>
-      -- A shared conflict index gives one vertex per class and a clique on them.
-      have hTarget (a : Fin n) : ∃ x, c x = (sel a).val ∧ slot x = d := by
-        have hzero : 0 < n := by omega
-        let o : Fin n := ⟨0, hzero⟩
-        let p : Fin n := ⟨1, by omega⟩
-        by_cases ha : a = o
-        · obtain ⟨x, y, hx, _, hxd, _, _⟩ := conflict_of_some (hsel a p (by subst a; change 0 < 1; omega))
-          exact ⟨x, hx, hxd⟩
-        · obtain ⟨x, y, _, hy, _, hyd, _⟩ := conflict_of_some (hsel o a (by
-            change 0 < a.val
-            have hz : a.val ≠ 0 := fun hv => ha (Fin.ext hv)
-            omega))
-          exact ⟨y, hy, hyd⟩
-      choose f hfColor hfSlot using hTarget
-      have hsel_inj : Function.Injective (fun i => (sel i).val) :=
-        Subtype.val_injective.comp sel.injective
-      have hfinj : Function.Injective f := fun a b hab =>
-        hsel_inj ((hfColor a).symm.trans ((congrArg c hab).trans (hfColor b)))
-      have hadj (a b : Fin n) (hab : a < b) : G.Adj (f a) (f b) := by
-        obtain ⟨x, y, hx, hy, hxd, hyd, hxy⟩ := conflict_of_some (hsel a b hab)
-        have hxb : ¬IndependentClass G c (c x) := hx.symm ▸ (sel a).property
-        have hyb : ¬IndependentClass G c (c y) := hy.symm ▸ (sel b).property
-        have heq₁ := slot_injective (hx.trans (hfColor a).symm) hxb (hxd.trans (hfSlot a).symm)
-        have heq₂ := slot_injective (hy.trans (hfColor b).symm) hyb (hyd.trans (hfSlot b).symm)
-        simpa only [heq₁, heq₂] using hxy
-      apply no_clique_embedding hf ⟨f, hfinj⟩
-      intro a b hab
-      rcases lt_or_gt_of_ne hab with hab | hab
-      · exact hadj a b hab
-      · exact (hadj b a hab).symm
-    | none =>
-      -- Regroup the selected classes by index, using fewer colors.
-      let e : Fin n ↪ Fin k := sel.trans ⟨Subtype.val, Subtype.val_injective⟩
-      let Rest := {i : Fin k // i ∉ Set.range e}
-      let _ : Fintype Rest := inferInstanceAs (Fintype {i : Fin k // i ∉ Set.range e})
-      let recolor (v : V) : Rest ⊕ Fin (n - 1) :=
-        if h : c v ∈ Set.range e then Sum.inr (slot v) else Sum.inl ⟨c v, h⟩
-      have hrest : Fintype.card Rest = k - n := by
-        rw [show Fintype.card Rest = Fintype.card (Fin k) -
-            Fintype.card {i : Fin k // i ∈ Set.range e} from Fintype.card_subtype_compl _]
-        rw [Fintype.card_fin, ← Fintype.card_congr (Equiv.ofInjective e e.injective), Fintype.card_fin]
-      have h_recolor : G.Cocolorable (Fintype.card (Rest ⊕ Fin (n - 1))) := by
-        apply cocolorable_of_classes recolor
-        intro i
-        cases i with
-        | inl i =>
-          have heq (v : V) (h : recolor v = Sum.inl i) : c v = i.val := by
-            unfold recolor at h
-            split at h
-            · contradiction
-            · exact congrArg Subtype.val (Sum.inl.inj h)
-          rcases hc i.val with hi | hi
-          · exact Or.inl fun x y hx hy => hi x y (heq x hx) (heq y hy)
-          · exact Or.inr fun x y hx hy => hi x y (heq x hx) (heq y hy)
-        | inr j =>
-          have heq (v : V) (h : recolor v = Sum.inr j) :
-              c v ∈ Set.range e ∧ slot v = j := by
-            unfold recolor at h
-            split at h
-            · rename_i hv
-              exact ⟨hv, Sum.inr.inj h⟩
-            · contradiction
-          refine Or.inl fun x y hx hy hxy => ?_
-          obtain ⟨⟨a, ha⟩, hxa⟩ := heq x hx
-          obtain ⟨⟨b, hb⟩, hyb⟩ := heq y hy
-          change (sel a).val = c x at ha
-          change (sel b).val = c y at hb
-          rcases lt_trichotomy a b with hab | hab | hab
-          · exact no_conflict_of_none (hsel a b hab) j ⟨x, y, ha.symm, hb.symm, hxa, hyb, hxy⟩
-          · subst b
-            exact hxy.ne (slot_injective (ha.symm.trans hb) (ha ▸ (sel a).property)
-              (hxa.trans hyb.symm))
-          · exact no_conflict_of_none (hsel b a hab) j ⟨y, x, hb.symm, ha.symm, hyb, hxa, hxy.symm⟩
-      have hn_le : n ≤ k := by simpa using Fintype.card_le_of_embedding e
-      have hle := hmin _ h_recolor
-      rw [Fintype.card_sum, hrest, Fintype.card_fin] at hle
+  obtain ⟨R, hR⟩ := ramsey n n
+  refine ⟨R, fun V _ G hG => ?_⟩
+  have key : ∀ z : ℕ, G.Cocolorable z → G.chromaticNumber ≤ (z : ℕ∞) + R := by
+    intro z hz
+    obtain ⟨col, hcol⟩ := hz
+    set K : Finset (Fin z) := Finset.univ.filter (fun i => G.induce {v | col v = i} ≠ ⊥) with hK
+    have hindep : ∀ u v, col u = col v → col u ∉ K → ¬ G.Adj u v := by
+      intro u v huv hu hadj
+      have hbot : G.induce {w | col w = col u} = ⊥ := by
+        by_contra h
+        exact hu (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
+      have h1 : (G.induce {w | col w = col u}).Adj ⟨u, rfl⟩ ⟨v, huv.symm⟩ := hadj
+      rw [hbot] at h1
+      exact h1
+    have hclique : ∀ u v, col u = col v → col u ∈ K → u ≠ v → G.Adj u v := by
+      intro u v huv hu hne
+      have htop : G.induce {w | col w = col u} = ⊤ := by
+        rcases hcol (col u) with h | h
+        · exact absurd h (Finset.mem_filter.1 hu).2
+        · exact h
+      have h1 : (G.induce {w | col w = col u}).Adj ⟨u, rfl⟩ ⟨v, huv.symm⟩ := by
+        rw [htop, SimpleGraph.top_adj]
+        intro h
+        exact hne (congrArg Subtype.val h)
+      exact h1
+    have hsize : ∀ i ∈ K, (Finset.univ.filter (fun v => col v = i)).card < n := by
+      intro i hi
+      by_contra hge
+      rw [not_lt] at hge
+      obtain ⟨t, ht, htc⟩ := Finset.exists_subset_card_eq hge
+      refine hG t ⟨?_, htc⟩
+      intro u hu v hv hne
+      have hu' := (Finset.mem_filter.1 (ht hu)).2
+      have hv' := (Finset.mem_filter.1 (ht hv)).2
+      exact hclique u v (hu'.trans hv'.symm) (by rw [hu']; exact hi) hne
+    set W : Finset V := Finset.univ.filter (fun v => col v ∈ K) with hW
+    have hWcard : W.card ≤ n * K.card := by
+      have hsub : W ⊆ K.biUnion (fun i => Finset.univ.filter (fun v => col v = i)) := by
+        intro v hv
+        exact Finset.mem_biUnion.2 ⟨col v, (Finset.mem_filter.1 hv).2,
+          Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩⟩
+      calc W.card ≤ (K.biUnion (fun i => Finset.univ.filter (fun v => col v = i))).card :=
+            Finset.card_le_card hsub
+        _ ≤ ∑ i ∈ K, (Finset.univ.filter (fun v => col v = i)).card := Finset.card_biUnion_le
+        _ ≤ ∑ i ∈ K, n := Finset.sum_le_sum fun i hi => (hsize i hi).le
+        _ = n * K.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+    have hWdiv : W.card / n ≤ K.card := Nat.div_le_of_le_mul hWcard
+    have hRn : ∀ s : Finset V, R ≤ s.card →
+        ∃ t ⊆ s, t.card = n ∧ (t : Set V).Pairwise fun u v => ¬ G.Adj u v := by
+      intro s hs
+      rcases hR V G s hs with ⟨t, hts, htc, hcl⟩ | h
+      · exact absurd ⟨hcl, htc⟩ (hG t)
+      · exact h
+    obtain ⟨c, hc1, hc2⟩ := color_finset G n R (by omega) hRn W.card W rfl
+    have hc3 : ∀ v ∈ W, c v < K.card + R := fun v hv => by
+      have := hc2 v hv
       omega
-  let Vert := {v : V // ¬IndependentClass G c (c v)}
-  let _ : Fintype Vert := inferInstanceAs (Fintype {v : V // ¬IndependentClass G c (c v)})
-  let pack (v : Vert) : Bad × Fin (n - 1) := (⟨c v.val, v.property⟩, slot v.val)
-  have hpack : Function.Injective pack := by
-    intro x y h
-    apply Subtype.ext
-    exact slot_injective (congrArg (fun p => p.1.val) h) x.property (congrArg Prod.snd h)
-  have hVert : Fintype.card Vert ≤ R * (n - 1) := by
-    have h := Fintype.card_le_of_injective pack hpack
-    rw [Fintype.card_prod, Fintype.card_fin] at h
-    exact h.trans (Nat.mul_le_mul_right _ hBad)
-  let recolor (v : V) : Fin k ⊕ Vert :=
-    if h : ¬IndependentClass G c (c v) then Sum.inr ⟨v, h⟩ else Sum.inl (c v)
-  have hProper (x y : V) (hxy : G.Adj x y) (h : recolor x = recolor y) : False := by
-    unfold recolor at h
-    split at h <;> split at h
-    · exact hxy.ne (congrArg Subtype.val (Sum.inr.inj h))
-    · contradiction
-    · contradiction
-    · rename_i hx hy
-      exact (not_not.mp hx) x y rfl (Sum.inl.inj h).symm hxy
-  have hχ := chromatic_le_card_of_coloring recolor hProper
-  rw [hnum]
-  rw [Fintype.card_sum, Fintype.card_fin] at hχ
-  exact hχ.trans (by exact_mod_cast Nat.add_le_add_left hVert k)
+    have hmemW : ∀ v, col v ∈ K → v ∈ W := fun v h =>
+      Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩
+    let fcol : V → {i : Fin z // i ∉ K} ⊕ Fin (K.card + R) := fun v =>
+      if h : col v ∈ K then Sum.inr ⟨c v, hc3 v (hmemW v h)⟩ else Sum.inl ⟨col v, h⟩
+    have hvalid : ∀ u v, G.Adj u v → fcol u ≠ fcol v := by
+      intro u v hadj heq
+      by_cases hu : col u ∈ K <;> by_cases hv : col v ∈ K
+      · simp only [fcol, dif_pos hu, dif_pos hv, Sum.inr.injEq, Fin.mk.injEq] at heq
+        exact hc1 u (hmemW u hu) v (hmemW v hv) hadj heq
+      · simp [fcol, dif_pos hu, dif_neg hv] at heq
+      · simp [fcol, dif_neg hu, dif_pos hv] at heq
+      · simp only [fcol, dif_neg hu, dif_neg hv, Sum.inl.injEq, Subtype.mk.injEq] at heq
+        exact hindep u v heq hu hadj
+    have hcolorable := (SimpleGraph.Coloring.mk fcol (fun {u v} h => hvalid u v h)).colorable
+    have h1 : Fintype.card {i : Fin z // i ∉ K} = z - K.card := by
+      rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe]
+    have h2 : K.card ≤ z := by simpa using Finset.card_le_univ K
+    have hcard : Fintype.card ({i : Fin z // i ∉ K} ⊕ Fin (K.card + R)) = z + R := by
+      rw [Fintype.card_sum, h1, Fintype.card_fin]
+      omega
+    rw [hcard] at hcolorable
+    have := hcolorable.chromaticNumber_le
+    exact_mod_cast this
+  rcases eq_or_ne G.cochromaticNumber ⊤ with htop | hfin
+  · rw [htop]
+    simp
+  · obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hfin
+    have hlt : G.cochromaticNumber < ((k + 1 : ℕ) : ℕ∞) := by
+      rw [← hk]
+      exact_mod_cast Nat.lt_succ_self k
+    unfold SimpleGraph.cochromaticNumber at hlt
+    rw [iInf_lt_iff] at hlt
+    obtain ⟨z, hz⟩ := hlt
+    rw [iInf_lt_iff] at hz
+    obtain ⟨hzc, hzk⟩ := hz
+    have hzk' : z ≤ k := by
+      have : z < k + 1 := by exact_mod_cast hzk
+      omega
+    calc G.chromaticNumber ≤ (z : ℕ∞) + R := key z hzc
+      _ ≤ (k : ℕ∞) + R := by gcongr
+      _ = G.cochromaticNumber + R := by rw [hk]
+
+end Erdos762
+
+theorem OMA.solution : type_of% @Erdos762.erdos_762.variants.bounded_clique_number := @Erdos762.solution

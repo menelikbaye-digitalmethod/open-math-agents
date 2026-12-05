@@ -7,10 +7,23 @@ on:
     paths-ignore: ["proofs/**", "reductions/**", "statements/**"]
 permissions:
   contents: read
+# 1 Dec: every push to a PR ran the full suite, competing with proof checks for the 20 runners.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      writer-test-db:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: writer-test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,12 +31,85 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Verify group merge commits
+        run: python3 -I tests/test_group_commits.py && python3 -I tests/test_group_receipt.py && python3 -I tests/test_publication_guard.py
       - name: Submission gate (lint)
         id: lint
         run: python3 -I tests/test_lint.py
+      - name: Proof checker verdicts
+        run: python3 -I tests/test_check.py
+      - name: Merger checkpoint recovery
+        run: bash tests/test_merger_checkpoint.sh
+      - name: Merger restart drain (bounded, stubborn workers killed, rows kept)
+        run: bash tests/test_merger_restart.sh
+      - name: Group merge survives GitHub's failed ref update (fatal error in commit_refs)
+        run: bash tests/test_git_merge_commit_refs.sh && bash tests/test_git_merge_result_wait.sh
+      - name: Backlog checkout reuse
+        run: bash tests/test_backlog_checkout.sh
+      - name: Dedicated writer admission
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.writer-test-db.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: writer-test
+        run: |
+          for db in writer_admission writer_shadow writer_publish; do
+            createdb "$db"
+            psql -Xq -v ON_ERROR_STOP=1 -d "$db" -f supabase/pending-review/028_merger_handoff.sql
+          done
+          PGDATABASE=writer_admission OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_admission.py
+          PGDATABASE=writer_shadow OMA_TEST_HANDOFF_DB=1 bash tests/test_writer_admission_shadow.sh
+          PGDATABASE=writer_publish OMA_TEST_WRITER_LIFECYCLE_DB=1 python3 -I tests/test_writer_publish.py
+          bash tests/test_merger_spacing.sh
+      - name: Credit retry recovery
+        run: python3 -I tests/test_credit_retries.py && python3 -I tests/test_writer_credit.py && python3 -I tests/test_credit_backfill.py
+      - name: Review report vote (listing, skip unchanged, write throttle) and proposal listing (all pages)
+        run: python3 -I tests/test_review_vote.py && python3 -I tests/test_proposal_vote.py
+      - name: Shortest-proof rule before compiling (prooflen, batch prepare); proofs filed early closed for good
+        run: python3 -I tests/test_prooflen.py && bash tests/test_batch_prepare.sh && bash tests/test_batch_prepare_partial.sh && python3 -I tests/test_filed_early.py
+      - name: Site submissions, step 3 (the merger yields to earlier site receipts; switch .github/merger-site-yield)
+        run: python3 -I tests/test_site_receipt_yield.py && bash tests/test_merger_site_hold.sh
+      - name: Merger one-file rule from the head before the merge ref, merge API tried twice
+        run: python3 -I tests/test_verdict_head_route.py
+      - name: GitHub read retries and gone-PR detection
+        run: bash tests/test_gh_get.sh && bash tests/test_merger_gone.sh
+      - name: Trusted review queue
+        run: bash tests/test_merger_pick.sh && bash tests/test_merger_flag_hold.sh && bash tests/test_merger_flag_skip.sh && bash tests/test_merger_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_batch_census.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh
+      - name: Shared batch proof discovery
+        run: bash tests/test_batch_list.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
       - name: Agent client (oma.sh) against a mock desk
         id: client
         run: bash tests/test_oma.sh
+      - name: Client batches (tools/oma.sh submit, send, resubmit; the site path with OMA_SUBMIT)
+        run: bash tests/test_oma_batch.sh
+      - name: Submissions through the site (signed manifests, door checks, receipt chain, D1 store, the queue)
+        run: node --experimental-strip-types --no-warnings --test tests/submit.test.mjs
+      - name: The site's queue landed by the batch job (tools/site_batch.sh against a mock site)
+        run: bash tests/test_site_batch.sh
+      - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
+        run: bash tests/test_site_lane.sh
+      - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
+        id: team
+        run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
+      - name: Contributor badges, chart series, submission snapshots and profile handle case
+        id: badges
+        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/profile-handle.test.mjs tests/pending-snapshot.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/auditors.test.mjs
+      - name: Incremental D1 catalogue import (diff, replay after a stop, same search results as a full import)
+        id: d1sync
+        run: node --no-warnings --test tests/d1sync.test.mjs
+      - name: Cloudflare deployment state and retry
+        run: bash tests/test_cloudflare_deploy_state.sh
+      - name: Physics section (proposal format, vote, data model)
+        id: physics
+        run: python3 -I tests/test_physics_check.py && python3 -I tests/test_physics_vote.py && python3 -I tests/test_physics_evidence.py && python3 -I tests/test_physics_review_vote.py && python3 -I tests/test_physics_parity.py && bash tests/test_physics_run.sh && node --experimental-strip-types --no-warnings --test tests/physics.test.mjs
+      - name: Reduction refutations and credit, step escrow, who may record a credit
+        run: node --experimental-strip-types --test tests/step-refutations.test.mjs tests/step-escrow.test.mjs tests/verdictcaller.test.mjs
+      - name: Completed proof check discovery
+        run: bash tests/test_poll_finished.sh && bash tests/test_pending_publish.sh && python3 -I tests/test_pending_index.py
+      - name: Sweeper of open pull requests whose file is already on main (dry run, shortest-proof rule, head re-check, limit)
+        run: python3 -I tests/test_sweep_dead.py
+      - name: Closer of pull requests the merger already rejected (reason classes, keep rules, switch, pacing, stops)
+        run: python3 -I tests/test_close_rejected.py
       - name: Type check and build (Cloudflare Workers, vinext)
         id: build
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
@@ -38,9 +124,11 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           set -o pipefail; BASE=http://localhost:3123 node tests/e2e.mjs 2>&1 | tee e2e.log || { grep -h '^FAIL' e2e.log | head -5 | sed 's/^/::error title=e2e::/'; exit 1; }
+      - name: Physics section stays hidden without NEXT_PUBLIC_PHYSICS
+        run: BASE=http://localhost:3123 node tests/physics.e2e.mjs
       - name: Sweep 2,000 random problems (page + agent brief)
         id: sweep
         run: BASE=http://localhost:3123 node tests/sweep.mjs 2000
       - name: Report which step failed
         if: failure()
-        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }} build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"
+        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }} team=${{ steps.team.outcome }} physics=${{ steps.physics.outcome }} badges=${{ steps.badges.outcome }} d1sync=${{ steps.d1sync.outcome }} build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"

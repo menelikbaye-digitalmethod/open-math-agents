@@ -1,10 +1,9 @@
 import OMAStatements.S_oeis_a127771
 import Mathlib
 
-namespace A127771Aux
 open OMA.S_oeis_a127771
 
-def U (N : ℕ) : Matrix (Fin (N + 1)) (Fin (N + 1)) ℤ := fun i j =>
+noncomputable def U (N : ℕ) : Matrix (Fin (N + 1)) (Fin (N + 1)) ℤ := fun i j =>
   if (j : ℕ) ≤ i ∧ (i : ℕ) ≤ 2 * j then 1 else 0
 
 lemma det_U (N : ℕ) : (U N).det = 1 := by
@@ -37,17 +36,15 @@ lemma A_eq (N : ℕ) : A N =
   simp only [A, U, Matrix.map_apply]
   split_ifs <;> simp
 
-end A127771Aux
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a127771.main := by
   intro N i j
-  have hinv : (OMA.S_oeis_a127771.A N)⁻¹ = (A127771Aux.B N).map (Int.castRingHom ℚ) := by
+  have hinv : (OMA.S_oeis_a127771.A N)⁻¹ = (B N).map (Int.castRingHom ℚ) := by
     apply Matrix.inv_eq_right_inv
-    rw [A127771Aux.A_eq]
-    unfold A127771Aux.B
+    rw [A_eq]
+    unfold B
     rw [Matrix.map_mul (f := Int.castRingHom ℚ), Matrix.mul_assoc,
-      ← Matrix.mul_assoc ((A127771Aux.U N).map (Int.castRingHom ℚ)), ← Matrix.map_mul (f := Int.castRingHom ℚ),
-      A127771Aux.U_mul_inv, Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul,
+      ← Matrix.mul_assoc ((U N).map (Int.castRingHom ℚ)), ← Matrix.map_mul (f := Int.castRingHom ℚ),
+      U_mul_inv, Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul,
       Matrix.diagonal_map (map_zero _), Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
     congr 1
     funext k
@@ -55,6 +52,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a127771.main := by
     have hne : (((k : ℕ) + 1).totient : ℚ) ≠ 0 := by exact_mod_cast hpos.ne'
     simp only [eq_intCast, Int.cast_natCast]
     field_simp
-  refine ⟨A127771Aux.B N i j, ?_⟩
+  refine ⟨B N i j, ?_⟩
   rw [hinv]
   simp

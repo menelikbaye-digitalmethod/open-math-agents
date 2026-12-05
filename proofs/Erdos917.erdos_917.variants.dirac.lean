@@ -1,342 +1,108 @@
 import FormalConjectures.ErdosProblems.«917»
 
-/-! Dirac's construction: the join of two odd cycles of length `2n+1` is `6`-critical and has
-`(2n+1)^2 + 2(2n+1) = 4n^2+8n+3` edges. The vertex `i` of `Fin (4n+2)` lies on the side `i % 2`
-at the position `i / 2` of the cycle of that side. -/
+/-! Dirac's construction (as in the incumbent): the join of two odd cycles of length `2n+1` on
+`Fin (4n+2)`, vertex `i` on side `i % 2` at position `i / 2`; it is `6`-critical with
+`(2n+1)(2n+3)` edges. Reused from the incumbent: this encoding, the helper turning an `ℕ`-valued
+proper map into a colouring, the `6`-colouring `3 * side + (3-colouring of the cycle)`, the
+edge-deletion colourings (cycle edge: its side gets 2 colours along the cut path; cross edge: both
+endpoints get colour 4 and each side is 2-coloured along its cut path), the odd-cycle induction
+showing each side needs a third colour, the six-colours-in-five contradiction, and counting edges by
+an injective map. New: the graph is `fromRel` of a one-directional relation, vertex criticality is
+reduced to the edge colouring of an edge at that vertex, the top subgraph is handled by `topIso`,
+all colourings are one function checked by `split_ifs` and `omega` (after splitting on the edge direction and on cycle versus cross edge, to save memory) (which also does the pigeonhole on
+`Fin 5`), and the edges are counted with `Nat.card_le_card_of_injective` from
+`Fin (2n+1) × Fin (2n+3)`. -/
 
 open SimpleGraph
 
 namespace OMA
 
-/-- Adjacency along the cycle on the positions `0, …, 2n`. -/
-def cyc (n a b : ℕ) : Prop :=
-  a + 1 = b ∨ b + 1 = a ∨ (a = 0 ∧ b = 2 * n) ∨ (a = 2 * n ∧ b = 0)
+def dg (n : ℕ) : SimpleGraph (Fin (4*n+2)) :=
+  .fromRel fun i j => i.1%2 ≠ j.1%2 ∨ i.1/2+1 = j.1/2 ∨ i.1/2+2*n = j.1/2
 
-/-- Adjacency of the join of the two cycles, on natural numbers. -/
-def adjN (n i j : ℕ) : Prop :=
-  i % 2 ≠ j % 2 ∨ (i % 2 = j % 2 ∧ cyc n (i / 2) (j / 2))
+def g (n u v i : ℕ) : ℕ :=
+  if i%2 = u%2 then
+    if u%2 = v%2 then (i/2 + min 1 (i/2+2+min (u/2) (v/2) - 2*max (u/2) (v/2)))%2
+    else if i/2 = u/2 then 4 else (i/2 + min 1 (i/2-u/2))%2
+  else if u%2 = v%2 then (if i/2 = 2*n then 4 else 2+i/2%2)
+  else if i/2 = v/2 then 4 else 2+(i/2 + min 1 (i/2-v/2))%2
 
-/-- The join of two cycles of length `2n+1`. -/
-def dg (n : ℕ) : SimpleGraph (Fin (4 * n + 2)) where
-  Adj i j := 0 < n ∧ adjN n i.val j.val
-  symm := ⟨fun i j h => ⟨h.1, by
-    have h2 := h.2
-    unfold adjN cyc at *
-    omega⟩⟩
-  loopless := ⟨fun i h => by
-    have h1 := h.1
-    have h2 := h.2
-    unfold adjN cyc at h2
-    omega⟩
-
-/-- A proper `3`-colouring of the odd cycle. -/
-def col3 (n a : ℕ) : ℕ := if a = 2 * n then 2 else a % 2
-
-/-- A proper `6`-colouring of the join. -/
-def c6 (n i : ℕ) : ℕ := 3 * (i % 2) + col3 n (i / 2)
-
-/-- The position `a` read from the position `q` onwards around the cycle. -/
-def shift (n q a : ℕ) : ℕ := if q ≤ a then a - q else a + (2 * n + 1) - q
-
-/-- A `5`-colouring of the join with the vertex `v` removed. -/
-def fv (n v i : ℕ) : ℕ :=
-  if i % 2 = v % 2 then shift n (v / 2) (i / 2) % 2 else 2 + col3 n (i / 2)
-
-/-- The later endpoint of a cycle edge. -/
-def qq (pu pv : ℕ) : ℕ := if pu + 1 = pv then pv else if pv + 1 = pu then pu else 0
-
-/-- The colouring used when the removed edge `uv` lies on one side. -/
-def geS (n q su si pi : ℕ) : ℕ := if si = su then shift n q pi % 2 else 2 + col3 n pi
-
-/-- The colouring used when the removed edge `uv` joins the two sides. -/
-def geC (n su pu pv si pi : ℕ) : ℕ :=
-  if si = su then (if shift n pu pi = 0 then 4 else shift n pu pi % 2)
-  else (if shift n pv pi = 0 then 4 else 2 + shift n pv pi % 2)
-
-/-- A `5`-colouring of the join with the edge `uv` removed. -/
-def ge (n u v i : ℕ) : ℕ :=
-  if u % 2 = v % 2 then geS n (qq (u / 2) (v / 2)) (u % 2) (i % 2) (i / 2)
-  else geC n (u % 2) (u / 2) (v / 2) (i % 2) (i / 2)
-
-lemma c6_lt (n i : ℕ) : c6 n i < 6 := by
-  unfold c6 col3
-  split_ifs <;> omega
-
-lemma c6_ne {n i j : ℕ} (hn : 0 < n) (hi : i < 4 * n + 2) (hj : j < 4 * n + 2)
-    (h : adjN n i j) : c6 n i ≠ c6 n j := by
-  unfold adjN cyc at h
-  unfold c6 col3
-  split_ifs <;> omega
-
-lemma fv_lt (n v i : ℕ) : fv n v i < 5 := by
-  unfold fv col3
-  split_ifs <;> omega
-
-lemma fv_ne {n v i j : ℕ} (hn : 0 < n) (hi : i < 4 * n + 2) (hj : j < 4 * n + 2)
-    (hv : v < 4 * n + 2) (h : adjN n i j) (hiv : i ≠ v) (hjv : j ≠ v) :
-    fv n v i ≠ fv n v j := by
-  unfold adjN cyc at h
-  unfold fv col3 shift
-  split_ifs <;> omega
-
-lemma ge_lt (n u v i : ℕ) : ge n u v i < 5 := by
-  unfold ge geS geC col3
-  split_ifs <;> omega
+lemma glt {n u v i} : g n u v i < 5 := by unfold g; split_ifs <;> omega
 
 set_option maxHeartbeats 4000000 in
-lemma geS_ne {n su pu pv si pi sj pj : ℕ} (hn : 0 < n) (hpu : pu ≤ 2 * n) (hpv : pv ≤ 2 * n)
-    (hpi : pi ≤ 2 * n) (hpj : pj ≤ 2 * n) (hsu : su < 2) (hsi : si < 2) (hsj : sj < 2)
-    (huv : cyc n pu pv) (h : si ≠ sj ∨ (si = sj ∧ cyc n pi pj))
-    (hne : ¬ ((si = su ∧ pi = pu ∧ sj = su ∧ pj = pv) ∨
-      (si = su ∧ pi = pv ∧ sj = su ∧ pj = pu))) :
-    geS n (qq pu pv) su si pi ≠ geS n (qq pu pv) su sj pj := by
-  unfold cyc at h huv
-  unfold geS col3 shift qq
-  rcases huv with huv | huv | huv | huv <;>
-  rcases h with h | ⟨h, h' | h' | h' | h'⟩ <;>
-  split_ifs <;> omega
-
-set_option maxHeartbeats 4000000 in
-lemma geC_ne {n su sv pu pv si pi sj pj : ℕ} (hn : 0 < n) (hpu : pu ≤ 2 * n) (hpv : pv ≤ 2 * n)
-    (hpi : pi ≤ 2 * n) (hpj : pj ≤ 2 * n) (hsu : su < 2) (hsv : sv < 2) (hsi : si < 2)
-    (hsj : sj < 2) (huv : su ≠ sv) (h : si ≠ sj ∨ (si = sj ∧ cyc n pi pj))
-    (hne : ¬ ((si = su ∧ pi = pu ∧ sj = sv ∧ pj = pv) ∨
-      (si = sv ∧ pi = pv ∧ sj = su ∧ pj = pu))) :
-    geC n su pu pv si pi ≠ geC n su pu pv sj pj := by
-  unfold cyc at h
-  unfold geC shift
-  rcases h with h | ⟨h, h' | h' | h' | h'⟩ <;>
-  split_ifs <;> omega
-
-lemma ge_ne {n u v i j : ℕ} (hn : 0 < n) (hu : u < 4 * n + 2) (hv : v < 4 * n + 2)
-    (hi : i < 4 * n + 2) (hj : j < 4 * n + 2) (huv : adjN n u v) (h : adjN n i j)
-    (hne : ¬ ((i = u ∧ j = v) ∨ (i = v ∧ j = u))) : ge n u v i ≠ ge n u v j := by
-  unfold adjN at h huv
-  unfold ge
-  by_cases hs : u % 2 = v % 2
-  · rw [if_pos hs, if_pos hs]
-    have hc : cyc n (u / 2) (v / 2) := by
-      rcases huv with huv | huv
-      · exact absurd hs huv
-      · exact huv.2
-    apply geS_ne hn (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-      (by omega) hc h
-    intro hcon
-    apply hne
-    omega
-  · rw [if_neg hs, if_neg hs]
-    apply geC_ne hn (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-      (by omega) (by omega) hs h
-    intro hcon
-    apply hne
-    omega
-
-lemma colorable_of_nat {V : Type*} (H : SimpleGraph V) (k : ℕ) (f : V → ℕ)
-    (hlt : ∀ v, f v < k) (hne : ∀ a b, H.Adj a b → f a ≠ f b) : H.Colorable k :=
-  ⟨Coloring.mk (fun v => (⟨f v, hlt v⟩ : Fin k))
-    (fun {a b} h heq => hne a b h (congrArg Fin.val heq))⟩
-
-lemma dg_colorable6 (n : ℕ) (hn : 0 < n) : (dg n).Colorable 6 :=
-  colorable_of_nat _ 6 (fun i => c6 n i.val) (fun i => c6_lt n _)
-    (fun a b h => c6_ne hn a.2 b.2 h.2)
-
-lemma three_of_two {α : Type*} {p q a b c : α} (ha : a = p ∨ a = q) (hb : b = p ∨ b = q)
-    (hc : c = p ∨ c = q) (hab : a ≠ b) (hbc : b ≠ c) : a = c := by
-  rcases ha with ha | ha <;> rcases hb with hb | hb <;> rcases hc with hc | hc <;> simp_all
-
-/-- The vertex with a given number. -/
-def vtx (n k : ℕ) : Fin (4 * n + 2) := ⟨k % (4 * n + 2), Nat.mod_lt _ (by omega)⟩
-
-lemma vtx_val {n k : ℕ} (h : k < 4 * n + 2) : (vtx n k).val = k := Nat.mod_eq_of_lt h
-
-lemma col_adj (n : ℕ) (hn : 0 < n) (c : (dg n).Coloring (Fin 5)) (i j : ℕ)
-    (hi : i < 4 * n + 2) (hj : j < 4 * n + 2) (h : adjN n i j) :
-    c (vtx n i) ≠ c (vtx n j) := by
-  apply c.valid
-  refine ⟨hn, ?_⟩
-  rw [vtx_val hi, vtx_val hj]
-  exact h
-
-/-- An odd cycle sees a third colour. -/
-lemma odd_side (n : ℕ) (hn : 0 < n) (c : (dg n).Coloring (Fin 5)) (s : ℕ) (hs : s < 2) :
-    ∃ a, a ≤ 2 * n ∧ c (vtx n (2 * a + s)) ≠ c (vtx n s) ∧
-      c (vtx n (2 * a + s)) ≠ c (vtx n (2 + s)) := by
-  by_contra hcon
-  have hall : ∀ a, a ≤ 2 * n →
-      (c (vtx n (2 * a + s)) = c (vtx n s) ∨ c (vtx n (2 * a + s)) = c (vtx n (2 + s))) := by
-    intro a ha
-    by_cases h1 : c (vtx n (2 * a + s)) = c (vtx n s)
-    · exact Or.inl h1
-    · by_cases h2 : c (vtx n (2 * a + s)) = c (vtx n (2 + s))
-      · exact Or.inr h2
-      · exact absurd ⟨a, ha, h1, h2⟩ hcon
-  have hev : ∀ k, k ≤ n → c (vtx n (2 * (2 * k) + s)) = c (vtx n s) := by
-    intro k
-    induction k with
-    | zero =>
-      intro _
-      have e : 2 * (2 * 0) + s = s := by omega
-      rw [e]
-    | succ k ih =>
-      intro hk
-      have h0 := ih (by omega)
-      have e1 := col_adj n hn c (2 * (2 * k) + s) (2 * (2 * k + 1) + s) (by omega) (by omega)
-        (by unfold adjN cyc; omega)
-      have e2 := col_adj n hn c (2 * (2 * k + 1) + s) (2 * (2 * (k + 1)) + s) (by omega)
-        (by omega) (by unfold adjN cyc; omega)
-      have h3 := three_of_two (hall (2 * k) (by omega)) (hall (2 * k + 1) (by omega))
-        (hall (2 * (k + 1)) (by omega)) e1 e2
-      rw [← h3]
-      exact h0
-  have hw := col_adj n hn c (2 * (2 * n) + s) s (by omega) (by omega)
-    (by unfold adjN cyc; omega)
-  exact hw (hev n le_rfl)
-
-lemma six_in_five (a b c d e f : Fin 5) (h1 : a ≠ b) (h2 : a ≠ c) (h3 : b ≠ c) (h4 : d ≠ e)
-    (h5 : d ≠ f) (h6 : e ≠ f) (h7 : a ≠ d) (h8 : a ≠ e) (h9 : a ≠ f) (h10 : b ≠ d)
-    (h11 : b ≠ e) (h12 : b ≠ f) (h13 : c ≠ d) (h14 : c ≠ e) (h15 : c ≠ f) : False := by
-  have hinj : Function.Injective ![a, b, c, d, e, f] := by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all
-  have := Fintype.card_le_of_injective _ hinj
-  simp at this
-
-lemma not_colorable5 (n : ℕ) (hn : 0 < n) : ¬ (dg n).Colorable 5 := by
-  rintro ⟨c⟩
-  obtain ⟨a, ha, ha1, ha2⟩ := odd_side n hn c 0 (by omega)
-  obtain ⟨b, hb, hb1, hb2⟩ := odd_side n hn c 1 (by omega)
-  have hadj := col_adj n hn c
-  exact six_in_five (c (vtx n 0)) (c (vtx n (2 + 0))) (c (vtx n (2 * a + 0)))
-    (c (vtx n 1)) (c (vtx n (2 + 1))) (c (vtx n (2 * b + 1)))
-    (hadj 0 (2 + 0) (by omega) (by omega) (by unfold adjN cyc; omega))
-    ha1.symm ha2.symm
-    (hadj 1 (2 + 1) (by omega) (by omega) (by unfold adjN cyc; omega))
-    hb1.symm hb2.symm
-    (hadj 0 1 (by omega) (by omega) (by unfold adjN; omega))
-    (hadj 0 (2 + 1) (by omega) (by omega) (by unfold adjN; omega))
-    (hadj 0 (2 * b + 1) (by omega) (by omega) (by unfold adjN; omega))
-    (hadj (2 + 0) 1 (by omega) (by omega) (by unfold adjN; omega))
-    (hadj (2 + 0) (2 + 1) (by omega) (by omega) (by unfold adjN; omega))
-    (hadj (2 + 0) (2 * b + 1) (by omega) (by omega) (by unfold adjN; omega))
-    (hadj (2 * a + 0) 1 (by omega) (by omega) (by unfold adjN; omega))
-    (hadj (2 * a + 0) (2 + 1) (by omega) (by omega) (by unfold adjN; omega))
-    (hadj (2 * a + 0) (2 * b + 1) (by omega) (by omega) (by unfold adjN; omega))
-
-lemma dg_critical (n : ℕ) (hn : 0 < n) : Erdos917.IsKCritical (dg n) 6 := by
-  have h6 := dg_colorable6 n hn
-  have h5 := not_colorable5 n hn
-  have hchi : (dg n).chromaticNumber = ((6 : ℕ) : ℕ∞) := by
-    have h := (chromaticNumber_eq_iff_colorable_not_colorable (G := dg n) (n := 5)).mpr ⟨h6, h5⟩
-    rw [h]
-    norm_num
-  have h56 : ((5 : ℕ) : ℕ∞) < ((6 : ℕ) : ℕ∞) := by exact_mod_cast (by norm_num : (5 : ℕ) < 6)
-  refine ⟨⟨hchi, ?_⟩, ?_⟩
-  · intro v
-    change ((⊤ : (dg n).Subgraph).deleteVerts {v}).coe.chromaticNumber <
-      (⊤ : (dg n).Subgraph).coe.chromaticNumber
-    have hlow : ((5 : ℕ) : ℕ∞) < (⊤ : (dg n).Subgraph).coe.chromaticNumber := by
-      rw [lt_chromaticNumber_iff_not_colorable]
-      rintro ⟨c⟩
-      exact h5 ⟨Coloring.mk (fun x => c ⟨x, Set.mem_univ x⟩) (fun {a b} h => c.valid h)⟩
-    have hup : ((⊤ : (dg n).Subgraph).deleteVerts {v}).coe.chromaticNumber ≤ ((5 : ℕ) : ℕ∞) := by
-      apply Colorable.chromaticNumber_le
-      refine colorable_of_nat _ 5 (fun x => fv n v.val x.1.val) (fun x => fv_lt n _ _) ?_
-      intro a b hab
-      have h := hab
-      rw [Subgraph.coe_adj, Subgraph.deleteVerts_adj] at h
-      obtain ⟨-, hav, -, hbv, hadj⟩ := h
-      have hadj' : (dg n).Adj a.1 b.1 := Subgraph.top_adj.mp hadj
-      exact fv_ne hn a.1.2 b.1.2 v.2 hadj'.2
-        (fun e => hav (Set.mem_singleton_iff.mpr (Fin.ext e)))
-        (fun e => hbv (Set.mem_singleton_iff.mpr (Fin.ext e)))
-    exact lt_of_le_of_lt hup hlow
-  · intro e he
-    induction e using Sym2.ind with
-    | _ u w =>
-      have huw : (dg n).Adj u w := he
-      change ((dg n).deleteEdges {s(u, w)}).chromaticNumber < (dg n).chromaticNumber
-      rw [hchi]
-      have hup : ((dg n).deleteEdges {s(u, w)}).chromaticNumber ≤ ((5 : ℕ) : ℕ∞) := by
-        apply Colorable.chromaticNumber_le
-        refine colorable_of_nat _ 5 (fun x => ge n u.val w.val x.val) (fun x => ge_lt n _ _ _) ?_
-        intro a b hab
-        rw [deleteEdges_adj] at hab
-        obtain ⟨hadj, hne⟩ := hab
-        apply ge_ne hn u.2 w.2 a.2 b.2 huw.2 hadj.2
-        intro hc
-        apply hne
-        rw [Set.mem_singleton_iff, Sym2.eq_iff]
-        rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · exact Or.inl ⟨Fin.ext h1, Fin.ext h2⟩
-        · exact Or.inr ⟨Fin.ext h1, Fin.ext h2⟩
-      exact lt_of_le_of_lt hup h56
-
-/-- The edges of the join, listed without repetition: the cross edges and the cycle edges. -/
-def emap (n : ℕ) :
-    (Fin (2 * n + 1) × Fin (2 * n + 1)) ⊕ (Fin 2 × Fin (2 * n + 1)) → Sym2 (Fin (4 * n + 2))
-  | Sum.inl (a, b) =>
-    s((⟨2 * a.val, by have := a.2; omega⟩ : Fin (4 * n + 2)),
-      (⟨2 * b.val + 1, by have := b.2; omega⟩ : Fin (4 * n + 2)))
-  | Sum.inr (s, a) =>
-    s((⟨2 * a.val + s.val, by have := a.2; have := s.2; omega⟩ : Fin (4 * n + 2)),
-      (⟨2 * (if a.val = 2 * n then 0 else a.val + 1) + s.val, by
-        have := a.2
-        have := s.2
-        split_ifs <;> omega⟩ : Fin (4 * n + 2)))
-
-lemma emap_inj (n : ℕ) (hn : 0 < n) : Function.Injective (emap n) := by
-  intro x y h
-  rcases x with ⟨a, b⟩ | ⟨s, a⟩ <;> rcases y with ⟨a', b'⟩ | ⟨s', a'⟩
-  · simp only [emap, Sym2.eq_iff, Fin.mk.injEq] at h
-    have h' : a.val = a'.val ∧ b.val = b'.val := by omega
-    rw [show a = a' from Fin.ext h'.1, show b = b' from Fin.ext h'.2]
-  · exfalso
-    simp only [emap, Sym2.eq_iff, Fin.mk.injEq] at h
-    have := s'.2
-    split_ifs at h <;> omega
-  · exfalso
-    simp only [emap, Sym2.eq_iff, Fin.mk.injEq] at h
-    have := s.2
-    split_ifs at h <;> omega
-  · simp only [emap, Sym2.eq_iff, Fin.mk.injEq] at h
-    have h1 := s.2
-    have h2 := s'.2
-    have h3 := a.2
-    have h4 := a'.2
-    have h' : s.val = s'.val ∧ a.val = a'.val := by
-      split_ifs at h <;> omega
-    rw [show s = s' from Fin.ext h'.1, show a = a' from Fin.ext h'.2]
-
-lemma emap_mem (n : ℕ) (hn : 0 < n) (x) : emap n x ∈ (dg n).edgeSet := by
-  rcases x with ⟨a, b⟩ | ⟨s, a⟩
-  · simp only [emap, mem_edgeSet]
-    refine ⟨hn, ?_⟩
-    change adjN n (2 * a.val) (2 * b.val + 1)
-    unfold adjN
-    omega
-  · simp only [emap, mem_edgeSet]
-    refine ⟨hn, ?_⟩
-    change adjN n (2 * a.val + s.val) (2 * (if a.val = 2 * n then 0 else a.val + 1) + s.val)
-    have h1 := a.2
-    have h2 := s.2
-    unfold adjN cyc
+lemma gp {n} (hn : 0 < n) {u v a b : Fin (4*n+2)} (huv : (dg n).Adj u v) (h : (dg n).Adj a b)
+    (e : s(a,b) ∉ ({s(u,v)} : Set _)) : g n u v a ≠ g n u v b := by
+  simp [dg, Fin.ext_iff] at huv h e
+  rcases h with ⟨-, h | h⟩ <;> by_cases hs : u.1%2 = v%2 <;> simp only [g, hs, ↓reduceIte] <;>
     split_ifs <;> omega
 
-lemma edge_count (n : ℕ) (hn : 0 < n) : 4 * n ^ 2 + 8 * n + 3 ≤ (dg n).edgeSet.ncard := by
-  have hsub : Set.range (emap n) ⊆ (dg n).edgeSet := by
-    rintro _ ⟨x, rfl⟩
-    exact emap_mem n hn x
-  have hcard : (Set.range (emap n)).ncard = (2 * n + 1) * (2 * n + 1) + 2 * (2 * n + 1) := by
-    rw [← Set.image_univ, Set.ncard_image_of_injective _ (emap_inj n hn), Set.ncard_univ,
-      Nat.card_eq_fintype_card]
-    simp [Fintype.card_sum, Fintype.card_prod]
-  have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
-  rw [hcard] at hle
-  have e : (2 * n + 1) * (2 * n + 1) + 2 * (2 * n + 1) = 4 * n ^ 2 + 8 * n + 3 := by ring
+lemma col {V : Type*} {H : SimpleGraph V} {k : ℕ} (f : V → ℕ) (hlt : ∀ v, f v < k)
+    (hne : ∀ {a b}, H.Adj a b → f a ≠ f b) : H.Colorable k :=
+  ⟨⟨fun v => ⟨f v, hlt v⟩, fun h e => hne h (congrArg Fin.val e)⟩⟩
+
+lemma nc {n} (hn : 0 < n) (f : ℕ → Fin 5) (hf : ∀ i j, i < 4*n+2 ∧ j < 4*n+2 ∧ i ≠ j ∧
+    (i%2 ≠ j%2 ∨ i/2+1 = j/2 ∨ i/2+2*n = j/2) → f i ≠ f j) : False := by
+  have two : ∀ s < 2, ¬ ∀ a ≤ 2*n, f (2*a+s) = f (2*0+s) ∨ f (2*a+s) = f (2*1+s) := by
+    intro s hs h
+    have : ∀ k ≤ n, f (2*(2*k)+s) = f (2*0+s) := by
+      intro k hk
+      induction k with
+      | zero => rfl
+      | succ k ih =>
+        have := ih (by omega)
+        have := h (2*k) (by omega)
+        have := h (2*k+1) (by omega)
+        have := h (2*(k+1)) (by omega)
+        have := hf (2*(2*k)+s) (2*(2*k+1)+s) (by omega)
+        have := hf (2*(2*k+1)+s) (2*(2*(k+1))+s) (by omega)
+        omega
+    exact hf (2*0+s) (2*(2*n)+s) (by omega) (this n le_rfl).symm
+  have h0 := two 0 (by omega)
+  have h1 := two 1 (by omega)
+  push Not at h0 h1
+  obtain ⟨a, ha, h0⟩ := h0
+  obtain ⟨b, hb, h1⟩ := h1
+  have X : ∀ a b, a ≤ 2*n ∧ b ≤ 2*n → f (2*a+0) ≠ f (2*b+1) := fun a b _ => hf _ _ (by omega)
+  have := X 0 0
+  have := X 0 1
+  have := X 1 0
+  have := X 1 1
+  have := X a 0
+  have := X a 1
+  have := X 0 b
+  have := X 1 b
+  have := X a b
+  have := hf (2*0+0) (2*1+0)
+  have := hf (2*0+1) (2*1+1)
   omega
+
+lemma crit {n} (hn : 0 < n) : Erdos917.IsKCritical (dg n) 6 := by
+  have hc : (dg n).chromaticNumber = (6 : ℕ) :=
+    (chromaticNumber_eq_iff_colorable_not_colorable (n := 5)).2
+      ⟨col (fun x => 3*(x.1%2) + if x.1/2 = 2*n then 2 else x.1/2%2) (fun _ => by split_ifs <;> omega)
+        fun h => by simp [dg, Fin.ext_iff] at h; split_ifs <;> omega,
+       fun ⟨c⟩ => nc hn (fun k => if h : k < 4*n+2 then c ⟨k,h⟩ else 0) fun i j ⟨hi, hj, hij, h⟩ => by
+        simp only [dif_pos hi, dif_pos hj]
+        exact c.valid (by simp [dg, Fin.ext_iff]; omega)⟩
+  have L : ∀ {V : Type} {H : SimpleGraph V}, H.Colorable 5 → H.chromaticNumber < (dg n).chromaticNumber :=
+    fun h => h.chromaticNumber_le.trans_lt (by rw [hc]; norm_num)
+  refine ⟨⟨hc, fun v => ?_⟩, fun e he => ?_⟩
+  · have hvw : (dg n).Adj v ⟨1 - v%2, by omega⟩ := by simp [dg, Fin.ext_iff]; omega
+    exact (L (col (fun x => g n v _ x.1) (fun _ => glt) fun h => by
+      exact gp hn hvw h.2.2 (by simp_all))).trans_eq (chromaticNumber_congr Subgraph.topIso).symm
+  · induction e using Sym2.ind
+    exact L (col (fun x => g n _ _ x) (fun _ => glt) fun h => (deleteEdges_adj.1 h).elim (gp hn he))
 
 end OMA
 
 theorem OMA.solution : type_of% @Erdos917.erdos_917.variants.dirac := by
   intro n hn
-  exact (OMA.edge_count n hn).trans (Erdos917.edgeSet_ncard_le_f (OMA.dg_critical n hn))
+  refine le_trans ?_ (Erdos917.edgeSet_ncard_le_f (OMA.crit hn))
+  refine (?_ : _ = Nat.card (Fin (2*n+1) × Fin (2*n+3))).trans_le
+    (Nat.card_le_card_of_injective (β := (OMA.dg n).edgeSet) (fun p => ⟨s(⟨2*p.1+(p.2-2*n-1), by omega⟩,
+      ⟨if p.2.1 ≤ 2*n then 2*p.2+1 else if p.1.1 < 2*n then 2*p.1+(p.2-2*n-1)+2 else p.2-2*n-1,
+        by split_ifs <;> omega⟩), by simp [OMA.dg, Fin.ext_iff]; split_ifs <;> omega⟩) ?_)
+  · simp; ring
+  · rintro p q h
+    simp [Fin.ext_iff, Prod.ext_iff] at h ⊢
+    split_ifs at h <;> omega

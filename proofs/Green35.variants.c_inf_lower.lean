@@ -63,35 +63,13 @@ private lemma fourier2_mul_conj (n m : ℤ) (x : ℝ) :
 private lemma intervalIntegral_fourier2 (k : ℤ) :
     ∫ x in (0 : ℝ)..2, @fourier 2 k (x : AddCircle (2 : ℝ)) = if k = 0 then (2 : ℂ) else 0 := by
   split_ifs with hk
-  · subst hk
-    simp_rw [fourier2_zero]
-    simp
+  · simp [hk]
   · simp_rw [fourier2_coe]
-    let c : ℂ := Real.pi * Complex.I * (k : ℂ)
-    have hc : c ≠ 0 := by
-      simp only [c, ne_eq, mul_eq_zero, Complex.ofReal_eq_zero, Real.pi_ne_zero,
-        Complex.I_ne_zero, Int.cast_eq_zero, hk, or_self, not_false_eq_true]
-    have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 2,
-        HasDerivAt (fun t : ℝ => Complex.exp (c * t) / c) (Complex.exp (c * x)) x := by
-      intro x _
-      have h1 : HasDerivAt (fun t : ℝ => c * (t : ℂ)) (c * 1) x :=
-        (Complex.ofRealCLM.hasDerivAt).const_mul c
-      rw [mul_one] at h1
-      have h2 : HasDerivAt (fun t : ℝ => Complex.exp (c * (t : ℂ)))
-          (Complex.exp (c * (x : ℂ)) * c) x := h1.cexp
-      have h3 := h2.div_const c
-      rwa [mul_div_cancel_right₀ _ hc] at h3
-    have hint : IntervalIntegrable (fun x : ℝ => Complex.exp (c * (x : ℂ))) volume 0 2 :=
-      (Continuous.intervalIntegrable (by fun_prop) 0 2)
-    have hval := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint
-    have hrew : (fun x : ℝ => Complex.exp (Real.pi * Complex.I * (k : ℂ) * (x : ℂ))) =
-        (fun x : ℝ => Complex.exp (c * (x : ℂ))) := rfl
-    rw [hrew, hval]
-    have hexp2 : Complex.exp (c * (2 : ℂ)) = 1 := by
-      have : c * (2 : ℂ) = (k : ℂ) * (2 * Real.pi * Complex.I) := by simp only [c]; ring
-      rw [this, Complex.exp_int_mul_two_pi_mul_I]
-    simp [hexp2]
-
+    rw [integral_exp_mul_complex (by simp [hk, Real.pi_ne_zero])]
+    have : Complex.exp (Real.pi * Complex.I * k * 2) = 1 := by
+      rw [show (Real.pi * Complex.I * k * 2 : ℂ) = k * (2 * Real.pi * Complex.I) by ring]
+      exact Complex.exp_int_mul_two_pi_mul_I k
+    simp [this]
 
 /- ## Main Fourier-analytic lower bound for unit-interval densities -/
 
@@ -99,47 +77,23 @@ private lemma convolution_support_subset {f : ℝ → ℝ}
     (hsupp : Function.support f ⊆ Set.Icc (0 : ℝ) 1) :
     Function.support (f ⋆ f) ⊆ Set.Icc (0 : ℝ) 2 := by
   intro z hz
-  by_contra hnot
-  apply hz
-  rw [convolution_lsmul]
-  have hzero : ∀ t : ℝ, f t * f (z - t) = 0 := by
-    intro t
-    by_cases ht : t ∈ Set.Icc (0 : ℝ) 1
-    · have hzt : z - t ∉ Set.Icc (0 : ℝ) 1 := by
-        intro hzt
-        exact hnot ⟨by linarith [ht.1, hzt.1], by linarith [ht.2, hzt.2]⟩
-      have hfz : f (z - t) = 0 := by
-        by_contra hne
-        exact hzt (hsupp hne)
-      rw [hfz, mul_zero]
-    · have hft : f t = 0 := by
-        by_contra hne
-        exact ht (hsupp hne)
-      rw [hft, zero_mul]
-  simp [hzero]
+  obtain ⟨x, hx, y, hy, rfl⟩ := support_convolution_subset _ hz
+  exact ⟨add_nonneg (hsupp hx).1 (hsupp hy).1, by linarith [(hsupp hx).2, (hsupp hy).2]⟩
+
+private lemma Ioc_eq {f : ℝ → ℝ} (hsupp : Function.support f ⊆ Set.Icc (0 : ℝ) 1)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (φ : ℝ → E)
+    (hφ : ∀ z, (f ⋆ f) z = 0 → φ z = 0) : ∫ z in Set.Ioc (0 : ℝ) 2, φ z = ∫ z, φ z := by
+  refine setIntegral_eq_integral_of_ae_compl_eq_zero ?_
+  have : ∀ᵐ z : ℝ, z ≠ 0 := by rw [ae_iff]; simp
+  filter_upwards [this] with z hz hz'
+  exact hφ z (Function.notMem_support.1 fun h =>
+    hz' ⟨(convolution_support_subset hsupp h).1.lt_of_ne' hz, (convolution_support_subset hsupp h).2⟩)
 
 private lemma fourier_coeff_conv {f : ℝ → ℝ} (hfi : Integrable f)
     (hsupp : Function.support f ⊆ Set.Icc (0 : ℝ) 1) (n : ℤ) :
     ∫ z in Set.Ioc (0 : ℝ) 2, ((f ⋆ f) z : ℂ) * @fourier 2 n (z : AddCircle (2 : ℝ)) =
       (∫ x, (f x : ℂ) * @fourier 2 n (x : AddCircle (2 : ℝ))) ^ 2 := by
-  have hgsupp := convolution_support_subset hsupp
-  have hIoc : ∫ z in Set.Ioc (0 : ℝ) 2, ((f ⋆ f) z : ℂ) * @fourier 2 n (z : AddCircle (2 : ℝ)) =
-      ∫ z, ((f ⋆ f) z : ℂ) * @fourier 2 n (z : AddCircle (2 : ℝ)) := by
-    rw [← MeasureTheory.integral_indicator measurableSet_Ioc]
-    refine integral_congr_ae ?_
-    have hne0 : ∀ᵐ z : ℝ ∂volume, z ≠ 0 := by
-      rw [ae_iff]; simp
-    filter_upwards [hne0] with z hz0
-    by_cases hz : z ∈ Set.Ioc (0 : ℝ) 2
-    · simp [Set.indicator_of_mem hz]
-    · simp only [Set.indicator_of_notMem hz]
-      have hnotIcc : z ∉ Set.Icc (0 : ℝ) 2 := by
-        intro h; exact hz ⟨lt_of_le_of_ne h.1 hz0.symm, h.2⟩
-      have hg0 : (f ⋆ f) z = 0 := by
-        by_contra hne
-        exact hnotIcc (hgsupp hne)
-      simp [hg0]
-  rw [hIoc]
+  rw [Ioc_eq hsupp _ (fun z h => by simp [h])]
   let φ : ℝ → ℂ := fun x => (f x : ℂ) * @fourier 2 n (x : AddCircle (2 : ℝ))
   have hφ_int : Integrable φ := by
     refine Integrable.mono' hfi.norm ?_ ?_
@@ -163,9 +117,7 @@ private lemma fourier_coeff_conv {f : ℝ → ℝ} (hfi : Integrable f)
     congr 1; funext t
     have hsplit : @fourier 2 n (z : AddCircle (2 : ℝ)) =
         @fourier 2 n (t : AddCircle (2 : ℝ)) * @fourier 2 n ((z - t : ℝ) : AddCircle (2 : ℝ)) := by
-      have : z = t + (z - t) := by ring
-      conv_lhs => rw [this]
-      exact fourier2_add n t (z - t)
+      simpa using fourier2_add n t (z - t)
     rw [hsplit]
     push_cast; ring
   simp_rw [hconv_eq]
@@ -281,21 +233,10 @@ private lemma bessel_Ioc_two {g : ℝ → ℝ} (hgi : Integrable g)
         fun z : ℝ => (1 / 4 : ℂ) * ∑ n ∈ F, ∑ m ∈ F,
           (c n * starRingEnd ℂ (c m)) * @fourier 2 (m - n) (z : AddCircle (2 : ℝ)) := by
       funext z
-      simp only [S, map_mul, map_div₀, map_one, map_ofNat, map_sum]
-      calc (1 / 2 : ℂ) * (∑ n ∈ F, c n * @fourier 2 (-n) (z : AddCircle (2 : ℝ))) *
-            ((1 / 2 : ℂ) * ∑ m ∈ F, starRingEnd ℂ (c m) *
-              starRingEnd ℂ (@fourier 2 (-m) (z : AddCircle (2 : ℝ))))
-          = (1 / 4 : ℂ) * ((∑ n ∈ F, c n * @fourier 2 (-n) (z : AddCircle (2 : ℝ))) *
-              (∑ m ∈ F, starRingEnd ℂ (c m) *
-                starRingEnd ℂ (@fourier 2 (-m) (z : AddCircle (2 : ℝ))))) := by ring
-        _ = (1 / 4 : ℂ) * ∑ n ∈ F, ∑ m ∈ F,
-              (c n * starRingEnd ℂ (c m)) * @fourier 2 (m - n) (z : AddCircle (2 : ℝ)) := by
-            congr 1
-            rw [Finset.sum_mul]
-            refine Finset.sum_congr rfl fun n _ => ?_
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun m _ => ?_
-            rw [← fourier2_mul_conj n m z]; ring
+      simp only [S, map_mul, map_div₀, map_one, map_ofNat, map_sum, Finset.sum_mul, Finset.mul_sum,
+        ← fourier2_mul_conj]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun n _ => Finset.sum_congr rfl fun m _ => by ring
     rw [hexp, integral_const_mul, integral_finsetSum]
     · have hinner : ∀ n ∈ F,
           ∫ z in Set.Ioc (0 : ℝ) 2, ∑ m ∈ F,
@@ -310,10 +251,7 @@ private lemma bessel_Ioc_two {g : ℝ → ℝ} (hgi : Integrable g)
             intro m _
             rw [integral_const_mul, ← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 2),
               intervalIntegral_fourier2 (m - n)]
-            by_cases hmn : m = n
-            · subst hmn; simp
-            · have : m - n ≠ 0 := sub_ne_zero.mpr hmn
-              simp [hmn, this]
+            simp [sub_eq_zero]
           rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' F n, if_pos hn]
         · intro m _
           have hcont : Continuous (fun z : ℝ =>
@@ -359,18 +297,8 @@ private theorem partial_bound {f : ℝ → ℝ} (hf : Green35.IsUnitIntervalDens
       rw [map_mul, Complex.conj_ofReal, fourier_neg]
     rw [hconj, Complex.norm_conj]
   -- Step 1: Bessel inequality for c n ^ 2 via f ⋆ f
-  have hg_Ioc : ∫ z in Set.Ioc (0 : ℝ) 2, ((f ⋆ f) z) ^ 2 = ∫ z, ((f ⋆ f) z) ^ 2 := by
-    have hgsupp := convolution_support_subset hfsupp
-    rw [← MeasureTheory.integral_indicator measurableSet_Ioc]
-    refine integral_congr_ae ?_
-    have hne0 : ∀ᵐ z : ℝ ∂volume, z ≠ 0 := by rw [ae_iff]; simp
-    filter_upwards [hne0] with z hz0
-    by_cases hz : z ∈ Set.Ioc (0 : ℝ) 2
-    · simp [Set.indicator_of_mem hz]
-    · simp only [Set.indicator_of_notMem hz]
-      have hnotIcc : z ∉ Set.Icc (0 : ℝ) 2 := fun h => hz ⟨lt_of_le_of_ne h.1 hz0.symm, h.2⟩
-      have hg0 : (f ⋆ f) z = 0 := by by_contra hne; exact hnotIcc (hgsupp hne)
-      simp [hg0]
+  have hg_Ioc : ∫ z in Set.Ioc (0 : ℝ) 2, ((f ⋆ f) z) ^ 2 = ∫ z, ((f ⋆ f) z) ^ 2 :=
+    Ioc_eq hfsupp _ (fun z h => by simp [h])
   have hbessel_partial : ∀ N : ℕ,
       ∑ r ∈ Finset.range N, ‖c ((r + 1 : ℕ) : ℤ)‖ ^ 4 ≤ (∫ z, ((f ⋆ f) z) ^ 2) - 1 / 2 := by
     intro N
@@ -412,8 +340,6 @@ private theorem partial_bound {f : ℝ → ℝ} (hf : Green35.IsUnitIntervalDens
       simp_rw [hpow4, hc_neg]
       ring
     rw [hsum_F] at hb
-    have hsimp : (1 / 2 : ℝ) * (1 + 2 * ∑ r ∈ Finset.range N, ‖c ((r + 1 : ℕ) : ℤ)‖ ^ 4) =
-        1 / 2 + ∑ r ∈ Finset.range N, ‖c ((r + 1 : ℕ) : ℤ)‖ ^ 4 := by ring
     linarith
   exact hbessel_partial L
 
@@ -494,13 +420,11 @@ noncomputable def B (f : ℝ → ℝ) (t : ℝ) := ∫ x, f x * S t x
 
 private theorem iC {f : ℝ → ℝ} (hf : Integrable f) (t z : ℝ) :
     Integrable (fun x => f x * Real.cos (t*(x-z))) :=
-  hf.mul_bdd (by fun_prop) (Eventually.of_forall (fun x => by
-    simpa only [Real.norm_eq_abs] using Real.abs_cos_le_one (t*(x-z))))
+  hf.mul_bdd (by fun_prop) (.of_forall fun x => by simpa using Real.abs_cos_le_one _)
 
 private theorem iS {f : ℝ → ℝ} (hf : Integrable f) (t z : ℝ) :
     Integrable (fun x => f x * Real.sin (t*(x-z))) :=
-  hf.mul_bdd (by fun_prop) (Eventually.of_forall (fun x => by
-    simpa only [Real.norm_eq_abs] using Real.abs_sin_le_one (t*(x-z))))
+  hf.mul_bdd (by fun_prop) (.of_forall fun x => by simpa using Real.abs_sin_le_one _)
 
 theorem cos_moment {f : ℝ → ℝ} (hf : Integrable f) (t : ℝ) :
     (∫ x, (f ⋆ f) x * Real.cos (t*(x-1))) = (A f t)^2-(B f t)^2 := by
@@ -618,12 +542,7 @@ theorem output_bound {f : ℝ → ℝ} (hf : Green35.IsUnitIntervalDensity f) {M
   have hg : (∫ x,g x) = 1 := by
     rw [show (∫ x,g x)=(∫ x,f x)*(∫ x,f x) from
       integral_convolution (ContinuousLinearMap.lsmul ℝ ℝ) hf.1 hf.1,hf.2.2.2,one_mul]
-  have support : Function.support g ⊆ J := by
-    intro z hz
-    obtain ⟨x,hx,y,hy,rfl⟩ := support_convolution_subset (ContinuousLinearMap.lsmul ℝ ℝ) hz
-    have hx' := hf.2.2.1 hx
-    have hy' := hf.2.2.1 hy
-    exact ⟨add_nonneg hx'.1 hy'.1,by linarith only [hx'.2,hy'.2]⟩
+  have support : Function.support g ⊆ J := OMA.Moment35.convolution_support_subset hf.2.2.1
   have wcont : Continuous W := by dsimp [W,P]; fun_prop
   have wi : IntegrableOn W J := wcont.continuousOn.integrableOn_compact isCompact_Icc
   obtain ⟨hi,eq⟩ := factor hgi 1 c

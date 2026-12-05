@@ -1,7 +1,7 @@
 import FormalConjectures.WrittenOnTheWallII.GraphConjecture5
 
 /-! A shortest-path parent at every vertex gives a connected subgraph in
-which the last distance layer consists of leaves. Credit: @Deldor14. -/
+which the last distance layer consists of leaves. Original formalization: @Deldor14. Shortening: case split on the first edge of a shortest walk. -/
 open SimpleGraph
 
 namespace OMA.Spheres
@@ -10,17 +10,13 @@ variable {G : SimpleGraph V}
 
 private lemma descend (hc : G.Connected) (a x : V) (hx : x ≠ a) :
     ∃ y, G.Adj x y ∧ G.dist a y + 1 = G.dist a x := by
-  obtain ⟨p,hp⟩ := hc.exists_walk_length_eq_dist a x
-  have hpos : 0 < p.length := by
-    rw [hp]; exact Nat.pos_of_ne_zero fun h => hx ((hc.dist_eq_zero_iff.mp h).symm)
-  let i := p.length - 1
-  have hi : i + 1 = p.length := by dsimp [i]; omega
-  have he := p.adj_getVert_succ (show i < p.length by omega)
-  rw [hi, p.getVert_length] at he
-  refine ⟨_,he.symm,?_⟩
-  have hv := length_eq_dist_of_subwalk hp (p.isSubwalk_take i)
-  rw [Walk.take_length, Nat.min_eq_left (by omega)] at hv
-  simpa [← hv,hi,hp]
+  obtain ⟨p,hp⟩ := hc.exists_walk_length_eq_dist x a
+  cases p with
+  | nil => exact (hx rfl).elim
+  | cons h p =>
+    refine ⟨_, h, ?_⟩
+    have hv := length_eq_dist_of_subwalk hp (p.isSubwalk_cons h)
+    simpa only [Walk.length_cons, hv, G.dist_comm] using hp
 
 open scoped Classical in
 private lemma tree_layer (hc : G.Connected) (a : V) (r : ℕ)

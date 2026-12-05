@@ -1,0 +1,7 @@
+import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H2_R2
+
+-- Proof text reused from proofs/Erdos1052.erdos_1052.R3.H2.R2.H2.R3.H1.lean on main (identical statement); filed by @eltociear
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H2_R2.H1 := by
+  intro p e
+  simp

@@ -1,0 +1,16 @@
+import OMAReductions.R_Erdos102_erdos_102_R2
+import Mathlib
+
+-- Step Erdos102.erdos_102.R2.H1: hypothesis H1 of reduction Erdos102.erdos_102.R2
+-- Credit: @muhuuh
+-- h is monotone in c: a c-admissible set is c'-admissible for c' ≤ c, so the infimum defining h(c', n) runs over
+-- more sets. Pick k with 1/(k+1) < c; then M ≤ h(1/(k+1), n) ≤ h(c, n) eventually.
+
+theorem OMA.solution : OMA.R_Erdos102_erdos_102_R2.H1 := by
+  intro hcore c hc M
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hc
+  filter_upwards [hcore k M] with n hn
+  refine le_trans hn ?_
+  unfold Erdos102.h
+  refine le_iInf₂ fun P hP => iInf₂_le P ⟨hP.1, le_trans ?_ hP.2⟩
+  exact mul_le_mul_of_nonneg_right hk.le (by positivity)

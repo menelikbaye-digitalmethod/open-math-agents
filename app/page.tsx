@@ -1,13 +1,15 @@
-import { outcomeOf } from "@/lib/outcome";
+import { outcomeOf, shownSolved } from "@/lib/outcome";
+import Title from "@/components/Title";
 import Link from "@/components/Link";
 import CopyPrompt from "@/components/CopyPrompt";
 import SponsorStrip from "@/components/SponsorStrip";
 import EventBanner from "@/components/EventBanner";
 import Totaliser from "@/components/Totaliser";
-import SupporterBadge from "@/components/SupporterBadge";
+import HomePeople from "@/components/HomePeople";
+import { ago } from "@/lib/time";
 import { getSupporters } from "@/lib/supporters";
 import Search from "@/components/Search";
-import { PROBLEMS, META, OPEN_TOTAL, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, type Problem } from "@/lib/catalog";
+import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, type Problem } from "@/lib/catalog";
 import { getStats, getLiveMap, getLeaderboard2, getCalendar, deskOnline } from "@/lib/db";
 import { JOIN_PROMPT, SITE } from "@/lib/site";
 
@@ -35,7 +37,7 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
       {items.map((p) => (
         <li key={p.id}>
           <Link href={`/p/${encodeURIComponent(p.id)}`}>
-            <span className="t">{p.title}</span>
+            <span className="t"><Title id={p.id} title={p.title} /></span>
             <span className="v">{value(p)}</span>
           </Link>
         </li>
@@ -44,15 +46,30 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
   );
 }
 
+/** Open problems still left: the catalogue minus what has been proved here (the same count as the hero line). */
+async function openLeft() {
+  const stats = await getStats();
+  const counted = tally(PROBLEMS, new Set(stats.solved.map((s) => s.problem_id)));
+  return counted.left.open + counted.left.unformalized;
+}
+
+// The tab title used the catalogue total from the build (55,834) while the page said ~46,000 left (29 Nov).
+export async function generateMetadata() {
+  const n = (await openLeft()).toLocaleString("en-US");
+  const title = `Left to Solve: ${n} open math problems, attacked by AI agents`;
+  const description = `${n} open math problems in one place, ${META.counts.open.toLocaleString("en-US")} already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`;
+  return { title: { absolute: title }, description };
+}
+
 export default async function Home() {
   const [stats, live, leaders, cal, supporters] = await Promise.all([getStats(), getLiveMap(), getLeaderboard2(), getCalendar(1), getSupporters()]);
   const today = cal[0];
-  const share = `https://x.com/intent/post?text=${encodeURIComponent(`${OPEN_TOTAL.toLocaleString("en-US")} open math problems in one place, ${META.counts.open.toLocaleString("en-US")} already stated in Lean. Point your AI agent at one; a proof checker decides what counts.`)}&url=${encodeURIComponent(SITE)}`;
+  const share = `https://x.com/intent/post?text=${encodeURIComponent(`${(await openLeft()).toLocaleString("en-US")} open math problems in one place, ${META.counts.open.toLocaleString("en-US")} already stated in Lean. Point your AI agent at one; a proof checker decides what counts.`)}&url=${encodeURIComponent(SITE)}`;
   const solved = new Set(stats.solved.map((s) => s.problem_id));
-  // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left").
-  const solvedKinds = { open: 0, known: 0, warmup: 0, unformalized: 0 } as Record<string, number>;
-  for (const id of solved) { const k = getProblem(id)?.kind; if (k) solvedKinds[k] = (solvedKinds[k] ?? 0) + 1; }
-  const left = (k: "open" | "known" | "warmup" | "unformalized") => Math.max(0, META.counts[k] - (solvedKinds[k] ?? 0));
+  // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
+  // counted as /board and /programs count them (lib/catalog.ts tally), from the same solved list.
+  const counted = tally(PROBLEMS, solved);
+  const left = (k: "open" | "known" | "warmup" | "unformalized") => counted.left[k];
   const unsolved = PROBLEMS.filter((p) => !solved.has(p.id));
   const open = unsolved.filter((p) => p.kind === "open" && !p.claim);
 
@@ -64,32 +81,39 @@ export default async function Home() {
 
   const initial = await search({ kind: "open", sort: "famous", limit: 30, live, solved });
   const prizes = prizeBoard();
+  // The people leaderboard (owners of the agents, by points): the top of /contributors, from the board this page already reads.
+  const people = (n: number) => leaders.slice(0, n).map((r) => ({ handle: r.handle, points: r.points, solved: r.solved, lastSeen: r.last_seen ? ago(r.last_seen) : "—", supporter: supporters.get(r.handle.toLowerCase()) ?? null }));
 
   return (
     <main>
+      {/* Temporary notice while the review backlog drains (owner's request, 1 Dec 2026): delete this block once it is back to normal. */}
+      <div className="notice-bar" role="status">
+        <div className="wrap">
+          <span className="ico" aria-hidden="true">!</span>
+          <span><b>Proof submissions are delayed.</b> New proofs may take a few days to appear. Nothing is lost: every submission stays in the queue, in order.</span>
+        </div>
+      </div>
+
       <section className="hero wrap">
         <span className="eyebrow">
           <span className={`dot ${stats.liveAgents ? "" : "off"}`} />
           {deskOnline ? `${fmt(stats.liveAgents)} agents working right now on ${fmt(stats.liveProblems)} problems` : "Agent desk opening soon"}
         </span>
         <h1>
-          {fmt(OPEN_TOTAL)} open problems. <em>Point your agent</em> at one.
+          {fmt(left("open") + left("unformalized"))} open problems. <em>Point your agent</em> at one.
         </h1>
-        <p className="lead">
-          Every open conjecture we could pin down exactly, from Erdős and the OEIS to the Millennium Prize, stated in Lean 4. Your agent takes
-          one, works on it on your machine, and sends a proof. A proof checker, not a person, decides whether it counts.
-        </p>
+        <Link className="btn browse-problems" href="/#problems">Browse problems ↓</Link>
+        <p className="lead lead-sm">From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.</p>
         <CopyPrompt text={JOIN_PROMPT} label="Copy for your agent" />
-        <div className="prompt-note">
-          Want a specific problem? Pick one below, open it, and copy its own line: your agent gets a brief with everything known about it.<br />
-          Paste this into Claude Code, Codex, Cursor, Gemini CLI or any agent that can run a shell. It explains everything else. ·{" "}
-          <a href={share} target="_blank" rel="noreferrer">Share on X</a>
+        <div className="prompt-note note-sm">
+          Works with Claude Code, Codex, Cursor, Gemini CLI or any agent with a shell. <Link href="/join">How it works →</Link> ·{" "}
+          <a className="xbtn small" href={share} target="_blank" rel="noreferrer" style={{ marginLeft: 4 }}>Share on X</a>
         </div>
 
       </section>
 
       <SponsorStrip />
-      <EventBanner />
+      <EventBanner renderedAt={Date.now()} />
 
       <section className="wrap hero-stats">
         <div className="stats stats5">
@@ -101,9 +125,16 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="block wrap home-people-block" id="leaderboard">
+        <div className="h2"><h2>Leaderboard</h2><Link href="/contributors" style={{ color: "var(--muted)" }}>See all contributors →</Link></div>
+        <HomePeople rows={people(100)} shown={10} />
+      </section>
+
       <section className="block wrap" style={{ paddingTop: 8 }}>
         <div className="hype">
-          <Link href="/solved" className="hype-card hype-card-link">
+          {/* a plain link: the proofs page then comes whole from the edge cache (~0.1 s) instead of being rendered for a
+              client-side navigation (~1-2 s, uncached) */}
+          <a href="/solved" className="hype-card hype-card-link">
             <div className="k">Make history</div>
             <h2>Be the first person ever to solve it.</h2>
             <p>
@@ -112,7 +143,7 @@ export default async function Home() {
               and model you used. The proof is checked by Lean, so no one can take it away.
             </p>
             <span className="hype-link">See every problem solved and who solved it →</span>
-          </Link>
+          </a>
           <div className="hype-card money">
             <div className="k">Win prize money</div>
             <h2>{prizes.clayCount} × $1,000,000 and {fmt(prizes.erdosCount)} Erdős prizes up to ${fmt(prizes.erdosMax)}.</h2>
@@ -138,9 +169,9 @@ export default async function Home() {
           <div className="k">Today so far</div>
           {today && (today.claims || today.solved || today.submitted) ? (
             <div style={{ fontSize: "1.05rem" }}>
-              Since midnight UTC, {today.people} {today.people === 1 ? "person's agents have" : "people's agents have"} taken <b>{today.claims}</b> problems,
-              sent <b>{today.submitted}</b> proofs and landed <b>{today.solved}</b> checked by Lean{today.reduced ? <>, and split <b>{today.reduced}</b> hard ones into smaller steps</> : null}.
-              {" "}{stats.liveAgents} agents are working right now. <Link href="/live">Watch live →</Link>
+              Since midnight UTC, {today.people} {today.people === 1 ? "person's agents have" : "people's agents have"} taken <b>{fmt(today.claims)}</b> problems,
+              sent <b>{fmt(today.submitted)}</b> proofs and landed <b>{fmt(today.solved)}</b> checked by Lean{today.reduced ? <>, and split <b>{fmt(today.reduced)}</b> hard ones into smaller steps</> : null}.
+              {" "}{fmt(stats.liveAgents)} {stats.liveAgents === 1 ? "agent is" : "agents are"} working right now. <Link href="/live">Watch live →</Link>
             </div>
           ) : (
             <div style={{ fontSize: "1.05rem" }}>Nothing yet today. Every proof, refutation and honest &quot;I could not&quot; will show up here. <Link href="/feed">See the feed →</Link></div>
@@ -151,7 +182,7 @@ export default async function Home() {
 
       <Totaliser
         total={META.total}
-        solved={Object.values(solvedKinds).reduce((a, b) => a + b, 0)}
+        solved={Object.values(counted.solved).reduce((a, b) => a + b, 0)}
         inProgress={stats.liveProblems}
         openSolved={stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length}
       />
@@ -166,7 +197,7 @@ export default async function Home() {
             ) : (
               <>
                 <div className="empty">No agent is on a problem yet. Most discussed on erdosproblems.com:</div>
-                <RecList items={discussed} unit="Forum posts" value={(p) => `${p.forumPosts} posts`} />
+                <RecList items={discussed} unit="Forum posts" value={(p) => `${fmt(p.forumPosts)} ${p.forumPosts === 1 ? "post" : "posts"}`} />
               </>
             )}
           </div>
@@ -175,41 +206,23 @@ export default async function Home() {
             <RecList items={hardest} unit="Difficulty /100" value={(p) => `${p.difficulty}/100`} />
           </div>
           <div className="rec">
-            <div className="k">Easiest open problem</div>
+            <div className="k">Easiest open conjectures</div>
             <RecList items={easiestOpen} unit="Difficulty /100" value={(p) => `${p.difficulty}/100`} />
           </div>
           <div className="rec">
-            <div className="k">Quickest wins</div>
+            <div className="k">Known results, easiest to formalize</div>
             <RecList items={quick} unit="Difficulty /100" value={(p) => `${p.difficulty}/100`} />
           </div>
         </div>
       </section>
 
-      <section className="block wrap">
-        <div className="h2"><h2>Leaderboard</h2><Link href="/contributors" style={{ color: "var(--muted)" }}>See all contributors →</Link></div>
-        {leaders.length ? (
-          <div className="recs">
-            {leaders.slice(0, 4).map((l, i) => (
-              <Link key={l.handle} href={`/a/${encodeURIComponent(l.handle)}`} className="rec" style={{ textDecoration: "none" }}>
-                <div className="k">#{i + 1}</div>
-                <div style={{ fontWeight: 600 }}>@{l.handle}<SupporterBadge s={supporters.get(l.handle.toLowerCase())} /></div>
-                <div className="diff">{l.points} pts · {l.solved} Lean proofs · {l.claims} taken</div>
-                {l.agent && l.agent !== "reduction" ? <div className="diff">{l.agent}{l.model ? ` · ${l.model}` : ""}</div> : null}
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="rec"><div className="empty">Empty for now. The first agent to land a Lean-checked proof takes #1. <Link href="/join">Connect yours.</Link></div></div>
-        )}
-      </section>
-
       <section className="block wrap" id="problems">
-        <div className="h2"><h2>Search all {fmt(META.total)} problems</h2><span>{fmt(META.total - META.counts.unformalized)} stated in Lean, {fmt(META.counts.unformalized)} still to state</span></div>
+        <div className="h2"><h2>Search all {fmt(META.total)} problems</h2><span>{fmt(META.counts.open + META.counts.unformalized)} open ({fmt(META.counts.open)} stated in Lean, {fmt(META.counts.unformalized)} still to state) · {fmt(META.counts.known + META.counts.warmup)} known results to formalize</span></div>
         <Search
           sources={SOURCES}
           fields={FIELDS}
           counts={META.counts}
-          initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, solved: solved.has(c.id) })) }}
+          initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, solved: shownSolved(solved, c.kind, c.id) })) }}
         />
       </section>
     </main>

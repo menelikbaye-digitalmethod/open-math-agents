@@ -13,10 +13,10 @@ theorem IsSum3Sq.mul_sq {n : ℤ} (k : ℤ) (h : IsSum3Sq n) :
   obtain ⟨x, y, z, hxyz⟩ := h
   exact ⟨k * x, k * y, k * z, by linear_combination (k ^ 2) * hxyz⟩
 
-private lemma odd_sq_mod8 {k : ℕ} (hk : ¬ 2 ∣ k) : k ^ 2 % 8 = 1 := by
+lemma odd_sq_mod8 {k : ℕ} (hk : ¬ 2 ∣ k) : k ^ 2 % 8 = 1 := by
   obtain ⟨j, hj⟩ : ∃ j, k = 2 * j + 1 := ⟨k / 2, by omega⟩
   obtain ⟨t, ht⟩ : ∃ t, j * (j + 1) = 2 * t := (Nat.even_mul_succ_self j).exists_two_nsmul _
-  have : k ^ 2 = 8 * t + 1 := by subst hj; ring_nf; nlinarith [ht]
+  have : k ^ 2 = 8 * t + 1 := by grind
   omega
 
 theorem isSum3Sq_of_core
@@ -48,12 +48,8 @@ theorem isSum3Sq_of_core
         have hmmod : m % 8 = n % 8 := by
           have h1 : n % 8 = k ^ 2 % 8 * (m % 8) % 8 := by
             rw [← Nat.mul_mod, hmk]
-          rw [hkodd, one_mul] at h1
-          omega
-        have hcore : IsSum3Sq (m : ℤ) := by
-          refine core m hsf ?_
-          have hmod4 : ¬ n % 4 = 0 := fun hc => h4 (Nat.dvd_of_mod_eq_zero hc)
-          omega
+          grind
+        have hcore : IsSum3Sq (m : ℤ) := by grind
         have := hcore.mul_sq (k : ℤ)
         rwa [show ((k : ℤ)) ^ 2 * (m : ℤ) = ((n : ℕ) : ℤ) by
           rw [← hmk]; push_cast; ring] at this
@@ -61,67 +57,6 @@ end ThreeSquares
 namespace Dirichlet
 
 open Finset Function
-
-theorem exists_prime_with_residues (n : ℕ) (hn : Squarefree n)
-    (hodd : ¬ 2 ∣ n) (hpos : 0 < n) (c : ZMod 8) (hc : IsUnit c)
-    (b : ∀ i : n.primeFactors, ZMod (i : ℕ)) (hb : ∀ i, b i ≠ 0) (N₀ : ℕ) :
-    ∃ q : ℕ, q.Prime ∧ N₀ < q ∧ (q : ZMod 8) = c ∧
-      ∀ i : n.primeFactors, (q : ZMod (i : ℕ)) = b i := by
-  classical
-  have hprime : ∀ i : n.primeFactors, Nat.Prime (i : ℕ) := fun i =>
-    Nat.prime_of_mem_primeFactors i.2
-  set a : n.primeFactors → ℕ := fun i => (i : ℕ) with ha
-  have hprod : ∏ i, a i = n := by
-    rw [ha]
-    calc (∏ i : n.primeFactors, ((i : ℕ) : ℕ))
-        = ∏ p ∈ n.primeFactors, p :=
-          Finset.prod_coe_sort n.primeFactors (fun p => p)
-      _ = n := Nat.prod_primeFactors_of_squarefree hn
-  have hcop : Pairwise (Nat.Coprime on a) := by
-    intro i j hij
-    have hne : (i : ℕ) ≠ (j : ℕ) := fun hc' => hij (Subtype.ext hc')
-    exact (Nat.coprime_primes (hprime i) (hprime j)).mpr hne
-  have h8P : Nat.Coprime 8 (∏ i, a i) := by
-    rw [hprod]
-    have h2 : Nat.Coprime 2 n := (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hodd
-    have := h2.pow_left 3
-    norm_num at this
-    exact this
-  haveI : NeZero (8 * ∏ i, a i) :=
-    ⟨by rw [hprod]; exact Nat.mul_ne_zero (by norm_num) hpos.ne'⟩
-  set eP := ZMod.prodEquivPi a hcop with heP
-  set e2 := ZMod.chineseRemainder h8P with he2
-  set β : ZMod (∏ i, a i) := eP.symm b with hβ
-  set α : ZMod (8 * ∏ i, a i) := e2.symm (c, β) with hα
-  have hunitβ : IsUnit β := by
-    refine IsUnit.map eP.symm ?_
-    rw [Pi.isUnit_iff]
-    intro i
-    haveI : Fact (Nat.Prime (i : ℕ)) := ⟨hprime i⟩
-    exact isUnit_iff_ne_zero.mpr (hb i)
-  have hunitα : IsUnit α := by
-    refine IsUnit.map e2.symm ?_
-    rw [Prod.isUnit_iff]
-    exact ⟨hc, hunitβ⟩
-  obtain ⟨q, hqgt, hqp, hqeq⟩ :=
-    Nat.forall_exists_prime_gt_and_eq_mod hunitα N₀
-  refine ⟨q, hqp, hqgt, ?_, ?_⟩
-  all_goals
-    have hsplit : ((q : ZMod 8), (q : ZMod (∏ i, a i))) = (c, β) := by
-      have h1 : e2 ((q : ℕ) : ZMod (8 * ∏ i, a i)) = (c, β) := by
-        rw [hqeq, hα, RingEquiv.apply_symm_apply]
-      rw [map_natCast] at h1
-      rw [← h1, Prod.ext_iff]
-      exact ⟨(Prod.fst_natCast q).symm, (Prod.snd_natCast q).symm⟩
-  · exact (Prod.mk.injEq _ _ _ _).mp hsplit |>.1
-  · intro i
-    have hβq : (q : ZMod (∏ i, a i)) = β :=
-      (Prod.mk.injEq _ _ _ _).mp hsplit |>.2
-    have h2 : eP ((q : ℕ) : ZMod (∏ i, a i)) = b := by
-      rw [hβq, hβ, RingEquiv.apply_symm_apply]
-    rw [map_natCast] at h2
-    have := congrFun h2 i
-    simpa using this
 
 end Dirichlet
 
@@ -150,13 +85,8 @@ theorem formPsi_pos {m c b h' : ℤ} (hc : 0 < c) (hm : 0 < m)
   have h := c_mul_formPsi hch x y
   by_cases hy : y = 0
   · subst hy
-    have hx : x ≠ 0 := by
-      rcases hxy with h' | h'
-      · exact h'
-      · exact absurd rfl h'
-    have hcx : c * x ≠ 0 := mul_ne_zero hc.ne' hx
-    have h2 : 0 < (c * x) ^ 2 := by
-      rcases lt_or_gt_of_ne hcx with h' | h' <;> nlinarith
+    have hx : x ≠ 0 := by omega
+    have h2 : 0 < (c * x) ^ 2 := by positivity
     nlinarith [h]
   · have hy2 : 0 < y ^ 2 := by
       rcases lt_or_gt_of_ne hy with h' | h' <;> nlinarith
@@ -169,9 +99,7 @@ theorem formQ_pos {m c b h' t : ℤ} (hc : 0 < c) (hm : 0 < m)
   by_cases hxy : x = 0 ∧ y = 0
   · obtain ⟨rfl, rfl⟩ := hxy
     have hz : z ≠ 0 := fun hz => hxyz ⟨rfl, rfl, hz⟩
-    have hQ : formQ m c b h' t 0 0 z = (m * z) ^ 2 := by
-      unfold formQ formR formPsi
-      ring
+    have hQ : formQ m c b h' t 0 0 z = (m * z) ^ 2 := by simp [formQ, formR, formPsi]
     rw [hQ]
     have hmz : m * z ≠ 0 := mul_ne_zero hm.ne' hz
     rcases lt_or_gt_of_ne hmz with h' | h' <;> nlinarith
@@ -189,7 +117,7 @@ theorem m_dvd_formQ {m c b h' t : ℤ} (hch : c * h' = b ^ 2 + m)
     refine ⟨k * (c * x + b * y) ^ 2 + 2 * c * t * (c * x + b * y) * z
       + c * m * z ^ 2 + y ^ 2, ?_⟩
     unfold formQ formR formPsi
-    linear_combination ((c * x + b * y) ^ 2) * hk + y ^ 2 * hch
+    grind
   exact hcm.symm.dvd_of_dvd_mul_left hdvd
 
 theorem eq_of_dvd_of_lt_two_mul {m v : ℤ} (hm : 0 < m) (hv : m ∣ v)
@@ -224,8 +152,7 @@ theorem even_padicValNat_of_not_isSquare {p m : ℕ} [hp : Fact p.Prime]
         have hzero : ((a : ZMod p)) ^ 2 + (m : ZMod p) * ((b : ZMod p)) ^ 2 = 0 := by
           have h1 : ((N : ℕ) : ZMod p) = 0 := (CharP.cast_eq_zero_iff _ p N).mpr hpN
           rw [hN] at h1
-          push_cast at h1
-          exact h1
+          grind
         refine ⟨(a : ZMod p) * ((b : ZMod p))⁻¹, ?_⟩
         field_simp
         linear_combination -hzero
@@ -268,16 +195,14 @@ theorem core_of_minkowski_point
     {x y z : ℤ} (hne : ¬(x = 0 ∧ y = 0 ∧ z = 0))
     (hlt : formQ (m : ℤ) c b h' t x y z < 2 * m) :
     ThreeSquares.IsSum3Sq (m : ℤ) := by
-  have hqZ : (0 : ℤ) < (q : ℤ) := by exact_mod_cast hq.pos
-  have hc : 0 < c := by
-    rcases hδ with h1 | h1 <;> rw [hcδ, h1] <;> linarith
+  have hc : 0 < c := by grind
   have hmZ : (0 : ℤ) < (m : ℤ) := by exact_mod_cast hm
   have hQm := formQ_eq_m hc hmZ hch hmt hcm hne hlt
   have hcpsi := c_mul_formPsi hch x y
   have hv0 : 0 ≤ formPsi c b h' x y := formPsi_nonneg hc hmZ hch x y
   set v : ℤ := formPsi c b h' x y with hvd
   set R₁ : ℤ := formR (m : ℤ) c b t x y z with hRd
-  have hv : R₁ ^ 2 + v = (m : ℤ) := by rw [hRd, hvd]; exact hQm
+  have hv : R₁ ^ 2 + v = (m : ℤ) := by tauto
   have hVv : ((v.toNat : ℕ) : ℤ) = v := Int.toNat_of_nonneg hv0
   have h2sq : ∃ X Y : ℕ, v.toNat = X ^ 2 + Y ^ 2 := by
     rw [Nat.eq_sq_add_sq_iff]
@@ -287,11 +212,11 @@ theorem core_of_minkowski_point
     have hpV : p ∣ v.toNat := Nat.dvd_of_mem_primeFactors hpmem
     have hV0 : v.toNat ≠ 0 := (Nat.mem_primeFactors.mp hpmem).2.2
     have hp2 : p ≠ 2 := by omega
-    have hpq : p ≠ q := by intro h; rw [h] at hp43; omega
+    have hpq : p ≠ q := by omega
     have hppZ : Prime ((p : ℕ) : ℤ) := Nat.prime_iff_prime_int.mp hpp
     have hpvZ : ((p : ℕ) : ℤ) ∣ v := by
       have h := Int.natCast_dvd_natCast.mpr hpV
-      rwa [hVv] at h
+      grind
     have hpc : ¬ ((p : ℕ) : ℤ) ∣ c := by
       rw [hcδ]
       intro hdvd
@@ -316,21 +241,18 @@ theorem core_of_minkowski_point
         exact dvd_sub hpmZ hpvZ
       have hpA : ((p : ℕ) : ℤ) ∣ (c * x + b * y) := by
         refine hppZ.dvd_of_dvd_pow (n := 2) ?_
-        have hAe : (c * x + b * y) ^ 2 = c * v - (m : ℤ) * y ^ 2 := by
-          rw [hvd, hcpsi]; ring
+        have hAe : (c * x + b * y) ^ 2 = c * v - (m : ℤ) * y ^ 2 := by omega
         rw [hAe]
         exact dvd_sub (Dvd.dvd.mul_left hpvZ c) (Dvd.dvd.mul_right hpmZ (y ^ 2))
       obtain ⟨m₁, hm₁⟩ := hpm
       have hpm₁ : ¬ p ∣ m₁ := by
         rintro ⟨k, hk⟩
         have hu := Nat.isUnit_iff.mp (hsf p ⟨k, by rw [hm₁, hk]; ring⟩)
-        have h2le := hpp.two_le
         omega
       obtain ⟨R', hR'⟩ := hpR
       obtain ⟨A', hA'⟩ := hpA
-      have hmZcast : (m : ℤ) = ((p : ℕ) : ℤ) * ((m₁ : ℕ) : ℤ) := by
-        exact_mod_cast congrArg (Nat.cast : ℕ → ℤ) hm₁
-      have hpne : ((p : ℕ) : ℤ) ≠ 0 := by exact_mod_cast hpp.pos.ne'
+      have hmZcast : (m : ℤ) = ((p : ℕ) : ℤ) * ((m₁ : ℕ) : ℤ) := by omega
+      have hpne : ((p : ℕ) : ℤ) ≠ 0 := by omega
       have hcancel : (c - y ^ 2) * ((m₁ : ℕ) : ℤ)
           = ((p : ℕ) : ℤ) * (c * R' ^ 2 + A' ^ 2) := by
         refine mul_left_cancel₀ hpne ?_
@@ -340,7 +262,7 @@ theorem core_of_minkowski_point
       have hdvd2 : ((p : ℕ) : ℤ) ∣ (c - y ^ 2) := by
         rcases hppZ.dvd_mul.mp ⟨c * R' ^ 2 + A' ^ 2, hcancel⟩ with h | h
         · exact h
-        · exact absurd (Int.natCast_dvd_natCast.mp h) hpm₁
+        · omega
       have hsqc : IsSquare ((c : ℤ) : ZMod p) := by
         have h0 : ((c - y ^ 2 : ℤ) : ZMod p) = 0 :=
           (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr hdvd2
@@ -349,10 +271,7 @@ theorem core_of_minkowski_point
       have hsqnc : IsSquare ((-c : ℤ) : ZMod p) := hC1 p hpp ⟨m₁, hm₁⟩ hp2
       have hsqneg : IsSquare (-1 : ZMod p) := by
         have hmul := hsqnc.mul hsqc.inv
-        have he : ((-c : ℤ) : ZMod p) * ((c : ℤ) : ZMod p)⁻¹ = -1 := by
-          push_cast
-          field_simp
-        rwa [he] at hmul
+        grind
       rw [ZMod.exists_sq_eq_neg_one_iff] at hsqneg
       exact hsqneg hp43
     · -- descent branch
@@ -370,13 +289,10 @@ theorem core_of_minkowski_point
           exact ⟨((R₁ : ℤ) : ZMod p), by linear_combination -hcast⟩
         have hone : IsSquare (-1 : ZMod p) := by
           have hmul := hsq.mul hsqm.inv
-          have he : (-((m : ℕ)) : ZMod p) * ((m : ℕ) : ZMod p)⁻¹ = -1 := by
-            field_simp
-          rwa [he] at hmul
+          grind
         rw [ZMod.exists_sq_eq_neg_one_iff] at hone
-        exact hone hp43
+        omega
       -- ℕ-side equation `c·v = A² + m·y²`
-      have hcN : ((c.natAbs : ℕ) : ℤ) = c := Int.natAbs_of_nonneg hc.le
       have hEqN : c.natAbs * v.toNat
           = (c * x + b * y).natAbs ^ 2 + m * y.natAbs ^ 2 := by
         have hcast : ((c.natAbs * v.toNat : ℕ) : ℤ)
@@ -385,10 +301,7 @@ theorem core_of_minkowski_point
           rw [abs_of_nonneg hc.le, sq_abs, sq_abs, hVv]
           linarith [hcpsi]
         exact_mod_cast hcast
-      have hcabs0 : c.natAbs ≠ 0 := by
-        intro h0
-        rw [Int.natAbs_eq_zero] at h0
-        exact hc.ne' h0
+      have hcabs0 : c.natAbs ≠ 0 := by omega
       have hprod0 : c.natAbs * v.toNat ≠ 0 := Nat.mul_ne_zero hcabs0 hV0
       have heven := even_padicValNat_of_not_isSquare hnsm
         (c.natAbs * v.toNat) (c * x + b * y).natAbs y.natAbs hEqN hprod0
@@ -400,9 +313,7 @@ theorem core_of_minkowski_point
       exact heven
   obtain ⟨X, Y, hXY⟩ := h2sq
   refine ⟨R₁, X, Y, ?_⟩
-  have hvXY : v = (X : ℤ) ^ 2 + (Y : ℤ) ^ 2 := by
-    rw [← hVv]
-    exact_mod_cast congrArg (Nat.cast : ℕ → ℤ) hXY
+  have hvXY : v = (X : ℤ) ^ 2 + (Y : ℤ) ^ 2 := by linarith
   linarith [hv, hvXY]
 
 theorem exists_prime_delta (m₀ : ℕ) (hm₀ : 0 < m₀) (hodd : ¬ 2 ∣ m₀)
@@ -413,8 +324,7 @@ theorem exists_prime_delta (m₀ : ℕ) (hm₀ : 0 < m₀) (hodd : ¬ 2 ∣ m₀
   have h8m : Nat.Coprime 8 m₀ := by
     have h2 : Nat.Coprime 2 m₀ := (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hodd
     have h8 := h2.pow_left 3
-    norm_num at h8
-    exact h8
+    omega
   have hδu : IsUnit ((δ : ℕ) : ZMod m₀) := by
     rcases hδ with h1 | h1 <;> subst h1
     · simp
@@ -424,40 +334,31 @@ theorem exists_prime_delta (m₀ : ℕ) (hm₀ : 0 < m₀) (hodd : ¬ 2 ∣ m₀
   have hru : IsUnit ((r : ℕ) : ZMod 8) := by
     rcases hr with h1 | h1 <;> subst h1
     · simp
-    · exact ⟨⟨5, 5, by decide, by decide⟩, by rfl⟩
+    · decide
   set w : ZMod m₀ := -(((δ : ℕ) : ZMod m₀))⁻¹ with hw
   have hwu : IsUnit w := by
     rw [hw]
-    have hmul : (-((((δ : ℕ) : ZMod m₀)))⁻¹) * (-(((δ : ℕ) : ZMod m₀))) = 1 := by
-      rw [neg_mul_neg, mul_comm]
-      exact ZMod.mul_inv_of_unit _ hδu
+    have hmul : (-((((δ : ℕ) : ZMod m₀)))⁻¹) * (-(((δ : ℕ) : ZMod m₀))) = 1 := by grind [neg_mul_neg, mul_comm, ZMod.mul_inv_of_unit]
     exact ⟨⟨_, _, hmul, by rwa [mul_comm] at hmul⟩, rfl⟩
   set e2 := ZMod.chineseRemainder h8m with he2
   set α : ZMod (8 * m₀) := e2.symm (((r : ℕ) : ZMod 8), w) with hα
-  have hunitα : IsUnit α := by
-    refine IsUnit.map e2.symm ?_
-    rw [Prod.isUnit_iff]
-    exact ⟨hru, hwu⟩
+  have hunitα : IsUnit α := by grind [Prod.isUnit_iff, IsUnit.map]
   obtain ⟨q, hqgt, hqp, hqeq⟩ := Nat.forall_exists_prime_gt_and_eq_mod hunitα N₀
   have hsplit : ((q : ZMod 8), (q : ZMod m₀)) = (((r : ℕ) : ZMod 8), w) := by
-    have h1 : e2 ((q : ℕ) : ZMod (8 * m₀)) = (((r : ℕ) : ZMod 8), w) := by
-      rw [hqeq, hα, RingEquiv.apply_symm_apply]
+    have h1 : e2 ((q : ℕ) : ZMod (8 * m₀)) = (((r : ℕ) : ZMod 8), w) := by aesop
     rw [map_natCast] at h1
-    rw [← h1, Prod.ext_iff]
-    exact ⟨(Prod.fst_natCast q).symm, (Prod.snd_natCast q).symm⟩
+    omega
   have hq8 : q % 8 = r := by
     have h1 : (q : ZMod 8) = ((r : ℕ) : ZMod 8) := (Prod.mk.injEq _ _ _ _).mp hsplit |>.1
     have h2 : q % 8 = r % 8 := (ZMod.natCast_eq_natCast_iff' q r 8).mp h1
-    rcases hr with h3 | h3 <;> omega
+    omega
   have hqm₀ : (m₀ : ℤ) ∣ (δ : ℤ) * q + 1 := by
     have h1 : (q : ZMod m₀) = w := (Prod.mk.injEq _ _ _ _).mp hsplit |>.2
     have h2 : (((δ : ℤ) * q + 1 : ℤ) : ZMod m₀) = 0 := by
       push_cast
       rw [h1, hw]
       have := ZMod.mul_inv_of_unit _ hδu
-      ring_nf
-      ring_nf at this
-      linear_combination -this
+      grind
     exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ m₀).mp h2
   exact ⟨q, hqp, hqgt, hq8, hqm₀⟩
 
@@ -470,21 +371,13 @@ theorem jacobi_chain_odd {m : ℕ} (hm2 : m % 2 = 1)
     J((-(m : ℤ)) | q) = 1 := by
   have hoddm : Odd m := Nat.odd_iff.mpr hm2
   have hoddq : Odd q := Nat.odd_iff.mpr hqodd
-  have h1 : J((-(m : ℤ)) | q) = J((-1 : ℤ) | q) * J(((m : ℕ) : ℤ) | q) := by
-    rw [← jacobiSym.mul_left]
-    congr 1
-    ring
+  have h1 : J((-(m : ℤ)) | q) = J((-1 : ℤ) | q) * J(((m : ℕ) : ℤ) | q) := by grind [jacobiSym.mul_left]
   have h2 : J((-1 : ℤ) | q) = 1 := by
     rw [jacobiSym.at_neg_one hoddq, ZMod.χ₄_nat_eq_if_mod_four]
-    simp [hqodd, hq4]
+    omega
   have h3 : J(((m : ℕ) : ℤ) | q) = J(((q : ℕ) : ℤ) | m) :=
     (jacobiSym.quadratic_reciprocity_one_mod_four hq4 hoddm).symm
-  have hδm : Int.gcd ((δ : ℕ) : ℤ) m = 1 := by
-    rcases hδcase with ⟨h6, _⟩ | ⟨h6, _⟩ <;> subst h6
-    · simp
-    · have hcop : Nat.Coprime 2 m :=
-        (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr (by omega)
-      simpa [Int.gcd] using hcop
+  have hδm : Int.gcd ((δ : ℕ) : ℤ) m = 1 := by aesop
   have h4 : J(((δ : ℕ) : ℤ) | m) * J(((q : ℕ) : ℤ) | m) = J((-1 : ℤ) | m) := by
     rw [← jacobiSym.mul_left]
     refine jacobiSym.mod_left' ?_
@@ -513,10 +406,10 @@ theorem jacobi_chain_odd {m : ℕ} (hm2 : m % 2 = 1)
     have e1 : J(((2 : ℕ) : ℤ) | m) = -1 := by
       rw [show ((2 : ℕ) : ℤ) = (2 : ℤ) by norm_num,
         jacobiSym.at_two hoddm, ZMod.χ₈_nat_eq_if_mod_eight]
-      simp [hm2, hm8]
+      omega
     have e2 : J((-1 : ℤ) | m) = -1 := by
       rw [jacobiSym.at_neg_one hoddm, ZMod.χ₄_nat_eq_if_mod_four]
-      simp [hm2, hm4]
+      omega
     rw [h1, h2, h3, h5, e1, e2]
     norm_num
 
@@ -537,7 +430,7 @@ theorem jacobi_chain_even {m₀ : ℕ} (hm₀2 : m₀ % 2 = 1)
     ring
   have h2 : J((-1 : ℤ) | q) = 1 := by
     rw [jacobiSym.at_neg_one hoddq, ZMod.χ₄_nat_eq_if_mod_four]
-    simp [hqodd, hq4]
+    omega
   have h3 : J(((m₀ : ℕ) : ℤ) | q) = J(((q : ℕ) : ℤ) | m₀) :=
     (jacobiSym.quadratic_reciprocity_one_mod_four hq4 hoddm).symm
   have h4 : J(((q : ℕ) : ℤ) | m₀) = J((-1 : ℤ) | m₀) := by
@@ -574,7 +467,7 @@ theorem exists_b_h' {m q : ℕ} [Fact q.Prime] (hqodd : q % 2 = 1)
     refine (ZMod.intCast_zmod_eq_zero_iff_dvd _ q).mp ?_
     push_cast at hr ⊢
     rw [ZMod.natCast_rightInverse r]
-    linear_combination -hr
+    grind
   rcases hδ with h1 | h1 <;> subst h1
   · obtain ⟨h', hh'⟩ := hb₀
     refine ⟨(r.val : ℤ), h', ?_⟩
@@ -590,12 +483,6 @@ theorem exists_b_h' {m q : ℕ} [Fact q.Prime] (hqodd : q % 2 = 1)
         rw [hexp]
         exact dvd_add hb₀ (Dvd.intro _ rfl)
       · exact hb₀
-    have hbodd : ¬ (2 : ℤ) ∣ b := by
-      rw [hb]
-      split_ifs with h
-      · intro h2
-        omega
-      · exact h
     have h2b : (2 : ℤ) ∣ b ^ 2 + m := by
       obtain ⟨k, hk⟩ : ∃ k, b = 2 * k + 1 := ⟨(b - 1) / 2, by omega⟩
       obtain ⟨j, hj⟩ : ∃ j, (m : ℤ) = 2 * j + 1 := ⟨((m : ℤ) - 1) / 2, by omega⟩
@@ -620,22 +507,18 @@ theorem exists_ankeny_data {m : ℕ} (hm : 0 < m)
   by_cases hpar : m % 2 = 1
   · -- odd case
     set δN : ℕ := if m % 8 = 3 then 2 else 1 with hδN
-    have hδN12 : δN = 1 ∨ δN = 2 := by rw [hδN]; split_ifs <;> simp
+    have hδN12 : δN = 1 ∨ δN = 2 := by grind
     obtain ⟨q, hqp, hqgt, hq8, hres⟩ :=
       exists_prime_delta m hm (by omega) δN hδN12 1 (Or.inl rfl) m
     haveI : Fact q.Prime := ⟨hqp⟩
     have hq4 : q % 4 = 1 := by omega
     have hqodd : q % 2 = 1 := by omega
-    have hδcase : (δN = 1 ∧ m % 4 = 1) ∨ (δN = 2 ∧ m % 8 = 3) := by
-      rw [hδN]
-      split_ifs with h
-      · exact Or.inr ⟨rfl, h⟩
-      · exact Or.inl ⟨rfl, by omega⟩
+    have hδcase : (δN = 1 ∧ m % 4 = 1) ∨ (δN = 2 ∧ m % 8 = 3) := by grind
     have hJ := jacobi_chain_odd hpar hq4 hqodd hδcase hres
     have hsq : IsSquare (-((m : ℕ) : ZMod q)) := by
       have hs := ZMod.isSquare_of_jacobiSym_eq_one hJ
       push_cast at hs
-      exact hs
+      omega
     obtain ⟨b, h', hch⟩ := exists_b_h' hqodd hδN12 (fun _ => hpar) hsq
     have hqm : Nat.Coprime q m := by
       have hd1 : (Nat.gcd q m : ℤ) ∣ (δN : ℤ) * q + 1 :=
@@ -644,10 +527,10 @@ theorem exists_ankeny_data {m : ℕ} (hm : 0 < m)
         Dvd.dvd.mul_left (Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_left q m)) _
       have hd3 : (Nat.gcd q m : ℤ) ∣ 1 := by
         have hsub := dvd_sub hd1 hd2
-        simpa using hsub
+        grind
       have hd4 : (Nat.gcd q m : ℤ) = 1 :=
         Int.eq_one_of_dvd_one (by positivity) hd3
-      exact_mod_cast hd4
+      omega
     have hδm : Nat.Coprime δN m := by
       rcases hδN12 with h1 | h1 <;> rw [h1]
       · exact Nat.coprime_one_left m
@@ -658,11 +541,8 @@ theorem exists_ankeny_data {m : ℕ} (hm : 0 < m)
       rw [hcast, Int.gcd_natCast_natCast]
       exact Nat.Coprime.mul_left hδm hqm
     refine ⟨q, (δN : ℤ), (δN : ℤ) * q, b, h', 1, hqp, hq4, ?_, rfl, hch, ?_, hcm, ?_⟩
-    · rcases hδN12 with h1 | h1
-      · exact Or.inl (by rw [h1]; norm_num)
-      · exact Or.inr (by rw [h1]; norm_num)
-    · rw [one_pow, mul_one]
-      exact hres
+    · omega
+    · grind
     · intro p hpp hpm hp2
       have hpd : ((p : ℕ) : ℤ) ∣ (δN : ℤ) * q + 1 :=
         dvd_trans (Int.natCast_dvd_natCast.mpr hpm) hres
@@ -676,31 +556,20 @@ theorem exists_ankeny_data {m : ℕ} (hm : 0 < m)
     have hm₀pos : 0 < m / 2 := by omega
     have hm2 : m = 2 * (m / 2) := by omega
     set r : ℕ := if m % 8 = 2 then 1 else 5 with hrdef
-    have hr15 : r = 1 ∨ r = 5 := by rw [hrdef]; split_ifs <;> simp
+    have hr15 : r = 1 ∨ r = 5 := by grind
     obtain ⟨q, hqp, hqgt, hq8, hres⟩ :=
       exists_prime_delta (m / 2) hm₀pos (by omega) 1 (Or.inl rfl) r hr15 m
     haveI : Fact q.Prime := ⟨hqp⟩
-    have hq4 : q % 4 = 1 := by rcases hr15 with h | h <;> omega
-    have hqodd : q % 2 = 1 := by rcases hr15 with h | h <;> omega
-    have hres' : ((m / 2 : ℕ) : ℤ) ∣ (q : ℤ) + 1 := by
-      have hres2 := hres
-      rw [Nat.cast_one, one_mul] at hres2
-      exact hres2
-    have hcase : ((m / 2) % 4 = 1 ∧ q % 8 = 1) ∨ ((m / 2) % 4 = 3 ∧ q % 8 = 5) := by
-      rw [hrdef] at hq8
-      split_ifs at hq8 with h
-      · exact Or.inl ⟨by omega, hq8⟩
-      · exact Or.inr ⟨by omega, hq8⟩
+    have hq4 : q % 4 = 1 := by omega
+    have hqodd : q % 2 = 1 := by omega
+    have hres' : ((m / 2 : ℕ) : ℤ) ∣ (q : ℤ) + 1 := by grind
+    have hcase : ((m / 2) % 4 = 1 ∧ q % 8 = 1) ∨ ((m / 2) % 4 = 3 ∧ q % 8 = 5) := by grind
     have hJ := jacobi_chain_even hm₀odd hqodd hq4 hcase hres'
-    have hJm : jacobiSym (-(m : ℤ)) q = 1 := by
-      have hmcast : ((m : ℕ) : ℤ) = ((2 * (m / 2) : ℕ) : ℤ) := by
-        exact_mod_cast congrArg (Nat.cast : ℕ → ℤ) hm2
-      rw [hmcast]
-      exact hJ
+    have hJm : jacobiSym (-(m : ℤ)) q = 1 := by grind
     have hsq : IsSquare (-((m : ℕ) : ZMod q)) := by
       have hs := ZMod.isSquare_of_jacobiSym_eq_one hJm
       push_cast at hs
-      exact hs
+      omega
     obtain ⟨b, h', hch⟩ :=
       exists_b_h' hqodd (Or.inl rfl) (fun h => absurd h (by norm_num)) hsq
     have hmdvd : (m : ℤ) ∣ (q : ℤ) + 1 := by
@@ -710,11 +579,7 @@ theorem exists_ankeny_data {m : ℕ} (hm : 0 < m)
           show (2 : ℤ) = ((2 : ℕ) : ℤ) by norm_num, Int.gcd_natCast_natCast]
         exact (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr (by omega)
       have hmul := hcop2.mul_dvd h2d hres'
-      have hmcast : ((m : ℕ) : ℤ) = 2 * ((m / 2 : ℕ) : ℤ) := by
-        push_cast
-        omega
-      rw [hmcast]
-      exact hmul
+      grind
     have hqm : Nat.Coprime q m := by
       have hd1 : (Nat.gcd q m : ℤ) ∣ (q : ℤ) + 1 :=
         dvd_trans (Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_right q m)) hmdvd
@@ -722,19 +587,14 @@ theorem exists_ankeny_data {m : ℕ} (hm : 0 < m)
         Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_left q m)
       have hd3 : (Nat.gcd q m : ℤ) ∣ 1 := by
         have hsub := dvd_sub hd1 hd2
-        simpa using hsub
+        grind
       have hd4 : (Nat.gcd q m : ℤ) = 1 :=
         Int.eq_one_of_dvd_one (by positivity) hd3
-      exact_mod_cast hd4
-    have hcm : IsCoprime ((1 : ℤ) * q) ((m : ℕ) : ℤ) := by
-      rw [Int.isCoprime_iff_gcd_eq_one, one_mul, Int.gcd_natCast_natCast]
-      exact hqm
+      omega
+    have hcm : IsCoprime ((1 : ℤ) * q) ((m : ℕ) : ℤ) := by grind [Int.isCoprime_iff_gcd_eq_one, one_mul, Int.gcd_natCast_natCast]
     refine ⟨q, 1, (1 : ℤ) * q, b, h', 1, hqp, hq4, Or.inl rfl, rfl, ?_, ?_, hcm, ?_⟩
-    · have hch2 := hch
-      rw [Nat.cast_one] at hch2
-      exact hch2
-    · rw [one_pow, mul_one, one_mul]
-      exact hmdvd
+    · omega
+    · grind
     · intro p hpp hpm hp2
       have hpm₀ : p ∣ m / 2 := by
         rcases (Nat.Prime.dvd_mul hpp).mp (hm2 ▸ hpm) with h | h
@@ -760,9 +620,7 @@ theorem isSum3Sq_of_minkowskiPoint (W3 : MinkowskiPoint) :
   have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; omega)
   obtain ⟨q, δ, c, b, h', t, hqp, hq4, hδ, hcδ, hch, hmt, hcm, hC1⟩ :=
     exists_ankeny_data hm hmod
-  have hqZ : (0 : ℤ) < (q : ℤ) := by exact_mod_cast hqp.pos
-  have hc : 0 < c := by
-    rcases hδ with h1 | h1 <;> rw [hcδ, h1] <;> linarith
+  have hc : 0 < c := by grind
   obtain ⟨x, y, z, hne, hlt⟩ :=
     W3 ((m : ℕ) : ℤ) c b h' t (by exact_mod_cast hm) hc hch
   exact core_of_minkowski_point hm hsf hqp hq4 hδ hcδ hch hmt hcm hC1 hne hlt
@@ -772,15 +630,15 @@ open Matrix
 namespace Ankeny
 
 
-private lemma gamma_five_half : Real.Gamma ((3 : ℝ) / 2 + 1) = 3 / 4 * Real.sqrt Real.pi := by
+lemma gamma_five_half : Real.Gamma ((3 : ℝ) / 2 + 1) = 3 / 4 * Real.sqrt Real.pi := by
   rw [Real.Gamma_add_one (by norm_num), show ((3 : ℝ) / 2) = 1 / 2 + 1 by norm_num,
     Real.Gamma_add_one (by norm_num), Real.Gamma_one_half_eq]
   ring
 
-private lemma sqrt_pi_pos : 0 < Real.sqrt Real.pi :=
+lemma sqrt_pi_pos : 0 < Real.sqrt Real.pi :=
   Real.sqrt_pos.mpr Real.pi_pos
 
-private lemma volume_const_gt {m : ℝ} (hm : 0 < m) :
+lemma volume_const_gt {m : ℝ} (hm : 0 < m) :
     8 * (m * Real.sqrt m)
       < Real.sqrt (2 * m) ^ 3
         * (Real.sqrt Real.pi ^ 3 / Real.Gamma ((3 : ℝ) / 2 + 1)) := by
@@ -794,9 +652,7 @@ private lemma volume_const_gt {m : ℝ} (hm : 0 < m) :
   have hππ : Real.sqrt Real.pi * Real.sqrt Real.pi = Real.pi :=
     Real.mul_self_sqrt Real.pi_pos.le
   have hπ3 : (3 : ℝ) < Real.pi := Real.pi_gt_three
-  have hs21 : (1 : ℝ) < Real.sqrt 2 := by
-    rw [show (1 : ℝ) = Real.sqrt 1 by simp]
-    exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+  have hs21 : (1 : ℝ) < Real.sqrt 2 := by nlinarith
   have hgam : Real.sqrt Real.pi ^ 3 / (3 / 4 * Real.sqrt Real.pi)
       = 4 / 3 * Real.pi := by
     rw [div_eq_iff (by positivity)]
@@ -811,12 +667,12 @@ private lemma volume_const_gt {m : ℝ} (hm : 0 < m) :
   refine mul_lt_mul_of_pos_right ?_ (mul_pos hm hsm)
   nlinarith [hπ3, hs21, hs2]
 
-private noncomputable def matM (m c b t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+noncomputable def matM (m c b t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   !![t * c, t * b, m;
      Real.sqrt c, b / Real.sqrt c, 0;
      0, Real.sqrt (m / c), 0]
 
-private lemma matM_entries (m c b t : ℝ) (w : Fin 3 → ℝ) :
+lemma matM_entries (m c b t : ℝ) (w : Fin 3 → ℝ) :
     (matM m c b t).mulVec w 0 = t * c * w 0 + t * b * w 1 + m * w 2
     ∧ (matM m c b t).mulVec w 1
         = Real.sqrt c * w 0 + b / Real.sqrt c * w 1
@@ -824,7 +680,7 @@ private lemma matM_entries (m c b t : ℝ) (w : Fin 3 → ℝ) :
   refine ⟨?_, ?_, ?_⟩ <;>
     simp [matM, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
 
-private lemma matM_det {m c b t : ℝ} (hc : 0 < c) :
+lemma matM_det {m c b t : ℝ} (hc : 0 < c) :
     (matM m c b t).det = m * Real.sqrt m := by
   have h1 : Real.sqrt c * Real.sqrt (m / c) = Real.sqrt m := by
     rw [← Real.sqrt_mul hc.le, mul_div_cancel₀ _ hc.ne']
@@ -834,7 +690,7 @@ private lemma matM_det {m c b t : ℝ} (hc : 0 < c) :
     Matrix.cons_val_fin_one, Matrix.of_apply]
   linear_combination m * h1
 
-private lemma matM_normsq {m c b h' t : ℝ} (hm : 0 < m) (hc : 0 < c)
+lemma matM_normsq {m c b h' t : ℝ} (hm : 0 < m) (hc : 0 < c)
     (hch : c * h' = b ^ 2 + m) (w : Fin 3 → ℝ) :
     ((matM m c b t).mulVec w 0) ^ 2 + ((matM m c b t).mulVec w 1) ^ 2
       + ((matM m c b t).mulVec w 2) ^ 2
@@ -844,15 +700,11 @@ private lemma matM_normsq {m c b h' t : ℝ} (hm : 0 < m) (hc : 0 < c)
   rw [e0, e1, e2]
   set sc : ℝ := Real.sqrt c with hscdef
   set u : ℝ := Real.sqrt (m / c) with hudef
-  have hscpos : 0 < sc := Real.sqrt_pos.mpr hc
-  have hscne : sc ≠ 0 := hscpos.ne'
   have hsc : sc * sc = c := Real.mul_self_sqrt hc.le
   have hu : u * u * c = m := by
     rw [hudef, Real.mul_self_sqrt (by positivity)]
-    exact div_mul_cancel₀ m hc.ne'
-  have hbs : b / sc = b * sc / c := by
-    rw [div_eq_div_iff hscne hc.ne']
-    linear_combination (-b) * hsc
+    grind
+  have hbs : b / sc = b * sc / c := by grind
   rw [hbs]
   field_simp
   ring_nf
@@ -861,7 +713,7 @@ private lemma matM_normsq {m c b h' t : ℝ} (hm : 0 < m) (hc : 0 < c)
 
 open MeasureTheory in
 
-private theorem exists_int_point {m c b h' t : ℝ} (hm : 0 < m) (hc : 0 < c)
+theorem exists_int_point {m c b h' t : ℝ} (hm : 0 < m) (hc : 0 < c)
     (hch : c * h' = b ^ 2 + m) :
     ∃ n : Fin 3 → ℤ, ¬(n 0 = 0 ∧ n 1 = 0 ∧ n 2 = 0) ∧
       (t * (c * (n 0 : ℝ) + b * (n 1 : ℝ)) + m * (n 2 : ℝ)) ^ 2
@@ -875,9 +727,7 @@ private theorem exists_int_point {m c b h' t : ℝ} (hm : 0 < m) (hc : 0 < c)
     rw [LinearMap.det_toLin']
     exact matM_det hc
   have hdetpos : (0 : ℝ) < m * Real.sqrt m := mul_pos hm hsqm
-  have hdetne : LinearMap.det (Matrix.toLin' (matM m c b t)) ≠ 0 := by
-    rw [hdet]
-    exact hdetpos.ne'
+  have hdetne : LinearMap.det (Matrix.toLin' (matM m c b t)) ≠ 0 := by grind
   have hs₀ball : {v : Fin 3 → ℝ | v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 < 2 * m}
       = (WithLp.toLp 2 : (Fin 3 → ℝ) → EuclideanSpace ℝ (Fin 3)) ⁻¹'
           Metric.ball 0 (Real.sqrt (2 * m)) := by
@@ -903,11 +753,7 @@ private theorem exists_int_point {m c b h' t : ℝ} (hm : 0 < m) (hc : 0 < c)
       {v : Fin 3 → ℝ | v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 < 2 * m} with hSdef
   have hSconv : Convex ℝ S :=
     Convex.linear_preimage hs₀conv (Matrix.toLin' (matM m c b t))
-  have hSsymm : ∀ x ∈ S, -x ∈ S := by
-    intro x hx
-    simp only [hSdef, Set.mem_preimage, map_neg, Set.mem_setOf_eq, Pi.neg_apply,
-      neg_sq] at hx ⊢
-    exact hx
+  have hSsymm : ∀ x ∈ S, -x ∈ S := by simp_all [map_neg]
   have hSvol : volume S
       = ENNReal.ofReal ((m * Real.sqrt m)⁻¹)
         * volume (Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) (Real.sqrt (2 * m))) := by
@@ -956,7 +802,7 @@ private theorem exists_int_point {m c b h' t : ℝ} (hm : 0 < m) (hc : 0 < c)
   have hxfun : ∀ j, (x : Fin 3 → ℝ) j = (n j : ℝ) := by
     intro j
     rw [← hn]
-    simp [Pi.basisFun_apply, Pi.single_apply, zsmul_eq_mul]
+    simp [Pi.single_apply]
   refine ⟨n, ?_, ?_⟩
   · rintro ⟨h0, h1, h2⟩
     apply hx0

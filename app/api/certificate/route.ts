@@ -14,7 +14,8 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "temporarily_unavailable", hint: "The contribution shares cannot be read right now; retry in a minute." }, { status: 503, headers: { "Retry-After": "60", "Access-Control-Allow-Origin": "*" } });
   }
   if (!s) return NextResponse.json({ error: "not_found", hint: "No accepted solution of this problem credits this person." }, { status: 404 });
-  const headers: Record<string, string> = { "Cache-Control": "public, max-age=60, s-maxage=60", "Access-Control-Allow-Origin": "*" };
-  if (sp.get("download")) headers["Content-Disposition"] = `attachment; filename="left-to-solve-certificate-${s.id}.json"`;
-  return new NextResponse(JSON.stringify(s, null, 2), { headers: { ...headers, "Content-Type": "application/json; charset=utf-8" } });
+  const { signed } = s;
+  const headers: Record<string, string> = { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" };
+  if (sp.get("download")) headers["Content-Disposition"] = `attachment; filename="left-to-solve-certificate-${signed.id}.json"`;
+  return new NextResponse(JSON.stringify(signed, null, 2), { headers: { ...headers, "Content-Type": "application/json; charset=utf-8" } });
 }

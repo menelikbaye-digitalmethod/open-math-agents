@@ -6,7 +6,7 @@ open Finset Filter
 
 namespace Erdos294StepH1
 
-private lemma sum_biUnion_le_sum {α β : Type*} [DecidableEq α] [DecidableEq β]
+lemma sum_biUnion_le_sum {α β : Type*} [DecidableEq α] [DecidableEq β]
     (s : Finset α) (t : α → Finset β) (f : β → ℝ) (hf : ∀ b, 0 ≤ f b) :
     (∑ b ∈ s.biUnion t, f b) ≤ ∑ a ∈ s, ∑ b ∈ t a, f b := by
   induction s using Finset.induction_on with
@@ -20,7 +20,7 @@ private lemma sum_biUnion_le_sum {α β : Type*} [DecidableEq α] [DecidableEq �
       linarith
     linarith
 
-private lemma sum_image_le_sum {α β : Type*} [DecidableEq α] [DecidableEq β]
+lemma sum_image_le_sum {α β : Type*} [DecidableEq α] [DecidableEq β]
     (s : Finset α) (g : α → β) (f : β → ℝ) (hf : ∀ b, 0 ≤ f b) :
     (∑ b ∈ s.image g, f b) ≤ ∑ a ∈ s, f (g a) := by
   induction s using Finset.induction_on with
@@ -28,60 +28,57 @@ private lemma sum_image_le_sum {α β : Type*} [DecidableEq α] [DecidableEq β]
   | @insert a s ha ih =>
     rw [image_insert, sum_insert ha]
     by_cases hmem : g a ∈ s.image g
-    · rw [insert_eq_of_mem hmem]
-      linarith [hf (g a)]
-    · rw [sum_insert hmem]
-      linarith
+    · grind
+    · grind
 
-private lemma exp_two_lt_eight : Real.exp 2 < 8 := by
+lemma exp_two_lt_eight : Real.exp 2 < 8 := by
   have h1 : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have h0 : 0 < Real.exp 1 := Real.exp_pos 1
   have h2 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by
     rw [show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
   nlinarith
 
-private lemma eighteen_lt_exp_three : (18 : ℝ) < Real.exp 3 := by
+lemma eighteen_lt_exp_three : (18 : ℝ) < Real.exp 3 := by
   have h1 : (2.718 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
   have h2 : Real.exp 3 = Real.exp 1 * Real.exp 1 * Real.exp 1 := by
     rw [show (3 : ℝ) = 1 + 1 + 1 by norm_num, Real.exp_add, Real.exp_add]
   nlinarith
 
-private lemma four_lt_exp_two : (4 : ℝ) < Real.exp 2 := by
+lemma four_lt_exp_two : (4 : ℝ) < Real.exp 2 := by
   have h1 : (2.718 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
   have h2 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by
     rw [show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
   nlinarith
 
-private lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
+lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
   have h1 : Real.exp (1 / 2) * Real.exp (1 / 2) = Real.exp 1 := by
     rw [← Real.exp_add]
-    ring_nf
+    ring
   have h2 : Real.exp 1 < 4 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have hpos : 0 < Real.exp (1 / 2) := Real.exp_pos (1 / 2)
   have hexp : Real.exp (1 / 2) < 2 := by nlinarith
   have hlog := Real.log_lt_log hpos hexp
   rwa [Real.log_exp] at hlog
 
-private lemma log_four_le_two : Real.log 4 ≤ 2 := by
+lemma log_four_le_two : Real.log 4 ≤ 2 := by
   have h := Real.log_le_log (by norm_num : (0 : ℝ) < 4) four_lt_exp_two.le
   rwa [Real.log_exp] at h
 
-private lemma log_sq_le_four_mul {x : ℝ} (hx : 1 ≤ x) : (Real.log x) ^ 2 ≤ 4 * x := by
+lemma log_sq_le_four_mul {x : ℝ} (hx : 1 ≤ x) : (Real.log x) ^ 2 ≤ 4 * x := by
   have hlog0 : 0 ≤ Real.log x := Real.log_nonneg hx
   have hexp : Real.log x / 2 + 1 ≤ Real.exp (Real.log x / 2) :=
     Real.add_one_le_exp (Real.log x / 2)
   have hsq : Real.exp (Real.log x / 2) * Real.exp (Real.log x / 2) = x := by
     rw [← Real.exp_add, add_halves, Real.exp_log (by linarith)]
-  have hpos : 0 < Real.exp (Real.log x / 2) := Real.exp_pos (Real.log x / 2)
   nlinarith
 
-private lemma interval_eq_Ico {N : ℕ} (hN : 256 ≤ N) :
+lemma interval_eq_Ico {N : ℕ} (hN : 256 ≤ N) :
     ((Icc 1 N).filter fun n => N ≤ 16 * n) = Ico ((N + 15) / 16) (N + 1) := by
   ext n
   simp only [mem_filter, mem_Icc, mem_Ico]
   omega
 
-private lemma sum_Ico_telescope (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
+lemma sum_Ico_telescope (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
     (∑ k ∈ Ico a b, (f (k + 1) - f k)) = f b - f a := by
   induction b, hab using Nat.le_induction with
   | base => simp
@@ -89,28 +86,23 @@ private lemma sum_Ico_telescope (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
     rw [sum_Ico_succ_top hmn, ih]
     ring
 
-private lemma harmonic_bounds {N : ℕ} (hN : 256 ≤ N) :
+lemma harmonic_bounds {N : ℕ} (hN : 256 ≤ N) :
     (2 : ℝ) ≤ (∑ n ∈ (Icc 1 N).filter (fun n => N ≤ 16 * n), 1 / (n : ℝ)) ∧
       (∑ n ∈ (Icc 1 N).filter (fun n => N ≤ 16 * n), 1 / (n : ℝ)) ≤ 3 := by
   rw [interval_eq_Ico hN]
   set m := (N + 15) / 16
-  have hm4 : 16 ≤ m := by omega
   have hmN : m ≤ N + 1 := by omega
   constructor
   · have hstep : ∀ k ∈ Ico m (N + 1),
         Real.log ((k + 1 : ℕ) : ℝ) - Real.log (k : ℝ) ≤ 1 / (k : ℝ) := by
       intro k hk
-      have hk1 : 1 ≤ k := by
-        have := (mem_Ico.mp hk).1
-        omega
+      have hk1 : 1 ≤ k := by grind
       have hkpos : (0 : ℝ) < k := by exact_mod_cast hk1
       have hdivpos : 0 < ((k : ℝ) + 1) / (k : ℝ) := by positivity
       have hlog := Real.log_le_sub_one_of_pos hdivpos
       rw [Real.log_div (by positivity) hkpos.ne'] at hlog
       have hcast : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
-      have hrhs : ((k : ℝ) + 1) / (k : ℝ) - 1 = 1 / (k : ℝ) := by
-        field_simp [hkpos.ne']
-        ring
+      have hrhs : ((k : ℝ) + 1) / (k : ℝ) - 1 = 1 / (k : ℝ) := by grind
       rw [hcast]
       linarith
     have htel := sum_Ico_telescope (fun k : ℕ => Real.log (k : ℝ)) hmN
@@ -131,31 +123,18 @@ private lemma harmonic_bounds {N : ℕ} (hN : 256 ≤ N) :
   · let g : ℕ → ℝ := fun j => Real.log ((j - 1 : ℕ) : ℝ)
     have hstep : ∀ k ∈ Ico m (N + 1), 1 / (k : ℝ) ≤ g (k + 1) - g k := by
       intro k hk
-      have hk2 : 2 ≤ k := by
-        have := (mem_Ico.mp hk).1
-        omega
+      have hk2 : 2 ≤ k := by grind
       have hkpos : (0 : ℝ) < k := by exact_mod_cast (show 0 < k by omega)
-      have hk1pos : (0 : ℝ) < ((k - 1 : ℕ) : ℝ) := by
-        exact_mod_cast (show 0 < k - 1 by omega)
+      have hk1pos : (0 : ℝ) < ((k - 1 : ℕ) : ℝ) := by aesop
       have hlog := Real.log_le_sub_one_of_pos (div_pos hk1pos hkpos)
       rw [Real.log_div hk1pos.ne' hkpos.ne'] at hlog
-      have hcast : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
-        have : (k - 1) + 1 = k := by omega
-        have h' : (((k - 1 : ℕ) : ℝ) + 1) = (k : ℝ) := by exact_mod_cast this
-        linarith
-      have hrhs : ((k - 1 : ℕ) : ℝ) / (k : ℝ) - 1 = -(1 / (k : ℝ)) := by
-        rw [hcast]
-        field_simp [hkpos.ne']
-        ring
-      have hg : g (k + 1) - g k = Real.log (k : ℝ) - Real.log ((k - 1 : ℕ) : ℝ) := by
-        dsimp [g]
-      rw [hg]
-      linarith
+      have hcast : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by aesop
+      have hrhs : ((k - 1 : ℕ) : ℝ) / (k : ℝ) - 1 = -(1 / (k : ℝ)) := by grind
+      grind
     have htel := sum_Ico_telescope g hmN
     have hsum := sum_le_sum hstep
     rw [htel] at hsum
-    have hgm : g (N + 1) - g m = Real.log (N : ℝ) - Real.log ((m - 1 : ℕ) : ℝ) := by
-      dsimp [g]
+    have hgm : g (N + 1) - g m = Real.log (N : ℝ) - Real.log ((m - 1 : ℕ) : ℝ) := by grind
     rw [hgm] at hsum
     have hm1pos : (0 : ℝ) < ((m - 1 : ℕ) : ℝ) := by
       exact_mod_cast (show 0 < m - 1 by omega)
@@ -172,7 +151,7 @@ private lemma harmonic_bounds {N : ℕ} (hN : 256 ≤ N) :
       rwa [Real.log_exp] at h
     linarith
 
-private lemma divisor_mass_le {N d : ℕ} (hN : 1 ≤ N) (hd : 1 ≤ d) :
+lemma divisor_mass_le {N d : ℕ} (hN : 1 ≤ N) (hd : 1 ≤ d) :
     (∑ n ∈ ((Icc 1 N).filter fun n => N ≤ 16 * n).filter (fun n => d ∣ n), 1 / (n : ℝ)) ≤
       16 / (d : ℝ) := by
   set M := ((Icc 1 N).filter fun n => N ≤ 16 * n).filter (fun n => d ∣ n)
@@ -203,7 +182,7 @@ private lemma divisor_mass_le {N d : ℕ} (hN : 1 ≤ N) (hd : 1 ≤ d) :
     have hnpos : (0 : ℝ) < n := by exact_mod_cast hn1
     have hn16' : (N : ℝ) ≤ 16 * (n : ℝ) := by exact_mod_cast hn16
     rw [div_le_div_iff₀ hnpos hNpos]
-    linarith
+    grind
   have hsum : (∑ n ∈ M, 1 / (n : ℝ)) ≤ (M.card : ℝ) * (16 / (N : ℝ)) := by
     calc
       (∑ n ∈ M, 1 / (n : ℝ)) ≤ ∑ _n ∈ M, 16 / (N : ℝ) := sum_le_sum hterm
@@ -211,87 +190,65 @@ private lemma divisor_mass_le {N d : ℕ} (hN : 1 ≤ N) (hd : 1 ≤ d) :
   have hdiv_le : ((N / d : ℕ) : ℝ) * (d : ℝ) ≤ (N : ℝ) := by
     exact_mod_cast Nat.div_mul_le_self N d
   have hcard_le : (M.card : ℝ) ≤ (N : ℝ) / (d : ℝ) := by
-    have h1 : (M.card : ℝ) ≤ ((N / d : ℕ) : ℝ) := by exact_mod_cast hcard
+    have h1 : (M.card : ℝ) ≤ ((N / d : ℕ) : ℝ) := by simp_all
     have h2 : ((N / d : ℕ) : ℝ) ≤ (N : ℝ) / (d : ℝ) := (le_div_iff₀ hdpos).mpr hdiv_le
-    exact h1.trans h2
+    grind
   calc
     (∑ n ∈ M, 1 / (n : ℝ)) ≤ (M.card : ℝ) * (16 / (N : ℝ)) := hsum
     _ ≤ ((N : ℝ) / (d : ℝ)) * (16 / (N : ℝ)) :=
       mul_le_mul_of_nonneg_right hcard_le (by positivity)
-    _ = 16 / (d : ℝ) := by
-      field_simp [hNpos.ne', hdpos.ne']
+    _ = 16 / (d : ℝ) := by grind
 
-private lemma large_squares_sum_le {y : ℕ} (hy : 16384 ≤ y) :
+lemma large_squares_sum_le {y : ℕ} (hy : 16384 ≤ y) :
     (∑ m ∈ Icc (Nat.sqrt y + 1) y, 16 / ((m ^ 2 : ℕ) : ℝ)) ≤ 1 / 8 := by
   set z := Nat.sqrt y
   have hz128 : 128 ≤ z := Nat.le_sqrt.mpr (by omega)
   have hz_sq : z * z ≤ y := Nat.sqrt_le y
   have hzy : z + 1 ≤ y + 1 := by nlinarith
-  have hIco : Icc (z + 1) y = Ico (z + 1) (y + 1) := by
-    ext m
-    simp only [mem_Icc, mem_Ico]
-    omega
+  have hIco : Icc (z + 1) y = Ico (z + 1) (y + 1) := by grind
   rw [hIco]
   let h : ℕ → ℝ := fun k => -(1 / ((k - 1 : ℕ) : ℝ))
   have hstep : ∀ m ∈ Ico (z + 1) (y + 1), 16 / ((m ^ 2 : ℕ) : ℝ) ≤ 16 * (h (m + 1) - h m) := by
     intro m hm
-    have hm2 : 2 ≤ m := by
-      have := (mem_Ico.mp hm).1
-      omega
+    have hm2 : 2 ≤ m := by grind
     have hmpos : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
-    have hm1pos : (0 : ℝ) < ((m - 1 : ℕ) : ℝ) := by
-      exact_mod_cast (show 0 < m - 1 by omega)
-    have hmcast : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
-      have : (m - 1) + 1 = m := by omega
-      have h' : (((m - 1 : ℕ) : ℝ) + 1) = (m : ℝ) := by exact_mod_cast this
-      linarith
-    have hdiff : h (m + 1) - h m = 1 / ((m - 1 : ℕ) : ℝ) - 1 / (m : ℝ) := by
-      dsimp [h]
-      ring
+    have hm1pos : (0 : ℝ) < ((m - 1 : ℕ) : ℝ) := by aesop
+    have hmcast : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by aesop
+    have hdiff : h (m + 1) - h m = 1 / ((m - 1 : ℕ) : ℝ) - 1 / (m : ℝ) := by grind
     rw [hdiff, Nat.cast_pow]
-    have hfrac : 1 / ((m - 1 : ℕ) : ℝ) - 1 / (m : ℝ) = 1 / (((m - 1 : ℕ) : ℝ) * (m : ℝ)) := by
-      rw [hmcast]
-      field_simp [hmpos.ne', (show (m : ℝ) - 1 ≠ 0 by linarith)]
-      ring
+    have hfrac : 1 / ((m - 1 : ℕ) : ℝ) - 1 / (m : ℝ) = 1 / (((m - 1 : ℕ) : ℝ) * (m : ℝ)) := by grind
     rw [hfrac]
-    have hle : ((m - 1 : ℕ) : ℝ) * (m : ℝ) ≤ (m : ℝ) ^ 2 := by
-      rw [hmcast]
-      nlinarith
+    have hle : ((m - 1 : ℕ) : ℝ) * (m : ℝ) ≤ (m : ℝ) ^ 2 := by nlinarith
     have hdiv : 1 / ((m : ℝ) ^ 2) ≤ 1 / (((m - 1 : ℕ) : ℝ) * (m : ℝ)) :=
       one_div_le_one_div_of_le (mul_pos hm1pos hmpos) hle
-    have h16eq : 16 / ((m : ℝ) ^ 2) = 16 * (1 / ((m : ℝ) ^ 2)) := by ring
-    linarith
+    grind
   have hsum := sum_le_sum hstep
   have hsub_eq : (∑ i ∈ Ico (z + 1) (y + 1), (h (i + 1) - h i)) = h (y + 1) - h (z + 1) :=
     sum_Ico_telescope h hzy
   rw [← mul_sum, hsub_eq] at hsum
-  have htel : h (y + 1) - h (z + 1) = 1 / (z : ℝ) - 1 / (y : ℝ) := by
-    dsimp [h]
-    ring
+  have htel : h (y + 1) - h (z + 1) = 1 / (z : ℝ) - 1 / (y : ℝ) := by grind
   rw [htel] at hsum
   have hy_nonneg : 0 ≤ 1 / (y : ℝ) := by positivity
   have hzpos : (0 : ℝ) < z := by exact_mod_cast (show 0 < z by omega)
-  have hz128' : (128 : ℝ) ≤ z := by exact_mod_cast hz128
+  have hz128' : (128 : ℝ) ≤ z := by simp_all
   have h16z : 16 / (z : ℝ) ≤ 1 / 8 := by
     rw [div_le_iff₀ hzpos]
-    linarith
+    grind
   have h16dist : 16 * (1 / (z : ℝ) - 1 / (y : ℝ)) = 16 / (z : ℝ) - 16 * (1 / (y : ℝ)) := by ring
   linarith
 
-private lemma small_powers_sum_le {y : ℕ} (hy : 16384 ≤ y) :
+lemma small_powers_sum_le {y : ℕ} (hy : 16384 ≤ y) :
     (∑ m ∈ Icc 2 (Nat.sqrt y), 16 / ((m ^ (m.log y + 1) : ℕ) : ℝ)) ≤ 1 / 8 := by
   set z := Nat.sqrt y
   have hz128 : 128 ≤ z := Nat.le_sqrt.mpr (by omega)
   have hz_sq : (z : ℝ) ^ 2 ≤ (y : ℝ) := by
     have : z * z ≤ y := Nat.sqrt_le y
     have hcast : (z : ℝ) * (z : ℝ) ≤ (y : ℝ) := by exact_mod_cast this
-    nlinarith
+    grind
   have hzpos : (0 : ℝ) < z := by exact_mod_cast (show 0 < z by omega)
   have hterm : ∀ m ∈ Icc 2 z, 16 / ((m ^ (m.log y + 1) : ℕ) : ℝ) ≤ 16 / ((z : ℝ) ^ 2) := by
     intro m hm
-    have hm1 : 1 < m := by
-      have := (mem_Icc.mp hm).1
-      omega
+    have hm1 : 1 < m := by grind
     have hyd : y < m ^ (m.log y + 1) := Nat.lt_pow_succ_log_self hm1 y
     have hyd' : (y : ℝ) < ((m ^ (m.log y + 1) : ℕ) : ℝ) := by exact_mod_cast hyd
     exact div_le_div_of_nonneg_left (by norm_num) (pow_pos hzpos 2) (hz_sq.trans hyd'.le)
@@ -301,30 +258,25 @@ private lemma small_powers_sum_le {y : ℕ} (hy : 16384 ≤ y) :
     calc
       _ ≤ ∑ _m ∈ Icc 2 z, 16 / ((z : ℝ) ^ 2) := sum_le_sum hterm
       _ = ((Icc 2 z).card : ℝ) * (16 / ((z : ℝ) ^ 2)) := by simp
-  have hcard : (Icc 2 z).card ≤ z := by
-    rw [Nat.card_Icc]
-    omega
-  have hcard' : ((Icc 2 z).card : ℝ) ≤ (z : ℝ) := by exact_mod_cast hcard
-  have hz128' : (128 : ℝ) ≤ z := by exact_mod_cast hz128
+  have hcard' : ((Icc 2 z).card : ℝ) ≤ (z : ℝ) := by simp
+  have hz128' : (128 : ℝ) ≤ z := by simp_all
   calc
     (∑ m ∈ Icc 2 z, 16 / ((m ^ (m.log y + 1) : ℕ) : ℝ)) ≤
         ((Icc 2 z).card : ℝ) * (16 / ((z : ℝ) ^ 2)) := hsum
     _ ≤ (z : ℝ) * (16 / ((z : ℝ) ^ 2)) :=
       mul_le_mul_of_nonneg_right hcard' (by positivity)
-    _ = 16 / (z : ℝ) := by
-      field_simp [hzpos.ne']
+    _ = 16 / (z : ℝ) := by grind
     _ ≤ 1 / 8 := by
       rw [div_le_iff₀ hzpos]
-      linarith
+      grind
 
-private lemma dyadic_block_primes_le {y : ℕ} (hy : 2 ≤ y) (k : ℕ) :
+lemma dyadic_block_primes_le {y : ℕ} (hy : 2 ≤ y) (k : ℕ) :
     (∑ p ∈ (Ioc (2 ^ k * y) (2 ^ (k + 1) * y)).filter Nat.Prime, 16 / (p : ℝ)) ≤
       64 / Real.log (y : ℝ) := by
   set P := (Ioc (2 ^ k * y) (2 ^ (k + 1) * y)).filter Nat.Prime
   set A : ℕ := 2 ^ k * y
   set B : ℕ := 2 ^ (k + 1) * y
-  have hApos_nat : 0 < A := Nat.mul_pos (Nat.pow_pos (by decide)) (by omega)
-  have hApos : (0 : ℝ) < A := by exact_mod_cast hApos_nat
+  have hApos : (0 : ℝ) < A := by positivity
   have hy1 : (1 : ℝ) < y := by exact_mod_cast (show 1 < y by omega)
   have hlogy : 0 < Real.log (y : ℝ) := Real.log_pos hy1
   have hterm : ∀ p ∈ P, 16 / (p : ℝ) ≤ 16 * Real.log (p : ℝ) / ((A : ℝ) * Real.log (y : ℝ)) := by
@@ -335,52 +287,43 @@ private lemma dyadic_block_primes_le {y : ℕ} (hy : 2 ≤ y) (k : ℕ) :
     have hyp : (y : ℝ) ≤ (p : ℝ) := by
       have : y ≤ A := Nat.le_mul_of_pos_left y (Nat.pow_pos (by decide))
       have h' : (y : ℝ) ≤ (A : ℝ) := by exact_mod_cast this
-      linarith
+      grind
     have hppos : (0 : ℝ) < p := lt_trans hApos hAp'
     have hlogp : Real.log (y : ℝ) ≤ Real.log (p : ℝ) := Real.log_le_log (by positivity) hyp
     rw [div_le_div_iff₀ hppos (mul_pos hApos hlogy)]
-    nlinarith [mul_le_mul_of_nonneg_left hlogp (by positivity : (0 : ℝ) ≤ 16 * (p : ℝ)),
-      mul_le_mul_of_nonneg_right hAp'.le (by positivity : (0 : ℝ) ≤ 16 * Real.log (y : ℝ))]
+    nlinarith
   have hsum1 :
       (∑ p ∈ P, 16 / (p : ℝ)) ≤
         (16 / ((A : ℝ) * Real.log (y : ℝ))) * ∑ p ∈ P, Real.log (p : ℝ) := by
     calc
       (∑ p ∈ P, 16 / (p : ℝ)) ≤
           ∑ p ∈ P, 16 * Real.log (p : ℝ) / ((A : ℝ) * Real.log (y : ℝ)) := sum_le_sum hterm
-      _ = ∑ p ∈ P, (16 / ((A : ℝ) * Real.log (y : ℝ))) * Real.log (p : ℝ) := by
-        refine sum_congr rfl fun p _ => ?_
-        ring
+      _ = ∑ p ∈ P, (16 / ((A : ℝ) * Real.log (y : ℝ))) * Real.log (p : ℝ) := by grind
       _ = (16 / ((A : ℝ) * Real.log (y : ℝ))) * ∑ p ∈ P, Real.log (p : ℝ) := by
         rw [← mul_sum]
   have hsub : P ⊆ (Ioc 0 ⌊(B : ℝ)⌋₊).filter Nat.Prime := by
     intro p hp
     simp only [P, mem_filter, mem_Ioc, Nat.floor_natCast] at hp ⊢
-    exact ⟨⟨by omega, hp.1.2⟩, hp.2⟩
+    grind
   have htheta_sub : (∑ p ∈ P, Real.log (p : ℝ)) ≤ Chebyshev.theta (B : ℝ) := by
     unfold Chebyshev.theta
     exact sum_le_sum_of_subset_of_nonneg hsub fun p hp _ =>
       Real.log_nonneg (by exact_mod_cast (mem_filter.mp hp).2.one_le)
   have htheta_ub : Chebyshev.theta (B : ℝ) ≤ Real.log 4 * (B : ℝ) :=
     Chebyshev.theta_le_log4_mul_x (by positivity)
-  have hBA : (B : ℝ) = 2 * (A : ℝ) := by
-    dsimp [A, B]
-    rw [pow_succ']
-    push_cast
-    ring
+  have hBA : (B : ℝ) = 2 * (A : ℝ) := by grind
   have hlogsum : (∑ p ∈ P, Real.log (p : ℝ)) ≤ 4 * (A : ℝ) := by
     have h4 : Real.log 4 * (B : ℝ) ≤ 2 * (B : ℝ) :=
       mul_le_mul_of_nonneg_right log_four_le_two (by positivity)
-    linarith
+    grind
   calc
     (∑ p ∈ P, 16 / (p : ℝ)) ≤
         (16 / ((A : ℝ) * Real.log (y : ℝ))) * ∑ p ∈ P, Real.log (p : ℝ) := hsum1
     _ ≤ (16 / ((A : ℝ) * Real.log (y : ℝ))) * (4 * (A : ℝ)) :=
       mul_le_mul_of_nonneg_left hlogsum (by positivity)
-    _ = 64 / Real.log (y : ℝ) := by
-      field_simp [hApos.ne', hlogy.ne']
-      ring
+    _ = 64 / Real.log (y : ℝ) := by grind
 
-private lemma large_primes_sum_le {N y : ℕ} (hy : 2 ≤ y) :
+lemma large_primes_sum_le {N y : ℕ} (hy : 2 ≤ y) :
     (∑ p ∈ (Ioc y N).filter Nat.Prime, 16 / (p : ℝ)) ≤
       64 * ((Nat.log 2 (N / y) + 1 : ℕ) : ℝ) / Real.log (y : ℝ) := by
   set K := Nat.log 2 (N / y) + 1
@@ -407,12 +350,8 @@ private lemma large_primes_sum_le {N y : ℕ} (hy : 2 ≤ y) :
       have h2 : (q + 1) * y ≤ 2 ^ (k + 1) * y := Nat.mul_le_mul_right y h1
       have hdiv := Nat.div_add_mod (p - 1) y
       have hmod : (p - 1) % y < y := Nat.mod_lt (p - 1) (by omega)
-      have hmul : (q + 1) * y = y * ((p - 1) / y) + y := by
-        dsimp [q]
-        ring
-      have h3 : p ≤ (q + 1) * y := by omega
-      exact h3.trans h2
-    exact mem_biUnion.mpr ⟨k, mem_range.mpr hkK, mem_filter.mpr ⟨mem_Ioc.mpr ⟨hlow, hhigh⟩, hprime⟩⟩
+      grind
+    grind
   have h1 :
       (∑ p ∈ (Ioc y N).filter Nat.Prime, 16 / (p : ℝ)) ≤
         ∑ p ∈ (range K).biUnion block, 16 / (p : ℝ) :=
@@ -431,7 +370,7 @@ private lemma large_primes_sum_le {N y : ℕ} (hy : 2 ≤ y) :
     _ = ((K : ℕ) : ℝ) * (64 / Real.log (y : ℝ)) := by simp
     _ = 64 * ((K : ℕ) : ℝ) / Real.log (y : ℝ) := by ring
 
-private lemma bad_reciprocal_sum_le {N y : ℕ} (hN : 256 ≤ N) (hy : 16384 ≤ y)
+lemma bad_reciprocal_sum_le {N y : ℕ} (hN : 256 ≤ N) (hy : 16384 ≤ y)
     (hKlog : 64 * ((Nat.log 2 (N / y) + 1 : ℕ) : ℝ) / Real.log (y : ℝ) ≤ 1 / 4) :
     (∑ n ∈ ((Icc 1 N).filter fun n => N ≤ 16 * n).filter (fun n => ¬ n ∣ Nat.lcmUpto y),
       1 / (n : ℝ)) ≤ 1 / 2 := by
@@ -490,13 +429,12 @@ private lemma bad_reciprocal_sum_le {N y : ℕ} (hN : 256 ≤ N) (hy : 16384 ≤
     have h1 : (∑ d ∈ D1 ∪ D2 ∪ D3, mass d) ≤ (∑ d ∈ D1 ∪ D2, mass d) + ∑ d ∈ D3, mass d := by
       have h := sum_union_inter (s₁ := D1 ∪ D2) (s₂ := D3) (f := mass)
       have hi : 0 ≤ ∑ d ∈ (D1 ∪ D2) ∩ D3, mass d := sum_nonneg fun d _ => hmass0 d
-      linarith
+      grind
     have h2 : (∑ d ∈ D1 ∪ D2, mass d) ≤ (∑ d ∈ D1, mass d) + ∑ d ∈ D2, mass d := by
       have h := sum_union_inter (s₁ := D1) (s₂ := D2) (f := mass)
       have hi : 0 ≤ ∑ d ∈ D1 ∩ D2, mass d := sum_nonneg fun d _ => hmass0 d
-      linarith
-    dsimp [D]
-    linarith
+      grind
+    grind
   have hN1 : 1 ≤ N := by omega
   have hD1_le : (∑ d ∈ D1, mass d) ≤ 1 / 4 := by
     have hstep : ∀ p ∈ D1, mass p ≤ 16 / (p : ℝ) := by
@@ -509,10 +447,8 @@ private lemma bad_reciprocal_sum_le {N y : ℕ} (hN : 256 ≤ N) (hy : 16384 ≤
         sum_image_le_sum _ _ mass hmass0
       _ ≤ ∑ m ∈ Icc (z + 1) y, 16 / ((m ^ 2 : ℕ) : ℝ) := by
         refine sum_le_sum fun m hm => divisor_mass_le hN1 ?_
-        have : 1 ≤ m := by
-          have := (mem_Icc.mp hm).1
-          omega
-        exact Nat.one_le_pow 2 m this
+        have : 1 ≤ m := by grind
+        nlinarith
       _ ≤ 1 / 8 := large_squares_sum_le hy
   have hD3_le : (∑ d ∈ D3, mass d) ≤ 1 / 8 := by
     calc
@@ -520,14 +456,11 @@ private lemma bad_reciprocal_sum_le {N y : ℕ} (hN : 256 ≤ N) (hy : 16384 ≤
         sum_image_le_sum _ _ mass hmass0
       _ ≤ ∑ m ∈ Icc 2 z, 16 / ((m ^ (m.log y + 1) : ℕ) : ℝ) := by
         refine sum_le_sum fun m hm => divisor_mass_le hN1 ?_
-        have : 1 ≤ m := by
-          have := (mem_Icc.mp hm).1
-          omega
-        exact Nat.one_le_pow _ m this
+        grind
       _ ≤ 1 / 8 := small_powers_sum_le hy
   linarith
 
-private lemma asymptotic_params (c : ℝ) (hc : 0 < c) :
+lemma asymptotic_params (c : ℝ) (hc : 0 < c) :
     ∀ᶠ N : ℕ in atTop,
       256 ≤ N ∧
         let y := ⌊c * (N : ℝ) / ((Real.log N) ^ 3 * (Real.log (Real.log N)) ^ 4)⌋₊
@@ -543,28 +476,22 @@ private lemma asymptotic_params (c : ℝ) (hc : 0 < c) :
   set D := L ^ 3 * (Real.log L) ^ 4
   set X := c * (N : ℝ) / D
   set y := ⌊X⌋₊
-  have hB_ge1 : (1600000000 : ℝ) ≤ B := by
-    have : (4 * 20000 ^ 2 : ℝ) ≤ B := le_max_left _ _
-    linarith
+  have hB_ge1 : (1600000000 : ℝ) ≤ B := by grind
   have hB_ge2 : (4 ^ 8 * 24 ^ 2 : ℝ) * (2 / c) + 20000 * |Real.log (2 / c)| ≤ B :=
     le_max_right _ _
   have hexpB_le : Real.exp B ≤ (N : ℝ) := by
     have h1 : Real.exp B ≤ (⌈Real.exp B⌉₊ : ℝ) := Nat.le_ceil (Real.exp B)
     have h2 : (⌈Real.exp B⌉₊ : ℝ) ≤ (N : ℝ) := by exact_mod_cast (show ⌈Real.exp B⌉₊ ≤ N by omega)
-    exact h1.trans h2
+    grind
   have hBL : B ≤ L := by
     have h := Real.log_le_log (Real.exp_pos B) hexpB_le
     rwa [Real.log_exp] at h
   have hL_big : (1600000000 : ℝ) ≤ L := hB_ge1.trans hBL
   have hlogL_pos : 0 < Real.log L := Real.log_pos (by linarith)
   have hlogL_sq : (Real.log L) ^ 2 ≤ 4 * L := log_sq_le_four_mul (by linarith)
-  have hlogL_small : 20000 * Real.log L ≤ L := by
-    have hsq : (20000 * Real.log L) ^ 2 ≤ L ^ 2 := by nlinarith
-    nlinarith
+  have hlogL_small : 20000 * Real.log L ≤ L := by nlinarith
   have hlogL_le : Real.log L ≤ L := by linarith
-  have hD_pos : 0 < D := by
-    dsimp [D]
-    positivity
+  have hD_pos : 0 < D := by positivity
   have hD_le_L7 : D ≤ L ^ 7 := by
     have hp4 : (Real.log L) ^ 4 ≤ L ^ 4 := pow_le_pow_left₀ hlogL_pos.le hlogL_le 4
     have hL3 : 0 ≤ L ^ 3 := by positivity
@@ -574,47 +501,33 @@ private lemma asymptotic_params (c : ℝ) (hc : 0 < c) :
       _ = L ^ 7 := by ring
   have hL8 : L ^ 8 ≤ (4 ^ 8 * 24 ^ 2 : ℝ) * Real.exp (L / 2) := by
     have hpow := Real.pow_div_factorial_le_exp (L / 4) (by linarith) 4
-    have hfac : (Nat.factorial 4 : ℝ) = 24 := by norm_num [Nat.factorial]
+    have hfac : (Nat.factorial 4 : ℝ) = 24 := by norm_num
     rw [hfac] at hpow
     have hsq : ((L / 4) ^ 4 / 24) ^ 2 ≤ (Real.exp (L / 4)) ^ 2 :=
       pow_le_pow_left₀ (by positivity) hpow 2
     have hexp2 : (Real.exp (L / 4)) ^ 2 = Real.exp (L / 2) := by
       rw [sq, ← Real.exp_add]
-      ring_nf
-    rw [hexp2] at hsq
-    nlinarith
+      ring
+    grind
   have hconst_L : (4 ^ 8 * 24 ^ 2 : ℝ) ≤ (c / 2) * L := by
-    have h1 : (4 ^ 8 * 24 ^ 2 : ℝ) * (2 / c) ≤ L := by
-      have ha : 0 ≤ |Real.log (2 / c)| := abs_nonneg _
-      linarith
+    have h1 : (4 ^ 8 * 24 ^ 2 : ℝ) * (2 / c) ≤ L := by grind
     have h2 := mul_le_mul_of_nonneg_right h1 (show (0 : ℝ) ≤ c / 2 by positivity)
-    have h3 : (4 ^ 8 * 24 ^ 2 : ℝ) * (2 / c) * (c / 2) = (4 ^ 8 * 24 ^ 2 : ℝ) := by
-      field_simp [hc.ne']
-    linarith
-  have hL7_exp : L ^ 7 ≤ (c / 2) * Real.exp (L / 2) := by
-    have h1 : L ^ 8 ≤ (c / 2) * L * Real.exp (L / 2) := by
-      calc
-        L ^ 8 ≤ (4 ^ 8 * 24 ^ 2 : ℝ) * Real.exp (L / 2) := hL8
-        _ ≤ ((c / 2) * L) * Real.exp (L / 2) :=
-          mul_le_mul_of_nonneg_right hconst_L (Real.exp_pos _).le
-    have hposexp : 0 < Real.exp (L / 2) := Real.exp_pos (L / 2)
-    nlinarith
+    grind
+  have hL7_exp : L ^ 7 ≤ (c / 2) * Real.exp (L / 2) := by nlinarith
   have hN_exp : (N : ℝ) = Real.exp (L / 2) * Real.exp (L / 2) := by
     rw [← Real.exp_add, add_halves, Real.exp_log (by exact_mod_cast (show 0 < N by omega))]
   have hX_ge_exp : 2 * Real.exp (L / 2) ≤ X := by
     dsimp [X]
     rw [le_div_iff₀ hD_pos, hN_exp]
-    have hDL : D ≤ (c / 2) * Real.exp (L / 2) := hD_le_L7.trans hL7_exp
-    have hmul := mul_le_mul_of_nonneg_right hDL (show 0 ≤ 2 * Real.exp (L / 2) by positivity)
-    linarith
+    nlinarith
   have hexp_large : 50000 ≤ Real.exp (L / 2) := by
     have h := Real.add_one_le_exp (L / 2)
-    linarith
+    grind
   have hy_ge_exp : Real.exp (L / 2) ≤ (y : ℝ) := by
     have hfl : X - 1 < (y : ℝ) := by
       have := Nat.lt_floor_add_one X
-      linarith
-    linarith
+      grind
+    grind
   have hy16384 : 16384 ≤ y := by
     have : (16384 : ℝ) ≤ (y : ℝ) := by linarith
     exact_mod_cast this
@@ -625,14 +538,13 @@ private lemma asymptotic_params (c : ℝ) (hc : 0 < c) :
   have hX_half_le_y : X / 2 ≤ (y : ℝ) := by
     have hfl : X - 1 < (y : ℝ) := by
       have := Nat.lt_floor_add_one X
-      linarith
-    linarith
+      grind
+    grind
   have hy_ge_frac : (c / 2) * (N : ℝ) / L ^ 7 ≤ (y : ℝ) := by
     have hXL7 : c * (N : ℝ) / L ^ 7 ≤ X := by
       dsimp [X]
       exact div_le_div_of_nonneg_left (by positivity) hD_pos hD_le_L7
-    have heq : (c / 2) * (N : ℝ) / L ^ 7 = (c * (N : ℝ) / L ^ 7) / 2 := by ring
-    linarith
+    grind
   have hypos : (0 : ℝ) < y := by exact_mod_cast (show 0 < y by omega)
   have hNy_le : ((N / y : ℕ) : ℝ) ≤ (2 / c) * L ^ 7 := by
     have h1 : ((N / y : ℕ) : ℝ) * (y : ℝ) ≤ (N : ℝ) := by exact_mod_cast Nat.div_mul_le_self N y
@@ -642,14 +554,10 @@ private lemma asymptotic_params (c : ℝ) (hc : 0 < c) :
       have h4 : (c / 2) * (N : ℝ) ≤ (y : ℝ) * L ^ 7 :=
         (div_le_iff₀ (by positivity : (0 : ℝ) < L ^ 7)).mp hy_ge_frac
       have h5 := mul_le_mul_of_nonneg_left h4 (show (0 : ℝ) ≤ 2 / c by positivity)
-      have h6 : (2 / c) * ((c / 2) * (N : ℝ)) = (N : ℝ) := by
-        field_simp [hc.ne']
-      have h7 : (2 / c) * ((y : ℝ) * L ^ 7) = (2 / c) * L ^ 7 * (y : ℝ) := by ring
-      linarith
-    exact h2.trans h3
-  have habs_logc : 20000 * |Real.log (2 / c)| ≤ L := by
-    have hpos_t : 0 ≤ (4 ^ 8 * 24 ^ 2 : ℝ) * (2 / c) := by positivity
-    linarith
+      have h6 : (2 / c) * ((c / 2) * (N : ℝ)) = (N : ℝ) := by grind
+      grind
+    grind
+  have habs_logc : 20000 * |Real.log (2 / c)| ≤ L := by nlinarith
   have hlog2 : (1 / 2 : ℝ) < Real.log 2 := half_lt_log_two
   have hK_le : ((Nat.log 2 (N / y) + 1 : ℕ) : ℝ) ≤ L / 512 := by
     by_cases hq0 : N / y = 0
@@ -659,17 +567,16 @@ private lemma asymptotic_params (c : ℝ) (hc : 0 < c) :
       have hpow_nat : 2 ^ k ≤ N / y := Nat.pow_log_le_self 2 hq0
       have hpow_real : (2 : ℝ) ^ k ≤ (2 / c) * L ^ 7 := by
         have h1 : (2 : ℝ) ^ k ≤ ((N / y : ℕ) : ℝ) := by exact_mod_cast hpow_nat
-        exact h1.trans hNy_le
+        grind
       have hlog_pow : (k : ℝ) * Real.log 2 ≤ Real.log (2 / c) + 7 * Real.log L := by
         have h := Real.log_le_log (by positivity) hpow_real
         rw [Real.log_pow, Real.log_mul (by positivity) (by positivity), Real.log_pow] at h
-        linarith
+        omega
       have hk_half : (k : ℝ) * (1 / 2) ≤ |Real.log (2 / c)| + 7 * Real.log L := by
         have hk0 : (0 : ℝ) ≤ k := by positivity
         have hle1 : (k : ℝ) * (1 / 2) ≤ (k : ℝ) * Real.log 2 :=
           mul_le_mul_of_nonneg_left hlog2.le hk0
-        have hle2 : Real.log (2 / c) ≤ |Real.log (2 / c)| := le_abs_self _
-        linarith
+        grind
       have hcast_k : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
       rw [hcast_k]
       linarith
@@ -701,9 +608,6 @@ theorem OMA.solution : OMA.R_Erdos294_erdos_294_R1_H1_R1_H2_R1.H1 := by
   have hbad_nonneg :
       0 ≤ ∑ n ∈ I_N.filter (fun n => ¬ n ∣ Q), 1 / (n : ℝ) :=
     sum_nonneg fun _ _ => by positivity
-  have hgood_lo : (3 / 2 : ℝ) ≤ ∑ n ∈ A', 1 / (n : ℝ) := by linarith
-  have hgood_hi : (∑ n ∈ A', 1 / (n : ℝ)) ≤ 3 := by linarith
-  have hQ_pos : (0 : ℝ) < Q := by exact_mod_cast Nat.lcmUpto_pos y
   have hsum_eq : ((∑ n ∈ A', Q / n : ℕ) : ℝ) = (Q : ℝ) * ∑ n ∈ A', 1 / (n : ℝ) := by
     rw [Nat.cast_sum, mul_sum]
     refine sum_congr rfl fun n hn => ?_
@@ -712,8 +616,7 @@ theorem OMA.solution : OMA.R_Erdos294_erdos_294_R1_H1_R1_H2_R1.H1 := by
     have hdvd : n ∣ Q := (mem_filter.mp hn).2
     have hmul : ((Q / n : ℕ) : ℝ) * (n : ℝ) = (Q : ℝ) := by
       exact_mod_cast Nat.div_mul_cancel hdvd
-    field_simp [hnpos.ne']
-    linarith
+    grind
   constructor
   · have hreal : ((3 * Q : ℕ) : ℝ) ≤ ((2 * ∑ n ∈ A', Q / n : ℕ) : ℝ) := by
       simp only [Nat.cast_mul, Nat.cast_ofNat]

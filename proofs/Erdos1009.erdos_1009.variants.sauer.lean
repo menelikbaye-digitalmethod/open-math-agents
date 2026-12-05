@@ -23,13 +23,7 @@ lemma cls_le (r n : ℕ) : cls r n ≤ 2 := by
 
 def G (r : ℕ) : SimpleGraph (Fin (2 * r + 4)) where
   Adj u v := u ≠ v ∧ (cls r u.val ≠ cls r v.val ∨ cls r u.val = 2)
-  symm := ⟨fun u v h => by
-    refine ⟨h.1.symm, ?_⟩
-    rcases h.2 with h2 | h2
-    · exact Or.inl (Ne.symm h2)
-    · by_cases hv : cls r v.val = 2
-      · exact Or.inr hv
-      · exact Or.inl (fun e => hv (e ▸ h2))⟩
+  symm := ⟨fun u v ⟨h1, h2⟩ => ⟨h1.symm, by omega⟩⟩
   loopless := ⟨fun u h => h.1 rfl⟩
 
 lemma adj_iff (r : ℕ) (u v : Fin (2 * r + 4)) :
@@ -58,9 +52,7 @@ lemma card0 (r : ℕ) :
   rw [show (range (2 * r + 4)).filter (fun n => cls r n = 0) = range r from ?_]
   · simp
   · ext v
-    rw [mem_filter]
-    simp only [mem_range, mem_Ico]
-    unfold cls
+    rw [mem_filter]; simp only [mem_range, mem_Ico, cls]
     split_ifs <;> simp <;> omega
 
 lemma card2 (r : ℕ) :
@@ -69,9 +61,7 @@ lemma card2 (r : ℕ) :
   rw [show (range (2 * r + 4)).filter (fun n => cls r n = 2) = Ico (2 * r) (2 * r + 4) from ?_]
   · simp
   · ext v
-    rw [mem_filter]
-    simp only [mem_range, mem_Ico]
-    simp only [mem_Ico, cls]
+    rw [mem_filter]; simp only [mem_range, mem_Ico, cls]
     split_ifs <;> simp <;> omega
 
 lemma cardN2 (r : ℕ) :
@@ -80,9 +70,7 @@ lemma cardN2 (r : ℕ) :
   rw [show (range (2 * r + 4)).filter (fun n => ¬ cls r n = 2) = range (2 * r) from ?_]
   · simp
   · ext v
-    rw [mem_filter]
-    simp only [mem_range, mem_Ico]
-    unfold cls
+    rw [mem_filter]; simp only [mem_range, mem_Ico, cls]
     split_ifs <;> simp <;> omega
 
 lemma card1 (r : ℕ) :
@@ -91,9 +79,7 @@ lemma card1 (r : ℕ) :
   rw [show (range (2 * r + 4)).filter (fun n => cls r n = 1) = Ico r (2 * r) from ?_]
   · simp; omega
   · ext v
-    rw [mem_filter]
-    simp only [mem_range, mem_Ico]
-    simp only [mem_Ico, cls]
+    rw [mem_filter]; simp only [mem_range, mem_Ico, cls]
     split_ifs <;> simp <;> omega
 
 lemma deg (r : ℕ) (v : Fin (2 * r + 4)) :
@@ -108,37 +94,21 @@ lemma deg (r : ℕ) (v : Fin (2 * r + 4)) :
       constructor
       · rintro ⟨h1, _⟩; exact Ne.symm h1
       · intro h1; exact ⟨Ne.symm h1, Or.inr h⟩
-  · have hc : cls r v.val = 0 ∨ cls r v.val = 1 := by
-      have := cls_le r v.val; omega
-    rcases hc with hc | hc
-    · rw [show univ.filter (fun w => (G r).Adj v w) =
-          univ.filter (fun w : Fin (2 * r + 4) => ¬ cls r w.val = 0) from ?_]
-      · have := Finset.card_filter_add_card_filter_not (s := univ)
-          (p := fun w : Fin (2 * r + 4) => cls r w.val = 0)
-        rw [card0, card_univ, Fintype.card_fin] at this
-        omega
-      · ext w
-        simp only [mem_filter, mem_univ, true_and, adj_iff, hc]
-        constructor
-        · rintro ⟨_, h2 | h2⟩
-          · exact Ne.symm h2
-          · omega
-        · intro h2
-          refine ⟨fun e => h2 (e ▸ hc), Or.inl (Ne.symm h2)⟩
-    · rw [show univ.filter (fun w => (G r).Adj v w) =
-          univ.filter (fun w : Fin (2 * r + 4) => ¬ cls r w.val = 1) from ?_]
-      · have := Finset.card_filter_add_card_filter_not (s := univ)
-          (p := fun w : Fin (2 * r + 4) => cls r w.val = 1)
-        rw [card1, card_univ, Fintype.card_fin] at this
-        omega
-      · ext w
-        simp only [mem_filter, mem_univ, true_and, adj_iff, hc]
-        constructor
-        · rintro ⟨_, h2 | h2⟩
-          · exact Ne.symm h2
-          · omega
-        · intro h2
-          refine ⟨fun e => h2 (e ▸ hc), Or.inl (Ne.symm h2)⟩
+  · rw [show univ.filter (fun w => (G r).Adj v w) =
+        univ.filter (fun w : Fin (2 * r + 4) => ¬ cls r w.val = cls r v.val) from ?_]
+    · have hs := Finset.card_filter_add_card_filter_not (s := univ)
+        (p := fun w : Fin (2 * r + 4) => cls r w.val = cls r v.val)
+      have := cls_le r v.val
+      rcases (by omega : cls r v.val = 0 ∨ cls r v.val = 1) with hc | hc <;> rw [hc] at hs ⊢ <;>
+        simp only [card0, card1, card_univ, Fintype.card_fin] at hs <;> omega
+    · ext w
+      simp only [mem_filter, mem_univ, true_and, adj_iff]
+      constructor
+      · rintro ⟨_, h2 | h2⟩
+        · exact Ne.symm h2
+        · omega
+      · intro h2
+        exact ⟨fun e => h2 (by rw [e]), Or.inl (Ne.symm h2)⟩
 
 lemma edges (r : ℕ) : 2 * (G r).edgeFinset.card = 2 * (r * r + 8 * r + 6) := by
   rw [← SimpleGraph.sum_degrees_eq_twice_card_edges]
@@ -202,15 +172,8 @@ lemma tri_bound (r : ℕ) (T : Finset (Finset (Fin (2 * r + 4))))
       have h3 := hone 0 (by norm_num)
       have h4 := hone 1 (by norm_num)
       omega
-    show 2 ≤ ((t.filter (fun v => ¬ cls r v.val = 2)) ×ˢ
-      (t.filter (fun v => cls r v.val = 2))).card
-    rw [card_product]
-    rcases (by omega : ((t.filter (fun v => ¬ cls r v.val = 2)).card = 1 ∧
-        (t.filter (fun v => cls r v.val = 2)).card = 2) ∨
-        ((t.filter (fun v => ¬ cls r v.val = 2)).card = 2 ∧
-        (t.filter (fun v => cls r v.val = 2)).card = 1)) with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [h1, h2]
-    · rw [h1, h2]
+    simp only [E, card_product]
+    nlinarith [ha1, ha2, hab]
   -- crossing pair sets are disjoint
   have hB : ∀ t ∈ T2, ∀ t' ∈ T2, t ≠ t' → Disjoint (E t) (E t') := by
     intro t ht t' ht' hne
@@ -243,8 +206,7 @@ lemma tri_bound (r : ℕ) (T : Finset (Finset (Fin (2 * r + 4))))
   have hWZ : (W ×ˢ Z).card = 2 * r * 4 := by
     rw [card_product, hW, hZ, cardN2, card2]
   have hsum : T2.card * 2 ≤ ∑ t ∈ T2, (E t).card := by
-    have := Finset.card_nsmul_le_sum T2 (fun t => (E t).card) 2 hA
-    simpa [smul_eq_mul] using this
+    simpa [smul_eq_mul] using card_nsmul_le_sum T2 (fun t => (E t).card) 2 hA
   have hT2b : T2.card * 2 ≤ 2 * r * 4 := by
     have := card_le_card hsubWZ
     omega

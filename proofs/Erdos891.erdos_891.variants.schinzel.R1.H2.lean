@@ -14,15 +14,14 @@ theorem OMA.solution : OMA.R_Erdos891_erdos_891_variants_schinzel_R1.H2 := by
   refine ⟨∏ p ∈ S, p ^ (e p % 3), mem_Iic.mpr ?_, ∏ p ∈ S, p ^ (e p / 3), ?_⟩
   · apply Finset.prod_le_prod'
     intro p _
-    calc
-      p ^ (e p % 3) ≤ (max 1 p) ^ (e p % 3) := Nat.pow_le_pow_left (le_max_right _ _) _
-      _ ≤ (max 1 p) ^ 2 := Nat.pow_le_pow_right (by omega) (by omega)
-  · have hprod : m = ∏ p ∈ S, p^(e p) := by
-      calc
-        m = m.factorization.prod (· ^ ·) := (Nat.prod_factorization_pow_eq_self hm.ne').symm
-        _ = _ := Finsupp.prod_of_support_subset _ (by simpa [Nat.support_factorization] using hs)
-          _ (fun _ _ => pow_zero _)
-    rw [hprod, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
+    exact (Nat.pow_le_pow_left (le_max_right 1 p) _).trans
+      (Nat.pow_le_pow_right (by omega) (by omega))
+  · rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
+    have hprod : (∏ p ∈ S, p ^ e p) = m := by
+      rw [← Nat.prod_factorization_pow_eq_self hm.ne']
+      exact (Finsupp.prod_of_support_subset _
+        (by simpa [e, Nat.support_factorization] using hs) _ (fun _ _ => pow_zero _)).symm
+    rw [← hprod]
     apply Finset.prod_congr rfl
     intro p _
     rw [← pow_mul, ← pow_add]

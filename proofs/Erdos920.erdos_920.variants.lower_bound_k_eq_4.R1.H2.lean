@@ -8,7 +8,6 @@ import Mathlib
 -- contains neither K_4 nor (in its complement) K_m.
 
 theorem OMA.solution : OMA.R_Erdos920_erdos_920_variants_lower_bound_k_eq_4_R1.H2 := by
-  unfold OMA.R_Erdos920_erdos_920_variants_lower_bound_k_eq_4_R1.H2
   intro m N hN
   unfold SimpleGraph.classicalRamsey SimpleGraph.graphRamsey at hN
   have hnot := Nat.notMem_of_lt_sInf hN

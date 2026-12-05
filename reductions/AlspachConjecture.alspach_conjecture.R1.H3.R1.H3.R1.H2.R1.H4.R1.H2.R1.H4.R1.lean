@@ -1,0 +1,47 @@
+import OMAReductions.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H2_R1_H4_R1_H2_R1
+import Mathlib.Combinatorics.SimpleGraph.Circulant
+
+/-! Width-seven complements by triangle count. -/
+
+namespace OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H2_R1_H4_R1_H2_R1_H4_R1
+
+open SimpleGraph AlspachConjecture Multiset
+open scoped Classical
+
+def H1 : Prop :=
+  ∀ (n : ℕ), Even n → 16 ≤ n → ∀ [NeZero n],
+    let K := completeGraph (Fin n)
+    let G := fun w : ℕ => circulantGraph (G := Fin n) {d | d.val ∈ (if w=5 ∨ w=6 then insert (w+1) (Finset.Icc 1 (w-1)) else Finset.Icc 1 w)}
+    let R := fun (g : SimpleGraph (Fin n)) (m : Multiset ℕ) => ∃ C : Multiset (Cycle g), IsCycleDecomposition g C ∧ lengths C=m
+    let r := Multiset.replicate (α := ℕ)
+    let F := fun w (b : Multiset ℕ) => ∃ J : K.Subgraph, J.IsPerfectMatching ∧ G w ≤ K \ J.spanningCoe ∧ R ((K \ J.spanningCoe) \ G w) b
+    ∀ w t q h : ℕ, w=7 → t≤10 → 2≤h → w+3*t+4*q+h=n/2-1 → ¬(n=26 ∧ w=7 ∧ t=1 ∧ h=2) → (¬(w=4 ∧ t=1 ∧ q=0 ∧ h=3) ∧ ¬(w=7 ∧ t=1 ∧ q=0 ∧ h=3) ∧ ¬(w=6 ∧ t=0 ∧ q=0)) → F w (r (t*n) 3+r (q*n) 4+r (0*n) 5+r h n)
+
+def H2 : Prop :=
+  ∀ (n : ℕ), Even n → 16 ≤ n → ∀ [NeZero n],
+    let K := completeGraph (Fin n)
+    let G := fun w : ℕ => circulantGraph (G := Fin n) {d | d.val ∈ (if w=5 ∨ w=6 then insert (w+1) (Finset.Icc 1 (w-1)) else Finset.Icc 1 w)}
+    let R := fun (g : SimpleGraph (Fin n)) (m : Multiset ℕ) => ∃ C : Multiset (Cycle g), IsCycleDecomposition g C ∧ lengths C=m
+    let r := Multiset.replicate (α := ℕ)
+    let F := fun w (b : Multiset ℕ) => ∃ J : K.Subgraph, J.IsPerfectMatching ∧ G w ≤ K \ J.spanningCoe ∧ R ((K \ J.spanningCoe) \ G w) b
+    ∀ w t q h : ℕ, w=7 → (10<t ∧ t≤70) → 2≤h → w+3*t+4*q+h=n/2-1 → ¬(n=26 ∧ w=7 ∧ t=1 ∧ h=2) → (¬(w=4 ∧ t=1 ∧ q=0 ∧ h=3) ∧ ¬(w=7 ∧ t=1 ∧ q=0 ∧ h=3) ∧ ¬(w=6 ∧ t=0 ∧ q=0)) → F w (r (t*n) 3+r (q*n) 4+r (0*n) 5+r h n)
+
+def H3 : Prop :=
+  ∀ (n : ℕ), Even n → 16 ≤ n → ∀ [NeZero n],
+    let K := completeGraph (Fin n)
+    let G := fun w : ℕ => circulantGraph (G := Fin n) {d | d.val ∈ (if w=5 ∨ w=6 then insert (w+1) (Finset.Icc 1 (w-1)) else Finset.Icc 1 w)}
+    let R := fun (g : SimpleGraph (Fin n)) (m : Multiset ℕ) => ∃ C : Multiset (Cycle g), IsCycleDecomposition g C ∧ lengths C=m
+    let r := Multiset.replicate (α := ℕ)
+    let F := fun w (b : Multiset ℕ) => ∃ J : K.Subgraph, J.IsPerfectMatching ∧ G w ≤ K \ J.spanningCoe ∧ R ((K \ J.spanningCoe) \ G w) b
+    ∀ w t q h : ℕ, w=7 → 70<t → 2≤h → w+3*t+4*q+h=n/2-1 → ¬(n=26 ∧ w=7 ∧ t=1 ∧ h=2) → (¬(w=4 ∧ t=1 ∧ q=0 ∧ h=3) ∧ ¬(w=7 ∧ t=1 ∧ q=0 ∧ h=3) ∧ ¬(w=6 ∧ t=0 ∧ q=0)) → F w (r (t*n) 3+r (q*n) 4+r (0*n) 5+r h n)
+
+theorem main : H1 → H2 → H3 → OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H2_R1_H4_R1_H2_R1.H4 := by
+  dsimp only [OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H2_R1_H4_R1_H2_R1.H4]
+  intro short middle large n ev hn inst w t q h eq
+  by_cases first : t≤10
+  · exact short n ev hn w t q h eq first
+  by_cases mid : t≤70
+  · exact middle n ev hn w t q h eq ⟨by omega,mid⟩
+  exact large n ev hn w t q h eq (by omega)
+
+end OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H2_R1_H4_R1_H2_R1_H4_R1

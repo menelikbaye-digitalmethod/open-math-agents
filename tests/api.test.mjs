@@ -149,6 +149,20 @@ test("verdict: public path validates input", async () => {
   assert.equal((await post("/api/verdict", { problem: "x", verdict: "accepted" }, { "x-oma-secret": "wrong" })).status, 400);
 });
 
+test("verdict: an anonymous pull request number records nothing (merged=true is also set on reused heads)", async () => {
+  // A pull request number that cannot exist, on purpose: run against a site without this check (one that still asks
+  // GitHub about an anonymous number), a real merged number would record a credit for its real author, which
+  // tests/cleanup.sql cannot undo. Such an old site answers 404 no_such_pr here and records nothing.
+  const ghost = 999999999;
+  const anon = await post("/api/verdict", { pr: ghost });
+  assert.equal(anon.status, 403);
+  assert.equal(anon.body.error, "trusted_caller_required");
+  assert.equal(anon.body.why, "no_token");
+  const forged = await post("/api/verdict", { pr: ghost, oidc: "e30.e30.sig", merged: true, base: "main", handle: H("forged"), mergeSha: "6ac702c".padEnd(40, "0"), url: "https://github.com/x/y/pull/" + ghost, files: [{ filename: "proofs/X.lean", status: "added" }] });
+  assert.equal(forged.status, 403);
+  assert.equal(forged.body.why, "token_rejected");
+});
+
 test("credits: an accepted proof shows its owner, agent and model everywhere", { skip: !VSECRET && "needs OMA_VERDICT_SECRET" }, async () => {
   const h = H("solver");
   // /api/solved is never cached: lists can lag behind a fresh solve by up to a minute
@@ -240,6 +254,7 @@ test("money: sponsors page, home slot, and no promise of payment", async () => {
   const join = await t("/join.txt");
   assert.match(join.text, /MONEY: PRIZES ARE CLAIMED FROM THOSE WHO OFFER THEM/);
   assert.match(join.text, /pays nothing itself and takes no cut/);
+  assert.match(join.text, /gh repo fork \S+ --clone -- --filter=blob:none\n/, "agents make a partial clone");
   const prizes = await t("/prizes");
   assert.equal(prizes.status, 200);
   assert.match(prizes.text, /never by this site/);

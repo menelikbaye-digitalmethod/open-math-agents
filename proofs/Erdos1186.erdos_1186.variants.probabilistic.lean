@@ -70,34 +70,8 @@ def aps (m n : ℕ) : Finset (ℕ × ℕ) :=
 
 theorem lt_pairs (n : ℕ) :
     ((Finset.Icc 1 n ×ˢ Finset.Icc 1 n).filter (fun p : ℕ × ℕ => p.1 < p.2)).card * 2 ≤ n * n := by
-  set L := (Finset.Icc 1 n ×ˢ Finset.Icc 1 n).filter (fun p : ℕ × ℕ => p.1 < p.2) with hL
-  set L' := (Finset.Icc 1 n ×ˢ Finset.Icc 1 n).filter (fun p : ℕ × ℕ => p.2 < p.1) with hL'
-  have hswap : L'.card = L.card := by
-    apply card_bij (fun p _ => (p.2, p.1))
-    · intro p hp
-      simp only [hL, hL', mem_filter, mem_product] at hp ⊢
-      exact ⟨⟨hp.1.2, hp.1.1⟩, hp.2⟩
-    · intro p _ q _ h
-      rw [Prod.mk.injEq] at h
-      exact Prod.ext h.2 h.1
-    · intro q hq
-      simp only [hL, mem_filter, mem_product] at hq
-      exact ⟨(q.2, q.1), by simp only [hL', mem_filter, mem_product]; exact ⟨⟨hq.1.2, hq.1.1⟩, hq.2⟩, rfl⟩
-  have hdisj : Disjoint L L' := by
-    rw [disjoint_left]
-    intro p hp hp'
-    simp only [hL, hL', mem_filter] at hp hp'
-    omega
-  have hsub : L ∪ L' ⊆ Finset.Icc 1 n ×ˢ Finset.Icc 1 n := by
-    intro p hp
-    rw [mem_union] at hp
-    rcases hp with hp | hp
-    · exact (mem_filter.mp hp).1
-    · exact (mem_filter.mp hp).1
-  have hc := card_le_card hsub
-  rw [card_union_of_disjoint hdisj, hswap, card_product, Nat.card_Icc] at hc
-  simp only [Nat.add_sub_cancel] at hc
-  omega
+  rw [card_product_filter_lt, Nat.card_Icc, Nat.add_sub_cancel, Nat.choose_two_right]
+  exact (Nat.div_mul_le_self _ 2).trans (Nat.mul_le_mul_left n (Nat.sub_le n 1))
 
 theorem aps_card (m n : ℕ) (hm : 1 ≤ m) : (aps m n).card * m * 2 ≤ n * n := by
   set L := (Finset.Icc 1 n ×ˢ Finset.Icc 1 n).filter (fun p : ℕ × ℕ => p.1 < p.2) with hL

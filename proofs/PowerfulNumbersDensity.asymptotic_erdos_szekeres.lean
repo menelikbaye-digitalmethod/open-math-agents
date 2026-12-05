@@ -17,7 +17,7 @@ noncomputable def h3 (n : ℕ) : ℝ := 1 / (n : ℝ) ^ 3
 
 lemma sqrt_cube (x : ℝ) (hx : 0 ≤ x) : √(x ^ 3) = x ^ ((3 : ℝ) / 2) := by
   rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hx]
-  norm_num
+  ring
 
 lemma f_nonneg (n : ℕ) : 0 ≤ f n := by unfold f; positivity
 
@@ -40,7 +40,7 @@ lemma g_summable : Summable g := Summable.of_nonneg_of_le g_nonneg g_le_f f_summ
 
 lemma h3_summable : Summable h3 := by
   show Summable (fun n : ℕ => 1 / (n : ℝ) ^ 3)
-  exact Real.summable_one_div_nat_pow.2 (by norm_num)
+  simp
 
 lemma unique {a b c d : ℕ} (ha : 0 < a) (hc : 0 < c) (hb : Squarefree b) (hd : Squarefree d)
     (h : a ^ 2 * b = c ^ 2 * d) : a = c ∧ b = d := by
@@ -55,8 +55,7 @@ lemma unique {a b c d : ℕ} (ha : 0 < a) (hc : 0 < c) (hb : Squarefree b) (hd :
     omega
   have hbd : b = d := by
     apply Nat.eq_of_factorization_eq hb0 hd0
-    intro p
-    rw [key a b ha hb p, key c d hc hd p, h]
+    grind
   subst hbd
   refine ⟨?_, rfl⟩
   have h2 : a ^ 2 = c ^ 2 := Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hb0) h
@@ -71,7 +70,7 @@ lemma powerful_decomp {n : ℕ} (hn : 0 < n) (hp : n.Powerful) :
     intro p
     have h1 := htsq.natFactorization_le_one p
     by_cases hp0 : t.factorization p = 0
-    · rw [hp0]; exact Nat.zero_le _
+    · omega
     · have hpp : p.Prime := by
         by_contra hnp
         exact hp0 (Nat.factorization_eq_zero_of_not_prime _ hnp)
@@ -121,15 +120,14 @@ lemma zeta_id : (∑' n, f n) = (∑' n, h3 n) * (∑' n, g n) := by
     obtain ⟨t, s, _, hs0, hst, htsq⟩ := Nat.sq_mul_squarefree_of_pos hn0
     refine ⟨⟨(s, t), ?_⟩, hst⟩
     simp only [Function.mem_support, g, if_pos htsq, h3]
-    have : (s : ℝ) ≠ 0 := by exact_mod_cast hs0.ne'
-    have : (t : ℝ) ≠ 0 := by exact_mod_cast htsq.ne_zero
+    have : (s : ℝ) ≠ 0 := by positivity
+    have : (t : ℝ) ≠ 0 := by positivity
     have : √((t : ℝ) ^ 3) ≠ 0 := by positivity
     positivity
   · rintro ⟨⟨a, b⟩, hab⟩
     obtain ⟨ha, hb⟩ := hsupp _ hab
     simp only [f, g, if_pos hb, h3]
     push_cast
-    have ha' : (0 : ℝ) ≤ a := Nat.cast_nonneg a
     rw [show ((a : ℝ) ^ 2 * b) ^ 3 = ((a : ℝ) ^ 3) ^ 2 * (b : ℝ) ^ 3 by ring,
       Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
     field_simp
@@ -141,8 +139,7 @@ lemma zeta32 : (riemannZeta (3 / 2)).re = ∑' n, f n := by
     unfold f
     rw [sqrt_cube _ (Nat.cast_nonneg _), Complex.ofReal_div, Complex.ofReal_one,
       Complex.ofReal_cpow (Nat.cast_nonneg n)]
-    push_cast
-    rfl
+    simp
   simp_rw [this]
   rw [← Complex.ofReal_tsum, Complex.ofReal_re]
 
@@ -150,8 +147,7 @@ lemma zeta3 : (riemannZeta 3).re = ∑' n, h3 n := by
   have := zeta_nat_eq_tsum_of_gt_one (k := 3) (by norm_num)
   push_cast at this
   rw [this]
-  have : ∀ n : ℕ, 1 / (n : ℂ) ^ 3 = ((h3 n : ℝ) : ℂ) := by
-    intro n; unfold h3; push_cast; rfl
+  have : ∀ n : ℕ, 1 / (n : ℂ) ^ 3 = ((h3 n : ℝ) : ℂ) := by simp [h3]
   simp_rw [this]
   rw [← Complex.ofReal_tsum, Complex.ofReal_re]
 
@@ -161,8 +157,8 @@ lemma A_eq : PowerfulNumbersDensity.A = ∑' n, g n := by
   have hpos : 0 < ∑' n, h3 n := by
     have := h3_summable.le_tsum 1 (fun j _ => by unfold h3; positivity)
     rw [show h3 1 = 1 by simp [h3]] at this
-    linarith
-  field_simp
+    grind
+  grind
 
 lemma tele (u : ℝ) (hu : 1 ≤ u) : 1 / √((u + 1) ^ 3) ≤ 2 * (1 / √u - 1 / √(u + 1)) := by
   set s := √u with hs
@@ -191,11 +187,9 @@ lemma tail_partial (K : ℕ) (hK : 1 ≤ K) (n : ℕ) :
     rw [sum_range_succ]
     have hu : (1 : ℝ) ≤ (n : ℝ) + K := by
       have : (1 : ℝ) ≤ K := by exact_mod_cast hK
-      have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-      linarith
+      grind
     have := tele ((n : ℝ) + K) hu
-    have hf : f (n + (K + 1)) = 1 / √(((n : ℝ) + K + 1) ^ 3) := by
-      unfold f; push_cast; ring_nf
+    have hf : f (n + (K + 1)) = 1 / √(((n : ℝ) + K + 1) ^ 3) := by grind [f]
     rw [hf]
     push_cast
     have e : (n : ℝ) + 1 + K = (n : ℝ) + K + 1 := by ring
@@ -215,20 +209,17 @@ lemma tail (K : ℕ) (hK : 1 ≤ K) : ∑' i, g (i + (K + 1)) ≤ 2 / √(K : �
 lemma fiber (x : ℝ) (hx0 : 0 ≤ x) (b : ℕ) (hb : 1 ≤ b) :
     (Icc 1 ⌊x⌋₊).filter (fun a : ℕ => (((a ^ 2 * b ^ 3 : ℕ)) : ℝ) ≤ x) =
       Icc 1 ⌊√(x / (b : ℝ) ^ 3)⌋₊ := by
-  have hb' : (0 : ℝ) < (b : ℝ) ^ 3 := by
-    have : (1 : ℝ) ≤ b := by exact_mod_cast hb
-    positivity
+  have hb' : (0 : ℝ) < (b : ℝ) ^ 3 := by positivity
   have key : ∀ a : ℕ, (((a ^ 2 * b ^ 3 : ℕ)) : ℝ) ≤ x ↔ a ≤ ⌊√(x / (b : ℝ) ^ 3)⌋₊ := by
     intro a
     rw [Nat.le_floor_iff (Real.sqrt_nonneg _), Real.le_sqrt (Nat.cast_nonneg _),
       le_div_iff₀ hb']
-    · push_cast
-      rfl
+    · simp
     · exact div_nonneg hx0 hb'.le
   ext a
   simp only [mem_filter, mem_Icc, key]
   constructor
-  · rintro ⟨⟨h1, _⟩, h2⟩; exact ⟨h1, h2⟩
+  · omega
   · rintro ⟨h1, h2⟩
     refine ⟨⟨h1, ?_⟩, h2⟩
     have hx := (key a).2 h2
@@ -285,14 +276,11 @@ lemma count (x : ℝ) (hx0 : 0 ≤ x) (K : ℕ) (hK : ∀ b : ℕ, 1 ≤ b → (
     simp only [hD, coe_filter, mem_product, mem_Icc, Set.mem_setOf_eq] at hab hcd
     obtain ⟨hb, hb1⟩ := hTsq b hab.1.2
     obtain ⟨hd, hd1⟩ := hTsq d hcd.1.2
-    have h' : (a * b) ^ 2 * b = (c * d) ^ 2 * d := by
-      simp only at h
-      rw [show (a * b) ^ 2 * b = a ^ 2 * b ^ 3 by ring, show (c * d) ^ 2 * d = c ^ 2 * d ^ 3 by ring]
-      exact h
+    have h' : (a * b) ^ 2 * b = (c * d) ^ 2 * d := by grind
     obtain ⟨h1, rfl⟩ := unique (by have := hab.1.1.1; positivity)
       (by have := hcd.1.1.1; positivity) hb hd h'
     have : a = c := Nat.eq_of_mul_eq_mul_right hb1 h1
-    rw [this]
+    grind
   rw [hset, Set.ncard_coe_finset, card_image_of_injOn hinj, hD, card_filter,
     sum_product_right, Nat.cast_sum]
   apply sum_congr rfl
@@ -327,12 +315,7 @@ lemma main (x : ℝ) (hx : 1 ≤ x) :
     have hsq := (mem_filter.1 hb).2
     rw [g, if_pos hsq, Real.sqrt_div hx0]
     ring
-  have hsumT : ∑ b ∈ T, g b = ∑ b ∈ range (K + 1), g b := by
-    rw [hT, sum_filter]
-    apply sum_congr rfl
-    intro b _
-    unfold g
-    split_ifs <;> rfl
+  have hsumT : ∑ b ∈ T, g b = ∑ b ∈ range (K + 1), g b := by simp_all [g, sum_filter]
   have hS : ∑' n, g n = ∑ b ∈ range (K + 1), g b + ∑' i, g (i + (K + 1)) :=
     (g_summable.sum_add_tsum_nat_add (K + 1)).symm
   have htail := tail K hK1
@@ -345,8 +328,8 @@ lemma main (x : ℝ) (hx : 1 ≤ x) :
       exact ⟨Nat.pos_of_ne_zero hb.2.ne_zero, by omega⟩
     have := card_le_card this
     rw [Nat.card_Icc] at this
-    have : (T.card : ℝ) ≤ K := by exact_mod_cast (by omega : T.card ≤ K)
-    linarith
+    have : (T.card : ℝ) ≤ K := by simp_all
+    grind
   -- upper and lower bounds for the floor sum
   have hup : ∑ b ∈ T, (⌊√(x / (b : ℝ) ^ 3)⌋₊ : ℝ) ≤ √x * ∑ b ∈ T, g b := by
     rw [mul_sum]
@@ -360,15 +343,12 @@ lemma main (x : ℝ) (hx : 1 ≤ x) :
     intro b hb
     rw [← hy b hb]
     have := Nat.lt_floor_add_one (√(x / (b : ℝ) ^ 3))
-    push_cast
-    linarith
+    grind
   -- tail times sqrt x
   have hsqrtK : 2 * √r ≤ 3 * √(K : ℝ) := by
-    have h1 : (2 * √r) ^ 2 ≤ (3 * √(K : ℝ)) ^ 2 := by
-      rw [mul_pow, mul_pow, Real.sq_sqrt (by linarith), Real.sq_sqrt (by linarith)]
-      linarith
+    have h1 : (2 * √r) ^ 2 ≤ (3 * √(K : ℝ)) ^ 2 := by grind
     have : 0 ≤ 3 * √(K : ℝ) := by positivity
-    nlinarith [Real.sqrt_nonneg r]
+    nlinarith
   have hKpos : 0 < √(K : ℝ) := Real.sqrt_pos.2 (by linarith)
   have htailx : √x * ∑' i, g (i + (K + 1)) ≤ 3 * r := by
     calc √x * ∑' i, g (i + (K + 1)) ≤ √x * (2 / √(K : ℝ)) :=
@@ -376,7 +356,7 @@ lemma main (x : ℝ) (hx : 1 ≤ x) :
       _ = r * (2 * √r) / √(K : ℝ) := by rw [hsx]; ring
       _ ≤ r * (3 * √(K : ℝ)) / √(K : ℝ) := by
           apply div_le_div_of_nonneg_right _ hKpos.le
-          exact mul_le_mul_of_nonneg_left hsqrtK (by linarith)
+          nlinarith
       _ = 3 * r := by field_simp
   rw [abs_le]
   rw [hsumT] at hup hlow

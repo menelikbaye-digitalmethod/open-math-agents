@@ -406,4250 +406,3036 @@ private lemma blue_endpoint_of_certificate (cert : Closed (mark 77, initialAllow
 
 private def s4n0 : Board := (seed 0x42c000000000000000000 0x5100400000000000000000000000000000000000000 0x60000000000 0x44000000000 0x7ffffffffffffffe00343e9ffffffffffffffffe 0x3420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n0 : PLift (Sealed s4n0) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n1 : Board := (seed 0x42c000000000000000000 0x5100400000000000000000000000000000000000000 0x60000000000 0x44000000000 0x7fffffffffffffff80343e9ffffffffffffffffe 0x3420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n1 : PLift (Sealed s4n1) :=
   ⟨certify 0x80 [(7, s4n0)] (by decide +kernel) (consFacts g4n0.down emptyFacts)⟩
 
 private def s4n2 : Board := (seed 0x42c000000000000000000 0x5100400000000000000000000000000000000000000 0x60000000000 0x44000000000 0x7fffffffffffffffd0343e9ffffffffffffffffe 0x3420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n2 : PLift (Sealed s4n2) :=
   ⟨certify 0x80 [(7, s4n1)] (by decide +kernel) (consFacts g4n1.down emptyFacts)⟩
 
 private def s4n3 : Board := (seed 0x42c000000000000000000 0x5100400000000000000000000000000000000000000 0x60000000000 0x44000000000 0x7fffffffffffffffd6343e9ffffffffffffffffe 0x3420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n3 : PLift (Sealed s4n3) :=
   ⟨certify 0x80 [(7, s4n2)] (by decide +kernel) (consFacts g4n2.down emptyFacts)⟩
 
 private def s4n4 : Board := (seed 0x428400000000000000000 0x401100400000000000000000000000000000000000000 0x60000000000 0x104000000000 0x7fffffffffffffdeb71436357ffffffffffffffe 0x21420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n4 : PLift (Sealed s4n4) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n5 : Board := (seed 0x428400000000000000000 0x401100400000000000000000000000000000000000000 0x60000000000 0x104000000000 0x7fffffffffffffdeb714363dfffffffffffffffe 0x21420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n5 : PLift (Sealed s4n5) :=
   ⟨certify 0x80 [(7, s4n4)] (by decide +kernel) (consFacts g4n4.down emptyFacts)⟩
 
 private def s4n6 : Board := (seed 0x100428040000000000000000 0x40001100400004000000000000000000000000000000000 0x60000000000 0x404200000000 0x7fffffffff7fde157514363fddebfdfffffffffe 0x201420080000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n6 : PLift (Sealed s4n6) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n7 : Board := (seed 0x1000428040000000000000000 0x40001100400000040000000000000000000000000000000 0x60000000000 0x404080000000 0x7ffffffff7ffdc9775143637dffdebfdfffffffe 0x201420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n7 : PLift (Sealed s4n7) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n8 : Board := (seed 0x428040000000000000000 0x40001100400000000000000000000000000000000000000 0x60000000000 0x404000000000 0x7fffffffffffdebff514363757fffffffffffffe 0x201420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n8 : PLift (Sealed s4n8) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n9 : Board := (seed 0x428040000000000000000 0x40001100400000000000000000000000000000000000000 0x60000000000 0x404000000000 0x7fffffffffffdebff514363fdffffffffffffffe 0x201420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n9 : PLift (Sealed s4n9) :=
   ⟨certify 0x8808000 [(23, s4n6), (27, s4n7), (15, s4n8)] (by decide +kernel) (consFacts g4n6.down (consFacts g4n7.down (consFacts g4n8.down emptyFacts)))⟩
 
 private def s4n10 : Board := (seed 0x428012000000000000000 0x10400001100400000000000000000000000000000000000000 0x2060000000000 0x804000000000 0x7fffffffff78eb5fc1143c9bf6fffffffffffffe 0x4801420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n10 : PLift (Sealed s4n10) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n11 : Board := (seed 0x428810000000000000000 0x400101100400000000000000000000000000000000000000 0x160000000000 0x804000000000 0x7ffffffffffdeb3385142c9bf7fffffffffffffe 0x811420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n11 : PLift (Sealed s4n11) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n12 : Board := (seed 0x80428010000000000000000 0x400001100400010000000000000000000000000000000000 0x60400000000 0x804000000000 0x7ffffffffbbdeb6ad414249ff7affdfffffffffe 0x801420100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n12 : PLift (Sealed s4n12) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n13 : Board := (seed 0x1000428010000000000000000 0x400001100400000040000000000000000000000000000000 0x60000000000 0x804080000000 0x7fffffff7ffde95bd4143c8ff7fdebff7ffffffe 0x801420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n13 : PLift (Sealed s4n13) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n14 : Board := (seed 0x428010000000000000000 0x400001100400000000000000000000000000000000000000 0x60000000000 0x804000000000 0x7ffffffffffdeb7bd4143c9ff7fffffffffffffe 0x801420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n14 : PLift (Sealed s4n14) :=
   ⟨certify 0x60 [(5, s4n12), (6, s4n13)] (by decide +kernel) (consFacts g4n12.down (consFacts g4n13.down emptyFacts))⟩
 
 private def s4n15 : Board := (seed 0x1428004000000000000000 0x4000001100440000000000000000000000000000000000000 0x60000000000 0x1006000000000 0x7fffffffff5ebfff55142c03fddffffffffffffe 0x2001428000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n15 : PLift (Sealed s4n15) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n16 : Board := (seed 0x1000428004000000000000000 0x4000001100400000040000000000000000000000000000000 0x60000000000 0x1004080000000 0x7ffffff7ffdebd5755143637fdfdebffdffffffe 0x2001420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n16 : PLift (Sealed s4n16) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n17 : Board := (seed 0x428004000000000000000 0x4000001100400000000000000000000000000000000000000 0x60000000000 0x1004000000000 0x7fffffffffdebfff551436377dfffffffffffffe 0x2001420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n17 : PLift (Sealed s4n17) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n18 : Board := (seed 0x428001000000000000000 0x40000001100400000000000000000000000000000000000000 0x60000000000 0x2004000000000 0x7ffffffffdebfffd50143e9dff7ffffffffffffe 0x8001420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n18 : PLift (Sealed s4n18) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n19 : Board := (seed 0x428000400000000000000 0x400000001100400000000000000000000000000000000000000 0x60000000000 0x4004000000000 0x7fffffffdebffff554143eb77fdffffffffffffe 0x20001420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n19 : PLift (Sealed s4n19) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n20 : Board := (seed 0x428000100000000000000 0x4000000001100400000000000000000000000000000000000000 0x60000000000 0x8004000000000 0x7ffffffdebffffd540143ebddff7fffffffffffe 0x80001420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n20 : PLift (Sealed s4n20) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n21 : Board := (seed 0x428000000000000000000 0x1100400000000000000000000000000000000000000 0x60000000000 0x4000000000 0x7ffffffffffffff555143ebffffffffffffffffe 0x1420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n21 : PLift (Sealed s4n21) :=
   ⟨certify 0x8020 [(5, s4n19), (15, s4n20)] (by decide +kernel) (consFacts g4n19.down (consFacts g4n20.down emptyFacts))⟩
 
 private def s4n22 : Board := (seed 0x428000000000000000000 0x1100400000000000000000000000000000000000000 0x60000000000 0x4000000000 0x7fffffffffffffff55143ebffffffffffffffffe 0x1420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n22 : PLift (Sealed s4n22) :=
   ⟨certify 0x80000002a80 [(9, s4n15), (43, s4n16), (11, s4n17), (13, s4n18), (7, s4n21)] (by decide +kernel) (consFacts g4n15.down (consFacts g4n16.down (consFacts g4n17.down (consFacts g4n18.down (consFacts g4n21.down emptyFacts)))))⟩
 
 private def s4n23 : Board := (seed 0x428000000000000000000 0x1100400000000000000000000000000000000000000 0x60000000000 0x4000000000 0x7ffffffffffffffff7143ebffffffffffffffffe 0x1420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n23 : PLift (Sealed s4n23) :=
   ⟨certify 0xc00000000000000400000000008060 [(5, s4n5), (6, s4n9), (58, s4n10), (118, s4n11), (119, s4n14), (15, s4n22)] (by decide +kernel) (consFacts g4n5.down (consFacts g4n9.down (consFacts g4n10.down (consFacts g4n11.down (consFacts g4n14.down (consFacts g4n22.down emptyFacts))))))⟩
 
 private def s4n24 : Board := (seed 0x3420000000000000000000 0x100450000000000000000000000000000000000000 0x22000000000 0x6000000000 0x7ffffffffffffffff96c2c00fffffffffffffffe 0x42c000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n24 : PLift (Sealed s4n24) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n25 : Board := (seed 0x3420000000000000000000 0x100450000000000000000000000000000000000000 0x22000000000 0x6000000000 0x7ffffffffffffffff96c2c03fffffffffffffffe 0x42c000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n25 : PLift (Sealed s4n25) :=
   ⟨certify 0x80 [(7, s4n24)] (by decide +kernel) (consFacts g4n24.down emptyFacts)⟩
 
 private def s4n26 : Board := (seed 0x3420000000000000000000 0x100450000000000000000000000000000000000000 0x22000000000 0x6000000000 0x7ffffffffffffffff96c2c6bfffffffffffffffe 0x42c000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n26 : PLift (Sealed s4n26) :=
   ⟨certify 0x8000 [(15, s4n25)] (by decide +kernel) (consFacts g4n25.down emptyFacts)⟩
 
 private def s4n27 : Board := (seed 0x21420000000000000000000 0x100440100000000000000000000000000000000000 0x20800000000 0x6000000000 0x7fffffffffffffffbd6c28ec6afffffffffffffe 0x428400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n27 : PLift (Sealed s4n27) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n28 : Board := (seed 0x21420000000000000000000 0x100440100000000000000000000000000000000000 0x20800000000 0x6000000000 0x7fffffffffffffffbd6c28ec7bfffffffffffffe 0x428400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n28 : PLift (Sealed s4n28) :=
   ⟨certify 0x80 [(7, s4n27)] (by decide +kernel) (consFacts g4n27.down emptyFacts)⟩
 
 private def s4n29 : Board := (seed 0x800201420000000000000000000 0x100440001000000100000000000000000000000000 0x20204000000 0x6000000000 0x7ffffffffffeffbbfc6c28a6e47bffbfd7bffffe 0x428040010000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n29 : PLift (Sealed s4n29) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n30 : Board := (seed 0x201420000000000000000000 0x100440001000000000000000000000000000000000 0x20200000000 0x6000000000 0x7ffffffffffffffbfc6c28aeec6bfffffffffffe 0x428040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n30 : PLift (Sealed s4n30) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n31 : Board := (seed 0x201420000000000000000000 0x100440001000000000000000000000000000000000 0x20200000000 0x6000000000 0x7ffffffffffffffbfc6c28aefd7bfffffffffffe 0x428040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n31 : PLift (Sealed s4n31) :=
   ⟨certify 0xc000 [(14, s4n29), (15, s4n30)] (by decide +kernel) (consFacts g4n29.down (consFacts g4n30.down emptyFacts))⟩
 
 private def s4n32 : Board := (seed 0x801420800000000000000000 0x100100440000100000000000000000000000000000000 0x120100000000 0x6000000000 0x7ffffffffffeffc7b90428abbfd7befffffffffe 0x10428010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n32 : PLift (Sealed s4n32) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n33 : Board := (seed 0x801420008000000000000000 0x1000000100440000100000000000000000000000000000000 0x1020100000000 0x6000000000 0x7ffffffeffd7bfefe82c28abfb97bffefffffffe 0x1000428010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n33 : PLift (Sealed s4n33) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n34 : Board := (seed 0x801420000000000000000000 0x100440000100000000000000000000000000000000 0x20100000000 0x6000000000 0x7ffffffffffffeeee82c28abffd7bffffffffffe 0x428010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n34 : PLift (Sealed s4n34) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n35 : Board := (seed 0x801420000000000000000000 0x100440000100000000000000000000000000000000 0x20100000000 0x6000000000 0x7fffffffffffffeff82c28abffd7bffffffffffe 0x428010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n35 : PLift (Sealed s4n35) :=
   ⟨certify 0x8040 [(6, s4n33), (15, s4n34)] (by decide +kernel) (consFacts g4n33.down (consFacts g4n34.down emptyFacts))⟩
 
 private def s4n36 : Board := (seed 0x2001420000000000000000000 0x100440000010000000000000000000000000000000 0x20080000000 0x6000000000 0x7fffffffffffffbfec6c28aaeefd7bfffffffffe 0x428004000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n36 : PLift (Sealed s4n36) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n37 : Board := (seed 0x8001420000000000000000000 0x100440000001000000000000000000000000000000 0x20040000000 0x6000000000 0x7ffffffffffffeffb96c282abfffd7bffffffffe 0x428001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n37 : PLift (Sealed s4n37) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n38 : Board := (seed 0x20001420000000000000000000 0x100440000000100000000000000000000000000000 0x20020000000 0x6000000000 0x7ffffffffffffbfeed6c28aaaffffd7bfffffffe 0x428000400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n38 : PLift (Sealed s4n38) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n39 : Board := (seed 0x80001420000000000000000000 0x100440000000010000000000000000000000000000 0x20010000000 0x6000000000 0x7fffffffffffeffbbd6c280aabffffd7bffffffe 0x428000100000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n39 : PLift (Sealed s4n39) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n40 : Board := (seed 0x1420000000000000000000 0x100440000000000000000000000000000000000000 0x20000000000 0x6000000000 0x7ffffffffffffffffd6c28abfffffffffffffffe 0x428000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n40 : PLift (Sealed s4n40) :=
   ⟨certify 0x8000000048004220 [(9, s4n32), (5, s4n35), (27, s4n36), (14, s4n37), (30, s4n38), (63, s4n39)] (by decide +kernel) (consFacts g4n32.down (consFacts g4n35.down (consFacts g4n36.down (consFacts g4n37.down (consFacts g4n38.down (consFacts g4n39.down emptyFacts))))))⟩
 
 private def s4n41 : Board := (seed 0x1420000000000000000000 0x100440000000000000000000000000000000000000 0x20000000000 0x6000000000 0x7ffffffffffffffffd6c28effffffffffffffffe 0x428000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n41 : PLift (Sealed s4n41) :=
   ⟨certify 0x20a0 [(5, s4n28), (13, s4n31), (7, s4n40)] (by decide +kernel) (consFacts g4n28.down (consFacts g4n31.down (consFacts g4n40.down emptyFacts)))⟩
 
 private def s4n42 : Board := (seed 0xc0420200000000000000000 0x1000100400050000000000000000000000000000000000 0x220400000000 0x4400000000 0x7ffffffffffe7f7a7f0c20b6d6bebffffffffffe 0x40420300000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n42 : PLift (Sealed s4n42) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n43 : Board := (seed 0x40420200000000000000000 0x1000100400040000000000000000000000000000000000 0x220000000000 0x4400000000 0x7fffffffffff7f7b7f0c20aadefefffffffffffe 0x40420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n43 : PLift (Sealed s4n43) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n44 : Board := (seed 0x40420200000000000000000 0x1000100400040000000000000000000000000000000000 0x220000000000 0x4400000000 0x7fffffffffff7f7b7f0c30fedefefffffffffffe 0x40420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n44 : PLift (Sealed s4n44) :=
   ⟨certify 0x80004000 [(14, s4n42), (31, s4n43)] (by decide +kernel) (consFacts g4n42.down (consFacts g4n43.down emptyFacts))⟩
 
 private def s4n45 : Board := (seed 0x8040420040000000000000000 0x40000100400040001000000000000000000000000000000 0x20040000000 0x404400000000 0x7fffffffbfdfdcef3b4c343ddef7d7bff7fffffe 0x200420201000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n45 : PLift (Sealed s4n45) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n46 : Board := (seed 0x40420040000000000000000 0x40000100400040000000000000000000000000000000000 0x20000000000 0x404400000000 0x7fffffffffdfdeff7b4c343dceffdffffffffffe 0x200420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n46 : PLift (Sealed s4n46) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n47 : Board := (seed 0x40420040000000000000000 0x40000100400040000000000000000000000000000000000 0x20000000000 0x404400000000 0x7fffffffffdfdeff7b4c343fdeffdffffffffffe 0x200420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n47 : PLift (Sealed s4n47) :=
   ⟨certify 0x8000080 [(27, s4n45), (7, s4n46)] (by decide +kernel) (consFacts g4n45.down (consFacts g4n46.down emptyFacts))⟩
 
 private def s4n48 : Board := (seed 0x40420008000000000000000 0x1000000100400040000000000000000000000000000000000 0x1020000000000 0x4400000000 0x7ffffffff7f7bfff580434efdafffbfffffffffe 0x1000420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n48 : PLift (Sealed s4n48) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n49 : Board := (seed 0x40420008000000000000000 0x1000000100400040000000000000000000000000000000000 0x1020000000000 0x4400000000 0x7ffffffff7f7bfff594c34efdafffbfffffffffe 0x1000420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n49 : PLift (Sealed s4n49) :=
   ⟨certify 0x8000 [(15, s4n48)] (by decide +kernel) (consFacts g4n48.down emptyFacts)⟩
 
 private def s4n50 : Board := (seed 0x40420001000000000000000 0x40000000100400040000000000000000000000000000000000 0x20000000000 0x2004400000000 0x7ffffffdfdeffffe5a0c34fdde7fff7ffffffffe 0x8000420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n50 : PLift (Sealed s4n50) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n51 : Board := (seed 0x40420000200000000000000 0x1000000000100400040000000000000000000000000000000000 0x8020000000000 0x4400000000 0x7fffff7f7bfffff64a0c34ff9eefffeffffffffe 0x40000420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n51 : PLift (Sealed s4n51) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n52 : Board := (seed 0x40420000040000000000000 0x40000000000100400040000000000000000000000000000000000 0x20000000000 0x10004400000000 0x7fffdfdeffffffb6530c34ffd6fdfffdfffffffe 0x200000420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n52 : PLift (Sealed s4n52) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n53 : Board := (seed 0x40420000008000000000000 0x1000000000000100400040000000000000000000000000000000000 0x40020000000000 0x4400000000 0x7ff7f7bffffffdb6580c34ffdeffbfffbffffffe 0x1000000420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n53 : PLift (Sealed s4n53) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n54 : Board := (seed 0x40420000008000000000000 0x1000000000000100400040000000000000000000000000000000000 0x40020000000000 0x4400000000 0x7ff7f7bffffffdb65b0c34ffdeffbfffbffffffe 0x1000000420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n54 : PLift (Sealed s4n54) :=
   ⟨certify 0x80 [(7, s4n53)] (by decide +kernel) (consFacts g4n53.down emptyFacts)⟩
 
 private def s4n55 : Board := (seed 0x40420000000000000000000 0x100400040000000000000000000000000000000000 0x20000000000 0x4400000000 0x7ffffffffffffff65b4c34ffdefffffffffffffe 0x420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n55 : PLift (Sealed s4n55) :=
   ⟨certify 0xa800 [(11, s4n51), (13, s4n52), (15, s4n54)] (by decide +kernel) (consFacts g4n51.down (consFacts g4n52.down (consFacts g4n54.down emptyFacts)))⟩
 
 private def s4n56 : Board := (seed 0x40420000000000000000000 0x100400040000000000000000000000000000000000 0x20000000000 0x4400000000 0x7fffffffffffffff7b4c34ffdefffffffffffffe 0x420200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n56 : PLift (Sealed s4n56) :=
   ⟨certify 0x20008060 [(5, s4n47), (6, s4n49), (29, s4n50), (15, s4n55)] (by decide +kernel) (consFacts g4n47.down (consFacts g4n49.down (consFacts g4n50.down (consFacts g4n55.down emptyFacts))))⟩
 
 private def s4n57 : Board := (seed 0x200420220000000000000000 0x101000100400001000000000000000000000000000000000 0xa20200000000 0x4000000000 0x7ffffffffbfb7b7bec2c329ee739fbbffffffffe 0x440420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n57 : PLift (Sealed s4n57) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n58 : Board := (seed 0x200420201000000000000000 0x40001000100400001000000000000000000000000000000000 0x220200000000 0x2004000000000 0x7fffffeffdebef7bbc2c32dcf73bfbfdfffffffe 0x8040420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n58 : PLift (Sealed s4n58) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n59 : Board := (seed 0x200420200000000000000000 0x1000100400001000000000000000000000000000000000 0x220200000000 0x4000000000 0x7ffffffffffbff7bfc2c32def73bfbfffffffffe 0x40420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n59 : PLift (Sealed s4n59) :=
   ⟨certify 0x60 [(5, s4n57), (6, s4n58)] (by decide +kernel) (consFacts g4n57.down (consFacts g4n58.down emptyFacts))⟩
 
 private def s4n60 : Board := (seed 0x200420200000000000000000 0x1000100400001000000000000000000000000000000000 0x220200000000 0x4000000000 0x7ffffffffffbff7bfe2c32deff3bfbfffffffffe 0x40420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n60 : PLift (Sealed s4n60) :=
   ⟨certify 0x80 [(7, s4n59)] (by decide +kernel) (consFacts g4n59.down emptyFacts)⟩
 
 private def s4n61 : Board := (seed 0x200420040000000000000000 0x40000100400001000000000000000000000000000000000 0x20200000000 0x404000000000 0x7ffffffffeffdefbfa443257df7bff7ffffffffe 0x200420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n61 : PLift (Sealed s4n61) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n62 : Board := (seed 0x200430008000000000000000 0x1000000500400001000000000000000000000000000000000 0x1020200000000 0x24000000000 0x7fffffffbff79febd86c320feb79ffeffffffffe 0x1000c20040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n62 : PLift (Sealed s4n62) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n63 : Board := (seed 0x200424008000000000000000 0x1000004100400001000000000000000000000000000000000 0x1020200000000 0x44000000000 0x7fffffffbff7b6fbd86432cffb7b7feffffffffe 0x1002420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n63 : PLift (Sealed s4n63) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n64 : Board := (seed 0x200420008000000000000000 0x1000000100400001000000000000000000000000000000000 0x1020200000000 0x4000000000 0x7fffffffbff7bffbd00432cffb7bffeffffffffe 0x1000420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n64 : PLift (Sealed s4n64) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n65 : Board := (seed 0x200420001000000000000000 0x40000000100400001000000000000000000000000000000000 0x20200000000 0x2004000000000 0x7fffffeffdeffffad00c32ddff7bfffdfffffffe 0x8000420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n65 : PLift (Sealed s4n65) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n66 : Board := (seed 0x200420001000000000000000 0x40000000100400001000000000000000000000000000000000 0x20200000000 0x2004000000000 0x7fffffeffdeffffada0c32ddff7bfffdfffffffe 0x8000420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n66 : PLift (Sealed s4n66) :=
   ⟨certify 0x80 [(7, s4n65)] (by decide +kernel) (consFacts g4n65.down emptyFacts)⟩
 
 private def s4n67 : Board := (seed 0x200420001000000000000000 0x40000000100400001000000000000000000000000000000000 0x20200000000 0x2004000000000 0x7fffffeffdeffffada6c32ddff7bfffdfffffffe 0x8000420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n67 : PLift (Sealed s4n67) :=
   ⟨certify 0x80 [(7, s4n66)] (by decide +kernel) (consFacts g4n66.down emptyFacts)⟩
 
 private def s4n68 : Board := (seed 0x200420000200000000000000 0x1000000000100400001000000000000000000000000000000000 0x8020200000000 0x4000000000 0x7ffffbff7bfffff2c86c32dfbf6bffffbffffffe 0x40000420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n68 : PLift (Sealed s4n68) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n69 : Board := (seed 0x200420000040000000000000 0x40000000000100400001000000000000000000000000000000000 0x20200000000 0x10004000000000 0x7ffeffdeffffffb2d06c32dff779fffff7fffffe 0x200000420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n69 : PLift (Sealed s4n69) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n70 : Board := (seed 0x200420000000000000000000 0x100400001000000000000000000000000000000000 0x20200000000 0x4000000000 0x7ffffffffffffffbda6c32dfff7bfffffffffffe 0x420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n70 : PLift (Sealed s4n70) :=
   ⟨certify 0x8000a0000640 [(9, s4n62), (10, s4n63), (47, s4n64), (6, s4n67), (29, s4n68), (31, s4n69)] (by decide +kernel) (consFacts g4n62.down (consFacts g4n63.down (consFacts g4n64.down (consFacts g4n67.down (consFacts g4n68.down (consFacts g4n69.down emptyFacts))))))⟩
 
 private def s4n71 : Board := (seed 0x200420000000000000000000 0x100400001000000000000000000000000000000000 0x20200000000 0x4000000000 0x7ffffffffffffffbfe6c32dfff7bfffffffffffe 0x420040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n71 : PLift (Sealed s4n71) :=
   ⟨certify 0x80000a0 [(5, s4n60), (27, s4n61), (7, s4n70)] (by decide +kernel) (consFacts g4n60.down (consFacts g4n61.down (consFacts g4n70.down emptyFacts)))⟩
 
 private def s4n72 : Board := (seed 0x1000420200000000000000000 0x1000100400000040000000000000000000000000000000 0x220000000000 0x4080000000 0x7fffffffffdfff5bf72c201afffdefeffffffffe 0x40420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n72 : PLift (Sealed s4n72) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n73 : Board := (seed 0x1000420200000000000000000 0x1000100400000040000000000000000000000000000000 0x220000000000 0x4080000000 0x7fffffffffdfff5bf72c329afffdefeffffffffe 0x40420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n73 : PLift (Sealed s4n73) :=
   ⟨certify 0x8000 [(15, s4n72)] (by decide +kernel) (consFacts g4n72.down emptyFacts)⟩
 
 private def s4n74 : Board := (seed 0x1000c20040000000000000000 0x40000100500000040000000000000000000000000000000 0x24000000000 0x404080000000 0x7ffffffff7ff9ed7f04c361bd7f9effdfffffffe 0x200430008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n74 : PLift (Sealed s4n74) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n75 : Board := (seed 0x1002420040000000000000000 0x40000100410000040000000000000000000000000000000 0x22000000000 0x404080000000 0x7ffffffff7fededff34c261bdf6deffdfffffffe 0x200424008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n75 : PLift (Sealed s4n75) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n76 : Board := (seed 0x1000420040000000000000000 0x40000100400000040000000000000000000000000000000 0x20000000000 0x404080000000 0x7ffffffff7ffdedff34c200bdffdeffdfffffffe 0x200420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n76 : PLift (Sealed s4n76) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n77 : Board := (seed 0x1000420008000000000000000 0x1000000100400000040000000000000000000000000000000 0x1020000000000 0x4080000000 0x7ffffffdfff7bfdfd16c228bfbfdefffbffffffe 0x1000420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n77 : PLift (Sealed s4n77) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n78 : Board := (seed 0x1000420008000000000000000 0x1000000100400000040000000000000000000000000000000 0x1020000000000 0x4080000000 0x7ffffffdfff7bfdfd16c368bfbfdefffbffffffe 0x1000420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n78 : PLift (Sealed s4n78) :=
   ⟨certify 0x80 [(7, s4n77)] (by decide +kernel) (consFacts g4n77.down emptyFacts)⟩
 
 private def s4n79 : Board := (seed 0x1000420001000000000000000 0x40000000100400000040000000000000000000000000000000 0x20000000000 0x2004080000000 0x7fffff7ffdefffded00c3699ff7deffff7fffffe 0x8000420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n79 : PLift (Sealed s4n79) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n80 : Board := (seed 0x1000420001000000000000000 0x40000000100400000040000000000000000000000000000000 0x20000000000 0x2004080000000 0x7fffff7ffdefffded26c3699ff7deffff7fffffe 0x8000420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n80 : PLift (Sealed s4n80) :=
   ⟨certify 0x8000 [(15, s4n79)] (by decide +kernel) (consFacts g4n79.down emptyFacts)⟩
 
 private def s4n81 : Board := (seed 0x1000420000200000000000000 0x1000000000100400000040000000000000000000000000000000 0x8020000000000 0x4080000000 0x7fffdfff7bffffd6c00c369bbfedeffffefffffe 0x40000420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n81 : PLift (Sealed s4n81) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n82 : Board := (seed 0x1000420000200000000000000 0x1000000000100400000040000000000000000000000000000000 0x8020000000000 0x4080000000 0x7fffdfff7bffffd6c36c369bbfedeffffefffffe 0x40000420008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n82 : PLift (Sealed s4n82) :=
   ⟨certify 0x80000000 [(31, s4n81)] (by decide +kernel) (consFacts g4n81.down emptyFacts)⟩
 
 private def s4n83 : Board := (seed 0x8000420200000000000000000 0x1000100400000001000000000000000000000000000000 0x220040000000 0x4000000000 0x7ffffffffefffe7bbf2c305a7ffff7bfbffffffe 0x40420001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n83 : PLift (Sealed s4n83) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n84 : Board := (seed 0x8000420040000000000000000 0x40000100400000001000000000000000000000000000000 0x20040000000 0x404000000000 0x7fffffffbfffdeffbb4c34035ffff7bff7fffffe 0x200420001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n84 : PLift (Sealed s4n84) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n85 : Board := (seed 0x8000420040000000000000000 0x40000100400000001000000000000000000000000000000 0x20040000000 0x404000000000 0x7fffffffbfffdeffbb4c341b5ffff7bff7fffffe 0x200420001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n85 : PLift (Sealed s4n85) :=
   ⟨certify 0x80 [(7, s4n84)] (by decide +kernel) (consFacts g4n84.down emptyFacts)⟩
 
 private def s4n86 : Board := (seed 0x8000420040000000000000000 0x40000100400000001000000000000000000000000000000 0x20040000000 0x404000000000 0x7fffffffbfffdeffbb4c365b5ffff7bff7fffffe 0x200420001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n86 : PLift (Sealed s4n86) :=
   ⟨certify 0x80 [(7, s4n85)] (by decide +kernel) (consFacts g4n85.down emptyFacts)⟩
 
 private def s4n87 : Board := (seed 0x8000420008000000000000000 0x1000000100400000001000000000000000000000000000000 0x1020040000000 0x4000000000 0x7fffffeffff7beff996c300b7bfff7bffefffffe 0x1000420001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n87 : PLift (Sealed s4n87) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n88 : Board := (seed 0x8000420008000000000000000 0x1000000100400000001000000000000000000000000000000 0x1020040000000 0x4000000000 0x7fffffeffff7beff996c364b7bfff7bffefffffe 0x1000420001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n88 : PLift (Sealed s4n88) :=
   ⟨certify 0x8000 [(15, s4n87)] (by decide +kernel) (consFacts g4n87.down emptyFacts)⟩
 
 private def s4n89 : Board := (seed 0x8000420001000000000000000 0x40000000100400000001000000000000000000000000000000 0x20040000000 0x2004000000000 0x7ffffbfffdeffefe9a6c30597f7ff7bfffdffffe 0x8000420001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n89 : PLift (Sealed s4n89) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n90 : Board := (seed 0x8000420001000000000000000 0x40000000100400000001000000000000000000000000000000 0x20040000000 0x2004000000000 0x7ffffbfffdeffefe9a6c36597f7ff7bfffdffffe 0x8000420001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n90 : PLift (Sealed s4n90) :=
   ⟨certify 0x80 [(7, s4n89)] (by decide +kernel) (consFacts g4n89.down emptyFacts)⟩
 
 private def s4n91 : Board := (seed 0x40000420200000000000000000 0x1000100400000000040000000000000000000000000000 0x220000000000 0x4010000000 0x7ffffffff7fff779ff2c30526fffffdefefffffe 0x40420000200000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n91 : PLift (Sealed s4n91) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n92 : Board := (seed 0x40000420040000000000000000 0x40000100400000000040000000000000000000000000000 0x20000000000 0x404010000000 0x7ffffffdffffd6fdfb4c36534fffffdeffdffffe 0x200420000200000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n92 : PLift (Sealed s4n92) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n93 : Board := (seed 0x40000420008000000000000000 0x1000000100400000000040000000000000000000000000000 0x1020000000000 0x4010000000 0x7fffff7ffff7b7fdd96c36816bffffdefffbfffe 0x1000420000200000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n93 : PLift (Sealed s4n93) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n94 : Board := (seed 0x40000420008000000000000000 0x1000000100400000000040000000000000000000000000000 0x1020000000000 0x4010000000 0x7fffff7ffff7b7fdd96c36c36bffffdefffbfffe 0x1000420000200000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n94 : PLift (Sealed s4n94) :=
   ⟨certify 0x80 [(7, s4n93)] (by decide +kernel) (consFacts g4n93.down emptyFacts)⟩
 
 private def s4n95 : Board := (seed 0x200000420200000000000000000 0x1000100400000000001000000000000000000000000000 0x220008000000 0x4000000000 0x7fffffffbfffbf6bff2c30ca6dffffff7bfbfffe 0x40420000040000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n95 : PLift (Sealed s4n95) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n96 : Board := (seed 0x200000420040000000000000000 0x40000100400000000001000000000000000000000000000 0x20008000000 0x404000000000 0x7fffffefffff9eeffb4c360b4dffffff7bff7ffe 0x200420000040000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n96 : PLift (Sealed s4n96) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n97 : Board := (seed 0x1000080420200000000000000000 0x1000100400010000000040000000000000000000000000 0x220400000000 0x4002000000 0x7ffffffdfffcff7aff0c301a65bfbffbfdefeffe 0x40420100008000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n97 : PLift (Sealed s4n97) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n98 : Board := (seed 0x1000000420200000000000000000 0x1000100400000000000040000000000000000000000000 0x220000000000 0x4002000000 0x7ffffffdfffdff7bff2c30da6dbffffffdefeffe 0x40420000008000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n98 : PLift (Sealed s4n98) :=
   ⟨certify 0x4000 [(14, s4n97)] (by decide +kernel) (consFacts g4n97.down emptyFacts)⟩
 
 private def s4n99 : Board := (seed 0x420000000000000000000 0x100400000000000000000000000000000000000000 0x20000000000 0x4000000000 0x7fffffffffffffffff6c36db6ffffffffffffffe 0x420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n99 : PLift (Sealed s4n99) :=
   ⟨certify 0x2a080c00 [(19, s4n91), (10, s4n92), (11, s4n94), (25, s4n95), (27, s4n96), (29, s4n98)] (by decide +kernel) (consFacts g4n91.down (consFacts g4n92.down (consFacts g4n94.down (consFacts g4n95.down (consFacts g4n96.down (consFacts g4n98.down emptyFacts))))))⟩
 
 private def s4n100 : Board := (seed 0x420000000000000000000 0x100400000000000000000000000000000000000000 0x20000000000 0x4000000000 0x7fffffffffffffffff6c36dbfffffffffffffffe 0x420000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n100 : PLift (Sealed s4n100) :=
   ⟨certify 0x800000000000000000000000000000c0c60006400090 [(4, s4n73), (41, s4n74), (42, s4n75), (175, s4n76), (22, s4n78), (46, s4n80), (47, s4n82), (25, s4n83), (26, s4n86), (54, s4n88), (55, s4n90), (7, s4n99)] (by decide +kernel) (consFacts g4n73.down (consFacts g4n74.down (consFacts g4n75.down (consFacts g4n76.down (consFacts g4n78.down (consFacts g4n80.down (consFacts g4n82.down (consFacts g4n83.down (consFacts g4n86.down (consFacts g4n88.down (consFacts g4n90.down (consFacts g4n99.down emptyFacts))))))))))))⟩
 
 private def s4n101 : Board := (seed 0xc11000000000000000000 0x40400500000000000000000000000000000000000000 0x4000000000 0xa4000000000 0x7ffffffffffffff9f1d83005fffffffffffffffe 0x8830000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n101 : PLift (Sealed s4n101) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n102 : Board := (seed 0xc11000000000000000000 0x40400500000000000000000000000000000000000000 0x4000000000 0xa4000000000 0x7ffffffffffffff9f1d83155fffffffffffffffe 0x8830000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n102 : PLift (Sealed s4n102) :=
   ⟨certify 0x8000 [(15, s4n101)] (by decide +kernel) (consFacts g4n101.down emptyFacts)⟩
 
 private def s4n103 : Board := (seed 0xc11000000000000000000 0x40400500000000000000000000000000000000000000 0x4000000000 0xa4000000000 0x7ffffffffffffff9f1d83755fffffffffffffffe 0x8830000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n103 : PLift (Sealed s4n103) :=
   ⟨certify 0x80 [(7, s4n102)] (by decide +kernel) (consFacts g4n102.down emptyFacts)⟩
 
 private def s4n104 : Board := (seed 0xc18000000000000000000 0x1400500000000000000000000000000000000000000 0x44000000000 0x24000000000 0x7fffffffffffffff8018370ffffffffffffffffe 0x1830000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n104 : PLift (Sealed s4n104) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n105 : Board := (seed 0xc18000000000000000000 0x1400500000000000000000000000000000000000000 0x44000000000 0x24000000000 0x7fffffffffffffffe118370ffffffffffffffffe 0x1830000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n105 : PLift (Sealed s4n105) :=
   ⟨certify 0x8000 [(15, s4n104)] (by decide +kernel) (consFacts g4n104.down emptyFacts)⟩
 
 private def s4n106 : Board := (seed 0x8c12000000000000000000 0x10400501000000000000000000000000000000000000 0x85000000000 0x24000000000 0x7fffffffffffffee39683343dbfffffffffffffe 0x4831000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n106 : PLift (Sealed s4n106) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n107 : Board := (seed 0x8c10000000000000000000 0x400501000000000000000000000000000000000000 0x5000000000 0x24000000000 0x7fffffffffffffffa8283347dffffffffffffffe 0x831000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n107 : PLift (Sealed s4n107) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n108 : Board := (seed 0x8c10000000000000000000 0x400501000000000000000000000000000000000000 0x5000000000 0x24000000000 0x7fffffffffffffffb9283347dffffffffffffffe 0x831000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n108 : PLift (Sealed s4n108) :=
   ⟨certify 0x80 [(7, s4n107)] (by decide +kernel) (consFacts g4n107.down emptyFacts)⟩
 
 private def s4n109 : Board := (seed 0x200c10008000000000000000 0x1000000400500001000000000000000000000000000000000 0x1004200000000 0x24000000000 0x7fffffffbfe7dfefa828361ffa7dffeffffffffe 0x1000830040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n109 : PLift (Sealed s4n109) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n110 : Board := (seed 0x200c10000000000000000000 0x400500001000000000000000000000000000000000 0x4200000000 0x24000000000 0x7fffffffffffffefe828365ffe7dfffffffffffe 0x830040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n110 : PLift (Sealed s4n110) :=
   ⟨certify 0x40 [(6, s4n109)] (by decide +kernel) (consFacts g4n109.down emptyFacts)⟩
 
 private def s4n111 : Board := (seed 0x1000c10000000000000000000 0x400500000040000000000000000000000000000000 0x4000000000 0x24080000000 0x7fffffffffffff7ed168341bfff9f7fffffffffe 0x830008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n111 : PLift (Sealed s4n111) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n112 : Board := (seed 0x8000c10000000000000000000 0x400500000001000000000000000000000000000000 0x4040000000 0x24000000000 0x7ffffffffffffbff8968364b7fffe7dffffffffe 0x830001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n112 : PLift (Sealed s4n112) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n113 : Board := (seed 0xc10000000000000000000 0x400500000000000000000000000000000000000000 0x4000000000 0x24000000000 0x7ffffffffffffffff968365b7ffffffffffffffe 0x830000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n113 : PLift (Sealed s4n113) :=
   ⟨certify 0x20 [(5, s4n112)] (by decide +kernel) (consFacts g4n112.down emptyFacts)⟩
 
 private def s4n114 : Board := (seed 0xc10000000000000000000 0x400500000000000000000000000000000000000000 0x4000000000 0x24000000000 0x7ffffffffffffffff968365ffffffffffffffffe 0x830000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n114 : PLift (Sealed s4n114) :=
   ⟨certify 0x80000a0 [(5, s4n110), (27, s4n111), (7, s4n113)] (by decide +kernel) (consFacts g4n110.down (consFacts g4n111.down (consFacts g4n113.down emptyFacts)))⟩
 
 private def s4n115 : Board := (seed 0x2418800000000000000000 0x101400410000000000000000000000000000000000000 0x142000000000 0x24000000000 0x7fffffffffffffb785982f38effffffffffffffe 0x11824000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n115 : PLift (Sealed s4n115) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n116 : Board := (seed 0x2418000000000000000000 0x1400410000000000000000000000000000000000000 0x42000000000 0x24000000000 0x7fffffffffffffffa4d82f3cfffffffffffffffe 0x1824000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n116 : PLift (Sealed s4n116) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n117 : Board := (seed 0x2412000000000000000000 0x10400410000000000000000000000000000000000000 0x82000000000 0x24000000000 0x7ffffffffffffffb6ce82e6caffffffffffffffe 0x4824000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n117 : PLift (Sealed s4n117) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n118 : Board := (seed 0x2412000000000000000000 0x10400410000000000000000000000000000000000000 0x82000000000 0x24000000000 0x7ffffffffffffffb6de82f6dbffffffffffffffe 0x4824000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n118 : PLift (Sealed s4n118) :=
   ⟨certify 0x80000000 [(31, s4n117)] (by decide +kernel) (consFacts g4n117.down emptyFacts)⟩
 
 private def s4n119 : Board := (seed 0x3410800000000000000000 0x100400450000000000000000000000000000000000000 0x102000000000 0x26000000000 0x7fffffffffffff97c5a82c51affffffffffffffe 0x1082c000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n119 : PLift (Sealed s4n119) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n120 : Board := (seed 0x2410a00000000000000000 0x1100400410000000000000000000000000000000000000 0x302000000000 0x24000000000 0x7ffffffffffffb35cd282658ebfffffffffffffe 0x50824000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n120 : PLift (Sealed s4n120) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n121 : Board := (seed 0x2410800000000000000000 0x100400410000000000000000000000000000000000000 0x102000000000 0x24000000000 0x7fffffffffffffb7cda82f59effffffffffffffe 0x10824000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n121 : PLift (Sealed s4n121) :=
   ⟨certify 0x40000040 [(6, s4n119), (30, s4n120)] (by decide +kernel) (consFacts g4n119.down (consFacts g4n120.down emptyFacts))⟩
 
 private def s4n122 : Board := (seed 0x2410200000000000000000 0x1000400410000000000000000000000000000000000000 0x202000000000 0x24000000000 0x7ffffffffffffb7dec882d3cfbfffffffffffffe 0x40824000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n122 : PLift (Sealed s4n122) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n123 : Board := (seed 0x2410200000000000000000 0x1000400410000000000000000000000000000000000000 0x202000000000 0x24000000000 0x7ffffffffffffb7deca82f7cfbfffffffffffffe 0x40824000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n123 : PLift (Sealed s4n123) :=
   ⟨certify 0x8000 [(15, s4n122)] (by decide +kernel) (consFacts g4n122.down emptyFacts)⟩
 
 private def s4n124 : Board := (seed 0x2410020000000000000000 0x100000400410000000000000000000000000000000000000 0x802000000000 0x24000000000 0x7ffffffffffb7dffe8282e7defbffffffffffffe 0x400824000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n124 : PLift (Sealed s4n124) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n125 : Board := (seed 0x802410008000000000000000 0x1000000400410000100000000000000000000000000000000 0x1002100000000 0x24000000000 0x7ffffffeffb7dfbfa0882d15fba7dffefffffffe 0x1000824010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n125 : PLift (Sealed s4n125) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n126 : Board := (seed 0x2410008000000000000000 0x1000000400410000000000000000000000000000000000000 0x1002000000000 0x24000000000 0x7fffffffffb7dfffa8882f3dfbeffffffffffffe 0x1000824000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n126 : PLift (Sealed s4n126) :=
   ⟨certify 0x20000000 [(29, s4n125)] (by decide +kernel) (consFacts g4n125.down emptyFacts)⟩
 
 private def s4n127 : Board := (seed 0x2410000000000000000000 0x400410000000000000000000000000000000000000 0x2000000000 0x24000000000 0x7ffffffffffffffea8a82f7dfffffffffffffffe 0x824000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n127 : PLift (Sealed s4n127) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n128 : Board := (seed 0x8418000000000000000000 0x1400401000000000000000000000000000000000000 0x41000000000 0x24000000000 0x7ffffffffffffffeb5d82b37cffffffffffffffe 0x1821000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n128 : PLift (Sealed s4n128) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n129 : Board := (seed 0x8416000000000000000000 0x14400401000000000000000000000000000000000000 0x81000000000 0x64000000000 0x7fffffffffffffeb14682b47d3fffffffffffffe 0x6821000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n129 : PLift (Sealed s4n129) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n130 : Board := (seed 0x28412000000000000000000 0x10400401100000000000000000000000000000000000 0x81800000000 0x24000000000 0x7fffffffffffffae34c8296759bffffffffffffe 0x4821400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n130 : PLift (Sealed s4n130) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n131 : Board := (seed 0x8412000000000000000000 0x10400401000000000000000000000000000000000000 0x81000000000 0x24000000000 0x7fffffffffffffef35e82b67dbfffffffffffffe 0x4821000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n131 : PLift (Sealed s4n131) :=
   ⟨certify 0x40000040 [(6, s4n129), (30, s4n130)] (by decide +kernel) (consFacts g4n129.down (consFacts g4n130.down emptyFacts))⟩
 
 private def s4n132 : Board := (seed 0x8410800000000000000000 0x100400401000000000000000000000000000000000000 0x101000000000 0x24000000000 0x7ffffffffffffef79da82b73def7fffffffffffe 0x10821000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n132 : PLift (Sealed s4n132) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n133 : Board := (seed 0x28410200000000000000000 0x1000400401100000000000000000000000000000000000 0x201800000000 0x24000000000 0x7fffffffffffaf7cbca823665dbbfffffffffffe 0x40821400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n133 : PLift (Sealed s4n133) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n134 : Board := (seed 0x8410200000000000000000 0x1000400401000000000000000000000000000000000000 0x201000000000 0x24000000000 0x7fffffffffffef7dbca82b36dfbffffffffffffe 0x40821000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n134 : PLift (Sealed s4n134) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n135 : Board := (seed 0x28410080000000000000000 0x10000400401100000000000000000000000000000000000 0x401800000000 0x24000000000 0x7ffffffffffaf7deb88829671deefffffffffffe 0x100821400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n135 : PLift (Sealed s4n135) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n136 : Board := (seed 0x8410080000000000000000 0x10000400401000000000000000000000000000000000000 0x401000000000 0x24000000000 0x7ffffffffffef7dfb8a82b779feffffffffffffe 0x100821000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n136 : PLift (Sealed s4n136) :=
   ⟨certify 0x4000 [(14, s4n135)] (by decide +kernel) (consFacts g4n135.down emptyFacts)⟩
 
 private def s4n137 : Board := (seed 0x8410008000000000000000 0x1000000400401000000000000000000000000000000000000 0x1001000000000 0x24000000000 0x7ffffffffef7dfffa8a82b37dbfefffffffffffe 0x1000821000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n137 : PLift (Sealed s4n137) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n138 : Board := (seed 0x8410000000000000000000 0x400401000000000000000000000000000000000000 0x1000000000 0x24000000000 0x7fffffffffffffffbca82b77dffffffffffffffe 0x821000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n138 : PLift (Sealed s4n138) :=
   ⟨certify 0x4260 [(9, s4n133), (5, s4n134), (6, s4n136), (14, s4n137)] (by decide +kernel) (consFacts g4n133.down (consFacts g4n134.down (consFacts g4n136.down (consFacts g4n137.down emptyFacts))))⟩
 
 private def s4n139 : Board := (seed 0x8410000000000000000000 0x400401000000000000000000000000000000000000 0x1000000000 0x24000000000 0x7fffffffffffffffbde82b77dffffffffffffffe 0x821000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n139 : PLift (Sealed s4n139) :=
   ⟨certify 0x20a0 [(5, s4n131), (13, s4n132), (7, s4n138)] (by decide +kernel) (consFacts g4n131.down (consFacts g4n132.down (consFacts g4n138.down emptyFacts)))⟩
 
 private def s4n140 : Board := (seed 0x20412000000000000000000 0x10400400100000000000000000000000000000000000 0x80800000000 0x24000000000 0x7fffffffffffffbe7de8224f7dbffffffffffffe 0x4820400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n140 : PLift (Sealed s4n140) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n141 : Board := (seed 0x20412000000000000000000 0x10400400100000000000000000000000000000000000 0x80800000000 0x24000000000 0x7fffffffffffffbe7de82a6f7dbffffffffffffe 0x4820400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n141 : PLift (Sealed s4n141) :=
   ⟨certify 0x80 [(7, s4n140)] (by decide +kernel) (consFacts g4n140.down emptyFacts)⟩
 
 private def s4n142 : Board := (seed 0x20410800000000000000000 0x100400400100000000000000000000000000000000000 0x100800000000 0x24000000000 0x7ffffffffffffbf6dda8225b7deffffffffffffe 0x10820400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n142 : PLift (Sealed s4n142) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n143 : Board := (seed 0x20410800000000000000000 0x100400400100000000000000000000000000000000000 0x100800000000 0x24000000000 0x7ffffffffffffbf6dda82a7b7deffffffffffffe 0x10820400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n143 : PLift (Sealed s4n143) :=
   ⟨certify 0x80 [(7, s4n142)] (by decide +kernel) (consFacts g4n142.down emptyFacts)⟩
 
 private def s4n144 : Board := (seed 0x20410280000000000000000 0x11000400400100000000000000000000000000000000000 0x600800000000 0x24000000000 0x7ffffffffffbb75cb4a82a7e3dfafffffffffffe 0x140820400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n144 : PLift (Sealed s4n144) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n145 : Board := (seed 0x20410200000000000000000 0x1000400400100000000000000000000000000000000000 0x200800000000 0x24000000000 0x7fffffffffffbf7ceca82a6e6dfbfffffffffffe 0x40820400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n145 : PLift (Sealed s4n145) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n146 : Board := (seed 0x20410200000000000000000 0x1000400400100000000000000000000000000000000000 0x200800000000 0x24000000000 0x7fffffffffffbf7ceca82a7e7dfbfffffffffffe 0x40820400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n146 : PLift (Sealed s4n146) :=
   ⟨certify 0x80 [(7, s4n145)] (by decide +kernel) (consFacts g4n145.down emptyFacts)⟩
 
 private def s4n147 : Board := (seed 0x220410080000000000000000 0x10000400400101000000000000000000000000000000000 0x400a00000000 0x24000000000 0x7fffffffffbbf7cef8a8224f3d7cfefffffffffe 0x100820440000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n147 : PLift (Sealed s4n147) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n148 : Board := (seed 0x20410080000000000000000 0x10000400400100000000000000000000000000000000000 0x400800000000 0x24000000000 0x7ffffffffffbf7def8a8227f3dfefffffffffffe 0x100820400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n148 : PLift (Sealed s4n148) :=
   ⟨certify 0x40 [(6, s4n147)] (by decide +kernel) (consFacts g4n147.down emptyFacts)⟩
 
 private def s4n149 : Board := (seed 0x20410020000000000000000 0x100000400400100000000000000000000000000000000000 0x800800000000 0x24000000000 0x7fffffffffbf7dfee8a82a7f6dffbffffffffffe 0x400820400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n149 : PLift (Sealed s4n149) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n150 : Board := (seed 0x80418000000000000000000 0x1400400010000000000000000000000000000000000 0x40400000000 0x24000000000 0x7fffffffffffffebf5982836f7cffffffffffffe 0x1820100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n150 : PLift (Sealed s4n150) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n151 : Board := (seed 0x80418000000000000000000 0x1400400010000000000000000000000000000000000 0x40400000000 0x24000000000 0x7fffffffffffffebf5982a3ff7cffffffffffffe 0x1820100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n151 : PLift (Sealed s4n151) :=
   ⟨certify 0x8000 [(15, s4n150)] (by decide +kernel) (consFacts g4n150.down emptyFacts)⟩
 
 private def s4n152 : Board := (seed 0x80410800000000000000000 0x100400400010000000000000000000000000000000000 0x100400000000 0x24000000000 0x7fffffffffffeff3dda8221b77defffffffffffe 0x10820100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n152 : PLift (Sealed s4n152) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n153 : Board := (seed 0x80410800000000000000000 0x100400400010000000000000000000000000000000000 0x100400000000 0x24000000000 0x7fffffffffffeff3dda82a3bf7defffffffffffe 0x10820100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n153 : PLift (Sealed s4n153) :=
   ⟨certify 0x8000 [(15, s4n152)] (by decide +kernel) (consFacts g4n152.down emptyFacts)⟩
 
 private def s4n154 : Board := (seed 0x80410220000000000000000 0x101000400400010000000000000000000000000000000000 0xa00400000000 0x24000000000 0x7ffffffffefe7d68eca82a3ee7dfbbfffffffffe 0x440820100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n154 : PLift (Sealed s4n154) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n155 : Board := (seed 0x80410200000000000000000 0x1000400400010000000000000000000000000000000000 0x200400000000 0x24000000000 0x7ffffffffffeff79bca82a3ef7dfbffffffffffe 0x40820100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n155 : PLift (Sealed s4n155) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n156 : Board := (seed 0x80410080000000000000000 0x10000400400010000000000000000000000000000000000 0x400400000000 0x24000000000 0x7fffffffffeff7dbf8a82a3fb7dfeff7fffffffe 0x100820100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n156 : PLift (Sealed s4n156) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n157 : Board := (seed 0x80410020000000000000000 0x100000400400010000000000000000000000000000000000 0x800400000000 0x24000000000 0x7ffffffffeff7dfbe8a82a3ba3dffbfffffffffe 0x400820100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n157 : PLift (Sealed s4n157) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n158 : Board := (seed 0x80410020000000000000000 0x100000400400010000000000000000000000000000000000 0x800400000000 0x24000000000 0x7ffffffffeff7dfbe8a82a3fe7dffbfffffffffe 0x400820100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n158 : PLift (Sealed s4n158) :=
   ⟨certify 0x8000 [(15, s4n157)] (by decide +kernel) (consFacts g4n157.down emptyFacts)⟩
 
 private def s4n159 : Board := (seed 0x80410000000000000000000 0x400400010000000000000000000000000000000000 0x400000000 0x24000000000 0x7ffffffffffffffbfca82a3ff7dffffffffffffe 0x820100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n159 : PLift (Sealed s4n159) :=
   ⟨certify 0x820a0 [(19, s4n154), (5, s4n155), (13, s4n156), (7, s4n158)] (by decide +kernel) (consFacts g4n154.down (consFacts g4n155.down (consFacts g4n156.down (consFacts g4n158.down emptyFacts))))⟩
 
 private def s4n160 : Board := (seed 0x200418000000000000000000 0x1400400001000000000000000000000000000000000 0x40200000000 0x24000000000 0x7fffffffffffffaff4d8202fff7cfffffffffffe 0x1820040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n160 : PLift (Sealed s4n160) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n161 : Board := (seed 0x200412000000000000000000 0x10400400001000000000000000000000000000000000 0x80200000000 0x24000000000 0x7ffffffffffffbef7ce8282fff7dbffffffffffe 0x4820040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n161 : PLift (Sealed s4n161) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n162 : Board := (seed 0x200410200000000000000000 0x1000400400001000000000000000000000000000000000 0x200200000000 0x24000000000 0x7ffffffffffbff6dfca82a2eff7dfbfffffffffe 0x40820040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n162 : PLift (Sealed s4n162) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n163 : Board := (seed 0x200410080000000000000000 0x10000400400001000000000000000000000000000000000 0x400200000000 0x24000000000 0x7fffffffffbff7cff8a82a2eae7dfefffffffffe 0x100820040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n163 : PLift (Sealed s4n163) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n164 : Board := (seed 0x200410080000000000000000 0x10000400400001000000000000000000000000000000000 0x400200000000 0x24000000000 0x7fffffffffbff7cff8a82a2fbf7dfefffffffffe 0x100820040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n164 : PLift (Sealed s4n164) :=
   ⟨certify 0x8000 [(15, s4n163)] (by decide +kernel) (consFacts g4n163.down emptyFacts)⟩
 
 private def s4n165 : Board := (seed 0x200410000000000000000000 0x400400001000000000000000000000000000000000 0x200000000 0x24000000000 0x7fffffffffffffeffcf82a2fff7dfffffffffffe 0x820040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n165 : PLift (Sealed s4n165) :=
   ⟨certify 0xe020 [(5, s4n160), (13, s4n161), (14, s4n162), (15, s4n164)] (by decide +kernel) (consFacts g4n160.down (consFacts g4n161.down (consFacts g4n162.down (consFacts g4n164.down emptyFacts))))⟩
 
 private def s4n166 : Board := (seed 0x800418002000000000000000 0x10000001400400000100000000000000000000000000000000 0x2040100000000 0x24000000000 0x7fffffefff7cfebff1d82a2bfef7cfffbffffffe 0x4001820010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n166 : PLift (Sealed s4n166) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n167 : Board := (seed 0x800418020000000000000000 0x100001400400000100000000000000000000000000000000 0x840100000000 0x24000000000 0x7fffffffefff7cbbf1d82a2beff7cffbfffffffe 0x401820010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n167 : PLift (Sealed s4n167) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n168 : Board := (seed 0x800418000000000000000000 0x1400400000100000000000000000000000000000000 0x40100000000 0x24000000000 0x7ffffffffffffebbb1d82a2bfff7cffffffffffe 0x1820010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n168 : PLift (Sealed s4n168) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n169 : Board := (seed 0x800412008000000000000000 0x1000010400400000100000000000000000000000000000000 0x1080100000000 0x24000000000 0x7ffffffefff7cbbf5168220bfbf7dbfefffffffe 0x1004820010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n169 : PLift (Sealed s4n169) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n170 : Board := (seed 0x800412000000000000000000 0x10400400000100000000000000000000000000000000 0x80100000000 0x24000000000 0x7fffffffffffefbf79e8220bfff7dbfffffffffe 0x4820010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n170 : PLift (Sealed s4n170) :=
   ⟨certify 0x4000 [(14, s4n169)] (by decide +kernel) (consFacts g4n169.down emptyFacts)⟩
 
 private def s4n171 : Board := (seed 0x800410800000000000000000 0x100400400000100000000000000000000000000000000 0x100100000000 0x24000000000 0x7ffffffffffeffb7d9a82a2bfff7defffffffffe 0x10820010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n171 : PLift (Sealed s4n171) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n172 : Board := (seed 0x2000418000000000000000000 0x1400400000010000000000000000000000000000000 0x40080000000 0x24000000000 0x7ffffffffffffaffe5d8282affff7cfffffffffe 0x1820004000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n172 : PLift (Sealed s4n172) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n173 : Board := (seed 0x2000410000000000000000000 0x400400000010000000000000000000000000000000 0x80000000 0x24000000000 0x7ffffffffffffeffede82a2affff7dfffffffffe 0x820004000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n173 : PLift (Sealed s4n173) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n174 : Board := (seed 0x8000410000000000000000000 0x400400000001000000000000000000000000000000 0x40000000 0x24000000000 0x7ffffffffffffbffbdf82a2abffff7dffffffffe 0x820001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n174 : PLift (Sealed s4n174) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n175 : Board := (seed 0x20000418000000000000000000 0x1400400000000100000000000000000000000000000 0x40020000000 0x24000000000 0x7fffffffffffaffef5d82a2aafffff7cfffffffe 0x1820000400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n175 : PLift (Sealed s4n175) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n176 : Board := (seed 0x410000000000000000000 0x400400000000000000000000000000000000000000 0x0 0x24000000000 0x7ffffffffffffffffdf82f7ffffffffffffffffe 0x820000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n176 : PLift (Sealed s4n176) :=
   ⟨certify 0x792cb00020000000e0000000000000000c000000000000005400600010003700 [(8, s4n115), (9, s4n116), (10, s4n118), (45, s4n121), (46, s4n123), (189, s4n124), (190, s4n126), (191, s4n127), (12, s4n128), (13, s4n139), (28, s4n141), (58, s4n143), (236, s4n144), (237, s4n146), (477, s4n148), (239, s4n149), (60, s4n151), (122, s4n153), (123, s4n159), (62, s4n165), (504, s4n166), (1010, s4n167), (1011, s4n168), (1013, s4n170), (507, s4n171), (508, s4n172), (509, s4n173), (510, s4n174), (1022, s4n175)] (by decide +kernel) (consFacts g4n115.down (consFacts g4n116.down (consFacts g4n118.down (consFacts g4n121.down (consFacts g4n123.down (consFacts g4n124.down (consFacts g4n126.down (consFacts g4n127.down (consFacts g4n128.down (consFacts g4n139.down (consFacts g4n141.down (consFacts g4n143.down (consFacts g4n144.down (consFacts g4n146.down (consFacts g4n148.down (consFacts g4n149.down (consFacts g4n151.down (consFacts g4n153.down (consFacts g4n159.down (consFacts g4n165.down (consFacts g4n166.down (consFacts g4n167.down (consFacts g4n168.down (consFacts g4n170.down (consFacts g4n171.down (consFacts g4n172.down (consFacts g4n173.down (consFacts g4n174.down (consFacts g4n175.down emptyFacts)))))))))))))))))))))))))))))⟩
 
 private def s4n177 : Board := (seed 0x1000c0c000000000000000000 0x5000500000040000000000000000000000000000000 0x44000000000 0x44080000000 0x7ffffffffffff5ff85b03000fff9f9fffffffffe 0x3030008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n177 : PLift (Sealed s4n177) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n178 : Board := (seed 0xc0c000000000000000000 0x5000500000000000000000000000000000000000000 0x44000000000 0x44000000000 0x7fffffffffffffff87b03007fffffffffffffffe 0x3030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n178 : PLift (Sealed s4n178) :=
   ⟨certify 0x8000 [(15, s4n177)] (by decide +kernel) (consFacts g4n177.down emptyFacts)⟩
 
 private def s4n179 : Board := (seed 0xc0c000000000000000000 0x5000500000000000000000000000000000000000000 0x44000000000 0x44000000000 0x7fffffffffffffff87b03387fffffffffffffffe 0x3030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n179 : PLift (Sealed s4n179) :=
   ⟨certify 0x8000 [(15, s4n178)] (by decide +kernel) (consFacts g4n178.down emptyFacts)⟩
 
 private def s4n180 : Board := (seed 0xc09000000000000000000 0x41000500000000000000000000000000000000000000 0x44000000000 0x84000000000 0x7ffffffffffffff9e3d037a5ef7ffffffffffffe 0x9030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n180 : PLift (Sealed s4n180) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n181 : Board := (seed 0xc09000000000000000000 0x41000500000000000000000000000000000000000000 0x44000000000 0x84000000000 0x7ffffffffffffff9e3d037a5fffffffffffffffe 0x9030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n181 : PLift (Sealed s4n181) :=
   ⟨certify 0x80 [(7, s4n180)] (by decide +kernel) (consFacts g4n180.down emptyFacts)⟩
 
 private def s4n182 : Board := (seed 0xc08400000000000000000 0x401000500000000000000000000000000000000000000 0x44000000000 0x104000000000 0x7fffffffffffff9fa75037257ffffffffffffffe 0x21030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n182 : PLift (Sealed s4n182) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n183 : Board := (seed 0xc08400000000000000000 0x401000500000000000000000000000000000000000000 0x44000000000 0x104000000000 0x7fffffffffffff9fa75037ad7ffffffffffffffe 0x21030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n183 : PLift (Sealed s4n183) :=
   ⟨certify 0x80 [(7, s4n182)] (by decide +kernel) (consFacts g4n182.down emptyFacts)⟩
 
 private def s4n184 : Board := (seed 0x100c08040000000000000000 0x40001000500004000000000000000000000000000000000 0x44000000000 0x404200000000 0x7fffffffff7f9f9fe550362fd1fbfdfffffffffe 0x201030080000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n184 : PLift (Sealed s4n184) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n185 : Board := (seed 0xc08040000000000000000 0x40001000500000000000000000000000000000000000000 0x44000000000 0x404000000000 0x7fffffffffff9fbfe5503727d7fffffffffffffe 0x201030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n185 : PLift (Sealed s4n185) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n186 : Board := (seed 0xc08010000000000000000 0x400001000500000000000000000000000000000000000000 0x44000000000 0x804000000000 0x7ffffffffff9fbffc510352775fffffffffffffe 0x801030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n186 : PLift (Sealed s4n186) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n187 : Board := (seed 0xc08010000000000000000 0x400001000500000000000000000000000000000000000000 0x44000000000 0x804000000000 0x7ffffffffff9fbffc510352ff5fffffffffffffe 0x801030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n187 : PLift (Sealed s4n187) :=
   ⟨certify 0x80 [(7, s4n186)] (by decide +kernel) (consFacts g4n186.down emptyFacts)⟩
 
 private def s4n188 : Board := (seed 0xc08004000000000000000 0x4000001000500000000000000000000000000000000000000 0x44000000000 0x1004000000000 0x7fffffffff9fbfff455037277d7ffffffffffffe 0x2001030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n188 : PLift (Sealed s4n188) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n189 : Board := (seed 0xc08004000000000000000 0x4000001000500000000000000000000000000000000000000 0x44000000000 0x1004000000000 0x7fffffffff9fbfff4550372ffd7ffffffffffffe 0x2001030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n189 : PLift (Sealed s4n189) :=
   ⟨certify 0x80 [(7, s4n188)] (by decide +kernel) (consFacts g4n188.down emptyFacts)⟩
 
 private def s4n190 : Board := (seed 0xc0a001000000000000000 0x40000011000500000000000000000000000000000000000000 0xc4000000000 0x2004000000000 0x7ffffffff9fafffc0450358bff5ffffffffffffe 0x8005030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n190 : PLift (Sealed s4n190) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n191 : Board := (seed 0xc08001000000000000000 0x40000001000500000000000000000000000000000000000000 0x44000000000 0x2004000000000 0x7ffffffff9fbfffd4410378fff5ffffffffffffe 0x8001030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n191 : PLift (Sealed s4n191) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n192 : Board := (seed 0xc08000400000000000000 0x400000001000500000000000000000000000000000000000000 0x44000000000 0x4004000000000 0x7fffffff9fbffff545503727ffd7fffffffffffe 0x20001030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n192 : PLift (Sealed s4n192) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n193 : Board := (seed 0xc08000100000000000000 0x4000000001000500000000000000000000000000000000000000 0x44000000000 0x8004000000000 0x7ffffff9fbffffd5411037adfff5fffffffffffe 0x80001030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n193 : PLift (Sealed s4n193) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n194 : Board := (seed 0xc08000000000000000000 0x1000500000000000000000000000000000000000000 0x44000000000 0x4000000000 0x7ffffffffffffffd455037affffffffffffffffe 0x1030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n194 : PLift (Sealed s4n194) :=
   ⟨certify 0xa220 [(9, s4n190), (5, s4n191), (13, s4n192), (15, s4n193)] (by decide +kernel) (consFacts g4n190.down (consFacts g4n191.down (consFacts g4n192.down (consFacts g4n193.down emptyFacts))))⟩
 
 private def s4n195 : Board := (seed 0xc08000000000000000000 0x1000500000000000000000000000000000000000000 0x44000000000 0x4000000000 0x7fffffffffffffffe55037affffffffffffffffe 0x1030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n195 : PLift (Sealed s4n195) :=
   ⟨certify 0xec00 [(10, s4n184), (11, s4n185), (13, s4n187), (14, s4n189), (15, s4n194)] (by decide +kernel) (consFacts g4n184.down (consFacts g4n185.down (consFacts g4n187.down (consFacts g4n189.down (consFacts g4n194.down emptyFacts)))))⟩
 
 private def s4n196 : Board := (seed 0x2408800000000000000000 0x101000410000000000000000000000000000000000000 0x142000000000 0x4000000000 0x7fffffffffffffb7a7b02f3acef7fffffffffffe 0x11024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n196 : PLift (Sealed s4n196) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n197 : Board := (seed 0x2408800000000000000000 0x101000410000000000000000000000000000000000000 0x142000000000 0x4000000000 0x7fffffffffffffb7a7b02f3acffffffffffffffe 0x11024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n197 : PLift (Sealed s4n197) :=
   ⟨certify 0x80 [(7, s4n196)] (by decide +kernel) (consFacts g4n196.down emptyFacts)⟩
 
 private def s4n198 : Board := (seed 0x240c000000000000000000 0x5000410000000000000000000000000000000000000 0x42000000000 0x44000000000 0x7ffffffffffffffe80302f1e7ffffffffffffffe 0x3024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n198 : PLift (Sealed s4n198) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n199 : Board := (seed 0x240c000000000000000000 0x5000410000000000000000000000000000000000000 0x42000000000 0x44000000000 0x7ffffffffffffffe96302f1e7ffffffffffffffe 0x3024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n199 : PLift (Sealed s4n199) :=
   ⟨certify 0x8000 [(15, s4n198)] (by decide +kernel) (consFacts g4n198.down emptyFacts)⟩
 
 private def s4n200 : Board := (seed 0x6408000000000000000000 0x1000414000000000000000000000000000000000000 0x42000000000 0x5000000000 0x7fffffffffffff6d36d0261ebffffffffffffffe 0x1026000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n200 : PLift (Sealed s4n200) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n201 : Board := (seed 0x6408000000000000000000 0x1000414000000000000000000000000000000000000 0x42000000000 0x5000000000 0x7fffffffffffffff36d0261ebffffffffffffffe 0x1026000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n201 : PLift (Sealed s4n201) :=
   ⟨certify 0x8000 [(15, s4n200)] (by decide +kernel) (consFacts g4n200.down emptyFacts)⟩
 
 private def s4n202 : Board := (seed 0x102408000000000000000000 0x1000410004000000000000000000000000000000000 0x42000000000 0x4200000000 0x7fffffffffffffddb6502c3eedfbfffffffffffe 0x1024080000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n202 : PLift (Sealed s4n202) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n203 : Board := (seed 0x4002408000000000000000000 0x1000410000004000000000000000000000000000000 0x42000000000 0x4040000000 0x7ffffffffffff7ff96502d16fffedfbffffffffe 0x1024002000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n203 : PLift (Sealed s4n203) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n204 : Board := (seed 0x2408000000000000000000 0x1000410000000000000000000000000000000000000 0x42000000000 0x4000000000 0x7fffffffffffffffb6d02d3efffffffffffffffe 0x1024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n204 : PLift (Sealed s4n204) :=
   ⟨certify 0x60 [(5, s4n202), (6, s4n203)] (by decide +kernel) (consFacts g4n202.down (consFacts g4n203.down emptyFacts))⟩
 
 private def s4n205 : Board := (seed 0x2408000000000000000000 0x1000410000000000000000000000000000000000000 0x42000000000 0x4000000000 0x7fffffffffffffffb7f02f3efffffffffffffffe 0x1024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n205 : PLift (Sealed s4n205) :=
   ⟨certify 0xe020 [(5, s4n197), (13, s4n199), (14, s4n201), (15, s4n204)] (by decide +kernel) (consFacts g4n197.down (consFacts g4n199.down (consFacts g4n201.down (consFacts g4n204.down emptyFacts))))⟩
 
 private def s4n206 : Board := (seed 0x8408800000000000000000 0x101000401000000000000000000000000000000000000 0x141000000000 0x4000000000 0x7ffffffffffffef6e7b02b33cefffffffffffffe 0x11021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n206 : PLift (Sealed s4n206) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n207 : Board := (seed 0x8408800000000000000000 0x101000401000000000000000000000000000000000000 0x141000000000 0x4000000000 0x7ffffffffffffef6e7b02bb3eefffffffffffffe 0x11021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n207 : PLift (Sealed s4n207) :=
   ⟨certify 0x80 [(7, s4n206)] (by decide +kernel) (consFacts g4n206.down emptyFacts)⟩
 
 private def s4n208 : Board := (seed 0x840c000000000000000000 0x5000401000000000000000000000000000000000000 0x41000000000 0x44000000000 0x7ffffffffffffffad0302b97e7fffffffffffffe 0x3021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n208 : PLift (Sealed s4n208) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n209 : Board := (seed 0x840c000000000000000000 0x5000401000000000000000000000000000000000000 0x41000000000 0x44000000000 0x7ffffffffffffffad6302b97e7fffffffffffffe 0x3021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n209 : PLift (Sealed s4n209) :=
   ⟨certify 0x80 [(7, s4n208)] (by decide +kernel) (consFacts g4n208.down emptyFacts)⟩
 
 private def s4n210 : Board := (seed 0xc408000000000000000000 0x1000405000000000000000000000000000000000000 0x41000000000 0x5000000000 0x7ffffffffffffffe76502317affffffffffffffe 0x1023000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n210 : PLift (Sealed s4n210) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n211 : Board := (seed 0x808408000000000000000000 0x1000401000100000000000000000000000000000000 0x41100000000 0x4000000000 0x7ffffffffffffefeb2d029a7eef7effffffffffe 0x1021010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n211 : PLift (Sealed s4n211) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n212 : Board := (seed 0x4008408020000000000000000 0x100001000401000004000000000000000000000000000000 0x841000000000 0x4040000000 0x7fffffff7fef76fed4d02996effbdfbfeffffffe 0x401021002000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n212 : PLift (Sealed s4n212) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n213 : Board := (seed 0x20008408000000000000000000 0x1000401000000100000000000000000000000000000 0x41020000000 0x4000000000 0x7fffffffffffbffef6902934cfffef7efffffffe 0x1021000400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n213 : PLift (Sealed s4n213) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n214 : Board := (seed 0x8408000000000000000000 0x1000401000000000000000000000000000000000000 0x41000000000 0x4000000000 0x7ffffffffffffffef6d029b6effffffffffffffe 0x1021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n214 : PLift (Sealed s4n214) :=
   ⟨certify 0x50 [(4, s4n212), (6, s4n213)] (by decide +kernel) (consFacts g4n212.down (consFacts g4n213.down emptyFacts))⟩
 
 private def s4n215 : Board := (seed 0x8408000000000000000000 0x1000401000000000000000000000000000000000000 0x41000000000 0x4000000000 0x7ffffffffffffffef6d02bb7effffffffffffffe 0x1021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n215 : PLift (Sealed s4n215) :=
   ⟨certify 0x20a0 [(5, s4n210), (13, s4n211), (7, s4n214)] (by decide +kernel) (consFacts g4n210.down (consFacts g4n211.down (consFacts g4n214.down emptyFacts)))⟩
 
 private def s4n216 : Board := (seed 0x880408000000000000000000 0x1000400010100000000000000000000000000000000 0x40500000000 0x4000000000 0x7ffffffffffffeeff3b02abba3e7effffffffffe 0x1020110000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n216 : PLift (Sealed s4n216) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n217 : Board := (seed 0x880408000000000000000000 0x1000400010100000000000000000000000000000000 0x40500000000 0x4000000000 0x7ffffffffffffeeff3b02abbe7e7effffffffffe 0x1020110000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n217 : PLift (Sealed s4n217) :=
   ⟨certify 0x80 [(7, s4n216)] (by decide +kernel) (consFacts g4n216.down emptyFacts)⟩
 
 private def s4n218 : Board := (seed 0x180408000000000000000000 0x1000400014000000000000000000000000000000000 0x40400000000 0x4200000000 0x7fffffffffffffcff7302a9ab1ebfffffffffffe 0x1020180000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n218 : PLift (Sealed s4n218) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n219 : Board := (seed 0x180408000000000000000000 0x1000400014000000000000000000000000000000000 0x40400000000 0x4200000000 0x7fffffffffffffcff7302a9af5ebfffffffffffe 0x1020180000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n219 : PLift (Sealed s4n219) :=
   ⟨certify 0x80 [(7, s4n218)] (by decide +kernel) (consFacts g4n218.down emptyFacts)⟩
 
 private def s4n220 : Board := (seed 0x84408000000000000000000 0x1000404010000000000000000000000000000000000 0x40400000000 0x5000000000 0x7fffffffffffffef7730229637effffffffffffe 0x1022100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n220 : PLift (Sealed s4n220) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n221 : Board := (seed 0x8040c000000000000000000 0x5000400010000000000000000000000000000000000 0x40400000000 0x44000000000 0x7fffffffffffffafd7b02896d3e7fffffffffffe 0x3020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n221 : PLift (Sealed s4n221) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n222 : Board := (seed 0x100080408800000000000000000 0x101000400010000004000000000000000000000000000 0x140400000000 0x4008000000 0x7ffffffffdfdefe7e79028b2d3eefbfdfbbffffe 0x11020100080000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n222 : PLift (Sealed s4n222) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n223 : Board := (seed 0x80408800000000000000000 0x101000400010000000000000000000000000000000000 0x140400000000 0x4000000000 0x7fffffffffffefe7e79028b2f7eefffffffffffe 0x11020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n223 : PLift (Sealed s4n223) :=
   ⟨certify 0x4000 [(14, s4n222)] (by decide +kernel) (consFacts g4n222.down emptyFacts)⟩
 
 private def s4n224 : Board := (seed 0x100080408020000000000000000 0x100001000400010000004000000000000000000000000000 0x840400000000 0x4008000000 0x7fffffdffefd7ee7f49028b283effbfdfbfefffe 0x401020100080000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n224 : PLift (Sealed s4n224) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n225 : Board := (seed 0x80408020000000000000000 0x100001000400010000000000000000000000000000000000 0x840400000000 0x4000000000 0x7ffffffffeff7eeff49028b6e7effbfffffffffe 0x401020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n225 : PLift (Sealed s4n225) :=
   ⟨certify 0x8000 [(15, s4n224)] (by decide +kernel) (consFacts g4n224.down emptyFacts)⟩
 
 private def s4n226 : Board := (seed 0x80408000000000000000000 0x1000400010000000000000000000000000000000000 0x40400000000 0x4000000000 0x7fffffffffffffeff7b028b6f7effffffffffffe 0x1020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n226 : PLift (Sealed s4n226) :=
   ⟨certify 0x4840 [(11, s4n221), (6, s4n223), (14, s4n225)] (by decide +kernel) (consFacts g4n221.down (consFacts g4n223.down (consFacts g4n225.down emptyFacts)))⟩
 
 private def s4n227 : Board := (seed 0x20040c000000000000000000 0x5000400001000000000000000000000000000000000 0x40200000000 0x44000000000 0x7ffffffffffffebfd6302207ff7e7ffffffffffe 0x3020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n227 : PLift (Sealed s4n227) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n228 : Board := (seed 0x20040c000000000000000000 0x5000400001000000000000000000000000000000000 0x40200000000 0x44000000000 0x7ffffffffffffebfd630228fff7e7ffffffffffe 0x3020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n228 : PLift (Sealed s4n228) :=
   ⟨certify 0x80 [(7, s4n227)] (by decide +kernel) (consFacts g4n227.down emptyFacts)⟩
 
 private def s4n229 : Board := (seed 0x204408000000000000000000 0x1000404001000000000000000000000000000000000 0x40200000000 0x5000000000 0x7fffffffffffffbf7650220fb77efffffffffffe 0x1022040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n229 : PLift (Sealed s4n229) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n230 : Board := (seed 0x204408000000000000000000 0x1000404001000000000000000000000000000000000 0x40200000000 0x5000000000 0x7fffffffffffffbf76d0228fb77efffffffffffe 0x1022040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n230 : PLift (Sealed s4n230) :=
   ⟨certify 0x80 [(7, s4n229)] (by decide +kernel) (consFacts g4n229.down emptyFacts)⟩
 
 private def s4n231 : Board := (seed 0x300408004000000000000000 0x4000001000400005000000000000000000000000000000000 0x40200000000 0x1004200000000 0x7ffffffe7fdfbf9fb650202dfd7affd7fffffffe 0x20010200c0000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n231 : PLift (Sealed s4n231) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n232 : Board := (seed 0x300408000000000000000000 0x1000400005000000000000000000000000000000000 0x40200000000 0x4200000000 0x7fffffffffffff9db65020adfd7afffffffffffe 0x10200c0000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n232 : PLift (Sealed s4n232) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n233 : Board := (seed 0xa00408000000000000000000 0x1000400001100000000000000000000000000000000 0x40300000000 0x4000000000 0x7ffffffffffffebdb2d020a5bf76effffffffffe 0x1020050000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n233 : PLift (Sealed s4n233) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n234 : Board := (seed 0x4200408000000000000000000 0x1000400001004000000000000000000000000000000 0x40200000000 0x4040000000 0x7ffffffffffff7bfd6d02006fe7edfbffffffffe 0x1020042000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n234 : PLift (Sealed s4n234) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n235 : Board := (seed 0x200408000000000000000000 0x1000400001000000000000000000000000000000000 0x40200000000 0x4000000000 0x7fffffffffffffbff6d020a7ff7efffffffffffe 0x1020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n235 : PLift (Sealed s4n235) :=
   ⟨certify 0x840 [(11, s4n233), (6, s4n234)] (by decide +kernel) (consFacts g4n233.down (consFacts g4n234.down emptyFacts))⟩
 
 private def s4n236 : Board := (seed 0x200408000000000000000000 0x1000400001000000000000000000000000000000000 0x40200000000 0x4000000000 0x7fffffffffffffbff6f022afff7efffffffffffe 0x1020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n236 : PLift (Sealed s4n236) :=
   ⟨certify 0xc00000000008060 [(5, s4n228), (6, s4n230), (58, s4n231), (59, s4n232), (15, s4n235)] (by decide +kernel) (consFacts g4n228.down (consFacts g4n230.down (consFacts g4n231.down (consFacts g4n232.down (consFacts g4n235.down emptyFacts)))))⟩
 
 private def s4n237 : Board := (seed 0x80040a000100000000000000 0x4000000011000400000100000000000000000000000000000000 0xc0100000000 0x8004000000000 0x7fffbffdfaffeeed32d02081fff7ebfffdfffffe 0x80005020010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n237 : PLift (Sealed s4n237) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n238 : Board := (seed 0x80040a000000000000000000 0x11000400000100000000000000000000000000000000 0xc0100000000 0x4000000000 0x7fffffffffffeeff32d020a3fff7ebfffffffffe 0x5020010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n238 : PLift (Sealed s4n238) :=
   ⟨certify 0x80 [(7, s4n237)] (by decide +kernel) (consFacts g4n237.down emptyFacts)⟩
 
 private def s4n239 : Board := (seed 0x80040a000000000000000000 0x11000400000100000000000000000000000000000000 0xc0100000000 0x4000000000 0x7fffffffffffeeff72d022a3fff7ebfffffffffe 0x5020010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n239 : PLift (Sealed s4n239) :=
   ⟨certify 0x80 [(7, s4n238)] (by decide +kernel) (consFacts g4n238.down emptyFacts)⟩
 
 private def s4n240 : Board := (seed 0x2800408000000000000000000 0x1000400000110000000000000000000000000000000 0x40180000000 0x4000000000 0x7ffffffffffffabba3b028ab6ff76efffffffffe 0x1020014000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n240 : PLift (Sealed s4n240) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n241 : Board := (seed 0x2800408000000000000000000 0x1000400000110000000000000000000000000000000 0x40180000000 0x4000000000 0x7ffffffffffffaffa3b028ab6ff76efffffffffe 0x1020014000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n241 : PLift (Sealed s4n241) :=
   ⟨certify 0x80 [(7, s4n240)] (by decide +kernel) (consFacts g4n240.down emptyFacts)⟩
 
 private def s4n242 : Board := (seed 0x20800408000000000000000000 0x1000400000100100000000000000000000000000000 0x40120000000 0x4000000000 0x7fffffffffffbefab3b02a2b9fe7ef7efffffffe 0x1020010400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n242 : PLift (Sealed s4n242) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n243 : Board := (seed 0x200800408000000000000000000 0x1000400000100001000000000000000000000000000 0x40108000000 0x4000000000 0x7ffffffffffbfeefb3b02a8bb3f7efff7efffffe 0x1020010040000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n243 : PLift (Sealed s4n243) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n244 : Board := (seed 0x2000800408000200000000000000 0x1000000001000400000100000010000000000000000000000000 0x8040102000000 0x4000000000 0x7bffefff7ebffefb93b02aa3b9a7efeffb7efffe 0x40001020010004000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n244 : PLift (Sealed s4n244) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n245 : Board := (seed 0x2000800408000000000000000000 0x1000400000100000010000000000000000000000000 0x40102000000 0x4000000000 0x7fffffffffbffefff3b02aa3b9b7efefff7efffe 0x1020010004000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n245 : PLift (Sealed s4n245) :=
   ⟨certify 0x80 [(7, s4n244)] (by decide +kernel) (consFacts g4n244.down emptyFacts)⟩
 
 private def s4n246 : Board := (seed 0x20000800408002000000000000000 0x10000001000400000100000000100000000000000000000000 0x2040100800000 0x4000000000 0x7fbfffeffb7eeeffb3b02aa9ba33efffafff7efe 0x4001020010000400000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n246 : PLift (Sealed s4n246) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n247 : Board := (seed 0x800408000000000000000000 0x1000400000100000000000000000000000000000000 0x40100000000 0x4000000000 0x7ffffffffffffefff3b02aabbbf7effffffffffe 0x1020010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n247 : PLift (Sealed s4n247) :=
   ⟨certify 0x20000060 [(5, s4n243), (6, s4n245), (29, s4n246)] (by decide +kernel) (consFacts g4n243.down (consFacts g4n245.down (consFacts g4n246.down emptyFacts)))⟩
 
 private def s4n248 : Board := (seed 0x800408000000000000000000 0x1000400000100000000000000000000000000000000 0x40100000000 0x4000000000 0x7ffffffffffffefff3b02aabfff7effffffffffe 0x1020010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n248 : PLift (Sealed s4n248) :=
   ⟨certify 0x80000a0 [(5, s4n241), (27, s4n242), (7, s4n247)] (by decide +kernel) (consFacts g4n241.down (consFacts g4n242.down (consFacts g4n247.down emptyFacts)))⟩
 
 private def s4n249 : Board := (seed 0x200140c000000000000000000 0x5000440000010000000000000000000000000000000 0x40080000000 0x46000000000 0x7fffffffffffebff46b02880fffd7e7ffffffffe 0x3028004000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n249 : PLift (Sealed s4n249) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n250 : Board := (seed 0x2001408000000000000000000 0x1000440000010000000000000000000000000000000 0x40080000000 0x6000000000 0x7ffffffffffffbffc6d028a2fffd7efffffffffe 0x1028004000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n250 : PLift (Sealed s4n250) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n251 : Board := (seed 0x2010408800000000000000000 0x101000400400010000000000000000000000000000000 0x140080000000 0x4800000000 0x7ffffffffffbf9f5a3b020a8fb9f7eeffffffffe 0x11020804000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n251 : PLift (Sealed s4n251) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n252 : Board := (seed 0x2010408000000000000000000 0x1000400400010000000000000000000000000000000 0x40080000000 0x4800000000 0x7ffffffffffffbfde7f020a8fbdf7efffffffffe 0x1020804000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n252 : PLift (Sealed s4n252) :=
   ⟨certify 0x800 [(11, s4n251)] (by decide +kernel) (consFacts g4n251.down emptyFacts)⟩
 
 private def s4n253 : Board := (seed 0x2100408000000000000000000 0x1000400004010000000000000000000000000000000 0x40080000000 0x4200000000 0x7ffffffffffffbdfe770200a6dbb7efffffffffe 0x1020084000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n253 : PLift (Sealed s4n253) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n254 : Board := (seed 0x2100408000000000000000000 0x1000400004010000000000000000000000000000000 0x40080000000 0x4200000000 0x7ffffffffffffbdfe770200afdfb7efffffffffe 0x1020084000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n254 : PLift (Sealed s4n254) :=
   ⟨certify 0x8000 [(15, s4n253)] (by decide +kernel) (consFacts g4n253.down emptyFacts)⟩
 
 private def s4n255 : Board := (seed 0x2000408000000000000000000 0x1000400000010000000000000000000000000000000 0x40080000000 0x4000000000 0x7ffffffffffffbffe7f0202affff7efffffffffe 0x1020004000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n255 : PLift (Sealed s4n255) :=
   ⟨certify 0x40 [(6, s4n254)] (by decide +kernel) (consFacts g4n254.down emptyFacts)⟩
 
 private def s4n256 : Board := (seed 0x8004408000000000000000000 0x1000404000001000000000000000000000000000000 0x40040000000 0x5000000000 0x7fffffffffffefff33b0228abbff77effffffffe 0x1022001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n256 : PLift (Sealed s4n256) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n257 : Board := (seed 0x8004408000000000000000000 0x1000404000001000000000000000000000000000000 0x40040000000 0x5000000000 0x7fffffffffffefff37b0228abfff77effffffffe 0x1022001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n257 : PLift (Sealed s4n257) :=
   ⟨certify 0x80 [(7, s4n256)] (by decide +kernel) (consFacts g4n256.down emptyFacts)⟩
 
 private def s4n258 : Board := (seed 0x810040a000000000000000000 0x11000400004001000000000000000000000000000000 0xc0040000000 0x4200000000 0x7ffffffffffeeddf3250280abddaf7ebfffffffe 0x5020081000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n258 : PLift (Sealed s4n258) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n259 : Board := (seed 0x8100408000000000000000000 0x1000400004001000000000000000000000000000000 0x40040000000 0x4200000000 0x7fffffffffffefdfb770280abddbf7effffffffe 0x1020081000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n259 : PLift (Sealed s4n259) :=
   ⟨certify 0x40 [(6, s4n258)] (by decide +kernel) (consFacts g4n258.down emptyFacts)⟩
 
 private def s4n260 : Board := (seed 0x8000408000000000000000000 0x1000400000001000000000000000000000000000000 0x40040000000 0x4000000000 0x7fffffffffffefffb7f028aabffff7effffffffe 0x1020001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n260 : PLift (Sealed s4n260) :=
   ⟨certify 0x4000 [(14, s4n259)] (by decide +kernel) (consFacts g4n259.down emptyFacts)⟩
 
 private def s4n261 : Board := (seed 0x20040408000000000000000000 0x1000400040000100000000000000000000000000000 0x40020000000 0x4400000000 0x7fffffffffffbff6f6d028228fbf7f7efffffffe 0x1020200400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n261 : PLift (Sealed s4n261) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n262 : Board := (seed 0x20100408000000000000000000 0x1000400004000100000000000000000000000000000 0x40020000000 0x4200000000 0x7fffffffffffbfdef770220a2db9ff7efffffffe 0x1020080400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n262 : PLift (Sealed s4n262) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n263 : Board := (seed 0x20100408000000000000000000 0x1000400004000100000000000000000000000000000 0x40020000000 0x4200000000 0x7fffffffffffbfdef770220aadf9ff7efffffffe 0x1020080400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n263 : PLift (Sealed s4n263) :=
   ⟨certify 0x80 [(7, s4n262)] (by decide +kernel) (consFacts g4n262.down emptyFacts)⟩
 
 private def s4n264 : Board := (seed 0x20400408000000000000000000 0x1000400000400100000000000000000000000000000 0x40020000000 0x4100000000 0x7fffffffffffbf7ef5f02a02afd7bf7efffffffe 0x1020020400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n264 : PLift (Sealed s4n264) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n265 : Board := (seed 0x21000408000000000000000000 0x1000400000040100000000000000000000000000000 0x40020000000 0x4080000000 0x7fffffffffffbdfef7f02a00afddfb7efffffffe 0x1020008400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n265 : PLift (Sealed s4n265) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n266 : Board := (seed 0x20000408000000000000000000 0x1000400000000100000000000000000000000000000 0x40020000000 0x4000000000 0x7fffffffffffbffef7f02a2aafffff7efffffffe 0x1020000400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n266 : PLift (Sealed s4n266) :=
   ⟨certify 0x40006800 [(11, s4n261), (13, s4n263), (14, s4n264), (30, s4n265)] (by decide +kernel) (consFacts g4n261.down (consFacts g4n263.down (consFacts g4n264.down (consFacts g4n265.down emptyFacts))))⟩
 
 private def s4n267 : Board := (seed 0x408000000000000000000 0x1000400000000000000000000000000000000000000 0x40000000000 0x4000000000 0x7ffffffffffffffff7f02aabfffffffffffffffe 0x1020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n267 : PLift (Sealed s4n267) :=
   ⟨certify 0xa00003c008220 [(9, s4n239), (5, s4n248), (49, s4n249), (51, s4n250), (26, s4n252), (27, s4n255), (28, s4n257), (29, s4n260), (15, s4n266)] (by decide +kernel) (consFacts g4n239.down (consFacts g4n248.down (consFacts g4n249.down (consFacts g4n250.down (consFacts g4n252.down (consFacts g4n255.down (consFacts g4n257.down (consFacts g4n260.down (consFacts g4n266.down emptyFacts)))))))))⟩
 
 private def s4n268 : Board := (seed 0x408000000000000000000 0x1000400000000000000000000000000000000000000 0x40000000000 0x4000000000 0x7ffffffffffffffff7f03fbffffffffffffffffe 0x1020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n268 : PLift (Sealed s4n268) :=
   ⟨certify 0x8020000000000000000000000000000420000000000000d800000010c00640 [(9, s4n179), (10, s4n181), (22, s4n183), (23, s4n195), (6, s4n205), (28, s4n207), (117, s4n209), (59, s4n215), (60, s4n217), (122, s4n219), (493, s4n220), (247, s4n226), (62, s4n236), (63, s4n267)] (by decide +kernel) (consFacts g4n179.down (consFacts g4n181.down (consFacts g4n183.down (consFacts g4n195.down (consFacts g4n205.down (consFacts g4n207.down (consFacts g4n209.down (consFacts g4n215.down (consFacts g4n217.down (consFacts g4n219.down (consFacts g4n220.down (consFacts g4n226.down (consFacts g4n236.down (consFacts g4n267.down emptyFacts))))))))))))))⟩
 
 private def s4n269 : Board := (seed 0xc04201000000000000000 0x40001004000500000000000000000000000000000000000000 0x204000000000 0x2044000000000 0x7ffffffff9fdee7f0ee03756bf5ffffffffffffe 0x8042030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n269 : PLift (Sealed s4n269) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n270 : Board := (seed 0xc04200000000000000000 0x1004000500000000000000000000000000000000000000 0x204000000000 0x44000000000 0x7ffffffffffffe77176037d6bffffffffffffffe 0x42030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n270 : PLift (Sealed s4n270) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n271 : Board := (seed 0xc04200000000000000000 0x1004000500000000000000000000000000000000000000 0x204000000000 0x44000000000 0x7ffffffffffffe771fe037d6bffffffffffffffe 0x42030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n271 : PLift (Sealed s4n271) :=
   ⟨certify 0x80 [(7, s4n270)] (by decide +kernel) (consFacts g4n270.down emptyFacts)⟩
 
 private def s4n272 : Board := (seed 0x2404200000000000000000 0x1004000410000000000000000000000000000000000000 0x202000000000 0x44000000000 0x7ffffffffffffb7657602f5e7bfffffffffffffe 0x42024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n272 : PLift (Sealed s4n272) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n273 : Board := (seed 0x2404200000000000000000 0x1004000410000000000000000000000000000000000000 0x202000000000 0x44000000000 0x7ffffffffffffb765fe02f5e7bfffffffffffffe 0x42024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n273 : PLift (Sealed s4n273) :=
   ⟨certify 0x80 [(7, s4n272)] (by decide +kernel) (consFacts g4n272.down emptyFacts)⟩
 
 private def s4n274 : Board := (seed 0x4000008404200000000000000000 0x1004000401000000000004000000000000000000000000 0x201000000000 0x44001000000 0x7ffffff7fdffed7b5fe02bd677bffffffbdfdefe 0x42021000002000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n274 : PLift (Sealed s4n274) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n275 : Board := (seed 0x80000008404200000000000000000 0x1004000401000000000000010000000000000000000000 0x201000400000 0x44000000000 0x7ffffeffbfffaf6b5fe02bd6f3bdfffffffef7f6 0x42021000000100000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n275 : PLift (Sealed s4n275) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n276 : Board := (seed 0x8404200000000000000000 0x1004000401000000000000000000000000000000000000 0x201000000000 0x44000000000 0x7fffffffffffef7b5fe02bd6f7bdef7ffffffffe 0x42021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n276 : PLift (Sealed s4n276) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n277 : Board := (seed 0x20404200000000000000000 0x1004000400100000000000000000000000000000000000 0x200800000000 0x44000000000 0x7fffffffffffbf6f5fe022da6f7bfffffffffffe 0x42020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n277 : PLift (Sealed s4n277) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n278 : Board := (seed 0x20404200000000000000000 0x1004000400100000000000000000000000000000000000 0x200800000000 0x44000000000 0x7fffffffffffbf6f5fe022de7f7bfffffffffffe 0x42020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n278 : PLift (Sealed s4n278) :=
   ⟨certify 0x80 [(7, s4n277)] (by decide +kernel) (consFacts g4n277.down emptyFacts)⟩
 
 private def s4n279 : Board := (seed 0x80404200000000000000000 0x1004000400010000000000000000000000000000000000 0x200400000000 0x44000000000 0x7ffffffffffeff3f5fa02896d3f7bffffffffffe 0x42020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n279 : PLift (Sealed s4n279) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n280 : Board := (seed 0x80404200000000000000000 0x1004000400010000000000000000000000000000000000 0x200400000000 0x44000000000 0x7ffffffffffeff3f5fa0289ef7f7bffffffffffe 0x42020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n280 : PLift (Sealed s4n280) :=
   ⟨certify 0x8000 [(15, s4n279)] (by decide +kernel) (consFacts g4n279.down emptyFacts)⟩
 
 private def s4n281 : Board := (seed 0x200404200000000000000000 0x1004000400001000000000000000000000000000000000 0x200200000000 0x44000000000 0x7ffffffffffbfe6f5ee02a8eff7f7bfffffffffe 0x42020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n281 : PLift (Sealed s4n281) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n282 : Board := (seed 0x404200000000000000000 0x1004000400000000000000000000000000000000000000 0x200000000000 0x44000000000 0x7fffffffffffff7f5fe02a8efffffffffffffffe 0x42020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n282 : PLift (Sealed s4n282) :=
   ⟨certify 0x20 [(5, s4n281)] (by decide +kernel) (consFacts g4n281.down emptyFacts)⟩
 
 private def s4n283 : Board := (seed 0x404200000000000000000 0x1004000400000000000000000000000000000000000000 0x200000000000 0x44000000000 0x7fffffffffffff7f5fe02adefffffffffffffffe 0x42020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n283 : PLift (Sealed s4n283) :=
   ⟨certify 0x20a0 [(5, s4n278), (13, s4n280), (7, s4n282)] (by decide +kernel) (consFacts g4n278.down (consFacts g4n280.down (consFacts g4n282.down emptyFacts)))⟩
 
 private def s4n284 : Board := (seed 0x404200000000000000000 0x1004000400000000000000000000000000000000000000 0x200000000000 0x44000000000 0x7fffffffffffff7f5fe02fdefffffffffffffffe 0x42020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n284 : PLift (Sealed s4n284) :=
   ⟨certify 0x800000040010a0 [(5, s4n273), (12, s4n274), (26, s4n275), (55, s4n276), (7, s4n283)] (by decide +kernel) (consFacts g4n273.down (consFacts g4n274.down (consFacts g4n275.down (consFacts g4n276.down (consFacts g4n283.down emptyFacts)))))⟩
 
 private def s4n285 : Board := (seed 0x405800000000000000000 0x144000400000000000000000000000000000000000000 0x100000000000 0xc4000000000 0x7ffffffffffffff401a03fd3fffffffffffffffe 0x1a020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n285 : PLift (Sealed s4n285) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n286 : Board := (seed 0x405800000000000000000 0x144000400000000000000000000000000000000000000 0x100000000000 0xc4000000000 0x7ffffffffffffff5c1a03fd3fffffffffffffffe 0x1a020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n286 : PLift (Sealed s4n286) :=
   ⟨certify 0x8000 [(15, s4n285)] (by decide +kernel) (consFacts g4n285.down emptyFacts)⟩
 
 private def s4n287 : Board := (seed 0xc05000000000000000000 0x44000500000000000000000000000000000000000000 0x4000000000 0xc4000000000 0x7ffffffffffffff888a037d5fffffffffffffffe 0xa030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n287 : PLift (Sealed s4n287) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n288 : Board := (seed 0xc05000000000000000000 0x44000500000000000000000000000000000000000000 0x4000000000 0xc4000000000 0x7ffffffffffffff998a037d5fffffffffffffffe 0xa030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n288 : PLift (Sealed s4n288) :=
   ⟨certify 0x80 [(7, s4n287)] (by decide +kernel) (consFacts g4n287.down emptyFacts)⟩
 
 private def s4n289 : Board := (seed 0x2405080000000000000000 0x10044000410000000000000000000000000000000000000 0x402000000000 0xc4000000000 0x7fffffffffffb7e4d8a02f571efffffffffffffe 0x10a024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n289 : PLift (Sealed s4n289) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n290 : Board := (seed 0x8405000000000000000000 0x44000401000000000000000000000000000000000000 0x1000000000 0xc4000000000 0x7fffffffffffffb9c8a02bd7f5fffffffffffffe 0xa021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n290 : PLift (Sealed s4n290) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n291 : Board := (seed 0x20405000000000000000000 0x44000400100000000000000000000000000000000000 0x800000000 0xc4000000000 0x7ffffffffffffeedd8a02ad77f5ffffffffffffe 0xa020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n291 : PLift (Sealed s4n291) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n292 : Board := (seed 0x80405020000000000000000 0x100044000400010000000000000000000000000000000000 0x800400000000 0xc4000000000 0x7ffffffffeff7b1dc8a02a97e7f5fbfffffffffe 0x40a020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n292 : PLift (Sealed s4n292) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n293 : Board := (seed 0x405000000000000000000 0x44000400000000000000000000000000000000000000 0x0 0xc4000000000 0x7ffffffffffffffdd8a02bd7fffffffffffffffe 0xa020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n293 : PLift (Sealed s4n293) :=
   ⟨certify 0x20000060 [(5, s4n290), (6, s4n291), (29, s4n292)] (by decide +kernel) (consFacts g4n290.down (consFacts g4n291.down (consFacts g4n292.down emptyFacts)))⟩
 
 private def s4n294 : Board := (seed 0x405000000000000000000 0x44000400000000000000000000000000000000000000 0x0 0xc4000000000 0x7ffffffffffffffdd9a03fd7fffffffffffffffe 0xa020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n294 : PLift (Sealed s4n294) :=
   ⟨certify 0x10008060 [(5, s4n286), (6, s4n288), (28, s4n289), (15, s4n293)] (by decide +kernel) (consFacts g4n286.down (consFacts g4n288.down (consFacts g4n289.down (consFacts g4n293.down emptyFacts))))⟩
 
 private def s4n295 : Board := (seed 0x1404800000000000000000 0x104000440000000000000000000000000000000000000 0x100000000000 0x46000000000 0x7fffffffffffffd7536028d9bffffffffffffffe 0x12028000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n295 : PLift (Sealed s4n295) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n296 : Board := (seed 0x1404800000000000000000 0x104000440000000000000000000000000000000000000 0x100000000000 0x46000000000 0x7fffffffffffffd753602dd9bffffffffffffffe 0x12028000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n296 : PLift (Sealed s4n296) :=
   ⟨certify 0x80 [(7, s4n295)] (by decide +kernel) (consFacts g4n295.down emptyFacts)⟩
 
 private def s4n297 : Board := (seed 0x1406000000000000000000 0x14000440000000000000000000000000000000000000 0x80000000000 0x46000000000 0x7ffffffffffffffd5a60288cfffffffffffffffe 0x6028000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n297 : PLift (Sealed s4n297) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n298 : Board := (seed 0x1406000000000000000000 0x14000440000000000000000000000000000000000000 0x80000000000 0x46000000000 0x7ffffffffffffffd5a6029ccfffffffffffffffe 0x6028000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n298 : PLift (Sealed s4n298) :=
   ⟨certify 0x80 [(7, s4n297)] (by decide +kernel) (consFacts g4n297.down emptyFacts)⟩
 
 private def s4n299 : Board := (seed 0x3404000000000000000000 0x4000450000000000000000000000000000000000000 0x2000000000 0x46000000000 0x7ffffffffffffffe5a202d5d7ffffffffffffffe 0x202c000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n299 : PLift (Sealed s4n299) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n300 : Board := (seed 0x9404000000000000000000 0x4000441000000000000000000000000000000000000 0x1000000000 0x46000000000 0x7ffffffffffffffb4a2029d5f7fffffffffffffe 0x2029000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n300 : PLift (Sealed s4n300) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n301 : Board := (seed 0x21404000000000000000000 0x4000440100000000000000000000000000000000000 0x800000000 0x46000000000 0x7fffffffffffffef5a2028dd7f7ffffffffffffe 0x2028400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n301 : PLift (Sealed s4n301) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n302 : Board := (seed 0x81404000000000000000000 0x4000440010000000000000000000000000000000000 0x400000000 0x46000000000 0x7fffffffffffffbf5a20289dd7f7fffffffffffe 0x2028100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n302 : PLift (Sealed s4n302) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n303 : Board := (seed 0x1404000000000000000000 0x4000440000000000000000000000000000000000000 0x0 0x46000000000 0x7fffffffffffffff5a602dddfffffffffffffffe 0x2028000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n303 : PLift (Sealed s4n303) :=
   ⟨certify 0x4000000060000060 [(5, s4n298), (6, s4n299), (29, s4n300), (30, s4n301), (62, s4n302)] (by decide +kernel) (consFacts g4n298.down (consFacts g4n299.down (consFacts g4n300.down (consFacts g4n301.down (consFacts g4n302.down emptyFacts)))))⟩
 
 private def s4n304 : Board := (seed 0x8404008000000000000000 0x1000004000401000000000000000000000000000000000000 0x1001000000000 0x44000000000 0x7ffffffffef7f7fbdb60335773fefffffffffffe 0x1002021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n304 : PLift (Sealed s4n304) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n305 : Board := (seed 0x8404008000000000000000 0x1000004000401000000000000000000000000000000000000 0x1001000000000 0x44000000000 0x7ffffffffef7f7fbdb6033d7f3fefffffffffffe 0x1002021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n305 : PLift (Sealed s4n305) :=
   ⟨certify 0x80 [(7, s4n304)] (by decide +kernel) (consFacts g4n304.down emptyFacts)⟩
 
 private def s4n306 : Board := (seed 0x8404001000000000000000 0x40000004000401000000000000000000000000000000000000 0x1000000000 0x2044000000000 0x7fffffffbdfdfffaca603357f77fdffffffffffe 0x8002021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n306 : PLift (Sealed s4n306) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n307 : Board := (seed 0x8404000200000000000000 0x1000000004000401000000000000000000000000000000000000 0x8001000000000 0x44000000000 0x7fffffef7f7ffff2db2023c7f7effbfffffffffe 0x40002021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n307 : PLift (Sealed s4n307) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n308 : Board := (seed 0x8404000008000000000000 0x1000000000004000401000000000000000000000000000000000000 0x40001000000000 0x44000000000 0x7ffef7f7fffffdb2db6037d7b7ffbfeffffffffe 0x1000002021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n308 : PLift (Sealed s4n308) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n309 : Board := (seed 0x8404000000000000000000 0x4000401000000000000000000000000000000000000 0x1000000000 0x44000000000 0x7fffffffffffffb2db6037d7f7fffffffffffffe 0x2021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n309 : PLift (Sealed s4n309) :=
   ⟨certify 0x40 [(6, s4n308)] (by decide +kernel) (consFacts g4n308.down emptyFacts)⟩
 
 private def s4n310 : Board := (seed 0x8404000000000000000000 0x4000401000000000000000000000000000000000000 0x1000000000 0x44000000000 0x7ffffffffffffffadb6037d7f7fffffffffffffe 0x2021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n310 : PLift (Sealed s4n310) :=
   ⟨certify 0x800000000000a0 [(5, s4n306), (55, s4n307), (7, s4n309)] (by decide +kernel) (consFacts g4n306.down (consFacts g4n307.down (consFacts g4n309.down emptyFacts)))⟩
 
 private def s4n311 : Board := (seed 0x200404008000000000000000 0x1000004000400001000000000000000000000000000000000 0x1000200000000 0x44000000000 0x7fffffffbff7f6ffda60228ffb7f7feffffffffe 0x1002020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n311 : PLift (Sealed s4n311) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n312 : Board := (seed 0x200404008000000000000000 0x1000004000400001000000000000000000000000000000000 0x1000200000000 0x44000000000 0x7fffffffbff7f6ffda6032cffb7f7feffffffffe 0x1002020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n312 : PLift (Sealed s4n312) :=
   ⟨certify 0x80 [(7, s4n311)] (by decide +kernel) (consFacts g4n311.down emptyFacts)⟩
 
 private def s4n313 : Board := (seed 0x200404001000000000000000 0x40000004000400001000000000000000000000000000000000 0x200000000 0x2044000000000 0x7fffffeffdfdfefeca60325fff7f7ffdfffffffe 0x8002020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n313 : PLift (Sealed s4n313) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n314 : Board := (seed 0x200404000200000000000000 0x1000000004000400001000000000000000000000000000000000 0x8000200000000 0x44000000000 0x7ffffbff7f7ffef6da60228fff6f7fffbffffffe 0x40002020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n314 : PLift (Sealed s4n314) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n315 : Board := (seed 0x200404000040000000000000 0x40000000004000400001000000000000000000000000000000000 0x200000000 0x10044000000000 0x7ffeffdfdffffeb6526036ddff7d7ffff7fffffe 0x200002020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n315 : PLift (Sealed s4n315) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n316 : Board := (seed 0x200404000000000000000000 0x4000400001000000000000000000000000000000000 0x200000000 0x44000000000 0x7ffffffffffffefeda6036dfff7f7ffffffffffe 0x2020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n316 : PLift (Sealed s4n316) :=
   ⟨certify 0x800000000000a0 [(5, s4n313), (55, s4n314), (7, s4n315)] (by decide +kernel) (consFacts g4n313.down (consFacts g4n314.down (consFacts g4n315.down emptyFacts)))⟩
 
 private def s4n317 : Board := (seed 0x1000404008000000000000000 0x1000004000400000040000000000000000000000000000000 0x1000000000000 0x44080000000 0x7ffffffdfff7f7ffd260329bfbfdfdffbffffffe 0x1002020008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n317 : PLift (Sealed s4n317) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n318 : Board := (seed 0x1000406001000000000000000 0x40000014000400000040000000000000000000000000000000 0x80000000000 0x2044080000000 0x7fffff7ffdfcd7fe4260300bff7dfcfff7fffffe 0x8006020008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n318 : PLift (Sealed s4n318) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n319 : Board := (seed 0x1000404000200000000000000 0x1000000004000400000040000000000000000000000000000000 0x8000000000000 0x44080000000 0x7fffdfff7f7ff7f6d360328bffedfdfffefffffe 0x40002020008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n319 : PLift (Sealed s4n319) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n320 : Board := (seed 0x8000404008000000000000000 0x1000004000400000001000000000000000000000000000000 0x1000040000000 0x44000000000 0x7fffffeffff7b7ff9a2032db7bfff7f7fefffffe 0x1002020001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n320 : PLift (Sealed s4n320) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n321 : Board := (seed 0x8000404001000000000000000 0x40000004000400000001000000000000000000000000000000 0x40000000 0x2044000000000 0x7ffffbfffdfdbffe8a60365b7f7ff7f7ffdffffe 0x8002020001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n321 : PLift (Sealed s4n321) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n322 : Board := (seed 0x40000404008000000000000000 0x1000004000400000000040000000000000000000000000000 0x1000000000000 0x44010000000 0x7fffff7ffff5f7fddb6032536bffffdfdffbfffe 0x1002020000200000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n322 : PLift (Sealed s4n322) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n323 : Board := (seed 0x404000000000000000000 0x4000400000000000000000000000000000000000000 0x0 0x44000000000 0x7fffffffffffffffdb6036dbfffffffffffffffe 0x2020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n323 : PLift (Sealed s4n323) :=
   ⟨certify 0x8000000106a00 [(9, s4n317), (20, s4n318), (11, s4n319), (51, s4n320), (13, s4n321), (14, s4n322)] (by decide +kernel) (consFacts g4n317.down (consFacts g4n318.down (consFacts g4n319.down (consFacts g4n320.down (consFacts g4n321.down (consFacts g4n322.down emptyFacts))))))⟩
 
 private def s4n324 : Board := (seed 0x8000c02040000000000000000 0x40010000500000001000000000000000000000000000000 0x84040000000 0x404000000000 0x7fffffffbffe9dee2bc035a9d7ffe7fbf7fffffe 0x204030001000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n324 : PLift (Sealed s4n324) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n325 : Board := (seed 0xc02040000000000000000 0x40010000500000000000000000000000000000000000000 0x84000000000 0x404000000000 0x7fffffffffff9dee7bc037abd7fffffffffffffe 0x204030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n325 : PLift (Sealed s4n325) :=
   ⟨certify 0x40 [(6, s4n324)] (by decide +kernel) (consFacts g4n324.down emptyFacts)⟩
 
 private def s4n326 : Board := (seed 0xc02040000000000000000 0x40010000500000000000000000000000000000000000000 0x84000000000 0x404000000000 0x7fffffffffff9dee7fc037ebd7fffffffffffffe 0x204030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n326 : PLift (Sealed s4n326) :=
   ⟨certify 0x80 [(7, s4n325)] (by decide +kernel) (consFacts g4n325.down emptyFacts)⟩
 
 private def s4n327 : Board := (seed 0xc02200000000000000000 0x1010000500000000000000000000000000000000000000 0x284000000000 0x4000000000 0x7ffffffffffffe7e144037eabffffffffffffffe 0x44030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n327 : PLift (Sealed s4n327) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n328 : Board := (seed 0xc02200000000000000000 0x1010000500000000000000000000000000000000000000 0x284000000000 0x4000000000 0x7ffffffffffffe7e1ec037eabffffffffffffffe 0x44030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n328 : PLift (Sealed s4n328) :=
   ⟨certify 0x8000 [(15, s4n327)] (by decide +kernel) (consFacts g4n327.down emptyFacts)⟩
 
 private def s4n329 : Board := (seed 0xc03000000000000000000 0x50000500000000000000000000000000000000000000 0x84000000000 0x84000000000 0x7ffffffffffffff840c037e1fffffffffffffffe 0xc030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n329 : PLift (Sealed s4n329) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n330 : Board := (seed 0xc03000000000000000000 0x50000500000000000000000000000000000000000000 0x84000000000 0x84000000000 0x7ffffffffffffff85ac037e1fffffffffffffffe 0xc030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n330 : PLift (Sealed s4n330) :=
   ⟨certify 0x8000 [(15, s4n329)] (by decide +kernel) (consFacts g4n329.down emptyFacts)⟩
 
 private def s4n331 : Board := (seed 0x8c02000000000000000000 0x10000501000000000000000000000000000000000000 0x85000000000 0x4000000000 0x7fffffffffffffa65b4033e3fbfffffffffffffe 0x4031000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n331 : PLift (Sealed s4n331) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n332 : Board := (seed 0x8c02000000000000000000 0x10000501000000000000000000000000000000000000 0x85000000000 0x4000000000 0x7fffffffffffffee5b4033e3fbfffffffffffffe 0x4031000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n332 : PLift (Sealed s4n332) :=
   ⟨certify 0x80 [(7, s4n331)] (by decide +kernel) (consFacts g4n331.down emptyFacts)⟩
 
 private def s4n333 : Board := (seed 0x40c02000000000000000000 0x10000500040000000000000000000000000000000000 0x84000000000 0x4400000000 0x7fffffffffffff7e5b4034eb9feffffffffffffe 0x4030200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n333 : PLift (Sealed s4n333) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n334 : Board := (seed 0x1000c02000000000000000000 0x10000500000040000000000000000000000000000000 0x84000000000 0x4080000000 0x7fffffffffffdffe5140368bfff9fefffffffffe 0x4030008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n334 : PLift (Sealed s4n334) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n335 : Board := (seed 0xc02000000000000000000 0x10000500000000000000000000000000000000000000 0x84000000000 0x4000000000 0x7ffffffffffffffe7fc037ebfffffffffffffffe 0x4030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n335 : PLift (Sealed s4n335) :=
   ⟨certify 0x40000000000000004000000040004060 [(5, s4n326), (6, s4n328), (14, s4n330), (30, s4n332), (62, s4n333), (126, s4n334)] (by decide +kernel) (consFacts g4n326.down (consFacts g4n328.down (consFacts g4n330.down (consFacts g4n332.down (consFacts g4n333.down (consFacts g4n334.down emptyFacts))))))⟩
 
 private def s4n336 : Board := (seed 0x2403000000000000000000 0x50000410000000000000000000000000000000000000 0x82000000000 0x84000000000 0x7fffffffffffffe93ec02f679ffffffffffffffe 0xc024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n336 : PLift (Sealed s4n336) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n337 : Board := (seed 0x2402400000000000000000 0x410000410000000000000000000000000000000000000 0x82000000000 0x104000000000 0x7ffffffffffffedb67402f6db7fffffffffffffe 0x24024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n337 : PLift (Sealed s4n337) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n338 : Board := (seed 0x2402100000000000000000 0x4010000410000000000000000000000000000000000000 0x82000000000 0x204000000000 0x7fffffffffffedfa7d402e6f3dfffffffffffffe 0x84024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n338 : PLift (Sealed s4n338) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n339 : Board := (seed 0x2402040000000000000000 0x40010000410000000000000000000000000000000000000 0x82000000000 0x404000000000 0x7ffffffffffedfeb74402f6f9f7ffffffffffffe 0x204024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n339 : PLift (Sealed s4n339) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n340 : Board := (seed 0x2402004000000000000000 0x4000010000410000000000000000000000000000000000000 0x82000000000 0x1004000000000 0x7ffffffffedfeffb55402767bdf7fffffffffffe 0x2004024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n340 : PLift (Sealed s4n340) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n341 : Board := (seed 0x2402001000000000000000 0x40000010000410000000000000000000000000000000000000 0x82000000000 0x2004000000000 0x7fffffffedfefff954402d2fbf7dfffffffffffe 0x8004024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n341 : PLift (Sealed s4n341) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n342 : Board := (seed 0x2402000400000000000000 0x400000010000410000000000000000000000000000000000000 0x82000000000 0x4004000000000 0x7ffffffedfeffff155402f6fbfdf7ffffffffffe 0x20004024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n342 : PLift (Sealed s4n342) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n343 : Board := (seed 0x2402000100000000000000 0x4000000010000410000000000000000000000000000000000000 0x82000000000 0x8004000000000 0x7fffffedfeffffd151402f4fbff7dffffffffffe 0x80004024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n343 : PLift (Sealed s4n343) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n344 : Board := (seed 0x2402000000000000000000 0x10000410000000000000000000000000000000000000 0x82000000000 0x4000000000 0x7ffffffffffffffb75402f6fbffffffffffffffe 0x4024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n344 : PLift (Sealed s4n344) :=
   ⟨certify 0xe0002020 [(5, s4n339), (13, s4n340), (29, s4n341), (30, s4n342), (31, s4n343)] (by decide +kernel) (consFacts g4n339.down (consFacts g4n340.down (consFacts g4n341.down (consFacts g4n342.down (consFacts g4n343.down emptyFacts)))))⟩
 
 private def s4n345 : Board := (seed 0xc402000000000000000000 0x10000405000000000000000000000000000000000000 0x81000000000 0x5000000000 0x7fffffffffffffe777402347ebfffffffffffffe 0x4023000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n345 : PLift (Sealed s4n345) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n346 : Board := (seed 0xc402000000000000000000 0x10000405000000000000000000000000000000000000 0x81000000000 0x5000000000 0x7fffffffffffffe77fc02347ebfffffffffffffe 0x4023000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n346 : PLift (Sealed s4n346) :=
   ⟨certify 0x80 [(7, s4n345)] (by decide +kernel) (consFacts g4n345.down emptyFacts)⟩
 
 private def s4n347 : Board := (seed 0x28402000100000000000000 0x4000000010000401100000000000000000000000000000000000 0x81800000000 0x8004000000000 0x7ffffebdfeffffad324029477bb7fddffffffffe 0x80004021400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n347 : PLift (Sealed s4n347) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n348 : Board := (seed 0x28402000000000000000000 0x10000401100000000000000000000000000000000000 0x81800000000 0x4000000000 0x7fffffffffffffad36c029677bbffffffffffffe 0x4021400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n348 : PLift (Sealed s4n348) :=
   ⟨certify 0x20 [(5, s4n347)] (by decide +kernel) (consFacts g4n347.down emptyFacts)⟩
 
 private def s4n349 : Board := (seed 0x28402000000000000000000 0x10000401100000000000000000000000000000000000 0x81800000000 0x4000000000 0x7fffffffffffffaf7ec029677bbffffffffffffe 0x4021400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n349 : PLift (Sealed s4n349) :=
   ⟨certify 0x8000 [(15, s4n348)] (by decide +kernel) (consFacts g4n348.down emptyFacts)⟩
 
 private def s4n350 : Board := (seed 0x808402000000000000000000 0x10000401000100000000000000000000000000000000 0x81100000000 0x4000000000 0x7fffffffffffefef32c021a7faf7fbfffffffffe 0x4021010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n350 : PLift (Sealed s4n350) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n351 : Board := (seed 0x808402000000000000000000 0x10000401000100000000000000000000000000000000 0x81100000000 0x4000000000 0x7fffffffffffefef7bc021a7faf7fbfffffffffe 0x4021010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n351 : PLift (Sealed s4n351) :=
   ⟨certify 0x8000 [(15, s4n350)] (by decide +kernel) (consFacts g4n350.down emptyFacts)⟩
 
 private def s4n352 : Board := (seed 0x4008402000000000000000000 0x10000401000004000000000000000000000000000000 0x81000000000 0x4040000000 0x7fffffffffff7fef5ec02986fbfbdfeffffffffe 0x4021002000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n352 : PLift (Sealed s4n352) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n353 : Board := (seed 0x100008402000000000000000000 0x10000401000000004000000000000000000000000000 0x81000000000 0x4008000000 0x7fffffffffdfffe77dc029a2dbffffbdfefffffe 0x4021000080000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n353 : PLift (Sealed s4n353) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n354 : Board := (seed 0x8402000000000000000000 0x10000401000000000000000000000000000000000000 0x81000000000 0x4000000000 0x7fffffffffffffef7fc029a6fbfffffffffffffe 0x4021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n354 : PLift (Sealed s4n354) :=
   ⟨certify 0x60 [(5, s4n352), (6, s4n353)] (by decide +kernel) (consFacts g4n352.down (consFacts g4n353.down emptyFacts))⟩
 
 private def s4n355 : Board := (seed 0x21402000000000000000000 0x10000440100000000000000000000000000000000000 0x80800000000 0x6000000000 0x7fffffffffffffbd554028ec7fbffffffffffffe 0x4028400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n355 : PLift (Sealed s4n355) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n356 : Board := (seed 0x21402000000000000000000 0x10000440100000000000000000000000000000000000 0x80800000000 0x6000000000 0x7fffffffffffffbd7d4028ec7fbffffffffffffe 0x4028400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n356 : PLift (Sealed s4n356) :=
   ⟨certify 0x80 [(7, s4n355)] (by decide +kernel) (consFacts g4n355.down emptyFacts)⟩
 
 private def s4n357 : Board := (seed 0x60402000000000000000000 0x10000400140000000000000000000000000000000000 0x80800000000 0x4400000000 0x7fffffffffffff3f7fc0206f5faffffffffffffe 0x4020600000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n357 : PLift (Sealed s4n357) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n358 : Board := (seed 0x220402001000000000000000 0x40000010000400101000000000000000000000000000000000 0x80a00000000 0x2004000000000 0x7fffffeefdfefbbe5a4020cf3f3fbdfdfffffffe 0x8004020440000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n358 : PLift (Sealed s4n358) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n359 : Board := (seed 0x220402000000000000000000 0x10000400101000000000000000000000000000000000 0x80a00000000 0x4000000000 0x7ffffffffffffbbf7a4022cf3f3fbffffffffffe 0x4020440000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n359 : PLift (Sealed s4n359) :=
   ⟨certify 0x4000 [(14, s4n358)] (by decide +kernel) (consFacts g4n358.down emptyFacts)⟩
 
 private def s4n360 : Board := (seed 0x8020402000000000000000000 0x10000400100001000000000000000000000000000000 0x80840000000 0x4000000000 0x7ffffffffffeffbf1b4020c97fbbf7fbfffffffe 0x4020401000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n360 : PLift (Sealed s4n360) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n361 : Board := (seed 0x8020402000000000000000000 0x10000400100001000000000000000000000000000000 0x80840000000 0x4000000000 0x7ffffffffffeffbf3f4020c97fbbf7fbfffffffe 0x4020401000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n361 : PLift (Sealed s4n361) :=
   ⟨certify 0x80 [(7, s4n360)] (by decide +kernel) (consFacts g4n360.down emptyFacts)⟩
 
 private def s4n362 : Board := (seed 0x40020402000000000000000000 0x10000400100000040000000000000000000000000000 0x80800000000 0x4010000000 0x7ffffffffff7ffbd7f4022c36fbfefdfeffffffe 0x4020400200000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n362 : PLift (Sealed s4n362) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n363 : Board := (seed 0x20402000000000000000000 0x10000400100000000000000000000000000000000000 0x80800000000 0x4000000000 0x7fffffffffffffbf7fc022cb6fbffffffffffffe 0x4020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n363 : PLift (Sealed s4n363) :=
   ⟨certify 0x20 [(5, s4n362)] (by decide +kernel) (consFacts g4n362.down emptyFacts)⟩
 
 private def s4n364 : Board := (seed 0x20402000000000000000000 0x10000400100000000000000000000000000000000000 0x80800000000 0x4000000000 0x7fffffffffffffbf7fc022cf7fbffffffffffffe 0x4020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n364 : PLift (Sealed s4n364) :=
   ⟨certify 0x2880 [(11, s4n359), (13, s4n361), (7, s4n363)] (by decide +kernel) (consFacts g4n359.down (consFacts g4n361.down (consFacts g4n363.down emptyFacts)))⟩
 
 private def s4n365 : Board := (seed 0x204402000000000000000000 0x10000404001000000000000000000000000000000000 0x80200000000 0x5000000000 0x7ffffffffffffbf77ec0228fe77fbffffffffffe 0x4022040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n365 : PLift (Sealed s4n365) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n366 : Board := (seed 0x300402000000000000000000 0x10000400005000000000000000000000000000000000 0x80200000000 0x4200000000 0x7ffffffffffff9ff364028adfd7ebffffffffffe 0x40200c0000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n366 : PLift (Sealed s4n366) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n367 : Board := (seed 0xa00402000800000000000000 0x100000010000400001100000000000000000000000000000000 0x4080300000000 0x4000000000 0x7ffffebff7fbebfd12c020a5bf37bbfeeffffffe 0x10004020050000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n367 : PLift (Sealed s4n367) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n368 : Board := (seed 0xa00402000000000000000000 0x10000400001100000000000000000000000000000000 0x80300000000 0x4000000000 0x7fffffffffffebff32c020a5bf77bbfffffffffe 0x4020050000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n368 : PLift (Sealed s4n368) :=
   ⟨certify 0x40 [(6, s4n367)] (by decide +kernel) (consFacts g4n367.down emptyFacts)⟩
 
 private def s4n369 : Board := (seed 0x4200402000000000000000000 0x10000400001004000000000000000000000000000000 0x80200000000 0x4040000000 0x7fffffffffff7bff56c02806fe7f9feffffffffe 0x4020042000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n369 : PLift (Sealed s4n369) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n370 : Board := (seed 0x200402000000000000000000 0x10000400001000000000000000000000000000000000 0x80200000000 0x4000000000 0x7ffffffffffffbff7ec028a6df7fbffffffffffe 0x4020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n370 : PLift (Sealed s4n370) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n371 : Board := (seed 0x200402000000000000000000 0x10000400001000000000000000000000000000000000 0x80200000000 0x4000000000 0x7ffffffffffffbff7ec028a7ff7fbffffffffffe 0x4020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n371 : PLift (Sealed s4n371) :=
   ⟨certify 0x2880 [(11, s4n368), (13, s4n369), (7, s4n370)] (by decide +kernel) (consFacts g4n368.down (consFacts g4n369.down (consFacts g4n370.down emptyFacts)))⟩
 
 private def s4n372 : Board := (seed 0x840402000000000000000000 0x10000400040100000000000000000000000000000000 0x80100000000 0x4400000000 0x7fffffffffffef7f7ac020a3d7e7fbfffffffffe 0x4020210000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n372 : PLift (Sealed s4n372) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n373 : Board := (seed 0x1800402000000000000000000 0x10000400000140000000000000000000000000000000 0x80100000000 0x4080000000 0x7fffffffffffcffe53402289bff5fafffffffffe 0x4020018000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n373 : PLift (Sealed s4n373) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n374 : Board := (seed 0x1800402000000000000000000 0x10000400000140000000000000000000000000000000 0x80100000000 0x4080000000 0x7fffffffffffcfff73402289bff5fafffffffffe 0x4020018000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n374 : PLift (Sealed s4n374) :=
   ⟨certify 0x80 [(7, s4n373)] (by decide +kernel) (consFacts g4n373.down emptyFacts)⟩
 
 private def s4n375 : Board := (seed 0x8800402040000000000000000 0x40010000400000101000000000000000000000000000000 0x80140000000 0x404000000000 0x7fffffffbbfecfef3b40208b1ef7f3f3f7fffffe 0x204020011000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n375 : PLift (Sealed s4n375) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n376 : Board := (seed 0x8800402001000000000000000 0x40000010000400000101000000000000000000000000000000 0x80140000000 0x2004000000000 0x7ffffbbffdfeeffe1a40208b3e77f3fbdfdffffe 0x8004020011000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n376 : PLift (Sealed s4n376) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n377 : Board := (seed 0x8800402000000000000000000 0x10000400000101000000000000000000000000000000 0x80140000000 0x4000000000 0x7ffffffffffeefff3bc0208b3ef7f3fbfffffffe 0x4020011000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n377 : PLift (Sealed s4n377) :=
   ⟨certify 0x8040 [(6, s4n375), (15, s4n376)] (by decide +kernel) (consFacts g4n375.down (consFacts g4n376.down emptyFacts))⟩
 
 private def s4n378 : Board := (seed 0x40800402000000000000000000 0x10000400000100040000000000000000000000000000 0x80100000000 0x4010000000 0x7ffffffffff7effd7bc022036ff3fbdfeffffffe 0x4020010200000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n378 : PLift (Sealed s4n378) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n379 : Board := (seed 0x200800402000000000000000000 0x10000400000100001000000000000000000000000000 0x80108000000 0x4000000000 0x7fffffffffbfefef7bc0228b65f7ebff7fbffffe 0x4020010040000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n379 : PLift (Sealed s4n379) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n380 : Board := (seed 0x800402000000000000000000 0x10000400000100000000000000000000000000000000 0x80100000000 0x4000000000 0x7fffffffffffefff7bc0228bfff7fbfffffffffe 0x4020010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n380 : PLift (Sealed s4n380) :=
   ⟨certify 0x40004060 [(5, s4n374), (6, s4n377), (14, s4n378), (30, s4n379)] (by decide +kernel) (consFacts g4n374.down (consFacts g4n377.down (consFacts g4n378.down (consFacts g4n379.down emptyFacts))))⟩
 
 private def s4n381 : Board := (seed 0x2010402000000000000000000 0x10000400400010000000000000000000000000000000 0x80080000000 0x4800000000 0x7fffffffffffbfdf6fc020a8fedf7fbffffffffe 0x4020804000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n381 : PLift (Sealed s4n381) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n382 : Board := (seed 0x2000402000000000000000000 0x10000400000010000000000000000000000000000000 0x80080000000 0x4000000000 0x7fffffffffffbfff6fc022aaffff7fbffffffffe 0x4020004000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n382 : PLift (Sealed s4n382) :=
   ⟨certify 0x40 [(6, s4n381)] (by decide +kernel) (consFacts g4n381.down emptyFacts)⟩
 
 private def s4n383 : Board := (seed 0x8010402000000000000000000 0x10000400400001000000000000000000000000000000 0x80040000000 0x4800000000 0x7ffffffffffeffdf3fc028a0befdf7fbfffffffe 0x4020801000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n383 : PLift (Sealed s4n383) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n384 : Board := (seed 0x8040402000000000000000000 0x10000400040001000000000000000000000000000000 0x80040000000 0x4400000000 0x7ffffffffffeff7f3fc0282a9fe7f7fbfffffffe 0x4020201000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n384 : PLift (Sealed s4n384) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n385 : Board := (seed 0x8100402000000000000000000 0x10000400004001000000000000000000000000000000 0x80040000000 0x4200000000 0x7ffffffffffefdff3b40200a3ddef7fbfffffffe 0x4020081000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n385 : PLift (Sealed s4n385) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n386 : Board := (seed 0x8100402000000000000000000 0x10000400004001000000000000000000000000000000 0x80040000000 0x4200000000 0x7ffffffffffefdff3f40280abddef7fbfffffffe 0x4020081000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n386 : PLift (Sealed s4n386) :=
   ⟨certify 0x8000 [(15, s4n385)] (by decide +kernel) (consFacts g4n385.down emptyFacts)⟩
 
 private def s4n387 : Board := (seed 0x402000000000000000000 0x10000400000000000000000000000000000000000000 0x80000000000 0x4000000000 0x7fffffffffffffff7fc02aaafffffffffffffffe 0x4020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n387 : PLift (Sealed s4n387) :=
   ⟨certify 0x40006020 [(5, s4n382), (13, s4n383), (14, s4n384), (30, s4n386)] (by decide +kernel) (consFacts g4n382.down (consFacts g4n383.down (consFacts g4n384.down (consFacts g4n386.down emptyFacts))))⟩
 
 private def s4n388 : Board := (seed 0x402000000000000000000 0x10000400000000000000000000000000000000000000 0x80000000000 0x4000000000 0x7fffffffffffffff7fc02aaffffffffffffffffe 0x4020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n388 : PLift (Sealed s4n388) :=
   ⟨certify 0x8080000002890 [(4, s4n365), (43, s4n366), (11, s4n371), (51, s4n372), (13, s4n380), (7, s4n387)] (by decide +kernel) (consFacts g4n365.down (consFacts g4n366.down (consFacts g4n371.down (consFacts g4n372.down (consFacts g4n380.down (consFacts g4n387.down emptyFacts))))))⟩
 
 private def s4n389 : Board := (seed 0x402000000000000000000 0x10000400000000000000000000000000000000000000 0x80000000000 0x4000000000 0x7fffffffffffffff7fc02beffffffffffffffffe 0x4020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n389 : PLift (Sealed s4n389) :=
   ⟨certify 0x800000ce00090 [(4, s4n346), (21, s4n349), (22, s4n351), (23, s4n354), (51, s4n356), (26, s4n357), (27, s4n364), (7, s4n388)] (by decide +kernel) (consFacts g4n346.down (consFacts g4n349.down (consFacts g4n351.down (consFacts g4n354.down (consFacts g4n356.down (consFacts g4n357.down (consFacts g4n364.down (consFacts g4n388.down emptyFacts))))))))⟩
 
 private def s4n390 : Board := (seed 0x2c01800000000000000000 0x140000510000000000000000000000000000000000000 0x106000000000 0x84000000000 0x7fffffffffffffa1fd803670cffffffffffffffe 0x18034000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n390 : PLift (Sealed s4n390) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n391 : Board := (seed 0xc01800000000000000000 0x140000500000000000000000000000000000000000000 0x104000000000 0x84000000000 0x7fffffffffffffe1fd803030fffffffffffffffe 0x18030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n391 : PLift (Sealed s4n391) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n392 : Board := (seed 0xc01800000000000000000 0x140000500000000000000000000000000000000000000 0x104000000000 0x84000000000 0x7fffffffffffffe1fd8030f0fffffffffffffffe 0x18030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n392 : PLift (Sealed s4n392) :=
   ⟨certify 0x80 [(7, s4n391)] (by decide +kernel) (consFacts g4n391.down emptyFacts)⟩
 
 private def s4n393 : Board := (seed 0xc01800000000000000000 0x140000500000000000000000000000000000000000000 0x104000000000 0x84000000000 0x7fffffffffffffe1fd8033f0fffffffffffffffe 0x18030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n393 : PLift (Sealed s4n393) :=
   ⟨certify 0x80 [(7, s4n392)] (by decide +kernel) (consFacts g4n392.down emptyFacts)⟩
 
 private def s4n394 : Board := (seed 0xc01220000000000000000 0x101040000500000000000000000000000000000000000000 0xa04000000000 0x84000000000 0x7ffffffffffe7e59c48037f4abfffffffffffffe 0x448030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n394 : PLift (Sealed s4n394) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n395 : Board := (seed 0xc01200004000000000000 0x4000000001040000500000000000000000000000000000000000000 0x204000000000 0x40084000000000 0x7fff9ff6fffffa6996803774bfffd7fffffffffe 0x2000048030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n395 : PLift (Sealed s4n395) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n396 : Board := (seed 0xc01200000000000000000 0x1040000500000000000000000000000000000000000000 0x204000000000 0x84000000000 0x7fffffffffffda69968037f4bffffffffffffffe 0x48030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n396 : PLift (Sealed s4n396) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n397 : Board := (seed 0xc01200000000000000000 0x1040000500000000000000000000000000000000000000 0x204000000000 0x84000000000 0x7ffffffffffffe79968037f4bffffffffffffffe 0x48030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n397 : PLift (Sealed s4n397) :=
   ⟨certify 0xc000 [(14, s4n395), (15, s4n396)] (by decide +kernel) (consFacts g4n395.down (consFacts g4n396.down emptyFacts))⟩
 
 private def s4n398 : Board := (seed 0xc01200000000000000000 0x1040000500000000000000000000000000000000000000 0x204000000000 0x84000000000 0x7ffffffffffffe79de8037f4bffffffffffffffe 0x48030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n398 : PLift (Sealed s4n398) :=
   ⟨certify 0x2080 [(13, s4n394), (7, s4n397)] (by decide +kernel) (consFacts g4n394.down (consFacts g4n397.down emptyFacts))⟩
 
 private def s4n399 : Board := (seed 0xc01080000000000000000 0x10040000500000000000000000000000000000000000000 0x404000000000 0x84000000000 0x7fffffffffffe7f9ba8033f5affffffffffffffe 0x108030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n399 : PLift (Sealed s4n399) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n400 : Board := (seed 0xc01080000000000000000 0x10040000500000000000000000000000000000000000000 0x404000000000 0x84000000000 0x7fffffffffffe7f9fa8037f5affffffffffffffe 0x108030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n400 : PLift (Sealed s4n400) :=
   ⟨certify 0x80 [(7, s4n399)] (by decide +kernel) (consFacts g4n399.down emptyFacts)⟩
 
 private def s4n401 : Board := (seed 0xc01420000000000000000 0x100440000500000000000000000000000000000000000000 0x804000000000 0x184000000000 0x7ffffffffffe7f91e28036f56bfffffffffffffe 0x428030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n401 : PLift (Sealed s4n401) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n402 : Board := (seed 0xc01030000000000000000 0x500040000500000000000000000000000000000000000000 0x804000000000 0x884000000000 0x7ffffffffff87f58c08037f5e1fffffffffffffe 0xc08030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n402 : PLift (Sealed s4n402) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n403 : Board := (seed 0xc01020010000000000000 0x400000100040000500000000000000000000000000000000000000 0x804000000000 0x20084000000000 0x7ffff9ff7efe7ed9688037f5ebff5ffffffffffe 0x800408030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n403 : PLift (Sealed s4n403) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n404 : Board := (seed 0xc01020000000000000000 0x100040000500000000000000000000000000000000000000 0x804000000000 0x84000000000 0x7ffffffffffe76d9688037f5ebfffffffffffffe 0x408030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n404 : PLift (Sealed s4n404) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n405 : Board := (seed 0xc01008000000000000000 0x1000040000500000000000000000000000000000000000000 0x1004000000000 0x84000000000 0x7fffffffffe7fd69a28037f5fafffffffffffffe 0x1008030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n405 : PLift (Sealed s4n405) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n406 : Board := (seed 0xc01000800000000000000 0x100000040000500000000000000000000000000000000000000 0x4004000000000 0x84000000000 0x7fffffffe7fdfff8aa8033b5ffaffffffffffffe 0x10008030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n406 : PLift (Sealed s4n406) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n407 : Board := (seed 0xc01000200000000000000 0x1000000040000500000000000000000000000000000000000000 0x8004000000000 0x84000000000 0x7ffffffe7fdfffe8a08036f5ffebfffffffffffe 0x40008030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n407 : PLift (Sealed s4n407) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n408 : Board := (seed 0xc01000000000000000000 0x40000500000000000000000000000000000000000000 0x4000000000 0x84000000000 0x7ffffffffffffff8aa8037f5fffffffffffffffe 0x8030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n408 : PLift (Sealed s4n408) :=
   ⟨certify 0xa0 [(5, s4n406), (7, s4n407)] (by decide +kernel) (consFacts g4n406.down (consFacts g4n407.down emptyFacts))⟩
 
 private def s4n409 : Board := (seed 0xc01000000000000000000 0x40000500000000000000000000000000000000000000 0x4000000000 0x84000000000 0x7ffffffffffffff9ea8037f5fffffffffffffffe 0x8030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n409 : PLift (Sealed s4n409) :=
   ⟨certify 0x80c00000000680 [(9, s4n401), (10, s4n402), (46, s4n403), (47, s4n404), (55, s4n405), (7, s4n408)] (by decide +kernel) (consFacts g4n401.down (consFacts g4n402.down (consFacts g4n403.down (consFacts g4n404.down (consFacts g4n405.down (consFacts g4n408.down emptyFacts))))))⟩
 
 private def s4n410 : Board := (seed 0x22401800000000000000000 0x140000410100000000000000000000000000000000000 0x102800000000 0x84000000000 0x7ffffffffffffaa5fd8024734fcffffffffffffe 0x18024400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n410 : PLift (Sealed s4n410) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n411 : Board := (seed 0x2401800000000000000000 0x140000410000000000000000000000000000000000000 0x102000000000 0x84000000000 0x7fffffffffffffa5fd802d32cb7ffffffffffffe 0x18024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n411 : PLift (Sealed s4n411) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n412 : Board := (seed 0x2401800000000000000000 0x140000410000000000000000000000000000000000000 0x102000000000 0x84000000000 0x7fffffffffffffa5fd802d32cffffffffffffffe 0x18024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n412 : PLift (Sealed s4n412) :=
   ⟨certify 0x80 [(7, s4n411)] (by decide +kernel) (consFacts g4n411.down emptyFacts)⟩
 
 private def s4n413 : Board := (seed 0x2401800000000000000000 0x140000410000000000000000000000000000000000000 0x102000000000 0x84000000000 0x7fffffffffffffa5fd802f73cffffffffffffffe 0x18024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n413 : PLift (Sealed s4n413) :=
   ⟨certify 0xa000 [(13, s4n410), (15, s4n412)] (by decide +kernel) (consFacts g4n410.down (consFacts g4n412.down emptyFacts))⟩
 
 private def s4n414 : Board := (seed 0x2401200000000000000000 0x1040000410000000000000000000000000000000000000 0x202000000000 0x84000000000 0x7ffffffffffffb6dde802f76dbfffffffffffffe 0x48024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n414 : PLift (Sealed s4n414) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n415 : Board := (seed 0x2401080000000000000000 0x10040000410000000000000000000000000000000000000 0x402000000000 0x84000000000 0x7fffffffffffb7edba802f779efffffffffffffe 0x108024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n415 : PLift (Sealed s4n415) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n416 : Board := (seed 0x2401020000000000000000 0x100040000410000000000000000000000000000000000000 0x802000000000 0x84000000000 0x7ffffffffffb7fcdea802d37cfbffffffffffffe 0x408024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n416 : PLift (Sealed s4n416) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n417 : Board := (seed 0x6401008000000000000000 0x1000040000414000000000000000000000000000000000000 0x1002000000000 0x85000000000 0x7fffffffff37fdcdaa802657d3ebfffffffffffe 0x1008026000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n417 : PLift (Sealed s4n417) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n418 : Board := (seed 0x2401008000000000000000 0x1000040000410000000000000000000000000000000000000 0x1002000000000 0x84000000000 0x7fffffffffb7fdedaa802d77dbeffffffffffffe 0x1008024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n418 : PLift (Sealed s4n418) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n419 : Board := (seed 0x2401002000000000000000 0x10000040000410000000000000000000000000000000000000 0x2002000000000 0x84000000000 0x7ffffffffb7fdfecaa802f77defbfffffffffffe 0x4008024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n419 : PLift (Sealed s4n419) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n420 : Board := (seed 0x2401000000000000000000 0x40000410000000000000000000000000000000000000 0x2000000000 0x84000000000 0x7fffffffffffffedfa802f77dffffffffffffffe 0x8024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n420 : PLift (Sealed s4n420) :=
   ⟨certify 0x38008020 [(5, s4n415), (27, s4n416), (28, s4n417), (29, s4n418), (15, s4n419)] (by decide +kernel) (consFacts g4n415.down (consFacts g4n416.down (consFacts g4n417.down (consFacts g4n418.down (consFacts g4n419.down emptyFacts)))))⟩
 
 private def s4n421 : Board := (seed 0x8401800000000000000000 0x140000401000000000000000000000000000000000000 0x101000000000 0x84000000000 0x7ffffffffffffeb1b9802bf3fcfffffffffffffe 0x18021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n421 : PLift (Sealed s4n421) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n422 : Board := (seed 0x8401800000000000000000 0x140000401000000000000000000000000000000000000 0x101000000000 0x84000000000 0x7ffffffffffffeb5fd802bf3fcfffffffffffffe 0x18021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n422 : PLift (Sealed s4n422) :=
   ⟨certify 0x8000 [(15, s4n421)] (by decide +kernel) (consFacts g4n421.down emptyFacts)⟩
 
 private def s4n423 : Board := (seed 0x8401200000000000000000 0x1040000401000000000000000000000000000000000000 0x201000000000 0x84000000000 0x7fffffffffffef3d9e802bf6fdbffffffffffffe 0x48021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n423 : PLift (Sealed s4n423) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n424 : Board := (seed 0x8401080000000000000000 0x10040000401000000000000000000000000000000000000 0x401000000000 0x84000000000 0x7ffffffffffef7bdfa8029f7bdeffffffffffffe 0x108021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n424 : PLift (Sealed s4n424) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n425 : Board := (seed 0x8401020000000000000000 0x100040000401000000000000000000000000000000000000 0x801000000000 0x84000000000 0x7fffffffffef5f9d6a802bf7eddbfffffffffffe 0x408021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n425 : PLift (Sealed s4n425) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n426 : Board := (seed 0x8401020000000000000000 0x100040000401000000000000000000000000000000000000 0x801000000000 0x84000000000 0x7fffffffffef5f9dea802bf7edfbfffffffffffe 0x408021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n426 : PLift (Sealed s4n426) :=
   ⟨certify 0x80 [(7, s4n425)] (by decide +kernel) (consFacts g4n425.down emptyFacts)⟩
 
 private def s4n427 : Board := (seed 0x8401008000000000000000 0x1000040000401000000000000000000000000000000000000 0x1001000000000 0x84000000000 0x7ffffffffef7fdbdaa802bf7f9fefffffffffffe 0x1008021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n427 : PLift (Sealed s4n427) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n428 : Board := (seed 0x8401002000000000000000 0x10000040000401000000000000000000000000000000000000 0x2001000000000 0x84000000000 0x7fffffffef7fdfbcaa802bf7fcffbffffffffffe 0x4008021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n428 : PLift (Sealed s4n428) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n429 : Board := (seed 0x8401000000000000000000 0x40000401000000000000000000000000000000000000 0x1000000000 0x84000000000 0x7fffffffffffffbdfa802bf7fdfffffffffffffe 0x8021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n429 : PLift (Sealed s4n429) :=
   ⟨certify 0xe020 [(5, s4n424), (13, s4n426), (14, s4n427), (15, s4n428)] (by decide +kernel) (consFacts g4n424.down (consFacts g4n426.down (consFacts g4n427.down (consFacts g4n428.down emptyFacts))))⟩
 
 private def s4n430 : Board := (seed 0x21401800000000000000000 0x140000440100000000000000000000000000000000000 0x100800000000 0x86000000000 0x7ffffffffffffad5ed8028f13fcffffffffffffe 0x18028400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n430 : PLift (Sealed s4n430) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n431 : Board := (seed 0x40020401800000000000000000 0x140000400100000040000000000000000000000000000 0x100800000000 0x84010000000 0x7fffffffff5ffaf5fd8022d36fcfefdff3fffffe 0x18020400200000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n431 : PLift (Sealed s4n431) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n432 : Board := (seed 0x20401800000000000000000 0x140000400100000000000000000000000000000000000 0x100800000000 0x84000000000 0x7ffffffffffffaf5fd8022d36d8ffffffffffffe 0x18020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n432 : PLift (Sealed s4n432) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n433 : Board := (seed 0x20401800000000000000000 0x140000400100000000000000000000000000000000000 0x100800000000 0x84000000000 0x7ffffffffffffaf5fd8022d37fcffffffffffffe 0x18020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n433 : PLift (Sealed s4n433) :=
   ⟨certify 0x8040 [(6, s4n431), (15, s4n432)] (by decide +kernel) (consFacts g4n431.down (consFacts g4n432.down emptyFacts))⟩
 
 private def s4n434 : Board := (seed 0x20401800000000000000000 0x140000400100000000000000000000000000000000000 0x100800000000 0x84000000000 0x7ffffffffffffaf5fd802af37fcffffffffffffe 0x18020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n434 : PLift (Sealed s4n434) :=
   ⟨certify 0xa0 [(5, s4n430), (7, s4n433)] (by decide +kernel) (consFacts g4n430.down (consFacts g4n433.down emptyFacts))⟩
 
 private def s4n435 : Board := (seed 0x20401200000000000000000 0x1040000400100000000000000000000000000000000000 0x200800000000 0x84000000000 0x7fffffffffffbe7dd68028f67fdbfffffffffffe 0x48020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n435 : PLift (Sealed s4n435) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n436 : Board := (seed 0x20401080000000000000000 0x10040000400100000000000000000000000000000000000 0x400800000000 0x84000000000 0x7ffffffffffbf6fdfa802ad73f5efdfffffffffe 0x108020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n436 : PLift (Sealed s4n436) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n437 : Board := (seed 0x20401080000000000000000 0x10040000400100000000000000000000000000000000000 0x400800000000 0x84000000000 0x7ffffffffffbf6fdfa802af73fdefffffffffffe 0x108020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n437 : PLift (Sealed s4n437) :=
   ⟨certify 0x8000 [(15, s4n436)] (by decide +kernel) (consFacts g4n436.down emptyFacts)⟩
 
 private def s4n438 : Board := (seed 0x20401028000000000000000 0x1100040000400100000000000000000000000000000000000 0x1800800000000 0x84000000000 0x7ffffffffbb77cc968802af76bdfaffffffffffe 0x1408020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n438 : PLift (Sealed s4n438) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n439 : Board := (seed 0x20401020000000000000000 0x100040000400100000000000000000000000000000000000 0x800800000000 0x84000000000 0x7fffffffffbf7ecdea802af76fdfbffffffffffe 0x408020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n439 : PLift (Sealed s4n439) :=
   ⟨certify 0x20 [(5, s4n438)] (by decide +kernel) (consFacts g4n438.down emptyFacts)⟩
 
 private def s4n440 : Board := (seed 0x20401008000000000000000 0x1000040000400100000000000000000000000000000000000 0x1000800000000 0x84000000000 0x7ffffffffbf7fceda28028f77bdfeffffffffffe 0x1008020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n440 : PLift (Sealed s4n440) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n441 : Board := (seed 0x20401008000000000000000 0x1000040000400100000000000000000000000000000000000 0x1000800000000 0x84000000000 0x7ffffffffbf7fcfdaa8028f77bdfeffffffffffe 0x1008020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n441 : PLift (Sealed s4n441) :=
   ⟨certify 0x80 [(7, s4n440)] (by decide +kernel) (consFacts g4n440.down emptyFacts)⟩
 
 private def s4n442 : Board := (seed 0x20401000000000000000000 0x40000400100000000000000000000000000000000000 0x800000000 0x84000000000 0x7ffffffffffffefdea802af77fdffffffffffffe 0x8020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n442 : PLift (Sealed s4n442) :=
   ⟨certify 0xa0 [(5, s4n439), (7, s4n441)] (by decide +kernel) (consFacts g4n439.down (consFacts g4n441.down emptyFacts))⟩
 
 private def s4n443 : Board := (seed 0x80401800000000000000000 0x140000400010000000000000000000000000000000000 0x100400000000 0x84000000000 0x7fffffffffffebf5fd8028b2d7fcfffffffffffe 0x18020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n443 : PLift (Sealed s4n443) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n444 : Board := (seed 0x80401220000000000000000 0x101040000400010000000000000000000000000000000000 0xa00400000000 0x84000000000 0x7ffffffffefe7b59ce8028b6e7fdbbfffffffffe 0x448020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n444 : PLift (Sealed s4n444) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n445 : Board := (seed 0x80401200000000000000000 0x1040000400010000000000000000000000000000000000 0x200400000000 0x84000000000 0x7ffffffffffefb7d9e802ab6f7fdbffffffffffe 0x48020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n445 : PLift (Sealed s4n445) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n446 : Board := (seed 0x80401080000000000000000 0x10040000400010000000000000000000000000000000000 0x400400000000 0x84000000000 0x7fffffffffeff3fdfa802ab7b7fdeffffffffffe 0x108020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n446 : PLift (Sealed s4n446) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n447 : Board := (seed 0x80401020000000000000000 0x100040000400010000000000000000000000000000000000 0x800400000000 0x84000000000 0x7ffffffffeff7bddea8028b6c7fdfbfffffffffe 0x408020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n447 : PLift (Sealed s4n447) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n448 : Board := (seed 0x80401020000000000000000 0x100040000400010000000000000000000000000000000000 0x800400000000 0x84000000000 0x7ffffffffeff7bddea8028b7e7fdfbfffffffffe 0x408020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n448 : PLift (Sealed s4n448) :=
   ⟨certify 0x80 [(7, s4n447)] (by decide +kernel) (consFacts g4n447.down emptyFacts)⟩
 
 private def s4n449 : Board := (seed 0x80401000000000000000000 0x40000400010000000000000000000000000000000000 0x400000000 0x84000000000 0x7ffffffffffffbfdff802ab7f7fdfffffffffffe 0x8020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n449 : PLift (Sealed s4n449) :=
   ⟨certify 0x82806000 [(23, s4n443), (25, s4n444), (13, s4n445), (14, s4n446), (31, s4n448)] (by decide +kernel) (consFacts g4n443.down (consFacts g4n444.down (consFacts g4n445.down (consFacts g4n446.down (consFacts g4n448.down emptyFacts)))))⟩
 
 private def s4n450 : Board := (seed 0x200401200000000000000000 0x1040000400001000000000000000000000000000000000 0x200200000000 0x84000000000 0x7ffffffffffbef7dde802aa6ff7fdbfffffffffe 0x48020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n450 : PLift (Sealed s4n450) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n451 : Board := (seed 0x200401080000000000000000 0x10040000400001000000000000000000000000000000000 0x400200000000 0x84000000000 0x7fffffffffbfe7fdfa802aa7bf7fdefffffffffe 0x108020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n451 : PLift (Sealed s4n451) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n452 : Board := (seed 0x800401800000000000000000 0x140000400000100000000000000000000000000000000 0x100100000000 0x84000000000 0x7ffffffffffebff5b9802aa3bff7fcfffffffffe 0x18020010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n452 : PLift (Sealed s4n452) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n453 : Board := (seed 0x2000401800000000000000000 0x140000400000010000000000000000000000000000000 0x100080000000 0x84000000000 0x7ffffffffffafff5ed8020a2ffff7fcffffffffe 0x18020004000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n453 : PLift (Sealed s4n453) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n454 : Board := (seed 0x401000000000000000000 0x40000400000000000000000000000000000000000000 0x0 0x84000000000 0x7ffffffffffffffdff802aa3fffffffffffffffe 0x8020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n454 : PLift (Sealed s4n454) :=
   ⟨certify 0x82000 [(19, s4n452), (13, s4n453)] (by decide +kernel) (consFacts g4n452.down (consFacts g4n453.down emptyFacts))⟩
 
 private def s4n455 : Board := (seed 0x401000000000000000000 0x40000400000000000000000000000000000000000000 0x0 0x84000000000 0x7ffffffffffffffdff802bf7fffffffffffffffe 0x8020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n455 : PLift (Sealed s4n455) :=
   ⟨certify 0x8000000000030c0000080205810 [(4, s4n422), (21, s4n423), (11, s4n429), (12, s4n434), (107, s4n435), (54, s4n437), (55, s4n442), (14, s4n449), (60, s4n450), (61, s4n451), (31, s4n454)] (by decide +kernel) (consFacts g4n422.down (consFacts g4n423.down (consFacts g4n429.down (consFacts g4n434.down (consFacts g4n435.down (consFacts g4n437.down (consFacts g4n442.down (consFacts g4n449.down (consFacts g4n450.down (consFacts g4n451.down (consFacts g4n454.down emptyFacts)))))))))))⟩
 
 private def s4n456 : Board := (seed 0x1000c00800000000000000000 0x100000500000040000000000000000000000000000000 0x104000000000 0x4080000000 0x7ffffffffffdffe7550037bafff9ffbffffffffe 0x10030008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n456 : PLift (Sealed s4n456) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n457 : Board := (seed 0x1000c00800000000000000000 0x100000500000040000000000000000000000000000000 0x104000000000 0x4080000000 0x7ffffffffffdffe7f50037bafff9ffbffffffffe 0x10030008000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n457 : PLift (Sealed s4n457) :=
   ⟨certify 0x80 [(7, s4n456)] (by decide +kernel) (consFacts g4n456.down emptyFacts)⟩
 
 private def s4n458 : Board := (seed 0x40c00800000000000000000 0x100000500040000000000000000000000000000000000 0x104000000000 0x4400000000 0x7ffffffffffff7e7ff00357217fbfffffffffffe 0x10030200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n458 : PLift (Sealed s4n458) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n459 : Board := (seed 0x40c00800000000000000000 0x100000500040000000000000000000000000000000000 0x104000000000 0x4400000000 0x7ffffffffffff7e7ff0035fa1ffbfffffffffffe 0x10030200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n459 : PLift (Sealed s4n459) :=
   ⟨certify 0x8000 [(15, s4n458)] (by decide +kernel) (consFacts g4n458.down emptyFacts)⟩
 
 private def s4n460 : Board := (seed 0x8c00800000000000000000 0x100000501000000000000000000000000000000000000 0x105000000000 0x4000000000 0x7ffffffffffffee7770033427efffffffffffffe 0x10031000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n460 : PLift (Sealed s4n460) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n461 : Board := (seed 0xc00a00000000000000000 0x1100000500000000000000000000000000000000000000 0x304000000000 0x4000000000 0x7ffffffffffffe67ed0036da2dfffffffffffffe 0x50030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n461 : PLift (Sealed s4n461) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n462 : Board := (seed 0xc00840000000000000000 0x40100000500000000000000000000000000000000000000 0x104000000000 0x404000000000 0x7fffffffffff9fe3fb0036da47fffffffffffffe 0x210030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n462 : PLift (Sealed s4n462) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n463 : Board := (seed 0xc00800000000000000000 0x100000500000000000000000000000000000000000000 0x104000000000 0x4000000000 0x7fffffffffffffe7ff0036da7ffffffffffffffe 0x10030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n463 : PLift (Sealed s4n463) :=
   ⟨certify 0x2800 [(11, s4n461), (13, s4n462)] (by decide +kernel) (consFacts g4n461.down (consFacts g4n462.down emptyFacts))⟩
 
 private def s4n464 : Board := (seed 0x42400800000000000000000 0x100000410040000000000000000000000000000000000 0x102000000000 0x4400000000 0x7ffffffffffff7b7ff002d32cbfbfffffffffffe 0x10024200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n464 : PLift (Sealed s4n464) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n465 : Board := (seed 0x42400800000000000000000 0x100000410040000000000000000000000000000000000 0x102000000000 0x4400000000 0x7ffffffffffff7b7ff002d3acffbfffffffffffe 0x10024200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n465 : PLift (Sealed s4n465) :=
   ⟨certify 0x80 [(7, s4n464)] (by decide +kernel) (consFacts g4n464.down emptyFacts)⟩
 
 private def s4n466 : Board := (seed 0x400a400800000000000000000 0x100000411000004000000000000000000000000000000 0x103000000000 0x4040000000 0x7ffffffffff7feb7df002d12eefadffbfffffffe 0x10025002000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n466 : PLift (Sealed s4n466) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n467 : Board := (seed 0xa400800000000000000000 0x100000411000000000000000000000000000000000000 0x103000000000 0x4000000000 0x7ffffffffffffeb7ff002d12cafffffffffffffe 0x10025000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n467 : PLift (Sealed s4n467) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n468 : Board := (seed 0xa400800000000000000000 0x100000411000000000000000000000000000000000000 0x103000000000 0x4000000000 0x7ffffffffffffeb7ff002d13eefffffffffffffe 0x10025000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n468 : PLift (Sealed s4n468) :=
   ⟨certify 0x8040 [(6, s4n466), (15, s4n467)] (by decide +kernel) (consFacts g4n466.down (consFacts g4n467.down emptyFacts))⟩
 
 private def s4n469 : Board := (seed 0x3400804000000000000000 0x4000100000450000000000000000000000000000000000000 0x102000000000 0x1006000000000 0x7ffffffffe5ffb9755002c5badd7fffffffffffe 0x201002c000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n469 : PLift (Sealed s4n469) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n470 : Board := (seed 0x3400800000000000000000 0x100000450000000000000000000000000000000000000 0x102000000000 0x6000000000 0x7fffffffffffff97d5002c5baffffffffffffffe 0x1002c000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n470 : PLift (Sealed s4n470) :=
   ⟨certify 0x40 [(6, s4n469)] (by decide +kernel) (consFacts g4n469.down emptyFacts)⟩
 
 private def s4n471 : Board := (seed 0x3400800000000000000000 0x100000450000000000000000000000000000000000000 0x102000000000 0x6000000000 0x7fffffffffffff97fd002c5baffffffffffffffe 0x1002c000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n471 : PLift (Sealed s4n471) :=
   ⟨certify 0x80 [(7, s4n470)] (by decide +kernel) (consFacts g4n470.down emptyFacts)⟩
 
 private def s4n472 : Board := (seed 0x2400a00000000000000000 0x1100000410000000000000000000000000000000000000 0x302000000000 0x4000000000 0x7ffffffffffffb37ed00265a69fffffffffffffe 0x50024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n472 : PLift (Sealed s4n472) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n473 : Board := (seed 0x2400a00000000000000000 0x1100000410000000000000000000000000000000000000 0x302000000000 0x4000000000 0x7ffffffffffffb37ed00265aebfffffffffffffe 0x50024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n473 : PLift (Sealed s4n473) :=
   ⟨certify 0x80 [(7, s4n472)] (by decide +kernel) (consFacts g4n472.down emptyFacts)⟩
 
 private def s4n474 : Board := (seed 0x2400840000000000000000 0x40100000410000000000000000000000000000000000000 0x102000000000 0x404000000000 0x7ffffffffffedfb3fb00265bcf7ffffffffffffe 0x210024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n474 : PLift (Sealed s4n474) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n475 : Board := (seed 0x2400808000000000000000 0x1000100000410000000000000000000000000000000000000 0x1102000000000 0x4000000000 0x7fffffffffb7feb7cb00265bebeffffffffffffe 0x1010024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n475 : PLift (Sealed s4n475) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n476 : Board := (seed 0x2400800000000000000000 0x100000410000000000000000000000000000000000000 0x102000000000 0x4000000000 0x7fffffffffffffb7ff002f7beffffffffffffffe 0x10024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n476 : PLift (Sealed s4n476) :=
   ⟨certify 0xc000000060000060 [(5, s4n465), (6, s4n468), (29, s4n471), (30, s4n473), (62, s4n474), (63, s4n475)] (by decide +kernel) (consFacts g4n465.down (consFacts g4n468.down (consFacts g4n471.down (consFacts g4n473.down (consFacts g4n474.down (consFacts g4n475.down emptyFacts))))))⟩
 
 private def s4n477 : Board := (seed 0x8400c00000000000000000 0x500000401000000000000000000000000000000000000 0x101000000000 0x104000000000 0x7ffffffffffffad7fb002bf1fa7ffffffffffffe 0x30021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n477 : PLift (Sealed s4n477) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n478 : Board := (seed 0x8400900000000000000000 0x4100000401000000000000000000000000000000000000 0x101000000000 0x204000000000 0x7fffffffffffbcf7bd002bb33edffffffffffffe 0x90021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n478 : PLift (Sealed s4n478) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n479 : Board := (seed 0x8400900000000000000000 0x4100000401000000000000000000000000000000000000 0x101000000000 0x204000000000 0x7fffffffffffbcf7bd002bf37edffffffffffffe 0x90021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n479 : PLift (Sealed s4n479) :=
   ⟨certify 0x80 [(7, s4n478)] (by decide +kernel) (consFacts g4n478.down emptyFacts)⟩
 
 private def s4n480 : Board := (seed 0x8400840000000000000000 0x40100000401000000000000000000000000000000000000 0x101000000000 0x404000000000 0x7ffffffffffbdef3f5002bf3def7fffffffffffe 0x210021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n480 : PLift (Sealed s4n480) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n481 : Board := (seed 0x8400810000000000000000 0x400100000401000000000000000000000000000000000000 0x101000000000 0x804000000000 0x7fffffffffbdfeb795002bf3f6fdfffffffffffe 0x810021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n481 : PLift (Sealed s4n481) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n482 : Board := (seed 0x8400804000000000000000 0x4000100000401000000000000000000000000000000000000 0x101000000000 0x1004000000000 0x7ffffffffbdffaf7550023f3fcff7ffffffffffe 0x2010021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n482 : PLift (Sealed s4n482) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n483 : Board := (seed 0x8400800400000000000000 0x400000100000401000000000000000000000000000000000000 0x101000000000 0x4004000000000 0x7ffffffbdffbfef5550023f3fedff7fffffffffe 0x20010021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n483 : PLift (Sealed s4n483) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n484 : Board := (seed 0x8400800000000000000000 0x100000401000000000000000000000000000000000000 0x101000000000 0x4000000000 0x7ffffffffffffef755002bf3fefffffffffffffe 0x10021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n484 : PLift (Sealed s4n484) :=
   ⟨certify 0x60 [(5, s4n482), (6, s4n483)] (by decide +kernel) (consFacts g4n482.down (consFacts g4n483.down emptyFacts))⟩
 
 private def s4n485 : Board := (seed 0x8400800000000000000000 0x100000401000000000000000000000000000000000000 0x101000000000 0x4000000000 0x7ffffffffffffef7ff002bf3fefffffffffffffe 0x10021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n485 : PLift (Sealed s4n485) :=
   ⟨certify 0x2000000080004060 [(5, s4n477), (6, s4n479), (14, s4n480), (61, s4n481), (31, s4n484)] (by decide +kernel) (consFacts g4n477.down (consFacts g4n479.down (consFacts g4n480.down (consFacts g4n481.down (consFacts g4n484.down emptyFacts)))))⟩
 
 private def s4n486 : Board := (seed 0x60400800000000000000000 0x100000400140000000000000000000000000000000000 0x100800000000 0x4400000000 0x7ffffffffffff3f7ff00286357ebfffffffffffe 0x10020600000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n486 : PLift (Sealed s4n486) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n487 : Board := (seed 0x60400800000000000000000 0x100000400140000000000000000000000000000000000 0x100800000000 0x4400000000 0x7ffffffffffff3f7ff00286b5febfffffffffffe 0x10020600000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n487 : PLift (Sealed s4n487) :=
   ⟨certify 0x80 [(7, s4n486)] (by decide +kernel) (consFacts g4n486.down emptyFacts)⟩
 
 private def s4n488 : Board := (seed 0x21400804000000000000000 0x4000100000440100000000000000000000000000000000000 0x100800000000 0x1006000000000 0x7fffffffef5ffbd7550028d93dcff7fffffffffe 0x2010028400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n488 : PLift (Sealed s4n488) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n489 : Board := (seed 0x21400800000000000000000 0x100000440100000000000000000000000000000000000 0x100800000000 0x6000000000 0x7ffffffffffffbd7f50028d93feffffffffffffe 0x10028400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n489 : PLift (Sealed s4n489) :=
   ⟨certify 0x4000 [(14, s4n488)] (by decide +kernel) (consFacts g4n488.down emptyFacts)⟩
 
 private def s4n490 : Board := (seed 0x21400800000000000000000 0x100000440100000000000000000000000000000000000 0x100800000000 0x6000000000 0x7ffffffffffffbd7ff0028d93feffffffffffffe 0x10028400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n490 : PLift (Sealed s4n490) :=
   ⟨certify 0x80 [(7, s4n489)] (by decide +kernel) (consFacts g4n489.down emptyFacts)⟩
 
 private def s4n491 : Board := (seed 0x20400a00000000000000000 0x1100000400100000000000000000000000000000000000 0x300800000000 0x4000000000 0x7fffffffffffbb77ed0022da6febfffffffffffe 0x50020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n491 : PLift (Sealed s4n491) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n492 : Board := (seed 0x20400840000000000000000 0x40100000400100000000000000000000000000000000000 0x100800000000 0x404000000000 0x7fffffffffefdbf3fb0022db5fef7ffffffffffe 0x210020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n492 : PLift (Sealed s4n492) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n493 : Board := (seed 0x20400800000000000000000 0x100000400100000000000000000000000000000000000 0x100800000000 0x4000000000 0x7ffffffffffffbf7ff0022db7feffffffffffffe 0x10020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n493 : PLift (Sealed s4n493) :=
   ⟨certify 0x60 [(5, s4n491), (6, s4n492)] (by decide +kernel) (consFacts g4n491.down (consFacts g4n492.down emptyFacts))⟩
 
 private def s4n494 : Board := (seed 0x1080400800000000000000000 0x100000400010040000000000000000000000000000000 0x100400000000 0x4080000000 0x7ffffffffffdeff7f70028b2f3fcffbffffffffe 0x10020108000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n494 : PLift (Sealed s4n494) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n495 : Board := (seed 0x200c0400800000000000000000 0x100000400050000100000000000000000000000000000 0x100420000000 0x4400000000 0x7fffffffffbfe7f6ff0028b257fa7f7feffffffe 0x10020300400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n495 : PLift (Sealed s4n495) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n496 : Board := (seed 0xc0400800000000000000000 0x100000400050000000000000000000000000000000000 0x100400000000 0x4400000000 0x7fffffffffffe7f7ff0028b253fafffffffffffe 0x10020300000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n496 : PLift (Sealed s4n496) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n497 : Board := (seed 0x81400800000000000000000 0x100000440010000000000000000000000000000000000 0x100400000000 0x6000000000 0x7fffffffffffefd7f500289b17fefffffffffffe 0x10028100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n497 : PLift (Sealed s4n497) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n498 : Board := (seed 0x81400800000000000000000 0x100000440010000000000000000000000000000000000 0x100400000000 0x6000000000 0x7fffffffffffefd7ff00289b17fefffffffffffe 0x10028100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n498 : PLift (Sealed s4n498) :=
   ⟨certify 0x80 [(7, s4n497)] (by decide +kernel) (consFacts g4n497.down emptyFacts)⟩
 
 private def s4n499 : Board := (seed 0x80400a00000000000000000 0x1100000400010000000000000000000000000000000000 0x300400000000 0x4000000000 0x7ffffffffffeef77ed00229a65febffffffffffe 0x50020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n499 : PLift (Sealed s4n499) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n500 : Board := (seed 0x80400a00000000000000000 0x1100000400010000000000000000000000000000000000 0x300400000000 0x4000000000 0x7ffffffffffeef77ed00229a77febffffffffffe 0x50020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n500 : PLift (Sealed s4n500) :=
   ⟨certify 0x80 [(7, s4n499)] (by decide +kernel) (consFacts g4n499.down emptyFacts)⟩
 
 private def s4n501 : Board := (seed 0x80400840000000000000000 0x40100000400010000000000000000000000000000000000 0x100400000000 0x404000000000 0x7fffffffffbfcff3fb00229b57fef7fffffffffe 0x210020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n501 : PLift (Sealed s4n501) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n502 : Board := (seed 0x80400800000000000000000 0x100000400010000000000000000000000000000000000 0x100400000000 0x4000000000 0x7fffffffffffeff7ff002abbf7fefffffffffffe 0x10020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n502 : PLift (Sealed s4n502) :=
   ⟨certify 0x400000004c004800 [(11, s4n494), (26, s4n495), (27, s4n496), (14, s4n498), (30, s4n500), (62, s4n501)] (by decide +kernel) (consFacts g4n494.down (consFacts g4n495.down (consFacts g4n496.down (consFacts g4n498.down (consFacts g4n500.down (consFacts g4n501.down emptyFacts))))))⟩
 
 private def s4n503 : Board := (seed 0x1800400800000000000000000 0x100000400000140000000000000000000000000000000 0x100100000000 0x4080000000 0x7ffffffffffcfff7f3002289bff5febffffffffe 0x10020018000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n503 : PLift (Sealed s4n503) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n504 : Board := (seed 0x840400800000000000000000 0x100000400040100000000000000000000000000000000 0x100100000000 0x4400000000 0x7ffffffffffef7f7fb0028ab17f3fefffffffffe 0x10020210000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n504 : PLift (Sealed s4n504) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n505 : Board := (seed 0x801400800000000000000000 0x100000440000100000000000000000000000000000000 0x100100000000 0x6000000000 0x7ffffffffffeffd7fb00288b3b97fefffffffffe 0x10028010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n505 : PLift (Sealed s4n505) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n506 : Board := (seed 0x801400800000000000000000 0x100000440000100000000000000000000000000000000 0x100100000000 0x6000000000 0x7ffffffffffeffd7fb00288b3fd7fefffffffffe 0x10028010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n506 : PLift (Sealed s4n506) :=
   ⟨certify 0x80 [(7, s4n505)] (by decide +kernel) (consFacts g4n505.down emptyFacts)⟩
 
 private def s4n507 : Board := (seed 0x800400800000000000000000 0x100000400000100000000000000000000000000000000 0x100100000000 0x4000000000 0x7ffffffffffefff7fb00228b7ff7fefffffffffe 0x10020010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n507 : PLift (Sealed s4n507) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n508 : Board := (seed 0x800400800000000000000000 0x100000400000100000000000000000000000000000000 0x100100000000 0x4000000000 0x7ffffffffffefff7fb002aabfff7fefffffffffe 0x10020010000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n508 : PLift (Sealed s4n508) :=
   ⟨certify 0xe800 [(11, s4n503), (13, s4n504), (14, s4n506), (15, s4n507)] (by decide +kernel) (consFacts g4n503.down (consFacts g4n504.down (consFacts g4n506.down (consFacts g4n507.down emptyFacts))))⟩
 
 private def s4n509 : Board := (seed 0x2004400800000000000000000 0x100000404000010000000000000000000000000000000 0x100080000000 0x5000000000 0x7ffffffffffbff77ef00228afbf77feffffffffe 0x10022004000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n509 : PLift (Sealed s4n509) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n510 : Board := (seed 0x2040400800000000000000000 0x100000400040010000000000000000000000000000000 0x100080000000 0x4400000000 0x7ffffffffffbf7f7ef00202adf7b7feffffffffe 0x10020204000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n510 : PLift (Sealed s4n510) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n511 : Board := (seed 0x2000400800000000000000000 0x100000400000010000000000000000000000000000000 0x100080000000 0x4000000000 0x7ffffffffffbfff7ef00200affff7feffffffffe 0x10020004000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n511 : PLift (Sealed s4n511) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n512 : Board := (seed 0x400800000000000000000 0x100000400000000000000000000000000000000000000 0x100000000000 0x4000000000 0x7ffffffffffffff7ff003ffbfffffffffffffffe 0x10020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n512 : PLift (Sealed s4n512) :=
   ⟨certify 0xc00000000000000000800000000000004c000000000000005000000000804450 [(4, s4n457), (10, s4n459), (183, s4n460), (23, s4n463), (6, s4n476), (14, s4n485), (60, s4n487), (122, s4n490), (123, s4n493), (62, s4n502), (126, s4n508), (254, s4n509), (1022, s4n510), (1023, s4n511)] (by decide +kernel) (consFacts g4n457.down (consFacts g4n459.down (consFacts g4n460.down (consFacts g4n463.down (consFacts g4n476.down (consFacts g4n485.down (consFacts g4n487.down (consFacts g4n490.down (consFacts g4n493.down (consFacts g4n502.down (consFacts g4n508.down (consFacts g4n509.down (consFacts g4n510.down (consFacts g4n511.down emptyFacts))))))))))))))⟩
 
 private def s4n513 : Board := (seed 0xc00601000000000000000 0x40001400000500000000000000000000000000000000000000 0x204000000000 0x2104000000000 0x7ffffffff9ffce1db60037fc3f5ffffffffffffe 0x8060030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n513 : PLift (Sealed s4n513) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n514 : Board := (seed 0xc00600000000000000000 0x1400000500000000000000000000000000000000000000 0x204000000000 0x104000000000 0x7ffffffffffffe177600377c3ffffffffffffffe 0x60030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n514 : PLift (Sealed s4n514) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n515 : Board := (seed 0xc00600000000000000000 0x1400000500000000000000000000000000000000000000 0x204000000000 0x104000000000 0x7ffffffffffffe17f60037fc3ffffffffffffffe 0x60030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n515 : PLift (Sealed s4n515) :=
   ⟨certify 0x80 [(7, s4n514)] (by decide +kernel) (consFacts g4n514.down emptyFacts)⟩
 
 private def s4n516 : Board := (seed 0xc00420000000000000000 0x100400000500000000000000000000000000000000000000 0x804000000000 0x104000000000 0x7ffffffffffe7f97ea0037fd6bfffffffffffffe 0x420030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n516 : PLift (Sealed s4n516) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n517 : Board := (seed 0xc00408000000000000000 0x1000400000500000000000000000000000000000000000000 0x1004000000000 0x104000000000 0x7fffffffffe7ff1faa0036dd7afffffffffffffe 0x1020030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n517 : PLift (Sealed s4n517) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n518 : Board := (seed 0x8c00402000000000000000 0x10000400000501000000000000000000000000000000000000 0x2005000000000 0x104000000000 0x7fffffffee7ff39e8a0033e57e3fbffffffffffe 0x4020031000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n518 : PLift (Sealed s4n518) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n519 : Board := (seed 0xc00402000000000000000 0x10000400000500000000000000000000000000000000000000 0x2004000000000 0x104000000000 0x7ffffffffe7ff79eaa0036dd7ebffffffffffffe 0x4020030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n519 : PLift (Sealed s4n519) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n520 : Board := (seed 0xc00400800000000000000 0x100000400000500000000000000000000000000000000000000 0x4004000000000 0x104000000000 0x7fffffffe7ff7f9aaa0037fd7faffffffffffffe 0x10020030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n520 : PLift (Sealed s4n520) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n521 : Board := (seed 0xc00400000000000000000 0x400000500000000000000000000000000000000000000 0x4000000000 0x104000000000 0x7fffffffffffff9faa0037fd7ffffffffffffffe 0x20030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n521 : PLift (Sealed s4n521) :=
   ⟨certify 0xa000880 [(11, s4n517), (25, s4n518), (27, s4n519), (7, s4n520)] (by decide +kernel) (consFacts g4n517.down (consFacts g4n518.down (consFacts g4n519.down (consFacts g4n520.down emptyFacts))))⟩
 
 private def s4n522 : Board := (seed 0xc00400000000000000000 0x400000500000000000000000000000000000000000000 0x4000000000 0x104000000000 0x7fffffffffffff9ffe0037fd7ffffffffffffffe 0x20030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n522 : PLift (Sealed s4n522) :=
   ⟨certify 0xc220 [(9, s4n513), (5, s4n515), (14, s4n516), (15, s4n521)] (by decide +kernel) (consFacts g4n513.down (consFacts g4n515.down (consFacts g4n516.down (consFacts g4n521.down emptyFacts))))⟩
 
 private def s4n523 : Board := (seed 0x2400600000000000000000 0x1400000410000000000000000000000000000000000000 0x202000000000 0x104000000000 0x7ffffffffffffa5ff6002f7cf3fffffffffffffe 0x60024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n523 : PLift (Sealed s4n523) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n524 : Board := (seed 0x2400420000000000000000 0x100400000410000000000000000000000000000000000000 0x802000000000 0x104000000000 0x7ffffffffffb7ed7ea002f7de7bffffffffffffe 0x420024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n524 : PLift (Sealed s4n524) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n525 : Board := (seed 0x2400408000000000000000 0x1000400000410000000000000000000000000000000000000 0x1002000000000 0x104000000000 0x7fffffffffb7fe5faa002f7df3effffffffffffe 0x1020024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n525 : PLift (Sealed s4n525) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n526 : Board := (seed 0x400082400402000000000000000 0x10000400000410010000000400000000000000000000000000 0x2002400000000 0x104004000000 0x7fff7ffedb7fb6de2a002f7ca6fb7fbedffdfefe 0x4020024100020000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n526 : PLift (Sealed s4n526) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n527 : Board := (seed 0x82400402000000000000000 0x10000400000410010000000000000000000000000000000000 0x2002400000000 0x104000000000 0x7ffffffefb7fb6deaa002f7ca6db6db7fffffffe 0x4020024100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n527 : PLift (Sealed s4n527) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n528 : Board := (seed 0x82400402000000000000000 0x10000400000410010000000000000000000000000000000000 0x2002400000000 0x104000000000 0x7ffffffefb7fb6deaa002f7ca6db6fbffffffffe 0x4020024100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n528 : PLift (Sealed s4n528) :=
   ⟨certify 0x80 [(7, s4n527)] (by decide +kernel) (consFacts g4n527.down emptyFacts)⟩
 
 private def s4n529 : Board := (seed 0x2400402000000000000000 0x10000400000410000000000000000000000000000000000000 0x2002000000000 0x104000000000 0x7ffffffffb7ff6deaa002f7de6fbfffffffffffe 0x4020024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n529 : PLift (Sealed s4n529) :=
   ⟨certify 0x8001000 [(12, s4n526), (27, s4n528)] (by decide +kernel) (consFacts g4n526.down (consFacts g4n528.down emptyFacts))⟩
 
 private def s4n530 : Board := (seed 0x2400400800000000000000 0x100000400000410000000000000000000000000000000000000 0x4002000000000 0x104000000000 0x7fffffffb7ff7edaaa002f7df7befffffffffffe 0x10020024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n530 : PLift (Sealed s4n530) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n531 : Board := (seed 0x2400400000000000000000 0x400000410000000000000000000000000000000000000 0x2000000000 0x104000000000 0x7ffffffffffffedffa002f7df7fffffffffffffe 0x20024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n531 : PLift (Sealed s4n531) :=
   ⟨certify 0x2000000080004040 [(6, s4n524), (14, s4n525), (61, s4n529), (31, s4n530)] (by decide +kernel) (consFacts g4n524.down (consFacts g4n525.down (consFacts g4n529.down (consFacts g4n530.down emptyFacts))))⟩
 
 private def s4n532 : Board := (seed 0x8400600000000000000000 0x1400000401000000000000000000000000000000000000 0x201000000000 0x104000000000 0x7fffffffffffeb5ff6002bf4ff3ffffffffffffe 0x60021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n532 : PLift (Sealed s4n532) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n533 : Board := (seed 0x8400480000000000000000 0x10400000401000000000000000000000000000000000000 0x401000000000 0x104000000000 0x7ffffffffffef3df7a002bf5bf6ffffffffffffe 0x120021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n533 : PLift (Sealed s4n533) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n534 : Board := (seed 0x8400420000000000000000 0x100400000401000000000000000000000000000000000000 0x801000000000 0x104000000000 0x7fffffffffef7bd7ea0029b5ef7bfffffffffffe 0x420021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n534 : PLift (Sealed s4n534) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n535 : Board := (seed 0x8400502000000000000000 0x10004400000401000000000000000000000000000000000000 0x2001000000000 0x304000000000 0x7fffffffef7fb1de8a002bf57e5fbffffffffffe 0x40a0021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n535 : PLift (Sealed s4n535) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n536 : Board := (seed 0x8400400000000000000000 0x400000401000000000000000000000000000000000000 0x1000000000 0x104000000000 0x7ffffffffffffbdfaa002bf5ff7ffffffffffffe 0x20021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n536 : PLift (Sealed s4n536) :=
   ⟨certify 0x40 [(6, s4n535)] (by decide +kernel) (consFacts g4n535.down emptyFacts)⟩
 
 private def s4n537 : Board := (seed 0x20400600000000000000000 0x1400000400100000000000000000000000000000000000 0x200800000000 0x104000000000 0x7fffffffffffaf5ff60022dc7ff3fffffffffffe 0x60020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n537 : PLift (Sealed s4n537) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n538 : Board := (seed 0x20400480000000000000000 0x10400000400100000000000000000000000000000000000 0x400800000000 0x104000000000 0x7ffffffffffbe7df7a002afd3ff6fffffffffffe 0x120020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n538 : PLift (Sealed s4n538) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n539 : Board := (seed 0x20400408000000000000000 0x1000400000400100000000000000000000000000000000000 0x1000800000000 0x104000000000 0x7ffffffffbf7ef5faa0022dd7bf7effffffffffe 0x1020020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n539 : PLift (Sealed s4n539) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n540 : Board := (seed 0x20400400000000000000000 0x400000400100000000000000000000000000000000000 0x800000000 0x104000000000 0x7fffffffffffefdfea002afd7ff7fffffffffffe 0x20020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n540 : PLift (Sealed s4n540) :=
   ⟨certify 0x8000 [(15, s4n539)] (by decide +kernel) (consFacts g4n539.down emptyFacts)⟩
 
 private def s4n541 : Board := (seed 0x180400600000000000000000 0x1400000400014000000000000000000000000000000000 0x200400000000 0x104200000000 0x7ffffffffffc3f5ff6002898f5ff0ffffffffffe 0x60020180000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n541 : PLift (Sealed s4n541) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n542 : Board := (seed 0x80400600000000000000000 0x1400000400010000000000000000000000000000000000 0x200400000000 0x104000000000 0x7ffffffffffebf5ff60028b4f7ff3ffffffffffe 0x60020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n542 : PLift (Sealed s4n542) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n543 : Board := (seed 0x81400420000000000000000 0x100400000440010000000000000000000000000000000000 0x800400000000 0x106000000000 0x7ffffffffefd3f57ea0028bdc6ff7bfffffffffe 0x420028100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n543 : PLift (Sealed s4n543) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n544 : Board := (seed 0x80400400000000000000000 0x400000400010000000000000000000000000000000000 0x400000000 0x104000000000 0x7fffffffffffbfdffa002abdf7ff7ffffffffffe 0x20020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n544 : PLift (Sealed s4n544) :=
   ⟨certify 0x40 [(6, s4n543)] (by decide +kernel) (consFacts g4n543.down emptyFacts)⟩
 
 private def s4n545 : Board := (seed 0x200400600000000000000000 0x1400000400001000000000000000000000000000000000 0x200200000000 0x104000000000 0x7ffffffffffaff5ff6002aacff7ff3fffffffffe 0x60020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n545 : PLift (Sealed s4n545) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n546 : Board := (seed 0x200400480000000000000000 0x10400000400001000000000000000000000000000000000 0x400200000000 0x104000000000 0x7fffffffffbef7df7a0022adbf7ff6fffffffffe 0x120020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n546 : PLift (Sealed s4n546) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n547 : Board := (seed 0x400400000000000000000 0x400000400000000000000000000000000000000000000 0x0 0x104000000000 0x7fffffffffffffdffe002afdfffffffffffffffe 0x20020000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n547 : PLift (Sealed s4n547) :=
   ⟨certify 0x80c000010082c00 [(19, s4n537), (10, s4n538), (11, s4n540), (50, s4n541), (51, s4n542), (13, s4n544), (28, s4n545), (59, s4n546)] (by decide +kernel) (consFacts g4n537.down (consFacts g4n538.down (consFacts g4n540.down (consFacts g4n541.down (consFacts g4n542.down (consFacts g4n544.down (consFacts g4n545.down (consFacts g4n546.down emptyFacts))))))))⟩
 
 private def s4n548 : Board := (seed 0x40c00300000000000000000 0x5000000500040000000000000000000000000000000000 0x204000000000 0x204400000000 0x7ffffffffffd787f6c0034fe1ffe7ffffffffffe 0xc0030200000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n548 : PLift (Sealed s4n548) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n549 : Board := (seed 0xc00300000000000000000 0x5000000500000000000000000000000000000000000000 0x204000000000 0x204000000000 0x7ffffffffffff87fec0036da0ffffffffffffffe 0xc0030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n549 : PLift (Sealed s4n549) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n550 : Board := (seed 0xc00300000000000000000 0x5000000500000000000000000000000000000000000000 0x204000000000 0x204000000000 0x7ffffffffffff87fec0036de1ffffffffffffffe 0xc0030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n550 : PLift (Sealed s4n550) :=
   ⟨certify 0x80 [(7, s4n549)] (by decide +kernel) (consFacts g4n549.down emptyFacts)⟩
 
 private def s4n551 : Board := (seed 0xc00240000000000000000 0x41000000500000000000000000000000000000000000000 0x204000000000 0x404000000000 0x7fffffffffff9a6cb40037fe97fffffffffffffe 0x240030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n551 : PLift (Sealed s4n551) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n552 : Board := (seed 0xc00240000000000000000 0x41000000500000000000000000000000000000000000000 0x204000000000 0x404000000000 0x7fffffffffff9e7eb40037fe97fffffffffffffe 0x240030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n552 : PLift (Sealed s4n552) :=
   ⟨certify 0x8000 [(15, s4n551)] (by decide +kernel) (consFacts g4n551.down emptyFacts)⟩
 
 private def s4n553 : Board := (seed 0xc00210000000000000000 0x401000000500000000000000000000000000000000000000 0x204000000000 0x804000000000 0x7ffffffffff9fa6d940037feb5fffffffffffffe 0x840030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n553 : PLift (Sealed s4n553) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n554 : Board := (seed 0xc00210000000000000000 0x401000000500000000000000000000000000000000000000 0x204000000000 0x804000000000 0x7ffffffffff9fe6f940037feb5fffffffffffffe 0x840030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n554 : PLift (Sealed s4n554) :=
   ⟨certify 0x80 [(7, s4n553)] (by decide +kernel) (consFacts g4n553.down emptyFacts)⟩
 
 private def s4n555 : Board := (seed 0xc00205000000000000000 0x44001000000500000000000000000000000000000000000000 0x204000000000 0x3004000000000 0x7ffffffff99fee5b440037febd5ffffffffffffe 0xa040030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n555 : PLift (Sealed s4n555) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n556 : Board := (seed 0xc00204000000000000000 0x4001000000500000000000000000000000000000000000000 0x204000000000 0x1004000000000 0x7fffffffff9ffe7754003776bd7ffffffffffffe 0x2040030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n556 : PLift (Sealed s4n556) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n557 : Board := (seed 0xc00204000000000000000 0x4001000000500000000000000000000000000000000000000 0x204000000000 0x1004000000000 0x7fffffffff9ffe77540037febd7ffffffffffffe 0x2040030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n557 : PLift (Sealed s4n557) :=
   ⟨certify 0x80 [(7, s4n556)] (by decide +kernel) (consFacts g4n556.down emptyFacts)⟩
 
 private def s4n558 : Board := (seed 0xc00201004000000000000 0x4000040001000000500000000000000000000000000000000000000 0x204000000000 0x42004000000000 0x7fff9ffef97fea6d140037763f5fd7fffffffffe 0x2008040030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n558 : PLift (Sealed s4n558) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n559 : Board := (seed 0xc00201000800000000000 0x100000040001000000500000000000000000000000000000000000000 0x100204000000000 0x2004000000000 0x7fe7ffbfd9ffca4d140037eebf5ffafffffffffe 0x10008040030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n559 : PLift (Sealed s4n559) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n560 : Board := (seed 0xc00201000100000000000 0x4000000040001000000500000000000000000000000000000000000000 0x204000000000 0x202004000000000 0x79ffeff7f9fec26c140037fcbf5fff5ffffffffe 0x80008040030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n560 : PLift (Sealed s4n560) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n561 : Board := (seed 0xc00201000000000000000 0x40001000000500000000000000000000000000000000000000 0x204000000000 0x2004000000000 0x7ffffffff9ffee6d140037febf5ffffffffffffe 0x8040030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n561 : PLift (Sealed s4n561) :=
   ⟨certify 0x800c000 [(27, s4n558), (14, s4n559), (15, s4n560)] (by decide +kernel) (consFacts g4n558.down (consFacts g4n559.down (consFacts g4n560.down emptyFacts)))⟩
 
 private def s4n562 : Board := (seed 0xc00201000000000000000 0x40001000000500000000000000000000000000000000000000 0x204000000000 0x2004000000000 0x7ffffffff9ffee7d540037febf5ffffffffffffe 0x8040030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n562 : PLift (Sealed s4n562) :=
   ⟨certify 0x80 [(7, s4n561)] (by decide +kernel) (consFacts g4n561.down emptyFacts)⟩
 
 private def s4n563 : Board := (seed 0xc00200400000000000000 0x400001000000500000000000000000000000000000000000000 0x204000000000 0x4004000000000 0x7fffffff9ffefe65140037febfd7fffffffffffe 0x20040030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n563 : PLift (Sealed s4n563) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n564 : Board := (seed 0xc00200000000000000000 0x1000000500000000000000000000000000000000000000 0x204000000000 0x4000000000 0x7ffffffffffffe7f540037febffffffffffffffe 0x40030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n564 : PLift (Sealed s4n564) :=
   ⟨certify 0x80000260 [(9, s4n555), (5, s4n557), (6, s4n562), (31, s4n563)] (by decide +kernel) (consFacts g4n555.down (consFacts g4n557.down (consFacts g4n562.down (consFacts g4n563.down emptyFacts))))⟩
 
 private def s4n565 : Board := (seed 0xc00200000000000000000 0x1000000500000000000000000000000000000000000000 0x204000000000 0x4000000000 0x7ffffffffffffe7ff40037febffffffffffffffe 0x40030000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n565 : PLift (Sealed s4n565) :=
   ⟨certify 0x20a0 [(5, s4n552), (13, s4n554), (7, s4n564)] (by decide +kernel) (consFacts g4n552.down (consFacts g4n554.down (consFacts g4n564.down emptyFacts)))⟩
 
 private def s4n566 : Board := (seed 0x2400300000000000000000 0x5000000410000000000000000000000000000000000000 0x202000000000 0x204000000000 0x7fffffffffffe97fec002d3659fffffffffffffe 0xc0024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n566 : PLift (Sealed s4n566) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n567 : Board := (seed 0x2400300000000000000000 0x5000000410000000000000000000000000000000000000 0x202000000000 0x204000000000 0x7fffffffffffe97fec002d7e79fffffffffffffe 0xc0024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n567 : PLift (Sealed s4n567) :=
   ⟨certify 0x8000 [(15, s4n566)] (by decide +kernel) (consFacts g4n566.down emptyFacts)⟩
 
 private def s4n568 : Board := (seed 0x2400204000000000000000 0x4001000000410000000000000000000000000000000000000 0x202000000000 0x1004000000000 0x7ffffffffedffa7f54002d7ef9f7fffffffffffe 0x2040024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n568 : PLift (Sealed s4n568) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n569 : Board := (seed 0x2400201000000000000000 0x40001000000410000000000000000000000000000000000000 0x202000000000 0x2004000000000 0x7fffffffedffeb7d54002f7efb7dfffffffffffe 0x8040024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n569 : PLift (Sealed s4n569) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n570 : Board := (seed 0x2400200000000000000000 0x1000000410000000000000000000000000000000000000 0x202000000000 0x4000000000 0x7ffffffffffffb7fd4002f7efbfffffffffffffe 0x40024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n570 : PLift (Sealed s4n570) :=
   ⟨certify 0x6000 [(13, s4n568), (14, s4n569)] (by decide +kernel) (consFacts g4n568.down (consFacts g4n569.down emptyFacts))⟩
 
 private def s4n571 : Board := (seed 0x2400200000000000000000 0x1000000410000000000000000000000000000000000000 0x202000000000 0x4000000000 0x7ffffffffffffb7ffc002f7efbfffffffffffffe 0x40024000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n571 : PLift (Sealed s4n571) :=
   ⟨certify 0xa0 [(5, s4n567), (7, s4n570)] (by decide +kernel) (consFacts g4n567.down (consFacts g4n570.down emptyFacts))⟩
 
 private def s4n572 : Board := (seed 0x8400300000000000000000 0x5000000401000000000000000000000000000000000000 0x201000000000 0x204000000000 0x7fffffffffffad7fec0029b65f9ffffffffffffe 0xc0021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n572 : PLift (Sealed s4n572) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n573 : Board := (seed 0x8400300000000000000000 0x5000000401000000000000000000000000000000000000 0x201000000000 0x204000000000 0x7fffffffffffad7fec0029f67f9ffffffffffffe 0xc0021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n573 : PLift (Sealed s4n573) :=
   ⟨certify 0x80 [(7, s4n572)] (by decide +kernel) (consFacts g4n572.down emptyFacts)⟩
 
 private def s4n574 : Board := (seed 0x8400210000000000000000 0x401000000401000000000000000000000000000000000000 0x201000000000 0x804000000000 0x7fffffffffbdef6fd4002bf6f7bdfffffffffffe 0x840021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n574 : PLift (Sealed s4n574) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n575 : Board := (seed 0x8400204000000000000000 0x4001000000401000000000000000000000000000000000000 0x201000000000 0x1004000000000 0x7ffffffffbdfee7f540029b6fdbf7ffffffffffe 0x2040021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n575 : PLift (Sealed s4n575) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n576 : Board := (seed 0x8400201000000000000000 0x40001000000401000000000000000000000000000000000000 0x201000000000 0x2004000000000 0x7fffffffbdffef7d540029f6ff3fdffffffffffe 0x8040021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n576 : PLift (Sealed s4n576) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n577 : Board := (seed 0x8400201000000000000000 0x40001000000401000000000000000000000000000000000000 0x201000000000 0x2004000000000 0x7fffffffbdffef7d54002bf6ff3fdffffffffffe 0x8040021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n577 : PLift (Sealed s4n577) :=
   ⟨certify 0x8 [(3, s4n576)] (by decide +kernel) (consFacts g4n576.down emptyFacts)⟩
 
 private def s4n578 : Board := (seed 0x8400200000000000000000 0x1000000401000000000000000000000000000000000000 0x201000000000 0x4000000000 0x7fffffffffffef7f54002bf6ffbffffffffffffe 0x40021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n578 : PLift (Sealed s4n578) :=
   ⟨certify 0x840 [(11, s4n575), (6, s4n577)] (by decide +kernel) (consFacts g4n575.down (consFacts g4n577.down emptyFacts))⟩
 
 private def s4n579 : Board := (seed 0x8400200000000000000000 0x1000000401000000000000000000000000000000000000 0x201000000000 0x4000000000 0x7fffffffffffef7ffc002bf6ffbffffffffffffe 0x40021000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n579 : PLift (Sealed s4n579) :=
   ⟨certify 0xc020 [(5, s4n573), (14, s4n574), (15, s4n578)] (by decide +kernel) (consFacts g4n573.down (consFacts g4n574.down (consFacts g4n578.down emptyFacts)))⟩
 
 private def s4n580 : Board := (seed 0xa0400300000000000000000 0x5000000400110000000000000000000000000000000000 0x200c00000000 0x204000000000 0x7ffffffffffabd7fec002ada77f99ffffffffffe 0xc0020500000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n580 : PLift (Sealed s4n580) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n581 : Board := (seed 0x20400300000000000000000 0x5000000400100000000000000000000000000000000000 0x200800000000 0x204000000000 0x7ffffffffffebd6eec002aee7ff9fffffffffffe 0xc0020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n581 : PLift (Sealed s4n581) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n582 : Board := (seed 0x20400300000000000000000 0x5000000400100000000000000000000000000000000000 0x200800000000 0x204000000000 0x7ffffffffffebd7fec002aee7ff9fffffffffffe 0xc0020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n582 : PLift (Sealed s4n582) :=
   ⟨certify 0x80 [(7, s4n581)] (by decide +kernel) (consFacts g4n581.down emptyFacts)⟩
 
 private def s4n583 : Board := (seed 0x20400240000000000000000 0x41000000400100000000000000000000000000000000000 0x200800000000 0x404000000000 0x7fffffffffef9f7ef4002afe5ffb7ffffffffffe 0x240020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n583 : PLift (Sealed s4n583) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n584 : Board := (seed 0x20400210000000000000000 0x401000000400100000000000000000000000000000000000 0x200800000000 0x804000000000 0x7ffffffffefdbf6d940028fe77fbdffffffffffe 0x840020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n584 : PLift (Sealed s4n584) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n585 : Board := (seed 0x20400204000000000000000 0x4001000000400100000000000000000000000000000000000 0x200800000000 0x1004000000000 0x7fffffffefdfbe7f540022da7dfbf7fffffffffe 0x2040020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n585 : PLift (Sealed s4n585) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n586 : Board := (seed 0x20400201000000000000000 0x40001000000400100000000000000000000000000000000000 0x200800000000 0x2004000000000 0x7ffffffefdffaf7d140028fe7f7bfdfffffffffe 0x8040020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n586 : PLift (Sealed s4n586) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n587 : Board := (seed 0x20400200000000000000000 0x1000000400100000000000000000000000000000000000 0x200800000000 0x4000000000 0x7fffffffffffbf7d54002afe7ffbfffffffffffe 0x40020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n587 : PLift (Sealed s4n587) :=
   ⟨certify 0x800 [(11, s4n586)] (by decide +kernel) (consFacts g4n586.down emptyFacts)⟩
 
 private def s4n588 : Board := (seed 0x20400200000000000000000 0x1000000400100000000000000000000000000000000000 0x200800000000 0x4000000000 0x7fffffffffffbf7fd4002afe7ffbfffffffffffe 0x40020400000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n588 : PLift (Sealed s4n588) :=
   ⟨certify 0x80000000800080 [(23, s4n584), (55, s4n585), (7, s4n587)] (by decide +kernel) (consFacts g4n584.down (consFacts g4n585.down (consFacts g4n587.down emptyFacts)))⟩
 
 private def s4n589 : Board := (seed 0x20080400300000000000000000 0x5000000400010000100000000000000000000000000000 0x200420000000 0x204000000000 0x7fffffffebfafc6eec0028b657fe9f7ff9fffffe 0xc0020100400000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n589 : PLift (Sealed s4n589) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n590 : Board := (seed 0x100080400300000000000000000 0x5000000400010000004000000000000000000000000000 0x200400000000 0x204008000000 0x7fffffff5ffafd77ec0028b253ff9bfdffe7fffe 0xc0020100080000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n590 : PLift (Sealed s4n590) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n591 : Board := (seed 0x800080400300000000000000000 0x5000000400010000000100000000000000000000000000 0x200404000000 0x204000000000 0x7ffffffafffafd3fec002836437f9feff7ff9ffe 0xc0020100010000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n591 : PLift (Sealed s4n591) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n592 : Board := (seed 0x80400300000000000000000 0x5000000400010000000000000000000000000000000000 0x200400000000 0x204000000000 0x7ffffffffffafd7fec0028b677ff9ffffffffffe 0xc0020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n592 : PLift (Sealed s4n592) :=
   ⟨certify 0x800c000 [(27, s4n589), (14, s4n590), (15, s4n591)] (by decide +kernel) (consFacts g4n589.down (consFacts g4n590.down (consFacts g4n591.down emptyFacts)))⟩
 
 private def s4n593 : Board := (seed 0x80400300000000000000000 0x5000000400010000000000000000000000000000000000 0x200400000000 0x204000000000 0x7ffffffffffafd7fec002abe77ff9ffffffffffe 0xc0020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n593 : PLift (Sealed s4n593) :=
   ⟨certify 0x80 [(7, s4n592)] (by decide +kernel) (consFacts g4n592.down emptyFacts)⟩
 
 private def s4n594 : Board := (seed 0x80400240000000000000000 0x41000000400010000000000000000000000000000000000 0x200400000000 0x404000000000 0x7fffffffffbedf7ef40028bed7ffb7fffffffffe 0x240020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n594 : PLift (Sealed s4n594) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n595 : Board := (seed 0x80400210000000000000000 0x401000000400010000000000000000000000000000000000 0x200400000000 0x804000000000 0x7ffffffffbfcff6fd40028b6f7ffbdfffffffffe 0x840020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n595 : PLift (Sealed s4n595) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n596 : Board := (seed 0x80400204000000000000000 0x4001000000400010000000000000000000000000000000000 0x200400000000 0x1004000000000 0x7fffffffbfdefe7f540028b6d5ffbf7ffffffffe 0x2040020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n596 : PLift (Sealed s4n596) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n597 : Board := (seed 0x80400201000000000000000 0x40001000000400010000000000000000000000000000000000 0x200400000000 0x2004000000000 0x7ffffffbfdfeef7d540028bef77fbfdffffffffe 0x8040020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n597 : PLift (Sealed s4n597) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n598 : Board := (seed 0x80400200000000000000000 0x1000000400010000000000000000000000000000000000 0x200400000000 0x4000000000 0x7ffffffffffeff7d54002abef7ffbffffffffffe 0x40020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n598 : PLift (Sealed s4n598) :=
   ⟨certify 0x20 [(5, s4n597)] (by decide +kernel) (consFacts g4n597.down emptyFacts)⟩
 
 private def s4n599 : Board := (seed 0x80400200000000000000000 0x1000000400010000000000000000000000000000000000 0x200400000000 0x4000000000 0x7ffffffffffeff7fd4002abef7ffbffffffffffe 0x40020100000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n599 : PLift (Sealed s4n599) :=
   ⟨certify 0x80000000000880 [(11, s4n595), (55, s4n596), (7, s4n598)] (by decide +kernel) (consFacts g4n595.down (consFacts g4n596.down (consFacts g4n598.down emptyFacts)))⟩
 
 private def s4n600 : Board := (seed 0x204400200000000000000000 0x1000000404001000000000000000000000000000000000 0x200200000000 0x5000000000 0x7ffffffffffbf77ffc00228ef67ffbfffffffffe 0x40022040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n600 : PLift (Sealed s4n600) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n601 : Board := (seed 0x300400200000000000000000 0x1000000400005000000000000000000000000000000000 0x200200000000 0x4200000000 0x7ffffffffff9ff7ffc0028acfd7febfffffffffe 0x400200c0000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n601 : PLift (Sealed s4n601) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n602 : Board := (seed 0x4200400200000000000000000 0x1000000400001004000000000000000000000000000000 0x200200000000 0x4040000000 0x7fffffffff7bff7fdc002806fe7fdbfefffffffe 0x40020042000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n602 : PLift (Sealed s4n602) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n603 : Board := (seed 0x200400200000000000000000 0x1000000400001000000000000000000000000000000000 0x200200000000 0x4000000000 0x7ffffffffffbff7ffc0028a6df7ffbfffffffffe 0x40020040000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n603 : PLift (Sealed s4n603) :=
   ⟨certify 0x0 [] (by decide +kernel) emptyFacts⟩
 
 private def s4n604 : Board := (seed 0x400000000000000000000 0x400000000000000000000000000000000000000 0x0 0x4000000000 0x7ffffffffffffffffe003ffffffffffffffffffe 0x20000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n604 : PLift (Sealed s4n604) :=
   ⟨certify 0xdf20000008000000008000000000000000000020040000000008100040b06010 [(4, s4n522), (20, s4n523), (21, s4n531), (44, s4n532), (90, s4n533), (731, s4n534), (183, s4n536), (23, s4n547), (101, s4n548), (51, s4n550), (13, s4n565), (14, s4n571), (30, s4n579), (248, s4n580), (249, s4n582), (250, s4n583), (251, s4n588), (252, s4n593), (1013, s4n594), (507, s4n599), (254, s4n600), (510, s4n601), (1022, s4n602), (1023, s4n603)] (by decide +kernel) (consFacts g4n522.down (consFacts g4n523.down (consFacts g4n531.down (consFacts g4n532.down (consFacts g4n533.down (consFacts g4n534.down (consFacts g4n536.down (consFacts g4n547.down (consFacts g4n548.down (consFacts g4n550.down (consFacts g4n565.down (consFacts g4n571.down (consFacts g4n579.down (consFacts g4n580.down (consFacts g4n582.down (consFacts g4n583.down (consFacts g4n588.down (consFacts g4n593.down (consFacts g4n594.down (consFacts g4n599.down (consFacts g4n600.down (consFacts g4n601.down (consFacts g4n602.down (consFacts g4n603.down emptyFacts))))))))))))))))))))))))⟩
 
 private def s4n605 : Board := (seed 0x400000000000000000000 0x400000000000000000000000000000000000000 0x0 0x4000000000 0x7fffffffffffffffffe03ffffffffffffffffffe 0x20000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n605 : PLift (Sealed s4n605) :=
   ⟨certify 0xcc000a00000200020000000000002170200b000000008003000c8031600 [(16, s4n269), (17, s4n271), (9, s4n284), (10, s4n294), (44, s4n296), (45, s4n303), (92, s4n305), (93, s4n310), (377, s4n312), (189, s4n316), (95, s4n323), (12, s4n335), (105, s4n336), (213, s4n337), (429, s4n338), (215, s4n344), (27, s4n389), (112, s4n390), (113, s4n393), (114, s4n398), (230, s4n400), (231, s4n409), (116, s4n413), (234, s4n414), (235, s4n420), (59, s4n455), (30, s4n512), (31, s4n604)] (by decide +kernel) (consFacts g4n269.down (consFacts g4n271.down (consFacts g4n284.down (consFacts g4n294.down (consFacts g4n296.down (consFacts g4n303.down (consFacts g4n305.down (consFacts g4n310.down (consFacts g4n312.down (consFacts g4n316.down (consFacts g4n323.down (consFacts g4n335.down (consFacts g4n336.down (consFacts g4n337.down (consFacts g4n338.down (consFacts g4n344.down (consFacts g4n389.down (consFacts g4n390.down (consFacts g4n393.down (consFacts g4n398.down (consFacts g4n400.down (consFacts g4n409.down (consFacts g4n413.down (consFacts g4n414.down (consFacts g4n420.down (consFacts g4n455.down (consFacts g4n512.down (consFacts g4n604.down emptyFacts))))))))))))))))))))))))))))⟩
 
 private def s4n606 : Board := (seed 0x400000000000000000000 0x400000000000000000000000000000000000000 0x0 0x4000000000 0x7ffffffffffffffffffc3ffffffffffffffffffe 0x20000000000000000000)
 
-set_option maxHeartbeats 60000000 in
-set_option maxRecDepth 10000 in
 private def g4n606 : PLift (Sealed s4n606) :=
   ⟨certify 0x30000000000000000000000000a0000000000000f0000130e300 [(8, s4n3), (9, s4n23), (20, s4n26), (21, s4n41), (44, s4n44), (45, s4n56), (46, s4n71), (47, s4n100), (24, s4n103), (101, s4n105), (204, s4n106), (205, s4n108), (103, s4n114), (13, s4n176), (14, s4n268), (15, s4n605)] (by decide +kernel) (consFacts g4n3.down (consFacts g4n23.down (consFacts g4n26.down (consFacts g4n41.down (consFacts g4n44.down (consFacts g4n56.down (consFacts g4n71.down (consFacts g4n100.down (consFacts g4n103.down (consFacts g4n105.down (consFacts g4n106.down (consFacts g4n108.down (consFacts g4n114.down (consFacts g4n176.down (consFacts g4n268.down (consFacts g4n605.down emptyFacts))))))))))))))))⟩
 

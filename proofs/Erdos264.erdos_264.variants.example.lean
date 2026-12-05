@@ -1,352 +1,196 @@
 import FormalConjectures.ErdosProblems.«264»
 
--- Problem: Erdős Problem 264 — example
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/264.lean:68 (declaration Erdos264.erdos_264.variants.example)
--- Credit: @philipsaint (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
-
-namespace OMA264
-
-noncomputable def A (n : ℕ) : ℝ := (2 : ℝ) ^ (2 ^ n)
-
-lemma A_succ (n : ℕ) : A (n + 1) = A n ^ 2 := by
-  unfold A; rw [pow_succ, pow_mul]
-
-lemma A_ge_two (n : ℕ) : 2 ≤ A n := by
-  unfold A
-  calc (2 : ℝ) = 2 ^ 1 := by norm_num
-    _ ≤ 2 ^ (2 ^ n) := pow_le_pow_right₀ (by norm_num) Nat.one_le_two_pow
-
-lemma A_pos (n : ℕ) : 0 < A n := by linarith [A_ge_two n]
-
-lemma A_add (N k : ℕ) : A N * 2 ^ k ≤ A (N + k) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [← add_assoc, A_succ, pow_succ]
-    have h2 := A_ge_two (N + k)
-    nlinarith [A_pos (N + k)]
-
-lemma A_ge_lin (n : ℕ) : 2 * (n : ℝ) ≤ A n := by
-  have h := A_add 0 n
-  have h0 : A 0 = 2 := by simp [A]
-  rw [h0, zero_add] at h
-  have : (n : ℝ) ≤ 2 ^ n := by exact_mod_cast (Nat.lt_two_pow_self).le
-  linarith
-
-lemma prod_A (N : ℕ) : ∏ n ∈ Finset.range N, A n = A N / 2 := by
-  induction N with
-  | zero => simp [A]
-  | succ N ih => rw [Finset.prod_range_succ, ih, A_succ]; ring
-
-lemma sq_le_two_pow (N : ℕ) (h : 4 ≤ N) : N * N ≤ 2 ^ N := by
-  induction N, h using Nat.le_induction with
-  | base => norm_num
-  | succ n hn ih => rw [pow_succ]; nlinarith
-
-lemma growth (K R : ℕ) : ∃ N0, ∀ N ≥ N0, K * R ^ N ≤ 2 ^ (2 ^ N) := by
-  refine ⟨K + R + 4, fun N hN => ?_⟩
-  have h1 : K ≤ 2 ^ N := le_trans (by omega) (Nat.lt_two_pow_self).le
-  have h2 : R ^ N ≤ (2 ^ R) ^ N := Nat.pow_le_pow_left (Nat.lt_two_pow_self).le N
-  have h3 : N * N ≤ 2 ^ N := sq_le_two_pow N (by omega)
-  calc K * R ^ N ≤ 2 ^ N * (2 ^ R) ^ N := Nat.mul_le_mul h1 h2
-    _ = 2 ^ (N + R * N) := by rw [← pow_mul, ← pow_add]
-    _ ≤ 2 ^ (N * N) := Nat.pow_le_pow_right (by norm_num) (by nlinarith)
-    _ ≤ 2 ^ (2 ^ N) := Nat.pow_le_pow_right (by norm_num) h3
-
-def cZ (b : ℕ → ℤ) (n : ℕ) : ℤ := 2 ^ (2 ^ n) + b n
-
-def D (b : ℕ → ℤ) (N : ℕ) : ℤ := ∏ n ∈ Finset.range N, cZ b n
-
-def P (b : ℕ → ℤ) : ℕ → ℤ
-  | 0 => 0
-  | N + 1 => cZ b N * P b N + D b N
-
-lemma cZ_cast (b : ℕ → ℤ) (n : ℕ) : (cZ b n : ℝ) = A n + b n := by
-  simp [cZ, A]
-
-lemma P_cast (b : ℕ → ℤ) (hc : ∀ n, cZ b n ≠ 0) (N : ℕ) :
-    (P b N : ℝ) = D b N * ∑ n ∈ Finset.range N, 1 / (cZ b n : ℝ) := by
-  induction N with
-  | zero => simp [P]
-  | succ N ih =>
-    have hN : (cZ b N : ℝ) ≠ 0 := by exact_mod_cast hc N
-    simp only [P, D, Finset.prod_range_succ, Finset.sum_range_succ, Int.cast_add, Int.cast_mul,
-      Int.cast_prod] at ih ⊢
-    rw [ih]
-    field_simp
-
-lemma x_bound (B : ℕ) (Av c0 c1 b0 b1 t : ℝ) (hA : 2 ≤ Av) (hAB : 2 * (B : ℝ) ≤ Av)
-    (h0 : c0 = Av + b0) (h1 : c1 = Av ^ 2 + b1) (hb0 : |b0| ≤ B) (hb1 : |b1| ≤ B)
-    (ht0 : 0 ≤ t) (ht1 : t ≤ 4 / Av ^ 4) :
-    |(c0 - 1) * (1 / c0 + 1 / c1 + t) - 1| ≤ (16 * ((B : ℝ) + 1) ^ 2 + 8) / Av ^ 2 := by
-  obtain ⟨hb0l, hb0u⟩ := abs_le.mp hb0
-  obtain ⟨hb1l, hb1u⟩ := abs_le.mp hb1
-  have hApos : 0 < Av := by linarith
-  have hc0 : Av / 2 ≤ c0 := by rw [h0]; linarith
-  have hAsq : 2 * Av ≤ Av ^ 2 := by nlinarith
-  have hc1 : Av ^ 2 / 2 ≤ c1 := by rw [h1]; nlinarith
-  have hc0p : 0 < c0 := by linarith
-  have hc1p : 0 < c1 := by nlinarith
-  have hsplit : (c0 - 1) * (1 / c0 + 1 / c1 + t) - 1
-      = (c0 ^ 2 - c0 - c1) / (c0 * c1) + (c0 - 1) * t := by
-    field_simp; ring
-  rw [hsplit]
-  have hnum : |c0 ^ 2 - c0 - c1| ≤ 4 * ((B : ℝ) + 1) ^ 2 * Av := by
-    rw [h0, h1, abs_le]
-    have e : (Av + b0) ^ 2 - (Av + b0) - (Av ^ 2 + b1) = 2 * Av * b0 + b0 ^ 2 - Av - b0 - b1 := by
-      ring
-    rw [e]
-    have hBn : (0 : ℝ) ≤ B := by positivity
-    have q1 : Av * b0 ≤ Av * B := by nlinarith
-    have q2 : -(Av * B) ≤ Av * b0 := by nlinarith
-    have q3 : b0 ^ 2 ≤ (B : ℝ) ^ 2 := by nlinarith
-    have q4 : (B : ℝ) ≤ B * Av := by nlinarith
-    have q5 : (B : ℝ) ^ 2 ≤ B ^ 2 * Av := by nlinarith
-    constructor <;> nlinarith [sq_nonneg (b0 : ℝ)]
-  have hden : Av ^ 3 / 4 ≤ c0 * c1 := by
-    have := mul_le_mul hc0 hc1 (by positivity) hc0p.le
-    nlinarith
-  have hterm1 : |(c0 ^ 2 - c0 - c1) / (c0 * c1)| ≤ 16 * ((B : ℝ) + 1) ^ 2 / Av ^ 2 := by
-    rw [abs_div, abs_of_pos (mul_pos hc0p hc1p), div_le_div_iff₀ (mul_pos hc0p hc1p) (by positivity)]
-    have hB2 : (0 : ℝ) ≤ 4 * ((B : ℝ) + 1) ^ 2 * Av := by positivity
-    calc |c0 ^ 2 - c0 - c1| * Av ^ 2 ≤ 4 * ((B : ℝ) + 1) ^ 2 * Av * Av ^ 2 :=
-          mul_le_mul_of_nonneg_right hnum (by positivity)
-      _ = 16 * ((B : ℝ) + 1) ^ 2 * (Av ^ 3 / 4) := by ring
-      _ ≤ 16 * ((B : ℝ) + 1) ^ 2 * (c0 * c1) := mul_le_mul_of_nonneg_left hden (by positivity)
-  have hc0le : c0 ≤ 2 * Av := by rw [h0]; linarith
-  have hterm2 : |(c0 - 1) * t| ≤ 8 / Av ^ 2 := by
-    have hc01 : 0 ≤ c0 - 1 := by linarith
-    rw [abs_of_nonneg (mul_nonneg hc01 ht0)]
-    have h4 : 4 / Av ^ 4 * (2 * Av) ≤ 8 / Av ^ 2 := by
-      rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
-      have : 8 * Av ^ 2 ≤ 8 * Av ^ 3 := by nlinarith
-      nlinarith
-    calc (c0 - 1) * t ≤ (2 * Av) * (4 / Av ^ 4) := mul_le_mul (by linarith) ht1 ht0 (by linarith)
-      _ = 4 / Av ^ 4 * (2 * Av) := by ring
-      _ ≤ 8 / Av ^ 2 := h4
-  calc |(c0 ^ 2 - c0 - c1) / (c0 * c1) + (c0 - 1) * t|
-      ≤ |(c0 ^ 2 - c0 - c1) / (c0 * c1)| + |(c0 - 1) * t| := abs_add_le _ _
-    _ ≤ 16 * ((B : ℝ) + 1) ^ 2 / Av ^ 2 + 8 / Av ^ 2 := add_le_add hterm1 hterm2
-    _ = (16 * ((B : ℝ) + 1) ^ 2 + 8) / Av ^ 2 := by ring
-
-theorem main (b : ℕ → ℤ) (hbu : BddAbove (Set.range b)) (hbl : BddBelow (Set.range b))
-    (hc : ∀ n, cZ b n ≠ 0) : Irrational (∑' n, 1 / (A n + b n)) := by
-  obtain ⟨Bu, hBu⟩ := hbu
-  obtain ⟨Bl, hBl⟩ := hbl
-  obtain ⟨B, hB⟩ : ∃ B : ℕ, ∀ n, |(b n : ℝ)| ≤ B := by
-    refine ⟨(max Bu (-Bl)).toNat, fun n => ?_⟩
-    have h1 : b n ≤ Bu := hBu ⟨n, rfl⟩
-    have h2 : Bl ≤ b n := hBl ⟨n, rfl⟩
-    have hm : max Bu (-Bl) ≤ ((max Bu (-Bl)).toNat : ℤ) := Int.self_le_toNat _
-    have : |b n| ≤ ((max Bu (-Bl)).toNat : ℤ) :=
-      abs_le.mpr ⟨by linarith [le_max_right Bu (-Bl)], by linarith [le_max_left Bu (-Bl)]⟩
-    exact_mod_cast this
-  set f : ℕ → ℝ := fun n => 1 / (A n + b n) with hf
-  have hcR : ∀ n, A n + b n = (cZ b n : ℝ) := fun n => (cZ_cast b n).symm
-  have hcne : ∀ n, A n + b n ≠ 0 := fun n => by rw [hcR]; exact_mod_cast hc n
-  -- large indices
-  have hlarge : ∀ n, B ≤ n → A n / 2 ≤ A n + b n := by
-    intro n hn
-    have := A_ge_lin n
-    have hb := (abs_le.mp (hB n)).1
-    have : (B : ℝ) ≤ n := by exact_mod_cast hn
-    linarith
-  have hfpos : ∀ n, B ≤ n → 0 < f n := by
-    intro n hn
-    have := hlarge n hn
-    have := A_pos n
-    simp only [hf]; apply div_pos one_pos; linarith
-  have hfle : ∀ N, B ≤ N → ∀ k, f (k + N) ≤ (2 / A N) * (1 / 2) ^ k := by
-    intro N hN k
-    have h1 := hlarge (k + N) (by omega)
-    have h2 := A_add N k
-    have h3 := A_pos N
-    have h4 := A_pos (k + N)
-    rw [add_comm k N] at h1 h4 ⊢
-    simp only [hf]
-    rw [div_le_iff₀ (by linarith)]
-    have : (2 / A N) * (1 / 2) ^ k * (A N * 2 ^ k) = 2 := by
-      have e : ((1:ℝ) / 2) ^ k * 2 ^ k = 1 := by rw [← mul_pow]; norm_num
-      rw [show (2 / A N) * (1 / 2) ^ k * (A N * 2 ^ k) = 2 * ((1 / 2) ^ k * 2 ^ k) * (A N / A N) by
-        ring, e, div_self h3.ne']
-      ring
-    have h5 : 0 ≤ (2 / A N) * (1 / 2) ^ k := by positivity
-    nlinarith
-  have hsumN : ∀ N, B ≤ N → Summable (fun k => f (k + N)) := by
-    intro N hN
-    refine Summable.of_nonneg_of_le (fun k => (hfpos (k + N) (by omega)).le) (hfle N hN) ?_
-    exact (summable_geometric_two).mul_left _
-  have hsum : Summable f := (summable_nat_add_iff B).mp (hsumN B le_rfl)
-  have hsumall : ∀ N, Summable (fun k => f (k + N)) := fun N => (summable_nat_add_iff N).mpr hsum
-  set T : ℕ → ℝ := fun N => ∑' k, f (k + N) with hT
-  have hTrec : ∀ N, T N = f N + T (N + 1) := by
-    intro N
-    simp only [hT]
-    rw [(hsumall N).tsum_eq_zero_add, zero_add]
-    congr 1
-    apply tsum_congr; intro k; congr 1; ring
-  have hTnn : ∀ N, B ≤ N → 0 ≤ T N := by
-    intro N hN
-    exact tsum_nonneg (fun k => (hfpos (k + N) (by omega)).le)
-  have hTle : ∀ N, B ≤ N → T N ≤ 4 / A N := by
-    intro N hN
-    have := Summable.tsum_le_tsum (hfle N hN) (hsumall N) ((summable_geometric_two).mul_left _)
-    rw [tsum_mul_left, tsum_geometric_two] at this
-    have e : 2 / A N * 2 = 4 / A N := by ring
-    simp only [hT]; linarith
-  have hS : ∀ N, ∑' n, f n = ∑ n ∈ Finset.range N, f n + T N := by
-    intro N
+set_option maxHeartbeats 800000 in
+theorem OMA.solution : type_of% @Erdos264.erdos_264.variants.example := by
+  intro b ⟨Bu, hBu⟩ ⟨Bl, hBl⟩ h0 _
+  have hc (n : ℕ) : (2 : ℤ) ^ (2 ^ n) + b n ≠ 0 := by tauto
+  let A (n : ℕ) : ℝ := (2 : ℝ) ^ (2 ^ n)
+  have Asuc (n) : A (n + 1) = A n ^ 2 := by dsimp [A]; rw [pow_succ, pow_mul]
+  have Age2 (n) : 2 ≤ A n := by
+    calc (2 : ℝ) = 2 ^ 1 := by norm_num
+      _ ≤ 2 ^ (2 ^ n) := pow_le_pow_right₀ (by norm_num) Nat.one_le_two_pow
+  have Apos (n) : 0 < A n := by linarith [Age2 n]
+  have Aadd (N k : ℕ) : A N * 2 ^ k ≤ A (N + k) := by
+    induction k with
+    | zero => simp
+    | succ k ih => rw [← add_assoc, Asuc, pow_succ]; nlinarith [Age2 (N + k), Apos (N + k)]
+  have Alin (n : ℕ) : 2 * (n : ℝ) ≤ A n := by
+    have h1 := Aadd 0 n
+    have h2 : A 0 = 2 := by simp [A]
+    have h3 : (n : ℝ) ≤ 2 ^ n := by exact_mod_cast Nat.lt_two_pow_self.le
+    rw [h2, zero_add] at h1; linarith
+  have prodA (N : ℕ) : ∏ n ∈ Finset.range N, A n = A N / 2 := by
+    induction N with | zero => simp [A] | succ N ih => rw [Finset.prod_range_succ, ih, Asuc]; ring
+  let cZ (n : ℕ) : ℤ := 2 ^ (2 ^ n) + b n
+  let D (N : ℕ) : ℤ := ∏ n ∈ Finset.range N, cZ n
+  let P (N : ℕ) : ℤ := Nat.rec 0 (fun N p => cZ N * p + D N) N
+  have cZc (n) : (cZ n : ℝ) = A n + b n := by simp [cZ, A]
+  have Pc (N : ℕ) : (Int.cast (P N) : ℝ) = (Int.cast (D N) : ℝ) * ∑ n ∈ Finset.range N, 1 / (cZ n : ℝ) := by
     induction N with
-    | zero => simp [hT]
-    | succ N ih => rw [ih, Finset.sum_range_succ, hTrec N]; ring
-  -- rationality
-  intro hrat
-  obtain ⟨q, hq⟩ := hrat
-  set p := q.num
-  set d := q.den
+    | zero => simp [P]
+    | succ N ih =>
+      have hN : (cZ N : ℝ) ≠ 0 := by exact_mod_cast hc N
+      simp only [P, D, Finset.prod_range_succ, Finset.sum_range_succ, Int.cast_add, Int.cast_mul, Int.cast_prod] at ih ⊢
+      rw [ih]; field_simp
+  obtain ⟨B, hB⟩ : ∃ B : ℕ, ∀ n, |(b n : ℝ)| ≤ B := ⟨(max Bu (-Bl)).toNat, fun n => by
+    have h1 := hBu ⟨n, rfl⟩; have h2 := hBl ⟨n, rfl⟩
+    have hm := Int.self_le_toNat (max Bu (-Bl))
+    exact_mod_cast (abs_le.mpr ⟨by linarith [le_max_right Bu (-Bl)], by linarith [le_max_left Bu (-Bl)]⟩ :
+      |b n| ≤ ((max Bu (-Bl)).toNat : ℤ))⟩
+  let f (n : ℕ) : ℝ := 1 / (A n + b n)
+  have hlg (n) (hn : B ≤ n) : A n / 2 ≤ A n + b n := by
+    have h1 := Alin n
+    have h2 := (abs_le.mp (hB n)).1
+    have h3 : (B : ℝ) ≤ n := by exact_mod_cast hn
+    linarith only [h1, h2, h3]
+  have hfpos (n) (hn : B ≤ n) : 0 < f n := div_pos one_pos (by linarith [hlg n hn, Apos n])
+  have hfle (N) (hN : B ≤ N) (k : ℕ) : f (k + N) ≤ (2 / A N) * (1 / 2) ^ k := by
+    have h1 := hlg (k + N) (by omega); have h2 := Aadd N k; have h3 := Apos N; have h4 := Apos (k + N)
+    rw [add_comm k N] at h1 h4 ⊢; dsimp [f]; rw [div_le_iff₀ (by linarith)]
+    have : (2 / A N) * (1 / 2) ^ k * (A N * 2 ^ k) = 2 := by
+      have h12 : ((1 : ℝ) / 2) ^ k * 2 ^ k = 1 := by rw [← mul_pow]; norm_num
+      rw [show (2 / A N) * (1 / 2) ^ k * (A N * 2 ^ k) = 2 * (A N / A N) * (((1 : ℝ) / 2) ^ k * 2 ^ k) by ring,
+        div_self h3.ne', h12]; ring
+    nlinarith [show 0 ≤ (2 / A N) * (1 / 2) ^ k by positivity]
+  have hsum : Summable f := (summable_nat_add_iff B).mp <|
+    Summable.of_nonneg_of_le (fun k => (hfpos (k + B) (by omega)).le) (hfle B le_rfl) (summable_geometric_two.mul_left _)
+  have hsa (N) : Summable fun k => f (k + N) := (summable_nat_add_iff N).mpr hsum
+  let T (N : ℕ) : ℝ := ∑' k, f (k + N)
+  have hTr (N) : T N = f N + T (N + 1) := by
+    dsimp [T]; rw [(hsa N).tsum_eq_zero_add, zero_add]
+    congr 1; exact tsum_congr fun k => by rw [add_right_comm, add_assoc]
+  have hTnn (N) (hN : B ≤ N) : 0 ≤ T N := tsum_nonneg fun k => (hfpos (k + N) (by omega)).le
+  have hTle (N) (hN : B ≤ N) : T N ≤ 4 / A N := by
+    have := Summable.tsum_le_tsum (hfle N hN) (hsa N) (summable_geometric_two.mul_left _)
+    rw [tsum_mul_left, tsum_geometric_two] at this; exact this.trans_eq (by ring)
+  have hS (N) : ∑' n, f n = ∑ n ∈ Finset.range N, f n + T N := by
+    induction N with | zero => simp [T] | succ N ih => rw [ih, Finset.sum_range_succ, hTr N]; ring
+  rintro ⟨q, hq⟩
+  set p := q.num; set d := q.den
   have hd : (0 : ℝ) < d := by exact_mod_cast q.den_pos
-  have hqpd : (q : ℝ) = p / d := by rw [Rat.cast_def]
-  have hDne : ∀ N, D b N ≠ 0 := by
-    intro N; simp only [D]; exact Finset.prod_ne_zero_iff.mpr (fun n _ => hc n)
-  set I : ℕ → ℤ := fun N => p * D b N - d * P b N with hI
-  have hIreal : ∀ N, (I N : ℝ) = d * D b N * T N := by
-    intro N
-    have h1 := hS N
-    rw [← hq, hqpd] at h1
-    have h2 := P_cast b hc N
-    have hsum' : ∑ n ∈ Finset.range N, f n = ∑ n ∈ Finset.range N, 1 / (cZ b n : ℝ) := by
-      apply Finset.sum_congr rfl; intro n _; simp only [hf, hcR]
-    simp only [hI, Int.cast_sub, Int.cast_mul, Int.cast_natCast]
-    rw [h2, ← hsum']
-    have : T N = p / d - ∑ n ∈ Finset.range N, f n := by linarith
-    rw [this]; field_simp
-  have hIrec : ∀ N, I (N + 1) = cZ b N * I N - d * D b N := by
-    intro N; simp only [hI, P, D, Finset.prod_range_succ]; ring
-  have hDabs : ∀ N, |(D b N : ℝ)| ≤ ((B : ℝ) + 1) ^ N * (A N / 2) := by
-    intro N
+  have hDne (N) : D N ≠ 0 := Finset.prod_ne_zero_iff.mpr fun n _ => hc n
+  let I (N : ℕ) : ℤ := p * D N - d * P N
+  have hIr (N) : (I N : ℝ) = d * D N * T N := by
+    have hqf : (q : ℝ) = ∑' n, f n := by simpa [f, A] using hq
+    have h1 := hS N; rw [← hqf, Rat.cast_def] at h1
+    have h2 := Pc N
+    have h3 : ∑ n ∈ Finset.range N, f n = ∑ n ∈ Finset.range N, 1 / (cZ n : ℝ) :=
+      Finset.sum_congr rfl fun n _ => by simp only [f, cZc]
+    have h1' : (p : ℝ) = d * (∑ n ∈ Finset.range N, 1 / (cZ n : ℝ) + T N) := by
+      have hd0 : (d : ℝ) ≠ 0 := hd.ne'; rw [← h3, ← h1]; field_simp; dsimp [p, d]; ring
+    simp only [I, Int.cast_sub, Int.cast_mul, Int.cast_natCast]; linear_combination (D N : ℝ) * h1' - d * h2
+  have hIrec (N) : I (N + 1) = cZ N * I N - d * D N := by simp only [I, P, D, Finset.prod_range_succ]; ring
+  have hDabs (N) : |(D N : ℝ)| ≤ ((B : ℝ) + 1) ^ N * (A N / 2) := by
     simp only [D, Int.cast_prod, Finset.abs_prod]
-    have hpc : ((B : ℝ) + 1) ^ N = ∏ _n ∈ Finset.range N, ((B : ℝ) + 1) := by simp
-    rw [← prod_A N, hpc, ← Finset.prod_mul_distrib]
-    apply Finset.prod_le_prod (fun n _ => abs_nonneg _)
-    intro n _
-    rw [cZ_cast]
-    have := A_ge_two n
-    have hb := hB n
+    rw [← prodA N, show ((B : ℝ) + 1) ^ N = ∏ _ ∈ Finset.range N, ((B : ℝ) + 1) by simp, ← Finset.prod_mul_distrib]
+    refine Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun n _ => ?_
+    rw [cZc]; have := Age2 n; have := hB n
     calc |A n + b n| ≤ |A n| + |(b n : ℝ)| := abs_add_le _ _
-      _ ≤ A n + B := by rw [abs_of_pos (A_pos n)]; linarith
+      _ ≤ A n + B := by rw [abs_of_pos (Apos n)]; linarith
       _ ≤ ((B : ℝ) + 1) * A n := by nlinarith
-  -- growth threshold
-  set M : ℝ := 16 * ((B : ℝ) + 1) ^ 2 + 8 with hM
-  obtain ⟨N0, hN0⟩ := growth (d * (16 * (B + 1) ^ 2 + 8)) (B + 1)
-  have hgrowth : ∀ N ≥ N0, (d : ℝ) * M * ((B : ℝ) + 1) ^ N ≤ A N := by
-    intro N hN
-    have := hN0 N hN
-    have : ((d * (16 * (B + 1) ^ 2 + 8) * (B + 1) ^ N : ℕ) : ℝ) ≤ ((2 ^ (2 ^ N) : ℕ) : ℝ) := by
-      exact_mod_cast this
-    simp only [hM, A]; push_cast at this; linarith
-  set N1 := N0 + B + 1 with hN1
-  -- key step: for N ≥ N1, (c N - 1) T N = 1
-  have hkey : ∀ N, N1 ≤ N → (A N + b N - 1) * T N = 1 := by
-    intro N hN
+  let M : ℝ := 16 * ((B : ℝ) + 1) ^ 2 + 8
+  let N0 := d * (16 * (B + 1) ^ 2 + 8) + (B + 1) + 4
+  have hgr (N) (hN : N0 ≤ N) : (d : ℝ) * M * ((B : ℝ) + 1) ^ N ≤ A N := by
+    have hsq : ∀ m, 4 ≤ m → m * m ≤ 2 ^ m := fun m hm => by
+      induction m, hm using Nat.le_induction with | base => norm_num | succ k _ ih => rw [pow_succ]; nlinarith
+    have hnat : d * (16 * (B + 1) ^ 2 + 8) * (B + 1) ^ N ≤ 2 ^ (2 ^ N) := by
+      calc _ ≤ 2 ^ N * (2 ^ (B + 1)) ^ N := Nat.mul_le_mul (le_trans (by omega) Nat.lt_two_pow_self.le)
+              (Nat.pow_le_pow_left Nat.lt_two_pow_self.le N)
+        _ = 2 ^ (N + (B + 1) * N) := by rw [← pow_mul, ← pow_add]
+        _ ≤ 2 ^ (N * N) := Nat.pow_le_pow_right (by norm_num) (by
+          have : B + 2 ≤ N := by dsimp [N0] at hN; omega
+          nlinarith only [this])
+        _ ≤ 2 ^ (2 ^ N) := Nat.pow_le_pow_right (by norm_num) (hsq N (by omega))
+    have : ((d * (16 * (B + 1) ^ 2 + 8) * (B + 1) ^ N : ℕ) : ℝ) ≤ ((2 ^ (2 ^ N) : ℕ) : ℝ) := by exact_mod_cast hnat
+    simp only [M, A]; push_cast at this; linarith
+  let N1 := N0 + B + 1
+  have hkey (N) (hN : N1 ≤ N) : (A N + b N - 1) * T N = 1 := by
     have hBN : B ≤ N := by omega
-    have hx := x_bound B (A N) (A N + b N) (A (N + 1) + b (N + 1)) (b N) (b (N + 1)) (T (N + 2))
-      (A_ge_two N) (by have := A_ge_lin N; have : (B : ℝ) ≤ N := by exact_mod_cast hBN
-                       linarith)
-      rfl (by rw [A_succ]) (hB N) (hB (N + 1)) (hTnn (N + 2) (by omega))
-      (by have := hTle (N + 2) (by omega); rw [A_succ, A_succ] at this
-          calc T (N + 2) ≤ 4 / ((A N ^ 2) ^ 2) := this
-            _ = 4 / A N ^ 4 := by ring)
-    have hTN : T N = 1 / (A N + b N) + 1 / (A (N + 1) + b (N + 1)) + T (N + 2) := by
-      rw [hTrec N, hTrec (N + 1)]; simp only [hf]; ring
-    rw [← hTN] at hx
-    -- difference of I
-    have hdiff : ((I (N + 1) - I N : ℤ) : ℝ) = d * D b N * ((A N + b N - 1) * T N - 1) := by
-      rw [hIrec N]; push_cast; rw [hIreal N, cZ_cast]; ring
+    have hAv := Age2 N; have hAp := Apos N
+    have hAB : 2 * (B : ℝ) ≤ A N := by
+      have h1 := Alin N
+      have h2 : (B : ℝ) ≤ N := by exact_mod_cast hBN
+      linarith only [h1, h2]
+    obtain ⟨hb0l, hb0u⟩ := abs_le.mp (hB N); obtain ⟨hb1l, hb1u⟩ := abs_le.mp (hB (N + 1))
+    set Av := A N; set c0 := Av + b N; set c1 := Av ^ 2 + b (N + 1); set t := T (N + 2)
+    have hc0 : Av / 2 ≤ c0 := by dsimp [c0]; linarith only [hAB, hb0l]
+    have hc1 : Av ^ 2 / 2 ≤ c1 := by dsimp [c1]; nlinarith only [hAv, hAB, hb1l]
+    have hc0p : 0 < c0 := by linarith only [hAp, hc0]
+    have hc1p : 0 < c1 := by nlinarith only [hAp, hc1]
+    have ht0 : 0 ≤ t := hTnn (N + 2) (by omega)
+    have ht1 : t ≤ 4 / Av ^ 4 := by
+      have := hTle (N + 2) (by omega); rw [Asuc, Asuc] at this
+      exact this.trans_eq (by ring)
+    have hTN : T N = 1 / c0 + 1 / c1 + t := by rw [hTr N, hTr (N + 1)]; dsimp [f, c0, c1, Av, t]; rw [Asuc]; ring
+    have hx : |(c0 - 1) * T N - 1| ≤ M / Av ^ 2 := by
+      rw [hTN, show (c0 - 1) * (1 / c0 + 1 / c1 + t) - 1 = (c0 ^ 2 - c0 - c1) / (c0 * c1) + (c0 - 1) * t by
+        have := hc0p.ne'; have := hc1p.ne'; field_simp; ring]
+      have hnum : |c0 ^ 2 - c0 - c1| ≤ 4 * ((B : ℝ) + 1) ^ 2 * Av := by
+        rw [abs_le, show c0 ^ 2 - c0 - c1 = 2 * Av * b N + (b N : ℝ) ^ 2 - Av - b N - b (N + 1) by dsimp [c0, c1]; ring]
+        have hBn : (0 : ℝ) ≤ B := by positivity
+        have h1 : Av * b N ≤ Av * B := by nlinarith only [hAp, hb0u]
+        have h2 : -(Av * B) ≤ Av * b N := by nlinarith only [hAp, hb0l]
+        have h3 : (b N : ℝ) ^ 2 ≤ (B : ℝ) ^ 2 := by nlinarith only [hb0l, hb0u]
+        have h4 : (B : ℝ) ≤ B * Av := by nlinarith only [hBn, hAv]
+        have h5 : (B : ℝ) ^ 2 ≤ B ^ 2 * Av := by nlinarith only [hBn, hAv]
+        constructor <;> nlinarith only [h1, h2, h3, h4, h5, hAv, hb0l, hb0u, hb1l, hb1u, hBn, sq_nonneg (b N : ℝ)]
+      have hden : Av ^ 3 / 4 ≤ c0 * c1 := by
+        have := mul_le_mul hc0 hc1 (by positivity) hc0p.le
+        linarith only [this, show Av / 2 * (Av ^ 2 / 2) = Av ^ 3 / 4 by ring]
+      have ht1' : |(c0 ^ 2 - c0 - c1) / (c0 * c1)| ≤ 16 * ((B : ℝ) + 1) ^ 2 / Av ^ 2 := by
+        rw [abs_div, abs_of_pos (mul_pos hc0p hc1p), div_le_div_iff₀ (mul_pos hc0p hc1p) (by positivity)]
+        calc |c0 ^ 2 - c0 - c1| * Av ^ 2 ≤ 4 * ((B : ℝ) + 1) ^ 2 * Av * Av ^ 2 := by gcongr
+          _ = 16 * ((B : ℝ) + 1) ^ 2 * (Av ^ 3 / 4) := by ring
+          _ ≤ 16 * ((B : ℝ) + 1) ^ 2 * (c0 * c1) := by gcongr
+      have ht2' : |(c0 - 1) * t| ≤ 8 / Av ^ 2 := by
+        rw [abs_of_nonneg (mul_nonneg (by linarith only [hAv, hc0]) ht0)]
+        have h4 : 2 * Av * (4 / Av ^ 4) ≤ 8 / Av ^ 2 := by
+          rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
+          have h3 : 2 * Av * 4 * Av ^ 2 = 8 * Av ^ 3 := by ring
+          have h4' : Av ^ 4 = Av * Av ^ 3 := by ring
+          nlinarith only [hAv, h3, h4', pow_nonneg hAp.le 3]
+        exact (mul_le_mul (show c0 - 1 ≤ 2 * Av by dsimp [c0]; linarith only [hAv, hAB, hb0u]) ht1 ht0 (by positivity)).trans h4
+      exact (abs_add_le _ _).trans <| (add_le_add ht1' ht2').trans_eq (by dsimp [M]; ring)
+    have hdiff : ((I (N + 1) - I N : ℤ) : ℝ) = d * D N * ((c0 - 1) * T N - 1) := by
+      rw [hIrec N]; push_cast; rw [hIr N, cZc]; ring
     have hlt : |((I (N + 1) - I N : ℤ) : ℝ)| < 1 := by
       rw [hdiff, abs_mul, abs_mul, abs_of_pos hd]
-      have hg := hgrowth N (by omega)
-      have hAp := A_pos N
-      have hDa := hDabs N
-      have hxa : 0 ≤ |(A N + b N - 1) * T N - 1| := abs_nonneg _
-      calc (d : ℝ) * |(D b N : ℝ)| * |(A N + b N - 1) * T N - 1|
-          ≤ d * (((B : ℝ) + 1) ^ N * (A N / 2)) * (M / A N ^ 2) := by
-            apply mul_le_mul (mul_le_mul_of_nonneg_left hDa hd.le) hx hxa (by positivity)
-        _ = (d * M * ((B : ℝ) + 1) ^ N) / A N / 2 := by field_simp
-        _ ≤ A N / A N / 2 := by gcongr
+      calc (d : ℝ) * |(D N : ℝ)| * |(c0 - 1) * T N - 1|
+          ≤ d * (((B : ℝ) + 1) ^ N * (Av / 2)) * (M / Av ^ 2) :=
+            mul_le_mul (mul_le_mul_of_nonneg_left (hDabs N) hd.le) hx (abs_nonneg _) (by positivity)
+        _ = (d * M * ((B : ℝ) + 1) ^ N) / Av / 2 := by field_simp
+        _ ≤ Av / Av / 2 := by gcongr; exact hgr N (by omega)
         _ < 1 := by rw [div_self hAp.ne']; norm_num
     have hz : I (N + 1) - I N = 0 := by
-      have h' : |I (N + 1) - I N| < 1 := by
-        have : ((|I (N + 1) - I N| : ℤ) : ℝ) < ((1 : ℤ) : ℝ) := by push_cast; simpa using hlt
-        exact_mod_cast this
+      have h' : |I (N + 1) - I N| < 1 := by exact_mod_cast (by push_cast; simpa using hlt : ((|I (N + 1) - I N| : ℤ) : ℝ) < ((1 : ℤ) : ℝ))
       rw [abs_lt] at h'; omega
-    have : (d : ℝ) * D b N * ((A N + b N - 1) * T N - 1) = 0 := by
-      rw [← hdiff, hz]; simp
-    have hdD : (d : ℝ) * D b N ≠ 0 := mul_ne_zero hd.ne' (by exact_mod_cast hDne N)
-    have := (mul_eq_zero.mp this).resolve_left hdD
-    linarith
-  -- contradiction
-  have k0 := hkey N1 le_rfl
-  have k1 := hkey (N1 + 1) (by omega)
-  have hr := hTrec N1
-  have hc0 := hlarge N1 (by omega)
-  have hc1 := hlarge (N1 + 1) (by omega)
-  have hA4 := A_ge_two N1
-  have hA1 : A (N1 + 1) = A N1 ^ 2 := A_succ N1
-  have hc0' : A N1 + b N1 - 1 ≠ 0 := by intro h; rw [h] at k0; simp at k0
-  have hc1' : A (N1 + 1) + b (N1 + 1) - 1 ≠ 0 := by intro h; rw [h] at k1; simp at k1
-  have hcn0 := hcne N1
-  have hT0 : T N1 = 1 / (A N1 + b N1 - 1) := by field_simp; linarith
-  have hT1 : T (N1 + 1) = 1 / (A (N1 + 1) + b (N1 + 1) - 1) := by field_simp; linarith
-  rw [hT0, hT1] at hr
-  simp only [hf] at hr
-  field_simp at hr
-  rw [hA1] at hr
-  -- hr : polynomial identity
-  have hg := hgrowth N1 (by omega)
-  have hpow : (1 : ℝ) ≤ ((B : ℝ) + 1) ^ N1 := one_le_pow₀ (by linarith [(Nat.cast_nonneg B : (0:ℝ) ≤ B)])
-  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast q.den_pos
+    have h0' : (d : ℝ) * D N * ((c0 - 1) * T N - 1) = 0 := by rw [← hdiff, hz]; simp
+    have hdD : (d : ℝ) * D N ≠ 0 := mul_ne_zero hd.ne' (by exact_mod_cast hDne N)
+    linarith only [(mul_eq_zero.mp h0').resolve_left hdD]
+  have k0 := hkey N1 le_rfl; have k1 := hkey (N1 + 1) (by omega); have hr := hTr N1
+  have hc0' : A N1 + b N1 - 1 ≠ 0 := fun h => by rw [h] at k0; simp at k0
+  have hc1' : A (N1 + 1) + b (N1 + 1) - 1 ≠ 0 := fun h => by rw [h] at k1; simp at k1
+  have hcn0 : A N1 + b N1 ≠ 0 := by rw [← cZc]; exact_mod_cast hc N1
+  rw [show T N1 = 1 / (A N1 + b N1 - 1) by field_simp; linarith,
+      show T (N1 + 1) = 1 / (A (N1 + 1) + b (N1 + 1) - 1) by field_simp; linarith] at hr
+  dsimp [f] at hr; field_simp at hr; rw [Asuc] at hr
+  have key : A N1 * (2 * b N1 - 1) = b (N1 + 1) - 1 - (b N1) ^ 2 + b N1 := by linear_combination -hr
   have hMbig : M ≤ A N1 := by
+    have hpow : (1 : ℝ) ≤ ((B : ℝ) + 1) ^ N1 := one_le_pow₀ (by linarith [Nat.cast_nonneg (α := ℝ) B])
+    have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast q.den_pos
     have : M ≤ (d : ℝ) * M * ((B : ℝ) + 1) ^ N1 := by
-      have hM0 : 0 ≤ M := by positivity
+      have : 0 ≤ M := by positivity
       nlinarith [mul_le_mul hd1 hpow zero_le_one (by linarith)]
-    linarith
-  have hb0 := abs_le.mp (hB N1)
-  have hb1 := abs_le.mp (hB (N1 + 1))
+    linarith [hgr N1 (by omega)]
+  have hb0 := abs_le.mp (hB N1); have hb1 := abs_le.mp (hB (N1 + 1))
   have hBn : (0 : ℝ) ≤ B := by positivity
-  have key : A N1 * (2 * b N1 - 1) = b (N1 + 1) - 1 - (b N1) ^ 2 + b N1 := by
-    linear_combination -hr
-  have hb0sq : ((b N1 : ℝ)) ^ 2 ≤ (B : ℝ) ^ 2 := by nlinarith
-  have hMv : M = 16 * ((B : ℝ) + 1) ^ 2 + 8 := hM
-  have hApos := A_pos N1
+  have hb0sq : ((b N1 : ℝ)) ^ 2 ≤ (B : ℝ) ^ 2 := by nlinarith only [hb0]
+  have hAp := Apos N1
+  have hsq : ((B : ℝ) + 1) ^ 2 = B ^ 2 + 2 * B + 1 := by ring
   rcases le_or_gt (b N1) 0 with hneg | hpos
   · have h1 : (b N1 : ℝ) ≤ 0 := by exact_mod_cast hneg
-    have h2 : A N1 * (2 * b N1 - 1 + 1) ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos hApos.le (by linarith)
-    have h3 : A N1 * (2 * b N1 - 1) ≤ - A N1 := by linarith
-    have h4 : -((B : ℝ) + 1) ^ 2 ≤ b (N1 + 1) - 1 - (b N1) ^ 2 + b N1 := by
-      have : ((B : ℝ) + 1) ^ 2 = B ^ 2 + 2 * B + 1 := by ring
-      linarith [hb0.1, hb1.1]
-    have : (0 : ℝ) ≤ ((B : ℝ) + 1) ^ 2 := by positivity
-    linarith
+    have : A N1 * (2 * b N1 - 1 + 1) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hAp.le (by linarith only [h1])
+    nlinarith only [this, key, hMbig, hb0, hb1, hb0sq, hBn, hsq, show M = 16 * ((B : ℝ) + 1) ^ 2 + 8 from rfl]
   · have h1 : (1 : ℝ) ≤ b N1 := by exact_mod_cast hpos
-    have h2 : 0 ≤ A N1 * (2 * b N1 - 1 - 1) :=
-      mul_nonneg hApos.le (by linarith)
-    have h3 : A N1 ≤ A N1 * (2 * b N1 - 1) := by linarith
-    have h4 : b (N1 + 1) - 1 - (b N1) ^ 2 + b N1 ≤ ((B : ℝ) + 1) ^ 2 := by
-      have : ((B : ℝ) + 1) ^ 2 = B ^ 2 + 2 * B + 1 := by ring
-      have : (0 : ℝ) ≤ (b N1) ^ 2 := sq_nonneg _
-      linarith [hb0.2, hb1.2]
-    have : (0 : ℝ) ≤ ((B : ℝ) + 1) ^ 2 := by positivity
-    linarith
-
-end OMA264
-
-theorem OMA.solution : type_of% @Erdos264.erdos_264.variants.example := by
-  intro b hbu hbl h0 _
-  have hc : ∀ n, OMA264.cZ b n ≠ 0 := by
-    intro n h
-    apply h0
-    exact ⟨n, by simpa [OMA264.cZ] using h⟩
-  have := OMA264.main b hbu hbl hc
-  simpa [OMA264.A] using this
+    have : 0 ≤ A N1 * (2 * b N1 - 1 - 1) := mul_nonneg hAp.le (by linarith only [h1])
+    nlinarith only [this, key, hMbig, hb0, hb1, hb0sq, hBn, hsq, show M = 16 * ((B : ℝ) + 1) ^ 2 + 8 from rfl]

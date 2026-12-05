@@ -1,0 +1,670 @@
+import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1
+import Mathlib
+
+/-!
+# Valuation Boost, Kernel Band Tightening, and 126943 Split for the 8191-16381 Branch
+
+In the thin-kernel branch with `8191 ∣ n` and `16381 ∣ n`, the prime `193` divides
+`2 ^ 48 + 1` yet lies below both the kernel threshold `25000` and the simple-prime
+exclusion bound `68378`, ruling out `padicValNat 2 n = 48` and boosting the 2-adic
+lower bound to `64`. Furthermore, abundancy excludes `126943` and `131071` from
+being simultaneously simple, and extending the `8191` chain through `16381` up to
+`33548287` eliminates the sub-band `∏ (1 + 5 / z) ≤ 1000001 / 1000000` via the
+master weight inequality, leaving `1000001 / 1000000 < ∏ (1 + 5 / z) ≤ 5001 / 5000`
+split into `126943 ∣ n` and `¬ 126943 ∣ n`.
+-/
+
+namespace OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2
+
+def H1 : Prop :=
+  ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → ¬ Squarefree (n / 2 ^ padicValNat 2 n) →
+    ∀ S : Finset ℕ, (∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n) →
+    (∀ z ∈ S, 128 ≤ z ∧ S.card + 3 ≤ z) →
+    ∏ z ∈ S, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ))) ≤ 2101 / 2097 →
+    4 ∣ padicValNat 2 n → 3 ∣ n → 5 ∣ n → 7 ∣ n → 19 ∣ n →
+    (∀ N : Finset ℕ, S ⊆ N → (∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z) →
+      ∏ z ∈ N, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (N.card : ℚ))) ≤ 2101 / 2097 →
+      (∃ z ∈ N, z ∣ 2 ^ padicValNat 2 n + 1 ∧ z % 3 = 2) ∧
+      ∀ z ∈ N, z % 3 = 2 → Even (n.factorization z)) →
+    16 ∣ padicValNat 2 n → padicValNat 2 n % 64 ≠ 32 →
+    31 ∣ n → 223 ∣ n → 607 ∣ n → 3967 ∣ n → 64 ≤ padicValNat 2 n →
+    1000001 / 1000000 < ∏ z ∈ S, (1 + 5 / (z : ℚ)) →
+    ∏ z ∈ S, (1 + 5 / (z : ℚ)) ≤ 5001 / 5000 → (∀ z ∈ S, 25000 ≤ z) →
+    8191 ∣ n → ¬ 7933 ∣ n → 16381 ∣ n → ¬ 19423 ∣ n → 126943 ∣ n →
+    (∀ q : ℕ, q.Prime → q ∣ n → ¬ q ^ 2 ∣ n → q < 68378 →
+      q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 607 ∨ q = 3967 ∨
+        q = 8191 ∨ q = 16381) →
+    padicValNat 2 n ≤ A
+
+def H2 : Prop :=
+  ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → ¬ Squarefree (n / 2 ^ padicValNat 2 n) →
+    ∀ S : Finset ℕ, (∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n) →
+    (∀ z ∈ S, 128 ≤ z ∧ S.card + 3 ≤ z) →
+    ∏ z ∈ S, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ))) ≤ 2101 / 2097 →
+    4 ∣ padicValNat 2 n → 3 ∣ n → 5 ∣ n → 7 ∣ n → 19 ∣ n →
+    (∀ N : Finset ℕ, S ⊆ N → (∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z) →
+      ∏ z ∈ N, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (N.card : ℚ))) ≤ 2101 / 2097 →
+      (∃ z ∈ N, z ∣ 2 ^ padicValNat 2 n + 1 ∧ z % 3 = 2) ∧
+      ∀ z ∈ N, z % 3 = 2 → Even (n.factorization z)) →
+    16 ∣ padicValNat 2 n → padicValNat 2 n % 64 ≠ 32 →
+    31 ∣ n → 223 ∣ n → 607 ∣ n → 3967 ∣ n → 64 ≤ padicValNat 2 n →
+    1000001 / 1000000 < ∏ z ∈ S, (1 + 5 / (z : ℚ)) →
+    ∏ z ∈ S, (1 + 5 / (z : ℚ)) ≤ 5001 / 5000 → (∀ z ∈ S, 25000 ≤ z) →
+    8191 ∣ n → ¬ 7933 ∣ n → 16381 ∣ n → ¬ 19423 ∣ n → ¬ 126943 ∣ n →
+    (∀ q : ℕ, q.Prime → q ∣ n → ¬ q ^ 2 ∣ n → q < 68378 →
+      q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 607 ∨ q = 3967 ∨
+        q = 8191 ∨ q = 16381) →
+    padicValNat 2 n ≤ A
+
+section Helpers
+
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C7
+  OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C9
+  OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C11
+  OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C16
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1.Erdos1052C17
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1.Erdos1052C19
+
+lemma ge_5000000 {N : Finset ℕ} (hN0 : ∀ z ∈ N, z ≠ 0)
+    (hY : ∏ z ∈ N, (1 + 5 / (z : ℚ)) ≤ 1000001 / 1000000) : ∀ z ∈ N, 5000000 ≤ z := by
+  intro z hz
+  have h1 : ∏ w ∈ ({z} : Finset ℕ), (1 + 5 / (w : ℚ)) ≤ ∏ w ∈ N, (1 + 5 / (w : ℚ)) :=
+    Finset.prod_le_prod_of_subset_of_one_le (Finset.singleton_subset_iff.mpr hz)
+      (fun w _ => by positivity)
+      (fun w _ _ => by
+        have : (0 : ℚ) ≤ 5 / (w : ℚ) := by positivity
+        linarith)
+  rw [Finset.prod_singleton] at h1
+  by_contra hlt
+  have hz' : (z : ℚ) ≤ 4999999 := by exact_mod_cast (by omega : z ≤ 4999999)
+  have hzpos : (0 : ℚ) < z := by exact_mod_cast Nat.pos_of_ne_zero (hN0 z hz)
+  have : (5 : ℚ) / 4999999 ≤ 5 / (z : ℚ) := div_le_div_of_nonneg_left (by norm_num) hzpos hz'
+  linarith
+
+lemma prod_recip_5000000 {N : Finset ℕ} (hN : ∀ z ∈ N, 5000000 ≤ z)
+    (hY : ∏ z ∈ N, (1 + 5 / (z : ℚ)) ≤ 1000001 / 1000000) :
+    ∏ z ∈ N, ((z : ℚ) / ((z : ℚ) - 1)) ≤ 1 + 1 / 4999999 := by
+  have hprod : ∏ z ∈ N, ((z : ℚ) / ((z : ℚ) - 1)) ≤
+      ∏ z ∈ N, (1 + 1 / 5 * (5000000 / 4999999) * (5 / (z : ℚ))) := by
+    refine Finset.prod_le_prod (fun z hz => ?_) (fun z hz => ?_)
+    · have : (5000000 : ℚ) ≤ z := by exact_mod_cast hN z hz
+      exact div_nonneg (by linarith) (by linarith)
+    · have h : (5000000 : ℚ) ≤ z := by exact_mod_cast hN z hz
+      have e : (1 : ℚ) / 5 * (5000000 / 4999999) * (5 / (z : ℚ)) = 5000000 / (4999999 * (z : ℚ)) := by
+        field_simp
+      rw [e, div_le_iff₀ (by linarith)]
+      have : (1 + 5000000 / (4999999 * (z : ℚ))) * ((z : ℚ) - 1) = (z : ℚ) - 1 + 5000000 / 4999999 -
+          5000000 / (4999999 * (z : ℚ)) := by
+        field_simp
+        ring
+      rw [this]
+      have : 5000000 / (4999999 * (z : ℚ)) ≤ 1 / 4999999 := by
+        rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+        linarith
+      linarith
+  have hL2 := prod_one_add_mul_le N (fun z => 5 / (z : ℚ)) (1 / 5 * (5000000 / 4999999))
+    (by norm_num) (by norm_num) (fun z _ => by positivity)
+  have hfin := hprod.trans hL2
+  have h0 : (0 : ℚ) ≤ 1 / 5 * (5000000 / 4999999) := by norm_num
+  have := mul_le_mul_of_nonneg_left (show ∏ z ∈ N, (1 + 5 / (z : ℚ)) - 1 ≤ 1000001 / 1000000 - 1 by
+    linarith) h0
+  linarith
+
+lemma sumD_thin5000000 {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 5000000 ≤ z)
+    (hY : ∏ z ∈ N, (1 + 5 / (z : ℚ)) ≤ 1000001 / 1000000) (U : Finset ℕ)
+    (hU : ∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ N) :
+    ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤
+      4 / 3 * (15000000 / 14999996) * (1 / 4999999) := by
+  have hUge : ∀ u ∈ U, 5000000 ≤ u := fun u hu' => by
+    obtain ⟨h0, h1, hr⟩ := hU u hu'
+    have hmem := hr _ (Nat.minFac_prime h1) (Nat.minFac_dvd u)
+    have := (hN _ hmem).2
+    have := Nat.minFac_le (Nat.pos_of_ne_zero h0)
+    omega
+  have hstep : ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤
+      ∑ u ∈ U, 4 / 3 * (15000000 / 14999996) * (1 / (u : ℚ)) := by
+    refine Finset.sum_le_sum fun u hu' => ?_
+    have h := xw_le (c := 5000000) (by norm_num) (hUge u hu')
+    norm_num at h ⊢
+    exact h
+  rw [← Finset.mul_sum] at hstep
+  have hσ : ∑ u ∈ U, 1 / (u : ℚ) ≤ 1 / 4999999 := by
+    have h1U : 1 ∉ U := fun h => (hU 1 h).2.1 rfl
+    have hs := smooth_recip N (fun z hz => (hN z hz).1) (insert 1 U) (fun u hu' => by
+      rcases Finset.mem_insert.mp hu' with rfl | hu'
+      · exact ⟨one_ne_zero, fun r hr hd => absurd (Nat.le_of_dvd one_pos hd) (by
+          have := hr.two_le; omega)⟩
+      · exact ⟨(hU u hu').1, (hU u hu').2.2⟩)
+    rw [Finset.sum_insert h1U] at hs
+    simp only [Nat.cast_one, div_one] at hs
+    have hp := prod_recip_5000000 (fun z hz => (hN z hz).2) hY
+    linarith
+  have h0 : (0 : ℚ) ≤ 4 / 3 * (15000000 / 14999996) := by norm_num
+  have := mul_le_mul_of_nonneg_left hσ h0
+  linarith
+
+lemma m_ge_64_16381 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
+    (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
+    (E : (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * K * ∏ p ∈ P, p)
+    (hm48 : 48 ≤ m) (h16 : 16 ∣ m) (h193N : 193 ∉ N) (h193P : 193 ∉ P) :
+    64 ≤ m := by
+  have hm_ne : m ≠ 48 := by
+    rintro rfl
+    have hd193 : 193 ∣ 2 ^ 48 + 1 := by decide
+    have hd_rhs : 193 ∣ 2 ^ 49 * K * ∏ p ∈ P, p := by
+      rw [← E]
+      exact (hd193.mul_right K').mul_right _
+    have hp193 : Nat.Prime 193 := by norm_num
+    rcases hp193.dvd_mul.mp hd_rhs with hleft | hprod
+    · rcases hp193.dvd_mul.mp hleft with hpow | hKd
+      · have h2 : 193 ∣ 2 := hp193.dvd_of_dvd_pow hpow
+        norm_num at h2
+      · exact h193N (hK 193 hp193 hKd)
+    · obtain ⟨p, hpP, hdp⟩ := (hp193.prime.dvd_finsetProd_iff _).mp hprod
+      have heq : 193 = p := (Nat.prime_dvd_prime_iff_eq hp193 (hP p hpP).1).mp hdp
+      exact h193P (heq ▸ hpP)
+  omega
+
+lemma excl_126943_131071 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
+    (hN : ∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z)
+    (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N) (hKK1 : K ≤ K')
+    (E : (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * K * ∏ p ∈ P, p)
+    (m3 : 3 ∈ P) (m5 : 5 ∈ P) (m7 : 7 ∈ P) (m19 : 19 ∈ P) (m31 : 31 ∈ P)
+    (h223 : 223 ∈ P) (h607 : 607 ∈ P) (h3967 : 3967 ∈ P) (h8191 : 8191 ∈ P)
+    (h16 : 16381 ∈ P) (h126 : 126943 ∈ P) (h131 : 131071 ∈ P) : False := by
+  have hA : ({3, 5, 7, 19, 31, 223, 607, 3967, 8191, 16381, 126943, 131071} : Finset ℕ) ⊆ P := by
+    intro x hx
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact m3
+    · exact m5
+    · exact m7
+    · exact m19
+    · exact m31
+    · exact h223
+    · exact h607
+    · exact h3967
+    · exact h8191
+    · exact h16
+    · exact h126
+    · exact h131
+  have h := S_abund hP (K_pos hN hK) hKK1 E hA
+  have e1 : ∏ p ∈ ({3, 5, 7, 19, 31, 223, 607, 3967, 8191, 16381, 126943, 131071} : Finset ℕ), (p + 1) =
+      148280292510988679803154737397760 := by decide
+  have e2 : ∏ p ∈ ({3, 5, 7, 19, 31, 223, 607, 3967, 8191, 16381, 126943, 131071} : Finset ℕ), p =
+      74140080835517103888998305782945 := by decide
+  rw [e1, e2] at h
+  omega
+
+lemma T16381_13215 {p : ℕ} (hp : p.Prime) (hd : 16381 ∣ p + 1) (hsq : ¬ 16381 * 16381 ∣ p + 1)
+    (hgap : ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ p + 1 → r = 16381 ∨ 13215 ≤ r) :
+    33548287 ≤ p := by
+  by_contra hlt
+  have hp2 : p ≠ 2 := by rintro rfl; norm_num at hd
+  obtain ⟨e, m, hmo, hj⟩ := split_odd hp hp2 (by norm_num) hd
+  have he0 : 1 ≤ 2 ^ e := Nat.one_le_two_pow
+  by_cases hm1 : m = 1
+  · subst hm1; rw [mul_one] at hj
+    have hlt2 : 2 ^ e < 2 ^ 10 := by generalize 2 ^ e = t at hj; norm_num; omega
+    have he : e < 10 := (Nat.pow_lt_pow_iff_right (by norm_num)).mp hlt2
+    obtain rfl : p = 2 * 16381 * 2 ^ e - 1 := by omega
+    clear hj hd hsq hgap hlt hp2 hmo he0 hlt2
+    interval_cases e
+    · exact absurd hp (not_prime_of_mul (a := 181) (b := 181) (by norm_num) (by norm_num) (by norm_num))
+    · exact absurd hp (not_prime_of_mul (a := 3) (b := 21841) (by norm_num) (by norm_num) (by norm_num))
+    · exact absurd hp (not_prime_of_mul (a := 7) (b := 18721) (by norm_num) (by norm_num) (by norm_num))
+    · exact absurd hp (not_prime_of_mul (a := 3) (b := 87365) (by norm_num) (by norm_num) (by norm_num))
+    · exact absurd hp (not_prime_of_mul (a := 19) (b := 27589) (by norm_num) (by norm_num) (by norm_num))
+    · exact absurd hp (not_prime_of_mul (a := 3) (b := 349461) (by norm_num) (by norm_num) (by norm_num))
+    · exact absurd hp (not_prime_of_mul (a := 233) (b := 8999) (by norm_num) (by norm_num) (by norm_num))
+    · exact absurd hp (not_prime_of_mul (a := 3) (b := 1397845) (by norm_num) (by norm_num) (by norm_num))
+    · exact absurd hp (not_prime_of_mul (a := 7) (b := 1198153) (by norm_num) (by norm_num) (by norm_num))
+    · exact absurd hp (not_prime_of_mul (a := 3) (b := 5591381) (by norm_num) (by norm_num) (by norm_num))
+  · obtain ⟨r, k, hr, hr2, rfl, hk⟩ := odd_prime_factor hmo hm1
+    have hrp : r ∣ p + 1 := ⟨2 * 16381 * 2 ^ e * k, by rw [hj]; ring⟩
+    have hrk : r ≤ 2 ^ e * (r * k) :=
+      le_trans (Nat.le_mul_of_pos_right r hk) (Nat.le_mul_of_pos_left _ he0)
+    rcases hgap r hr hr2 hrp with h | h
+    · subst h; exact hsq ⟨2 * 2 ^ e * k, by rw [hj]; ring⟩
+    · generalize 2 ^ e * (r * k) = t at hj hrk; omega
+
+lemma node_16381_no126 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
+    (hPN : ∀ p ∈ P, p ∉ N)
+    (hN : ∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z)
+    (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
+    (hKr : (K' : ℚ) / K ≤ 1 + 1 / (125000 * 5000)) (hKK1 : K ≤ K')
+    (hNb : ∀ z ∈ N, 2100 ≤ z) (hN25 : ∀ z ∈ N, 25000 ≤ z)
+    (hD : ∀ U : Finset ℕ, (∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ N) →
+      ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤
+        4 / 3 * (15000000 / 14999996) * (1 / 4999999))
+    (E : (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * K * ∏ p ∈ P, p) (hm : 48 ≤ m)
+    (T3 : ∀ p ∈ P, 3 ∣ p + 1 → p = 5) (T5 : ∀ p ∈ P, 5 ∣ p + 1 → p = 19)
+    (h127 : 127 ∉ P)
+    (m3 : 3 ∈ P) (m5 : 5 ∈ P) (m7 : 7 ∈ P) (m19 : 19 ∈ P) (m31 : 31 ∈ P)
+    (h223 : 223 ∈ P) (h607 : 607 ∈ P) (h3967 : 3967 ∈ P) (h8191 : 8191 ∈ P)
+    (h16381 : 16381 ∈ P) (h19423 : 19423 ∉ P) (h126 : 126943 ∉ P) :
+    False := by
+  obtain ⟨S1, -, S2, -, -, S4b, -, -⟩ := facts hP hK E
+  have h3967N : 3967 ∉ N := fun h => by have := hN25 3967 h; omega
+  have h8191N : 8191 ∉ N := fun h => by have := hN25 8191 h; omega
+  have h16381N : 16381 ∉ N := fun h => by have := hN25 16381 h; omega
+  have T7 : ∀ p ∈ P, 7 ∣ p + 1 → p = 223 := fun p hp hd =>
+    S2 7 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp 223 h223 hd (by norm_num)
+  have T19 : ∀ p ∈ P, 19 ∣ p + 1 → p = 607 := fun p hp hd =>
+    S2 19 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp 607 h607 hd (by norm_num)
+  have T31 : ∀ p ∈ P, 31 ∣ p + 1 → p = 3967 := fun p hp hd =>
+    S2 31 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp 3967 h3967 hd (by norm_num)
+  have T8191 : ∀ p ∈ P, 8191 ∣ p + 1 → p = 16381 := fun p hp hd =>
+    S2 8191 (by norm_num) (by norm_num) h8191N p hp 16381 h16381 hd (by norm_num)
+  have gap := gap9_8191 hP hN hK hKK1 E m3 m5 m7 m19 m31 h223 h607 h3967 h8191
+  have fac : ∀ p ∈ P, ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ p + 1 →
+      25000 ≤ r ∨ (r ∉ N ∧ (r = 3 ∨ r = 5 ∨ r = 7 ∨ r = 19 ∨ r = 31 ∨ r = 223 ∨ r = 607 ∨
+        r = 3967 ∨ r = 8191 ∨ 13215 ≤ r)) := by
+    intro p hp r hr hr2 hrd
+    by_cases hrN : r ∈ N
+    · exact Or.inl (hN25 r hrN)
+    · right
+      refine ⟨hrN, ?_⟩
+      have hrP := S1 r hr hr2 hrN p hp hrd
+      by_cases e3 : r = 3; · exact Or.inl e3
+      by_cases e5 : r = 5; · exact Or.inr (Or.inl e5)
+      by_cases e7 : r = 7; · exact Or.inr (Or.inr (Or.inl e7))
+      by_cases e19 : r = 19; · exact Or.inr (Or.inr (Or.inr (Or.inl e19)))
+      by_cases e31 : r = 31; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e31))))
+      by_cases e223 : r = 223; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e223)))))
+      by_cases e607 : r = 607; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e607))))))
+      by_cases e3967 : r = 3967; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e3967)))))))
+      by_cases e8191 : r = 8191; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e8191))))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (gap r hrP e3 e5 e7 e19 e31 e223 e607 e3967 e8191)))))))))
+  obtain ⟨β, hβ⟩ : ∃ β : ℕ → ℚ, ∀ p : ℕ, β p =
+      if p = 3 then 4 / 3 * (6 / 5 * (20 / 19 * (608 / 607 * (9943874 / 9943872)))) else
+      if p = 5 then 6 / 5 * (20 / 19 * (608 / 607 * (9943874 / 9943872))) else
+      if p = 19 then 20 / 19 * (608 / 607 * (9943874 / 9943872)) else
+      if p = 607 then 608 / 607 * (9943874 / 9943872) else
+      if p = 7 then 8 / 7 * (224 / 223 * (1769282 / 1769280)) else
+      if p = 223 then 224 / 223 * (1769282 / 1769280) else
+      if p = 31 then 32 / 31 * (3968 / 3967 * (2031104 / 2031102)) else
+      if p = 3967 then 3968 / 3967 * (2031104 / 2031102) else
+      if p = 127 then 1 else
+      if p = 8191 then 8192 / 8191 * (16382 / 16381 * (33548288 / 33548286)) else
+      if p = 16381 then 16382 / 16381 * (33548288 / 33548286) else
+      if p = 131071 then 131072 / 131071 * (4194272 / 4194270) else
+      if p = 524287 then 524288 / 524287 * (1048574 / 1048572) else
+      ((p : ℚ) + 1) / ((p : ℚ) - 1) := ⟨_, fun _ => rfl⟩
+  have b3 : β 3 = 4 / 3 * (6 / 5 * (20 / 19 * (608 / 607 * (9943874 / 9943872)))) := by rw [hβ]; norm_num
+  have b5 : β 5 = 6 / 5 * (20 / 19 * (608 / 607 * (9943874 / 9943872))) := by rw [hβ]; norm_num
+  have b19 : β 19 = 20 / 19 * (608 / 607 * (9943874 / 9943872)) := by rw [hβ]; norm_num
+  have b607 : β 607 = 608 / 607 * (9943874 / 9943872) := by rw [hβ]; norm_num
+  have b7 : β 7 = 8 / 7 * (224 / 223 * (1769282 / 1769280)) := by rw [hβ]; norm_num
+  have b223 : β 223 = 224 / 223 * (1769282 / 1769280) := by rw [hβ]; norm_num
+  have b31 : β 31 = 32 / 31 * (3968 / 3967 * (2031104 / 2031102)) := by rw [hβ]; norm_num
+  have b3967 : β 3967 = 3968 / 3967 * (2031104 / 2031102) := by rw [hβ]; norm_num
+  have b127 : β 127 = 1 := by rw [hβ]; norm_num
+  have b8191 : β 8191 = 8192 / 8191 * (16382 / 16381 * (33548288 / 33548286)) := by rw [hβ]; norm_num
+  have b16381 : β 16381 = 16382 / 16381 * (33548288 / 33548286) := by rw [hβ]; norm_num
+  have b131071 : β 131071 = 131072 / 131071 * (4194272 / 4194270) := by rw [hβ]; norm_num
+  have b524287 : β 524287 = 524288 / 524287 * (1048574 / 1048572) := by rw [hβ]; norm_num
+  have bd : ∀ c : ℕ, c ≠ 3 → c ≠ 5 → c ≠ 19 → c ≠ 607 → c ≠ 7 → c ≠ 223 → c ≠ 31 → c ≠ 3967 →
+      c ≠ 127 → c ≠ 8191 → c ≠ 16381 → c ≠ 131071 → c ≠ 524287 →
+      β c = ((c : ℚ) + 1) / ((c : ℚ) - 1) :=
+    fun c e3 e5 e19 e607 e7 e223 e31 e3967 e127 e8191 e16381 e131 e524 => by
+      rw [hβ, if_neg e3, if_neg e5, if_neg e19, if_neg e607, if_neg e7, if_neg e223, if_neg e31,
+        if_neg e3967, if_neg e127, if_neg e8191, if_neg e16381, if_neg e131, if_neg e524]
+  have hB : ∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
+    intro p hp
+    by_cases e3 : p = 3; · subst e3; rw [b3]; norm_num
+    by_cases e5 : p = 5; · subst e5; rw [b5]; norm_num
+    by_cases e19 : p = 19; · subst e19; rw [b19]; norm_num
+    by_cases e607 : p = 607; · subst e607; rw [b607]; norm_num
+    by_cases e7 : p = 7; · subst e7; rw [b7]; norm_num
+    by_cases e223 : p = 223; · subst e223; rw [b223]; norm_num
+    by_cases e31 : p = 31; · subst e31; rw [b31]; norm_num
+    by_cases e3967 : p = 3967; · subst e3967; rw [b3967]; norm_num
+    by_cases e127 : p = 127; · subst e127; exact absurd hp h127
+    by_cases e8191 : p = 8191; · subst e8191; rw [b8191]; norm_num
+    by_cases e16381 : p = 16381; · subst e16381; rw [b16381]; norm_num
+    by_cases e131 : p = 131071; · subst e131; rw [b131071]; norm_num
+    by_cases e524 : p = 524287; · subst e524; rw [b524287]; norm_num
+    rw [bd p e3 e5 e19 e607 e7 e223 e31 e3967 e127 e8191 e16381 e131 e524]
+    exact ⟨one_add_le_B (hP p hp).1.two_le, le_refl _⟩
+  refine masterU_48 hP hN hK hKr hNb (4 / 3 * (15000000 / 14999996) * (1 / 4999999)) (by norm_num)
+    hD E hm T3 β hB ?_ ?_ ?_ ?_ ?_ ?_
+  · intro p hp c hc hd hmin hne
+    by_cases e3 : c = 3; · subst e3; obtain rfl : p = 5 := T3 p hp hd; rw [b3, b5]; norm_num
+    by_cases e5 : c = 5; · subst e5; obtain rfl : p = 19 := T5 p hp hd; rw [b5, b19]; norm_num
+    by_cases e19 : c = 19; · subst e19; obtain rfl : p = 607 := T19 p hp hd; rw [b19, b607]; norm_num
+    by_cases e607 : c = 607
+    · subst e607
+      have hge : 9943873 ≤ p := T607_9943873 (hP p hp).1 hd
+        (S4b 607 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp)
+        (fun r hr hr2 hrd => by
+          rcases fac p hp r hr hr2 hrd with h | ⟨hrN, h⟩
+          · omega
+          · have := hmin r hr hr2 hrN hrd; omega)
+        (fun h => by
+          have := gap 1213 (h ▸ hp) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+            (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num); omega)
+        (fun h => h19423 (h ▸ hp))
+      rw [b607]
+      exact step_ge (t := 9943873) (by norm_num) hge (hB p hp).2 (by norm_num)
+    by_cases e7 : c = 7; · subst e7; obtain rfl : p = 223 := T7 p hp hd; rw [b7, b223]; norm_num
+    by_cases e223 : c = 223
+    · subst e223
+      have hge : 1769281 ≤ p := T223_1769281 (hP p hp).1 hd
+        (S4b 223 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp)
+        (fun r hr hr2 hrd => by
+          rcases fac p hp r hr hr2 hrd with h | ⟨hrN, h⟩
+          · omega
+          · have := hmin r hr hr2 hrN hrd; omega)
+        (fun h => by
+          have := gap 1783 (h ▸ hp) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+            (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num); omega)
+      rw [b223]
+      exact step_ge (t := 1769281) (by norm_num) hge (hB p hp).2 (by norm_num)
+    by_cases e31 : c = 31; · subst e31; obtain rfl : p = 3967 := T31 p hp hd; rw [b31, b3967]; norm_num
+    by_cases e3967 : c = 3967
+    · subst e3967
+      have hge : 2031103 ≤ p := T3967_2031103 (hP p hp).1 hd
+        (S4b 3967 (by norm_num) (by norm_num) h3967N p hp)
+        (fun r hr hr2 hrd => by
+          rcases fac p hp r hr hr2 hrd with h | ⟨hrN, h⟩
+          · omega
+          · have := hmin r hr hr2 hrN hrd; omega)
+        (fun h => by
+          have := gap 7933 (h ▸ hp) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+            (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num); omega)
+        (fun h => h126 (h ▸ hp))
+      rw [b3967]
+      exact step_ge (t := 2031103) (by norm_num) hge (hB p hp).2 (by norm_num)
+    by_cases e127 : c = 127; · subst e127; exact absurd hc h127
+    by_cases e8191 : c = 8191; · subst e8191; obtain rfl : p = 16381 := T8191 p hp hd; rw [b8191, b16381]; norm_num
+    by_cases e16381 : c = 16381
+    · subst e16381
+      have hge : 33548287 ≤ p := T16381_13215 (hP p hp).1 hd
+        (S4b 16381 (by norm_num) (by norm_num) h16381N p hp)
+        (fun r hr hr2 hrd => by
+          rcases fac p hp r hr hr2 hrd with h | ⟨hrN, h⟩
+          · omega
+          · have := hmin r hr hr2 hrN hrd; omega)
+      rw [b16381]
+      exact step_ge (t := 33548287) (by norm_num) hge (hB p hp).2 (by norm_num)
+    by_cases e131 : c = 131071
+    · subst e131
+      have hge : 4194271 ≤ p := T131071_13215 (hP p hp).1 hd
+        (S4b 131071 (hP 131071 hc).1 (by norm_num) (hPN 131071 hc) p hp)
+        (fun r hr hr2 hrd => by
+          rcases fac p hp r hr hr2 hrd with h | ⟨hrN, h⟩
+          · omega
+          · have := hmin r hr hr2 hrN hrd; omega)
+      rw [b131071]
+      exact step_ge (t := 4194271) (by norm_num) hge (hB p hp).2 (by norm_num)
+    by_cases e524 : c = 524287
+    · subst e524
+      have hge : 1048573 ≤ p := by
+        have := two_mul_le (hP 524287 hc).1 (by norm_num) (hP p hp).1 (hP p hp).2 hd
+        omega
+      rw [b524287]
+      exact step_ge (t := 1048573) (by norm_num) hge (hB p hp).2 (by norm_num)
+    exact absurd (bd c e3 e5 e19 e607 e7 e223 e31 e3967 e127 e8191 e16381 e131 e524) hne
+  · rw [b3, b7, b31, b127]; norm_num
+  · rw [b8191]; norm_num
+  · rw [b131071]; norm_num
+  · rw [b524287]; norm_num
+  · rw [b3, b7, b31, b127, b8191, b131071, b524287]; norm_num
+
+lemma node_16381_with126 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
+    (hPN : ∀ p ∈ P, p ∉ N)
+    (hN : ∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z)
+    (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
+    (hKr : (K' : ℚ) / K ≤ 1 + 1 / (125000 * 5000)) (hKK1 : K ≤ K')
+    (hNb : ∀ z ∈ N, 2100 ≤ z) (hN25 : ∀ z ∈ N, 25000 ≤ z)
+    (hD : ∀ U : Finset ℕ, (∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ N) →
+      ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤
+        4 / 3 * (15000000 / 14999996) * (1 / 4999999))
+    (E : (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * K * ∏ p ∈ P, p) (hm : 48 ≤ m)
+    (T3 : ∀ p ∈ P, 3 ∣ p + 1 → p = 5) (T5 : ∀ p ∈ P, 5 ∣ p + 1 → p = 19)
+    (h127 : 127 ∉ P)
+    (m3 : 3 ∈ P) (m5 : 5 ∈ P) (m7 : 7 ∈ P) (m19 : 19 ∈ P) (m31 : 31 ∈ P)
+    (h223 : 223 ∈ P) (h607 : 607 ∈ P) (h3967 : 3967 ∈ P) (h8191 : 8191 ∈ P)
+    (h16381 : 16381 ∈ P) (h126 : 126943 ∈ P) (h19423 : 19423 ∉ P) (h131 : 131071 ∉ P) :
+    False := by
+  obtain ⟨S1, -, S2, -, -, S4b, -, -⟩ := facts hP hK E
+  have h3967N : 3967 ∉ N := fun h => by have := hN25 3967 h; omega
+  have h8191N : 8191 ∉ N := fun h => by have := hN25 8191 h; omega
+  have h16381N : 16381 ∉ N := fun h => by have := hN25 16381 h; omega
+  have T7 : ∀ p ∈ P, 7 ∣ p + 1 → p = 223 := fun p hp hd =>
+    S2 7 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp 223 h223 hd (by norm_num)
+  have T19 : ∀ p ∈ P, 19 ∣ p + 1 → p = 607 := fun p hp hd =>
+    S2 19 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp 607 h607 hd (by norm_num)
+  have T31 : ∀ p ∈ P, 31 ∣ p + 1 → p = 3967 := fun p hp hd =>
+    S2 31 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp 3967 h3967 hd (by norm_num)
+  have T3967 : ∀ p ∈ P, 3967 ∣ p + 1 → p = 126943 := fun p hp hd =>
+    S2 3967 (by norm_num) (by norm_num) h3967N p hp 126943 h126 hd (by decide)
+  have T8191 : ∀ p ∈ P, 8191 ∣ p + 1 → p = 16381 := fun p hp hd =>
+    S2 8191 (by norm_num) (by norm_num) h8191N p hp 16381 h16381 hd (by norm_num)
+  have gap := gap9_8191 hP hN hK hKK1 E m3 m5 m7 m19 m31 h223 h607 h3967 h8191
+  have fac : ∀ p ∈ P, ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ p + 1 →
+      25000 ≤ r ∨ (r ∉ N ∧ (r = 3 ∨ r = 5 ∨ r = 7 ∨ r = 19 ∨ r = 31 ∨ r = 223 ∨ r = 607 ∨
+        r = 3967 ∨ r = 8191 ∨ 13215 ≤ r)) := by
+    intro p hp r hr hr2 hrd
+    by_cases hrN : r ∈ N
+    · exact Or.inl (hN25 r hrN)
+    · right
+      refine ⟨hrN, ?_⟩
+      have hrP := S1 r hr hr2 hrN p hp hrd
+      by_cases e3 : r = 3; · exact Or.inl e3
+      by_cases e5 : r = 5; · exact Or.inr (Or.inl e5)
+      by_cases e7 : r = 7; · exact Or.inr (Or.inr (Or.inl e7))
+      by_cases e19 : r = 19; · exact Or.inr (Or.inr (Or.inr (Or.inl e19)))
+      by_cases e31 : r = 31; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e31))))
+      by_cases e223 : r = 223; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e223)))))
+      by_cases e607 : r = 607; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e607))))))
+      by_cases e3967 : r = 3967; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e3967)))))))
+      by_cases e8191 : r = 8191; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e8191))))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (gap r hrP e3 e5 e7 e19 e31 e223 e607 e3967 e8191)))))))))
+  obtain ⟨β, hβ⟩ : ∃ β : ℕ → ℚ, ∀ p : ℕ, β p =
+      if p = 3 then 4 / 3 * (6 / 5 * (20 / 19 * (608 / 607 * (16043010 / 16043008)))) else
+      if p = 5 then 6 / 5 * (20 / 19 * (608 / 607 * (16043010 / 16043008))) else
+      if p = 19 then 20 / 19 * (608 / 607 * (16043010 / 16043008)) else
+      if p = 607 then 608 / 607 * (16043010 / 16043008) else
+      if p = 7 then 8 / 7 * (224 / 223 * (5893890 / 5893888)) else
+      if p = 223 then 224 / 223 * (5893890 / 5893888) else
+      if p = 31 then 32 / 31 * (3968 / 3967 * (126944 / 126943 * (16248704 / 16248702))) else
+      if p = 3967 then 3968 / 3967 * (126944 / 126943 * (16248704 / 16248702)) else
+      if p = 126943 then 126944 / 126943 * (16248704 / 16248702) else
+      if p = 127 then 1 else
+      if p = 8191 then 8192 / 8191 * (16382 / 16381 * (33548288 / 33548286)) else
+      if p = 16381 then 16382 / 16381 * (33548288 / 33548286) else
+      if p = 131071 then 1 else
+      if p = 524287 then 524288 / 524287 * (1048574 / 1048572) else
+      ((p : ℚ) + 1) / ((p : ℚ) - 1) := ⟨_, fun _ => rfl⟩
+  have b3 : β 3 = 4 / 3 * (6 / 5 * (20 / 19 * (608 / 607 * (16043010 / 16043008)))) := by rw [hβ]; norm_num
+  have b5 : β 5 = 6 / 5 * (20 / 19 * (608 / 607 * (16043010 / 16043008))) := by rw [hβ]; norm_num
+  have b19 : β 19 = 20 / 19 * (608 / 607 * (16043010 / 16043008)) := by rw [hβ]; norm_num
+  have b607 : β 607 = 608 / 607 * (16043010 / 16043008) := by rw [hβ]; norm_num
+  have b7 : β 7 = 8 / 7 * (224 / 223 * (5893890 / 5893888)) := by rw [hβ]; norm_num
+  have b223 : β 223 = 224 / 223 * (5893890 / 5893888) := by rw [hβ]; norm_num
+  have b31 : β 31 = 32 / 31 * (3968 / 3967 * (126944 / 126943 * (16248704 / 16248702))) := by rw [hβ]; norm_num
+  have b3967 : β 3967 = 3968 / 3967 * (126944 / 126943 * (16248704 / 16248702)) := by rw [hβ]; norm_num
+  have b126 : β 126943 = 126944 / 126943 * (16248704 / 16248702) := by rw [hβ]; norm_num
+  have b127 : β 127 = 1 := by rw [hβ]; norm_num
+  have b8191 : β 8191 = 8192 / 8191 * (16382 / 16381 * (33548288 / 33548286)) := by rw [hβ]; norm_num
+  have b16381 : β 16381 = 16382 / 16381 * (33548288 / 33548286) := by rw [hβ]; norm_num
+  have b131071 : β 131071 = 1 := by rw [hβ]; norm_num
+  have b524287 : β 524287 = 524288 / 524287 * (1048574 / 1048572) := by rw [hβ]; norm_num
+  have bd : ∀ c : ℕ, c ≠ 3 → c ≠ 5 → c ≠ 19 → c ≠ 607 → c ≠ 7 → c ≠ 223 → c ≠ 31 → c ≠ 3967 →
+      c ≠ 126943 → c ≠ 127 → c ≠ 8191 → c ≠ 16381 → c ≠ 131071 → c ≠ 524287 →
+      β c = ((c : ℚ) + 1) / ((c : ℚ) - 1) :=
+    fun c e3 e5 e19 e607 e7 e223 e31 e3967 e126 e127 e8191 e16381 e131 e524 => by
+      rw [hβ, if_neg e3, if_neg e5, if_neg e19, if_neg e607, if_neg e7, if_neg e223, if_neg e31,
+        if_neg e3967, if_neg e126, if_neg e127, if_neg e8191, if_neg e16381, if_neg e131,
+        if_neg e524]
+  have hB : ∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
+    intro p hp
+    by_cases e3 : p = 3; · subst e3; rw [b3]; norm_num
+    by_cases e5 : p = 5; · subst e5; rw [b5]; norm_num
+    by_cases e19 : p = 19; · subst e19; rw [b19]; norm_num
+    by_cases e607 : p = 607; · subst e607; rw [b607]; norm_num
+    by_cases e7 : p = 7; · subst e7; rw [b7]; norm_num
+    by_cases e223 : p = 223; · subst e223; rw [b223]; norm_num
+    by_cases e31 : p = 31; · subst e31; rw [b31]; norm_num
+    by_cases e3967 : p = 3967; · subst e3967; rw [b3967]; norm_num
+    by_cases e126 : p = 126943; · subst e126; rw [b126]; norm_num
+    by_cases e127 : p = 127; · subst e127; exact absurd hp h127
+    by_cases e8191 : p = 8191; · subst e8191; rw [b8191]; norm_num
+    by_cases e16381 : p = 16381; · subst e16381; rw [b16381]; norm_num
+    by_cases e131 : p = 131071; · subst e131; exact absurd hp h131
+    by_cases e524 : p = 524287; · subst e524; rw [b524287]; norm_num
+    rw [bd p e3 e5 e19 e607 e7 e223 e31 e3967 e126 e127 e8191 e16381 e131 e524]
+    exact ⟨one_add_le_B (hP p hp).1.two_le, le_refl _⟩
+  refine masterU_48 hP hN hK hKr hNb (4 / 3 * (15000000 / 14999996) * (1 / 4999999)) (by norm_num)
+    hD E hm T3 β hB ?_ ?_ ?_ ?_ ?_ ?_
+  · intro p hp c hc hd hmin hne
+    by_cases e3 : c = 3; · subst e3; obtain rfl : p = 5 := T3 p hp hd; rw [b3, b5]; norm_num
+    by_cases e5 : c = 5; · subst e5; obtain rfl : p = 19 := T5 p hp hd; rw [b5, b19]; norm_num
+    by_cases e19 : c = 19; · subst e19; obtain rfl : p = 607 := T19 p hp hd; rw [b19, b607]; norm_num
+    by_cases e607 : c = 607
+    · subst e607
+      have hge : 16043009 ≤ p := T607_16043009 (hP p hp).1 hd
+        (S4b 607 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp)
+        (fun r hr hr2 hrd => by
+          rcases fac p hp r hr hr2 hrd with h | ⟨hrN, h⟩
+          · omega
+          · have := hmin r hr hr2 hrN hrd
+            by_cases e3967 : r = 3967
+            · subst e3967; obtain rfl := T3967 p hp hrd; norm_num at hd
+            · omega)
+        (fun h => by
+          have := gap 1213 (h ▸ hp) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+            (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num); omega)
+        (fun h => h19423 (h ▸ hp))
+        (fun h => by
+          have := T8191 9943873 (h ▸ hp) (by decide)
+          omega)
+      rw [b607]
+      exact step_ge (t := 16043009) (by norm_num) hge (hB p hp).2 (by norm_num)
+    by_cases e7 : c = 7; · subst e7; obtain rfl : p = 223 := T7 p hp hd; rw [b7, b223]; norm_num
+    by_cases e223 : c = 223
+    · subst e223
+      have hge : 5893889 ≤ p := T223_5893889 (hP p hp).1 hd
+        (S4b 223 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp)
+        (fun r hr hr2 hrd => by
+          rcases fac p hp r hr hr2 hrd with h | ⟨hrN, h⟩
+          · omega
+          · have := hmin r hr hr2 hrN hrd
+            by_cases e3967 : r = 3967
+            · subst e3967; obtain rfl := T3967 p hp hrd; norm_num at hd
+            · omega)
+        (fun h => by
+          have := gap 1783 (h ▸ hp) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+            (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num); omega)
+      rw [b223]
+      exact step_ge (t := 5893889) (by norm_num) hge (hB p hp).2 (by norm_num)
+    by_cases e31 : c = 31; · subst e31; obtain rfl : p = 3967 := T31 p hp hd; rw [b31, b3967]; norm_num
+    by_cases e3967 : c = 3967; · subst e3967; obtain rfl : p = 126943 := T3967 p hp hd; rw [b3967, b126]; norm_num
+    by_cases e126 : c = 126943
+    · subst e126
+      have hge : 16248703 ≤ p := T126943_13215 (hP p hp).1 hd
+        (S4b 126943 (hP 126943 hc).1 (by norm_num) (hPN 126943 hc) p hp)
+        (fun r hr hr2 hrd => by
+          rcases fac p hp r hr hr2 hrd with h | ⟨hrN, h⟩
+          · omega
+          · have := hmin r hr hr2 hrN hrd; omega)
+      rw [b126]
+      exact step_ge (t := 16248703) (by norm_num) hge (hB p hp).2 (by norm_num)
+    by_cases e127 : c = 127; · subst e127; exact absurd hc h127
+    by_cases e8191 : c = 8191; · subst e8191; obtain rfl : p = 16381 := T8191 p hp hd; rw [b8191, b16381]; norm_num
+    by_cases e16381 : c = 16381
+    · subst e16381
+      have hge : 33548287 ≤ p := T16381_13215 (hP p hp).1 hd
+        (S4b 16381 (by norm_num) (by norm_num) h16381N p hp)
+        (fun r hr hr2 hrd => by
+          rcases fac p hp r hr hr2 hrd with h | ⟨hrN, h⟩
+          · omega
+          · have := hmin r hr hr2 hrN hrd; omega)
+      rw [b16381]
+      exact step_ge (t := 33548287) (by norm_num) hge (hB p hp).2 (by norm_num)
+    by_cases e131 : c = 131071; · subst e131; exact absurd hc h131
+    by_cases e524 : c = 524287
+    · subst e524
+      have hge : 1048573 ≤ p := by
+        have := two_mul_le (hP 524287 hc).1 (by norm_num) (hP p hp).1 (hP p hp).2 hd
+        omega
+      rw [b524287]
+      exact step_ge (t := 1048573) (by norm_num) hge (hB p hp).2 (by norm_num)
+    exact absurd (bd c e3 e5 e19 e607 e7 e223 e31 e3967 e126 e127 e8191 e16381 e131 e524) hne
+  · rw [b3, b7, b31, b127]; norm_num
+  · rw [b8191]; norm_num
+  · rw [b131071]
+  · rw [b524287]; norm_num
+  · rw [b3, b7, b31, b127, b8191, b131071, b524287]; norm_num
+
+theorem main : H1 → H2 →
+    OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1.H1 := by
+  rintro ⟨A1, hA1⟩ ⟨A2, hA2⟩
+  refine ⟨max A1 A2, fun n h hsq S hS hadm1 hadm2 h4 h3 h5 h7 h19 hres h16 h64 h31 h223 h607
+    h3967 h48 hthin hge h8191 hn7933 h16381 hn19423 hgap1 => ?_⟩
+  have h2 : 2 ∣ n := dvd_of_one_le_padicValNat (le_trans (by norm_num) h48)
+  have hNS : ∀ z ∈ S, z.Prime ∧ 128 ≤ z ∧ S.card + 3 ≤ z := fun z hz =>
+    ⟨((hS z).mp hz).1, hadm1 z hz⟩
+  have hNb := adm_ge_2100 hNS hadm2
+  obtain ⟨K, K', P, hP, hK, hKK1, hKr0, E, hmem⟩ := setup7 h hS h2
+  have hPN : ∀ p ∈ P, p ∉ S := fun p hp => ((hmem p).mp hp).2.2.2
+  have hKr : (K' : ℚ) / K ≤ 1 + 1 / (125000 * 5000) := hKr0.trans (kk_bound_25000 hge hthin)
+  obtain ⟨-, -, S2, -, -, -, -, -⟩ := facts hP hK E
+  have mem : ∀ q, q.Prime → q ∣ n → q < 25000 → q ≠ 2 → q ∈ P := fun q hq hqn hlt hq2 =>
+    (hmem q).mpr ⟨hq, hq2, hqn, fun hx => absurd (hge q hx) (not_le.mpr hlt)⟩
+  have m3 := mem 3 (by norm_num) h3 (by norm_num) (by norm_num)
+  have m5 := mem 5 (by norm_num) h5 (by norm_num) (by norm_num)
+  have m7 := mem 7 (by norm_num) h7 (by norm_num) (by norm_num)
+  have m19 := mem 19 (by norm_num) h19 (by norm_num) (by norm_num)
+  have m31 := mem 31 (by norm_num) h31 (by norm_num) (by norm_num)
+  have m223 := mem 223 (by norm_num) h223 (by norm_num) (by norm_num)
+  have m607 := mem 607 (by norm_num) h607 (by norm_num) (by norm_num)
+  have m3967 := mem 3967 (by norm_num) h3967 (by norm_num) (by norm_num)
+  have m8191 := mem 8191 (by norm_num) h8191 (by norm_num) (by norm_num)
+  have m16381 := mem 16381 (by norm_num) h16381 (by norm_num) (by norm_num)
+  have h193N : 193 ∉ S := fun hx => absurd (hge 193 hx) (by norm_num)
+  have h193P : 193 ∉ P := fun hx => by
+    obtain ⟨hqp, _, hqn, hqS⟩ := (hmem 193).mp hx
+    rcases hgap1 193 hqp hqn (fun hsq' => hqS ((hS 193).mpr ⟨hqp, by norm_num, hsq'⟩)) (by norm_num)
+      with e | e | e | e | e | e | e | e | e | e | e <;> norm_num at e
+  have hm64 : 64 ≤ padicValNat 2 n := m_ge_64_16381 hP hK E h48 h16 h193N h193P
+  have hy1M : 1000001 / 1000000 < ∏ z ∈ S, (1 + 5 / (z : ℚ)) := by
+    by_contra hle1M
+    push Not at hle1M
+    have hge5M := ge_5000000 (fun w hw => (hNS w hw).1.ne_zero) hle1M
+    have hD5M : ∀ U : Finset ℕ,
+        (∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ S) →
+        ∑ u ∈ U, (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2)) ≤
+          4 / 3 * (15000000 / 14999996) * (1 / 4999999) :=
+      fun U hU => sumD_thin5000000 (fun w hw => ⟨(hNS w hw).1, hge5M w hw⟩) hle1M U hU
+    have T3 : ∀ p ∈ P, 3 ∣ p + 1 → p = 5 := fun p hp hd =>
+      S2 3 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp 5 m5 hd (by norm_num)
+    have T5 : ∀ p ∈ P, 5 ∣ p + 1 → p = 19 := fun p hp hd =>
+      S2 5 (by norm_num) (by norm_num) (big_notMem hNb (by norm_num)) p hp 19 m19 hd (by norm_num)
+    have h127 : 127 ∉ P := fun hx => by
+      obtain ⟨hqp, _, hqn, hqS⟩ := (hmem 127).mp hx
+      rcases hgap1 127 hqp hqn (fun hsq' => hqS ((hS 127).mpr ⟨hqp, by norm_num, hsq'⟩)) (by norm_num)
+        with e | e | e | e | e | e | e | e | e | e | e <;> norm_num at e
+    have n19423 : 19423 ∉ P := fun hx => hn19423 ((hmem 19423).mp hx).2.2.1
+    by_cases m126 : 126943 ∈ P
+    · have n131 : 131071 ∉ P := fun m131 =>
+        excl_126943_131071 hP hNS hK hKK1 E m3 m5 m7 m19 m31 m223 m607 m3967 m8191 m16381 m126 m131
+      exact node_16381_with126 hP hPN hNS hK hKr hKK1 hNb hge hD5M E h48 T3 T5 h127 m3 m5 m7 m19
+        m31 m223 m607 m3967 m8191 m16381 m126 n19423 n131
+    · exact node_16381_no126 hP hPN hNS hK hKr hKK1 hNb hge hD5M E h48 T3 T5 h127 m3 m5 m7 m19
+        m31 m223 m607 m3967 m8191 m16381 n19423 m126
+  by_cases h126 : 126943 ∣ n
+  · exact (hA1 n h hsq S hS hadm1 hadm2 h4 h3 h5 h7 h19 hres h16 h64 h31 h223 h607 h3967 hm64
+      hy1M hthin hge h8191 hn7933 h16381 hn19423 h126 hgap1).trans (le_max_left _ _)
+  · exact (hA2 n h hsq S hS hadm1 hadm2 h4 h3 h5 h7 h19 hres h16 h64 h31 h223 h607 h3967 hm64
+      hy1M hthin hge h8191 hn7933 h16381 hn19423 h126 hgap1).trans (le_max_right _ _)
+
+end Helpers
+
+end OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2

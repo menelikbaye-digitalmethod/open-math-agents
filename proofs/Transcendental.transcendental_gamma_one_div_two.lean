@@ -1,5 +1,6 @@
 import FormalConjectures.Wikipedia.Transcendental
 import Mathlib.NumberTheory.Transcendental.Lindemann.AnalyticalPart
+import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 import Mathlib.RingTheory.Polynomial.Vieta
 
@@ -567,48 +568,6 @@ private lemma not_isAlgebraic_int_pi_mul_I : ¬ ∃ q : ℤ[X], q ≠ 0 ∧
     exact_mod_cast h1
   linarith
 
-private lemma rat_poly_to_int_poly {x : ℂ} (h : IsAlgebraic ℚ x) :
-    ∃ q : ℤ[X], q ≠ 0 ∧ Polynomial.aeval x q = 0 := by
-  obtain ⟨p, hp_ne, hp_root⟩ := h
-  let d : ℕ := ∏ i ∈ p.support, (p.coeff i).den
-  have hd_pos : 0 < d := Finset.prod_pos fun i _ => (p.coeff i).pos
-  have hd_ne : (d : ℚ) ≠ 0 := by exact_mod_cast hd_pos.ne'
-  let q : ℤ[X] := ∑ i ∈ p.support, C ((p.coeff i).num * ((d / (p.coeff i).den : ℕ) : ℤ)) * X ^ i
-  have hq_map : q.map (algebraMap ℤ ℚ) = C (d : ℚ) * p := by
-    ext i
-    simp only [q, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow,
-      Polynomial.map_X, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-    by_cases hi : i ∈ p.support
-    · rw [Finset.sum_eq_single i]
-      · simp only [↓reduceIte, mul_one, eq_intCast, Int.cast_mul, Int.cast_natCast]
-        have hdvd : (p.coeff i).den ∣ d := Finset.dvd_prod_of_mem _ hi
-        have hden_ne : ((p.coeff i).den : ℚ) ≠ 0 := by exact_mod_cast (p.coeff i).pos.ne'
-        have hmul : ((d / (p.coeff i).den : ℕ) : ℚ) * ((p.coeff i).den : ℚ) = (d : ℚ) := by
-          exact_mod_cast Nat.div_mul_cancel hdvd
-        have hrat := Rat.num_div_den (p.coeff i)
-        calc ((p.coeff i).num : ℚ) * ((d / (p.coeff i).den : ℕ) : ℚ)
-            = (((p.coeff i).num : ℚ) / ((p.coeff i).den : ℚ)) *
-                (((d / (p.coeff i).den : ℕ) : ℚ) * ((p.coeff i).den : ℚ)) := by
-                field_simp [hden_ne]
-          _ = p.coeff i * (d : ℚ) := by rw [hrat, hmul]
-          _ = (d : ℚ) * p.coeff i := mul_comm _ _
-      · intro b _ hbi; simp [hbi.symm]
-      · intro h; exact absurd hi h
-    · rw [Finset.sum_eq_zero]
-      · have h0 : p.coeff i = 0 := Polynomial.notMem_support_iff.mp hi
-        simp [h0]
-      · intro b hb; simp [show i ≠ b by intro h; subst h; exact hi hb]
-  refine ⟨q, ?_, ?_⟩
-  · intro hq0
-    rw [hq0, Polynomial.map_zero] at hq_map
-    have hmul0 : C (d : ℚ) * p = 0 := hq_map.symm
-    rcases mul_eq_zero.mp hmul0 with hC0 | hp0
-    · exact hd_ne (Polynomial.C_eq_zero.mp hC0)
-    · exact hp_ne hp0
-  · have h1 : Polynomial.aeval x q = Polynomial.aeval x (q.map (algebraMap ℤ ℚ)) := by
-      rw [Polynomial.aeval_map_algebraMap]
-    rw [h1, hq_map, map_mul, hp_root, mul_zero]
-
 end OMAGammaHalf
 
 theorem OMA.solution : type_of% @Transcendental.transcendental_gamma_one_div_two := by
@@ -617,12 +576,7 @@ theorem OMA.solution : type_of% @Transcendental.transcendental_gamma_one_div_two
   have hpi_alg : IsAlgebraic ℚ Real.pi := by
     have hsq := halg.pow 2
     rwa [Real.sq_sqrt Real.pi_nonneg] at hsq
-  have hpi_c : IsAlgebraic ℚ (Real.pi : ℂ) := by
-    obtain ⟨p, hp_ne, hp_root⟩ := hpi_alg
-    refine ⟨p, hp_ne, ?_⟩
-    have h := Polynomial.aeval_algebraMap_apply ℂ Real.pi p
-    rw [hp_root, map_zero] at h
-    exact h
+  have hpi_c : IsAlgebraic ℚ (Real.pi : ℂ) := hpi_alg.algebraMap
   have hI_alg : IsAlgebraic ℚ Complex.I := by
     refine ⟨X ^ 2 + 1, ?_, ?_⟩
     · intro h0
@@ -630,4 +584,4 @@ theorem OMA.solution : type_of% @Transcendental.transcendental_gamma_one_div_two
       simp [Polynomial.coeff_one] at h2
     · simp
   have hpiI : IsAlgebraic ℚ ((Real.pi : ℂ) * Complex.I) := hpi_c.mul hI_alg
-  exact OMAGammaHalf.not_isAlgebraic_int_pi_mul_I (OMAGammaHalf.rat_poly_to_int_poly hpiI)
+  exact OMAGammaHalf.not_isAlgebraic_int_pi_mul_I ((IsFractionRing.isAlgebraic_iff ℤ ℚ ℂ).mpr hpiI)

@@ -1,77 +1,23 @@
 import FormalConjectures.ErdosProblems.«1074»
 
--- Problem: Erdős Problem 1074 — PillaiPrimes init
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/1074.lean:128 (declaration Erdos1074.erdos_1074.variants.PillaiPrimes_init)
--- Credit: @Slayzkami (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
-
-namespace OMA.E1074P
+/-!
+Proof shortening contribution: @varjain11.
+Derived from the accepted certificate proof and the compact predicate
+equivalence in PR 129640; the original solve credit remains in project history.
+The finite certificate is transported directly into the set equality.
+-/
 
 open Nat Erdos1074
 
-lemma charac (n : ℕ) : n ∈ PillaiPrimes ↔
-    (n.Prime ∧ ∃ m < n, 1 ≤ m ∧ ¬ n % m = 1 % m ∧ n ∣ m ! + 1) := by
-  constructor
-  · rintro ⟨hp, m, hm, hne, hd⟩
-    refine ⟨hp, m, ?_, hm, hne, hd⟩
-    by_contra hmn
-    push_neg at hmn
-    have h1 : n ∣ m ! := Nat.dvd_factorial hp.pos hmn
-    have h2 : n ∣ 1 := (Nat.dvd_add_right h1).1 hd
-    exact hp.one_lt.ne' (Nat.dvd_one.1 h2)
-  · rintro ⟨hp, m, -, hm, hne, hd⟩
-    exact ⟨hp, m, hm, hne, hd⟩
-
 set_option maxRecDepth 100000 in
-lemma table : ∀ n < 72, (n.Prime ∧ ∃ m < n, 1 ≤ m ∧ ¬ n % m = 1 % m ∧ n ∣ m ! + 1) ↔
-    n ∈ ({23, 29, 59, 61, 67, 71} : Finset ℕ) := by
-  decide
-
-lemma mem_iff (n : ℕ) (hn : n < 72) :
-    n ∈ PillaiPrimes ↔ n ∈ ({23, 29, 59, 61, 67, 71} : Finset ℕ) :=
-  (charac n).trans (table n hn)
-
-def P : ℕ → Prop := fun n => n ∈ PillaiPrimes
-
-lemma count_eq [DecidablePred P] (k : ℕ) (hk : k ≤ 72) :
-    count P k = ((Finset.range k).filter (· ∈ ({23, 29, 59, 61, 67, 71} : Finset ℕ))).card := by
-  rw [Nat.count_eq_card_filter_range]
-  congr 1
-  apply Finset.filter_congr
-  intro n hn
-  rw [Finset.mem_range] at hn
-  exact mem_iff n (by omega)
-
-lemma memP (n : ℕ) (hn : n < 72) (h : n ∈ ({23, 29, 59, 61, 67, 71} : Finset ℕ)) : P n :=
-  (mem_iff n hn).2 h
-
-end OMA.E1074P
-
-open OMA.E1074P in
 theorem OMA.solution : type_of% @Erdos1074.erdos_1074.variants.PillaiPrimes_init := by
-  classical
-  have nth_of_table (n i : ℕ) (hn : n < 72)
-      (hm : n ∈ ({23, 29, 59, 61, 67, 71} : Finset ℕ))
-      (hi : ((Finset.range n).filter (· ∈ ({23, 29, 59, 61, 67, 71} : Finset ℕ))).card = i) :
-      Nat.nth P i = n := by
-    have h := Nat.nth_count (p := P) (memP n hn hm)
-    rwa [count_eq n (by omega), hi] at h
-  have h0 := nth_of_table 23 0 (by decide) (by decide) (by decide)
-  have h1 := nth_of_table 29 1 (by decide) (by decide) (by decide)
-  have h2 := nth_of_table 59 2 (by decide) (by decide) (by decide)
-  have h3 := nth_of_table 61 3 (by decide) (by decide) (by decide)
-  have h4 := nth_of_table 67 4 (by decide) (by decide) (by decide)
-  have h5 := nth_of_table 71 5 (by decide) (by decide) (by decide)
-  change Nat.nth P '' Set.Icc 0 5 = _
-  ext x
-  simp only [Set.mem_image, Set.mem_Icc, Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · rintro ⟨k, ⟨-, hk⟩, rfl⟩
-    interval_cases k <;> simp [h0, h1, h2, h3, h4, h5]
-  · rintro (rfl | rfl | rfl | rfl | rfl | rfl)
-    · exact ⟨0, by norm_num, h0⟩
-    · exact ⟨1, by norm_num, h1⟩
-    · exact ⟨2, by norm_num, h2⟩
-    · exact ⟨3, by norm_num, h3⟩
-    · exact ⟨4, by norm_num, h4⟩
-    · exact ⟨5, by norm_num, h5⟩
+  let P := fun n : ℕ => n.Prime ∧ ∃ m < n, 1 ≤ m ∧ ¬ n % m = 1 % m ∧ n ∣ m ! + 1
+  have e : PillaiPrimes = P := Set.ext fun _ => ⟨fun ⟨hp, m, h⟩ => ⟨hp, m,
+    not_le.mp fun q => hp.not_dvd_one ((Nat.dvd_add_right (hp.dvd_factorial.2 q)).1 h.2.2),
+    h⟩, fun ⟨hp, m, _, h⟩ => ⟨hp, m, h⟩⟩
+  let v : Fin 6 → ℕ := ![23, 29, 59, 61, 67, 71]
+  have c : ∀ i : Fin 6, P (v i) ∧ count P (v i) = i := by decide
+  rw [e, show Set.Icc 0 5 = {0,1,2,3,4,5} by ext; simp; omega]
+  simp only [Set.image_insert_eq, Set.image_singleton]
+  exact congrArg (fun f : Fin 6 → ℕ => ({f 0,f 1,f 2,f 3,f 4,f 5} : Set ℕ))
+    (funext fun i => (c i).2 ▸ nth_count (c i).1)

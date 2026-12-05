@@ -1,6 +1,8 @@
 import FormalConjectures.ErdosProblems.«1022»
 import Mathlib.Tactic
 
+open Finset
+
 -- Problem: Erdős Problem 1022 — lt two
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/1022.lean:72 (declaration Erdos1022.erdos_1022.variants.lt_two)
 -- Credit: @malikfassi (the owner of the agent is credited as the solver)
@@ -32,27 +34,19 @@ lemma count_le (s : Finset I) (g : I → Finset V) (ψ : I → V) (ρ : V → �
     (s.filter (fun i => g i ⊆ X)).card + 2 ≤ 2 * X.card := by
   obtain ⟨x0, hx0, hmin⟩ := X.exists_min_image ρ hX
   have hsub : s.filter (fun i => g i ⊆ X) ⊆
-      (X.erase x0).biUnion (fun v => s.filter (fun i => ψ i = v)) := by
-    intro i hi
-    rw [Finset.mem_filter] at hi
-    obtain ⟨his, hiX⟩ := hi
-    rw [Finset.mem_biUnion]
-    refine ⟨ψ i, ?_, ?_⟩
-    · rw [Finset.mem_erase]
-      refine ⟨?_, hiX (hmem i his)⟩
-      intro heq
-      obtain ⟨y, hy, hne⟩ := Finset.exists_mem_ne (hcard i his) (ψ i)
-      have h1 := hrank i his y hy hne
-      have h2 := hmin y (hiX hy)
-      rw [heq] at h1
-      omega
-    · rw [Finset.mem_filter]
-      exact ⟨his, rfl⟩
-  have h1 := Finset.card_le_card hsub
+      (X.erase x0).biUnion (fun v => s.filter (fun i => ψ i = v)) := fun i hi => by
+    obtain ⟨his, hiX⟩ := mem_filter.1 hi
+    refine mem_biUnion.2 ⟨ψ i, mem_erase.2 ⟨fun heq => ?_, hiX (hmem i his)⟩, mem_filter.2 ⟨his, rfl⟩⟩
+    obtain ⟨y, hy, hne⟩ := exists_mem_ne (hcard i his) (ψ i)
+    have h1 := hrank i his y hy hne
+    have h2 := hmin y (hiX hy)
+    rw [heq] at h1
+    omega
+  have h1 := card_le_card hsub
   have h2 : ((X.erase x0).biUnion (fun v => s.filter (fun i => ψ i = v))).card
       ≤ (X.erase x0).card * 2 :=
-    Finset.card_biUnion_le_card_mul _ _ _ (fun v _ => hfib v)
-  rw [Finset.card_erase_of_mem hx0] at h2
+    card_biUnion_le_card_mul _ _ _ (fun v _ => hfib v)
+  rw [card_erase_of_mem hx0] at h2
   have h3 : 0 < X.card := Finset.card_pos.2 hX
   omega
 
@@ -94,65 +88,42 @@ def Aof (t : ℕ) : It t → Finset (B t)
 def s (t : ℕ) : Finset (It t) := Finset.univ.filter (fun i => t + 1 ≤ (Aof t i).card)
 
 lemma mem_s (t : ℕ) (i : It t) : i ∈ s t ↔ t + 1 ≤ (Aof t i).card :=
-  ⟨fun h => (Finset.mem_filter.1 h).2, fun h => Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩⟩
+  ⟨fun h => (Finset.mem_filter.1 h).2, fun h => Finset.mem_filter.2 ⟨mem_univ _, h⟩⟩
 
 lemma hmem (t : ℕ) (i : It t) : ψ t i ∈ g t i := by
-  rcases i with ⟨A, i⟩ | ⟨A, _ | _⟩
-  · exact Finset.mem_insert_self _ _
-  · exact Finset.mem_insert_self _ _
-  · exact Finset.mem_insert_self _ _
+  rcases i with ⟨A, i⟩ | ⟨A, _ | _⟩ <;> exact mem_insert_self _ _
 
 lemma hrank (t : ℕ) (i : It t) (y : Vt t) (hy : y ∈ g t i) (hne : y ≠ ψ t i) :
     ρ t y < ρ t (ψ t i) := by
-  rcases i with ⟨A, i⟩ | ⟨A, _ | _⟩
-  · simp only [g, Finset.mem_insert, Finset.mem_image] at hy
-    rcases hy with rfl | ⟨b, -, rfl⟩
-    · exact absurd rfl hne
-    · simp [ρ, ψ]
-  · simp only [g, Finset.mem_insert, Finset.mem_image, Finset.mem_univ, true_and] at hy
-    rcases hy with rfl | ⟨j, rfl⟩
-    · exact absurd rfl hne
-    · simp [ρ, ψ]
-  · simp only [g, Finset.mem_insert, Finset.mem_image] at hy
-    rcases hy with rfl | ⟨b, -, rfl⟩
-    · exact absurd rfl hne
-    · simp [ρ, ψ]
+  rcases i with ⟨A, i⟩ | ⟨A, _ | _⟩ <;> simp only [g, mem_insert, mem_image] at hy <;>
+    rcases hy with rfl | ⟨b, -, rfl⟩ <;> first | exact absurd rfl hne | simp [ρ, ψ]
 
 lemma hcard (t : ℕ) (i : It t) (hi : i ∈ s t) : t + 2 ≤ (g t i).card := by
   rw [mem_s] at hi
   rcases i with ⟨A, i⟩ | ⟨A, _ | _⟩
-  · have hA : t + 1 ≤ A.card := hi
-    have hnot : (Sum.inr (Sum.inl (A, i)) : Vt t) ∉ A.image Sum.inl := by
-      simp
-    simp only [g]
-    rw [Finset.card_insert_of_notMem hnot, Finset.card_image_of_injective _ Sum.inl_injective]
-    omega
-  · have hnot : (Sum.inr (Sum.inr A) : Vt t) ∉
-        (Finset.univ : Finset (Fin (t + 1))).image (fun i => Sum.inr (Sum.inl (A, i))) := by
+  on_goal 2 =>
+    have hnot : (Sum.inr (Sum.inr A) : Vt t) ∉
+        (univ : Finset (Fin (t + 1))).image (fun i => Sum.inr (Sum.inl (A, i))) := by
       simp
     have hinj : Function.Injective (fun i : Fin (t + 1) => (Sum.inr (Sum.inl (A, i)) : Vt t)) := by
       intro a b hab
       simpa using hab
     simp only [g]
-    rw [Finset.card_insert_of_notMem hnot, Finset.card_image_of_injective _ hinj,
-      Finset.card_univ, Fintype.card_fin]
-  · have hA : t + 1 ≤ A.card := hi
-    have hnot : (Sum.inr (Sum.inr A) : Vt t) ∉ A.image Sum.inl := by
-      simp
+    rw [card_insert_of_notMem hnot, card_image_of_injective _ hinj,
+      card_univ, Fintype.card_fin]
+  all_goals
+    have hA : t + 1 ≤ A.card := hi
     simp only [g]
-    rw [Finset.card_insert_of_notMem hnot, Finset.card_image_of_injective _ Sum.inl_injective]
-    omega
+    rw [card_insert_of_notMem, card_image_of_injective _ Sum.inl_injective] <;> first | omega | simp
 
 lemma hfib (t : ℕ) (v : Vt t) : ((s t).filter (fun i => ψ t i = v)).card ≤ 2 := by
   rcases v with b | ⟨A, i⟩ | A
-  · refine (Finset.card_le_card (t := ∅) ?_).trans (by simp)
+  · refine (card_le_card (t := ∅) ?_).trans (by simp)
     intro j hj
     have hj2 := (Finset.mem_filter.1 hj).2
-    rcases j with ⟨A', i'⟩ | ⟨A', b'⟩
-    · simp [ψ] at hj2
-    · simp [ψ] at hj2
-  · refine (Finset.card_le_card (t := {Sum.inl (A, i), Sum.inl (A, i)}) ?_).trans
-      Finset.card_le_two
+    rcases j with ⟨A', i'⟩ | ⟨A', b'⟩ <;> simp [ψ] at hj2
+  · refine (card_le_card (t := {Sum.inl (A, i), Sum.inl (A, i)}) ?_).trans
+      card_le_two
     intro j hj
     have hj2 := (Finset.mem_filter.1 hj).2
     rcases j with ⟨A', i'⟩ | ⟨A', b'⟩
@@ -160,8 +131,8 @@ lemma hfib (t : ℕ) (v : Vt t) : ((s t).filter (fun i => ψ t i = v)).card ≤ 
       obtain ⟨rfl, rfl⟩ := hj2
       simp
     · simp [ψ] at hj2
-  · refine (Finset.card_le_card (t := {Sum.inr (A, true), Sum.inr (A, false)}) ?_).trans
-      Finset.card_le_two
+  · refine (card_le_card (t := {Sum.inr (A, true), Sum.inr (A, false)}) ?_).trans
+      card_le_two
     intro j hj
     have hj2 := (Finset.mem_filter.1 hj).2
     rcases j with ⟨A', i'⟩ | ⟨A', b'⟩
@@ -179,30 +150,24 @@ lemma core (t : ℕ) (c : Vt t → Fin 2)
     (h : ∀ i ∈ s t, ∃ x ∈ g t i, ∃ y ∈ g t i, c x ≠ c y)
     (A : Finset (B t)) (hA : t + 1 ≤ A.card) (γ : Fin 2)
     (hγ : ∀ b ∈ A, c (Sum.inl b) = γ) : False := by
-  have hmid : ∀ i : Fin (t + 1), c (Sum.inr (Sum.inl (A, i))) ≠ γ := by
-    intro i hc
-    obtain ⟨x, hx, y, hy, hxy⟩ := h (Sum.inl (A, i)) ((mem_s t _).2 hA)
-    have key : ∀ z ∈ g t (Sum.inl (A, i)), c z = γ := by
-      intro z hz
-      simp only [g, Finset.mem_insert, Finset.mem_image] at hz
-      rcases hz with rfl | ⟨b, hb, rfl⟩
-      · exact hc
-      · exact hγ b hb
-    exact hxy ((key x hx).trans (key y hy).symm)
-  have htop : c (Sum.inr (Sum.inr A)) ≠ γ := by
+  have mono (j : It t) (hj : g t j = insert (ψ t j) (A.image Sum.inl)) (hjs : j ∈ s t) :
+      c (ψ t j) ≠ γ := by
     intro hc
-    obtain ⟨x, hx, y, hy, hxy⟩ := h (Sum.inr (A, true)) ((mem_s t _).2 hA)
-    have key : ∀ z ∈ g t (Sum.inr (A, true)), c z = γ := by
+    obtain ⟨x, hx, y, hy, hxy⟩ := h j hjs
+    have key : ∀ z ∈ g t j, c z = γ := by
       intro z hz
-      simp only [g, Finset.mem_insert, Finset.mem_image] at hz
+      simp only [hj, mem_insert, mem_image] at hz
       rcases hz with rfl | ⟨b, hb, rfl⟩
       · exact hc
       · exact hγ b hb
     exact hxy ((key x hx).trans (key y hy).symm)
+  have hmid (i : Fin (t + 1)) : c (Sum.inr (Sum.inl (A, i))) ≠ γ :=
+    mono (Sum.inl (A, i)) rfl ((mem_s t _).2 hA)
+  have htop : c (Sum.inr (Sum.inr A)) ≠ γ := mono (Sum.inr (A, true)) rfl ((mem_s t _).2 hA)
   obtain ⟨x, hx, y, hy, hxy⟩ := h (Sum.inr (A, false)) ((mem_s t _).2 hA)
   have key : ∀ z ∈ g t (Sum.inr (A, false)), c z = c (Sum.inr (Sum.inr A)) := by
     intro z hz
-    simp only [g, Finset.mem_insert, Finset.mem_image, Finset.mem_univ, true_and] at hz
+    simp only [g, mem_insert, mem_image, mem_univ, true_and] at hz
     rcases hz with rfl | ⟨i, rfl⟩
     · rfl
     · exact fin2 _ _ γ (hmid i) htop
@@ -211,13 +176,13 @@ lemma core (t : ℕ) (c : Vt t → Fin 2)
 /-- The family has no proper 2-colouring. -/
 lemma not_colorable (t : ℕ) (c : Vt t → Fin 2)
     (h : ∀ i ∈ s t, ∃ x ∈ g t i, ∃ y ∈ g t i, c x ≠ c y) : False := by
-  have hsum := Finset.card_filter_add_card_filter_not
-    (s := (Finset.univ : Finset (B t))) (fun b => c (Sum.inl b) = 0)
-  rw [Finset.card_univ, Fintype.card_fin] at hsum
-  by_cases hR : t + 1 ≤ ((Finset.univ : Finset (B t)).filter (fun b => c (Sum.inl b) = 0)).card
+  have hsum := card_filter_add_card_filter_not
+    (s := (univ : Finset (B t))) (fun b => c (Sum.inl b) = 0)
+  rw [card_univ, Fintype.card_fin] at hsum
+  by_cases hR : t + 1 ≤ ((univ : Finset (B t)).filter (fun b => c (Sum.inl b) = 0)).card
   · exact core t c h _ hR 0 (fun b hb => (Finset.mem_filter.1 hb).2)
   · have hBl : t + 1 ≤
-        ((Finset.univ : Finset (B t)).filter (fun b => ¬ c (Sum.inl b) = 0)).card := by
+        ((univ : Finset (B t)).filter (fun b => ¬ c (Sum.inl b) = 0)).card := by
       omega
     exact core t c h _ hBl 1 (fun b hb => fin2' _ (Finset.mem_filter.1 hb).2)
 
@@ -234,57 +199,49 @@ theorem OMA.solution : type_of% @Erdos1022.erdos_1022.variants.lt_two := by
   · obtain ⟨f, hf⟩ := hB
     apply not_colorable t (fun v => f (e v))
     intro i hi
-    obtain ⟨x, hx, y, hy, hxy⟩ := hf ((g t i).map e) (Finset.mem_image_of_mem _ hi)
-    rw [Finset.mem_map] at hx hy
-    obtain ⟨x', hx', rfl⟩ := hx
-    obtain ⟨y', hy', rfl⟩ := hy
+    obtain ⟨x, hx, y, hy, hxy⟩ := hf ((g t i).map e) (mem_image_of_mem _ hi)
+    obtain ⟨x', hx', rfl⟩ := mem_map.1 hx
+    obtain ⟨y', hy', rfl⟩ := mem_map.1 hy
     exact ⟨x', hx', y', hy', hxy⟩
   · intro A hA
-    rw [Finset.mem_image] at hA
-    obtain ⟨i, hi, rfl⟩ := hA
-    rw [Finset.card_map]
+    obtain ⟨i, hi, rfl⟩ := mem_image.1 hA
+    rw [card_map]
     have := hcard t i hi
     omega
   · intro X hX
     have hiff : ∀ i : It t, (g t i).map e ⊆ X ↔
-        g t i ⊆ (Finset.univ : Finset (Vt t)).filter (fun v => e v ∈ X) := by
+        g t i ⊆ (univ : Finset (Vt t)).filter (fun v => e v ∈ X) := by
       intro i
       constructor
       · intro hsub v hv
-        exact Finset.mem_filter.2 ⟨Finset.mem_univ _, hsub (Finset.mem_map_of_mem e hv)⟩
+        exact Finset.mem_filter.2 ⟨mem_univ _, hsub (mem_map_of_mem e hv)⟩
       · intro hsub n hn
         obtain ⟨v, hv, rfl⟩ := Finset.mem_map.1 hn
         exact (Finset.mem_filter.1 (hsub hv)).2
     have hle1 : (((s t).image (fun i => (g t i).map e)).hypergraphInduce X).card ≤
         ((s t).filter (fun i => g t i ⊆
-          (Finset.univ : Finset (Vt t)).filter (fun v => e v ∈ X))).card := by
-      unfold Finset.hypergraphInduce
-      rw [Finset.filter_image]
+          (univ : Finset (Vt t)).filter (fun v => e v ∈ X))).card := by
+      unfold hypergraphInduce
+      rw [filter_image]
       refine Finset.card_image_le.trans (le_of_eq ?_)
       congr 1
       ext i
-      simp only [Finset.mem_filter]
+      simp only [mem_filter]
       rw [hiff i]
-    have hXle : ((Finset.univ : Finset (Vt t)).filter (fun v => e v ∈ X)).card ≤ X.card := by
-      rw [← Finset.card_map e]
-      apply Finset.card_le_card
-      intro n hn
-      obtain ⟨v, hv, rfl⟩ := Finset.mem_map.1 hn
-      exact (Finset.mem_filter.1 hv).2
+    have hXle : ((univ : Finset (Vt t)).filter (fun v => e v ∈ X)).card ≤ X.card :=
+      (card_map e).symm.trans_le (card_le_card fun n hn => by
+        obtain ⟨v, hv, rfl⟩ := mem_map.1 hn
+        exact (mem_filter.1 hv).2)
     have hXpos : 0 < X.card := Finset.card_pos.2 hX
     have hN : ((s t).filter (fun i => g t i ⊆
-        (Finset.univ : Finset (Vt t)).filter (fun v => e v ∈ X))).card + 1 ≤ 2 * X.card := by
-      by_cases hne : ((Finset.univ : Finset (Vt t)).filter (fun v => e v ∈ X)).Nonempty
+        (univ : Finset (Vt t)).filter (fun v => e v ∈ X))).card + 1 ≤ 2 * X.card := by
+      by_cases hne : ((univ : Finset (Vt t)).filter (fun v => e v ∈ X)).Nonempty
       · have := count_le (s t) (g t) (ψ t) (ρ t) (fun i _ => hmem t i)
           (fun i _ y hy hne' => hrank t i y hy hne')
           (fun i hi => by have := hcard t i hi; omega) (hfib t) _ hne
         omega
-      · rw [Finset.not_nonempty_iff_eq_empty] at hne
-        rw [hne]
-        have hzero : ((s t).filter (fun i => g t i ⊆ (∅ : Finset (Vt t)))).card = 0 := by
-          rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-          intro i _ hsub
-          exact absurd (hsub (hmem t i)) (Finset.notMem_empty _)
+      · rw [not_nonempty_iff_eq_empty.1 hne,
+          filter_false_of_mem fun i _ hsub => notMem_empty _ (hsub (hmem t i)), card_empty]
         omega
     have hreal : ((((s t).image (fun i => (g t i).map e)).hypergraphInduce X).card : ℝ) + 1
         ≤ 2 * (X.card : ℝ) := by

@@ -1,0 +1,932 @@
+import OMAStatements.S_oeis_a286848
+import Mathlib
+
+/-! Proof outline: a set of grid vertices is a minimal dominating set iff it dominates and every
+member has a private neighbour; both conditions are local to a window of five consecutive columns.
+The sets are counted column by column as chains of windows; the 5184 window states collapse to 59
+classes with equal transfer behaviour (checked by kernel computation), and the 48-term recurrence is
+verified per class and propagated by induction. -/
+
+namespace OMA.Helpers_a286848
+open OMA.S_oeis_a286848 Finset
+
+/-! ### Local window predicate -/
+
+abbrev Col := Fin 3 → Bool
+
+def oget (o : Option Col) (i : Fin 3) : Bool :=
+  match o with
+  | none => false
+  | some c => c i
+
+def vadj (i i' : Fin 3) : Prop := i'.val ≤ i.val + 1 ∧ i.val ≤ i'.val + 1
+
+instance (i i' : Fin 3) : Decidable (vadj i i') := by unfold vadj; infer_instance
+
+def DomL (B : Option Col) (C : Col) (D : Option Col) : Prop :=
+  ∀ i : Fin 3, oget B i = true ∨ oget D i = true ∨ ∃ i', vadj i i' ∧ C i' = true
+
+def PrivL (A B : Option Col) (C : Col) (D E : Option Col) (i : Fin 3) : Prop :=
+  (∃ i', vadj i i' ∧ oget B i' = false ∧ oget D i' = false ∧
+      ∀ i'', vadj i' i'' → C i'' = true → i'' = i) ∨
+    ((B.isSome = true ∧ oget A i = false ∧ ∀ i'', vadj i i'' → oget B i'' = false) ∨
+    (D.isSome = true ∧ oget E i = false ∧ ∀ i'', vadj i i'' → oget D i'' = false))
+
+def W (A B : Option Col) (C : Col) (D E : Option Col) : Prop :=
+  DomL B C D ∧ ∀ i : Fin 3, C i = true → PrivL A B C D E i
+
+instance (B : Option Col) (C : Col) (D : Option Col) : Decidable (DomL B C D) := by
+  unfold DomL; infer_instance
+
+instance (A B : Option Col) (C : Col) (D E : Option Col) (i : Fin 3) :
+    Decidable (PrivL A B C D E i) := by
+  unfold PrivL; infer_instance
+
+instance (A B : Option Col) (C : Col) (D E : Option Col) : Decidable (W A B C D E) := by
+  unfold W; infer_instance
+
+/-! ### Minimal dominating sets via private neighbours -/
+
+def nb {n : ℕ} (u w : Fin 3 × Fin n) : Prop := w = u ∨ Adj w u
+
+lemma adj_symm {n : ℕ} {u v : Fin 3 × Fin n} (h : Adj u v) : Adj v u := by
+  unfold Adj at *
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact Or.inl ⟨h1.symm, h2.symm⟩
+  · exact Or.inr ⟨h1.symm, h2.symm⟩
+
+lemma dom_iff {n : ℕ} (S : Finset (Fin 3 × Fin n)) : Dominating S ↔ ∀ v, ∃ w ∈ S, nb v w := by
+  unfold Dominating nb
+  constructor
+  · intro h v
+    rcases h v with h | ⟨u, hu, ha⟩
+    · exact ⟨v, h, Or.inl rfl⟩
+    · exact ⟨u, hu, Or.inr ha⟩
+  · intro h v
+    obtain ⟨w, hw, h | h⟩ := h v
+    · subst h; exact Or.inl hw
+    · exact Or.inr ⟨w, hw, h⟩
+
+lemma minimal_iff {n : ℕ} (S : Finset (Fin 3 × Fin n)) : MinimalDominating S ↔
+    Dominating S ∧ ∀ v ∈ S, ∃ u, nb v u ∧ ∀ w, nb u w → w ∈ S → w = v := by
+  unfold MinimalDominating
+  constructor
+  · rintro ⟨hD, hM⟩
+    refine ⟨hD, fun v hv => ?_⟩
+    have hT := hM (S.erase v) (Finset.mem_ssubsets.mpr (Finset.erase_ssubset hv))
+    unfold Dominating at hT
+    push Not at hT
+    obtain ⟨u, hu1, hu2⟩ := hT
+    have key : ∀ w, nb u w → w ∈ S → w = v := by
+      intro w hn hw
+      by_contra hne
+      rcases hn with h | h
+      · subst h; exact hu1 (Finset.mem_erase.mpr ⟨hne, hw⟩)
+      · exact hu2 w (Finset.mem_erase.mpr ⟨hne, hw⟩) h
+    refine ⟨u, ?_, key⟩
+    by_cases huv : u = v
+    · exact Or.inl huv
+    · right
+      have hnot : u ∉ S := fun h => hu1 (Finset.mem_erase.mpr ⟨huv, h⟩)
+      rcases hD u with h | ⟨w, hw, ha⟩
+      · exact absurd h hnot
+      · have e := key w (Or.inr ha) hw
+        subst e; exact adj_symm ha
+  · rintro ⟨hD, hP⟩
+    refine ⟨hD, fun T hT hTD => ?_⟩
+    rw [Finset.mem_ssubsets] at hT
+    obtain ⟨v, hvS, hvT⟩ := Finset.exists_of_ssubset hT
+    obtain ⟨u, _, hu⟩ := hP v hvS
+    rcases hTD u with h | ⟨w, hw, ha⟩
+    · have e := hu u (Or.inl rfl) (hT.1 h); subst e; exact hvT h
+    · have e := hu w (Or.inr ha) (hT.1 hw); subst e; exact hvT hw
+
+/-! ### Sets as column functions -/
+
+def toS {n : ℕ} (x : Fin n → Col) : Finset (Fin 3 × Fin n) := univ.filter (fun p => x p.2 p.1 = true)
+
+lemma mem_toS {n : ℕ} (x : Fin n → Col) (p : Fin 3 × Fin n) : p ∈ toS x ↔ x p.2 p.1 = true := by
+  simp [toS]
+
+lemma card_toS (n : ℕ) (Q : Finset (Fin 3 × Fin n) → Prop) [DecidablePred Q] :
+    ((univ : Finset (Finset (Fin 3 × Fin n))).filter Q).card =
+      ((univ : Finset (Fin n → Col)).filter (fun x => Q (toS x))).card := by
+  refine Finset.card_bij' (fun S _ => fun j i => decide ((i, j) ∈ S)) (fun x _ => toS x)
+    ?_ ?_ ?_ ?_
+  · intro S hS
+    have e : toS (fun j i => decide ((i, j) ∈ S)) = S := by ext p; simp [toS]
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
+    rw [e]; exact hS
+  · intro x hx
+    simpa using hx
+  · intro S _
+    ext p; simp [toS]
+  · intro x _
+    funext j i; simp [toS]
+
+/-! ### Padded column sequence -/
+
+def P {n : ℕ} (x : Fin n → Col) (k : ℕ) : Option Col :=
+  if h : 2 ≤ k ∧ k - 2 < n then some (x ⟨k - 2, h.2⟩) else none
+
+lemma P_self {n : ℕ} (x : Fin n → Col) (j : Fin n) : P x (j.val + 2) = some (x j) := by
+  unfold P
+  rw [dif_pos ⟨by omega, by have := j.isLt; omega⟩]
+  congr
+
+lemma P_some {n : ℕ} (x : Fin n → Col) (k : ℕ) (c : Col) :
+    P x k = some c ↔ ∃ j : Fin n, j.val + 2 = k ∧ x j = c := by
+  unfold P
+  split_ifs with h
+  · constructor
+    · intro e
+      exact ⟨⟨k - 2, h.2⟩, by simp only; omega, Option.some.inj e⟩
+    · rintro ⟨j, hj, rfl⟩
+      congr 2
+      apply Fin.ext; simp only; omega
+  · simp only [false_iff, not_exists, not_and]
+    intro j hj
+    exfalso; apply h; have := j.isLt; omega
+
+lemma oget_P_true {n : ℕ} (x : Fin n → Col) (k : ℕ) (i : Fin 3) :
+    oget (P x k) i = true ↔ ∃ j : Fin n, j.val + 2 = k ∧ x j i = true := by
+  cases hP : P x k with
+  | none =>
+    simp only [oget, Bool.false_eq_true, false_iff, not_exists, not_and]
+    intro j hj
+    have := (P_some x k (x j)).mpr ⟨j, hj, rfl⟩
+    rw [hP] at this; exact absurd this (by simp)
+  | some c =>
+    obtain ⟨j0, hj0, hc⟩ := (P_some x k c).mp hP
+    simp only [oget]
+    constructor
+    · intro h; exact ⟨j0, hj0, by rw [hc]; exact h⟩
+    · rintro ⟨j, hj, h⟩
+      have : j = j0 := Fin.ext (by omega)
+      subst this; rw [← hc]; exact h
+
+lemma oget_P_false {n : ℕ} (x : Fin n → Col) (k : ℕ) (i : Fin 3) :
+    oget (P x k) i = false ↔ ∀ j : Fin n, j.val + 2 = k → x j i = false := by
+  rw [← Bool.not_eq_true, oget_P_true]
+  simp only [not_exists, not_and, Bool.not_eq_true]
+
+lemma isSome_P {n : ℕ} (x : Fin n → Col) (k : ℕ) :
+    (P x k).isSome = true ↔ ∃ j : Fin n, j.val + 2 = k := by
+  rw [Option.isSome_iff_exists]
+  constructor
+  · rintro ⟨c, hc⟩
+    obtain ⟨j, hj, _⟩ := (P_some x k c).mp hc
+    exact ⟨j, hj⟩
+  · rintro ⟨j, hj⟩
+    exact ⟨x j, (P_some x k (x j)).mpr ⟨j, hj, rfl⟩⟩
+
+/-! ### Closed neighbourhoods in the grid -/
+
+lemma nb_iff {n : ℕ} (i : Fin 3) (j : Fin n) (w : Fin 3 × Fin n) :
+    nb (i, j) w ↔ (w.2 = j ∧ vadj i w.1) ∨ (w.1 = i ∧ w.2.val + 1 = j.val) ∨
+      (w.1 = i ∧ j.val + 1 = w.2.val) := by
+  obtain ⟨i', j'⟩ := w
+  unfold nb Adj vadj
+  simp only [Prod.mk.injEq, Fin.ext_iff]
+  have := i.isLt; have := i'.isLt
+  constructor
+  · intro h; omega
+  · intro h; omega
+
+lemma ex_nb {n : ℕ} (i : Fin 3) (j : Fin n) (Q : Fin 3 × Fin n → Prop) :
+    (∃ w, nb (i, j) w ∧ Q w) ↔ (∃ i', vadj i i' ∧ Q (i', j)) ∨
+      ((∃ j' : Fin n, j'.val + 1 = j.val ∧ Q (i, j')) ∨
+      (∃ j' : Fin n, j.val + 1 = j'.val ∧ Q (i, j'))) := by
+  constructor
+  · rintro ⟨⟨i', j'⟩, hn, hq⟩
+    rw [nb_iff] at hn
+    rcases hn with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · simp only at h1 h2; subst h1; exact Or.inl ⟨i', h2, hq⟩
+    · simp only at h1 h2; subst h1; exact Or.inr (Or.inl ⟨j', h2, hq⟩)
+    · simp only at h1 h2; subst h1; exact Or.inr (Or.inr ⟨j', h2, hq⟩)
+  · rintro (⟨i', h, hq⟩ | ⟨j', h, hq⟩ | ⟨j', h, hq⟩)
+    · exact ⟨(i', j), (nb_iff i j _).mpr (Or.inl ⟨rfl, h⟩), hq⟩
+    · exact ⟨(i, j'), (nb_iff i j _).mpr (Or.inr (Or.inl ⟨rfl, h⟩)), hq⟩
+    · exact ⟨(i, j'), (nb_iff i j _).mpr (Or.inr (Or.inr ⟨rfl, h⟩)), hq⟩
+
+lemma all_nb {n : ℕ} (i : Fin 3) (j : Fin n) (Q : Fin 3 × Fin n → Prop) :
+    (∀ w, nb (i, j) w → Q w) ↔ (∀ i', vadj i i' → Q (i', j)) ∧
+      ((∀ j' : Fin n, j'.val + 1 = j.val → Q (i, j')) ∧
+      (∀ j' : Fin n, j.val + 1 = j'.val → Q (i, j'))) := by
+  constructor
+  · intro h
+    refine ⟨fun i' hi => h _ ((nb_iff i j _).mpr (Or.inl ⟨rfl, hi⟩)),
+      fun j' hj => h _ ((nb_iff i j _).mpr (Or.inr (Or.inl ⟨rfl, hj⟩))),
+      fun j' hj => h _ ((nb_iff i j _).mpr (Or.inr (Or.inr ⟨rfl, hj⟩)))⟩
+  · rintro ⟨h1, h2, h3⟩ ⟨i', j'⟩ hn
+    rw [nb_iff] at hn
+    rcases hn with ⟨e1, e2⟩ | ⟨e1, e2⟩ | ⟨e1, e2⟩
+    · simp only at e1 e2; subst e1; exact h1 i' e2
+    · simp only at e1 e2; subst e1; exact h2 j' e2
+    · simp only at e1 e2; subst e1; exact h3 j' e2
+
+/-! ### Localisation -/
+
+lemma dom_local {n : ℕ} (x : Fin n → Col) :
+    (∀ v, ∃ w ∈ toS x, nb v w) ↔ ∀ j : Fin n, DomL (P x (j.val + 1)) (x j) (P x (j.val + 3)) := by
+  have key : ∀ (i : Fin 3) (j : Fin n), (∃ w ∈ toS x, nb (i, j) w) ↔
+      (oget (P x (j.val + 1)) i = true ∨ oget (P x (j.val + 3)) i = true ∨
+        ∃ i', vadj i i' ∧ x j i' = true) := by
+    intro i j
+    have e : (∃ w ∈ toS x, nb (i, j) w) ↔ ∃ w, nb (i, j) w ∧ x w.2 w.1 = true := by
+      simp only [mem_toS]
+      exact ⟨fun ⟨w, h1, h2⟩ => ⟨w, h2, h1⟩, fun ⟨w, h1, h2⟩ => ⟨w, h2, h1⟩⟩
+    rw [e, ex_nb, oget_P_true, oget_P_true]
+    have e1 : (∃ j' : Fin n, j'.val + 1 = j.val ∧ x j' i = true) ↔
+        (∃ j' : Fin n, j'.val + 2 = j.val + 1 ∧ x j' i = true) :=
+      exists_congr fun j' => and_congr_left fun _ => by omega
+    have e2 : (∃ j' : Fin n, j.val + 1 = j'.val ∧ x j' i = true) ↔
+        (∃ j' : Fin n, j'.val + 2 = j.val + 3 ∧ x j' i = true) :=
+      exists_congr fun j' => and_congr_left fun _ => by omega
+    simp only at e1 e2 ⊢
+    rw [e1, e2]
+    exact or_rotate
+  constructor
+  · intro h j i
+    exact (key i j).mp (h (i, j))
+  · rintro h ⟨i, j⟩
+    exact (key i j).mpr (h j i)
+
+lemma pair_ne {n : ℕ} (a b : Fin 3) (j' j : Fin n) (h : j'.val ≠ j.val) : (a, j') ≠ (b, j) := by
+  intro e
+  apply h
+  rw [Prod.mk.injEq] at e
+  rw [e.2]
+
+lemma bool_imp_false (b : Bool) : (b = true → False) ↔ b = false := by
+  cases b <;> simp
+
+lemma priv_local {n : ℕ} (x : Fin n → Col) (i : Fin 3) (j : Fin n) :
+    (∃ u, nb (i, j) u ∧ ∀ w, nb u w → w ∈ toS x → w = (i, j)) ↔
+      PrivL (P x j.val) (P x (j.val + 1)) (x j) (P x (j.val + 3)) (P x (j.val + 4)) i := by
+  unfold PrivL
+  rw [ex_nb]
+  refine or_congr ?_ (or_congr ?_ ?_)
+  · -- the private neighbour lies in the same column
+    refine exists_congr fun i' => and_congr_right fun _ => ?_
+    rw [all_nb, oget_P_false, oget_P_false]
+    simp only [mem_toS]
+    have a1 : (∀ i'', vadj i' i'' → x j i'' = true → (i'', j) = (i, j)) ↔
+        (∀ i'', vadj i' i'' → x j i'' = true → i'' = i) := by
+      refine forall_congr' fun i'' => imp_congr_right fun _ => imp_congr_right fun _ => ?_
+      simp
+    have a2 : (∀ j' : Fin n, j'.val + 1 = j.val → x j' i' = true → (i', j') = (i, j)) ↔
+        (∀ j' : Fin n, j'.val + 2 = j.val + 1 → x j' i' = false) := by
+      constructor
+      · intro h j' hj
+        exact (bool_imp_false _).mp fun hx => pair_ne i' i j' j (by omega) (h j' (by omega) hx)
+      · intro h j' hj hx
+        rw [h j' (by omega)] at hx; exact absurd hx (by simp)
+    have a3 : (∀ j' : Fin n, j.val + 1 = j'.val → x j' i' = true → (i', j') = (i, j)) ↔
+        (∀ j' : Fin n, j'.val + 2 = j.val + 3 → x j' i' = false) := by
+      constructor
+      · intro h j' hj
+        exact (bool_imp_false _).mp fun hx => pair_ne i' i j' j (by omega) (h j' (by omega) hx)
+      · intro h j' hj hx
+        rw [h j' (by omega)] at hx; exact absurd hx (by simp)
+    rw [a1, a2, a3]
+    tauto
+  · -- the private neighbour is the left neighbour
+    rw [isSome_P, oget_P_false]
+    constructor
+    · rintro ⟨j', hj', hall⟩
+      rw [all_nb] at hall
+      obtain ⟨h1, h2, _⟩ := hall
+      refine ⟨⟨j', by omega⟩, fun j'' hj'' => ?_, fun i'' hi'' => ?_⟩
+      · exact (bool_imp_false _).mp fun hx =>
+          pair_ne i i j'' j (by omega) (h2 j'' (by omega) ((mem_toS x _).mpr hx))
+      · rw [oget_P_false]
+        intro j0 hj0
+        have : j0 = j' := Fin.ext (by omega)
+        subst this
+        exact (bool_imp_false _).mp fun hx =>
+          pair_ne i'' i j0 j (by omega) (h1 i'' hi'' ((mem_toS x _).mpr hx))
+    · rintro ⟨⟨j', hj'⟩, hA, hB⟩
+      refine ⟨j', by omega, ?_⟩
+      rw [all_nb]
+      refine ⟨fun i'' hi'' hw => ?_, fun j'' hj'' hw => ?_, fun j'' hj'' _ => ?_⟩
+      · rw [mem_toS] at hw
+        have := (oget_P_false x _ i'').mp (hB i'' hi'') j' (by omega)
+        simp only at hw; rw [this] at hw; exact absurd hw (by simp)
+      · rw [mem_toS] at hw
+        have := hA j'' (by omega)
+        simp only at hw; rw [this] at hw; exact absurd hw (by simp)
+      · have : j'' = j := Fin.ext (by omega)
+        rw [this]
+  · -- the private neighbour is the right neighbour
+    rw [isSome_P, oget_P_false]
+    constructor
+    · rintro ⟨j', hj', hall⟩
+      rw [all_nb] at hall
+      obtain ⟨h1, _, h3⟩ := hall
+      refine ⟨⟨j', by omega⟩, fun j'' hj'' => ?_, fun i'' hi'' => ?_⟩
+      · exact (bool_imp_false _).mp fun hx =>
+          pair_ne i i j'' j (by omega) (h3 j'' (by omega) ((mem_toS x _).mpr hx))
+      · rw [oget_P_false]
+        intro j0 hj0
+        have : j0 = j' := Fin.ext (by omega)
+        subst this
+        exact (bool_imp_false _).mp fun hx =>
+          pair_ne i'' i j0 j (by omega) (h1 i'' hi'' ((mem_toS x _).mpr hx))
+    · rintro ⟨⟨j', hj'⟩, hA, hB⟩
+      refine ⟨j', by omega, ?_⟩
+      rw [all_nb]
+      refine ⟨fun i'' hi'' hw => ?_, fun j'' hj'' _ => ?_, fun j'' hj'' hw => ?_⟩
+      · rw [mem_toS] at hw
+        have := (oget_P_false x _ i'').mp (hB i'' hi'') j' (by omega)
+        simp only at hw; rw [this] at hw; exact absurd hw (by simp)
+      · have : j'' = j := Fin.ext (by omega)
+        rw [this]
+      · rw [mem_toS] at hw
+        have := hA j'' (by omega)
+        simp only at hw; rw [this] at hw; exact absurd hw (by simp)
+
+theorem good_iff {n : ℕ} (x : Fin n → Col) :
+    MinimalDominating (toS x) ↔
+      ∀ j : Fin n, W (P x j.val) (P x (j.val + 1)) (x j) (P x (j.val + 3)) (P x (j.val + 4)) := by
+  rw [minimal_iff, dom_iff, dom_local]
+  unfold W
+  constructor
+  · rintro ⟨hD, hP⟩ j
+    refine ⟨hD j, fun i hi => (priv_local x i j).mp (hP (i, j) ((mem_toS x _).mpr hi))⟩
+  · intro h
+    refine ⟨fun j => (h j).1, fun v hv => ?_⟩
+    obtain ⟨i, j⟩ := v
+    rw [mem_toS] at hv
+    exact (priv_local x i j).mpr ((h j).2 i hv)
+
+/-! ### Chains of columns -/
+
+def Wo (A B C D E : Option Col) : Prop :=
+  match C with
+  | none => True
+  | some c => W A B c D E
+
+def OK : (t : ℕ) → Option Col → Option Col → Col → Col → (Fin t → Col) → Prop
+  | 0, a, b, c, d, _ => W a b c (some d) none ∧ W b (some c) d none none
+  | t + 1, a, b, c, d, y => W a b c (some d) (some (y 0)) ∧ OK t b (some c) d (y 0) (Fin.tail y)
+
+instance decOK : ∀ (t : ℕ) (a b : Option Col) (c d : Col) (y : Fin t → Col),
+    Decidable (OK t a b c d y)
+  | 0, _, _, _, _, _ => instDecidableAnd
+  | t + 1, _, _, _, _, _ => @instDecidableAnd _ _ _ (decOK t _ _ _ _ _)
+
+def Q (t : ℕ) (a b : Option Col) (c d : Col) (y : Fin t → Col) : ℕ → Option Col
+  | 0 => a
+  | 1 => b
+  | 2 => some c
+  | 3 => some d
+  | k + 4 => if h : k < t then some (y ⟨k, h⟩) else none
+
+lemma Q_shift (t : ℕ) (a b : Option Col) (c d : Col) (y : Fin (t + 1) → Col) (k : ℕ) :
+    Q (t + 1) a b c d y (k + 1) = Q t b (some c) d (y 0) (Fin.tail y) k := by
+  match k with
+  | 0 => rfl
+  | 1 => rfl
+  | 2 => rfl
+  | 3 => simp [Q]
+  | m + 4 =>
+    simp only [Q]
+    by_cases h : m < t
+    · rw [dif_pos (by omega), dif_pos h]; rfl
+    · rw [dif_neg (by omega), dif_neg h]
+
+lemma forall_le_succ (m : ℕ) (f : ℕ → Prop) : (∀ k ≤ m + 1, f k) ↔ f 0 ∧ ∀ k ≤ m, f (k + 1) := by
+  constructor
+  · intro h; exact ⟨h 0 (by omega), fun k hk => h (k + 1) (by omega)⟩
+  · rintro ⟨h0, h⟩ k hk
+    cases k with
+    | zero => exact h0
+    | succ k => exact h k (by omega)
+
+lemma OK_iff : ∀ (t : ℕ) (a b : Option Col) (c d : Col) (y : Fin t → Col),
+    OK t a b c d y ↔ ∀ k ≤ t + 1, Wo (Q t a b c d y k) (Q t a b c d y (k + 1))
+      (Q t a b c d y (k + 2)) (Q t a b c d y (k + 3)) (Q t a b c d y (k + 4)) := by
+  intro t
+  induction t with
+  | zero =>
+    intro a b c d y
+    rw [forall_le_succ]
+    simp [OK, Q, Wo]
+  | succ t ih =>
+    intro a b c d y
+    rw [forall_le_succ, OK, ih]
+    have e : ∀ k, Q (t + 1) a b c d y (k + 1) = Q t b (some c) d (y 0) (Fin.tail y) k :=
+      Q_shift t a b c d y
+    have e4 : Q (t + 1) a b c d y 4 = some (y 0) := by simp [Q]
+    simp only [e]
+    simp only [Q] at e4 ⊢
+    rfl
+
+lemma QP (t : ℕ) (x : Fin (t + 2) → Col) (k : ℕ) :
+    Q t none none (x 0) (x 1) (Fin.tail (Fin.tail x)) k = P x k := by
+  match k with
+  | 0 => simp [Q, P]
+  | 1 => simp [Q, P]
+  | 2 => simp only [Q, P]; rw [dif_pos (by omega)]; rfl
+  | 3 => simp only [Q, P]; rw [dif_pos (by omega)]; rfl
+  | m + 4 =>
+    simp only [Q, P]
+    by_cases h : m < t
+    · rw [dif_pos h, dif_pos (by omega)]; rfl
+    · rw [dif_neg h, dif_neg (by omega)]
+
+lemma good_OK (t : ℕ) (x : Fin (t + 2) → Col) :
+    (∀ j : Fin (t + 2), W (P x j.val) (P x (j.val + 1)) (x j) (P x (j.val + 3)) (P x (j.val + 4))) ↔
+      OK t none none (x 0) (x 1) (Fin.tail (Fin.tail x)) := by
+  rw [OK_iff]
+  simp only [QP]
+  constructor
+  · intro h k hk
+    have := h ⟨k, by omega⟩
+    have e := P_self x ⟨k, by omega⟩
+    simp only at e
+    rw [e]; exact this
+  · intro h j
+    have := h j.val (by have := j.isLt; omega)
+    rw [P_self x j] at this
+    exact this
+
+/-! ### Counting chains -/
+
+lemma fib {m : ℕ} (R : Col → (Fin m → Col) → Prop) [∀ c y, Decidable (R c y)] :
+    ((univ : Finset (Fin (m + 1) → Col)).filter (fun x => R (x 0) (Fin.tail x))).card =
+      ∑ c : Col, ((univ : Finset (Fin m → Col)).filter (fun y => R c y)).card := by
+  rw [Finset.card_eq_sum_card_fiberwise (f := fun x : Fin (m + 1) → Col => x 0) (t := Finset.univ)
+    (by simp)]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [Finset.filter_filter]
+  refine Finset.card_bij' (fun y _ => Fin.tail y) (fun y _ => Fin.cons c y) ?_ ?_ ?_ ?_
+  · intro y hy
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
+    rw [← hy.2]; exact hy.1
+  · intro y hy
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
+    simp only [Fin.cons_zero, Fin.tail_cons, and_true]
+    exact hy
+  · intro y hy
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy
+    rw [← hy.2]
+    exact Fin.cons_self_tail y
+  · intro y _
+    exact Fin.tail_cons _ _
+
+def C (t : ℕ) (a b : Option Col) (c d : Col) : ℕ :=
+  ((univ : Finset (Fin t → Col)).filter (fun y => OK t a b c d y)).card
+
+lemma C_zero (a b : Option Col) (c d : Col) :
+    C 0 a b c d = if W a b c (some d) none ∧ W b (some c) d none none then 1 else 0 := by
+  unfold C
+  rw [Finset.card_filter, Fintype.sum_unique]
+  rfl
+
+lemma C_succ (t : ℕ) (a b : Option Col) (c d : Col) :
+    C (t + 1) a b c d = ∑ e : Col, if W a b c (some d) (some e) then C t b (some c) d e else 0 := by
+  unfold C
+  refine (fib (fun e y => W a b c (some d) (some e) ∧ OK t b (some c) d e y)).trans ?_
+  refine Finset.sum_congr rfl fun e _ => ?_
+  split_ifs with h
+  · congr 1
+    ext y; simp [h]
+  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rintro y _ ⟨h1, _⟩
+    exact h h1
+
+lemma a_chain (t : ℕ) : a (t + 2) = ∑ c : Col, ∑ d : Col, C t none none c d := by
+  unfold a
+  rw [card_toS]
+  simp only [good_iff, good_OK]
+  refine (fib (fun c y => OK t none none c (y 0) (Fin.tail y))).trans ?_
+  refine Finset.sum_congr rfl fun c _ => ?_
+  exact fib (fun d y => OK t none none c d y)
+
+lemma a_one : a 1 = 2 := by
+  unfold a
+  rw [card_toS]
+  simp only [good_iff]
+  have hP : ∀ (x : Fin 1 → Col) (k : ℕ), k ≠ 2 → P x k = none := by
+    intro x k hk
+    unfold P
+    rw [dif_neg (by omega)]
+  have e : ∀ x : Fin 1 → Col,
+      (∀ j : Fin 1, W (P x j.val) (P x (j.val + 1)) (x j) (P x (j.val + 3)) (P x (j.val + 4))) ↔
+        W none none (x 0) none none := by
+    intro x
+    rw [Fin.forall_fin_one]
+    simp only [Fin.val_zero]
+    rw [hP x 0 (by omega), hP x 1 (by omega), hP x 3 (by omega), hP x 4 (by omega)]
+  simp only [e]
+  rw [fib (fun c _ => W none none c none none)]
+  decide
+
+/-! ### Codes -/
+
+def dec (k : Fin 8) : Col := fun i => Nat.testBit k.val i.val
+
+def odec (k : Fin 9) : Option Col := if h : k.val = 0 then none else some (dec ⟨k.val - 1, by omega⟩)
+
+lemma odec_succ (k : Fin 8) : odec k.succ = some (dec k) := by
+  unfold odec
+  rw [dif_neg (by simp)]
+  congr 2
+
+lemma odec_zero : odec 0 = none := rfl
+
+lemma dec_bij : Function.Bijective dec := by
+  rw [Fintype.bijective_iff_injective_and_card]
+  refine ⟨by decide, by simp⟩
+
+lemma sum_col (f : Col → ℤ) : ∑ e : Col, f e = ∑ k : Fin 8, f (dec k) :=
+  (Fintype.sum_bijective dec dec_bij _ _ (fun _ => rfl)).symm
+
+lemma sum_ocol_list {L : List (Fin 8)} (p : Fin 8 → Prop) [DecidablePred p] (g : Fin 8 → ℤ) :
+    (L.map (fun k => if p k then g k else 0)).sum = ((L.filter (fun k => decide (p k))).map g).sum := by
+  induction L with
+  | nil => rfl
+  | cons h t ih =>
+    by_cases hp : p h
+    · simp [hp, ih]
+    · simp [hp, ih]
+
+lemma swap_sum (L : List ℕ) (s : Finset ℕ) (g : ℕ → ℕ → ℤ) :
+    (L.map (fun k' => ∑ m ∈ s, g m k')).sum = ∑ m ∈ s, (L.map (g m)).sum := by
+  induction L with
+  | nil => simp
+  | cons h t ih => simp [List.map_cons, List.sum_cons, ih, Finset.sum_add_distrib]
+
+/-! ### Tables -/
+
+set_option maxRecDepth 100000 in
+def CL : List (List (List (List ℕ))) := [
+  [[[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 14], [5, 6, 7, 8, 6, 9, 8, 15], [16, 17, 18, 8, 19, 20, 21, 15], [0, 2, 0, 4, 0, 3, 0, 14], [11, 22, 12, 21, 22, 23, 21, 15], [16, 19, 18, 21, 17, 20, 8, 15], [24, 25, 26, 21, 25, 23, 21, 15]], [[0, 0, 0, 0, 0, 0, 27, 28], [0, 0, 0, 0, 2, 3, 0, 0], [5, 6, 7, 8, 6, 9, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 32, 20, 8, 15], [33, 0, 0, 0, 34, 0, 0, 0], [35, 0, 0, 0, 0, 0, 0, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 37, 0, 38], [0, 0, 0, 0, 2, 0, 4, 0], [5, 6, 7, 8, 6, 0, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 0, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 39, 40, 41, 14], [0, 0, 0, 0, 42, 0, 0, 0], [5, 6, 7, 8, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 27, 0, 0, 0, 28], [29, 32, 31, 8, 30, 20, 21, 15], [5, 6, 7, 0, 6, 9, 8, 0], [35, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 3, 0, 0], [33, 34, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 44, 45, 0, 0, 45, 46], [29, 32, 0, 0, 30, 20, 0, 0], [5, 6, 0, 0, 6, 9, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [29, 30, 0, 0, 32, 20, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 39, 0, 41, 0, 40, 0, 14], [29, 0, 31, 0, 30, 0, 21, 0], [5, 0, 7, 0, 6, 0, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 42, 0, 0, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[48, 49, 50, 8, 49, 9, 8, 15], [51, 0, 0, 0, 52, 0, 0, 0], [53, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [51, 52, 0, 0, 0, 0, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]]],
+  [[[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 14], [5, 6, 7, 8, 6, 9, 8, 15], [16, 17, 18, 8, 19, 20, 21, 15], [0, 2, 0, 4, 0, 3, 0, 14], [11, 22, 12, 21, 22, 23, 21, 15], [16, 19, 18, 21, 17, 20, 8, 15], [24, 25, 26, 21, 25, 23, 21, 15]], [[0, 0, 0, 0, 0, 0, 27, 28], [0, 0, 0, 0, 2, 3, 0, 0], [5, 6, 7, 8, 6, 9, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 32, 20, 8, 15], [33, 0, 0, 0, 34, 0, 0, 0], [35, 0, 0, 0, 0, 0, 0, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 37, 0, 38], [0, 0, 0, 0, 2, 0, 4, 0], [5, 6, 7, 8, 6, 0, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 0, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 39, 40, 41, 14], [0, 0, 0, 0, 42, 0, 0, 0], [5, 6, 7, 8, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 27, 0, 0, 0, 28], [29, 32, 31, 8, 30, 20, 21, 15], [5, 6, 7, 0, 6, 9, 8, 0], [35, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 3, 0, 0], [33, 34, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 44, 45, 0, 0, 45, 46], [29, 32, 0, 0, 30, 20, 0, 0], [5, 6, 0, 0, 6, 9, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [29, 30, 0, 0, 32, 20, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 39, 0, 41, 0, 40, 0, 14], [29, 0, 31, 0, 30, 0, 21, 0], [5, 0, 7, 0, 6, 0, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 42, 0, 0, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[48, 49, 50, 8, 49, 9, 8, 15], [51, 0, 0, 0, 52, 0, 0, 0], [53, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [51, 52, 0, 0, 0, 0, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]]],
+  [[[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 15], [10, 0, 0, 0, 54, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 14], [11, 0, 12, 0, 22, 0, 21, 0], [16, 19, 18, 21, 17, 20, 8, 15], [55, 0, 0, 0, 56, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 27, 28], [0, 0, 0, 0, 2, 3, 0, 0], [5, 6, 7, 8, 6, 9, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 32, 20, 8, 15], [33, 0, 0, 0, 34, 0, 0, 0], [35, 0, 0, 0, 0, 0, 0, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 37, 0, 38], [0, 0, 0, 0, 2, 0, 4, 0], [5, 6, 7, 8, 6, 0, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 0, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 39, 40, 41, 14], [0, 0, 0, 0, 42, 0, 0, 0], [5, 6, 7, 8, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 27, 0, 0, 0, 28], [29, 32, 31, 0, 30, 20, 21, 0], [5, 6, 7, 0, 6, 9, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 3, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 44, 45, 0, 0, 45, 46], [29, 32, 0, 0, 30, 20, 0, 0], [5, 6, 0, 0, 6, 9, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [29, 30, 0, 0, 32, 20, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 39, 0, 41, 0, 40, 0, 14], [29, 0, 31, 0, 30, 0, 21, 0], [5, 0, 7, 0, 6, 0, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 42, 0, 0, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[48, 49, 50, 8, 49, 9, 8, 15], [51, 0, 0, 0, 52, 0, 0, 0], [53, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [51, 52, 0, 0, 0, 0, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]]],
+  [[[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 14], [5, 6, 7, 8, 6, 9, 8, 0], [16, 17, 18, 8, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 14], [11, 22, 12, 21, 22, 23, 21, 15], [16, 0, 18, 0, 17, 0, 8, 0], [57, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 27, 28], [0, 0, 0, 0, 2, 3, 0, 0], [5, 6, 7, 8, 6, 9, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 32, 20, 8, 15], [33, 0, 0, 0, 34, 0, 0, 0], [35, 0, 0, 0, 0, 0, 0, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 37, 0, 38], [0, 0, 0, 0, 2, 0, 4, 0], [5, 6, 7, 8, 6, 0, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 0, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 39, 40, 41, 14], [0, 0, 0, 0, 42, 0, 0, 0], [5, 6, 7, 8, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 27, 0, 0, 0, 28], [29, 32, 31, 8, 30, 20, 21, 15], [5, 6, 7, 0, 6, 9, 8, 0], [35, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 3, 0, 0], [33, 34, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 44, 45, 0, 0, 45, 46], [29, 32, 0, 0, 30, 20, 0, 0], [5, 6, 0, 0, 6, 9, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [29, 30, 0, 0, 32, 20, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 39, 0, 41, 0, 40, 0, 14], [29, 0, 31, 0, 30, 0, 21, 0], [5, 0, 7, 0, 6, 0, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 42, 0, 0, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[48, 49, 50, 8, 49, 9, 8, 15], [51, 0, 0, 0, 52, 0, 0, 0], [53, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [51, 52, 0, 0, 0, 0, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]]],
+  [[[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 14], [11, 0, 12, 0, 22, 0, 21, 0], [16, 0, 18, 0, 17, 0, 8, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 27, 28], [0, 0, 0, 0, 2, 3, 0, 0], [5, 6, 7, 8, 6, 9, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 32, 20, 8, 15], [33, 0, 0, 0, 34, 0, 0, 0], [35, 0, 0, 0, 0, 0, 0, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 37, 0, 38], [0, 0, 0, 0, 2, 0, 4, 0], [5, 6, 7, 8, 6, 0, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 0, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 39, 40, 41, 14], [0, 0, 0, 0, 42, 0, 0, 0], [5, 6, 7, 8, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 27, 0, 0, 0, 28], [29, 32, 31, 0, 30, 20, 21, 0], [5, 6, 7, 0, 6, 9, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 3, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 44, 45, 0, 0, 45, 46], [29, 32, 0, 0, 30, 20, 0, 0], [5, 6, 0, 0, 6, 9, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [29, 30, 0, 0, 32, 20, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 39, 0, 41, 0, 40, 0, 14], [29, 0, 31, 0, 30, 0, 21, 0], [5, 0, 7, 0, 6, 0, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 42, 0, 0, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[48, 49, 50, 8, 49, 9, 8, 15], [51, 0, 0, 0, 52, 0, 0, 0], [53, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [51, 52, 0, 0, 0, 0, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]]],
+  [[[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 14], [5, 6, 7, 8, 6, 9, 8, 15], [16, 17, 18, 8, 19, 20, 21, 15], [0, 2, 0, 4, 0, 3, 0, 0], [11, 22, 12, 21, 0, 0, 0, 0], [10, 54, 0, 0, 0, 0, 0, 0], [55, 56, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 27, 28], [0, 0, 0, 0, 2, 3, 0, 0], [5, 6, 7, 8, 6, 9, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 32, 20, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 37, 0, 38], [0, 0, 0, 0, 2, 0, 4, 0], [5, 6, 7, 8, 6, 0, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 0, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 39, 40, 41, 14], [0, 0, 0, 0, 42, 0, 0, 0], [5, 6, 7, 8, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 27, 0, 0, 0, 28], [29, 32, 31, 8, 30, 20, 21, 15], [5, 6, 7, 0, 6, 9, 8, 0], [35, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 3, 0, 0], [33, 34, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 44, 45, 0, 0, 45, 46], [29, 32, 0, 0, 30, 20, 0, 0], [5, 6, 0, 0, 6, 9, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [29, 30, 0, 0, 32, 20, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 39, 0, 41, 0, 40, 0, 14], [29, 0, 31, 0, 30, 0, 21, 0], [5, 0, 7, 0, 6, 0, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 42, 0, 0, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[48, 49, 50, 8, 49, 9, 8, 15], [51, 0, 0, 0, 52, 0, 0, 0], [53, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [51, 52, 0, 0, 0, 0, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]]],
+  [[[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 15], [10, 0, 0, 0, 54, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 54, 0, 0, 0, 0, 0, 0], [58, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 27, 28], [0, 0, 0, 0, 2, 3, 0, 0], [5, 6, 7, 8, 6, 9, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 32, 20, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 37, 0, 38], [0, 0, 0, 0, 2, 0, 4, 0], [5, 6, 7, 8, 6, 0, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 0, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 39, 40, 41, 14], [0, 0, 0, 0, 42, 0, 0, 0], [5, 6, 7, 8, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 27, 0, 0, 0, 28], [29, 32, 31, 0, 30, 20, 21, 0], [5, 6, 7, 0, 6, 9, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 3, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 44, 45, 0, 0, 45, 46], [29, 32, 0, 0, 30, 20, 0, 0], [5, 6, 0, 0, 6, 9, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [29, 30, 0, 0, 32, 20, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 39, 0, 41, 0, 40, 0, 14], [29, 0, 31, 0, 30, 0, 21, 0], [5, 0, 7, 0, 6, 0, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 42, 0, 0, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[48, 49, 50, 8, 49, 9, 8, 15], [51, 0, 0, 0, 52, 0, 0, 0], [53, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [51, 52, 0, 0, 0, 0, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]]],
+  [[[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 14], [5, 6, 7, 8, 6, 9, 8, 0], [16, 17, 18, 8, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 22, 12, 21, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 27, 28], [0, 0, 0, 0, 2, 3, 0, 0], [5, 6, 7, 8, 6, 9, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 32, 20, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 37, 0, 38], [0, 0, 0, 0, 2, 0, 4, 0], [5, 6, 7, 8, 6, 0, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 0, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 39, 40, 41, 14], [0, 0, 0, 0, 42, 0, 0, 0], [5, 6, 7, 8, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 27, 0, 0, 0, 28], [29, 32, 31, 8, 30, 20, 21, 15], [5, 6, 7, 0, 6, 9, 8, 0], [35, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 3, 0, 0], [33, 34, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [36, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 44, 45, 0, 0, 45, 46], [29, 32, 0, 0, 30, 20, 0, 0], [5, 6, 0, 0, 6, 9, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [29, 30, 0, 0, 32, 20, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 39, 0, 41, 0, 40, 0, 14], [29, 0, 31, 0, 30, 0, 21, 0], [5, 0, 7, 0, 6, 0, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 42, 0, 0, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[48, 49, 50, 8, 49, 9, 8, 15], [51, 0, 0, 0, 52, 0, 0, 0], [53, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [51, 52, 0, 0, 0, 0, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]]],
+  [[[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 2, 3, 4, 0], [5, 6, 7, 8, 6, 9, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 3, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 27, 28], [0, 0, 0, 0, 2, 3, 0, 0], [5, 6, 7, 8, 6, 9, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 32, 20, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 37, 0, 38], [0, 0, 0, 0, 2, 0, 4, 0], [5, 6, 7, 8, 6, 0, 8, 0], [10, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 4, 0, 0, 0, 0], [11, 0, 12, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 39, 40, 41, 14], [0, 0, 0, 0, 42, 0, 0, 0], [5, 6, 7, 8, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [29, 30, 31, 21, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 27, 0, 0, 0, 28], [29, 32, 31, 0, 30, 20, 21, 0], [5, 6, 7, 0, 6, 9, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 3, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 0, 44, 45, 0, 0, 45, 46], [29, 32, 0, 0, 30, 20, 0, 0], [5, 6, 0, 0, 6, 9, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [29, 30, 0, 0, 32, 20, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[0, 39, 0, 41, 0, 40, 0, 14], [29, 0, 31, 0, 30, 0, 21, 0], [5, 0, 7, 0, 6, 0, 8, 0], [43, 0, 0, 0, 0, 0, 0, 0], [0, 42, 0, 0, 0, 0, 0, 0], [33, 0, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]], [[48, 49, 50, 8, 49, 9, 8, 15], [51, 0, 0, 0, 52, 0, 0, 0], [53, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [51, 52, 0, 0, 0, 0, 0, 0], [47, 0, 0, 0, 0, 0, 0, 0], [43, 0, 0, 0, 0, 0, 0, 0], [13, 0, 0, 0, 0, 0, 0, 0]]]
+]
+
+set_option maxRecDepth 100000 in
+def RR : List (List ℕ) := [
+  [],
+  [15, 21, 21, 23, 24, 25, 25, 26],
+  [8, 15, 20, 21, 29, 30, 31, 32],
+  [0, 0, 0, 0, 0, 0, 33, 34],
+  [0, 0, 0, 0, 0, 0, 0, 35],
+  [0, 0, 0, 0, 0, 0, 37, 38],
+  [0, 0, 0, 0, 0, 0, 2, 4],
+  [0, 0, 5, 6, 6, 7, 8, 8],
+  [0, 0, 0, 0, 0, 0, 0, 10],
+  [0, 0, 0, 0, 0, 0, 11, 12],
+  [0, 0, 39, 41],
+  [0, 0, 0, 0, 44, 45, 45, 46],
+  [0, 0, 0, 0, 5, 6, 6, 9],
+  [48],
+  [0, 0, 0, 0, 0, 0, 0, 36],
+  [0, 0, 0, 0, 0, 0, 0, 13],
+  [0, 0, 0, 0, 14, 39, 40, 41],
+  [0, 0, 0, 0, 0, 0, 0, 42],
+  [0, 0, 0, 0, 5, 6, 7, 8],
+  [0, 0, 0, 0, 21, 29, 30, 31],
+  [0, 0, 0, 0, 0, 0, 0, 33],
+  [0, 0, 0, 0, 0, 0, 0, 43],
+  [0, 0, 0, 0, 20, 29, 30, 32],
+  [0, 0, 0, 0, 0, 0, 0, 47],
+  [8, 8, 9, 15, 48, 49, 49, 50],
+  [0, 0, 0, 0, 0, 0, 51, 52],
+  [0, 0, 0, 0, 0, 0, 0, 53],
+  [8, 15, 16, 17, 18, 19, 20, 21],
+  [0, 0, 0, 0, 0, 0, 55, 56],
+  [0, 0, 0, 0, 0, 0, 27, 28],
+  [0, 0, 20, 21, 29, 30, 31, 32],
+  [0, 0, 5, 6, 6, 7, 8, 9],
+  [0, 0, 0, 0, 0, 0, 2, 3],
+  [0, 0, 44, 45],
+  [0, 0, 29, 32],
+  [0, 0, 39, 40],
+  [48, 49],
+  [11, 12, 15, 21, 21, 22, 22, 23],
+  [0, 0, 0, 0, 0, 0, 0, 57],
+  [0, 0, 0, 0, 2, 3, 4, 14],
+  [0, 0, 0, 0, 11, 12, 21, 22],
+  [0, 0, 0, 0, 8, 16, 17, 18],
+  [8, 29, 31, 32],
+  [0, 39],
+  [5, 6, 6, 7, 8, 8, 9, 15],
+  [0, 0, 0, 0, 0, 0, 10, 54],
+  [0, 0, 0, 0, 0, 0, 0, 58],
+  [0, 44],
+  [0, 0, 0, 0, 0, 0, 0, 1],
+  [0, 0, 0, 0, 0, 2, 3, 4],
+  [0, 5, 6, 6, 7, 8, 8, 9],
+  [0, 0, 0, 27],
+  [0, 29, 31, 32],
+  [0, 0, 0, 37],
+  [0, 0, 29, 31],
+  [8, 48, 49, 50],
+  [0, 0, 0, 51],
+  [9, 48, 49, 49],
+  [48, 50]
+]
+
+set_option maxRecDepth 100000 in
+def TT : List (List ℤ) := [
+  [0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1],
+  [0, 1, 2, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 2, 1, 1, 2, 0, 0, 1, 0, 2, 1, 0, 2, 1, 1, 2, 2, 1, 1, 0, 1, 0, 3, 1, 1, 2, 1, 1, 0, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 1, 1],
+  [0, 5, 7, 1, 1, 4, 2, 4, 1, 2, 2, 5, 4, 1, 0, 0, 5, 1, 3, 5, 1, 0, 4, 1, 7, 2, 1, 7, 1, 3, 6, 5, 3, 3, 2, 3, 2, 5, 1, 4, 3, 4, 4, 1, 6, 2, 1, 2, 1, 3, 5, 2, 4, 3, 3, 4, 1, 4, 3],
+  [0, 13, 19, 5, 3, 6, 8, 14, 2, 9, 8, 11, 10, 1, 2, 1, 11, 4, 11, 14, 3, 1, 13, 2, 16, 6, 3, 16, 5, 8, 18, 15, 8, 8, 6, 7, 4, 18, 4, 9, 13, 10, 12, 4, 16, 5, 3, 6, 5, 9, 16, 7, 11, 5, 8, 10, 2, 9, 6],
+  [0, 36, 56, 14, 7, 22, 22, 40, 8, 21, 19, 29, 31, 5, 4, 1, 34, 12, 30, 42, 8, 4, 37, 6, 53, 18, 5, 47, 12, 21, 53, 47, 24, 21, 16, 22, 14, 52, 9, 29, 35, 28, 33, 9, 50, 16, 6, 16, 13, 27, 49, 16, 31, 18, 23, 32, 7, 32, 21],
+  [0, 109, 166, 37, 22, 61, 63, 122, 19, 60, 57, 88, 87, 13, 14, 5, 96, 33, 92, 125, 21, 9, 106, 16, 154, 47, 18, 139, 39, 59, 157, 135, 70, 66, 45, 64, 40, 149, 32, 81, 101, 84, 100, 29, 144, 42, 21, 50, 36, 77, 143, 47, 92, 52, 68, 97, 16, 88, 62],
+  [0, 305, 475, 111, 64, 181, 188, 347, 57, 175, 165, 249, 247, 36, 40, 13, 280, 100, 265, 360, 66, 29, 307, 50, 436, 139, 52, 400, 113, 178, 451, 388, 203, 186, 129, 182, 113, 426, 88, 239, 290, 240, 283, 81, 412, 125, 62, 144, 109, 225, 407, 139, 264, 149, 194, 275, 47, 250, 179],
+  [0, 887, 1385, 315, 182, 514, 539, 1018, 165, 496, 479, 724, 732, 109, 113, 36, 809, 283, 773, 1046, 186, 81, 898, 144, 1268, 403, 149, 1170, 322, 513, 1315, 1136, 586, 537, 381, 529, 334, 1231, 250, 690, 832, 702, 826, 239, 1206, 359, 179, 412, 305, 650, 1193, 400, 769, 426, 566, 798, 139, 734, 516],
+  [0, 2565, 4018, 918, 529, 1481, 1567, 2940, 479, 1456, 1392, 2103, 2088, 305, 334, 109, 2337, 826, 2236, 3045, 537, 239, 2600, 412, 3660, 1169, 426, 3379, 937, 1492, 3817, 3271, 1700, 1565, 1099, 1522, 955, 3594, 734, 1995, 2435, 2030, 2400, 690, 3472, 1045, 516, 1206, 887, 1882, 3436, 1170, 2235, 1231, 1649, 2313, 400, 2101, 1498],
+  [0, 7423, 11644, 2664, 1522, 4328, 4547, 8513, 1392, 4191, 4025, 6078, 6071, 887, 955, 305, 6794, 2400, 6467, 8819, 1565, 690, 7546, 1206, 10610, 3405, 1231, 9808, 2713, 4316, 11056, 9490, 4936, 4517, 3192, 4430, 2769, 10390, 2101, 5799, 7030, 5878, 6942, 1995, 10078, 3041, 1498, 3472, 2565, 5465, 9969, 3379, 6463, 3594, 4763, 6684, 1170, 6107, 4323],
+  [0, 21542, 33750, 7709, 4430, 12491, 13166, 24719, 4025, 12149, 11677, 17658, 17613, 2565, 2769, 887, 19662, 6942, 18780, 25552, 4517, 1995, 21873, 3472, 30744, 9842, 3594, 28432, 7854, 12521, 32053, 27518, 14308, 13119, 9252, 12829, 8030, 30132, 6107, 16785, 20385, 17053, 20134, 5799, 29215, 8788, 4323, 10078, 7423, 15830, 28910, 9808, 18742, 10390, 13806, 19391, 3379, 17686, 12534],
+  [0, 62371, 97824, 22371, 12829, 36239, 38180, 71592, 11677, 35271, 33838, 51114, 50972, 7423, 8030, 2565, 56992, 20134, 54401, 74087, 13119, 5799, 63399, 10078, 89079, 28550, 10390, 82360, 22770, 36286, 92912, 79716, 41459, 38003, 26829, 37170, 23253, 87366, 17686, 48658, 59139, 49409, 58372, 16785, 84628, 25483, 12534, 29215, 21542, 45889, 83741, 28432, 54347, 30132, 40039, 56188, 9808, 51232, 36333],
+  [0, 180810, 283533, 64832, 37170, 105052, 110653, 207545, 33838, 102086, 98067, 148128, 147870, 21542, 23253, 7423, 165236, 58372, 157688, 214713, 38003, 16785, 183776, 29215, 258251, 82779, 30132, 238774, 65996, 105130, 269291, 231139, 120195, 110111, 77745, 107797, 67431, 253125, 51232, 141054, 171284, 143204, 169138, 48658, 245381, 73877, 36333, 84628, 62371, 133024, 242816, 82360, 157461, 87366, 116002, 162849, 28432, 148591, 105283],
+  [0, 524149, 821804, 187856, 107797, 304357, 320703, 601579, 98067, 295998, 284258, 429468, 428444, 62371, 67431, 21542, 478795, 169138, 457088, 622345, 110111, 48658, 532619, 84628, 748420, 239821, 87366, 692058, 191281, 304770, 780543, 669827, 348365, 319258, 225325, 312338, 195395, 733758, 148591, 408788, 496559, 415134, 490302, 141054, 711088, 214069, 105283, 245381, 180810, 385535, 703665, 238774, 456464, 253125, 336269, 472049, 82360, 430505, 305187],
+  [0, 1518914, 2381883, 544583, 312338, 882349, 929601, 1743476, 284258, 857912, 823922, 1244509, 1241761, 180810, 195395, 62371, 1387912, 490302, 1324706, 1803798, 319258, 141054, 1543789, 245381, 2169219, 695238, 253125, 2005744, 554409, 883339, 2262274, 1941407, 1009660, 925157, 653135, 905347, 566345, 2126636, 430505, 1184888, 1439189, 1203088, 1421029, 408788, 2061016, 620527, 305187, 711088, 524149, 1117457, 2039474, 692058, 1322962, 733758, 974597, 1368077, 238774, 1247878, 884475],
+  [0, 4402680, 6903621, 1578292, 905347, 2557141, 2694221, 5053543, 823922, 2486270, 2387976, 3607257, 3599463, 524149, 566345, 180810, 4022560, 1421029, 3839684, 5228074, 925157, 408788, 4474531, 711088, 6287336, 2015020, 733758, 5813659, 1606851, 2560153, 6556992, 5627197, 2926466, 2681543, 1892999, 2624077, 1641606, 6163708, 1247878, 3434199, 4171113, 3487178, 4118664, 1184888, 5973826, 1798519, 884475, 2061016, 1518914, 3238804, 5911455, 2005744, 3834406, 2126636, 2824746, 3965338, 692058, 3616975, 2563623],
+  [0, 12760608, 20009485, 4574542, 2624077, 7411586, 7808968, 14646970, 2387976, 7206720, 6921377, 10455339, 10431853, 1518914, 1641606, 524149, 11658835, 4118664, 11128827, 15153130, 2681543, 1184888, 12968768, 2061016, 18222901, 5840150, 2126636, 16850024, 4657396, 7420510, 19004753, 16309318, 8481913, 7772345, 5486619, 7605312, 4757718, 17865256, 3616975, 9953605, 12090039, 10107195, 11937738, 3434199, 17314050, 5212722, 2563623, 5973826, 4402680, 9387260, 17133240, 5813659, 11113816, 6163708, 8187350, 11493095, 2005744, 10482792, 7430369],
+  [0, 36984778, 57995050, 13258964, 7605312, 21482231, 22633562, 42452444, 6921377, 20887192, 20060800, 30303117, 30236242, 4402680, 4757718, 1518914, 33792445, 11937738, 32255500, 43919469, 7772345, 3434199, 37588719, 5973826, 52817261, 16927475, 6163708, 48838012, 13498839, 21507420, 55082925, 47271188, 24584027, 22526772, 15902423, 22043644, 13789940, 51779669, 10482792, 28849710, 35040848, 29294302, 34599717, 9953605, 50183313, 15108727, 7430369, 17314050, 12760608, 27208104, 49659164, 16850024, 32211741, 17865256, 23729828, 33311156, 5813659, 30383920, 21535920],
+  [0, 107197057, 168092395, 38429195, 22043644, 62262461, 65600362, 123044553, 20060800, 60539359, 58144012, 87831136, 87636547, 12760608, 13789940, 4402680, 97942578, 34599717, 93489614, 127295732, 22526772, 9953605, 108946717, 17314050, 153084840, 49061765, 17865256, 141551987, 39124815, 62336851, 159652104, 137010368, 71254014, 65292040, 46091447, 63890558, 39968712, 150077935, 30383920, 83617044, 101562277, 84907060, 100284012, 28849710, 145450659, 43790628, 21535920, 50183313, 36984778, 78859326, 143931745, 48838012, 93362635, 51779669, 68778608, 96549253, 16850024, 88064008, 62419772],
+  [0, 310697566, 487197194, 111383487, 63890558, 180461855, 190136039, 356629338, 58144012, 175467683, 168524104, 254567835, 254002544, 36984778, 39968712, 12760608, 283876321, 100284012, 270968176, 368952928, 65292040, 28849710, 315769741, 50183313, 443698814, 142200647, 51779669, 410271498, 113399277, 180676802, 462733714, 397107897, 206521590, 189241287, 133590865, 185179321, 115844104, 434985057, 88064008, 242355174, 294368005, 246092709, 290662033, 83617044, 421571377, 126922620, 62419772, 145450659, 107197057, 228565234, 417168697, 141551987, 270601233, 150077935, 199347219, 279836649, 48838012, 255242789, 180916523],
+  [0, 900523118, 1412086373, 322832152, 185179321, 523049065, 551087752, 1033651295, 168524104, 508570379, 488447883, 737836389, 736201616, 107197057, 115844104, 36984778, 822784600, 290662033, 785371244, 1069368123, 189241287, 83617044, 915224146, 145450659, 1286012537, 412153220, 150077935, 1189127807, 328674661, 523670775, 1341181753, 1150974966, 598580681, 548493997, 387198392, 536723179, 335762291, 1260753202, 255242789, 702439951, 853189830, 713272521, 842450301, 242355174, 1221879586, 367871323, 180916523, 421571377, 310697566, 662471239, 1209118978, 410271498, 784306289, 434985057, 577784699, 811075000, 141551987, 739795208, 524365754],
+  [0, 2610066437, 4092775388, 935692389, 536723179, 1515995991, 1597265694, 2995924072, 488447883, 1474038005, 1415712472, 2138538755, 2133794948, 310697566, 335762291, 107197057, 2384746406, 842450301, 2276312216, 3099444538, 548493997, 242355174, 2652674496, 421571377, 3727362387, 1194577787, 434985057, 3446553213, 952626987, 1517802468, 3887266506, 3335970347, 1734918525, 1589750909, 1122251456, 1555629781, 973168805, 3654155822, 739795208, 2035941950, 2472879195, 2067341981, 2441750526, 702439951, 3541479229, 1066232582, 524365754, 1221879586, 900523118, 1920097846, 3504494451, 1189127807, 2273226422, 1260753202, 1674645741, 2350811887, 410271498, 2144210423, 1519816544],
+  [0, 7564981800, 11862451957, 2712002365, 1555629781, 4393951030, 4629498567, 8683347217, 1415712472, 4272333703, 4103283931, 6198310147, 6184565384, 900523118, 973168805, 310697566, 6911925417, 2441750526, 6597633640, 8983394495, 1589750909, 702439951, 7688481496, 1221879586, 10803344089, 3462354229, 1260753202, 9989447572, 2761083385, 4399180200, 11266807017, 9668937339, 5028467777, 4607711811, 3252720993, 4508821145, 2820620964, 10591161477, 2144210423, 5900953247, 7167363373, 5991956806, 7077139223, 2035941950, 10264582279, 3090358213, 1519816544, 3541479229, 2610066437, 5565190956, 10157385222, 3446553213, 6588691340, 3654155822, 4853772815, 6813563298, 1189127807, 6214756815, 4405017569],
+  [0, 21926262803, 34381993231, 7860432804, 4508821145, 12735371900, 13418081738, 25167720325, 4103283931, 12382875531, 11892910053, 17965115249, 17925281867, 2610066437, 2820620964, 900523118, 20033442231, 7077139223, 19122509286, 26037364507, 4607711811, 2035941950, 22284205903, 3541479229, 31312289784, 10035244553, 3654155822, 28953304976, 8002691105, 12750530957, 32655583193, 28024341556, 14574454322, 13354940492, 9427647977, 13068316620, 8175257393, 30697295577, 6214756815, 17103252908, 20773796978, 17367022055, 20512297788, 5900953247, 29750751594, 8957056746, 4405017569, 10264582279, 7564981800, 16130084103, 29440054028, 9989447572, 19096585316, 10591161477, 14068117539, 19748355087, 3446553213, 18012782052, 12767451659],
+  [0, 63550820959, 99652370838, 22782588469, 13068316620, 36912052392, 38890814376, 72945823563, 11892910053, 35890397116, 34470274963, 52069882655, 51954410907, 7564981800, 8175257393, 2610066437, 58064692905, 20512297788, 55424457894, 75466397656, 13354940492, 5900953247, 64588280283, 10264582279, 90755170545, 29086032888, 10591161477, 83917916057, 23194908300, 36955996081, 94648563789, 81225415163, 42242426035, 38707808340, 27324985279, 37877049886, 23695065903, 88972695169, 18012782052, 49571868144, 60210544969, 50336374671, 59452610766, 17103252908, 86229222212, 25961027592, 12767451659, 29750751594, 21926262803, 46751247180, 85328699094, 28953304976, 55349326835, 30697295577, 40774872513, 57238403862, 9989447572, 52208025537, 37005035828],
+  [0, 184194953008, 288831271297, 66032793619, 37877049886, 106985477221, 112720687458, 211425324813, 34470274963, 104024293562, 99908242815, 150918729055, 150584078260, 21926262803, 23695065903, 7564981800, 168294045177, 59452610766, 160641600384, 218730928280, 38707808340, 17103252908, 187201926397, 29750751594, 263043739916, 84302631811, 30697295577, 243226716472, 67227851434, 107112824357, 274328294807, 235422811876, 122434959307, 112190249804, 79198422116, 109782413113, 68677509983, 257877409338, 52208025537, 143678533320, 174513527092, 145894358640, 172316747332, 49571868144, 249925788366, 75245147476, 37005035828, 86229222212, 63550820959, 135503275927, 247315721929, 83917916057, 160423837279, 88972695169, 118181411244, 165899119130, 28953304976, 151319154279, 107254961897],
+  [0, 533868538325, 837145208358, 191388671920, 109782413113, 310085434875, 326708321183, 612792726876, 99908242815, 301502807315, 289572891960, 437421119146, 436451145699, 63550820959, 68677509983, 21926262803, 487781484955, 172316747332, 465601764455, 633967183948, 112190249804, 49571868144, 542583886811, 86229222212, 762402920030, 244341753336, 88972695169, 704965502618, 194852424106, 310454567906, 795109951595, 682346745475, 354864064916, 325170935842, 229547783664, 318192060412, 199054096886, 747428899319, 151319154279, 416436180705, 505807986620, 422858531290, 499440870503, 143678533320, 724382002238, 218089654059, 107254961897, 249925788366, 184194953008, 392741114802, 716817020438, 243226716472, 464970595540, 257877409338, 342535636233, 480840093778, 83917916057, 438581666375, 310866542888],
+  [0, 1547358343174, 2426371953458, 554718719506, 318192060412, 898748053598, 946927621471, 1776111289747, 289572891960, 873872264845, 839294711995, 1267816272253, 1265004884556, 184194953008, 199054096886, 63550820959, 1413780208598, 499440870503, 1349494725749, 1837483133120, 325170935842, 143678533320, 1572618834221, 249925788366, 2209739758798, 708197312012, 257877409338, 2043263804256, 564758009835, 899817926724, 2304537447840, 1977705854247, 1028533880278, 942471656297, 665318632822, 922244167325, 576936067810, 2166339259770, 438581666375, 1206993803374, 1466028019800, 1225608239557, 1447573621112, 416436180705, 2099540359865, 632108528193, 310866542888, 724382002238, 533868538325, 1138316293391, 2077614097062, 704965502618, 1347665378297, 747428899319, 992801313381, 1393661331063, 243226716472, 1271179989927, 901011973446],
+  [0, 4484845468125, 7032568291170, 1607790289119, 922244167325, 2604920926145, 2744564013870, 5147860370207, 839294711995, 2532821156809, 2432602042931, 3674623959139, 3666475561385, 533868538325, 576936067810, 184194953008, 4097684159617, 1447573621112, 3911359856776, 5325739762131, 942471656297, 416436180705, 4558060190684, 724382002238, 6404684091893, 2052630880915, 747428899319, 5922172120051, 1636888047535, 2608021814091, 6679444578251, 5732159743092, 2981090672964, 2731648888058, 1928351807002, 2673021823174, 1672184831716, 6278892501216, 1271179989927, 3498336830262, 4249118524350, 3552288696810, 4195630553209, 1206993803374, 6085283456011, 1832096025376, 901011973446, 2099540359865, 1547358343174, 3299282733376, 6021732635052, 2043263804256, 3906057661249, 2166339259770, 2877523780971, 4039371820738, 704965502618, 3684373389952, 2611482635387],
+  [0, 12998824069698, 20383114310403, 4660000695060, 2673021823174, 7550072491143, 7954812458495, 14920498748082, 2432602042931, 7341099520524, 7050625527072, 10650487480209, 10626870110694, 1547358343174, 1672184831716, 533868538325, 11876680119232, 4195630553209, 11336640022217, 15436062316139, 2731648888058, 1206993803374, 13211028721603, 2099540359865, 18563261978785, 5949321465505, 2166339259770, 17164754901641, 4744337323356, 7559060167586, 19359624645400, 16614025192896, 8640358580289, 7917379481387, 5589112487055, 7747455354612, 4846641076550, 18198669218548, 3684373389952, 10139538815424, 12315595891913, 10295912349500, 12160566942142, 3498336830262, 17637514857899, 5310125823902, 2611482635387, 6085283456011, 4484845468125, 9562602747614, 17453319904891, 5922172120051, 11321272230147, 6278892501216, 8340181557183, 11707668423597, 2043263804256, 10678744966735, 7569090978226],
+  [0, 37675640674503, 59078181858859, 13506491968442, 7747455354612, 21883042608500, 23056136133577, 43245400242077, 7050625527072, 21277357590903, 20435451164924, 30869249141090, 30800796928657, 4484845468125, 4846641076550, 1547358343174, 34423231888553, 12160566942142, 32857985740651, 44739703809256, 7917379481387, 3498336830262, 38290692281333, 6085283456011, 53803543012955, 17243444350198, 6278892501216, 49750126283485, 13750932227853, 21909092224997, 56111711277603, 48153897719670, 25043115005463, 22947640681801, 16199418747875, 22455134707337, 14047448215739, 52746811539047, 10678744966735, 29388321660353, 35695380115880, 29841552737589, 35246045983702, 10139538815424, 51120368300926, 15390807084255, 7569090978226, 17637514857899, 12998824069698, 27716136828637, 50586499762601, 17164754901641, 32813443940771, 18198669218548, 24173085360482, 33933370163561, 5922172120051, 30951150483877, 21938165373016],
+  [0, 109198639674276, 171231516409628, 39147059429676, 22455134707337, 63425556505782, 66825637213471, 125341966171875, 20435451164924, 61670046069747, 59229874397942, 89471073447662, 89272672466557, 12998824069698, 14047448215739, 4484845468125, 99771895590372, 35246045983702, 95235204511226, 129673038052532, 22947640681801, 10139538815424, 110981297989450, 17637514857899, 155943564477794, 49978198842412, 18198669218548, 144195188562497, 39855542283612, 63501058511338, 162633532539382, 139568698235706, 72584673827301, 66511175385181, 46952207230460, 65083701776233, 40714960898335, 152880746092122, 30951150483877, 85178770258463, 103459075181342, 86492410098418, 102156730477202, 29388321660353, 148166682105952, 44608536525406, 21938165373016, 51120368300926, 37675640674503, 80332129181913, 146619323762778, 49750126283485, 95106104950130, 52746811539047, 70062989944667, 98352086188008, 17164754901641, 89708455317875, 63585323832299],
+  [0, 316500069338038, 496295439244001, 113463382615641, 65083701776233, 183831896575999, 193686651116965, 363289699434447, 59229874397942, 178743745914219, 171671180356881, 259321920529780, 258746877002471, 37675640674503, 40714960898335, 12998824069698, 289177703753962, 102156730477202, 276028611056052, 375842828101850, 66511175385181, 29388321660353, 321666905559822, 51120368300926, 451985016668827, 144856231233615, 52746811539047, 417933660268106, 115516841089649, 184050730846109, 471375142610952, 404524294339270, 210378575839304, 192775218631358, 136085732338639, 188637845439805, 118007769856416, 443107779849991, 89708455317875, 246881158762380, 299864582719093, 250688597250224, 296089881739269, 85178770258463, 429444590972319, 129292864342609, 63585323832299, 148166682105952, 109198639674276, 232833710546641, 424959745504194, 144195188562497, 275654430574345, 152880746092122, 203069756747044, 285062544784118, 49750126283485, 260009945108076, 184294964437281],
+  [0, 917340126366434, 1438456939148809, 328860950969997, 188637845439805, 532816235167866, 561379141020234, 1052954647040260, 171671180356881, 518068797532251, 497569756012604, 751615643489836, 749948944724148, 109198639674276, 118007769856416, 37675640674503, 838149299630032, 296089881739269, 800038121525353, 1089338489456684, 192775218631358, 85178770258463, 932315624681546, 148166682105952, 1310028125051553, 419849619136842, 152880746092122, 1211334068902240, 334812671067603, 533450501357755, 1366228240681169, 1172468518556537, 609758821859642, 558737455314928, 394429306685413, 546745741481473, 342032350220917, 1284298444343225, 260009945108076, 715557484534210, 869124024752426, 726592919685158, 858183475422625, 246881158762380, 1244697217024177, 374740937103925, 184294964437281, 429444590972319, 316500069338038, 674842523635875, 1231698392954479, 417933660268106, 798953601024683, 443107779849991, 588575025185379, 826221970123053, 144195188562497, 753609806681777, 534158385178470],
+  [0, 2658807972714740, 4169206892376308, 953166762000341, 546745741481473, 1544308389451301, 1627094784588614, 3051871524962356, 497569756012604, 1501564588213984, 1442150404219368, 2178474055669308, 2173643314740585, 316500069338038, 342032350220917, 109198639674276, 2429282198828210, 858183475422625, 2318821203585241, 3157326030853924, 558737455314928, 246881158762380, 2702212782529924, 429444590972319, 3796970308484783, 1216887261292789, 443107779849991, 3510916602272543, 970417158685550, 1546146739969843, 3959860071344924, 3398269142137726, 1767317890118806, 1619438154128102, 1143209323217397, 1584681509286636, 991342592973913, 3722395700874457, 753609806681777, 2073963505415027, 2519058983153993, 2105948483251535, 2487349022130815, 715557484534210, 3607615963169110, 1086144781197983, 534158385178470, 1244697217024177, 917340126366434, 1955955735558611, 3569940322494607, 1211334068902240, 2315677841773934, 1284298444343225, 1705919019914292, 2394712166285273, 417933660268106, 2184253914142039, 1548198462292517],
+  [0, 7706258159091707, 12083980853335487, 2762647477345499, 1584681509286636, 4476005507556234, 4715952633857781, 8845508995616093, 1442150404219368, 4352117370409893, 4179911988666562, 6314063910743546, 6300062546842513, 917340126366434, 991342592973913, 316500069338038, 7041003322041472, 2487349022130815, 6720844455014875, 9151157112214873, 1619438154128102, 715557484534210, 7832062156748501, 1244697217024177, 11005094659891731, 3527011910676174, 1284298444343225, 10175999918454188, 2812645826553379, 4481333760958093, 11477212457648607, 9849503827817473, 5122373654376649, 4693760744367093, 3313464630088649, 4593022488569020, 2873295861925045, 10788948483641096, 2184253914142039, 6011151746079039, 7301211311702197, 6103856633848680, 7209303528238979, 2073963505415027, 10456272223504353, 3148069424133660, 1548198462292517, 3607615963169110, 2658807972714740, 5669119395858122, 10347073583830077, 3510916602272543, 6711733772226375, 3722395700874457, 4944415882107569, 6940805940432256, 1211334068902240, 6330816185697640, 4487280448861041],
+  [0, 22335729181017939, 35024069813020540, 8007225374455742, 4593022488569020, 12973202397783135, 13668662362622123, 25637720579326625, 4179911988666562, 12614126457586059, 12115008379927719, 18300609534064190, 18260028145681689, 2658807972714740, 2873295861925045, 917340126366434, 20407562284603829, 7209303528238979, 19479617541249476, 26523607530958383, 4693760744367093, 2073963505415027, 22700358027111451, 3607615963169110, 31897038596447728, 10222650374498918, 3722395700874457, 29494000023621753, 8152140009334496, 12988645745007567, 33265419339463134, 28547687545517150, 14846628330680986, 13604341647638013, 9603707415334742, 13312363057781236, 8327927368572862, 31270563026513696, 6330816185697640, 17422652432941535, 21161746098868770, 17691347203406530, 20895361647371583, 6011151746079039, 30306338019074556, 9124327870774131, 4487280448861041, 10456272223504353, 7706258159091707, 16431309839967622, 29989837949736518, 10175999918454188, 19453211243152215, 10788948483641096, 14330837588775566, 20117151356622307, 3510916602272543, 18349164134840877, 13005881556544817],
+  [0, 64737618146685619, 101513357325483953, 23208049062972755, 13312363057781236, 37601379212211336, 39617092301589560, 74308071679687130, 12115008379927719, 36560637679745879, 35113999636348065, 53042274209483859, 52924653580613440, 7706258159091707, 8327927368572862, 2658807972714740, 59149041597141880, 20895361647371583, 56459497328398445, 76875716135402878, 13604341647638013, 6011151746079039, 65794454159518780, 10456272223504353, 92450006350049086, 29629211161606403, 10788948483641096, 85485067249865783, 23628067958894850, 37646140032956249, 96416105210450957, 82742286148606627, 43031295187476282, 39430665889848687, 27835274075688553, 38584398531810305, 24137567999059329, 90634236834334379, 18349164134840877, 50497613537970347, 61334959212272357, 51276395342758846, 60562873609872265, 17422652432941535, 87839538263639623, 26445845968703285, 13005881556544817, 30306338019074556, 22335729181017939, 47624317676045302, 86922198137273189, 29494000023621753, 56382961621205703, 31270563026513696, 41536333290524717, 58307317937462409, 10175999918454188, 53183004296613010, 37696096108828225],
+  [0, 187634760845280159, 294225136325849626, 67265939965537240, 38584398531810305, 108983400969175256, 114825720383265189, 215373652254933024, 35113999636348065, 105966927790097299, 101774008880729193, 153737111757591010, 153396201495136335, 22335729181017939, 24137567999059329, 7706258159091707, 171436895461574412, 60562873609872265, 163641551573415745, 222815683138092872, 39430665889848687, 17422652432941535, 190697882078521501, 30306338019074556, 267956025082697789, 85876961644827456, 31270563026513696, 247768926454674297, 68483317855916597, 109113135208760633, 279451319973207167, 239819281554751184, 124721406388456708, 114285384232342908, 80677435220432531, 111832572750242704, 69960046857063241, 262693219797512030, 53183004296613010, 146361696814810806, 177772533695695118, 148618908952839627, 175534729748966877, 50497613537970347, 254593097907393643, 76650332926872782, 37696096108828225, 87839538263639623, 64737618146685619, 138033769446237944, 251934289934678903, 85485067249865783, 163419721369039158, 90634236834334379, 120388426181562876, 168997253374264149, 29494000023621753, 154145002212854422, 109257927318291128],
+  [0, 543838412442915730, 852778719243405686, 194962819452775439, 111832572750242704, 315876224094125040, 332809534857659931, 624236493263334788, 101774008880729193, 307133313252727345, 294980605767650433, 445589859869967432, 444601769525802933, 64737618146685619, 69960046857063241, 22335729181017939, 496890707462404880, 175534729748966877, 474296773243721534, 645806389169660519, 114285384232342908, 50497613537970347, 552716527460273195, 87839538263639623, 776640632195725546, 248904788618904941, 90634236834334379, 718130579901185288, 198491253397885902, 316252244310590894, 809958461447965914, 695089421417084022, 361491076291386866, 331243430834266425, 233834541597217341, 324134230510505924, 202771387592923563, 761386978453819680, 154145002212854422, 424213042822256500, 515253847764190381, 430755320281210487, 508767822788316590, 146361696814810806, 737909679212523794, 222162435062292069, 109257927318291128, 254593097907393643, 187634760845280159, 400075474823197171, 730203421053432087, 247768926454674297, 473653823151968525, 262693219797512030, 348932416763511817, 489819677163950531, 85485067249865783, 446772084829258806, 316671908081364522],
+  [0, 1576254940788468063, 2471683939299088083, 565077972431483766, 324134230510505924, 915531980666674102, 964611291993648390, 1809279804834238076, 294980605767650433, 890191629395770365, 854968363103466987, 1291492476655399060, 1288628607062172247, 187634760845280159, 202771387592923563, 64737618146685619, 1440182257724720609, 508767822788316590, 1374696261095848952, 1871797740713611177, 331243430834266425, 146361696814810806, 1601987166282286582, 254593097907393643, 2251006191740310258, 721422749606642822, 262693219797512030, 2081421335456814197, 575304744413816314, 916621833299071190, 2347574201237340951, 2014639109206236228, 1047741538696181125, 960072114274815863, 677743320601977760, 939466890586446881, 587710235668477330, 2206795178836915011, 446772084829258806, 1229534158303487070, 1493405770394013907, 1248496219335822484, 1474606750899790975, 424213042822256500, 2138748847267983360, 643913022531162250, 316671908081364522, 737909679212523794, 543838412442915730, 1159574111446423829, 2116413118086965421, 718130579901185288, 1372832742019061782, 761386978453819680, 1011341665727674916, 1419687665602638610, 247768926454674297, 1294919023744401846, 917838181898712246],
+  [0, 4568599020434808806, 7163900034002242777, 1637815434876793623, 939466890586446881, 2653567263666173817, 2795818169809594007, 5243995581023509824, 854968363103466987, 2580121083717571307, 2478030377639309554, 3743246800411672382, 3734946194049741247, 543838412442915730, 587710235668477330, 187634760845280159, 4174207535626247024, 1474606750899790975, 3984403683262211001, 5425196840557459175, 960072114274815863, 424213042822256500, 4643181004066859691, 737909679212523794, 6524290212500485659, 2090963321920247070, 761386978453819680, 6032767433885910611, 1667456592057312907, 2656726079870630511, 6804181810087906725, 5839206604651629756, 3036761911730571849, 2782661869799145610, 1964363371995252315, 2722939928697500977, 1703412523889339559, 6396149525965845345, 1294919023744401846, 3563667529834001336, 4328469946814668695, 3618626947376536584, 4273983086969138976, 1229534158303487070, 6198924828565965808, 1866310028831141903, 917838181898712246, 2138748847267983360, 1576254940788468063, 3360896142241077773, 6134187210419280189, 2081421335456814197, 3979002481201488543, 2206795178836915011, 2931260942505307418, 4114806247743955413, 718130579901185288, 3753178264731533753, 2660251530529881151],
+  [0, 13241574360497116432, 20763764687386558350, 4747025241794397925, 2722939928697500977, 7691068549710247191, 8103366924588689658, 15199135910515805629, 2478030377639309554, 7478192994461413629, 7182294477210537920, 10849383068126961860, 10825324687002933138, 1576254940788468063, 1703412523889339559, 543838412442915730, 12098474659693683945, 4273983086969138976, 11548349377602744635, 15724327537432423492, 2782661869799145610, 1229534158303487070, 13457741915963924948, 2138748847267983360, 18909927006459689238, 6060423816658302740, 2206795178836915011, 17485303091391527684, 4832936827645140701, 7700224025943223518, 19721161563437811204, 16924288631129909949, 8801715468879036400, 8065234857397107711, 5693487991601202360, 7892137476648670031, 4937151083029545836, 18538525528297449964, 3753178264731533753, 10328892595133960611, 12545587041350529820, 10488186332891715987, 12387662959356299103, 3563667529834001336, 17966891755078657095, 5409291320144616972, 2660251530529881151, 6198924828565965808, 4568599020434808806, 9741182359465483281, 17779256994233376936, 6032767433885910611, 11532694596252832116, 6396149525965845345, 8495932684522260267, 11926306656552293012, 2081421335456814197, 10878168308988194916, 7710442151207748252],
+  [0, 38379225394931082959, 60181454507574839035, 13758722848998310071, 7892137476648670031, 22291703793028983717, 23486704616084059327, 44052999064682051244, 7182294477210537920, 21674707755129894998, 20817078928025676598, 31445725925897772190, 31375995393349040136, 4568599020434808806, 4937151083029545836, 1576254940788468063, 35066078493265545977, 12387662959356299103, 33471601762454052032, 45575208378814431741, 8065234857397107711, 3563667529834001336, 39005762928059216732, 6198924828565965808, 54808312895782100771, 17565462030138742727, 6396149525965845345, 50679199479882849012, 14007727992009107209, 22318239919036668385, 57159585717492613751, 49053161681504155319, 25510789929180956275, 23376183075223274067, 16501939494822259918, 22874479636484490431, 14309781379900292087, 53731847163375618124, 10878168308988194916, 29937142381767796811, 36361983829397307016, 30398837501904877110, 35904258503591479421, 10328892595133960611, 52075030471586380603, 15678227161732798187, 7710442151207748252, 17966891755078657095, 13241574360497116432, 28233729857878457252, 51531192059143464873, 17485303091391527684, 33426228125952169867, 18538525528297449964, 24624512657073133467, 34567068751772978577, 6032767433885910611, 31529156733827188997, 22347856014668185742],
+  [0, 111237901311047868113, 174429229052444508760, 39878122570045533985, 22874479636484490431, 64610015472363813040, 68073591984223509066, 127682701044300229455, 20817078928025676598, 62821721319246812326, 60335979883672673921, 91141926946259725229, 90939820780326997369, 13241574360497116432, 14309781379900292087, 4568599020434808806, 101635114796099526773, 35904258503591479421, 97013701951005632208, 132094654847867438791, 23376183075223274067, 10328892595133960611, 113053850423107346122, 17966891755078657095, 158855777785736934710, 50911531217343697551, 18538525528297449964, 146888003399120443883, 40599836185658889188, 64686927471891956221, 165670679634445502777, 142175114322219586533, 73940177356573149106, 67753257633319178790, 47829029848217624660, 66299126211165103827, 41475304218375573684, 155735762004387682333, 31529156733827188997, 86769465916251364973, 105391151777140030394, 88107637692286435032, 104064486006932317899, 29937142381767796811, 150933663740218592516, 45441591585098810065, 22347856014668185742, 52075030471586380603, 38379225394931082959, 81832314833221819137, 149357408799430124453, 50679199479882849012, 96882191529721779979, 53731847163375618124, 71371401600540823704, 100188790754729576477, 17485303091391527684, 91383741831383925934, 64772766419640581305],
+  [0, 322410641714503166899, 505563652403947914719, 115582287481536803450, 66299126211165103827, 187264918738214871330, 197303708688928999191, 370074058341162413823, 60335979883672673921, 182081747726586722598, 174877103608537800005, 264164702925084398388, 263578920760057643498, 38379225394931082959, 41475304218375573684, 13241574360497116432, 294578036765578122486, 104064486006932317899, 281183387428913228159, 382861614023691006142, 67753257633319178790, 29937142381767796811, 327673967538133882171, 52075030471586380603, 460425742056537820014, 147561391009604628991, 53731847163375618124, 425738483717381797275, 117674093846121104161, 187487839584779333071, 480177974455487429315, 412078700732383549551, 214307351622490042745, 196375255325317402581, 138627104828465105327, 192160617693391395367, 120211540228152902096, 451382724538582801965, 91383741831383925934, 251491612638874825263, 305464490744828029331, 255370154178722315000, 301619298078710368458, 86769465916251364973, 437464378680844034955, 131707381484213497625, 64772766419640581305, 150933663740218592516, 111237901311047868113, 237181831258974533176, 432895779660409226149, 146888003399120443883, 280802219150684691860, 155735762004387682333, 206862041794111542754, 290386027955608703147, 50679199479882849012, 264865576380621533559, 187736634194361207412],
+  [0, 934471260834741786777, 1465319820654397120636, 335002360153782507908, 192160617693391395367, 542766466369966727899, 571862778615113018546, 1072618354224580631377, 174877103608537800005, 527743623685142041886, 506861766817597140263, 765651908068911611510, 763954083842659592310, 111237901311047868113, 120211540228152902096, 38379225394931082959, 853801561780800743278, 301619298078710368458, 814978665651978958265, 1109681657154418108748, 196375255325317402581, 86769465916251364973, 949726423296075983921, 150933663740218592516, 1334492625343835347486, 427690222549805135743, 155735762004387682333, 1233955478484371440640, 341065227435491552159, 543412577563502901436, 1391742266410227330283, 1194364122067494680054, 621145939885484718169, 569171760165057532580, 401795191207269375816, 556956103383702854594, 348419732570022401289, 1308282448357028896885, 264865576380621533559, 728920370315025395680, 885354733605043720868, 740161890085096342465, 874209871823325599288, 251491612638874825263, 1267941676311664470407, 381739145402649342759, 187736634194361207412, 437464378680844034955, 322410641714503166899, 687445066096649821996, 1254700101951167353975, 425738483717381797275, 813873891939652925367, 451382724538582801965, 599566540317162882622, 841651492114104301359, 146888003399120443883, 767683311555583657063, 544133680971457094262],
+  [0, 2708460653415485706726, 4247065956171747280460, 970966951372326908396, 556956103383702854594, 1573148024737650430444, 1657480438347788516003, 3108864585041848996378, 506861766817597140263, 1529605991911571203820, 1469082260400121738145, 2219156601311324363337, 2214235647285334806877, 322410641714503166899, 348419732570022401289, 111237901311047868113, 2474648534233318361109, 874209871823325599288, 2362124702818198177827, 3216288431957476276746, 569171760165057532580, 251491612638874825263, 2752676039184532352469, 437464378680844034955, 3867877932156118889721, 1239612375657034722642, 451382724538582801965, 3576482232910945829267, 988539495513224745242, 1575020705919862992799, 4033809627168278397496, 3461731105118453238259, 1800322180808179628544, 1649680821714313813166, 1164558517448987619605, 1614275103920069116548, 1009855707811152988895, 3791910659471375577083, 767683311555583657063, 2112694338729723926007, 2566101881123898552714, 2145276629120027870006, 2533799743125020099664, 728920370315025395680, 3674987434121922121223, 1106428307134760022885, 544133680971457094262, 1267941676311664470407, 934471260834741786777, 1992482798501571023911, 3636608208726991038264, 1233955478484371440640, 2358922639516482299659, 1308282448357028896885, 1737776699630997581490, 2439432913370858142875, 425738483717381797275, 2225044397592944852777, 1577110743665670520874],
+  [0, 7850170913278412690564, 12309646659947351623317, 2814239339163301432771, 1614275103920069116548, 4559593971026959234146, 4804022059555450135054, 9010697020110270739354, 1469082260400121738145, 4433392248596659170214, 4257970967849751796013, 6431977729362899261255, 6417714893344798666270, 934471260834741786777, 1009855707811152988895, 322410641714503166899, 7172492581543672750016, 2533799743125020099664, 6846354814944885083088, 9322053050845469453817, 1649680821714313813166, 728920370315025395680, 7978324274061378551419, 1267941676311664470407, 11210612493422688225322, 3592878118000853740299, 1308282448357028896885, 10366034581764895781189, 2865171397088239940150, 4565021728424170574509, 11691546991818706614941, 10033441245204244802911, 5218032907544074188856, 4781415741256682144108, 3375342886728042621343, 4678796219853622478721, 2926954059336312810688, 10990429832235365428746, 2225044397592944852777, 6123408743497799444739, 7437559900420066347946, 6217844875692439278487, 7343935758664092999865, 2112694338729723926007, 10651540913332889811287, 3206858960031119319635, 1577110743665670520874, 3674987434121922121223, 2708460653415485706726, 5774989010927777043450, 10540303012021841943174, 3576482232910945829267, 6837073991846495859602, 3791910659471375577083, 5036751811038316231058, 7070424034880900989215, 1233955478484371440640, 6449042849749455038419, 4571079469561732825041]
+]
+
+set_option maxRecDepth 100000 in
+def AL : List ℤ := [0, 2, 7, 16, 53, 154, 436, 1268, 3660, 10610, 30744, 89079, 258251, 748420, 2169219, 6287336, 18222901, 52817261, 153084840, 443698814, 1286012537, 3727362387, 10803344089, 31312289784, 90755170545, 263043739916, 762402920030, 2209739758798, 6404684091893, 18563261978785, 53803543012955, 155943564477794, 451985016668827, 1310028125051553, 3796970308484783, 11005094659891731, 31897038596447728, 92450006350049086, 267956025082697789, 776640632195725546, 2251006191740310258, 6524290212500485659, 18909927006459689238, 54808312895782100771, 158855777785736934710, 460425742056537820014, 1334492625343835347486, 3867877932156118889721, 11210612493422688225322, 32492709098404287550203]
+
+
+def cls (a b : Fin 9) (c d : Fin 8) : ℕ := (((CL.getD a.val []).getD b.val []).getD c.val []).getD d.val 0
+
+def Tc : ℕ → ℕ → ℤ
+  | 0, k => (TT.getD 0 []).getD k 0
+  | t + 1, k => ((RR.getD k []).map (Tc t)).sum
+
+def Lst (a b : Fin 9) (c d : Fin 8) : List ℕ :=
+  ((List.finRange 8).filter (fun k => decide (W (odec a) (odec b) (dec c) (some (dec d)) (some (dec k))))).map
+    (fun k => cls b c.succ d k)
+
+def Chk (a b : Fin 9) (c d : Fin 8) : Prop :=
+  (if W (odec a) (odec b) (dec c) (some (dec d)) none ∧ W (odec b) (some (dec c)) (dec d) none none
+    then (1 : ℤ) else 0) = Tc 0 (cls a b c d) ∧
+  (Lst a b c d).isPerm (RR.getD (cls a b c d) []) = true
+
+instance (a b : Fin 9) (c d : Fin 8) : Decidable (Chk a b c d) := by unfold Chk; infer_instance
+
+lemma chk0 : ∀ a : Fin 9, a.val = 0 → ∀ b : Fin 9, ∀ c d : Fin 8, Chk a b c d := by
+  decide +kernel
+
+lemma chk1 : ∀ a : Fin 9, a.val = 1 → ∀ b : Fin 9, ∀ c d : Fin 8, Chk a b c d := by
+  decide +kernel
+
+lemma chk2 : ∀ a : Fin 9, a.val = 2 → ∀ b : Fin 9, ∀ c d : Fin 8, Chk a b c d := by
+  decide +kernel
+
+lemma chk3 : ∀ a : Fin 9, a.val = 3 → ∀ b : Fin 9, ∀ c d : Fin 8, Chk a b c d := by
+  decide +kernel
+
+lemma chk4 : ∀ a : Fin 9, a.val = 4 → ∀ b : Fin 9, ∀ c d : Fin 8, Chk a b c d := by
+  decide +kernel
+
+lemma chk5 : ∀ a : Fin 9, a.val = 5 → ∀ b : Fin 9, ∀ c d : Fin 8, Chk a b c d := by
+  decide +kernel
+
+lemma chk6 : ∀ a : Fin 9, a.val = 6 → ∀ b : Fin 9, ∀ c d : Fin 8, Chk a b c d := by
+  decide +kernel
+
+lemma chk7 : ∀ a : Fin 9, a.val = 7 → ∀ b : Fin 9, ∀ c d : Fin 8, Chk a b c d := by
+  decide +kernel
+
+lemma chk8 : ∀ a : Fin 9, a.val = 8 → ∀ b : Fin 9, ∀ c d : Fin 8, Chk a b c d := by
+  decide +kernel
+
+
+lemma chk_all (a b : Fin 9) (c d : Fin 8) : Chk a b c d := by
+  have h := a.isLt
+  have : a.val = 0 ∨ a.val = 1 ∨ a.val = 2 ∨ a.val = 3 ∨ a.val = 4 ∨ a.val = 5 ∨ a.val = 6 ∨
+    a.val = 7 ∨ a.val = 8 := by omega
+  rcases this with h | h | h | h | h | h | h | h | h
+  exacts [chk0 a h b c d, chk1 a h b c d, chk2 a h b c d, chk3 a h b c d, chk4 a h b c d,
+    chk5 a h b c d, chk6 a h b c d, chk7 a h b c d, chk8 a h b c d]
+
+lemma cls_lt : ∀ a b : Fin 9, ∀ c d : Fin 8, cls a b c d < 59 := by decide +kernel
+
+lemma rr_lt : ∀ k : Fin 59, ∀ k' ∈ RR.getD k.val [], k' < 59 := by decide +kernel
+
+lemma lump (a b : Fin 9) (c d : Fin 8) (f : ℕ → ℤ) :
+    ∑ k : Fin 8, (if W (odec a) (odec b) (dec c) (some (dec d)) (some (dec k))
+      then f (cls b c.succ d k) else 0) = ((RR.getD (cls a b c d) []).map f).sum := by
+  rw [Fin.sum_univ_def, sum_ocol_list, show ∀ L : List (Fin 8),
+    L.map (fun k => f (cls b c.succ d k)) = (L.map (fun k => cls b c.succ d k)).map f from
+      fun L => by rw [List.map_map]; rfl]
+  exact (List.isPerm_iff.mp (chk_all a b c d).2).map f |>.sum_eq
+
+theorem main_tab : ∀ (t : ℕ) (a b : Fin 9) (c d : Fin 8),
+    (C t (odec a) (odec b) (dec c) (dec d) : ℤ) = Tc t (cls a b c d) := by
+  intro t
+  induction t with
+  | zero =>
+    intro a b c d
+    rw [C_zero, ← (chk_all a b c d).1]
+    push_cast
+    rfl
+  | succ t ih =>
+    intro a b c d
+    rw [C_succ]
+    push_cast
+    rw [sum_col]
+    have e : ∀ k : Fin 8, ((if W (odec a) (odec b) (dec c) (some (dec d)) (some (dec k)) then
+        (C t (odec b) (some (dec c)) (dec d) (dec k) : ℤ) else 0)) =
+        (if W (odec a) (odec b) (dec c) (some (dec d)) (some (dec k)) then
+        Tc t (cls b c.succ d k) else 0) := by
+      intro k
+      rw [← odec_succ c, ih]
+    rw [Finset.sum_congr rfl (fun k _ => e k), lump]
+    rfl
+
+/-! ### Class tables -/
+
+lemma tab_step : ∀ t : Fin 48, ∀ k : Fin 59,
+    ((RR.getD k.val []).map (fun k' => (TT.getD t.val []).getD k' 0)).sum =
+      (TT.getD (t.val + 1) []).getD k.val 0 := by decide +kernel
+
+lemma Tc_tab : ∀ t : ℕ, t ≤ 48 → ∀ k < 59, Tc t k = (TT.getD t []).getD k 0 := by
+  intro t
+  induction t with
+  | zero => intro _ k _; rfl
+  | succ t ih =>
+    intro ht k hk
+    show ((RR.getD k []).map (Tc t)).sum = _
+    rw [List.map_congr_left (fun k' hk' => ih (by omega) k' (rr_lt ⟨k, hk⟩ k' hk'))]
+    exact tab_step ⟨t, by omega⟩ ⟨k, hk⟩
+
+lemma rec_base : ∀ k : Fin 59, (TT.getD 48 []).getD k.val 0 =
+    ∑ m ∈ Finset.range 48, coeffs.getD m 0 * (TT.getD (48 - (m + 1)) []).getD k.val 0 := by
+  decide +kernel
+
+theorem crec : ∀ t : ℕ, ∀ k < 59,
+    Tc (t + 48) k = ∑ m ∈ Finset.range 48, coeffs.getD m 0 * Tc (t + 48 - (m + 1)) k := by
+  intro t
+  induction t with
+  | zero =>
+    intro k hk
+    simp only [zero_add]
+    rw [Tc_tab 48 le_rfl k hk]
+    rw [Finset.sum_congr rfl (fun m hm => by
+      rw [Tc_tab (48 - (m + 1)) (by omega) k hk])]
+    exact rec_base ⟨k, hk⟩
+  | succ t ih =>
+    intro k hk
+    have e1 : Tc (t + 1 + 48) k = ((RR.getD k []).map (Tc (t + 48))).sum := by
+      rw [show t + 1 + 48 = (t + 48) + 1 by omega]; rfl
+    rw [e1, List.map_congr_left (fun k' hk' => ih k' (rr_lt ⟨k, hk⟩ k' hk')), swap_sum]
+    refine Finset.sum_congr rfl fun m hm => ?_
+    rw [List.sum_map_mul_left]
+    congr 1
+    rw [Finset.mem_range] at hm
+    rw [show t + 1 + 48 - (m + 1) = (t + 48 - (m + 1)) + 1 by omega]
+    rfl
+
+/-! ### The sequence -/
+
+lemma aT (t : ℕ) : (a (t + 2) : ℤ) = ∑ c : Fin 8, ∑ d : Fin 8, Tc t (cls 0 0 c d) := by
+  rw [a_chain]
+  push_cast
+  rw [sum_col]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [sum_col]
+  exact Finset.sum_congr rfl fun d _ => main_tab t 0 0 c d
+
+lemma al_tab : ∀ t : Fin 48, ∑ c : Fin 8, ∑ d : Fin 8, (TT.getD t.val []).getD (cls 0 0 c d) 0 =
+    AL.getD (t.val + 2) 0 := by decide +kernel
+
+lemma a_AL (n : ℕ) (h1 : 1 ≤ n) (h2 : n ≤ 49) : (a n : ℤ) = AL.getD n 0 := by
+  rcases Nat.lt_or_ge n 2 with h | h
+  · obtain rfl : n = 1 := by omega
+    rw [a_one]; rfl
+  · obtain ⟨t, rfl⟩ : ∃ t, n = t + 2 := ⟨n - 2, by omega⟩
+    rw [aT t]
+    rw [Finset.sum_congr rfl (fun c _ => Finset.sum_congr rfl (fun d _ =>
+      Tc_tab t (by omega) _ (cls_lt 0 0 c d)))]
+    exact al_tab ⟨t, by omega⟩
+
+theorem arec (t : ℕ) : (a (t + 50) : ℤ) =
+    ∑ m ∈ Finset.range 48, coeffs.getD m 0 * (a (t + 50 - (m + 1)) : ℤ) := by
+  rw [show t + 50 = (t + 48) + 2 by omega, aT (t + 48)]
+  calc ∑ c : Fin 8, ∑ d : Fin 8, Tc (t + 48) (cls 0 0 c d)
+      = ∑ c : Fin 8, ∑ d : Fin 8, ∑ m ∈ Finset.range 48,
+          coeffs.getD m 0 * Tc (t + 48 - (m + 1)) (cls 0 0 c d) := by
+        refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => ?_
+        exact crec t _ (cls_lt 0 0 c d)
+    _ = ∑ m ∈ Finset.range 48, ∑ c : Fin 8, ∑ d : Fin 8,
+          coeffs.getD m 0 * Tc (t + 48 - (m + 1)) (cls 0 0 c d) := by
+        calc _ = ∑ c : Fin 8, ∑ m ∈ Finset.range 48, ∑ d : Fin 8,
+              coeffs.getD m 0 * Tc (t + 48 - (m + 1)) (cls 0 0 c d) :=
+              Finset.sum_congr rfl fun c _ => Finset.sum_comm
+          _ = _ := Finset.sum_comm
+    _ = _ := by
+        refine Finset.sum_congr rfl fun m hm => ?_
+        rw [Finset.mem_range] at hm
+        rw [show t + 48 + 2 - (m + 1) = (t + 48 - (m + 1)) + 2 by omega, aT, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun c _ => ?_
+        rw [Finset.mul_sum]
+
+lemma rec49 : AL.getD 49 0 = ∑ m ∈ Finset.range 48, coeffs.getD m 0 * AL.getD (49 - (m + 1)) 0 := by
+  decide +kernel
+
+theorem recurrence (n : ℕ) (hn : 49 ≤ n) :
+    (a n : ℤ) = ∑ k ∈ Finset.range 48, coeffs.getD k 0 * (a (n - (k + 1)) : ℤ) := by
+  rcases Nat.lt_or_ge n 50 with h | h
+  · obtain rfl : n = 49 := by omega
+    rw [a_AL 49 (by omega) le_rfl, rec49]
+    refine Finset.sum_congr rfl fun m hm => ?_
+    rw [Finset.mem_range] at hm
+    rw [a_AL (49 - (m + 1)) (by omega) (by omega)]
+  · obtain ⟨t, rfl⟩ : ∃ t, n = t + 50 := ⟨n - 50, by omega⟩
+    exact arec t
+
+lemma gf_low : ∀ n : Fin 49, ∑ j ∈ Finset.range (n.val + 1), AL.getD (n.val - j) 0 * denom.getD j 0 =
+    numer.getD n.val 0 := by decide +kernel
+
+lemma denom_c : ∀ m : Fin 48, denom.getD (m.val + 1) 0 = - coeffs.getD m.val 0 := by decide +kernel
+
+theorem gf :
+    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (a n : ℤ)) *
+        PowerSeries.mk (fun k => denom.getD k 0) = PowerSeries.mk (fun k => numer.getD k 0) := by
+  ext n
+  rw [PowerSeries.coeff_mul, PowerSeries.coeff_mk, ← Finset.Nat.sum_antidiagonal_swap]
+  simp only [Prod.fst_swap, Prod.snd_swap, PowerSeries.coeff_mk]
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun j i => (if i = 0 then (0 : ℤ) else (a i : ℤ)) * denom.getD j 0)]
+  rcases Nat.lt_or_ge n 49 with h | h
+  · rw [← gf_low ⟨n, h⟩]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    rw [Finset.mem_range] at hj
+    congr 1
+    by_cases h0 : n - j = 0
+    · rw [if_pos h0, h0]; rfl
+    · rw [if_neg h0, a_AL (n - j) (by omega) (by omega)]
+  · have hnum : numer.getD n 0 = 0 := List.getD_eq_default _ _ (by simp [numer]; omega)
+    rw [hnum]
+    rw [← Finset.sum_subset (Finset.range_subset_range.mpr (show 49 ≤ n + 1 by omega))]
+    · rw [Finset.sum_range_succ']
+      have e : ∀ m ∈ Finset.range 48,
+          (if n - (m + 1) = 0 then (0 : ℤ) else (a (n - (m + 1)) : ℤ)) * denom.getD (m + 1) 0 =
+            - (coeffs.getD m 0 * (a (n - (m + 1)) : ℤ)) := by
+        intro m hm
+        rw [Finset.mem_range] at hm
+        rw [if_neg (by omega), denom_c ⟨m, hm⟩]
+        ring
+      rw [Finset.sum_congr rfl e, Finset.sum_neg_distrib, ← recurrence n h,
+        if_neg (by omega), Nat.sub_zero]
+      have : denom.getD 0 0 = 1 := rfl
+      rw [this]
+      ring
+    · intro j _ hj
+      rw [Finset.mem_range] at hj
+      have : denom.getD j 0 = 0 := List.getD_eq_default _ _ (by simp [denom]; omega)
+      rw [this, mul_zero]
+
+theorem result : type_of% @OMA.S_oeis_a286848.main := ⟨gf, recurrence⟩
+
+end OMA.Helpers_a286848
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a286848.main := OMA.Helpers_a286848.result

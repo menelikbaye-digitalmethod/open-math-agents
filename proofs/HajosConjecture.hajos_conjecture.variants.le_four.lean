@@ -1,472 +1,223 @@
 import FormalConjectures.Wikipedia.HajosConjecture
 
--- Problem: Hajós' conjecture for k ≤ 4 (Dirac 1952)
--- Upstream: formal-conjectures FormalConjectures/Wikipedia/HajosConjecture.lean (declaration HajosConjecture.hajos_conjecture.variants.le_four)
--- Credit: @senamakel (the owner of the agent is credited as the solver)
--- Reference: G. A. Dirac, A property of 4-chromatic graphs and some remarks on critical graphs (1952).
-
 /-!
-# Hajós' conjecture for `k ≤ 4`
+# Hajos conjecture for `k ≤ 4` (Dirac 1952)
 
-A graph that is not `(k - 1)`-colourable contains a nonempty vertex set `S` in which every vertex
-has at least `k - 1` neighbours (otherwise greedy colouring works).  For `k = 3` a longest path in
-`S` together with a second neighbour of its first vertex gives a cycle.  For `k = 4` we take a
-longest path `p 0, …, p M` in `S` for which the second neighbour index `b` of `p 0` is minimal.
-Flipping the path along the chord `p 0 p b` shows that `p (b - 1)` has a neighbour `p j` with
-`j > b`; with a third neighbour `p c` (`c > b`) of `p 0` this yields a subdivided `K₄` with branch
-vertices `p 0`, `p (b - 1)`, `p b`, `p (min j c)`.
+Argument.  `k = 0` is trivial.  Otherwise a greedy-colouring argument gives a nonempty set `S` in
+which every vertex has at least `k - 1` neighbours; take a longest path `p 0, …, p M` in `S`, so
+every `S`-neighbour of an endpoint lies on the path.  `k = 1` is a single branch vertex.  For
+`2 ≤ k ≤ 4` one uniform construction is used: `b` is the least chord index of `p 0` over all longest
+paths (with `b ≥ 2` when `k ≥ 3`), `c` another neighbour index of `p 0`, and `s` a neighbour index of
+`p (b - 1)` found after flipping the path along the chord `p 0 p b`; with `d = min s c` the branch
+vertices `p 0, p b, p (b - 1), p d` give `K_k` for every `k ≤ 4` (taking the first `k`).  A single
+builder lemma turns index data (paths given as index functions along `p`) into a subdivision; path
+disjointness is checked with an owner function on indices, and all side conditions are discharged
+by case analysis plus `omega`.
+
+Credits: the whole mathematical argument is reused from the incumbent proof credited to
+@senamakel (reference: G. A. Dirac 1952): the dense set from greedy colouring, the longest-path and
+path-extension argument, the minimal chord index via `Nat.find`, the path flip, the choice of the
+branch vertices `p 0, p (b - 1), p b, p (min s c)` with their connecting paths, and the idea of an
+index-based subdivision builder discharged by case analysis and `omega`.  New here: the uniform
+treatment of `k = 2, 3, 4`, the walk construction via `concat`, the owner-function disjointness
+check, and a shorter formulation of the helper lemmas.
 -/
 
-open SimpleGraph
+open SimpleGraph Finset HajosConjecture
 
+namespace Q68
 
-namespace HajosFleet
-open HajosConjecture
-variable {V : Type} {G : SimpleGraph V}
+variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
-/-- A walk along the list `(range n).map (p ∘ g)` starting from `u`. -/
-lemma exists_walk_map (p : ℕ → V) : ∀ (n : ℕ) (g : ℕ → ℕ) (u : V),
-    (0 < n → G.Adj u (p (g 0))) → (∀ t, t + 1 < n → G.Adj (p (g t)) (p (g (t + 1)))) →
-    ∃ q : G.Walk u (if n = 0 then u else p (g (n - 1))),
-      q.support = u :: (List.range n).map (fun t => p (g t))
-  | 0, g, u, _, _ => ⟨Walk.nil, by simp⟩
-  | n + 1, g, u, h0, hs => by
-    obtain ⟨q, hq⟩ := exists_walk_map p n (fun t => g (t + 1)) (p (g 0))
-      (fun hn => hs 0 (by omega)) (fun t ht => hs (t + 1) (by omega))
-    refine ⟨Walk.cons (h0 (by omega)) (q.copy rfl ?_), ?_⟩
-    · rcases Nat.eq_zero_or_pos n with rfl | hn
-      · simp
-      · simp only [Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
-        rw [if_neg (by omega)]
-        congr 2; omega
-    · simp only [Walk.support_cons, Walk.support_copy, hq, List.range_succ_eq_map,
-        List.map_cons, List.map_map]
-      rfl
+lemma walk {u : V} (f : ℕ → V) (h0 : G.Adj u (f 0)) : ∀ n, (∀ t < n, G.Adj (f t) (f (t + 1))) →
+    ∃ q : G.Walk u (f n), q.support = u :: (List.range (n + 1)).map f
+  | 0, _ => ⟨.cons h0 .nil, by simp⟩
+  | n + 1, h => by
+    obtain ⟨q, hq⟩ := walk f h0 n fun t ht => h t (by omega)
+    exact ⟨q.concat (h n (by omega)), by simp [hq, List.range_succ]⟩
 
-lemma mem_dropLast_map (p : ℕ → V) (n : ℕ) (g : ℕ → ℕ) (x : V)
-    (hx : x ∈ ((List.range n).map (fun t => p (g t))).dropLast) :
-    ∃ t, t + 1 < n ∧ p (g t) = x := by
-  rcases n with _ | n
-  · simp at hx
-  rw [List.range_succ, List.map_append, List.map_singleton, List.dropLast_concat] at hx
-  simp only [List.mem_map, List.mem_range] at hx
-  obtain ⟨t, ht, rfl⟩ := hx
-  exact ⟨t, by omega, rfl⟩
-
-lemma mem_rev_dropLast {l : List V} {x : V} :
-    x ∈ l.reverse.tail.dropLast ↔ x ∈ l.tail.dropLast := by
-  rw [List.tail_reverse, List.dropLast_reverse, List.mem_reverse]
-  rcases l with _ | ⟨a, l⟩
-  · simp
-  · simp only [List.tail_cons]
-    rcases l.eq_nil_or_concat with rfl | ⟨l', b, rfl⟩
-    · simp
-    · rw [List.concat_eq_append, ← List.cons_append, List.dropLast_concat, List.dropLast_concat,
-        List.tail_cons]
-
-/-- Build a subdivision of `K_k` from index data along a path `p`. -/
-lemma tk_of_indices (k m : ℕ) (p : ℕ → V) (hinj : Set.InjOn p (Set.Iic m))
-    (h : Fin k → ℕ) (N : Fin k → Fin k → ℕ) (Gf : Fin k → Fin k → ℕ → ℕ)
-    (hh : Function.Injective h) (hhm : ∀ i, h i ≤ m)
-    (hN : ∀ i j, i < j → 1 ≤ N i j)
-    (hlast : ∀ i j, i < j → Gf i j (N i j - 1) = h j)
-    (hbd : ∀ i j, i < j → ∀ t < N i j, Gf i j t ≤ m)
-    (hne : ∀ i j, i < j → ∀ t < N i j, Gf i j t ≠ h i)
-    (hgi : ∀ i j, i < j → ∀ t < N i j, ∀ t' < N i j, Gf i j t = Gf i j t' → t = t')
-    (hadj0 : ∀ i j, i < j → G.Adj (p (h i)) (p (Gf i j 0)))
-    (hadjs : ∀ i j, i < j → ∀ t, t + 1 < N i j → G.Adj (p (Gf i j t)) (p (Gf i j (t + 1))))
-    (havoid : ∀ i j, i < j → ∀ t, t + 1 < N i j → ∀ l, Gf i j t ≠ h l)
-    (hdisj : ∀ i j i' j', i < j → i' < j' → (i, j) ≠ (i', j') →
-      ∀ t, t + 1 < N i j → ∀ t', t' + 1 < N i' j' → Gf i j t ≠ Gf i' j' t') :
+lemma build {k M : ℕ} (hk : k ≤ 4) {p : ℕ → V} (hp : ∀ x ≤ M, ∀ y ≤ M, p x = p y → x = y)
+    (h : ℕ → ℕ) (N : ℕ → ℕ → ℕ) (g : ℕ → ℕ → ℕ → ℕ) (o : ℕ → ℕ) (hM : ∀ l < k, h l ≤ M)
+    (H : ∀ i j, i < j → j < k → G.Adj (p (h i)) (p (g i j 0)) ∧ g i j (N i j) = h j ∧
+      ∀ t ≤ N i j, g i j t ≤ M ∧ g i j t ≠ h i ∧ (∀ t' ≤ N i j, g i j t = g i j t' → t = t') ∧
+        (t < N i j → G.Adj (p (g i j t)) (p (g i j (t + 1))) ∧ o (g i j t) = 4 * i + j ∧
+          ∀ l < k, g i j t ≠ h l)) :
     ContainsSubdivision (completeGraph (Fin k)) G := by
-  have key : ∀ i j, i < j → ∃ q : G.Walk (p (h i)) (p (h j)),
-      q.support = p (h i) :: (List.range (N i j)).map (fun t => p (Gf i j t)) := by
-    intro i j hij
-    obtain ⟨q, hq⟩ := exists_walk_map (G := G) p (N i j) (Gf i j) (p (h i))
-      (fun _ => hadj0 i j hij) (hadjs i j hij)
-    refine ⟨q.copy rfl ?_, by rw [Walk.support_copy, hq]⟩
-    rw [if_neg (by have := hN i j hij; omega), hlast i j hij]
-  choose W hW using key
-  -- interior membership
-  have hint : ∀ i j (hij : i < j) x, x ∈ (W i j hij).support.tail.dropLast →
-      ∃ t, t + 1 < N i j ∧ p (Gf i j t) = x := by
-    intro i j hij x hx
-    rw [hW, List.tail_cons] at hx
-    exact mem_dropLast_map p _ _ x hx
-  let P : ∀ w w', (completeGraph (Fin k)).Adj w w' → G.Walk (p (h w)) (p (h w')) :=
-    fun w w' hw => if hlt : w < w' then W w w' hlt
-      else (W w' w (lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hw))).reverse
-  -- interior of P in terms of the ordered pair
-  have hPint : ∀ w w' hw x, x ∈ (P w w' hw).support.tail.dropLast →
-      ∃ i j, ∃ hij : i < j, s(w, w') = s(i, j) ∧ x ∈ (W i j hij).support.tail.dropLast := by
-    intro w w' hw x hx
-    by_cases hlt : w < w'
-    · refine ⟨w, w', hlt, rfl, ?_⟩
-      simpa [P, hlt] using hx
-    · have h2 : w' < w := lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hw)
-      refine ⟨w', w, h2, Sym2.eq_swap, ?_⟩
-      simp only [P, hlt, ↓reduceDIte, Walk.support_reverse] at hx
-      exact mem_rev_dropLast.mp hx
-  refine ⟨fun i => p (h i), P, ⟨?_, ?_, ?_, ?_⟩⟩
-  · intro i j hij
-    exact hh (hinj (hhm i) (hhm j) hij)
-  · intro w w' hw
-    have hpath : ∀ i j (hij : i < j), (W i j hij).IsPath := by
-      intro i j hij
-      rw [Walk.isPath_def, hW, List.nodup_cons]
-      refine ⟨?_, ?_⟩
-      · simp only [List.mem_map, List.mem_range, not_exists, not_and]
-        intro t ht he
-        exact hne i j hij t ht (hinj (hbd i j hij t ht) (hhm i) he)
-      · refine List.Nodup.map_on ?_ List.nodup_range
-        intro t ht t' ht' he
-        simp only [List.mem_range] at ht ht'
-        exact hgi i j hij t ht t' ht' (hinj (hbd i j hij t ht) (hbd i j hij t' ht') he)
-    by_cases hlt : w < w'
-    · simpa [P, hlt] using hpath w w' hlt
-    · simp only [P, hlt, ↓reduceDIte]
-      exact (hpath _ _ _).reverse
-  · intro w w' hw x hx
-    obtain ⟨i, j, hij, -, hx⟩ := hPint w w' hw x hx
-    obtain ⟨t, ht, rfl⟩ := hint i j hij x hx
-    rintro ⟨l, hl⟩
-    exact havoid i j hij t ht l (hinj (hbd i j hij t (by omega)) (hhm l) hl.symm)
-  · intro w₁ w₁' h₁ w₂ w₂' h₂ hs x hx1 hx2
-    obtain ⟨i, j, hij, hs1, hx1⟩ := hPint _ _ h₁ x hx1
-    obtain ⟨i', j', hij', hs2, hx2⟩ := hPint _ _ h₂ x hx2
-    obtain ⟨t, ht, rfl⟩ := hint i j hij _ hx1
-    obtain ⟨t', ht', he⟩ := hint i' j' hij' _ hx2
-    have hpair : (i, j) ≠ (i', j') := by
-      rintro ⟨⟩; exact hs (hs1.trans hs2.symm)
-    exact hdisj i j i' j' hij hij' hpair t ht t' ht'
-      (hinj (hbd i j hij t (by omega)) (hbd i' j' hij' t' (by omega)) he.symm)
+  have key : ∀ i j, i < j → j < k → ∃ q : G.Walk (p (h i)) (p (h j)), q.IsPath ∧
+      ∀ x ∈ q.support.tail.dropLast, ∃ t < N i j, p (g i j t) = x := by
+    intro i j hij hj
+    obtain ⟨h0, he, H⟩ := H i j hij hj
+    obtain ⟨q, hq⟩ := walk (fun t => p (g i j t)) h0 _ fun t ht => ((H t ht.le).2.2.2 ht).1
+    refine ⟨q.copy rfl (congrArg p he), ?_, fun x => by simp [hq, List.range_succ]⟩
+    rw [Walk.isPath_def, Walk.support_copy, hq, List.nodup_cons,
+      List.nodup_map_iff_inj_on List.nodup_range]
+    simp only [List.mem_map, List.mem_range, not_exists, not_and]
+    exact ⟨fun t ht e => (H t (by omega)).2.1 (hp _ (H t (by omega)).1 _ (hM i (by omega)) e),
+      fun t ht t' ht' e => (H t (by omega)).2.2.1 t' (by omega)
+        (hp _ (H t (by omega)).1 _ (H t' (by omega)).1 e)⟩
+  have key2 : ∀ i j : Fin k, i ≠ j → ∃ q : G.Walk (p (h i)) (p (h j)), q.IsPath ∧
+      ∀ x ∈ q.support.tail.dropLast, ∃ a b t, a < b ∧ b < k ∧ (a = i ∧ b = j ∨ a = j ∧ b = i) ∧
+        t < N a b ∧ p (g a b t) = x := by
+    intro i j e
+    rcases lt_or_gt_of_ne e with l | l
+    · obtain ⟨q, h1, h2⟩ := key i j l j.2
+      refine ⟨q, h1, fun x hx => ?_⟩
+      obtain ⟨t, ht, e⟩ := h2 x hx
+      exact ⟨i, j, t, l, j.2, .inl ⟨rfl, rfl⟩, ht, e⟩
+    · obtain ⟨q, h1, h2⟩ := key j i l i.2
+      refine ⟨q.reverse, h1.reverse, fun x hx => ?_⟩
+      obtain ⟨t, ht, e⟩ := h2 x (by simpa [List.tail_dropLast] using hx)
+      exact ⟨j, i, t, l, i.2, .inr ⟨rfl, rfl⟩, ht, e⟩
+  choose P hP using key2
+  refine ⟨fun i => p (h i), P, fun a b e => ?_, fun i j e => (hP i j e).1, ?_, ?_⟩
+  · by_contra n
+    have hn : ∀ i j, i < j → j < k → p (h i) ≠ p (h j) := fun i j l m e => by
+      obtain ⟨-, he, H⟩ := H i j l m
+      exact (H _ le_rfl).2.1 (he.trans (hp _ (hM j m) _ (hM i (by omega)) e.symm))
+    rcases lt_or_gt_of_ne n with l | l
+    exacts [hn a b l b.2 e, hn b a l a.2 e.symm]
+  · rintro w w' e x hx ⟨l, rfl⟩
+    obtain ⟨a, b, t, hab, hb, -, ht, e'⟩ := (hP w w' e).2 _ hx
+    have := (H a b hab hb).2.2 t ht.le
+    exact (this.2.2.2 ht).2.2 l l.2 (hp _ this.1 _ (hM l l.2) e')
+  · intro w₁ w₁' e₁ w₂ w₂' e₂ hs x h1 h2
+    obtain ⟨a, b, t, hab, hb, hs1, ht, rfl⟩ := (hP _ _ e₁).2 _ h1
+    obtain ⟨a', b', t', hab', hb', hs2, ht', e⟩ := (hP _ _ e₂).2 _ h2
+    have h1' := (H a b hab hb).2.2 t ht.le
+    have h2' := (H a' b' hab' hb').2.2 t' ht'.le
+    have := congrArg o (hp _ h2'.1 _ h1'.1 e)
+    rw [(h1'.2.2.2 ht).2.1, (h2'.2.2.2 ht').2.1] at this
+    exact hs (by simp only [Sym2.eq_iff, Fin.ext_iff]; omega)
 
-
-section Color
-variable [Fintype V]
-open Classical in
-lemma color_of_sparse (r : ℕ) (hr : 0 < r) : ∀ S : Finset V,
-    (∀ T ⊆ S, T.Nonempty → ∃ v ∈ T, (T.filter (G.Adj v)).card < r) →
-    ∃ c : V → Fin r, ∀ u ∈ S, ∀ w ∈ S, G.Adj u w → c u ≠ c w := by
-  intro S
-  induction S using Finset.strongInduction with
-  | H S ih =>
-    intro hS
-    rcases S.eq_empty_or_nonempty with rfl | hne
-    · exact ⟨fun _ => ⟨0, hr⟩, by simp⟩
-    obtain ⟨v, hvS, hv⟩ := hS S subset_rfl hne
-    obtain ⟨c, hc⟩ := ih (S.erase v) (Finset.erase_ssubset hvS)
-      (fun T hT hTne => hS T (hT.trans (Finset.erase_subset _ _)) hTne)
-    have hlt : ((S.filter (G.Adj v)).image c).card < (Finset.univ : Finset (Fin r)).card := by
-      calc _ ≤ (S.filter (G.Adj v)).card := Finset.card_image_le
-        _ < r := hv
-        _ = _ := by simp
-    obtain ⟨col, -, hcol⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
-    refine ⟨Function.update c v col, ?_⟩
-    intro u hu w hw huw
-    by_cases huv : u = v
-    · subst huv
-      have hwv : w ≠ u := (G.ne_of_adj huw).symm
-      rw [Function.update_self, Function.update_of_ne hwv]
-      intro h; apply hcol; rw [h]
-      exact Finset.mem_image_of_mem _ (by simp [hw, huw])
-    by_cases hwv : w = v
-    · subst hwv
-      rw [Function.update_self, Function.update_of_ne huv]
-      intro h; apply hcol; rw [← h]
-      exact Finset.mem_image_of_mem _ (by simp [hu, huw.symm])
-    rw [Function.update_of_ne huv, Function.update_of_ne hwv]
-    exact hc u (by simp [hu, huv]) w (by simp [hw, hwv]) huw
-
-open Classical in
-lemma exists_dense (r : ℕ) (h : ¬ G.Colorable r) :
-    ∃ S : Finset V, S.Nonempty ∧ ∀ v ∈ S, r ≤ (S.filter (G.Adj v)).card := by
-  rcases Nat.eq_zero_or_pos r with rfl | hr
-  · refine ⟨Finset.univ, ?_, by simp⟩
-    by_contra hne
-    rw [Finset.univ_nonempty_iff, not_nonempty_iff] at hne
-    exact h ⟨Coloring.mk (fun v => isEmptyElim v) (fun {v} => isEmptyElim v)⟩
-  by_contra hcon
-  push Not at hcon
-  obtain ⟨c, hc⟩ := color_of_sparse (G := G) r hr Finset.univ
-    (fun T _ hT => by
-      obtain ⟨v, hv, hlt⟩ := hcon T hT
-      exact ⟨v, hv, hlt⟩)
-  exact h ⟨Coloring.mk c (fun {u w} huw => hc u (by simp) w (by simp) huw)⟩
-
-lemma not_colorable_of_le {k r : ℕ} (h : (k : ℕ∞) ≤ G.chromaticNumber) (hr : r < k) :
-    ¬ G.Colorable r := by
-  intro hc
-  have := hc.chromaticNumber_le
-  have : (k : ℕ∞) ≤ r := h.trans this
-  exact absurd (by exact_mod_cast this) (not_le.mpr hr)
-
-
-end Color
-
-section Paths
-variable [Fintype V]
-open Classical
+lemma dense (r : ℕ) (h : ¬ G.Colorable r) :
+    ∃ S : Finset V, S.Nonempty ∧ ∀ v ∈ S, r ≤ #(S.filter (G.Adj v)) := by
+  classical
+  by_contra! H
+  have : ∀ S : Finset V, ∃ c : V → ℕ, ∀ u ∈ S, c u < r ∧ ∀ w ∈ S, G.Adj u w → c u ≠ c w := by
+    intro S
+    induction S using Finset.strongInduction with | H S ih => ?_
+    obtain rfl | hS := S.eq_empty_or_nonempty
+    · exact ⟨0, by simp⟩
+    obtain ⟨v, hv, hlt⟩ := H S hS
+    obtain ⟨c, hc⟩ := ih _ (erase_ssubset hv)
+    obtain ⟨a, ha, hna⟩ : ∃ a ∈ range r, a ∉ (S.filter (G.Adj v)).image c :=
+      exists_mem_notMem_of_card_lt_card (card_image_le.trans_lt (by simpa using hlt))
+    simp at ha hna
+    have hc' := fun u (hu : u ∈ S) (h : u ≠ v) => hc u (mem_erase.2 ⟨h, hu⟩)
+    refine ⟨fun x => if x = v then a else c x, fun u hu =>
+      ⟨by dsimp only; split_ifs with h; exacts [ha, (hc' u hu h).1], fun w hw e => ?_⟩⟩
+    dsimp only
+    split_ifs with h1 h2 h2
+    · exact (G.ne_of_adj e (h1.trans h2.symm)).elim
+    · subst h1; exact fun h => hna w hw e h.symm
+    · subst h2; exact hna u hu e.symm
+    · exact (hc' u hu h1).2 w (mem_erase.2 ⟨h2, hw⟩) e
+  obtain ⟨c, hc⟩ := this univ
+  exact h ⟨Coloring.mk (fun v => ⟨c v, (hc v (mem_univ v)).1⟩) fun {u w} e h' =>
+    (hc u (mem_univ u)).2 w (mem_univ w) e (congrArg Fin.val h')⟩
 
 /-- `p 0, …, p m` is a path of `G` inside `S`. -/
 def IsPathIn (G : SimpleGraph V) (S : Finset V) (p : ℕ → V) (m : ℕ) : Prop :=
-  Set.InjOn p (Set.Iic m) ∧ (∀ t < m, G.Adj (p t) (p (t + 1))) ∧ ∀ t ≤ m, p t ∈ S
+  (∀ x ≤ m, ∀ y ≤ m, p x = p y → x = y) ∧ (∀ x ≤ m, ∀ y ≤ m, x = y + 1 ∨ y = x + 1 →
+    G.Adj (p x) (p y)) ∧ ∀ t ≤ m, p t ∈ S
 
-lemma IsPathIn.le_card {S : Finset V} {p : ℕ → V} {m : ℕ} (hp : IsPathIn G S p m) :
-    m ≤ Fintype.card V := by
-  have h1 : ((Finset.range (m + 1)).image p).card = m + 1 := by
-    rw [Finset.card_image_of_injOn, Finset.card_range]
-    intro a ha b hb hab
-    simp only [Finset.coe_range, Set.mem_Iio] at ha hb
-    exact hp.1 (by simp only [Set.mem_Iic]; omega) (by simp only [Set.mem_Iic]; omega) hab
-  have h2 := Finset.card_le_univ ((Finset.range (m + 1)).image p)
-  omega
-
-lemma IsPathIn.extend {S : Finset V} {p : ℕ → V} {m : ℕ} {u : V} (hp : IsPathIn G S p m)
-    (hu : u ∈ S) (hadj : G.Adj u (p 0)) (hnot : ∀ t ≤ m, p t ≠ u) :
-    IsPathIn G S (fun t => if t = 0 then u else p (t - 1)) (m + 1) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro a ha b hb hab
-    simp only [Set.mem_Iic] at ha hb
-    simp only at hab
-    split_ifs at hab with h1 h2 h2
-    · omega
-    · exact absurd hab.symm (hnot _ (by omega))
-    · exact absurd hab (hnot _ (by omega))
-    · have := hp.1 (show a - 1 ∈ Set.Iic m by simp only [Set.mem_Iic]; omega)
-        (show b - 1 ∈ Set.Iic m by simp only [Set.mem_Iic]; omega) hab
-      omega
-  · intro t ht
-    rcases t with _ | t
-    · simpa using hadj
-    · simp only [Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
-      exact hp.2.1 t (by omega)
-  · intro t ht
-    simp only
-    split_ifs with h
-    · exact hu
-    · exact hp.2.2 _ (by omega)
-
-lemma exists_longest (S : Finset V) (hS : S.Nonempty) :
+lemma longest (S : Finset V) (hS : S.Nonempty) :
     ∃ M p, IsPathIn G S p M ∧ ∀ m q, IsPathIn G S q m → m ≤ M := by
+  classical
   obtain ⟨v, hv⟩ := hS
-  let P : ℕ → Prop := fun m => ∃ p, IsPathIn G S p m
-  have h0 : P 0 := ⟨fun _ => v, by
-    refine ⟨?_, ?_, ?_⟩
-    · intro a ha b hb _
-      simp only [Set.mem_Iic] at ha hb
-      omega
-    · intro t ht; omega
-    · intro t _; exact hv⟩
-  obtain ⟨p, hp⟩ := Nat.findGreatest_spec (P := P) (Nat.zero_le (Fintype.card V)) h0
-  exact ⟨_, p, hp, fun m q hq => Nat.le_findGreatest hq.le_card ⟨q, hq⟩⟩
+  obtain ⟨p, hp⟩ := Nat.findGreatest_spec (P := fun m => ∃ p, IsPathIn G S p m)
+    (Nat.zero_le (Fintype.card V))
+    ⟨fun _ => v, fun _ _ _ _ _ => by omega, fun _ _ _ _ _ => by omega, fun _ _ => hv⟩
+  refine ⟨_, p, hp, fun m q hq => Nat.le_findGreatest ?_ ⟨q, hq⟩⟩
+  have := Fintype.card_le_of_injective (fun i : Fin (m + 1) => q i) fun a b e =>
+    Fin.ext (hq.1 _ (Nat.le_of_lt_succ a.2) _ (Nat.le_of_lt_succ b.2) e)
+  simp at this; omega
 
-lemma nbr_mem {S : Finset V} {p : ℕ → V} {M : ℕ} (hp : IsPathIn G S p M)
-    (hmax : ∀ m q, IsPathIn G S q m → m ≤ M) {u : V} (hu : u ∈ S) (hadj : G.Adj (p 0) u) :
-    ∃ t ≤ M, p t = u := by
-  by_contra hcon
-  push Not at hcon
-  have := hmax _ _ (hp.extend hu hadj.symm (fun t ht => hcon t ht))
-  omega
-
-lemma IsPathIn.flip {S : Finset V} {p : ℕ → V} {m b : ℕ} (hp : IsPathIn G S p m)
-    (hb1 : 1 ≤ b) (hbm : b ≤ m) (hadj : G.Adj (p 0) (p b)) :
+lemma IsPathIn.flip {S : Finset V} {p : ℕ → V} {m b : ℕ} (hp : IsPathIn G S p m) (h0 : 0 < b)
+    (hb : b ≤ m) (h : G.Adj (p 0) (p b)) :
     IsPathIn G S (fun i => if i < b then p (b - 1 - i) else p i) m := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x hx y hy hxy
-    simp only [Set.mem_Iic] at hx hy
-    simp only at hxy
-    split_ifs at hxy with h1 h2 h2
-    · have := hp.1 (show b - 1 - x ∈ Set.Iic m by simp only [Set.mem_Iic]; omega)
-        (show b - 1 - y ∈ Set.Iic m by simp only [Set.mem_Iic]; omega) hxy
-      omega
-    · have := hp.1 (show b - 1 - x ∈ Set.Iic m by simp only [Set.mem_Iic]; omega)
-        (show y ∈ Set.Iic m by simp only [Set.mem_Iic]; omega) hxy
-      omega
-    · have := hp.1 (show x ∈ Set.Iic m by simp only [Set.mem_Iic]; omega)
-        (show b - 1 - y ∈ Set.Iic m by simp only [Set.mem_Iic]; omega) hxy
-      omega
-    · exact hp.1 (show x ∈ Set.Iic m by simp only [Set.mem_Iic]; omega)
-        (show y ∈ Set.Iic m by simp only [Set.mem_Iic]; omega) hxy
-  · intro t ht
-    simp only
-    by_cases h1 : t + 1 < b
-    · rw [if_pos (by omega), if_pos h1]
-      have := hp.2.1 (b - 1 - (t + 1)) (by omega)
-      rw [show b - 1 - (t + 1) + 1 = b - 1 - t by omega] at this
-      exact this.symm
-    · by_cases h2 : t + 1 = b
-      · rw [if_pos (by omega), if_neg (by omega), show b - 1 - t = 0 by omega, h2]
-        exact hadj
-      · rw [if_neg (by omega), if_neg (by omega)]
-        exact hp.2.1 t ht
-  · intro t ht
-    simp only
-    split_ifs
-    · exact hp.2.2 _ (by omega)
-    · exact hp.2.2 _ ht
+  have hs : ∀ x ≤ m, ∀ y ≤ m, x = y + 1 ∨ y = x + 1 ∨ x = 0 ∧ y = b ∨ x = b ∧ y = 0 →
+      G.Adj (p x) (p y) := by
+    rintro x hx y hy (e | e | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+    exacts [hp.2.1 _ hx _ hy (.inl e), hp.2.1 _ hx _ hy (.inr e), h, h.symm]
+  refine ⟨fun x hx y hy e => ?_, fun x hx y hy e => ?_, fun x hx => ?_⟩ <;> dsimp only at * <;>
+    split_ifs at * <;> first
+    | exact hs _ (by omega) _ (by omega) (by omega)
+    | exact hp.2.2 _ (by omega)
+    | (have := hp.1 _ (by omega) _ (by omega) e; omega)
 
-lemma exists_nbr_not_mem {S : Finset V} {v : V} {r : ℕ}
-    (hdeg : r ≤ (S.filter (G.Adj v)).card) (E : Finset V) (hE : E.card < r) :
-    ∃ u ∈ S, G.Adj v u ∧ u ∉ E := by
-  have : 0 < ((S.filter (G.Adj v)) \ E).card := by
-    have := Finset.le_card_sdiff E (S.filter (G.Adj v))
-    omega
-  obtain ⟨u, hu⟩ := Finset.card_pos.mp this
-  simp only [Finset.mem_sdiff, Finset.mem_filter] at hu
-  exact ⟨u, hu.1.1, hu.1.2, hu.2⟩
+lemma nbr {S : Finset V} {p : ℕ → V} {M k : ℕ} (hp : IsPathIn G S p M)
+    (hmax : ∀ m q, IsPathIn G S q m → m ≤ M) (hd : k - 1 ≤ #(S.filter (G.Adj (p 0))))
+    (hk : 1 < k) (x : ℕ) :
+    ∃ c ≤ M, G.Adj (p 0) (p c) ∧ 0 < c ∧ (k < 3 ∨ c ≠ 1) ∧ (k < 4 ∨ c ≠ x) := by
+  classical
+  obtain ⟨u, hu, hE⟩ : ∃ u ∈ S.filter (G.Adj (p 0)),
+      u ∉ (range (k - 2)).image fun i => p (if i = 0 then 1 else x) :=
+    exists_mem_notMem_of_card_lt_card (card_image_le.trans_lt (by simp; omega))
+  simp at hu hE
+  obtain ⟨c, hc, rfl⟩ : ∃ c ≤ M, p c = u := by
+    by_contra! hc
+    suffices IsPathIn G S (fun t => if t = 0 then u else p (t - 1)) (M + 1) by
+      have := hmax _ _ this; omega
+    refine ⟨fun x hx y hy e => ?_, fun x hx y hy e => ?_, fun x hx => ?_⟩ <;> dsimp only at * <;>
+      split_ifs at * <;> first
+      | omega
+      | exact hu.1
+      | exact hp.2.2 _ (by omega)
+      | exact hp.2.1 _ (by omega) _ (by omega) (by omega)
+      | exact (hc _ (by omega) e.symm).elim
+      | exact (hc _ (by omega) e).elim
+      | (have := hp.1 _ (by omega) _ (by omega) e; omega)
+      | (convert hu.2 using 2; omega)
+      | (convert hu.2.symm using 2; omega)
+  refine ⟨c, hc, hu.2, Nat.pos_of_ne_zero ?_, ?_, ?_⟩
+  · rintro rfl; exact G.irrefl hu.2
+  · by_contra! h; exact hE 0 (by omega) (by simp [h.2])
+  · by_contra! h; exact hE 1 (by omega) (by simp [h.2])
 
-lemma tk3 {S : Finset V} (hS : S.Nonempty) (hdeg : ∀ v ∈ S, 2 ≤ (S.filter (G.Adj v)).card) :
-    ContainsSubdivision (completeGraph (Fin 3)) G := by
-  obtain ⟨M, p, hp, hmax⟩ := exists_longest (G := G) S hS
-  obtain ⟨u, huS, hadj, hu1⟩ :=
-    exists_nbr_not_mem (hdeg (p 0) (hp.2.2 0 (Nat.zero_le _))) {p 1} (by simp)
-  obtain ⟨c, hcM, rfl⟩ := nbr_mem hp hmax huS hadj
-  have hc0 : c ≠ 0 := by rintro rfl; exact G.irrefl hadj
-  have hc1 : c ≠ 1 := by rintro rfl; simp at hu1
-  have hstep : ∀ s t, s + 1 ≤ M → t = s + 1 → G.Adj (p s) (p t) := by
-    rintro s t hs rfl; exact hp.2.1 s (by omega)
-  refine tk_of_indices 3 M p hp.1 ![0, 1, c] ![![0, 1, 1], ![0, 0, c - 1], ![0, 0, 0]]
-    ![![fun _ => 0, fun t => 1 + t, fun _ => c], ![fun _ => 0, fun _ => 0, fun t => 2 + t],
-      ![fun _ => 0, fun _ => 0, fun _ => 0]] ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-  · intro a b hab
-    fin_cases a <;> fin_cases b <;> simp at hab ⊢ <;> omega
-  · intro i; fin_cases i <;> simp <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      (try intro t ht) <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      (try intro t ht) <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      (try intro t ht t' ht' h) <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      first | exact hadj | exact hstep _ _ (by omega) (by omega)
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      (try intro t ht) <;> first | omega | exact hstep _ _ (by omega) (by omega)
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      (try intro t ht l) <;> (try fin_cases l) <;> simp <;> omega
-  · intro i j i' j' hij hij' hne; fin_cases i <;> fin_cases j <;> fin_cases i' <;>
-      fin_cases j' <;> (try simp at hij) <;> (try simp at hij') <;> (try simp at hne) <;>
-      simp <;> (try intro t ht t' ht') <;> omega
+end Q68
 
-set_option maxHeartbeats 2000000 in
-lemma tk4 {S : Finset V} (hS : S.Nonempty) (hdeg : ∀ v ∈ S, 3 ≤ (S.filter (G.Adj v)).card) :
-    ContainsSubdivision (completeGraph (Fin 4)) G := by
-  obtain ⟨M, p₀, hp₀, hmax⟩ := exists_longest (G := G) S hS
-  let B : ℕ → Prop := fun n => ∃ q, IsPathIn G S q M ∧ 2 ≤ n ∧ n ≤ M ∧ G.Adj (q 0) (q n)
-  have hB : ∃ n, B n := by
-    obtain ⟨u, huS, hadj, hu1⟩ :=
-      exists_nbr_not_mem (hdeg (p₀ 0) (hp₀.2.2 0 (Nat.zero_le _))) {p₀ 1} (by simp)
-    obtain ⟨c, hcM, rfl⟩ := nbr_mem hp₀ hmax huS hadj
-    have hc0 : c ≠ 0 := by rintro rfl; exact G.irrefl hadj
-    have hc1 : c ≠ 1 := by rintro rfl; simp at hu1
-    exact ⟨c, p₀, hp₀, by omega, hcM, hadj⟩
-  have hmin : ∀ n, B n → Nat.find hB ≤ n := fun n hn => Nat.find_min' hB hn
-  obtain ⟨p, hp, hb2, hbM, hpb⟩ := Nat.find_spec hB
-  obtain ⟨b, hb⟩ : ∃ b, b = Nat.find hB := ⟨_, rfl⟩
-  rw [← hb] at hb2 hbM hpb hmin
-  -- a third neighbour of `p 0`
-  obtain ⟨u, huS, hpc, huE⟩ := exists_nbr_not_mem (hdeg (p 0) (hp.2.2 0 (Nat.zero_le _)))
-    {p 1, p b} ((Finset.card_le_two).trans_lt (by norm_num))
-  obtain ⟨c, hcM, rfl⟩ := nbr_mem hp hmax huS hpc
-  have hc0 : c ≠ 0 := by rintro rfl; exact G.irrefl hpc
-  have hc1 : c ≠ 1 := by rintro rfl; simp at huE
-  have hcb : c ≠ b := by rintro rfl; simp at huE
-  have hbc : b < c := lt_of_le_of_ne (hmin c ⟨p, hp, by omega, hcM, hpc⟩) (Ne.symm hcb)
-  -- the flipped path starting at `p (b - 1)`
-  have hq := hp.flip (b := b) (by omega) hbM hpb
-  obtain ⟨q, hqdef⟩ : ∃ q : ℕ → V, q = fun i => if i < b then p (b - 1 - i) else p i :=
-    ⟨_, rfl⟩
-  rw [← hqdef] at hq
-  have hq0 : q 0 = p (b - 1) := by rw [hqdef]; simp only [if_pos (show 0 < b by omega)]; rfl
-  have hq1 : q 1 = p (b - 2) := by
-    rw [hqdef]; simp only [if_pos (show 1 < b by omega)]; congr 1
-  have hqge : ∀ i, b ≤ i → q i = p i := by
-    intro i hi; rw [hqdef]; simp only [if_neg (show ¬ i < b by omega)]
-  obtain ⟨u, huS, hqa, huE⟩ := exists_nbr_not_mem (hdeg (q 0) (hq.2.2 0 (Nat.zero_le _)))
-    {q 1, q b} ((Finset.card_le_two).trans_lt (by norm_num))
-  obtain ⟨s, hsM, rfl⟩ := nbr_mem hq hmax huS hqa
-  have hs0 : s ≠ 0 := by rintro rfl; exact G.irrefl hqa
-  have hs1 : s ≠ 1 := by rintro rfl; simp at huE
-  have hsb' : s ≠ b := by rintro rfl; simp at huE
-  have hsb : b < s := by
-    by_contra hcon
-    have := hmin s ⟨q, hq, by omega, hsM, hqa⟩
-    omega
-  have hpj : G.Adj (p (b - 1)) (p s) := by rw [← hq0, ← hqge s hsb.le]; exact hqa
-  obtain ⟨d, hd⟩ : ∃ d, d = min s c := ⟨_, rfl⟩
-  have hstep : ∀ x y, x + 1 ≤ M → y = x + 1 → G.Adj (p x) (p y) := by
-    rintro x y hx rfl; exact hp.2.1 x (by omega)
-  have hstep' : ∀ x y, y + 1 ≤ M → x = y + 1 → G.Adj (p x) (p y) := by
-    rintro x y hy rfl; exact (hp.2.1 y (by omega)).symm
-  refine tk_of_indices 4 M p hp.1 ![0, b - 1, b, d]
-    ![![0, b - 1, 1, c - d + 1], ![0, 0, 1, s - d + 1], ![0, 0, 0, d - b], ![0, 0, 0, 0]]
-    ![![fun _ => 0, fun t => 1 + t, fun _ => b, fun t => c - t],
-      ![fun _ => 0, fun _ => 0, fun _ => b, fun t => s - t],
-      ![fun _ => 0, fun _ => 0, fun _ => 0, fun t => b + 1 + t],
-      ![fun _ => 0, fun _ => 0, fun _ => 0, fun _ => 0]] ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-  · intro x y hxy
-    fin_cases x <;> fin_cases y <;> simp at hxy ⊢ <;> omega
-  · intro i; fin_cases i <;> simp <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      (try intro t ht) <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      (try intro t ht) <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      (try intro t ht t' ht' h) <;> omega
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      first | exact hpb | exact hpc | exact hpj | exact hstep _ _ (by omega) (by omega)
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      (try intro t ht) <;>
-      first | omega | exact hstep _ _ (by omega) (by omega) | exact hstep' _ _ (by omega) (by omega)
-  · intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-      (try intro t ht l) <;> (try fin_cases l) <;> simp <;> omega
-  · intro i j i' j' hij hij' hne
-    fin_cases i <;> fin_cases j <;> (try simp at hij) <;> fin_cases i' <;> fin_cases j' <;>
-      (try simp at hij') <;> (try simp at hne) <;>
-      simp <;> (try intro t ht t' ht') <;> omega
-
-theorem le_four (G : SimpleGraph V) (k : ℕ) (hk : k ≤ 4)
-    (h : (k : ℕ∞) ≤ G.chromaticNumber) : ContainsSubdivision (completeGraph (Fin k)) G := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk0
-  · refine ⟨Fin.elim0, fun w => w.elim0, ⟨fun w => w.elim0, fun w => w.elim0,
-      fun w => w.elim0, fun w => w.elim0⟩⟩
-  obtain ⟨S, hS, hdeg⟩ := exists_dense (G := G) (k - 1) (not_colorable_of_le h (by omega))
-  interval_cases k
-  · obtain ⟨v, hv⟩ := hS
-    refine tk_of_indices 1 0 (fun _ => v) (by intro a ha b hb _; simp only [Set.mem_Iic] at ha hb; omega) ![0]
-      (fun _ _ => 1) (fun _ _ _ => 0) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;>
-      first
-      | (intro x y _; exact Subsingleton.elim x y)
-      | (intro i; fin_cases i; simp)
-      | (intro i j hij; exact absurd hij (by fin_cases i; fin_cases j; simp))
-      | (intro i j i' j' hij; exact absurd hij (by fin_cases i; fin_cases j; simp))
-  · obtain ⟨v, hv⟩ := hS
-    obtain ⟨u, huS, hvu, -⟩ := exists_nbr_not_mem (hdeg v hv) ∅ (by simp)
-    have hvu' : v ≠ u := G.ne_of_adj hvu
-    refine tk_of_indices 2 1 (fun t => if t = 0 then v else u) ?_ ![0, 1]
-      (fun _ _ => 1) (fun _ _ _ => 1) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    · intro a ha b hb hab
-      simp only [Set.mem_Iic] at ha hb
-      interval_cases a <;> interval_cases b <;> simp_all
-    · intro x y hxy; fin_cases x <;> fin_cases y <;> simp at hxy ⊢
-    · intro i; fin_cases i <;> simp
-    all_goals first
-      | (intro i j hij; fin_cases i <;> fin_cases j <;> (try simp at hij) <;> simp <;>
-          (try intro t ht) <;> (try intro t' ht' h) <;> first | omega | exact hvu)
-      | (intro i j hij t ht l; fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> omega)
-      | (intro i j i' j' hij hij' hne; fin_cases i <;> fin_cases j <;> fin_cases i' <;>
-          fin_cases j' <;> simp at hij hij' hne ⊢)
-  · exact tk3 hS hdeg
-  · exact tk4 hS hdeg
-
-end Paths
-
-end HajosFleet
-
+set_option maxHeartbeats 1000000 in
+open Fin.NatCast Q68 in
 theorem OMA.solution : type_of% @HajosConjecture.hajos_conjecture.variants.le_four := by
   intro V _ G k hk h
-  exact HajosFleet.le_four G k hk h
+  classical
+  obtain rfl | hk0 := Nat.eq_zero_or_pos k
+  · exact ⟨Fin.elim0, fun i => i.elim0, ⟨fun i => i.elim0, fun i => i.elim0, fun i => i.elim0,
+      fun i => i.elim0⟩⟩
+  obtain ⟨S, hS, hdeg⟩ := dense (G := G) (k - 1) fun hc => by
+    have := h.trans hc.chromaticNumber_le; norm_cast at this; omega
+  obtain ⟨M, p, hp, hmax⟩ := longest (G := G) S hS
+  obtain hk1 | hk2 := le_or_gt k 1
+  · exact build hk hp.1 0 0 0 0 (fun _ _ => Nat.zero_le _) fun _ _ _ _ => by omega
+  have nb := fun q (hq : IsPathIn G S q M) => nbr hq hmax (hdeg _ (hq.2.2 0 (Nat.zero_le _))) hk2
+  have hB : ∃ n q, IsPathIn G S q M ∧ n ≤ M ∧ G.Adj (q 0) (q n) ∧ 0 < n ∧ (k < 3 ∨ n ≠ 1) :=
+    let ⟨c, h1, h2, h3, h4, _⟩ := nb p hp 0; ⟨c, p, hp, h1, h2, h3, h4⟩
+  have hmin := @Nat.find_min' _ _ hB
+  obtain ⟨p, hp, hbM, hpb, hb0, hb1⟩ := Nat.find_spec hB
+  set b := Nat.find hB
+  clear_value b
+  obtain ⟨c, hcM, hpc, hc0, hc1, hcb⟩ := nb p hp b
+  have hbc := hmin ⟨p, hp, hcM, hpc, hc0, hc1⟩
+  have hq := hp.flip hb0 hbM hpb
+  obtain ⟨s, hsM, hqs, hs0, hs1, hsb⟩ := nb _ hq b
+  have hbs := hmin ⟨_, hq, hsM, hqs, hs0, hs1⟩
+  simp [hb0, show ¬ s < b by omega] at hqs
+  obtain ⟨d, hd⟩ : ∃ d, d = min s c := ⟨_, rfl⟩
+  clear hmin hq nb hB hmax hdeg
+  interval_cases k <;>
+  refine build (by omega) hp.1 (fun i => ![0, b, b - 1, d] i)
+    (fun i j => ![![0, 0, b - 2, c - d], ![0, 0, 0, d - b - 1], ![0, 0, 0, s - d], 0] i j)
+    (fun i j => (![![0, fun _ => b, (1 + ·), (c - ·)], ![0, 0, fun _ => b - 1, (b + 1 + ·)],
+      ![0, 0, 0, (s - ·)], 0] : Fin 4 → Fin 4 → ℕ → ℕ) i j)
+    (fun v => if v < b then 2 else if v < d then 7 else if c < s then 11 else 3) (fun l hl => ?_)
+    fun i j hij hj => ⟨?_, ?_, fun t ht => ⟨?_, ?_, fun t' ht' e => ?_,
+      fun ht => ⟨?_, ?_, fun l hl => ?_⟩⟩⟩ <;>
+  (try interval_cases j) <;> (try interval_cases i) <;> (try interval_cases l) <;>
+  (try simp at *) <;> first
+    | omega
+    | (split_ifs <;> omega)
+    | exact hpb
+    | exact hpc
+    | exact hqs
+    | exact hp.2.1 _ (by omega) _ (by omega) (by omega)

@@ -1,400 +1,142 @@
 import FormalConjectures.ErdosProblems.«785»
 
 /-!
-# Proof of Erdős Problem 785 (Narkiewicz's theorem)
+Erdős Problem 785, Narkiewicz variant.  Shortened from the incumbent proof credited to @Goidelg.
+
+With `a x = A(x)`, `b x = B(x)`, `u = a(2x)/a(x)`, `v = b(2x)/b(x)`:
+* `E`: `A(x + k) = A(x) + |A ∩ (x, x + k]|`; gives monotonicity and `A(x + 1) ≤ A(x) + 1`.
+* Covering: every `n < 2x` is below `N` or lies in `(A ∩ [1,x]) + (B ∩ [1,2x])` or
+  `(A ∩ (x,2x]) + (B ∩ [1,x])`, so by the sumset bound `2x ≤ N + a(x)b(2x) + (a(2x) - a(x))b(x)`.
+* Hence `uv → 2` and `0 ≤ (u - 1)(v - 1) → 0`.  Eventually `u` avoids `[4/3, 5/3]` and moves by
+  less than `1/4` per step, so the side of `4/3` that `u` is on never changes; lemma `K` then gives the
+  limits, applied with the roles of `A` and `B` swapped in the second case.
+
+Reused from the incumbent (@Goidelg): the overall argument (the double-counting inequality with the
+inclusion-exclusion term, `uv → 2`, `(u - 1)(v - 1) → 0` by squeezing, the gap `[4/3, 5/3]` with the
+constants `19/10`, `1/30`, the step bound `|u(x+1) - u(x)| < 1/4` from `a(x) > 12` and `u ≤ 3`, the
+induction showing `u` stays on one side, and the final squeeze of `u - 1` or `v - 1` followed by
+dividing `uv` by the other ratio), and the counting tendsto proof via `exists_subset_card_eq`.
+New here: the single splitting identity `E`, the covering bound through `natCard_add_le` and a union
+instead of an explicit inclusion-exclusion on products, the analysis isolated in a lemma `R` on real
+sequences, and one symmetric lemma `K` for both cases.
 -/
 
--- Problem: Erdős Problem 785 — narkiewicz
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/785.lean:131 (declaration Erdos785.erdos_785.variants.narkiewicz)
--- Credit: @Goidelg (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+open Filter Topology Erdos785 Set Pointwise
 
-namespace OMA.Narkiewicz
+theorem E (A : Set ℕ) (x k) : counting A (x + k) = counting A x + (A ∩ Ioc x (x + k)).ncard := by
+  rw [counting, counting, ← ncard_union_eq]
+  · congr 1; ext; simp; grind
+  · exact Set.disjoint_left.2 fun n h l => by simp at h l; omega
 
-open Filter Pointwise
-open scoped Topology
+theorem T {A : Set ℕ} (h : A.Infinite) (h0 : 0 ∉ A) : Tendsto (fun x => (counting A x : ℝ)) atTop atTop :=
+  tendsto_natCast_atTop_atTop.comp <| tendsto_atTop_atTop.2 fun M => by
+    obtain ⟨s, hs, rfl⟩ := h.exists_subset_card_eq M
+    exact ⟨s.sup id, fun x hx => (ncard_coe_finset s).symm.trans_le (ncard_le_ncard fun a h =>
+      ⟨hs h, Nat.pos_of_ne_zero (ne_of_mem_of_not_mem (hs h) h0), (Finset.le_sup (f := id) h).trans hx⟩)⟩
 
-private lemma counting_mono {A : Set ℕ} {x y : ℕ} (hxy : x ≤ y) :
-    Erdos785.counting A x ≤ Erdos785.counting A y := by
-  unfold Erdos785.counting
-  apply Set.ncard_le_ncard
-  · intro n hn
-    exact ⟨hn.1, hn.2.1, le_trans hn.2.2 hxy⟩
-  · exact (Set.finite_Icc 1 y).subset Set.inter_subset_right
+theorem K {u v : ℕ → ℝ} (hu : ∀ᶠ x in atTop, 1 ≤ u x) (hv : ∀ᶠ x in atTop, 4 / 3 ≤ v x)
+    (hp : Tendsto (fun x => u x * v x) atTop (𝓝 2)) (hq : Tendsto (fun x => (u x - 1) * (v x - 1)) atTop (𝓝 0)) :
+    Tendsto u atTop (𝓝 1) ∧ Tendsto v atTop (𝓝 2) := by
+  have h : Tendsto u atTop (𝓝 1) := by
+    simpa using (squeeze_zero' (hu.mono fun x h => sub_nonneg.2 h) ((hu.and hv).mono fun x h =>
+      (by nlinarith : u x - 1 ≤ 3 * ((u x - 1) * (v x - 1)))) (by simpa using hq.const_mul 3)).add_const 1
+  exact ⟨h, by simpa using (hp.div h one_ne_zero).congr' (hu.mono fun x k => mul_div_cancel_left₀ _ (one_pos.trans_le k).ne')⟩
 
-private lemma counting_succ_le (A : Set ℕ) (x : ℕ) :
-    Erdos785.counting A (x + 1) ≤ Erdos785.counting A x + 1 := by
-  unfold Erdos785.counting
-  have hsub : A ∩ Set.Icc 1 (x + 1) ⊆ (A ∩ Set.Icc 1 x) ∪ {x + 1} := by
-    intro n hn
-    rcases hn with ⟨hnA, h1, h2⟩
-    by_cases hle : n ≤ x
-    · exact Or.inl ⟨hnA, h1, hle⟩
-    · exact Or.inr (by simp; omega)
-  have hfin : ((A ∩ Set.Icc 1 x) ∪ ({x + 1} : Set ℕ)).Finite :=
-    ((Set.finite_Icc 1 x).subset Set.inter_subset_right).union (Set.finite_singleton _)
-  calc
-    (A ∩ Set.Icc 1 (x + 1)).ncard
-        ≤ ((A ∩ Set.Icc 1 x) ∪ ({x + 1} : Set ℕ)).ncard := Set.ncard_le_ncard hsub hfin
-    _ ≤ (A ∩ Set.Icc 1 x).ncard + ({x + 1} : Set ℕ).ncard := Set.ncard_union_le _ _
-    _ = (A ∩ Set.Icc 1 x).ncard + 1 := by simp
-
-private lemma counting_add_two_le (A : Set ℕ) (x : ℕ) :
-    Erdos785.counting A (x + 2) ≤ Erdos785.counting A x + 2 := by
-  have h1 := counting_succ_le A x
-  have h2 := counting_succ_le A (x + 1)
-  have heq : x + 1 + 1 = x + 2 := by omega
-  rw [heq] at h2
-  omega
-
-private lemma tendsto_counting_nat {A : Set ℕ} (hA : A.Infinite) (hA₀ : 0 ∉ A) :
-    Tendsto (Erdos785.counting A) atTop atTop := by
-  rw [tendsto_atTop_atTop]
-  intro M
-  obtain ⟨s, hsA, hscard⟩ := hA.exists_subset_card_eq M
-  refine ⟨s.sup id, fun x hx => ?_⟩
-  unfold Erdos785.counting
-  have hsub : (s : Set ℕ) ⊆ A ∩ Set.Icc 1 x := by
-    intro a ha
-    have haA : a ∈ A := hsA ha
-    have ha0 : a ≠ 0 := fun h0 => hA₀ (h0 ▸ haA)
-    have hale : a ≤ x := le_trans (Finset.le_sup (f := id) ha) hx
-    exact ⟨haA, by omega, hale⟩
-  have hfin : (A ∩ Set.Icc 1 x).Finite := (Set.finite_Icc 1 x).subset Set.inter_subset_right
-  calc
-    M = s.card := hscard.symm
-    _ = (s : Set ℕ).ncard := (Set.ncard_coe_finset s).symm
-    _ ≤ (A ∩ Set.Icc 1 x).ncard := Set.ncard_le_ncard hsub hfin
-
-private lemma tendsto_counting_real {A : Set ℕ} (hA : A.Infinite) (hA₀ : 0 ∉ A) :
-    Tendsto (fun x : ℕ => (Erdos785.counting A x : ℝ)) atTop atTop :=
-  tendsto_natCast_atTop_atTop.comp (tendsto_counting_nat hA hA₀)
-
-private lemma counting_sumset_bound {A B : Set ℕ} (hA₀ : 0 ∉ A) (hB₀ : 0 ∉ B)
-    {N₀ : ℕ} (hN₀ : ∀ n ≥ N₀, n ∈ A + B) (x : ℕ) :
-    2 * x - max 1 N₀ + Erdos785.counting A x * Erdos785.counting B x ≤
-      Erdos785.counting A x * Erdos785.counting B (2 * x) +
-      Erdos785.counting A (2 * x) * Erdos785.counting B x := by
-  set N₁ := max 1 N₀
-  set A1 := A ∩ Set.Icc 1 x
-  set A2 := A ∩ Set.Icc 1 (2 * x)
-  set B1 := B ∩ Set.Icc 1 x
-  set B2 := B ∩ Set.Icc 1 (2 * x)
-  set S : Set (ℕ × ℕ) := (A1 ×ˢ B2) ∪ (A2 ×ˢ B1)
-  have hA1_fin : A1.Finite := (Set.finite_Icc 1 x).subset Set.inter_subset_right
-  have hA2_fin : A2.Finite := (Set.finite_Icc 1 (2 * x)).subset Set.inter_subset_right
-  have hB1_fin : B1.Finite := (Set.finite_Icc 1 x).subset Set.inter_subset_right
-  have hB2_fin : B2.Finite := (Set.finite_Icc 1 (2 * x)).subset Set.inter_subset_right
-  have hS_fin : S.Finite := (hA1_fin.prod hB2_fin).union (hA2_fin.prod hB1_fin)
-  have hsub : Set.Icc N₁ (2 * x) ⊆ (fun p : ℕ × ℕ => p.1 + p.2) '' S := by
-    intro n hn
-    rcases hn with ⟨hn1, hn2⟩
-    have hnN0 : n ≥ N₀ := le_trans (le_max_right 1 N₀) hn1
-    obtain ⟨a, ha, b, hb, hab⟩ := Set.mem_add.mp (hN₀ n hnN0)
-    have ha0 : a ≠ 0 := fun h0 => hA₀ (h0 ▸ ha)
-    have hb0 : b ≠ 0 := fun h0 => hB₀ (h0 ▸ hb)
-    have ha2 : a ≤ 2 * x := by omega
-    have hb2 : b ≤ 2 * x := by omega
-    refine ⟨(a, b), ?_, hab⟩
-    by_cases hax : a ≤ x
-    · exact Or.inl ⟨⟨ha, by omega, hax⟩, ⟨hb, by omega, hb2⟩⟩
-    · exact Or.inr ⟨⟨ha, by omega, ha2⟩, ⟨hb, by omega, by omega⟩⟩
-  have hcard_icc : 2 * x - N₁ ≤ (Set.Icc N₁ (2 * x)).ncard := by
-    rw [show Set.Icc N₁ (2 * x) = (Finset.Icc N₁ (2 * x) : Set ℕ) by ext; simp]
-    rw [Set.ncard_coe_finset, Nat.card_Icc]
-    omega
-  have hcard_le : (Set.Icc N₁ (2 * x)).ncard ≤ S.ncard :=
-    le_trans (Set.ncard_le_ncard hsub (hS_fin.image _)) (Set.ncard_image_le hS_fin)
-  have hinter : (A1 ×ˢ B2) ∩ (A2 ×ˢ B1) = A1 ×ˢ B1 := by
-    ext ⟨a, b⟩
-    simp only [Set.mem_inter_iff, Set.mem_prod, A1, A2, B1, B2, Set.mem_Icc]
-    constructor
-    · rintro ⟨⟨⟨ha, h1a, hxa⟩, _⟩, ⟨_, ⟨hb, h1b, hxb⟩⟩⟩
-      exact ⟨⟨ha, h1a, hxa⟩, ⟨hb, h1b, hxb⟩⟩
-    · rintro ⟨⟨ha, h1a, hxa⟩, ⟨hb, h1b, hxb⟩⟩
-      exact ⟨⟨⟨ha, h1a, hxa⟩, ⟨hb, h1b, by omega⟩⟩, ⟨⟨ha, h1a, by omega⟩, ⟨hb, h1b, hxb⟩⟩⟩
-  have hinc := Set.ncard_union_add_ncard_inter (A1 ×ˢ B2) (A2 ×ˢ B1)
-    (hA1_fin.prod hB2_fin) (hA2_fin.prod hB1_fin)
-  rw [hinter] at hinc
-  simp only [Set.ncard_prod] at hinc
-  have hS_eq : S.ncard + A1.ncard * B1.ncard = A1.ncard * B2.ncard + A2.ncard * B1.ncard := hinc
-  change 2 * x - N₁ + A1.ncard * B1.ncard ≤ A1.ncard * B2.ncard + A2.ncard * B1.ncard
-  omega
-
-private lemma real_sumset_bound {A B : Set ℕ} (hA₀ : 0 ∉ A) (hB₀ : 0 ∉ B)
-    {N₀ : ℕ} (hN₀ : ∀ n ≥ N₀, n ∈ A + B) (x : ℕ) :
-    (2 * (x : ℝ) - (max 1 N₀ : ℝ)) + (Erdos785.counting A x : ℝ) * (Erdos785.counting B x : ℝ) ≤
-      (Erdos785.counting A x : ℝ) * (Erdos785.counting B (2 * x) : ℝ) +
-      (Erdos785.counting A (2 * x) : ℝ) * (Erdos785.counting B x : ℝ) := by
-  have hnat := counting_sumset_bound hA₀ hB₀ hN₀ x
-  have hreal : ((2 * x - max 1 N₀ + Erdos785.counting A x * Erdos785.counting B x : ℕ) : ℝ) ≤
-      ((Erdos785.counting A x * Erdos785.counting B (2 * x) +
-        Erdos785.counting A (2 * x) * Erdos785.counting B x : ℕ) : ℝ) := by
-    exact_mod_cast hnat
-  push_cast at hreal
-  have hsub : (2 * (x : ℝ) - (max 1 N₀ : ℝ)) ≤ ((2 * x - max 1 N₀ : ℕ) : ℝ) := by
-    by_cases hle : max 1 N₀ ≤ 2 * x
-    · rw [Nat.cast_sub hle]
-      push_cast
-      linarith
-    · have h0 : (2 * x - max 1 N₀ : ℕ) = 0 := Nat.sub_eq_zero_of_le (le_of_not_ge hle)
-      rw [h0, Nat.cast_zero]
-      have hlt : (2 * x : ℝ) < (max 1 N₀ : ℝ) := by exact_mod_cast (lt_of_not_ge hle)
-      linarith
-  linarith
-
-private lemma no_switch_lt {u : ℕ → ℝ} {X₀ : ℕ}
-    (hgap : ∀ x ≥ X₀, u x < 4 / 3 ∨ 5 / 3 < u x)
-    (hstep : ∀ x ≥ X₀, |u (x + 1) - u x| < 1 / 4)
-    (h0 : u X₀ < 4 / 3) : ∀ x ≥ X₀, u x < 4 / 3 := by
-  intro x hx
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hx
-  induction k with
-  | zero => simpa using h0
-  | succ k ih =>
-    have hprev : u (X₀ + k) < 4 / 3 := ih (Nat.le_add_right X₀ k)
-    have hst : |u (X₀ + k + 1) - u (X₀ + k)| < 1 / 4 := hstep (X₀ + k) (Nat.le_add_right X₀ k)
-    have hnext_lt : u (X₀ + k + 1) < 5 / 3 := by
-      have := (abs_lt.mp hst).2
-      linarith
-    rcases hgap (X₀ + (k + 1)) (Nat.le_add_right X₀ (k + 1)) with hlt | hgt
-    · exact hlt
-    · exfalso
-      have : X₀ + (k + 1) = X₀ + k + 1 := by omega
-      rw [this] at hgt
-      linarith
-
-private lemma no_switch_gt {u : ℕ → ℝ} {X₀ : ℕ}
-    (hgap : ∀ x ≥ X₀, u x < 4 / 3 ∨ 5 / 3 < u x)
-    (hstep : ∀ x ≥ X₀, |u (x + 1) - u x| < 1 / 4)
-    (h0 : 5 / 3 < u X₀) : ∀ x ≥ X₀, 5 / 3 < u x := by
-  intro x hx
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hx
-  induction k with
-  | zero => simpa using h0
-  | succ k ih =>
-    have hprev : 5 / 3 < u (X₀ + k) := ih (Nat.le_add_right X₀ k)
-    have hst : |u (X₀ + k + 1) - u (X₀ + k)| < 1 / 4 := hstep (X₀ + k) (Nat.le_add_right X₀ k)
-    have hnext_gt : 4 / 3 < u (X₀ + k + 1) := by
-      have := (abs_lt.mp hst).1
-      linarith
-    rcases hgap (X₀ + (k + 1)) (Nat.le_add_right X₀ (k + 1)) with hlt | hgt
-    · exfalso
-      have : X₀ + (k + 1) = X₀ + k + 1 := by omega
-      rw [this] at hlt
-      linarith
-    · exact hgt
-
-end OMA.Narkiewicz
-
-open Filter
-open scoped Topology
+theorem R (a b : ℕ → ℝ) (N : ℝ) (h1 : ∀ x, a x ≤ a (x + 1) ∧ a (x + 1) ≤ a x + 1)
+    (h2 : ∀ x, b x ≤ b (x + 1) ∧ b (x + 1) ≤ b x + 1) (ha : Tendsto a atTop atTop) (hb : Tendsto b atTop atTop)
+    (hf : Tendsto (fun x : ℕ => a x * b x / x) atTop (𝓝 1))
+    (hS : ∀ x : ℕ, 2 * x ≤ N + a x * b (2 * x) + (a (2 * x) - a x) * b x) :
+    (Tendsto (fun x => a (2 * x) / a x) atTop (𝓝 1) ∧ Tendsto (fun x => b (2 * x) / b x) atTop (𝓝 2)) ∨
+    (Tendsto (fun x => b (2 * x) / b x) atTop (𝓝 1) ∧ Tendsto (fun x => a (2 * x) / a x) atTop (𝓝 2)) := by
+  have Ma := monotone_nat_of_le_succ fun x => (h1 x).1
+  have Mb := monotone_nat_of_le_succ fun x => (h2 x).1
+  have P := (ha.eventually_gt_atTop 0).and ((hb.eventually_gt_atTop 0).and (eventually_gt_atTop 0))
+  have U : ∀ᶠ x in atTop, 1 ≤ a (2 * x) / a x ∧ 1 ≤ b (2 * x) / b x :=
+    P.mono fun x ⟨h, k, _⟩ => ⟨(one_le_div h).2 (Ma (by omega)), (one_le_div k).2 (Mb (by omega))⟩
+  have hp : Tendsto (fun x => a (2 * x) / a x * (b (2 * x) / b x)) atTop (𝓝 (2 * 1 / 1)) :=
+    (((hf.comp (tendsto_atTop_mono (fun x => le_mul_of_one_le_left x.zero_le one_le_two) tendsto_id)).const_mul 2).div
+      hf one_ne_zero).congr' (P.mono fun x ⟨h, k, l⟩ => by
+        have : (x : ℝ) ≠ 0 := by positivity
+        simp
+        field_simp)
+  rw [mul_one, div_one] at hp
+  have hg : Tendsto (fun x : ℕ => (2 * x - N) / (a x * b x)) atTop (𝓝 ((2 - 0) / 1)) :=
+    ((tendsto_const_nhds.sub ((tendsto_const_nhds (x := N)).div_atTop tendsto_natCast_atTop_atTop)).div
+      hf one_ne_zero).congr' (P.mono fun x ⟨h, k, l⟩ => by
+        have : (x : ℝ) ≠ 0 := by positivity
+        simp
+        field_simp)
+  rw [sub_zero, div_one] at hg
+  have hq := hp.sub hg
+  rw [sub_self] at hq
+  replace hq : Tendsto (fun x => (a (2 * x) / a x - 1) * (b (2 * x) / b x - 1)) atTop (𝓝 0) :=
+    squeeze_zero' (U.mono fun x h => mul_nonneg (sub_nonneg.2 h.1) (sub_nonneg.2 h.2)) (P.mono fun x ⟨h, k, l⟩ => by
+      rw [← sub_nonneg]
+      have e : a (2 * x) / a x * (b (2 * x) / b x) - (2 * x - N) / (a x * b x) -
+          (a (2 * x) / a x - 1) * (b (2 * x) / b x - 1) =
+          (N + a x * b (2 * x) + (a (2 * x) - a x) * b x - 2 * x) / (a x * b x) := by
+        field_simp
+        ring
+      rw [e]
+      exact div_nonneg (by linarith [hS x]) (mul_pos h k).le) hq
+  obtain ⟨X, hX⟩ := eventually_atTop.1 ((U.and (ha.eventually_gt_atTop 12)).and ((hp.eventually
+    (Ioo_mem_nhds (by norm_num : (19 / 10 : ℝ) < 2) (by norm_num : (2 : ℝ) < 3))).and
+    (hq.eventually (Iio_mem_nhds (by norm_num : (0 : ℝ) < 1 / 30)))))
+  have G : ∀ x ≥ X, a (2 * x) / a x < 4 / 3 ∨ 5 / 3 < a (2 * x) / a x := fun x hx => by
+    obtain ⟨⟨⟨-, k⟩, -⟩, ⟨l, -⟩, m⟩ := hX x hx
+    refine or_iff_not_imp_left.2 fun h => ?_
+    nlinarith
+  have S : ∀ x ≥ X, |a (2 * (x + 1)) / a (x + 1) - a (2 * x) / a x| < 1 / 4 := fun x hx => by
+    obtain ⟨⟨⟨j, k⟩, h⟩, ⟨-, l⟩, -⟩ := hX x hx
+    have := Ma (by omega : x ≤ 2 * x)
+    obtain ⟨h3, h4⟩ := h1 x
+    obtain ⟨h5, h6⟩ := h1 (2 * x)
+    obtain ⟨h7, h8⟩ := h1 (2 * x + 1)
+    have : a (2 * x) / a x ≤ 3 := by nlinarith
+    rw [div_le_iff₀ (by linarith)] at this
+    have h0 : 0 < a (x + 1) := by linarith
+    rw [show 2 * (x + 1) = 2 * x + 1 + 1 by ring, abs_lt, div_sub_div _ _ h0.ne' (by linarith : 0 < a x).ne',
+      lt_div_iff₀ (mul_pos h0 (by linarith)), div_lt_iff₀ (mul_pos h0 (by linarith))]
+    constructor <;> nlinarith
+  have I : ∀ x ≥ X, (a (2 * x) / a x < 4 / 3 ↔ a (2 * X) / a X < 4 / 3) := fun x hx => by
+    induction x, hx using Nat.le_induction with
+    | base => rfl
+    | succ n hn ih =>
+      rw [← ih]
+      have := abs_lt.1 (S n hn)
+      rcases G n hn with h | h <;> rcases G (n + 1) (by omega) with k | k <;> constructor <;> intro <;> linarith
+  by_cases h : a (2 * X) / a X < 4 / 3
+  · exact .inl (K (U.mono fun x h => h.1) (eventually_atTop.2 ⟨X, fun x hx => by
+      have := (I x hx).2 h
+      have := hX x hx
+      nlinarith [this.2.1.1, this.1.1.2]⟩) hp hq)
+  · exact .inr (K (U.mono fun x h => h.2) (eventually_atTop.2 ⟨X, fun x hx => le_of_not_gt ((I x hx).not.2 h)⟩)
+      (by simpa only [mul_comm] using hp) (by simpa only [mul_comm] using hq))
 
 theorem OMA.solution : type_of% @Erdos785.erdos_785.variants.narkiewicz := by
-  intro A B hA hB hA₀ hB₀ h
-  rcases h with ⟨hadd, hasymp⟩
-  obtain ⟨N₀, hN₀⟩ := eventually_atTop.mp hadd
-  set N₁ : ℕ := max 1 N₀
-  let a : ℕ → ℝ := fun x => (Erdos785.counting A x : ℝ)
-  let b : ℕ → ℝ := fun x => (Erdos785.counting B x : ℝ)
-  let u : ℕ → ℝ := fun x => a (2 * x) / a x
-  let v : ℕ → ℝ := fun x => b (2 * x) / b x
-  let f : ℕ → ℝ := fun x => (a x * b x) / (x : ℝ)
-  have ha_inf : Tendsto a atTop atTop := OMA.Narkiewicz.tendsto_counting_real hA hA₀
-  have hb_inf : Tendsto b atTop atTop := OMA.Narkiewicz.tendsto_counting_real hB hB₀
-  have ha_pos : ∀ᶠ x in atTop, 0 < a x := ha_inf.eventually_gt_atTop 0
-  have hb_pos : ∀ᶠ x in atTop, 0 < b x := hb_inf.eventually_gt_atTop 0
-  have hx_pos : ∀ᶠ x : ℕ in atTop, 0 < (x : ℝ) :=
-    tendsto_natCast_atTop_atTop.eventually_gt_atTop 0
-  have hu_ge1 : ∀ᶠ x in atTop, 1 ≤ u x := by
-    filter_upwards [ha_pos] with x hax
-    change 1 ≤ a (2 * x) / a x
-    rw [one_le_div hax]
-    dsimp only [a]
-    exact_mod_cast OMA.Narkiewicz.counting_mono (A := A) (by omega : x ≤ 2 * x)
-  have hv_ge1 : ∀ᶠ x in atTop, 1 ≤ v x := by
-    filter_upwards [hb_pos] with x hbx
-    change 1 ≤ b (2 * x) / b x
-    rw [one_le_div hbx]
-    dsimp only [b]
-    exact_mod_cast OMA.Narkiewicz.counting_mono (A := B) (by omega : x ≤ 2 * x)
-  have hf : Tendsto f atTop (𝓝 1) := hasymp
-  have h2x : Tendsto (fun x : ℕ => 2 * x) atTop atTop := by
-    rw [tendsto_atTop_atTop]
-    exact fun M => ⟨M, fun x hx => by omega⟩
-  have hf2 : Tendsto (fun x => f (2 * x)) atTop (𝓝 1) := hf.comp h2x
-  have huv : Tendsto (fun x => u x * v x) atTop (𝓝 2) := by
-    have hlim : Tendsto (fun x => 2 * f (2 * x) / f x) atTop (𝓝 (2 * 1 / 1)) :=
-      ((hf2.const_mul 2).div hf (by norm_num))
-    rw [show (2 * 1 / 1 : ℝ) = 2 by norm_num] at hlim
-    refine hlim.congr' ?_
-    filter_upwards [ha_pos, hb_pos, hx_pos] with x hax hbx hxp
-    have hax' : a x ≠ 0 := ne_of_gt hax
-    have hbx' : b x ≠ 0 := ne_of_gt hbx
-    have hxp' : (x : ℝ) ≠ 0 := ne_of_gt hxp
-    dsimp only [f, u, v]
-    push_cast
-    field_simp
-  have hratio : Tendsto (fun x : ℕ => (2 * (x : ℝ) - (N₁ : ℝ)) / (a x * b x)) atTop (𝓝 2) := by
-    have hNx : Tendsto (fun x : ℕ => (N₁ : ℝ) / (x : ℝ)) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-    have hnum : Tendsto (fun x : ℕ => 2 - (N₁ : ℝ) / (x : ℝ)) atTop (𝓝 (2 - 0)) :=
-      tendsto_const_nhds.sub hNx
-    have hlim : Tendsto (fun x : ℕ => (2 - (N₁ : ℝ) / (x : ℝ)) / f x) atTop (𝓝 ((2 - 0) / 1)) :=
-      hnum.div hf (by norm_num)
-    rw [show ((2 - 0) / 1 : ℝ) = 2 by norm_num] at hlim
-    refine hlim.congr' ?_
-    filter_upwards [ha_pos, hb_pos, hx_pos] with x hax hbx hxp
-    have hax' : a x ≠ 0 := ne_of_gt hax
-    have hbx' : b x ≠ 0 := ne_of_gt hbx
-    have hxp' : (x : ℝ) ≠ 0 := ne_of_gt hxp
-    dsimp only [f]
-    field_simp
-  have hprod0 : Tendsto (fun x => (u x - 1) * (v x - 1)) atTop (𝓝 0) := by
-    have hupper : Tendsto (fun x => u x * v x - (2 * (x : ℝ) - (N₁ : ℝ)) / (a x * b x))
-        atTop (𝓝 (2 - 2)) := huv.sub hratio
-    rw [sub_self] at hupper
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper ?_ ?_
-    · filter_upwards [hu_ge1, hv_ge1] with x hux hvx
-      nlinarith
-    · filter_upwards [ha_pos, hb_pos] with x hax hbx
-      have hbound := OMA.Narkiewicz.real_sumset_bound hA₀ hB₀ hN₀ x
-      have hab_pos : 0 < a x * b x := mul_pos hax hbx
-      have hdiv : (2 * (x : ℝ) - (N₁ : ℝ)) / (a x * b x) ≤ u x + v x - 1 := by
-        rw [div_le_iff₀ hab_pos]
-        have hax' : a x ≠ 0 := ne_of_gt hax
-        have hbx' : b x ≠ 0 := ne_of_gt hbx
-        have heq : (u x + v x - 1) * (a x * b x) =
-            a (2 * x) * b x + a x * b (2 * x) - a x * b x := by
-          dsimp only [u, v]
-          field_simp
-        rw [heq]
-        dsimp only [a, b, N₁] at hbound ⊢
-        rw [Nat.cast_max, Nat.cast_one]
-        linarith
-      linarith
-  have hu_le3 : ∀ᶠ x in atTop, u x ≤ 3 := by
-    filter_upwards [huv.eventually (Iio_mem_nhds (by norm_num : (2 : ℝ) < 3)), hv_ge1] with x hlt hv1
-    nlinarith
-  have hu_step : ∀ᶠ x in atTop, |u (x + 1) - u x| < 1 / 4 := by
-    filter_upwards [ha_inf.eventually_gt_atTop 12, hu_le3] with x ha12 hu3
-    have hax : 0 < a x := by linarith
-    have ha1_ge : a x ≤ a (x + 1) := by
-      dsimp only [a]
-      exact_mod_cast OMA.Narkiewicz.counting_mono (A := A) (Nat.le_succ x)
-    have ha1_le : a (x + 1) ≤ a x + 1 := by
-      dsimp only [a]
-      exact_mod_cast OMA.Narkiewicz.counting_succ_le A x
-    have ha1_pos : 0 < a (x + 1) := by linarith
-    have ha2_ge : a (2 * x) ≤ a (2 * (x + 1)) := by
-      dsimp only [a]
-      exact_mod_cast OMA.Narkiewicz.counting_mono (A := A) (by omega : 2 * x ≤ 2 * (x + 1))
-    have ha2_le : a (2 * (x + 1)) ≤ a (2 * x) + 2 := by
-      have h2 := OMA.Narkiewicz.counting_add_two_le A (2 * x)
-      rw [show 2 * (x + 1) = 2 * x + 2 by omega]
-      dsimp only [a]
-      exact_mod_cast h2
-    have hupper : u (x + 1) - u x < 1 / 4 := by
-      have h1 : a (2 * (x + 1)) / a (x + 1) ≤ (a (2 * x) + 2) / a x := by
-        calc
-          a (2 * (x + 1)) / a (x + 1)
-              ≤ (a (2 * x) + 2) / a (x + 1) := div_le_div_of_nonneg_right ha2_le (le_of_lt ha1_pos)
-          _ ≤ (a (2 * x) + 2) / a x := by
-            apply div_le_div_of_nonneg_left _ hax ha1_ge
-            have : 0 ≤ a (2 * x) := Nat.cast_nonneg _
-            linarith
-      have h2 : (a (2 * x) + 2) / a x - a (2 * x) / a x = 2 / a x := by
-        field_simp
-        ring
-      have h3 : 2 / a x < 1 / 4 := by
-        rw [div_lt_div_iff₀ hax (by norm_num : (0 : ℝ) < 4)]
-        linarith
-      dsimp only [u]
-      linarith
-    have hlower : -(1 / 4 : ℝ) < u (x + 1) - u x := by
-      have h1 : a (2 * x) / (a x + 1) ≤ a (2 * (x + 1)) / a (x + 1) := by
-        calc
-          a (2 * x) / (a x + 1)
-              ≤ a (2 * x) / a (x + 1) :=
-                div_le_div_of_nonneg_left (Nat.cast_nonneg _) ha1_pos ha1_le
-          _ ≤ a (2 * (x + 1)) / a (x + 1) :=
-                div_le_div_of_nonneg_right ha2_ge (le_of_lt ha1_pos)
-      have h2 : a (2 * x) / a x - a (2 * x) / (a x + 1) = u x / (a x + 1) := by
-        have hax' : a x ≠ 0 := ne_of_gt hax
-        have hax1' : a x + 1 ≠ 0 := by linarith
-        dsimp only [u]
-        field_simp
-        ring
-      have h3 : u x / (a x + 1) < 1 / 4 := by
-        rw [div_lt_div_iff₀ (by linarith : 0 < a x + 1) (by norm_num : (0 : ℝ) < 4)]
-        linarith
-      dsimp only [u]
-      linarith
-    exact abs_lt.mpr ⟨hlower, hupper⟩
-  have hmain_ev : ∀ᶠ x in atTop,
-      19 / 10 ≤ u x * v x ∧
-      (u x - 1) * (v x - 1) < 1 / 30 ∧
-      1 ≤ u x ∧
-      1 ≤ v x ∧
-      |u (x + 1) - u x| < 1 / 4 := by
-    filter_upwards [
-      huv.eventually (Ioi_mem_nhds (by norm_num : (19 / 10 : ℝ) < 2)),
-      hprod0.eventually (Iio_mem_nhds (by norm_num : (0 : ℝ) < 1 / 30)),
-      hu_ge1, hv_ge1, hu_step] with x h1 h2 h3 h4 h5
-    exact ⟨le_of_lt h1, h2, h3, h4, h5⟩
-  obtain ⟨X₀, hX₀⟩ := eventually_atTop.mp hmain_ev
-  have hgap : ∀ x ≥ X₀, u x < 4 / 3 ∨ 5 / 3 < u x := by
-    intro x hx
-    obtain ⟨h19, h30, _, hv1, _⟩ := hX₀ x hx
-    by_contra hnot
-    push Not at hnot
-    rcases hnot with ⟨hge, hle⟩
-    have hv_ge : 57 / 50 ≤ v x := by nlinarith
-    nlinarith
-  have hst : ∀ x ≥ X₀, |u (x + 1) - u x| < 1 / 4 := fun x hx => (hX₀ x hx).2.2.2.2
-  rcases hgap X₀ le_rfl with h0lt | h0gt
-  · left
-    have hall : ∀ x ≥ X₀, u x < 4 / 3 := OMA.Narkiewicz.no_switch_lt hgap hst h0lt
-    have hu1 : Tendsto u atTop (𝓝 1) := by
-      have hsub0 : Tendsto (fun x => u x - 1) atTop (𝓝 0) := by
-        have hup : Tendsto (fun x => (40 / 17 : ℝ) * ((u x - 1) * (v x - 1))) atTop (𝓝 0) := by
-          simpa using hprod0.const_mul (40 / 17 : ℝ)
-        refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup ?_ ?_
-        · filter_upwards [hu_ge1] with x hx; linarith
-        · filter_upwards [eventually_ge_atTop X₀] with x hx
-          obtain ⟨h19, _, hu1x, hv1x, _⟩ := hX₀ x hx
-          have hult := hall x hx
-          have hvge : 57 / 40 ≤ v x := by nlinarith
-          nlinarith
-      simpa using hsub0.add_const (1 : ℝ)
-    have hv2 : Tendsto v atTop (𝓝 2) := by
-      have hdiv : Tendsto (fun x => (u x * v x) / u x) atTop (𝓝 (2 / 1)) :=
-        huv.div hu1 (by norm_num)
-      rw [div_one] at hdiv
-      refine hdiv.congr' ?_
-      filter_upwards [hu_ge1] with x hux
-      have hux' : u x ≠ 0 := by linarith
-      field_simp
-    exact ⟨hu1, hv2⟩
-  · right
-    have hall : ∀ x ≥ X₀, 5 / 3 < u x := OMA.Narkiewicz.no_switch_gt hgap hst h0gt
-    have hv1 : Tendsto v atTop (𝓝 1) := by
-      have hsub0 : Tendsto (fun x => v x - 1) atTop (𝓝 0) := by
-        have hup : Tendsto (fun x => (3 / 2 : ℝ) * ((u x - 1) * (v x - 1))) atTop (𝓝 0) := by
-          simpa using hprod0.const_mul (3 / 2 : ℝ)
-        refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup ?_ ?_
-        · filter_upwards [hv_ge1] with x hx; linarith
-        · filter_upwards [eventually_ge_atTop X₀] with x hx
-          obtain ⟨_, _, _, hv1x, _⟩ := hX₀ x hx
-          have hugt := hall x hx
-          nlinarith
-      simpa using hsub0.add_const (1 : ℝ)
-    have hu2 : Tendsto u atTop (𝓝 2) := by
-      have hdiv : Tendsto (fun x => (u x * v x) / v x) atTop (𝓝 (2 / 1)) :=
-        huv.div hv1 (by norm_num)
-      rw [div_one] at hdiv
-      refine hdiv.congr' ?_
-      filter_upwards [hv_ge1] with x hvx
-      have hvx' : v x ≠ 0 := by linarith
-      field_simp
-    exact ⟨hv1, hu2⟩
+  intro A B hA hB hA₀ hB₀ ⟨hN, hf⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hN
+  have L (A : Set ℕ) (x) : (counting A x : ℝ) ≤ counting A (x + 1) ∧ (counting A (x + 1) : ℝ) ≤ counting A x + 1 := by
+    have := E A x 1
+    have := (ncard_le_ncard (inter_subset_right (s := A) (t := Ioc x (x + 1)))).trans_eq (ncard_Ioc_nat _ _)
+    constructor <;> norm_cast <;> omega
+  refine R _ _ N (L A) (L B) (T hA hA₀) (T hB hB₀) hf fun x => ?_
+  have C : x + x ≤ N + counting A x * counting B (x + x) + (A ∩ Ioc x (x + x)).ncard * counting B x := by
+    have := ncard_le_ncard (show Iio (x + x) ⊆ Iio N ∪ ((A ∩ Icc 1 x + B ∩ Icc 1 (x + x)) ∪ (A ∩ Ioc x (x + x) + B ∩ Icc 1 x))
+      from fun n (h : n < x + x) => ?_) ((finite_Iio N).union (((toFinite _).add (toFinite _)).union ((toFinite _).add (toFinite _))))
+    · grw [ncard_union_le, ncard_union_le] at this
+      have := this.trans (Nat.add_le_add_left (add_le_add natCard_add_le natCard_add_le) _)
+      simpa [counting, add_assoc] using this
+    · by_cases l : n < N
+      · exact Or.inl l
+      obtain ⟨a, ha, b, hb, rfl⟩ := hN n (by omega)
+      simp at h
+      have := Nat.pos_of_ne_zero (ne_of_mem_of_not_mem ha hA₀)
+      have := Nat.pos_of_ne_zero (ne_of_mem_of_not_mem hb hB₀)
+      by_cases k : a ≤ x
+      · exact Or.inr (Or.inl ⟨a, ⟨ha, by omega, k⟩, b, ⟨hb, by omega, by omega⟩, rfl⟩)
+      · exact Or.inr (Or.inr ⟨a, ⟨ha, by omega, by omega⟩, b, ⟨hb, by omega, by omega⟩, rfl⟩)
+  rw [two_mul, two_mul, E A x x]
+  have := (Nat.cast_le (α := ℝ)).2 C
+  push_cast at this ⊢
+  linarith

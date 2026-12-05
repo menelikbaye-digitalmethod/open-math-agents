@@ -337,43 +337,6 @@ theorem roots_card {r : ℕ} (hr : r ≠ 0) (hd : r ∣ Fintype.card G) :
       exact IsCyclic.card_orderOf_eq_totient ((Nat.mem_divisors.mp h).1.trans hd)
     _ = r := Nat.sum_totient r
 
-theorem fiber_card {r : ℕ} (hr : r ≠ 0) (hd : r ∣ Fintype.card G)
-    {y : G} (hy : y ∈ Set.range (fun x : G => x ^ r)) :
-    (univ.filter fun x : G => x ^ r = y).card = r := by
-  calc
-    _ = (univ.filter fun x : G => x ^ r = 1).card :=
-      MonoidHom.card_fiber_eq_of_mem_range (powMonoidHom r) hy ⟨1, by simp⟩
-    _ = r := roots_card hr hd
-
-theorem pullback_card {r : ℕ} (hr : r ≠ 0) (hd : r ∣ Fintype.card G)
-    (s : Finset G) (hs : ∀ y ∈ s, y ∈ Set.range (fun x : G => x ^ r)) :
-    (univ.filter fun x : G => x ^ r ∈ s).card = s.card * r := by
-  rw [← sum_card_fiberwise_eq_card_filter]
-  calc
-    ∑ y ∈ s, (univ.filter fun x : G => x ^ r = y).card = ∑ _y ∈ s, r := by
-      apply sum_congr rfl
-      intro y hy
-      exact fiber_card hr hd (hs y hy)
-    _ = s.card * r := by simp
-
-theorem split_count {r : ℕ} (hr : r.Prime) (hd : r ∣ Fintype.card G)
-    (s : Finset G) (hs : ∀ y ∈ s, y ∈ Set.range (fun x : G => x ^ r)) :
-    s.card = (univ.filter fun x : G => x ^ r ∈ s).card / r := by
-  rw [pullback_card hr.ne_zero hd s hs, Nat.mul_div_cancel _ hr.pos]
-
-
-open scoped Classical in
-/-- In an arbitrary base subset, bad points mean those with a rational r-th root. -/
-theorem bad_count {r : ℕ} (hr : r.Prime) (hd : r ∣ Fintype.card G)
-    (s : Finset G) :
-    (s.filter fun y => y ∈ Set.range (fun x : G => x ^ r)).card =
-      (univ.filter fun x : G => x ^ r ∈ s).card / r := by
-  classical
-  have h := split_count hr hd
-    (s.filter fun y => y ∈ Set.range (fun x : G => x ^ r))
-    (fun y hy => (mem_filter.mp hy).2)
-  simpa only [mem_filter, and_iff_left (Set.mem_range_self _)] using h
-
 end SplitFiber
 
 
@@ -383,48 +346,10 @@ end SplitFiber
 namespace E707Partial
 open Finset
 open scoped BigOperators
-/-- A positive main term survives deleting all exceptional prime-index subsets. -/
-theorem survive {G : Type*} [DecidableEq G] (s : Finset G) (P : Finset ℕ)
-    (bad : ℕ → Finset G) (Q E : ℝ) (hQ : 0 ≤ Q)
-    (hr : ∑ r ∈ P, (1 / (r : ℝ)) ≤ 1/16)
-    (hc : ∀ r ∈ P, ((bad r).card : ℝ) ≤ Q * (1 / (r : ℝ)) + E)
-    (hs : Q/16 + P.card * E < s.card) : ∃ x ∈ s, ∀ r ∈ P, x ∉ bad r := by
-  by_contra! hf
-  have hsub : s ⊆ P.biUnion bad := fun x hx => by
-    obtain ⟨r, hr', hx'⟩ := hf x hx
-    exact mem_biUnion.mpr ⟨r, hr', hx'⟩
-  have hcard := (card_le_card hsub).trans (card_biUnion_le ..)
-  have hreal : (s.card : ℝ) ≤ ∑ r ∈ P, ((bad r).card : ℝ) := by exact_mod_cast hcard
-  have h := hreal.trans (sum_le_sum hc)
-  rw [sum_add_distrib, ← mul_sum] at h
-  simp only [sum_const, nsmul_eq_mul] at h
-  nlinarith [mul_le_mul_of_nonneg_left hr hQ]
 end E707Partial
 
 namespace E707Partial
 open Finset
-open scoped Classical in
-theorem survivePowers {G : Type*} [CommGroup G] [Fintype G] [DecidableEq G] [IsCyclic G]
-    (s : Finset G) (Q E : ℝ) (hQ : 0 ≤ Q)
-    (hr : ∑ r ∈ (Fintype.card G).primeFactors, (1 / (r : ℝ)) ≤ 1/16)
-    (hc : ∀ r ∈ (Fintype.card G).primeFactors,
-      ((univ.filter fun x : G => x^r ∈ s).card : ℝ) ≤ Q + r*E)
-    (hs : Q/16 + (Fintype.card G).primeFactors.card * E < s.card) :
-    ∃ x ∈ s, ∀ r ∈ (Fintype.card G).primeFactors, x ∉ Set.range (fun y : G => y^r) := by
-  classical
-  let bad (r : ℕ) := s.filter fun y => y ∈ Set.range (fun x : G => x ^ r)
-  obtain ⟨x, hx, h⟩ := survive s _ bad Q E hQ hr (fun r hr' => by
-    have hp := Nat.prime_of_mem_primeFactors hr'
-    have hd := Nat.dvd_of_mem_primeFactors hr'
-    have hh : (bad r).card * r ≤ (univ.filter fun x : G => x^r ∈ s).card := by
-      dsimp [bad]; rw [SplitFiber.bad_count hp hd]; exact Nat.div_mul_le_self ..
-    have h' : ((bad r).card : ℝ) * r ≤ Q + r*E := (by exact_mod_cast hh : ((bad r).card : ℝ)*r ≤ ((univ.filter fun x : G => x^r ∈ s).card : ℝ)).trans (hc r hr')
-    have hrpos : 0 < (r : ℝ) := by exact_mod_cast hp.pos
-    rw [← le_div_iff₀ hrpos] at h'
-    calc
-      _ ≤ (Q + r*E) / r := h'
-      _ = _ := by field_simp) hs
-  exact ⟨x,hx, fun r hr' hy => h r hr' (mem_filter.mpr ⟨hx,hy⟩)⟩
 end E707Partial
 
 end
@@ -531,21 +456,6 @@ variable (F K : Type*) [Field F] [Fintype F] [Field K] [Fintype K] [Algebra F K]
 
 open scoped Classical in
 noncomputable def locus (u v : ℕ) : Finset (projectiveImage F K) := univ.filter fun z => onCurve F K u v (z.val : K)
-open scoped Classical in
-theorem witnessOfCounts {u v : ℕ} (hu : 0 < u) (hun : u < (Fintype.card F)^2+(Fintype.card F)+1)
-    (h3 : Module.finrank F K = 3) (Q E : ℝ) (hQ : 0 ≤ Q)
-    (hr : ((Fintype.card F)^2+(Fintype.card F)+1).primeFactors.sum (fun r : ℕ => 1 / (r : ℝ)) ≤ 1/16)
-    (hc : ∀ (r : ℕ), r ∈ ((Fintype.card F)^2+(Fintype.card F)+1).primeFactors →
-      ((univ.filter fun x : (projectiveImage F K) => x^r ∈ locus F K u v).card : ℝ) ≤ Q + r*E)
-    (hs : Q/16 + ((Fintype.card F)^2+(Fintype.card F)+1).primeFactors.card * E < (locus F K u v).card) :
-    ∃ (α : K) (s t : F), IsPrimitiveRoot (α^((Fintype.card F)-1)) ((Fintype.card F)^2+(Fintype.card F)+1) ∧
-      α^v = algebraMap F K s + algebraMap F K t * α^u := by
-  classical
-  have hN : Fintype.card (projectiveImage F K) = (Fintype.card F)^2+(Fintype.card F)+1 := by rw [← Nat.card_eq_fintype_card, card_projectiveImage F K h3]
-  rw [← hN] at hr hc hs
-  obtain ⟨z,hz,h⟩ := survivePowers (locus F K u v) Q E hQ hr hc hs
-  exact fromProjective F K hu hun h3 z (by simpa [Nat.card_eq_fintype_card] using orderOf_survivor z h) (mem_filter.mp hz).2
-
 end E707Partial
 
 end
@@ -590,63 +500,12 @@ theorem pack (N L : ℕ) (hn : N ≠ 0) (h : ∀ r ∈ N.primeFactors, L ≤ r) 
     _ = ∏ _r ∈ N.primeFactors, L := by simp
     _ ≤ ∏ r ∈ N.primeFactors, r := Finset.prod_le_prod' h
     _ ≤ N := Nat.le_of_dvd (Nat.pos_of_ne_zero hn) (Nat.prod_primeFactors_dvd N)
-/-- Reciprocal loss in the union sieve. -/
-theorem reciprocalLoss (S : Finset ℕ) (L : ℕ) (hl : 0 < L)
-    (h : ∀ r ∈ S, L ≤ r) :
-    ∑ r ∈ S, (1 / (r : ℝ)) ≤ (S.card : ℝ) / L := by
-  calc
-    _ ≤ ∑ _r ∈ S, (1 / (L : ℝ)) := Finset.sum_le_sum fun r hr =>
-      one_div_le_one_div_of_le (by exact_mod_cast hl) (by exact_mod_cast h r hr)
-    _ = _ := by simp [div_eq_mul_inv]
-/-- A fixed power threshold avoids real logarithms in the tower sieve. -/
-theorem towerPack (p t : ℕ) (hp : 2 ≤ p) (ht : 0 < t)
-    (h : ∀ r ∈ ( (p^t)^2 + p^t + 1 ).primeFactors, p^16 ≤ r) :
-    16 * ((p^t)^2 + p^t + 1).primeFactors.card ≤ 3*t := by
-  let q := p^t
-  have hq : 2 ≤ q := le_trans hp (Nat.le_self_pow (by omega) p)
-  have hb : q^2 + q + 1 ≤ q^3 := by nlinarith [Nat.zero_le ((q-2)*q^2), Nat.mul_le_mul_right (q^2) hq, Nat.mul_le_mul_left q hq]
-  have hc := pack (q^2+q+1) (p^16) (by omega) h
-  rw [← pow_mul] at hc
-  have hd := hc.trans hb
-  change _ ≤ (p^t)^3 at hd
-  rw [← pow_mul p t 3, Nat.mul_comm t 3] at hd
-  exact (Nat.pow_le_pow_iff_right (by omega : 1 < p)).mp hd
 end E707Partial
 
 
 
 namespace E707Partial
 open scoped BigOperators
-theorem towerSieve (p k : ℕ) (hp : 2 ≤ p) (hp3 : p % 3 = 2)
-    (hk : p^16 ≤ 3*3^k) :
-    let N := (p^(3^k))^2 + p^(3^k) + 1
-    N.primeFactors.sum (fun (r : ℕ) => (1/(r:ℝ))) ≤ 1/16 := by
-  intro N
-  have hpz : (p : ZMod 3) = -1 := by
-    calc
-      _ = ((p % 3 : ℕ) : ZMod 3) := by simp
-      _ = -1 := by rw [hp3]; decide
-  have oddk : Odd (3^k) := (by decide : Odd 3).pow
-  have h3 : ¬ 3 ∣ N := by
-    intro hd
-    have hz := (ZMod.natCast_eq_zero_iff N 3).2 hd
-    dsimp [N] at hz
-    push_cast at hz
-    rw [hpz, oddk.neg_one_pow] at hz
-    norm_num at hz
-  have lower : ∀ r ∈ N.primeFactors, 3*3^k ≤ r := by
-    intro r hr
-    have hrp := Nat.prime_of_mem_primeFactors hr
-    have hd := Nat.dvd_of_mem_primeFactors hr
-    have h := (towerOrder p k r hrp (fun he => h3 (he ▸ hd)) hd).2
-    have hj := Nat.le_of_dvd (by have := hrp.two_le; omega : 0 < r-1) h
-    rw [pow_succ] at hj
-    omega
-  have hc := towerPack p (3^k) hp (by positivity) (fun r hr => hk.trans (lower r hr))
-  have hsum := reciprocalLoss N.primeFactors (3*3^k) (by positivity) lower
-  refine hsum.trans ((div_le_div_iff₀ (by positivity) (by norm_num : (0:ℝ) < 16)).2 ?_)
-  change 16 * N.primeFactors.card ≤ 3*3^k at hc
-  exact_mod_cast (by omega : N.primeFactors.card * 16 ≤ 1 * (3*3^k))
 end E707Partial
 
 end
@@ -657,37 +516,6 @@ section
 
 namespace E707Partial
 open Filter Real
-/-- The number of prime-divisor error terms grows at most logarithmically. -/
-theorem countLog (q : ℕ) (hq : 2 ≤ q) :
-    ((q^2+q+1).primeFactors.card : ℝ) * log 2 ≤ 3 * log q := by
-  let m := (q^2+q+1).primeFactors.card
-  have hp := pack (q^2+q+1) 2 (by positivity) (fun r h => (Nat.prime_of_mem_primeFactors h).two_le)
-  have hb : q^2+q+1 ≤ q^3 := by nlinarith [Nat.mul_le_mul_right (q^2) hq, Nat.mul_le_mul_right q hq]
-  have ht : (2:ℝ)^m ≤ (q:ℝ)^3 := by exact_mod_cast hp.trans hb
-  have h := Real.log_le_log (by positivity) ht
-  simpa only [Real.log_pow,Nat.cast_ofNat,m] using h
-/-- Eventual margin for both the main-curve and all prime-cover Weil errors. -/
-theorem sieveMargin (C : ℝ) (hC : 0 < C) : ∃ T : ℕ, ∀ q : ℕ, T ≤ q →
-    (((q^2+q+1).primeFactors.card : ℝ)+1) * (C * √(q:ℝ)) < (q:ℝ)/2 := by
-  let ε := log 2 / (16*C)
-  have hε : 0 < ε := div_pos (Real.log_pos (by norm_num)) (by positivity)
-  have hl := (isLittleO_log_rpow_atTop (by norm_num : (0:ℝ)<1/2)).bound hε
-  obtain ⟨T,hT⟩ := Filter.eventually_atTop.1 (tendsto_natCast_atTop_atTop.eventually hl)
-  refine ⟨max 2 T, fun q hq => ?_⟩
-  have hq2 : 2 ≤ q := le_trans (le_max_left ..) hq
-  have hlog := countLog q hq2
-  have h1 := hT q (le_trans (le_max_right ..) hq)
-  change ‖log (q:ℝ)‖ ≤ ε * ‖(q:ℝ)^(1/2:ℝ)‖ at h1
-  rw [← Real.sqrt_eq_rpow, Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg (by exact_mod_cast (by omega : 1≤q))), Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)] at h1
-  have h2 : log 2 ≤ log q := Real.log_le_log (by norm_num) (by exact_mod_cast hq2)
-  have hmain : (((q^2+q+1).primeFactors.card : ℝ)+1)*log 2 ≤ 4*log q := by linarith
-  have he : ε * (16*C) = log 2 := div_mul_cancel₀ _ (by positivity)
-  have hfin : (((q^2+q+1).primeFactors.card : ℝ)+1) * C ≤ √(q:ℝ)/4 := by
-    apply (mul_le_mul_iff_left₀ (log_pos (by norm_num : (1:ℝ)<2))).mp
-    nlinarith [mul_le_mul_of_nonneg_right (hmain.trans (mul_le_mul_of_nonneg_left h1 (by norm_num))) hC.le, congrArg (fun z : ℝ => z * √(q:ℝ)) he]
-  have := mul_le_mul_of_nonneg_right hfin (Real.sqrt_nonneg (q:ℝ))
-  nlinarith [Real.sq_sqrt (by positivity : (0:ℝ) ≤ q), (show (0:ℝ)<q by exact_mod_cast (by omega : 0<q))]
-
 end E707Partial
 
 end
@@ -699,30 +527,6 @@ section
 namespace E707Partial
 open Finset Real
 /- A single component suffices: other components of the determinant locus need no upper bound. -/
-open scoped Classical in
-theorem witnessOfComponent (C : ℝ) (hC : 0 < C) : ∃ T : ℕ,
-    ∀ (F K : Type) [Field F] [Fintype F] [Field K] [Fintype K] [Algebra F K],
-    let q := Fintype.card F
-    let N := q^2+q+1
-    ∀ (u v : ℕ), 0<u → u<N → Module.finrank F K = 3 → T ≤ q →
-    N.primeFactors.sum (fun r : ℕ => 1/(r:ℝ)) ≤ 1/16 →
-    ∀ S : Finset (projectiveImage F K), S ⊆ locus F K u v →
-    (q:ℝ)-C*√(q:ℝ) ≤ S.card →
-    (∀ r ∈ N.primeFactors, ((univ.filter fun x : projectiveImage F K => x^r ∈ S).card : ℝ) ≤ q + r*(C*√(q:ℝ))) →
-    ∃ (α : K) (s t : F), IsPrimitiveRoot (α^(q-1)) N ∧
-      α^v = algebraMap F K s + algebraMap F K t * α^u := by
-  classical
-  obtain ⟨T,hT⟩ := sieveMargin C hC
-  refine ⟨T, ?_⟩
-  intro F K _ _ _ _ _ q N u v hu hun h3 hq hr S hsub hs hc
-  have hN : Fintype.card (projectiveImage F K) = N := by rw [← Nat.card_eq_fintype_card, card_projectiveImage F K h3]
-  have hm := hT q hq
-  change ((N.primeFactors.card:ℝ)+1) * _ < _ at hm
-  have hsur : (q:ℝ)/16 + N.primeFactors.card * (C*√(q:ℝ)) < S.card := by nlinarith [show (0:ℝ) ≤ q by positivity]
-  rw [← hN] at hr hc hsur
-  obtain ⟨z,hz,h⟩ := survivePowers S q (C*√(q:ℝ)) (by positivity) hr hc hsur
-  exact fromProjective F K hu hun h3 z (by simpa [Nat.card_eq_fintype_card] using orderOf_survivor z h) (mem_filter.mp (hsub hz)).2
-
 end E707Partial
 
 end
@@ -733,17 +537,6 @@ section
 
 
 namespace E707Partial
-/-- First exclude bad characteristics, then satisfy any characteristic-dependent field-size bound. -/
-theorem chooseTower (B : ℕ) (T : ℕ → ℕ) : ∃ p k : ℕ, B < p ∧ p.Prime ∧ p % 3 = 2 ∧
-    T p < p^(3^k) ∧ (((p^(3^k))^2+p^(3^k)+1).primeFactors.sum (fun r : ℕ => 1/(r:ℝ))) ≤ 1/16 := by
-  obtain ⟨p,hB,hp,hmod⟩ := Nat.forall_exists_prime_gt_and_modEq B (q := 3) (a := 2) (by decide) (by decide)
-  let k := max (T p) (p^16)
-  have h1 : k < 3^k := Nat.lt_pow_self (by decide)
-  have h2 : 3^k < p^(3^k) := Nat.lt_pow_self hp.one_lt
-  have hp3 : p % 3 = 2 := hmod
-  exact ⟨p,k,hB,hp,hp3,lt_of_le_of_lt (le_max_left ..) (h1.trans h2),
-    towerSieve p k hp.two_le hp3 (by have : p^16 ≤ k := le_max_right ..; omega)⟩
-
 end E707Partial
 
 end
@@ -752,20 +545,6 @@ end
 section
 
 namespace E707Partial
-theorem chooseCubic (B : ℕ) (T : ℕ → ℕ) : ∃ (p k : ℕ) (F K : Type) (_ : Field F) (_ : Field K)
-    (_ : Fintype F) (_ : Fintype K) (_ : Algebra F K), B < p ∧ p.Prime ∧ p%3=2 ∧
-    Fintype.card F = p^(3^k) ∧ T p < Fintype.card F ∧ Module.finrank F K = 3 ∧
-    ((Fintype.card F^2 + Fintype.card F + 1).primeFactors.sum (fun r : ℕ => 1/(r:ℝ))) ≤ 1/16 := by
-  obtain ⟨p,k,hB,hp,hm,hT,hr⟩ := chooseTower B T
-  letI : Fact p.Prime := ⟨hp⟩
-  let F := GaloisField p (3^k)
-  letI : NeZero (3^k) := ⟨by positivity⟩
-  let K := FiniteField.Extension F p 3
-  letI := Fintype.ofFinite F
-  letI := Fintype.ofFinite K
-  have hF : Fintype.card F = p^(3^k) := by rw [← Nat.card_eq_fintype_card]; exact GaloisField.card p _ (by positivity)
-  exact ⟨p,k,F,K,inferInstance,inferInstance,inferInstance,inferInstance,inferInstance,hB,hp,hm,hF,hF ▸ hT,FiniteField.finrank_extension F p 3,hF ▸ hr⟩
-
 end E707Partial
 
 end
@@ -774,21 +553,6 @@ end
 section
 
 namespace E707Partial
-theorem chooseCubicChar (B : ℕ) (T : ℕ → ℕ) : ∃ (p k : ℕ) (F K : Type) (_ : Field F) (_ : Field K)
-    (_ : Fintype F) (_ : Fintype K) (_ : Algebra F K), CharP F p ∧ CharP K p ∧ B < p ∧ p.Prime ∧ p%3=2 ∧
-    Fintype.card F = p^(3^k) ∧ T p < Fintype.card F ∧ Module.finrank F K = 3 ∧
-    ((Fintype.card F^2 + Fintype.card F + 1).primeFactors.sum (fun r : ℕ => 1/(r:ℝ))) ≤ 1/16 := by
-  obtain ⟨p,k,hB,hp,hm,hT,hr⟩ := chooseTower B T
-  letI : Fact p.Prime := ⟨hp⟩
-  let F := GaloisField p (3^k)
-  letI : NeZero (3^k) := ⟨by positivity⟩
-  let K := FiniteField.Extension F p 3
-  letI := Fintype.ofFinite F
-  letI := Fintype.ofFinite K
-  have hF : Fintype.card F = p^(3^k) := by rw [← Nat.card_eq_fintype_card]; exact GaloisField.card p _ (by positivity)
-  haveI : CharP K p := charP_of_injective_algebraMap (algebraMap F K).injective p
-  exact ⟨p,k,F,K,inferInstance,inferInstance,inferInstance,inferInstance,inferInstance,inferInstance,inferInstance,hB,hp,hm,hF,hF ▸ hT,FiniteField.finrank_extension F p 3,hF ▸ hr⟩
-
 end E707Partial
 end
 
@@ -876,44 +640,7 @@ section
 namespace E707Partial
 open Finset Real
 open scoped Classical
-/-- Remaining geometric input for a normalized triple. Constants may depend on the characteristic. -/
-def ComponentEstimates (u v : ℕ) : Prop := ∃ B : ℕ, ∀ p : ℕ, B < p → p.Prime → p%3=2 →
-  ∃ (C : ℝ) (M : ℕ), 0 < C ∧ ∀ (k : ℕ) (F K : Type) [Field F] [Fintype F] [Field K] [Fintype K] [Algebra F K] [CharP F p] [CharP K p],
-    let q := Fintype.card F
-    q = p^(3^k) → M ≤ q → Module.finrank F K = 3 →
-    ∃ S : Finset (projectiveImage F K), S ⊆ locus F K u v ∧
-    (q:ℝ)-C*√(q:ℝ) ≤ S.card ∧
-    ∀ (r : ℕ), r ∈ (q^2+q+1).primeFactors → ((univ.filter fun x : projectiveImage F K => x^r ∈ S).card : ℝ) ≤ q + r*(C*√(q:ℝ))
 /- Conditional assembly only; `ComponentEstimates` is not yet discharged. -/
-set_option maxHeartbeats 1500000 in
-theorem witnessesOfEstimates (geo : ∀ u v : ℕ, 0<u → 2*u<v → ComponentEstimates u v) : H1 ∧ H2 := by
-  classical
-  suffices h : H2 from ⟨reflection_equivalence.mpr h,h⟩
-  intro u v hu hv
-  obtain ⟨B,hB⟩ := geo u v hu hv
-  let Good (p : ℕ) := B<p ∧ p.Prime ∧ p%3=2
-  have all (p : ℕ) (h : Good p) := hB p h.1 h.2.1 h.2.2
-  let C (p : ℕ) := if h : Good p then (all p h).choose else 1
-  let M (p : ℕ) := if h : Good p then (all p h).choose_spec.choose else 0
-  have pos (p : ℕ) : 0 < C p := by
-    by_cases h : Good p
-    · simpa [C,h] using (all p h).choose_spec.choose_spec.1
-    · simp [C,h]
-  let T (p : ℕ) := (witnessOfComponent (C p) (pos p)).choose
-  obtain ⟨p,k,F,K,iF,iK,fF,fK,iA,cF,cK,hBp,hp,hm,hq,hgt,h3,hr⟩ := chooseCubicChar B (fun p => max v (max (T p) (M p)))
-  let q := Fintype.card F
-  have good : Good p := ⟨hBp,hp,hm⟩
-  have hvq : v < q := lt_of_le_of_lt (le_max_left ..) hgt
-  have htq := lt_of_le_of_lt (le_max_right ..) hgt
-  have ht : T p ≤ q := (le_max_left ..).trans htq.le
-  have hM : M p ≤ q := (le_max_right ..).trans htq.le
-  simp only [M,dif_pos good] at hM
-  obtain ⟨S,hsub,hlo,hhi⟩ := (all p good).choose_spec.choose_spec.2 k F K hq hM h3
-  have hn : v < q^2+q+1 := by omega
-  have hw := (witnessOfComponent (C p) (pos p)).choose_spec F K u v hu (show u < q^2+q+1 by omega) h3 ht hr S hsub
-  specialize hw (by simpa only [C,dif_pos good] using hlo) (by simpa only [C,dif_pos good] using hhi)
-  exact ⟨F,K,iF,iK,inferInstance,inferInstance,iA,h3,by simpa [q,Nat.card_eq_fintype_card] using hn,by simpa [Nat.card_eq_fintype_card] using hw⟩
-
 end E707Partial
 
 end
@@ -931,35 +658,6 @@ theorem curveScale (z : K) (d u v : ℕ) : onCurve F K (d*u) (d*v) z ↔ onCurve
   unfold onCurve
   have h : (z^d)^(Fintype.card F) = (z^(Fintype.card F))^d := by rw [← pow_mul, Nat.mul_comm, pow_mul]
   simp only [h, ← mul_pow, pow_mul]
-/-- Prime-cover counts are unchanged when a common exponent multiplier is inverted. -/
-theorem scaleComponent (u v d : ℕ) (hd : (Nat.card (projectiveImage F K)).Coprime d) (S : Finset (projectiveImage F K))
-    (hs : S ⊆ locus F K u v) : ∃ T : Finset (projectiveImage F K), T ⊆ locus F K (d*u) (d*v) ∧ T.card = S.card ∧
-      ∀ r : ℕ, (univ.filter fun x : (projectiveImage F K) => x^r ∈ T).card = (univ.filter fun x : (projectiveImage F K) => x^r ∈ S).card := by
-  classical
-  let e : (projectiveImage F K) ≃ (projectiveImage F K) := powCoprime hd
-  let T := S.map e.symm.toEmbedding
-  have mem (x : (projectiveImage F K)) : x ∈ T ↔ x^d ∈ S := by simp [T, e, powCoprime]
-  refine ⟨T, ?_, card_map .., ?_⟩
-  · intro x hx
-    apply mem_filter.mpr
-    exact ⟨mem_univ _, (curveScale F K _ d u v).mpr (mem_filter.mp (hs ((mem x).mp hx))).2⟩
-  · intro r
-    apply card_bij' (fun x _ => e x) (fun x _ => e.symm x)
-    · intro x hx
-      apply mem_filter.mpr
-      refine ⟨mem_univ _, ?_⟩
-      change (x^d)^r ∈ S
-      rw [← pow_mul, Nat.mul_comm, pow_mul]
-      exact (mem _).mp (mem_filter.mp hx).2
-    · intro x hx
-      apply mem_filter.mpr
-      refine ⟨mem_univ _, (mem _).mpr ?_⟩
-      rw [← pow_mul, Nat.mul_comm, pow_mul]
-      change (e (e.symm x))^r ∈ S
-      simpa using (mem_filter.mp hx).2
-    · simp
-    · simp
-
 end E707Partial
 
 end
@@ -992,23 +690,6 @@ theorem towerCoprime (p k d : ℕ) (hp : p%3=2) (hd : 0<d) (hk : d ≤ k) :
   have := Nat.le_of_dvd hd hrd
   have := Nat.lt_pow_self (n := k+1) (by decide : 1 < 3)
   omega
-
-theorem estimatesScale {u v : ℕ} (h : ComponentEstimates u v) (d : ℕ) (hd : 0<d) :
-    ComponentEstimates (d*u) (d*v) := by
-  obtain ⟨B,hB⟩ := h
-  refine ⟨B, fun p hp hp' hmod => ?_⟩
-  obtain ⟨C,M,hC,H⟩ := hB p hp hp' hmod
-  refine ⟨C,max M (p^(3^d)),hC,?_⟩
-  intro k F K _ _ _ _ _ _ _ q hq hm h3
-  have hkd : d ≤ k := by
-    have h₁ := (le_max_right M (p^(3^d))).trans hm
-    rw [hq] at h₁
-    exact (Nat.pow_le_pow_iff_right (by decide : 1<3)).mp ((Nat.pow_le_pow_iff_right hp'.one_lt).mp h₁)
-  obtain ⟨S,hs,hl,hu⟩ := H k F K hq ((le_max_left ..).trans hm) h3
-  have hcop : (Nat.card (projectiveImage F K)).Coprime d := by
-    rw [card_projectiveImage F K h3]; change (q^2+q+1).Coprime d; rw [hq]; exact towerCoprime p k d hmod hd hkd
-  obtain ⟨T,ht,he,her⟩ := scaleComponent F K u v d hcop S hs
-  exact ⟨T,ht,he ▸ hl,fun r hr => (her r) ▸ hu r hr⟩
 
 end E707Partial
 
@@ -1287,27 +968,6 @@ theorem powerIndex {r : ℕ} (hr : r ≠ 0) (hd : r ∣ Fintype.card A) : (powMo
   classical
   rw [Subgroup.index_range,Nat.card_eq_fintype_card,Fintype.card_subtype]
   simpa only [MonoidHom.mem_ker,powMonoidHom_apply] using roots_card hr hd
-open scoped Classical in
-theorem powerPreimage {r : ℕ} (hr : r ≠ 0) (hd : r ∣ Fintype.card A) (D : Finset A) :
-    (univ.filter fun x : A => x^r ∈ D).card = (D.filter (· ∈ (powMonoidHom (α := A) r).range)).card*r := by
-  classical
-  let S := D.filter (· ∈ (powMonoidHom (α := A) r).range)
-  have hs := pullback_card hr hd S (fun y hy => (mem_filter.mp hy).2)
-  have he : (univ.filter fun x : A => x^r ∈ S) = univ.filter fun x : A => x^r ∈ D := by
-    ext x
-    have hm : x^r ∈ (powMonoidHom (α := A) r).range := ⟨x,rfl⟩
-    simp only [S,mem_filter,mem_univ,true_and,hm,and_true]
-  rw [he] at hs
-  exact hs
-open scoped Classical in
-theorem powerBound {r : ℕ} (hr : r ≠ 0) (hd : r ∣ Fintype.card A) (D : Finset A) (a b : ℝ)
-    (h : ∀ H : Subgroup A, (H.index : ℝ)*(D.filter (· ∈ H)).card ≤ a+H.index*b) :
-    ((univ.filter fun x : A => x^r ∈ D).card : ℝ) ≤ a+r*b := by
-  classical
-  have ht := h (powMonoidHom (α := A) r).range
-  rw [powerIndex hr hd] at ht
-  rw [powerPreimage hr hd,Nat.cast_mul,mul_comm]
-  convert ht using 1 <;> congr 3 <;> ext <;> simp
 end SplitFiber
 
 end
@@ -1614,20 +1274,6 @@ end
 section
 
 namespace E707Partial
-/-- Evaluation of a Laurent character on the cubic rational torus. -/
-def weight (q : ℕ) (e : ℤ × ℤ) : ℤ := e.1 + e.2*q
-/-- A diagonal translation that preserves a Laurent equation up to scalar
-    kills every difference of supported characters. -/
-theorem supportPeriod {K : Type*} [Field K] (f : AddMonoidAlgebra K (ℤ × ℤ))
-    (z : Kˣ) (q : ℕ) (c : K) (i j : ℤ × ℤ)
-    (hi : f.coeff i ≠ 0) (hj : f.coeff j ≠ 0)
-    (h : ∀ e, f.coeff e * ↑(z ^ weight q e) = f.coeff e * c) :
-    z ^ ((i.1-j.1)+(i.2-j.2)*q) = 1 := by
-  have he : z ^ weight q i = z ^ weight q j := Units.ext <|
-    (mul_left_cancel₀ hi (h i)).trans (mul_left_cancel₀ hj (h j)).symm
-  have hh : (i.1-j.1)+(i.2-j.2)*q = weight q i - weight q j := by unfold weight; ring
-  rw [hh,zpow_sub,he]; simp
-
 end E707Partial
 
 end
@@ -1639,26 +1285,6 @@ namespace E707Partial
 open scoped Classical
 variable (F K : Type) [Field F] [Fintype F] [Field K] [Fintype K] [Algebra F K]
 
-
-/-- A two-term support certificate rules out every nontrivial rational scalar stabilizer. -/
-theorem trivialSupportStabilizer (p k : ℕ) (hp : p%3=2) (hq : (Fintype.card F)=p^(3^k))
-    (h3 : Module.finrank F K = 3) (z : (projectiveImage F K)) (f : AddMonoidAlgebra K (ℤ × ℤ))
-    (c : K) (i j : ℤ × ℤ) (hne : i ≠ j) (hi : f.coeff i ≠ 0) (hj : f.coeff j ≠ 0)
-    (hk : ((i.1-j.1)^2-(i.1-j.1)*(i.2-j.2)+(i.2-j.2)^2).toNat ≤ k)
-    (h : ∀ e, f.coeff e * ↑((z:Kˣ) ^ weight (Fintype.card F) e) = f.coeff e * c) : z=1 := by
-  let a := i.1-j.1
-  let b := i.2-j.2
-  have hn : 0 < a^2-a*b+b^2 := normPeriod_pos a b (by
-    by_contra! hh
-    exact hne (Prod.ext (sub_eq_zero.mp hh.1) (sub_eq_zero.mp hh.2)))
-  have hcard : Fintype.card (projectiveImage F K)=(Fintype.card F)^2+(Fintype.card F)+1 := by rw [← Nat.card_eq_fintype_card,card_projectiveImage F K h3]
-  have hN : z^((Fintype.card F)^2+(Fintype.card F)+1)=1 := by rw [← hcard]; exact pow_card_eq_one
-  have hchar : z^(a+b*(Fintype.card F))=1 := Subtype.ext (supportPeriod f z (Fintype.card F) c i j hi hj h)
-  have hnorm := normPeriod z (Fintype.card F) a b hN hchar
-  have hd : ((a^2-a*b+b^2).toNat : ℤ)=a^2-a*b+b^2 := Int.toNat_of_nonneg hn.le
-  apply noSmallPeriod p k (a^2-a*b+b^2).toNat hp (hq ▸ hcard) (by omega) hk z
-  rw [←hd] at hnorm
-  exact_mod_cast hnorm
 
 end E707Partial
 
@@ -2296,86 +1922,6 @@ section
 
 
 namespace E707Geometry
-/-- Pullback on monomials x^a w^b after eliminating y=w^r/x^q. -/
-def rotExponent (q r s : ℤ) : (ℤ × ℤ) →+ (ℤ × ℤ) where
-  toFun z := (-(q+1)*z.1-s*z.2,r*z.1+q*z.2)
-  map_zero' := by simp
-  map_add' a b := by ext <;> simp <;> ring
-
-theorem rotExponent_cube {q r s : ℤ} (h : r*s=q^2+q+1) (z : ℤ × ℤ) :
-    rotExponent q r s (rotExponent q r s (rotExponent q r s z)) = z := by
-  rcases z with ⟨a,b⟩
-  apply Prod.ext <;> simp [rotExponent] <;> grind
-
-def rotLattice {q r s : ℤ} (h : r*s=q^2+q+1) : (ℤ × ℤ) ≃+ (ℤ × ℤ) where
-  toFun := rotExponent q r s
-  invFun := fun z => rotExponent q r s (rotExponent q r s z)
-  left_inv := rotExponent_cube h
-  right_inv := rotExponent_cube h
-  map_add' := map_add _
-
-noncomputable def rotTorus (K : Type*) [CommRing K] {q r s : ℤ} (h : r*s=q^2+q+1) :=
-  AddMonoidAlgebra.domCongr K K (rotLattice h)
-
-theorem rotTorus_cube (K : Type*) [CommRing K] {q r s : ℤ} (h : r*s=q^2+q+1)
-    (f : AddMonoidAlgebra K (ℤ × ℤ)) : rotTorus K h (rotTorus K h (rotTorus K h f)) = f := by
-  ext z
-  simp only [rotTorus, AddMonoidAlgebra.coeff_domCongr]
-  change f.coeff (rotExponent q r s (rotExponent q r s (rotExponent q r s
-    (rotExponent q r s (rotExponent q r s (rotExponent q r s z)))))) = f.coeff z
-  rw [rotExponent_cube h, rotExponent_cube h]
-
-/-- The cubic descent operator: act on coefficients and characters together. -/
-noncomputable def twistTorus {k K : Type*} [Field k] [Field K] [Algebra k K]
-    (σ : K ≃ₐ[k] K) {q r s : ℤ} (h : r*s=q^2+q+1) :=
-  (AddMonoidAlgebra.mapAlgEquiv k (ℤ × ℤ) σ).trans
-    (AddMonoidAlgebra.domCongr k K (rotLattice h))
-
-theorem coeff_twist {k K : Type*} [Field k] [Field K] [Algebra k K]
-    (σ : K ≃ₐ[k] K) {q r s : ℤ} (h : r*s=q^2+q+1) (f : AddMonoidAlgebra K (ℤ × ℤ)) (z) :
-    ((twistTorus σ h) f).coeff z = σ (f.coeff ((rotLattice h).symm z)) := by
-  simp [twistTorus, AddMonoidAlgebra.mapAlgEquiv, AddMonoidAlgebra.mapAlgHom]
-
-theorem twistTorus_cube {k K : Type*} [Field k] [Field K] [Algebra k K]
-    (σ : K ≃ₐ[k] K) (hc : ∀ a, σ (σ (σ a)) = a) {q r s : ℤ} (h : r*s=q^2+q+1)
-    (f : AddMonoidAlgebra K (ℤ × ℤ)) : twistTorus σ h (twistTorus σ h (twistTorus σ h f)) = f := by
-  ext z
-  simp only [coeff_twist, hc]
-  change f.coeff (rotExponent q r s (rotExponent q r s (rotExponent q r s
-    (rotExponent q r s (rotExponent q r s (rotExponent q r s z)))))) = f.coeff z
-  rw [rotExponent_cube h, rotExponent_cube h]
-
-noncomputable def rationalTorusRing {k K : Type*} [Field k] [Field K] [Algebra k K]
-    (σ : K ≃ₐ[k] K) {q r s : ℤ} (h : r*s=q^2+q+1) : Subalgebra k (AddMonoidAlgebra K (ℤ × ℤ)) :=
-  AlgHom.equalizer (twistTorus σ h).toAlgHom (AlgHom.id _ _)
-
-theorem finiteTwist_cube (k K : Type*) [Field k] [Fintype k] [Field K] [Algebra k K]
-    [FiniteDimensional k K] (hd : Module.finrank k K = 3) {r s : ℤ}
-    (h : r*s=(Fintype.card k : ℤ)^2 + Fintype.card k + 1) (f : AddMonoidAlgebra K (ℤ × ℤ)) :
-    let τ := twistTorus (FiniteField.frobeniusAlgEquivOfAlgebraic k K) h
-    τ (τ (τ f)) = f := by
-  apply twistTorus_cube
-  intro a
-  let : Finite K := Module.finite_of_finite k
-  have hh := pow_orderOf_eq_one (FiniteField.frobeniusAlgEquivOfAlgebraic k K)
-  rw [FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic, hd] at hh
-  simpa [pow_succ, AlgEquiv.mul_apply] using DFunLike.congr_fun hh a
-
-theorem eval_twist_iff {k K : Type*} [Field k] [Field K] [Algebra k K]
-    (σ : K ≃ₐ[k] K) {q r s : ℤ} (h : r*s=q^2+q+1)
-    (χ : Multiplicative (ℤ × ℤ) →* K) :
-    (∀ f, AddMonoidAlgebra.lift K K _ χ (twistTorus σ h f) = σ (AddMonoidAlgebra.lift K K _ χ f)) ↔
-      ∀ z, χ (.ofAdd (rotLattice h z)) = σ (χ (.ofAdd z)) := by
-  have hs (z : ℤ × ℤ) (a : K) : twistTorus σ h (AddMonoidAlgebra.single z a) =
-      AddMonoidAlgebra.single (rotLattice h z) (σ a) := by
-    simp [twistTorus, AddMonoidAlgebra.mapAlgEquiv, AddMonoidAlgebra.mapAlgHom]
-  constructor
-  · intro H z
-    simpa [hs] using H (AddMonoidAlgebra.single z 1)
-  · intro H f
-    induction f using AddMonoidAlgebra.induction with
-    | zero => simp
-    | single_add z a f _ _ ih => simp [hs, H, ih, smul_eq_mul]
 end E707Geometry
 
 
@@ -2388,40 +1934,6 @@ section
 
 namespace E707Geometry
 variable {R : Type*} [CommRing R]
-/-- Alternant in the chart (1,x,y), following Sawin, MO 501999. -/
-def altChart (a b : ℕ) (x y : R) := (x^a-1)*(y^b-1)-(y^a-1)*(x^b-1)
-/-- Clear the common homogeneous scale under cyclic rotation. Valid in any
-commutative ring, including the Laurent coordinate algebra itself. -/
-theorem rot_altChart (a b : ℕ) (x y u v : R) (hu : u*x=y) (hv : v*x=1) :
-    altChart a b u v * x^(a+b) = altChart a b x y := by
-  have hu' (n : ℕ) : u^n*x^n=y^n := by rw [←mul_pow,hu]
-  have hv' (n : ℕ) : v^n*x^n=1 := by rw [←mul_pow,hv,one_pow]
-  unfold altChart
-  rw [pow_add]
-  calc
-    _ = (u^a*x^a-x^a)*(v^b*x^b-x^b)-(v^a*x^a-x^a)*(u^b*x^b-x^b) := by ring
-    _ = _ := by rw [hu',hv',hu',hv']; ring
-
-theorem rot_vandermonde (c : ℕ) (x y u v : R) (hu : u*x=y) (hv : v*x=1) :
-    ((u^c-1)*(v^c-1)*(v^c-u^c))*x^(3*c) = (x^c-1)*(y^c-1)*(y^c-x^c) := by
-  have hu' : u^c*x^c=y^c := by rw [←mul_pow,hu]
-  have hv' : v^c*x^c=1 := by rw [←mul_pow,hv,one_pow]
-  rw [Nat.mul_comm,pow_mul]
-  calc
-    _ = (u^c*x^c-x^c)*(v^c*x^c-x^c)*(v^c*x^c-u^c*x^c) := by ring
-    _ = _ := by rw [hu',hv']; ring
-
-/-- Covariance of the quotient itself: only cancel the Vandermonde in a
- domain before passage to the curve, not in a singular specialization. -/
-theorem rot_quotient [IsDomain R] {a b c d : ℕ} (hd : d+3*c=a+b)
-    (x y u v P Q : R) (hu : u*x=y) (hv : v*x=1)
-    (D : (x^c-1)*(y^c-1)*(y^c-x^c) ≠ 0)
-    (hP : P*((x^c-1)*(y^c-1)*(y^c-x^c)) = altChart a b x y)
-    (hQ : Q*((u^c-1)*(v^c-1)*(v^c-u^c)) = altChart a b u v) : Q*x^d=P := by
-  apply mul_right_cancel₀ D
-  rw [hP, ←rot_altChart a b x y u v hu hv, ← hQ, ←hd, pow_add,
-    ←rot_vandermonde c x y u v hu hv]
-  ring
 end E707Geometry
 
 
@@ -2441,24 +1953,6 @@ def diffChart (x y : R) : ℕ → R
   | 0 => 0
   | n+1 => geomChart x n + y*diffChart x y n
 
-theorem geomChart_spec (x : R) (n : ℕ) : (x-1)*geomChart x n=x^n-1 := by
-  induction n with
-  | zero => simp [geomChart]
-  | succ n ih => simp only [geomChart,pow_succ]; linear_combination x*ih
-
-theorem diffChart_spec (x y : R) (n : ℕ) : (y-x)*diffChart x y n=geomChart y n-geomChart x n := by
-  induction n with
-  | zero => simp [geomChart,diffChart]
-  | succ n ih => simp only [geomChart,diffChart]; linear_combination y*ih
-
-/-- Polynomial, division-free form of the coprime alternant quotient. -/
-def equationChart (a b : ℕ) (x y : R) := geomChart x a * diffChart x y b - geomChart x b * diffChart x y a
-
-theorem equationChart_spec (a b : ℕ) (x y : R) :
-    equationChart a b x y * ((x-1)*(y-1)*(y-x)) = altChart a b x y := by
-  unfold equationChart altChart
-  rw [←geomChart_spec x a,←geomChart_spec y b,←geomChart_spec y a,←geomChart_spec x b]
-  linear_combination (x-1)*(y-1)*(geomChart x a * diffChart_spec x y b - geomChart x b * diffChart_spec x y a)
 end E707Geometry
 
 end
@@ -2473,47 +1967,6 @@ open AddMonoidAlgebra
 variable {k K : Type*} [Field k] [Field K] [Algebra k K]
 private abbrev A (K : Type*) [Field K] := AddMonoidAlgebra K (ℤ × ℤ)
 noncomputable abbrev m (K : Type*) [Field K] (z : ℤ × ℤ) : A K := single z 1
-private theorem tau_m (σ : K ≃ₐ[k] K) {q r s : ℤ} (h : r*s=q^2+q+1) (z) :
-    twistTorus σ h (m K z) = m K (rotExponent q r s z) := by
-  simp [m,twistTorus, AddMonoidAlgebra.mapAlgEquiv, AddMonoidAlgebra.mapAlgHom,rotLattice]
-
-theorem twistEquation {q r s : ℤ} (h : r*s=q^2+q+1) (hr : r ≠ 0)
-    (σ : K ≃ₐ[k] K) (a b d : ℕ) (hd : d+3=a+b) :
-    let x := m K (1,0); let y := m K (-q,r); let τ := twistTorus σ h
-    τ (equationChart a b x y) * x^d = equationChart a b x y := by
-  dsimp only
-  let x := m K (1,0); let y := m K (-q,r); let τ := twistTorus σ h
-  change τ (equationChart a b x y) * x^d = equationChart a b x y
-  have hu : τ x*x=y := by
-    dsimp only [τ,x,y]; rw [tau_m]; simp [m,single_mul_single, rotExponent]
-  have hv : τ y*x=1 := by
-    dsimp only [τ,x,y]; rw [tau_m]; simp only [m,single_mul_single,one_mul]
-    change single _ (1:K) = single (0 : ℤ × ℤ) 1
-    congr 1; ext <;> simp [rotExponent] <;> grind
-  have D : (x-1)*(y-1)*(y-x) ≠ 0 := by
-    have hone : (1:A K) = m K 0 := rfl
-    simp [hone,x,y,m,sub_ne_zero,single_left_inj,Prod.ext_iff,hr]
-  have spec := equationChart_spec a b x y
-  have Q := congrArg τ spec
-  simp only [map_mul,map_sub,map_one,altChart,map_pow] at Q
-  apply rot_quotient (c:=1) (by omega : d+3*1=a+b) x y (τ x) (τ y) _ _ hu hv
-  · simpa using D
-  · simpa using spec
-  · simpa [altChart] using Q
-
-/-- The actual principal ideal, not only its point set, is invariant. -/
-theorem twistEquationIdeal {q r s : ℤ} (h : r*s=q^2+q+1) (hr : r ≠ 0)
-    (σ : K ≃ₐ[k] K) (a b d : ℕ) (hd : d+3=a+b) :
-    let P := equationChart a b (m K (1,0)) (m K (-q,r))
-    Ideal.map (twistTorus σ h).toRingHom (Ideal.span {P}) = Ideal.span {P} := by
-  dsimp only
-  rw [Ideal.map_span,Set.image_singleton,Ideal.span_singleton_eq_span_singleton]
-  have hx : IsUnit (m K (1,0)) := by
-    apply isUnit_iff_exists_inv.mpr
-    refine ⟨m K (-1,0), ?_⟩
-    simp [m,single_mul_single]; rfl
-  obtain ⟨u,hu⟩ := hx.pow d
-  exact ⟨u, by simpa [hu] using twistEquation h hr σ a b d hd⟩
 end E707Geometry
 
 
@@ -2524,22 +1977,7 @@ section
 
 
 namespace E707Geometry
-noncomputable def chartIdeal (K : Type*) [Field K] (q r : ℤ) (a b : ℕ) :=
-  Ideal.span {equationChart a b (m K (1,0)) (m K (-q,r))}
 variable {k K : Type*} [Field k] [Field K] [Algebra k K]
-noncomputable def curveTwist {q r s : ℤ} (h : r*s=q^2+q+1) (hr : r ≠ 0)
-    (σ : K ≃ₐ[k] K) (a b d : ℕ) (hd : d+3=a+b) :=
-  Ideal.quotientEquivAlg (chartIdeal K q r a b) (chartIdeal K q r a b) (twistTorus σ h)
-    (twistEquationIdeal h hr σ a b d hd).symm
-
-theorem curveTwist_cube {q r s : ℤ} (h : r*s=q^2+q+1) (hr : r ≠ 0)
-    (σ : K ≃ₐ[k] K) (hc : ∀ z, σ (σ (σ z))=z) (a b d : ℕ) (hd : d+3=a+b)
-    (z : AddMonoidAlgebra K (ℤ × ℤ) ⧸ chartIdeal K q r a b) :
-    let τ := curveTwist h hr σ a b d hd
-    τ (τ (τ z)) = z := by
-  obtain ⟨w,rfl⟩ := Ideal.Quotient.mk_surjective z
-  change Ideal.Quotient.mk _ (twistTorus σ h (twistTorus σ h (twistTorus σ h w))) = _
-  rw [twistTorus_cube σ hc]
 end E707Geometry
 
 end
@@ -2549,33 +1987,6 @@ section
 
 namespace E707Geometry
 variable {K A : Type*} [Field K] [CommRing A] [Algebra K A]
-/-- Uniqueness of coordinates in the cubic power basis over the fixed algebra.
-The target ring need not be reduced or an integral domain. -/
-theorem cubicFixedUnique (τ : A ≃+* A) (σ : K ≃+* K)
-    (hs : ∀ c : K, τ (algebraMap K A c) = algebraMap K A (σ c))
-    (t : K) (h₁ : t ≠ σ t) (h₂ : t ≠ σ (σ t))
-    (x y z : A) (hx : τ x = x) (hy : τ y = y) (hz : τ z = z)
-    (H : x + algebraMap K A t * y + (algebraMap K A t)^2 * z = 0) :
-    x = 0 ∧ y = 0 ∧ z = 0 := by
-  let f := algebraMap K A
-  have e₁ := congrArg τ H
-  simp only [map_add,map_mul,map_pow,map_zero,hs,hx,hy,hz] at e₁
-  have e₂ := congrArg τ e₁
-  simp only [map_add,map_mul,map_pow,map_zero,hs,hx,hy,hz] at e₂
-  have cancel (a : K) (ha : a ≠ 0) (w : A) (hw : f a*w=0) : w=0 := by
-    have e := congrArg (fun v => f a⁻¹ * v) hw
-    simpa only [←mul_assoc, ← map_mul, inv_mul_cancel₀ ha,map_one,one_mul,mul_zero] using e
-  have hbc : σ t ≠ σ (σ t) := σ.injective.ne h₁
-  have Z : z=0 := by
-    apply cancel ((t-σ t)*(t-σ (σ t))*(σ t-σ (σ t))) (by exact mul_ne_zero (mul_ne_zero (sub_ne_zero.mpr h₁) (sub_ne_zero.mpr h₂)) (sub_ne_zero.mpr hbc))
-    simp only [f,map_mul,map_sub]
-    linear_combination (algebraMap K A (σ t)-algebraMap K A (σ (σ t)))*H - (algebraMap K A t-algebraMap K A (σ (σ t)))*e₁ + (algebraMap K A t-algebraMap K A (σ t))*e₂
-  subst z
-  simp only [mul_zero,add_zero] at H e₁
-  have Y : y=0 := by
-    apply cancel (t-σ t) (sub_ne_zero.mpr h₁)
-    simp only [f,map_sub]; linear_combination H-e₁
-  exact ⟨by simpa [Y] using H,Y,rfl⟩
 end E707Geometry
 
 end
@@ -2585,27 +1996,6 @@ section
 
 namespace E707Geometry
 variable {K A : Type*} [Field K] [CommRing A] [Algebra K A]
-/-- Interpolate the three orbit values to get three fixed coefficients. -/
-theorem cubicFixedCoords (τ : A ≃+* A) (σ : K ≃+* K)
-    (hc : ∀ u, σ (σ (σ u)) = u) (ha : ∀ z, τ (τ (τ z)) = z)
-    (hs : ∀ u : K, τ (algebraMap K A u) = algebraMap K A (σ u))
-    (t : K) (h₁ : t ≠ σ t) (h₂ : t ≠ σ (σ t)) (z : A) :
-    ∃ x y w : A, τ x = x ∧ τ y = y ∧ τ w = w ∧
-      x + algebraMap K A t * y + algebraMap K A t ^ 2 * w = z := by
-  let f := algebraMap K A
-  let T (v : A) := v + τ v + τ (τ v)
-  have fix (v : A) : τ (T v) = T v := by simp only [T,map_add,ha]; abel
-  let b := σ t
-  let c := σ b
-  let u := f (((t-b)*(t-c))⁻¹) * z
-  refine ⟨T (f (b*c)*u), T (-(f (b+c))*u), T u, fix _, fix _, fix _, ?_⟩
-  have hb : σ b = c := rfl
-  have hct : σ c = t := hc t
-  have hf (x : K) : τ (f x) = f (σ x) := hs x
-  have e : T (f (b*c)*u) + f t*T (-(f (b+c))*u) + f t ^ 2*T u = f ((t-b)*(t-c))*u := by
-    simp only [T,map_mul,map_add,map_sub,map_neg,hf,hb,hct,show σ t = b from rfl]
-    ring
-  rw [e]; dsimp only [u]; rw [←mul_assoc, ←map_mul, mul_inv_cancel₀ (mul_ne_zero (sub_ne_zero.mpr h₁) (sub_ne_zero.mpr h₂)),map_one,one_mul]
 end E707Geometry
 
 end
@@ -2620,45 +2010,6 @@ namespace E707Geometry
 variable {k K A : Type*} [Field k] [Field K] [CommRing A]
 variable [Algebra k K] [Algebra k A] [Algebra K A] [IsScalarTower k K A]
 open TensorProduct
-/-- Coordinate normal form for the tensor, obtained before applying multiplication. -/
-theorem tensorCubicCoords (B : Subalgebra k A) (t : K)
-    (h : ∀ u : K, ∃ i j l : k, u = i • (1:K) + j • t + l • t^2)
-    (z : K ⊗[k] B) : ∃ x y w : B,
-      z = (1:K) ⊗ₜ[k] x + t ⊗ₜ[k] y + (t^2) ⊗ₜ[k] w := by
-  induction z using TensorProduct.induction_on with
-  | zero => exact ⟨0,0,0,by simp⟩
-  | tmul u v =>
-    obtain ⟨i,j,l,rfl⟩ := h u
-    exact ⟨i • v,j • v,l • v,by simp only [add_tmul,smul_tmul]⟩
-  | add u v hu hv =>
-    obtain ⟨x,y,w,rfl⟩ := hu
-    obtain ⟨x',y',w',rfl⟩ := hv
-    exact ⟨x+x',y+y',w+w',by simp only [tmul_add]; abel⟩
-
-theorem cubicDescentBijective (τ : A ≃ₐ[k] A) (σ : K ≃+* K)
-    (hc : ∀ u, σ (σ (σ u)) = u) (ha : ∀ z, τ (τ (τ z)) = z)
-    (hs : ∀ u : K, τ (algebraMap K A u) = algebraMap K A (σ u))
-    (t : K) (h₁ : t ≠ σ t) (h₂ : t ≠ σ (σ t))
-    (ht : ∀ u : K, ∃ i j l : k, u = i • (1:K) + j • t + l • t^2) :
-    let B := AlgHom.equalizer τ.toAlgHom (AlgHom.id k A)
-    Function.Bijective (AlgHom.liftEquiv k K B A B.val) := by
-  let B := AlgHom.equalizer τ.toAlgHom (AlgHom.id k A)
-  let f := AlgHom.liftEquiv k K B A B.val
-  change Function.Bijective f
-  constructor
-  · apply (injective_iff_map_eq_zero f).2
-    intro z hz
-    obtain ⟨x,y,w,rfl⟩ := tensorCubicCoords B t ht z
-    simp only [f,map_add,AlgHom.liftEquiv_tmul,map_one,one_mul,Subalgebra.val_apply,Algebra.smul_def,map_pow] at hz
-    obtain ⟨hx,hy,hw⟩ := cubicFixedUnique τ.toRingEquiv σ hs t h₁ h₂ x y w x.property y.property w.property hz
-    have ex : x=0 := Subtype.ext hx
-    have ey : y=0 := Subtype.ext hy
-    have ew : w=0 := Subtype.ext hw
-    simp [ex,ey,ew]
-  · intro z
-    obtain ⟨x,y,w,hx,hy,hw,e⟩ := cubicFixedCoords τ.toRingEquiv σ hc ha hs t h₁ h₂ z
-    refine ⟨(1:K) ⊗ₜ[k] (⟨x,hx⟩:B) + t ⊗ₜ[k] (⟨y,hy⟩:B) + (t^2) ⊗ₜ[k] (⟨w,hw⟩:B), ?_⟩
-    simpa only [f,map_add,AlgHom.liftEquiv_tmul,map_one,one_mul,Subalgebra.val_apply,Algebra.smul_def,map_pow] using e
 end E707Geometry
 
 end
@@ -2669,44 +2020,6 @@ section
 
 namespace E707Geometry
 variable {k L : Type*} [Field k] [Field L] [Algebra k L] [Fintype k] [FiniteDimensional k L]
-theorem curveBaseChange (hdim : Module.finrank k L = 3) {q r s : ℤ}
-    (h : r*s=q^2+q+1) (hr : r ≠ 0) (a b d : ℕ) (hd : d+3=a+b) :
-    let σ := FiniteField.frobeniusAlgEquivOfAlgebraic k L
-    let τ := curveTwist h hr σ a b d hd
-    let B := AlgHom.equalizer τ.toAlgHom (AlgHom.id k _)
-    Function.Bijective (AlgHom.liftEquiv k L B _ B.val) := by
-  let σ := FiniteField.frobeniusAlgEquivOfAlgebraic k L
-  letI : Finite L := Module.finite_of_finite k
-  have ho : orderOf σ = 3 := (FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic k L).trans hdim
-  have hp := pow_orderOf_eq_one σ
-  rw [ho] at hp
-  have hc (z : L) : σ (σ (σ z)) = z := by
-    simpa [pow_succ, AlgEquiv.mul_apply] using DFunLike.congr_fun hp z
-  obtain ⟨t, ht⟩ : ∃ t : L, t ≠ σ t := by
-    by_contra! H
-    have hi : σ = 1 := DFunLike.ext _ _ (fun z => (H z).symm)
-    simp [hi] at ho
-  have ht' : t ≠ σ (σ t) := fun e => ht ((congrArg σ e).trans (hc t)).symm
-  have fixed (v : L) (hv : σ v = v) : ∃ x : k, algebraMap k L x = v := by
-    apply (IsGalois.mem_range_algebraMap_iff_fixed v).2
-    intro ψ
-    obtain ⟨i, rfl⟩ := (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k L).surjective ψ
-    change (σ ^ i.val) v = v
-    generalize i.val = n
-    induction n with
-    | zero => rfl
-    | succ n ih => simpa [pow_succ,AlgEquiv.mul_apply,hv] using ih
-  refine cubicDescentBijective (curveTwist h hr σ a b d hd) σ.toRingEquiv hc (curveTwist_cube h hr σ hc a b d hd) ?_ t ht ht' ?_
-  · intro v
-    change Ideal.Quotient.mk _ (twistTorus σ h (AddMonoidAlgebra.single 0 v)) =
-      Ideal.Quotient.mk _ (AddMonoidAlgebra.single 0 (σ v))
-    simp [twistTorus, AddMonoidAlgebra.mapAlgEquiv, AddMonoidAlgebra.mapAlgHom]
-  · intro u
-    obtain ⟨x,y,w,hx,hy,hw,e⟩ := cubicFixedCoords σ.toRingEquiv σ.toRingEquiv hc hc (fun _ => rfl) t ht ht' u
-    obtain ⟨i,rfl⟩ := fixed x hx
-    obtain ⟨j,rfl⟩ := fixed y hy
-    obtain ⟨l,rfl⟩ := fixed w hw
-    exact ⟨i,j,l,by simpa [Algebra.smul_def,mul_comm] using e.symm⟩
 end E707Geometry
 
 end
@@ -2717,43 +2030,6 @@ section
 open MvPolynomial
 namespace E707Geometry
 variable {k L : Type*} [Field k] [Field L] [Algebra k L] [Fintype k] [FiniteDimensional k L]
-/-- The cyclic sum giving the homogeneous alternant numerator on the nonsplit affine chart. -/
-noncomputable def planeAlt {ι : Type*} (σ : L ≃ₐ[k] L) (z : MvPolynomial ι L) (a b : ℕ) :=
-  let rot := MvPolynomial.map (σ : L →+* L)
-  let u := z^a * (rot z)^b - z^b * (rot z)^a
-  u + rot u + rot (rot u)
-
-theorem planeAlt_descends {ι : Type*} (hdim : Module.finrank k L = 3)
-    (z : MvPolynomial ι L) (a b : ℕ) :
-    ∃ p : MvPolynomial ι k, p.map (algebraMap k L) =
-      planeAlt (FiniteField.frobeniusAlgEquivOfAlgebraic k L) z a b := by
-  classical
-  let σ := FiniteField.frobeniusAlgEquivOfAlgebraic k L
-  let rot := MvPolynomial.map (σ : L →+* L) (σ := ι)
-  letI : Finite L := Module.finite_of_finite k
-  have hp := pow_orderOf_eq_one σ
-  rw [(FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic k L).trans hdim] at hp
-  have hc (x : L) : σ (σ (σ x)) = x := by
-    simpa [pow_succ, AlgEquiv.mul_apply] using DFunLike.congr_fun hp x
-  have hrot (u : MvPolynomial ι L) : rot (rot (rot u)) = u := by
-    ext n; simp only [rot,coeff_map]; exact hc (u.coeff n)
-  let f := planeAlt σ z a b
-  have inv : rot f = f := by
-    change rot (_ + _ + _) = _ + _ + _
-    rw [map_add,map_add,hrot]; abel
-  apply mem_range_map_iff_coeffs_subset.mpr
-  intro v hv
-  obtain ⟨n, -, rfl⟩ := mem_coeffs_iff.mp hv
-  have hh := congrArg (coeff n) inv
-  have hh' : σ (f.coeff n) = f.coeff n := by simp only [rot,coeff_map] at hh; exact hh
-  apply (IsGalois.mem_range_algebraMap_iff_fixed _).2
-  intro ψ
-  obtain ⟨i,rfl⟩ := (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k L).surjective ψ
-  change (σ ^ i.val) (f.coeff n) = f.coeff n
-  generalize i.val = j
-  induction j with
-  | zero => rfl
-  | succ j ih => simpa [pow_succ,AlgEquiv.mul_apply,hh'] using ih
 end E707Geometry
 
 end
@@ -2805,51 +2081,6 @@ open MvPolynomial
 namespace E707Geometry
 variable {k L : Type*} [Field k] [Field L] [Algebra k L] [Fintype k] [FiniteDimensional k L]
 variable {ι : Type*}
-theorem chartQuot_descends (hdim : Module.finrank k L = 3) (z : MvPolynomial ι L) (a b c : ℕ) :
-    let σ := FiniteField.frobeniusAlgEquivOfAlgebraic k L
-    let rot := MvPolynomial.map (σ : L →+* L) (σ := ι)
-    let x := z^c; let y := rot x; let w := rot y
-    ∃ p : MvPolynomial ι k, p.map (algebraMap k L) = altQuot (x+y+w) (x*y+y*w+w*x) (x*y*w) a b := by
-  classical
-  intro σ rot x y w
-  letI : Finite L := Module.finite_of_finite k
-  have hp := pow_orderOf_eq_one σ
-  rw [(FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic k L).trans hdim] at hp
-  have hc (x : L) : σ (σ (σ x)) = x := by
-    simpa [pow_succ, AlgEquiv.mul_apply] using DFunLike.congr_fun hp x
-  have hrot (u : MvPolynomial ι L) : rot (rot (rot u)) = u := by
-    ext n; simp only [rot,coeff_map]; exact hc (u.coeff n)
-  have hx : rot x = y := rfl
-  have hy : rot y = w := rfl
-  have hw : rot w = x := hrot x
-  have hs : rot (x+y+w) = x+y+w := by rw [map_add,map_add,hx,hy,hw]; ring
-  have ht : rot (x*y+y*w+w*x) = x*y+y*w+w*x := by simp only [map_add,map_mul,hx,hy,hw]; ring
-  have hu : rot (x*y*w) = x*y*w := by rw [map_mul,map_mul,hx,hy,hw]; ring
-  let v := cubicRem (x+y+w) (x*y+y*w+w*x) (x*y*w)
-  have hv (n : ℕ) : rot (v n).1 = (v n).1 ∧ rot (v n).2.1 = (v n).2.1 ∧ rot (v n).2.2 = (v n).2.2 := by
-    induction n with
-    | zero => simp [v,cubicRem]
-    | succ n ih =>
-      change _ ∧ _ ∧ _
-      simp only [v,cubicRem,map_add,map_sub,map_mul,hs,ht,hu] at *
-      simp [ih]
-  let f := altQuot (x+y+w) (x*y+y*w+w*x) (x*y*w) a b
-  have inv : rot f = f := by
-    change rot ((v a).2.1*(v b).2.2-(v a).2.2*(v b).2.1) = _
-    rw [map_sub,map_mul,map_mul,(hv a).2.1,(hv b).2.2,(hv a).2.2,(hv b).2.1]; rfl
-  apply mem_range_map_iff_coeffs_subset.mpr
-  intro v hv
-  obtain ⟨n, -, rfl⟩ := mem_coeffs_iff.mp hv
-  have hh := congrArg (coeff n) inv
-  have hh' : σ (f.coeff n) = f.coeff n := by simp only [rot,coeff_map] at hh; exact hh
-  apply (IsGalois.mem_range_algebraMap_iff_fixed _).2
-  intro ψ
-  obtain ⟨i,rfl⟩ := (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k L).surjective ψ
-  change (σ ^ i.val) (f.coeff n) = f.coeff n
-  generalize i.val = j
-  induction j with
-  | zero => rfl
-  | succ j ih => simpa [pow_succ,AlgEquiv.mul_apply,hh'] using ih
 end E707Geometry
 
 end
@@ -3076,15 +2307,6 @@ theorem coeff_coeff_monomialXY (ij : ℕ × ℕ) (i j : ℕ) :
 theorem WeightedDegreeLE.monomialXY {w n : ℕ} {ij : ℕ × ℕ} (h : ij.1 + w * ij.2 ≤ n) :
     WeightedDegreeLE w n (monomialXY ij : R[X][Y]) :=
   WeightedDegreeLE.C_mul_X_pow ((Nat.add_le_add_right (natDegree_X_pow_le _) _).trans h)
-
-/-- Distinct monomials `Xⁱ Yʲ` are linearly independent. -/
-theorem eq_zero_of_sum_smul_monomialXY_eq_zero {K : Type*} [Field K] {s : Finset (ℕ × ℕ)}
-    {c : ℕ × ℕ → K} (h : ∑ ij ∈ s, c ij • (monomialXY ij : K[X][Y]) = 0) {ij : ℕ × ℕ}
-    (hij : ij ∈ s) : c ij = 0 := by
-  have := congrArg (fun g : K[X][Y] => (g.coeff ij.2).coeff ij.1) h
-  simp only [finset_sum_coeff, coeff_smul, smul_eq_mul, coeff_coeff_monomialXY, mul_ite,
-    mul_one, mul_zero, Finset.sum_ite_eq', Polynomial.coeff_zero, Prod.mk.eta] at this
-  simpa [hij] using this
 
 /-- A polynomial of `Y`-degree `< m` whose coefficients all have degree `≤ N` lies in the span of
 the monomials `Xⁱ Yʲ` with `i ≤ N` and `j < m`. -/
@@ -3340,14 +2562,6 @@ theorem natDegree_coeff_add_le_totalDegree (f : R[X][Y]) (j : ℕ) (hj : f.coeff
   simpa [Finsupp.sum_add_index, Finsupp.sum_single_index] using
     MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hne)
 
-/-- The degree of each coefficient of `f` is at most the total degree of the corresponding
-polynomial in two variables. -/
-theorem natDegree_coeff_le_totalDegree (f : R[X][Y]) (j : ℕ) :
-    (f.coeff j).natDegree ≤ (equivMvPolynomial R f).totalDegree := by
-  by_cases hj : f.coeff j = 0
-  · simp [hj]
-  · exact (Nat.le_add_right _ _).trans (natDegree_coeff_add_le_totalDegree f j hj)
-
 /-- The `Y`-degree of `f` is at most the total degree of the corresponding polynomial in two
 variables. -/
 theorem natDegree_le_totalDegree (f : R[X][Y]) :
@@ -3364,47 +2578,6 @@ namespace MvPolynomial
 open Polynomial.Bivariate
 
 variable {K : Type*} [Field K]
-
-/-- **A weak Bézout bound.** If `f, g ∈ K[X₀, X₁]` have total degree at most `d`, `f` is
-irreducible and `f ∤ g`, then `f` and `g` have finitely many common zeros in `K²`, at most
-`2 d³` of them. -/
-theorem finite_zeroSet_inter_of_not_dvd {f g : MvPolynomial (Fin 2) K} (hf : Irreducible f)
-    (hfg : ¬ f ∣ g) {d : ℕ} (hdf : f.totalDegree ≤ d) (hdg : g.totalDegree ≤ d) :
-    {p : Fin 2 → K | eval p f = 0 ∧ eval p g = 0}.Finite ∧
-      {p : Fin 2 → K | eval p f = 0 ∧ eval p g = 0}.ncard ≤ 2 * d ^ 3 := by
-  classical
-  set e := equivMvPolynomial K
-  set Z := {p : Fin 2 → K | eval p f = 0 ∧ eval p g = 0}
-  have key : ∀ T : Finset (Fin 2 → K), ↑T ⊆ Z → T.card ≤ 2 * d ^ 3 := by
-    intro T hT
-    have hf' : Irreducible (e.symm f) := (MulEquiv.irreducible_iff e.symm.toMulEquiv).mpr hf
-    have hfg' : ¬ e.symm f ∣ e.symm g := fun h => hfg (by simpa using map_dvd e h)
-    have hdf' : (e (e.symm f)).totalDegree ≤ d := by simpa using hdf
-    have hdg' : (e (e.symm g)).totalDegree ≤ d := by simpa using hdg
-    have hinj : Function.Injective fun p : Fin 2 → K => (p 0, p 1) := by
-      intro p q h
-      simp only [Prod.mk.injEq] at h
-      funext i
-      fin_cases i <;> simp [h.1, h.2]
-    rw [← Finset.card_image_of_injective T hinj]
-    refine card_le_of_evalEval_eq_zero_of_not_dvd hf' hfg'
-      (fun i => (natDegree_coeff_le_totalDegree _ i).trans hdf')
-      (fun i => (natDegree_coeff_le_totalDegree _ i).trans hdg')
-      ((natDegree_le_totalDegree _).trans hdf') ((natDegree_le_totalDegree _).trans hdg') _ ?_
-    simp only [Finset.mem_image]
-    rintro _ ⟨p, hp, rfl⟩
-    have := hT hp
-    simp only [Set.mem_setOf_eq, Z] at this
-    rw [← eval_equivMvPolynomial, ← eval_equivMvPolynomial]
-    simpa [e] using this
-  have hfin : Z.Finite := by
-    by_contra hinf
-    obtain ⟨T, hT, hcard⟩ := Set.Infinite.exists_subset_card_eq hinf (2 * d ^ 3 + 1)
-    have := key T hT
-    omega
-  refine ⟨hfin, ?_⟩
-  rw [← hfin.coe_toFinset, Set.ncard_coe_finset]
-  exact key _ (by simp)
 
 end MvPolynomial
 
@@ -3614,31 +2787,6 @@ end Polynomial.Bivariate
 namespace MvPolynomial
 
 open Polynomial.Bivariate
-
-/-- A polynomial over a field which is irreducible over an extension is irreducible. -/
-theorem irreducible_of_irreducible_map {σ K L : Type*} [Field K] [Field L] (φ : K →+* L)
-    {f : MvPolynomial σ K} (hf : Irreducible (map φ f)) : Irreducible f := by
-  classical
-  have hunit : ∀ u : MvPolynomial σ K, IsUnit (map φ u) → IsUnit u := by
-    intro u hu
-    obtain ⟨c, hc⟩ := isUnit_iff_eq_C_of_isReduced.mp hu
-    have hu' : u = C (coeff 0 u) := by
-      ext m
-      by_cases hm : m = 0
-      · simp [hm]
-      · rw [coeff_C, if_neg (Ne.symm hm)]
-        have := congrArg (coeff m) hc.2
-        rw [coeff_map, coeff_C, if_neg (Ne.symm hm)] at this
-        exact (map_eq_zero φ).mp this
-    have h0 := congrArg (coeff 0) hc.2
-    rw [coeff_map, coeff_C, if_pos rfl] at h0
-    rw [hu']
-    refine (isUnit_iff_ne_zero.mpr fun h => ?_).map C
-    rw [h, map_zero] at h0
-    exact hc.1.ne_zero h0.symm
-  refine ⟨fun h => hf.not_isUnit (h.map (map φ)), fun a b hab => ?_⟩
-  rw [hab, map_mul] at hf
-  exact (hf.isUnit_or_isUnit rfl).imp (hunit a) (hunit b)
 
 /-- **Normalization of an absolutely irreducible plane curve.** Let `F` be a finite field and
 let `f ∈ F[x, y]` be irreducible over an algebraic closure of `F`, with `deg f + 1 < #F`. Then
@@ -5076,10 +4224,6 @@ theorem coeff_derivX (g : R[X][Y]) (j : ℕ) : (derivX g).coeff j = derivative (
 theorem derivX_add (g h : R[X][Y]) : derivX (g + h) = derivX g + derivX h := by
   ext1 j; simp
 
-/-- `∂_X` commutes with subtraction. -/
-theorem derivX_sub (g h : R[X][Y]) : derivX (g - h) = derivX g - derivX h := by
-  ext1 j; simp
-
 /-- `∂_X` commutes with scalar multiplication by `R`. -/
 theorem derivX_smul (c : R) (g : R[X][Y]) : derivX (c • g) = c • derivX g := by
   ext1 j; simp
@@ -5170,21 +4314,6 @@ theorem branchEval_smul (a : K) (β : PowerSeries K) (c : K) (g : K[X][Y]) :
   rw [Algebra.smul_def, map_mul, Algebra.smul_def]
   congr 1
   simp [branchEval, Polynomial.algebraMap_apply]
-
-/-- The derivative of `h(a + s)` is `h'(a + s)`. -/
-theorem derivative_aeval_C_add_X (a : K) (h : K[X]) :
-    PowerSeries.derivative K (aeval (PowerSeries.C a + PowerSeries.X : PowerSeries K) h) =
-      aeval (PowerSeries.C a + PowerSeries.X : PowerSeries K) (derivative h) := by
-  induction h using Polynomial.induction_on' with
-  | add p q hp hq => simp [hp, hq]
-  | monomial n c =>
-    simp only [aeval_monomial, derivative_monomial, Derivation.leibniz, smul_eq_mul,
-      PowerSeries.derivative_pow, map_add, PowerSeries.derivative_C, PowerSeries.derivative_X,
-      zero_add, mul_one]
-    rw [show (algebraMap K (PowerSeries K) c) = PowerSeries.C c from rfl,
-      PowerSeries.derivative_C, mul_zero, add_zero, map_mul, map_natCast,
-      show (algebraMap K (PowerSeries K) c) = PowerSeries.C c from rfl]
-    ring
 
 /-- **The chain rule along a branch**: the derivative of `g(a + s, β(s))` is
 `g_X(a + s, β(s)) + g_Y(a + s, β(s)) β'(s)`. -/
@@ -7348,56 +6477,6 @@ section
 
 namespace E707Geometry
 open Polynomial
-/-- Sawin axis section: the polynomial quotient has a simple zero outside both other axes. -/
-theorem transverse {K : Type*} [Field K] [IsSepClosed K] {m c e : ℕ}
-    [NeZero (m : K)] (hc : 0 < c) (hcm : c < m) (F : K[X])
-    (hid : F * (X^c-1) = X^e*(X^m-1)) :
-    ∃ t : K, t ≠ 0 ∧ t^c ≠ 1 ∧ F.eval t = 0 ∧ F.derivative.eval t ≠ 0 := by
-  obtain ⟨t,ht⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot K m
-  have hm : 0 < m := by omega
-  have ht0 : t ≠ 0 := by intro h; simpa [h, hm.ne'] using ht.pow_eq_one
-  have htc : t^c ≠ 1 := fun h => (Nat.not_dvd_of_pos_of_lt hc hcm) ((ht.pow_eq_one_iff_dvd c).mp h)
-  have hv := congrArg (eval t) hid
-  simp [ht.pow_eq_one] at hv
-  have hF : F.eval t = 0 := hv.resolve_right (sub_ne_zero.mpr htc)
-  refine ⟨t, ht0, htc, hF, ?_⟩
-  intro hd
-  have hdv := congrArg (fun P : K[X] => P.derivative.eval t) hid
-  simp [derivative_mul, derivative_sub, derivative_X_pow, ht.pow_eq_one, hd,hF,
-    ht0, NeZero.ne (m:K)] at hdv
-
-/-- The specialized alternant divided by the specialized Vandermonde. -/
-theorem determinantAxis {K : Type*} [Field K] [IsSepClosed K] {a b c : ℕ}
-    (hc : 0 < c) (hca : c ≤ a) (hab : a ≤ b) (hlt : c < b-a)
-    [NeZero ((b-a : ℕ) : K)] (F : K[X])
-    (hspec : F * (X^c * (X^c-1)) = X^b-X^a) :
-    ∃ t : K, t ≠ 0 ∧ t^c ≠ 1 ∧ F.eval t = 0 ∧ F.derivative.eval t ≠ 0 := by
-  apply transverse (m := b-a) (e := a-c) hc hlt
-  apply mul_left_cancel₀ (pow_ne_zero c (X_ne_zero : (X : K[X]) ≠ 0))
-  calc
-    X^c * (F * (X^c - 1)) = F * (X^c * (X^c-1)) := by ring
-    _ = X^b-X^a := hspec
-    _ = X^c*(X^(a-c)*(X^(b-a)-1)) := by
-      rw [← mul_assoc, ← pow_add, Nat.add_sub_of_le hca, mul_sub, ← pow_add,
-        Nat.add_sub_of_le hab, mul_one]
-
-
-/-- Specialization at y=0 of the alternant/Vandermonde identity in K[x][y]. -/
-theorem axisOfAlternant {K : Type*} [Field K] [IsSepClosed K] {a b c : ℕ}
-    (hc : 0 < c) (hca : c ≤ a) (hab : a ≤ b) (hlt : c < b-a)
-    [NeZero ((b-a : ℕ) : K)] (P : (K[X])[X])
-    (hP : let x := C (X : K[X]); let y : (K[X])[X] := X
-          P*((x^c-1)*(y^c-1)*(y^c-x^c)) =
-          (x^a-1)*(y^b-1)-(y^a-1)*(x^b-1)) :
-    ∃ t : K, t ≠ 0 ∧ t^c ≠ 1 ∧ (P.eval 0).eval t = 0 ∧
-      (P.eval 0).derivative.eval t ≠ 0 := by
-  apply determinantAxis hc hca hab hlt
-  have he := congrArg (eval (0 : K[X])) hP
-  have ha : a ≠ 0 := by omega
-  have hb : b ≠ 0 := by omega
-  simp [ha,hb,hc.ne'] at he
-  linear_combination he
-
 end E707Geometry
 
 
@@ -7410,21 +6489,6 @@ section
 
 namespace E707Monge
 open E707Geometry Polynomial
-/-- Axis section of the actual quotient: the transverse point is constructed,
-    not an assumption on its specialization. -/
-theorem existsSmoothAxis {K : Type*} [Field K] [IsSepClosed K] (c u v : ℕ)
-    (hc : 0<c) (hu : c ≤ c*u) (huv : c*u ≤ c*v) (hlt : c<c*v-c*u)
-    [NeZero ((c*v-c*u:ℕ):K)] :
-    let F := altQuot (1+(X:K[X])^c) (X^c) 0 u v
-    ∃ t : K, t ≠ 0 ∧ t^c ≠ 1 ∧ F.eval t = 0 ∧ F.derivative.eval t ≠ 0 := by
-  intro F
-  apply determinantAxis hc hu huv hlt
-  have hu0 : u ≠ 0 := by rintro rfl; simp at hu; omega
-  have hv0 : v ≠ 0 := by rintro rfl; simp at hlt
-  have h := altQuot_spec (1 : K[X]) (X^c) 0 u v
-  simp only [one_mul,mul_zero,zero_mul,add_zero,zero_sub,one_pow,zero_pow hu0,zero_pow hv0,sub_zero] at h
-  simp only [F,pow_mul]
-  linear_combination h
 end E707Monge
 
 end
@@ -7448,38 +6512,6 @@ theorem mapQ {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (s t w : R)
     | succ n ih => dsimp only [cubicRem] at *; simp [ih]
   simp only [altQuot,map_sub,map_mul,(h u).2.1,(h u).2.2,(h v).2.1,(h v).2.2]
 
-theorem primeAtRoot {R : Type*} [CommRing R] [IsDomain R] [WfDvdMonoid R]
-    (e : R →+* K) (P : R) (hn : P ≠ 0) (hz : e P = 0) :
-    ∃ i : R, Irreducible i ∧ i ∣ P ∧ e i = 0 := by
-  induction P using WfDvdMonoid.induction_on_irreducible with
-  | zero => contradiction
-  | unit u hu => exact False.elim ((hu.map e).ne_zero hz)
-  | mul a i ha hi ih =>
-    rw [map_mul,mul_eq_zero] at hz
-    rcases hz with h|h
-    · exact ⟨i,hi,dvd_mul_right _ _,h⟩
-    · obtain ⟨j,hj,hd,he⟩ := ih ha h
-      exact ⟨j,hj,hd.trans (dvd_mul_left _ _),he⟩
-
-/-- A geometric component crossing the axis away from the diagonals, unconditionally.
-    The cyclic invariance of this component is a separate question. -/
-theorem existsAxisFactor [IsAlgClosed K] (c u v : ℕ)
-    (hc : 0<c) (hu : c ≤ c*u) (huv : c*u ≤ c*v) (hlt : c<c*v-c*u)
-    [NeZero ((c*v-c*u:ℕ):K)] :
-    ∃ (t : K) (f g : K[X][X]), t≠0 ∧ t^c ≠ 1 ∧ Irreducible f ∧ planeQ c u v = f*g ∧
-      (f.eval 0).eval t = 0 ∧ (f.eval 0).derivative.eval t ≠ 0 ∧ (g.eval 0).eval t ≠ 0 := by
-  let Q := planeQ (K:=K) c u v
-  have haxis : Q.eval 0 = altQuot (1+(X:K[X])^c) (X^c) 0 u v := by
-    change evalRingHom 0 _ = _
-    simp only [Q,planeQ,mapQ,map_add,map_mul,coe_evalRingHom,eval_one,eval_C,eval_pow,eval_X,zero_pow hc.ne',mul_zero,add_zero]
-  obtain ⟨t,ht,htc,hz,hd⟩ := existsSmoothAxis (K:=K) c u v hc hu huv hlt
-  rw [← haxis] at hz hd
-  have hn : Q ≠ 0 := by intro h; simp [h] at hd
-  let e := (evalRingHom t).comp (evalRingHom (0 : K[X]))
-  obtain ⟨f,hf,⟨g,hg⟩,he⟩ := primeAtRoot e Q hn hz
-  change (f.eval 0).eval t = 0 at he
-  rw [hg,eval_mul,derivative_mul,eval_add,eval_mul,eval_mul,he,zero_mul,add_zero] at hd
-  exact ⟨t,f,g,ht,htc,hf,hg,he,left_ne_zero_of_mul hd,right_ne_zero_of_mul hd⟩
 end E707Monge
 
 end
@@ -7545,27 +6577,6 @@ theorem section_spec (t : K) (c u v : ℕ) :
     (C (t^(c*u))*X^(c*v) - C (t^(c*v))*X^(c*u)) + (X^(c*u)-X^(c*v)) := by
   simpa only [sectionQ,sectionV,pow_mul,map_pow,one_pow,one_mul,mul_one] using
     altQuot_spec (1 : K[X]) (C (t^c)) (X^c) u v
-
-/-- Lower signature length of the explicit quotient at a nontrivial root of t^(b-a)=1. -/
-theorem lowerOrder (t : K) (c u v : ℕ) (hc : 0<c) (huv : c*u<c*v)
-    (ht : t ≠ 0) (htc : t^c ≠ 1) (hroot : t^(c*u)=t^(c*v)) (hne : t^(c*u) ≠ 1) :
-    (sectionQ t c u v).natTrailingDegree = c*u := by
-  let d := c*v-c*u
-  have hsum : c*u+d=c*v := by dsimp [d];omega
-  have hd : d≠0 := by dsimp [d];omega
-  have hV : (sectionV t c).eval 0 ≠ 0 := by simp [sectionV,hc.ne',ht,sub_ne_zero.mpr htc.symm]
-  let T := (C (t^(c*u))-1)*((X:K[X])^d-1)
-  have hT : T.eval 0 ≠ 0 := by simp [T,hd,sub_ne_zero.mpr hne.symm]
-  have nonz (p : K[X]) (h : p.eval 0 ≠ 0) : p ≠ 0 := by rintro rfl; simp at h
-  have tvr (p : K[X]) (h : p.eval 0 ≠ 0) : p.natTrailingDegree = 0 := by
-    apply natTrailingDegree_eq_zero.mpr; right; simpa only [coeff_zero_eq_eval_zero] using h
-  have he : sectionQ t c u v * sectionV t c = T*X^(c*u) := by
-    rw [section_spec,← hroot,← hsum,pow_add]; unfold T; ring
-  have hn : sectionQ t c u v ≠ 0 := by
-    intro h; rw [h,zero_mul] at he
-    exact (mul_ne_zero (nonz T hT) (pow_ne_zero _ X_ne_zero)) he.symm
-  have hh := congrArg natTrailingDegree he
-  simpa only [natTrailingDegree_mul hn (nonz _ hV),natTrailingDegree_mul_X_pow (nonz T hT),tvr _ hV,tvr _ hT,zero_add,add_zero] using hh
 
 /-- At a root of t^a=1 outside t^c=1 the degree drops to a-2c. -/
 theorem upperDegree (t : K) (c u v : ℕ) (hc : 0<c) (ha : 0<c*u)
@@ -7949,20 +6960,6 @@ noncomputable def rowEquiv (A : Matrix n n K) (ha : IsUnit A.det) :
     (by ext1 i; simp only [AlgHom.comp_apply,aeval_X,AlgHom.id_apply]; change aeval (rowForm A) (rowForm A⁻¹ i) = X i; rw [substRows, Matrix.nonsing_inv_mul _ ha,rowForm_one])
     (by ext1 i; simp only [AlgHom.comp_apply,aeval_X,AlgHom.id_apply]; change aeval (rowForm A⁻¹) (rowForm A i) = X i; rw [substRows, Matrix.mul_nonsing_inv _ ha,rowForm_one])
 
-/-- The Vandermonde twist is an automorphism for any three distinct conjugates. -/
-theorem vandermondeMajor [IsAlgClosed K] (c u v : ℕ) (hc : 0<c) (hca : c<c*u)
-    (hab : 2*(c*u)<c*v) (hgcd : (c*u).gcd (c*v)=c) [NeZero ((c*u:ℕ):K)]
-    (e : K ≃+* K) (t : Fin 3 → K) (ht : Function.Injective t)
-    (he : ∀ i, e (t i) = t (finRotate 3 i)) :
-    let L := rowForm (vandermonde t)
-    ∃ G : MvPolynomial (Fin 3) K, Irreducible G ∧ G ∣ aeval L (E707Monge.homQ (K:=K) c u v) ∧
-      Associated G (map (e : K →+* K) G) := by
-  intro L
-  have hcyc (i) : map (e : K →+* K) (L i) = L (finRotate 3 i) := by
-    simp [L,rowForm,vandermonde_apply,he]
-  obtain ⟨H,hi,_,_,hd,hs⟩ := twistedMajor c u v hc hca hab hgcd e L hcyc
-  let E := rowEquiv (vandermonde t) (isUnit_iff_ne_zero.mpr (det_vandermonde_ne_zero_iff.mpr ht))
-  exact ⟨_,hi.map E.toMulEquiv,hd,hs⟩
 end E707Geometry
 
 
@@ -7973,29 +6970,6 @@ section
 
 namespace E707Partial
 open Polynomial Finset
-/-- The three diagonal components split off over the coefficient ring itself. -/
-theorem alternantDiv {R : Type*} [CommRing R] (a b : R) (u v : ℕ) :
-    (a-1)*(b-1)*(b-a) ∣ (a^v-1)*(b^u-a^u)-(b^v-a^v)*(a^u-1) := by
-  classical
-  let G (n : ℕ) : R[X] := ∑ i ∈ range n, X^i
-  have he (n : ℕ) (t : R) : (t-1)*(G n).eval t = t^n-1 := by
-    simpa [G, eval_finsetSum] using mul_geom_sum t n
-  let P : R[X] := C ((G v).eval a)*G u - C ((G u).eval a)*G v
-  obtain ⟨h, hh⟩ := sub_dvd_eval_sub b a P
-  simp [P] at hh
-  refine ⟨h,?_⟩
-  calc
-    _ = (a^v-1)*(b^u-1)-(b^v-1)*(a^u-1) := by ring
-    _ = (a-1)*(b-1)*((G v).eval a*(G u).eval b-(G u).eval a*(G v).eval b) := by
-      rw [← he v a, ← he u b, ← he v b, ← he u a]; ring
-    _ = _ := by rw [mul_assoc ((a-1)*(b-1)), ← hh]; ring
-theorem detChartDiv (K : Type*) [Field K] (u v : ℕ) :
-    let a : K[X][X] := C X
-    let b : K[X][X] := a*X
-    (a-1)*(b-1)*(b-a) ∣ detChart K u v :=
-  alternantDiv _ _ u v
-
-
 end E707Partial
 
 end
@@ -8170,15 +7144,6 @@ variable {F K : Type*} [Field F] [Fintype F] [Field K] [Fintype K] [Algebra F K]
   refine ⟨x, ?_⟩
   intro i j he
   fin_cases i <;> fin_cases j <;> first | rfl | exact False.elim (h1 (by simpa [σ,pow_succ,pow_mul] using he)) | exact False.elim (h2 (by simpa [σ,pow_succ,pow_mul] using he)) | exact False.elim (h12 (by simpa [σ,pow_succ,pow_mul] using he)) | exact False.elim (h1 (by simpa [σ,pow_succ,pow_mul] using he.symm)) | exact False.elim (h2 (by simpa [σ,pow_succ,pow_mul] using he.symm)) | exact False.elim (h12 (by simpa [σ,pow_succ,pow_mul] using he.symm)) 
-theorem cubicVandermonde (h3 : Module.finrank F K = 3) :
-    ∃ x : K, (Matrix.of (fun i j : Fin 3 => (x^j.val)^((Fintype.card F)^i.val))).det ≠ 0 := by
-  obtain ⟨x,hx⟩ := cubicOrbit h3
-  refine ⟨x,?_⟩
-  have he : Matrix.of (fun i j : Fin 3 => (x^j.val)^((Fintype.card F)^i.val)) =
-      Matrix.vandermonde (fun i : Fin 3 => x^((Fintype.card F)^i.val)) := by
-    ext i j; simp [Matrix.vandermonde_apply, ← pow_mul,Nat.mul_comm]
-  rw [he]; exact Matrix.det_vandermonde_ne_zero_iff.mpr hx
-
 end E707Partial
 
 end
@@ -8191,25 +7156,6 @@ namespace E707Geometry
 open MvPolynomial Matrix
 variable {F K : Type*} [Field F] [Fintype F] [Field K] [Fintype K] [Algebra F K]
 
-/-- Conjugate power-basis chart of the actual cubic extension. -/
-theorem cubicChartMajor (h3 : Module.finrank F K = 3) (ι : K →ₐ[F] AlgebraicClosure F)
-    (c u v : ℕ) (hc : 0<c) (hca : c<c*u) (hab : 2*(c*u)<c*v)
-    (hgcd : (c*u).gcd (c*v)=c) [NeZero ((c*u:ℕ):AlgebraicClosure F)] :
-    ∃ x : K, let t := fun i : Fin 3 => ι (x^((Fintype.card F)^i.val))
-      ∃ G : MvPolynomial (Fin 3) (AlgebraicClosure F), Irreducible G ∧
-        G ∣ aeval (rowForm (vandermonde t)) (E707Monge.homQ (K:=AlgebraicClosure F) c u v) ∧
-        Associated G (map (FiniteField.frobeniusAlgHom F _).toRingHom G) := by
-  obtain ⟨x,hx⟩ := E707Partial.cubicOrbit h3
-  refine ⟨x,?_⟩
-  let t := fun i : Fin 3 => ι (x^((Fintype.card F)^i.val))
-  let e := FiniteField.frobeniusAlgEquivOfAlgebraic F (AlgebraicClosure F)
-  have hcard : Fintype.card K = (Fintype.card F)^3 := by rw [Module.card_eq_pow_finrank (K:=F),h3]
-  have hcycle (i) : e (t i) = t (finRotate 3 i) := by
-    change (ι _) ^ (Fintype.card F) = ι _
-    rw [← map_pow,← pow_mul]
-    fin_cases i <;> simp [finRotate_apply, pow_succ]
-    rw [show (Fintype.card F)*(Fintype.card F)*(Fintype.card F) = (Fintype.card F)^3 by ring, ← hcard, ← map_pow,FiniteField.pow_card]
-  exact vandermondeMajor c u v hc hca hab hgcd e.toRingEquiv t (ι.injective.comp hx) hcycle
 end E707Geometry
 
 end
@@ -8758,7 +7704,6 @@ lemma ddDiag (t : K) (m : ℕ) : 2 * dd t t t (m+2) = ((m+2:ℕ):K)*(m+1:ℕ)*t^
   induction m with
   | zero => norm_num [dd,sec]
   | succ m h => rw [dd,secDiag,pow_succ]; push_cast at *; linear_combination t*h
-lemma sec0 (t : K) (m : ℕ) : sec 0 t (m+1) = t^m := by simp [sec]
 lemma ddTwo (t : K) (m : ℕ) : dd 0 t t (m+2) = (m+1:ℕ)*t^m := by simp [dd,secDiag]
 lemma ddOne (t : K) (m : ℕ) : dd 0 0 t (m+2) = t^m := by simp [dd,sec]
 
@@ -9230,15 +8175,6 @@ lemma exists_gen (K : Type*) [Field K] [Finite K] :
     rw [Units.val_pow_eq_pow_val, hm, Units.val_one]
   · rw [← hord, ← Units.val_pow_eq_pow_val, pow_orderOf_eq_one, Units.val_one]
 
-lemma exists_plane {F K : Type*} [Field F] [Field K] [Algebra F K] [Module.Finite F K]
-    (h3 : Module.finrank F K = 3) : ∃ W : Submodule F K, Module.finrank F W = 2 := by
-  have hli : LinearIndependent F
-      (fun i : Fin 2 => (Module.finBasisOfFinrankEq F K h3) (Fin.castSucc i)) :=
-    (Module.finBasisOfFinrankEq F K h3).linearIndependent.comp _ (Fin.castSucc_injective 2)
-  exact ⟨Submodule.span F
-    (Set.range (fun i : Fin 2 => (Module.finBasisOfFinrankEq F K h3) (Fin.castSucc i))), by
-      rw [finrank_span_eq_card hli, Fintype.card_fin]⟩
-
 /-- A plane is not stable under multiplication by an element outside the base field. -/
 lemma not_stable {F K : Type*} [Field F] [Field K] [Algebra F K] [Module.Finite F K]
     (h3 : Module.finrank F K = 3) (W : Submodule F K) (hW : Module.finrank F W = 2)
@@ -9535,16 +8471,6 @@ theorem core_with_plane {F K : Type*} [Field F] [Field K] [Finite F] [Finite K] 
   · intro ha
     exact (hBmem _).2 ⟨Nat.mod_lt _ hnpos, hWmod a (a % n) (ZMod.natCast_mod a n) ha⟩
 
-/-- The Singer construction for a field `F` with a cubic extension `K`. -/
-theorem core {F K : Type*} [Field F] [Field K] [Finite F] [Finite K] [Algebra F K]
-    (h3 : Module.finrank F K = 3) :
-    ∃ B : Set ℕ, IsPerfectDifferenceSet B (Nat.card F ^ 2 + Nat.card F + 1) ∧
-      B.ncard = Nat.card F + 1 := by
-  obtain ⟨γ, hγ0, hγsurj, hγord, hγpow⟩ := exists_gen K
-  obtain ⟨W, hW⟩ := exists_plane (F := F) (K := K) h3
-  obtain ⟨B, hB, hcard, _⟩ := core_with_plane h3 γ hγ0 hγsurj hγord hγpow W hW
-  exact ⟨B, hB, hcard⟩
-
 end OMA707Singer
 
 namespace OMA707
@@ -9584,152 +8510,6 @@ lemma pds_shift (D : Set ℕ) (n : ℕ) (f : ℕ → ℕ) (c : ZMod n)
     · simp only at hz' ⊢
       rw [key a ha b hb]; exact hz'
 
-lemma pds7 : IsPerfectDifferenceSet ({1, 2, 4} : Set ℕ) 7 := by
-  unfold IsPerfectDifferenceSet
-  refine ⟨?mapsTo, ?injOn, ?surjOn⟩
-  · intro ⟨a, b⟩ hab; simp only [Set.mem_offDiag, Set.mem_insert_iff, Set.mem_singleton_iff] at hab
-    obtain ⟨ha, hb, hne⟩ := hab
-    simp only [Set.mem_ofPred]
-    rcases ha with rfl | rfl | rfl <;>
-    rcases hb with rfl | rfl | rfl <;>
-    simp_all <;> decide
-  · intro ⟨a₁, b₁⟩ h1 ⟨a₂, b₂⟩ h2 heq
-    simp only [Set.mem_offDiag, Set.mem_insert_iff, Set.mem_singleton_iff] at h1 h2
-    obtain ⟨ha1, hb1, hne1⟩ := h1; obtain ⟨ha2, hb2, hne2⟩ := h2
-    rcases ha1 with rfl | rfl | rfl <;>
-    rcases hb1 with rfl | rfl | rfl <;>
-    rcases ha2 with rfl | rfl | rfl <;>
-    rcases hb2 with rfl | rfl | rfl <;>
-    first
-      | rfl
-      | exact absurd rfl hne1
-      | exact absurd rfl hne2
-      | exact absurd heq (by decide)
-  · intro x hx
-    simp only [Set.mem_ofPred] at hx
-    fin_cases x
-    · exact absurd rfl hx
-    · refine ⟨(2, 1), by simp [Set.mem_offDiag, Set.mem_insert_iff], by rfl⟩
-    · refine ⟨(4, 2), by simp [Set.mem_offDiag, Set.mem_insert_iff], by rfl⟩
-    · refine ⟨(4, 1), by simp [Set.mem_offDiag, Set.mem_insert_iff], by rfl⟩
-    · refine ⟨(1, 4), by simp [Set.mem_offDiag, Set.mem_insert_iff], by rfl⟩
-    · refine ⟨(2, 4), by simp [Set.mem_offDiag, Set.mem_insert_iff], by rfl⟩
-    · refine ⟨(1, 2), by simp [Set.mem_offDiag, Set.mem_insert_iff], by rfl⟩
-
-/-- Any set with at most one element embeds in a perfect difference set modulo 7. -/
-lemma small_le_one (A : Set ℕ) (a : ℕ) (hA : A ⊆ {a}) :
-    ∃ (B : Set ℕ) (p : ℕ), IsPrimePow p ∧ A ⊆ B ∧ IsPerfectDifferenceSet B (p^2 + p + 1) := by
-  refine ⟨(fun x => x - 1 + a) '' ({1, 2, 4} : Set ℕ), 2, Nat.prime_two.isPrimePow, ?_, ?_⟩
-  · intro x hx
-    rw [hA hx]
-    exact ⟨1, by simp, by simp⟩
-  · have : (2 : ℕ) ^ 2 + 2 + 1 = 7 := by norm_num
-    rw [this]
-    refine pds_shift _ 7 _ ((a : ZMod 7) - 1) ?_ pds7
-    intro x hx
-    have hx1 : 1 ≤ x := by
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-      rcases hx with rfl | rfl | rfl <;> norm_num
-    push_cast [Nat.cast_sub hx1]
-    ring
-
-/-- Choose representatives of a translate of a perfect difference set that contain A. -/
-lemma lift_pds {A D : Set ℕ} {n : ℕ} [NeZero n] (c : ZMod n)
-    (hD : IsPerfectDifferenceSet D n)
-    (hA : Set.InjOn (fun a : ℕ => (a : ZMod n)) A)
-    (hcover : ∀ a ∈ A, ∃ d ∈ D, (a : ZMod n) = (d : ZMod n) + c) :
-    ∃ B : Set ℕ, A ⊆ B ∧ IsPerfectDifferenceSet B n := by
-  classical
-  let f (d : ℕ) : ℕ :=
-    if h : ∃ a ∈ A, (a : ZMod n) = (d : ZMod n) + c then h.choose
-    else ((d : ZMod n) + c).val
-  refine ⟨f '' D, ?_, pds_shift D n f c ?_ hD⟩
-  · intro a ha
-    obtain ⟨d, hd, had⟩ := hcover a ha
-    have h : ∃ x ∈ A, (x : ZMod n) = (d : ZMod n) + c := ⟨a, ha, had⟩
-    refine ⟨d, hd, ?_⟩
-    dsimp only [f]
-    rw [dif_pos h]
-    exact hA h.choose_spec.1 ha (h.choose_spec.2.trans had.symm)
-  · intro d _
-    dsimp only [f]
-    split
-    · rename_i h
-      exact h.choose_spec.2
-    · exact ZMod.natCast_zmod_val _
-
-/-- Embed a set whose exponents in a Singer construction give points on a single line. -/
-lemma embed_singer {F K : Type*} [Field F] [Field K] [Finite F] [Finite K] [Algebra F K]
-    (h3 : Module.finrank F K = 3)
-    (γ : K) (hγ0 : γ ≠ 0) (hγsurj : ∀ x : K, x ≠ 0 → ∃ i : ℕ, γ ^ i = x)
-    (hγord : ∀ m : ℕ, γ ^ m = 1 → (Nat.card K - 1) ∣ m)
-    (hγpow : γ ^ (Nat.card K - 1) = 1)
-    (W : Submodule F K) (hW : Module.finrank F W = 2)
-    (A : Set ℕ) (hn : Set.InjOn (fun a : ℕ => (a : ZMod (Nat.card F ^ 2 + Nat.card F + 1))) A)
-    (hA : ∀ a ∈ A, γ ^ a ∈ W) :
-    ∃ B : Set ℕ, A ⊆ B ∧ IsPerfectDifferenceSet B (Nat.card F ^ 2 + Nat.card F + 1) := by
-  obtain ⟨D, hD, _, hmem⟩ := OMA707Singer.core_with_plane h3 γ hγ0 hγsurj hγord hγpow W hW
-  have : NeZero (Nat.card F ^ 2 + Nat.card F + 1) := ⟨by omega⟩
-  apply lift_pds 0 hD hn
-  intro a ha
-  exact ⟨a % (Nat.card F ^ 2 + Nat.card F + 1), (hmem a).2 (hA a ha), by
-    rw [ZMod.natCast_mod, add_zero]⟩
-
-lemma embed_pair {D : Set ℕ} {n : ℕ} [NeZero n] (hD : IsPerfectDifferenceSet D n)
-    {a b : ℕ} (hab : (a : ZMod n) ≠ (b : ZMod n)) :
-    ∃ B : Set ℕ, {a, b} ⊆ B ∧ IsPerfectDifferenceSet B n := by
-  obtain ⟨⟨x, y⟩, ⟨hx, hy, _⟩, hxy⟩ := hD.surjOn
-    (show (a : ZMod n) - (b : ZMod n) ∈ {z : ZMod n | z ≠ 0} from sub_ne_zero.mpr hab)
-  change (x : ZMod n) - (y : ZMod n) = (a : ZMod n) - (b : ZMod n) at hxy
-  apply lift_pds ((b : ZMod n) - (y : ZMod n)) hD
-  · intro u hu v hv huv
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu hv
-    rcases hu with rfl | rfl <;> rcases hv with rfl | rfl
-    · rfl
-    · exact (hab huv).elim
-    · exact (hab huv.symm).elim
-    · rfl
-  · intro u hu
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu
-    rcases hu with rfl | rfl
-    · exact ⟨x, hx, by linear_combination -hxy⟩
-    · exact ⟨y, hy, by ring⟩
-
-lemma singer_prime_power (p : ℕ) (hp : IsPrimePow p) :
-    ∃ D : Set ℕ, IsPerfectDifferenceSet D (p ^ 2 + p + 1) := by
-  obtain ⟨r, k, hr, hk, rfl⟩ := hp
-  have : Fact r.Prime := ⟨Nat.prime_iff.2 hr⟩
-  obtain ⟨D, hD, _⟩ := OMA707Singer.core (F := GaloisField r k)
-    (K := FiniteField.Extension (GaloisField r k) r 3)
-    (FiniteField.finrank_extension (GaloisField r k) r 3)
-  rw [GaloisField.card r k hk.ne'] at hD
-  exact ⟨D, hD⟩
-
-lemma small_pair (a b : ℕ) :
-    ∃ (B : Set ℕ) (p : ℕ), IsPrimePow p ∧ {a, b} ⊆ B ∧
-      IsPerfectDifferenceSet B (p ^ 2 + p + 1) := by
-  by_cases hab : a = b
-  · subst b
-    exact small_le_one {a, a} a (by simp)
-  obtain ⟨p, hp, hprime⟩ := Nat.exists_infinite_primes (max a b + 1)
-  obtain ⟨D, hD⟩ := singer_prime_power p hprime.isPrimePow
-  let n := p ^ 2 + p + 1
-  have ha : a < n := by
-    have := le_max_left a b
-    dsimp [n]
-    omega
-  have hb : b < n := by
-    have := le_max_right a b
-    dsimp [n]
-    omega
-  have : NeZero n := ⟨(Nat.zero_lt_of_lt ha).ne'⟩
-  have hab' : (a : ZMod n) ≠ (b : ZMod n) := by
-    intro he
-    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at he
-    exact hab he
-  obtain ⟨B, hAB, hB⟩ := embed_pair hD hab'
-  exact ⟨B, p, hprime.isPrimePow, hAB, hB⟩
-
 /-- Write a three-element set in increasing order. -/
 lemma ordered_triple {A : Set ℕ} (hA : A.ncard = 3) :
     ∃ a b c : ℕ, a < b ∧ b < c ∧ A = {a, b, c} := by
@@ -9745,22 +8525,6 @@ lemma ordered_triple {A : Set ℕ} (hA : A.ncard = 3) :
   · omega
   · exact ⟨b, c, a, hbc, hca, by ext; simp [or_comm, or_left_comm]⟩
   · exact ⟨c, b, a, hcb, hba, by ext; simp [or_comm, or_left_comm]⟩
-
-lemma translate_triple {a b c : ℕ} (hab : a ≤ b) (hac : a ≤ c)
-    (hD : ∃ (D : Set ℕ) (p : ℕ), IsPrimePow p ∧ {0, b - a, c - a} ⊆ D ∧
-      IsPerfectDifferenceSet D (p ^ 2 + p + 1)) :
-    ∃ (B : Set ℕ) (p : ℕ), IsPrimePow p ∧ {a, b, c} ⊆ B ∧
-      IsPerfectDifferenceSet B (p ^ 2 + p + 1) := by
-  obtain ⟨D, p, hp, hD, hpds⟩ := hD
-  refine ⟨(fun x : ℕ => x + a) '' D, p, hp, ?_, pds_shift D _ _ (a : ZMod _) ?_ hpds⟩
-  · intro x hx
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-    rcases hx with rfl | rfl | rfl
-    · exact ⟨0, hD (by simp), Nat.zero_add _⟩
-    · exact ⟨x - a, hD (by simp), Nat.sub_add_cancel hab⟩
-    · exact ⟨x - a, hD (by simp), Nat.sub_add_cancel hac⟩
-  · intro x _
-    exact Nat.cast_add x a
 
 /-- For a normalized triple, a plane containing its powers suffices once the modulus exceeds b. -/
 lemma normalized_of_singer {F K : Type*} [Field F] [Field K] [Finite F] [Finite K] [Algebra F K]

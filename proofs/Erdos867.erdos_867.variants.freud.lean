@@ -6,16 +6,16 @@ open Filter Finset
 
 namespace Freud
 
-private def band (a b p : ℕ) (R : Finset ℕ) : Finset ℕ :=
+def band (a b p : ℕ) (R : Finset ℕ) : Finset ℕ :=
   (Ico a b).filter fun x => x % p ∈ R
 
-private def base (k : ℕ) : Finset ℕ :=
+def base (k : ℕ) : Finset ℕ :=
   Ico (32 * k) (36 * k) ∪ band (48 * k) (54 * k) 3 {1, 2} ∪
     band (64 * k) (72 * k) 2 {0} ∪ Ico (72 * k) (96 * k) ∪
     band (96 * k) (108 * k) 3 {1, 2} ∪ Ico (108 * k) (128 * k) ∪
     band (128 * k) (144 * k) 4 {0, 1, 3}
 
-private theorem mem_base (k x : ℕ) :
+theorem mem_base (k x : ℕ) :
     x ∈ base k ↔
       (32 * k ≤ x ∧ x < 36 * k) ∨
       (48 * k ≤ x ∧ x < 54 * k ∧ x % 3 ≠ 0) ∨
@@ -27,7 +27,7 @@ private theorem mem_base (k x : ℕ) :
   simp only [base, band, mem_union, mem_filter, mem_Ico, mem_insert, mem_singleton]
   omega
 
-private theorem band_card (a p r : ℕ) (R : Finset ℕ) :
+theorem band_card (a p r : ℕ) (R : Finset ℕ) :
     (band a (a + p * r) p R).card = r * p.count (fun x => x % p ∈ R) := by
   induction r with
   | zero => simp [band]
@@ -41,31 +41,24 @@ private theorem band_card (a p r : ℕ) (R : Finset ℕ) :
     rw [ih, Nat.filter_Ico_card_eq_of_periodic _ _ _ (fun x => by simp [Nat.add_mod_right]),
       Nat.succ_mul]
 
-private theorem union_card {A B : Finset ℕ} (c : ℕ)
+theorem union_card {A B : Finset ℕ} (c : ℕ)
     (hA : ∀ x ∈ A, x < c) (hB : ∀ x ∈ B, c ≤ x) :
     (A ∪ B).card = A.card + B.card :=
   card_union_of_disjoint (Finset.disjoint_left.mpr fun x hx hy => (hA x hx).not_ge (hB x hy))
 
-private theorem base_card (k : ℕ) : (base k).card = 76 * k := by
+theorem base_card (k : ℕ) : (base k).card = 76 * k := by
   have h1 : (band (48 * k) (54 * k) 3 {1, 2}).card = 4 * k := by
     rw [show 54 * k = 48 * k + 3 * (2 * k) by omega, band_card]
-    have h : Nat.count (fun x => x % 3 ∈ ({1, 2} : Finset ℕ)) 3 = 2 := by decide
-    rw [h]
-    omega
+    grind
   have h2 : (band (64 * k) (72 * k) 2 {0}).card = 4 * k := by
     rw [show 72 * k = 64 * k + 2 * (4 * k) by omega, band_card]
-    have h : Nat.count (fun x => x % 2 ∈ ({0} : Finset ℕ)) 2 = 1 := by decide
-    rw [h, mul_one]
+    grind
   have h4 : (band (96 * k) (108 * k) 3 {1, 2}).card = 8 * k := by
     rw [show 108 * k = 96 * k + 3 * (4 * k) by omega, band_card]
-    have h : Nat.count (fun x => x % 3 ∈ ({1, 2} : Finset ℕ)) 3 = 2 := by decide
-    rw [h]
-    omega
+    grind
   have h6 : (band (128 * k) (144 * k) 4 {0, 1, 3}).card = 12 * k := by
     rw [show 144 * k = 128 * k + 4 * (4 * k) by omega, band_card]
-    have h : Nat.count (fun x => x % 4 ∈ ({0, 1, 3} : Finset ℕ)) 4 = 3 := by decide
-    rw [h]
-    omega
+    grind
   unfold base
   rw [union_card (128 * k), union_card (108 * k), union_card (96 * k), union_card (72 * k),
     union_card (64 * k), union_card (48 * k), h1, h2, h4, h6]
@@ -76,31 +69,31 @@ private theorem base_card (k : ℕ) : (base k).card = 76 * k := by
     simp only [band, mem_union, mem_filter, mem_Ico] at hx
     omega
 
-private def leftNear (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
+def leftNear (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
   A.filter fun x => x < b ∧ (A.filter fun y => x ≤ y ∧ y < b).card ≤ 4
 
-private def rightNear (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
+def rightNear (A : Finset ℕ) (b : ℕ) : Finset ℕ :=
   A.filter fun x => b ≤ x ∧ (A.filter fun y => b ≤ y ∧ y ≤ x).card ≤ 4
 
-private theorem leftNear_card (A : Finset ℕ) (b : ℕ) : (leftNear A b).card ≤ 4 := by
+theorem leftNear_card (A : Finset ℕ) (b : ℕ) : (leftNear A b).card ≤ 4 := by
   by_cases h : (leftNear A b).Nonempty
   · let x := (leftNear A b).min' h
     have hx : x ∈ leftNear A b := min'_mem _ _
     refine le_trans (card_le_card ?_) (mem_filter.mp hx).2.2
     intro y hy
     exact mem_filter.mpr ⟨(mem_filter.mp hy).1, min'_le _ _ hy, (mem_filter.mp hy).2.1⟩
-  · simp [not_nonempty_iff_eq_empty.mp h]
+  · aesop
 
-private theorem rightNear_card (A : Finset ℕ) (b : ℕ) : (rightNear A b).card ≤ 4 := by
+theorem rightNear_card (A : Finset ℕ) (b : ℕ) : (rightNear A b).card ≤ 4 := by
   by_cases h : (rightNear A b).Nonempty
   · let x := (rightNear A b).max' h
     have hx : x ∈ rightNear A b := max'_mem _ _
     refine le_trans (card_le_card ?_) (mem_filter.mp hx).2.2
     intro y hy
     exact mem_filter.mpr ⟨(mem_filter.mp hy).1, (mem_filter.mp hy).2.1, le_max' _ _ hy⟩
-  · simp [not_nonempty_iff_eq_empty.mp h]
+  · aesop
 
-private theorem near_of_crossing {A : Finset ℕ} {b m n : ℕ}
+theorem near_of_crossing {A : Finset ℕ} {b m n : ℕ}
     {u v : ℕ} (hu : u ∈ Icc m n ∩ A) (hv : v ∈ Icc m n ∩ A) (hb : u < b ∧ b ≤ v)
     (hc : (Icc m n ∩ A).card ≤ 4) :
     Icc m n ∩ A ⊆ leftNear A b ∪ rightNear A b := by
@@ -122,12 +115,12 @@ private theorem near_of_crossing {A : Finset ℕ} {b m n : ℕ}
     exact mem_inter.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩, hyA⟩
 
 -- Each short window crossing a cut is contained among the four nearest points on either side.
-private def exceptional (k : ℕ) : Finset ℕ :=
+def exceptional (k : ℕ) : Finset ℕ :=
   let H := [48 * k, 64 * k, 72 * k].toFinset.biUnion
     (fun b => leftNear (base k) b ∪ rightNear (base k) b)
   (H.powerset.image (fun s => ∑ x ∈ s, x)).filter fun x => 80 * k ≤ x
 
-private theorem exceptional_card (k : ℕ) : (exceptional k).card ≤ 2 ^ 24 := by
+theorem exceptional_card (k : ℕ) : (exceptional k).card ≤ 2 ^ 24 := by
   dsimp [exceptional]
   refine (card_filter_le _ _).trans (card_image_le.trans ?_)
   rw [card_powerset]
@@ -148,12 +141,12 @@ private theorem exceptional_card (k : ℕ) : (exceptional k).card ≤ 2 ^ 24 := 
         simpa using List.toFinset_card_le [48 * k, 64 * k, 72 * k]
       omega
 
-private theorem min_bound {k m n c : ℕ}
+theorem min_bound {k m n c : ℕ}
     (h : ∀ x ∈ Icc m n ∩ base k, c ≤ x) :
     (Icc m n ∩ base k).card * c ≤ ∑ x ∈ Icc m n ∩ base k, x := by
   simpa [nsmul_eq_mul] using card_nsmul_le_sum _ _ _ h
 
-private theorem window {k m n : ℕ} (hk : 1 ≤ k)
+theorem window {k m n : ℕ} (hk : 1 ≤ k)
     (hcard : 2 ≤ (Icc m n ∩ base k).card)
     (hz : (∑ x ∈ Icc m n ∩ base k, x) ∈ base k) :
     (∑ x ∈ Icc m n ∩ base k, x) ∈ exceptional k := by
@@ -176,13 +169,8 @@ private theorem window {k m n : ℕ} (hk : 1 ≤ k)
   have hhi (x : ℕ) (hx : x ∈ T) := le_max' T x hx
   have hlt : u < v := by
     by_contra! h
-    have hc : T.card ≤ ({u} : Finset ℕ).card := card_le_card fun x hx => by
-      have := hlo x hx
-      have := hhi x hx
-      simp only [mem_singleton]
-      omega
-    simp at hc
-    omega
+    have hc : T.card ≤ ({u} : Finset ℕ).card := card_le_card fun x hx => by grind
+    grind
   have hpair : u + v ≤ z := by
     let P : Finset ℕ := {u, v}
     have hP : P ⊆ T := insert_subset_iff.mpr ⟨hu, singleton_subset_iff.mpr hv⟩
@@ -211,8 +199,7 @@ private theorem window {k m n : ℕ} (hk : 1 ≤ k)
     have hinterval : T = Ico u (v + 1) := by
       ext x
       constructor
-      · intro hx
-        exact mem_Ico.mpr ⟨hlo x hx, by have := hhi x hx; omega⟩
+      · grind
       · intro hx
         obtain ⟨hxu, hxv⟩ := mem_Ico.mp hx
         exact mem_inter.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩,
@@ -229,9 +216,7 @@ private theorem window {k m n : ℕ} (hk : 1 ≤ k)
       omega
     · simp only [h4, sum_range_succ, sum_range_zero] at hsum
       omega
-  have hu1 : 48 * k ≤ u := by
-    have := nocross (48 * k) (by simp)
-    omega
+  have hu1 : 48 * k ≤ u := by simp_all
   by_cases hv1 : v < 64 * k
   · have hu1' : u % 3 ≠ 0 := by omega
     have hv1' : v % 3 ≠ 0 := by omega
@@ -252,9 +237,7 @@ private theorem window {k m n : ℕ} (hk : 1 ≤ k)
       by_contra hx'
       have hxA : x ∈ base k := (mem_base k x).mpr (Or.inr (Or.inl ⟨by omega, by omega, hx'⟩))
       have hxT : x ∈ T := mem_inter.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩, hxA⟩
-      rw [← hp] at hxT
-      simp at hxT
-      omega
+      grind
     have hvu : v ≤ u + 2 := by
       by_contra! h
       have := hnext (u + 1) (by omega)
@@ -290,9 +273,7 @@ private theorem window {k m n : ℕ} (hk : 1 ≤ k)
       have hxA : u + 2 ∈ base k := (mem_base k (u + 2)).mpr
         (Or.inr (Or.inr (Or.inl ⟨by omega, by omega, by omega⟩)))
       have hxT : u + 2 ∈ T := mem_inter.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩, hxA⟩
-      rw [← hp] at hxT
-      simp at hxT
-      omega
+      grind
     omega
   have hu3 : 72 * k ≤ u := by
     have := nocross (72 * k) (by simp)
@@ -300,7 +281,7 @@ private theorem window {k m n : ℕ} (hk : 1 ≤ k)
   omega
 
 -- The two points just above the middle prevent deletions from creating new short sums.
-private theorem clean (k : ℕ) (hk : 1 ≤ k) :
+theorem clean (k : ℕ) (hk : 1 ≤ k) :
     Erdos867.ConsecutiveSumFree (base k \ exceptional k) := by
   intro m n hcard hz
   let T := Icc m n ∩ (base k \ exceptional k)
@@ -335,8 +316,7 @@ private theorem clean (k : ℕ) (hk : 1 ≤ k) :
     have hh : ({72 * k, 72 * k + 1} : Finset ℕ) ⊆ T := by
       intro a ha
       simp at ha
-      apply hanchors
-      omega
+      grind
     have hsum : 72 * k + (72 * k + 1) ≤ z := by
       simpa [sum_insert] using (sum_le_sum_of_subset (f := fun a : ℕ => a) hh)
     omega
@@ -372,5 +352,5 @@ theorem OMA.solution : type_of% @Erdos867.erdos_867.variants.freud := by
   have hLN : (L : ℝ) ≤ N := by exact_mod_cast (show L ≤ N by omega)
   have hεN : 2 ^ 24 + 76 < ε * N := by
     have h := (div_lt_iff₀ hε).mp (hL.trans_le hLN)
-    linarith
-  linarith
+    grind
+  grind

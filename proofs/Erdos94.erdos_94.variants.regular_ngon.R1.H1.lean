@@ -1,8 +1,10 @@
 import OMAReductions.R_Erdos94_erdos_94_variants_regular_ngon_R1
+-- Credit: @LordMike. Shortened from the proof by @ivillar.
 import Mathlib
+open Finset Real
+
 
 -- Step Erdos94.erdos_94.variants.regular_ngon.R1.H1: hypothesis H1 of reduction Erdos94.erdos_94.variants.regular_ngon.R1
--- Credit: @ivillar
 -- H1 := the regular n-gon has sum of squared distance multiplicities at least
 --   n^2 (n-1) / 2 (n odd), n^3 / 2 - 3 n^2 / 4 (n even).
 -- Proof (double counting): index the vertices by ZMod n. The distance between vertices a and b
@@ -15,7 +17,7 @@ import Mathlib
 open Filter EuclideanGeometry Erdos94
 
 namespace OMA.E94H1
-noncomputable def c (n : ℕ) (x : ℤ) : ℝ := Real.cos (2 * Real.pi * x / n)
+noncomputable def c (n : ℕ) (x : ℤ) : ℝ := cos (2 * Real.pi * x / n)
 
 lemma c_eq (n : ℕ) (hn : n ≠ 0) {x y : ℤ} (h : (x : ZMod n) = (y : ZMod n)) : c n x = c n y := by
   rw [ZMod.intCast_eq_intCast_iff_dvd_sub] at h
@@ -27,24 +29,24 @@ lemma c_eq (n : ℕ) (hn : n ≠ 0) {x y : ℤ} (h : (x : ZMod n) = (y : ZMod n)
   have : 2 * Real.pi * ((x + n * m : ℤ) : ℝ) / n = 2 * Real.pi * x / n + (m : ℝ) * (2 * Real.pi) := by
     push_cast
     field_simp
-  rw [this, Real.cos_add_int_mul_two_pi]
+  rw [this, cos_add_int_mul_two_pi]
 
 lemma c_neg (n : ℕ) (x : ℤ) : c n (-x) = c n x := by
   unfold c
   push_cast
-  rw [show 2 * Real.pi * -(x : ℝ) / n = -(2 * Real.pi * x / n) by ring, Real.cos_neg]
+  rw [show 2 * Real.pi * -(x : ℝ) / n = -(2 * Real.pi * x / n) by ring, cos_neg]
 
 noncomputable def g (n : ℕ) (k : ℕ) : ℝ² :=
-  !₂[Real.cos (2 * Real.pi * k / n), Real.sin (2 * Real.pi * k / n)]
+  !₂[cos (2 * Real.pi * k / n), sin (2 * Real.pi * k / n)]
 
-lemma dist_g (n : ℕ) (a b : ℕ) : dist (g n a) (g n b) = Real.sqrt (2 - 2 * c n ((a : ℤ) - b)) := by
+lemma dist_g (n : ℕ) (a b : ℕ) : dist (g n a) (g n b) = sqrt (2 - 2 * c n ((a : ℤ) - b)) := by
   rw [EuclideanSpace.dist_eq]
   congr 1
-  simp [g, Fin.sum_univ_two, c, Real.dist_eq, sq_abs]
-  have h1 := Real.sin_sq_add_cos_sq (2 * Real.pi * a / n)
-  have h2 := Real.sin_sq_add_cos_sq (2 * Real.pi * b / n)
+  simp [g, Fin.sum_univ_two, c, dist_eq, sq_abs]
+  have h1 := sin_sq_add_cos_sq (2 * Real.pi * a / n)
+  have h2 := sin_sq_add_cos_sq (2 * Real.pi * b / n)
   rw [show 2 * Real.pi * ((a : ℝ) - b) / n = 2 * Real.pi * a / n - 2 * Real.pi * b / n by ring,
-    Real.cos_sub]
+    cos_sub]
   nlinarith [h1, h2]
 
 section counting
@@ -68,13 +70,13 @@ lemma dist_eq_of (a b a' b' : ZMod n) (h : a' - b' = a - b ∨ a' - b' = -(a - b
 
 lemma g_inj (a b : ZMod n) (h : g n a.val = g n b.val) : a = b := by
   have hd : dist (g n a.val) (g n b.val) = 0 := by rw [h, dist_self]
-  rw [dist_g, Real.sqrt_eq_zero'] at hd
+  rw [dist_g, sqrt_eq_zero'] at hd
   have hc : c n ((a.val : ℤ) - b.val) = 1 := by
-    have := Real.cos_le_one (2 * Real.pi * (((a.val : ℤ) - b.val : ℤ) : ℝ) / n)
+    have := cos_le_one (2 * Real.pi * (((a.val : ℤ) - b.val : ℤ) : ℝ) / n)
     unfold c at *
     linarith
   unfold c at hc
-  rw [Real.cos_eq_one_iff] at hc
+  rw [cos_eq_one_iff] at hc
   obtain ⟨m, hm⟩ := hc
   have hn : (n : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne n
   rw [eq_div_iff hn] at hm
@@ -99,14 +101,14 @@ lemma g_inj (a b : ZMod n) (h : g n a.val = g n b.val) : a = b := by
   omega
 
 lemma card_diff_mem (A : Finset (ZMod n)) :
-    (Finset.univ.filter (fun p : ZMod n × ZMod n => p.1 - p.2 ∈ A)).card = n * A.card := by
+    (univ.filter (fun p : ZMod n × ZMod n => p.1 - p.2 ∈ A)).card = n * A.card := by
   let e : ZMod n × ZMod n ≃ ZMod n × ZMod n :=
     { toFun := fun p => (p.1, p.1 - p.2), invFun := fun p => (p.1, p.1 - p.2),
       left_inv := fun p => by simp, right_inv := fun p => by simp }
-  have h : Finset.univ.filter (fun p : ZMod n × ZMod n => p.1 - p.2 ∈ A) =
-      (Finset.univ ×ˢ A).map e.toEmbedding := by
+  have h : univ.filter (fun p : ZMod n × ZMod n => p.1 - p.2 ∈ A) =
+      (univ ×ˢ A).map e.toEmbedding := by
     ext ⟨x, y⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Finset.mem_product,
+    simp only [mem_filter, mem_univ, true_and, Finset.mem_map, mem_product,
       Equiv.coe_toEmbedding, Prod.exists]
     constructor
     · intro hxy
@@ -115,7 +117,7 @@ lemma card_diff_mem (A : Finset (ZMod n)) :
       simp only [e, Equiv.coe_fn_mk, Prod.mk.injEq] at hab
       obtain ⟨rfl, rfl⟩ := hab
       simpa using hb
-  rw [h, Finset.card_map, Finset.card_product, Finset.card_univ, ZMod.card]
+  rw [h, card_map, card_product, card_univ, ZMod.card]
 
 lemma two_val (s : ZMod n) (h0 : s ≠ 0) (h : s = -s) : 2 * s.val = n := by
   have h2 : ((2 * s.val : ℕ) : ZMod n) = 0 := by
@@ -138,33 +140,33 @@ lemma two_val (s : ZMod n) (h0 : s ≠ 0) (h : s = -s) : 2 * s.val = n := by
   omega
 
 lemma card_selfneg_le :
-    (Finset.univ.filter (fun s : ZMod n => s ≠ 0 ∧ s = -s)).card ≤ 1 := by
-  rw [Finset.card_le_one]
+    (univ.filter (fun s : ZMod n => s ≠ 0 ∧ s = -s)).card ≤ 1 := by
+  rw [card_le_one]
   intro a ha b hb
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
+  simp only [mem_filter, mem_univ, true_and] at ha hb
   have h1 := two_val a ha.1 ha.2
   have h2 := two_val b hb.1 hb.2
   apply ZMod.val_injective
   omega
 
 lemma card_selfneg_odd (hodd : n % 2 = 1) :
-    (Finset.univ.filter (fun s : ZMod n => s ≠ 0 ∧ s = -s)).card = 0 := by
-  rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    (univ.filter (fun s : ZMod n => s ≠ 0 ∧ s = -s)).card = 0 := by
+  rw [card_eq_zero, filter_eq_empty_iff]
   intro s _ hs
   have := two_val s hs.1 hs.2
   omega
 
-lemma regularNGon_eq : regularNGon n = Finset.univ.image (fun t : ZMod n => g n t.val) := by
+lemma regularNGon_eq : regularNGon n = univ.image (fun t : ZMod n => g n t.val) := by
   unfold regularNGon
-  have h : (Finset.range n) = Finset.univ.image (fun t : ZMod n => t.val) := by
+  have h : (range n) = univ.image (fun t : ZMod n => t.val) := by
     ext k
-    simp only [Finset.mem_range, Finset.mem_image, Finset.mem_univ, true_and]
+    simp only [mem_range, mem_image, mem_univ, true_and]
     constructor
     · intro hk
       exact ⟨k, ZMod.val_cast_of_lt hk⟩
     · rintro ⟨t, rfl⟩
       exact ZMod.val_lt t
-  rw [h, Finset.image_image]
+  rw [h, image_image]
   rfl
 
 end counting
@@ -187,20 +189,20 @@ theorem bound (n : ℕ) [NeZero n] :
     rfl
   have hsum : ∑ u ∈ distanceSet P, (distanceMultiplicity P u : ℝ) ^ 2 =
       ((∑ u ∈ S.image f, N u ^ 2 : ℕ) : ℝ) / 4 := by
-    rw [hD, Nat.cast_sum, Finset.sum_div]
-    apply Finset.sum_congr rfl
+    rw [hD, Nat.cast_sum, sum_div]
+    apply sum_congr rfl
     intro u _
     rw [hm u]
     push_cast
     ring
   have h2 : ∑ u ∈ S.image f, N u ^ 2 = ∑ q ∈ S, N (f q) := by
-    rw [← Finset.sum_fiberwise_of_maps_to (s := S) (t := S.image f) (g := f)
-      (fun q hq => Finset.mem_image_of_mem f hq) (fun q => N (f q))]
-    apply Finset.sum_congr rfl
+    rw [← sum_fiberwise_of_maps_to (s := S) (t := S.image f) (g := f)
+      (fun q hq => mem_image_of_mem f hq) (fun q => N (f q))]
+    apply sum_congr rfl
     intro u _
-    rw [Finset.sum_congr rfl (fun q hq => by rw [(Finset.mem_filter.mp hq).2]),
-      Finset.sum_const, smul_eq_mul, sq]
-  set T := (Finset.univ : Finset (ZMod n)).offDiag with hT
+    rw [sum_congr rfl (fun q hq => by rw [(mem_filter.mp hq).2]),
+      sum_const, smul_eq_mul, sq]
+  set T := (univ : Finset (ZMod n)).offDiag with hT
   set G : ZMod n × ZMod n → ℝ² × ℝ² := fun p => (g n p.1.val, g n p.2.val) with hG
   have hGinj : Function.Injective G := by
     intro p p' h
@@ -208,40 +210,40 @@ theorem bound (n : ℕ) [NeZero n] :
     exact Prod.ext (g_inj _ _ h.1) (g_inj _ _ h.2)
   have hSimg : S = T.image G := by
     ext ⟨x, y⟩
-    rw [hS, Finset.mem_offDiag, hP, regularNGon_eq, Finset.mem_image, Finset.mem_image,
-      Finset.mem_image]
+    rw [hS, mem_offDiag, hP, regularNGon_eq, mem_image, mem_image,
+      mem_image]
     constructor
     · rintro ⟨⟨a, -, rfl⟩, ⟨b, -, rfl⟩, hab⟩
       refine ⟨(a, b), ?_, rfl⟩
-      rw [hT, Finset.mem_offDiag]
-      refine ⟨Finset.mem_univ _, Finset.mem_univ _, fun h => hab ?_⟩
+      rw [hT, mem_offDiag]
+      refine ⟨mem_univ _, mem_univ _, fun h => hab ?_⟩
       simp only at h ⊢
       rw [h]
     · rintro ⟨⟨a, b⟩, hab, he⟩
       simp only [G, Prod.mk.injEq] at he
       obtain ⟨rfl, rfl⟩ := he
-      rw [hT, Finset.mem_offDiag] at hab
-      exact ⟨⟨a, Finset.mem_univ _, rfl⟩, ⟨b, Finset.mem_univ _, rfl⟩,
+      rw [hT, mem_offDiag] at hab
+      exact ⟨⟨a, mem_univ _, rfl⟩, ⟨b, mem_univ _, rfl⟩,
         fun h => hab.2.2 (g_inj _ _ h)⟩
   have h3 : ∑ q ∈ S, N (f q) = ∑ p ∈ T, N (f (G p)) := by
-    rw [hSimg, Finset.sum_image (fun p _ p' _ h => hGinj h)]
+    rw [hSimg, sum_image (fun p _ p' _ h => hGinj h)]
   have h4 : ∀ p ∈ T, n * ({p.1 - p.2, -(p.1 - p.2)} : Finset (ZMod n)).card ≤ N (f (G p)) := by
     intro p hp
-    have hne : p.1 - p.2 ≠ 0 := sub_ne_zero.mpr (Finset.mem_offDiag.mp hp).2.2
-    rw [← card_diff_mem, ← Finset.card_image_of_injective _ hGinj]
-    apply Finset.card_le_card
+    have hne : p.1 - p.2 ≠ 0 := sub_ne_zero.mpr (mem_offDiag.mp hp).2.2
+    rw [← card_diff_mem, ← card_image_of_injective _ hGinj]
+    apply card_le_card
     intro q hq
-    rw [Finset.mem_image] at hq
+    rw [mem_image] at hq
     obtain ⟨p', hp', rfl⟩ := hq
-    rw [Finset.mem_filter] at hp'
+    rw [mem_filter] at hp'
     have hp'2 := hp'.2
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hp'2
-    rw [Finset.mem_filter]
+    simp only [mem_insert, mem_singleton] at hp'2
+    rw [mem_filter]
     constructor
     · rw [hSimg]
-      apply Finset.mem_image_of_mem
-      rw [hT, Finset.mem_offDiag]
-      refine ⟨Finset.mem_univ _, Finset.mem_univ _, ?_⟩
+      apply mem_image_of_mem
+      rw [hT, mem_offDiag]
+      refine ⟨mem_univ _, mem_univ _, ?_⟩
       intro h
       rw [h, sub_self] at hp'2
       rcases hp'2 with h' | h'
@@ -250,32 +252,32 @@ theorem bound (n : ℕ) [NeZero n] :
     · exact dist_eq_of _ _ _ _ hp'2
   have h5 : ∑ p ∈ T, ({p.1 - p.2, -(p.1 - p.2)} : Finset (ZMod n)).card +
       (T.filter (fun p => p.1 - p.2 = -(p.1 - p.2))).card = 2 * T.card := by
-    rw [Finset.card_filter, ← Finset.sum_add_distrib, Finset.card_eq_sum_ones, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [card_filter, ← sum_add_distrib, card_eq_sum_ones, mul_sum]
+    apply sum_congr rfl
     intro p _
     by_cases h : p.1 - p.2 = -(p.1 - p.2)
     · rw [if_pos h, ← h]
       simp
-    · rw [if_neg h, Finset.card_pair h]
+    · rw [if_neg h, card_pair h]
       norm_num
   have hTc : T.card = n * n - n := by
-    rw [hT, Finset.offDiag_card, Finset.card_univ, ZMod.card]
+    rw [hT, offDiag_card, card_univ, ZMod.card]
   have h6 : (T.filter (fun p => p.1 - p.2 = -(p.1 - p.2))).card =
-      n * (Finset.univ.filter (fun s : ZMod n => s ≠ 0 ∧ s = -s)).card := by
+      n * (univ.filter (fun s : ZMod n => s ≠ 0 ∧ s = -s)).card := by
     rw [← card_diff_mem]
     congr 1
     ext p
-    simp only [hT, Finset.mem_filter, Finset.mem_offDiag, Finset.mem_univ, true_and]
+    simp only [hT, mem_filter, mem_offDiag, mem_univ, true_and]
     constructor
     · rintro ⟨h1, h2⟩
       exact ⟨sub_ne_zero.mpr h1, h2⟩
     · rintro ⟨h1, h2⟩
       exact ⟨sub_ne_zero.mp h1, h2⟩
   set X := ∑ p ∈ T, ({p.1 - p.2, -(p.1 - p.2)} : Finset (ZMod n)).card with hX
-  set a := (Finset.univ.filter (fun s : ZMod n => s ≠ 0 ∧ s = -s)).card with ha
+  set a := (univ.filter (fun s : ZMod n => s ≠ 0 ∧ s = -s)).card with ha
   have hge : n * X ≤ ∑ u ∈ S.image f, N u ^ 2 := by
-    rw [h2, h3, hX, Finset.mul_sum]
-    exact Finset.sum_le_sum h4
+    rw [h2, h3, hX, mul_sum]
+    exact sum_le_sum h4
   have hnn : n ≤ n * n := Nat.le_mul_self n
   have hXr : (X : ℝ) + n * a = 2 * ((n : ℝ) * n - n) := by
     have := h5

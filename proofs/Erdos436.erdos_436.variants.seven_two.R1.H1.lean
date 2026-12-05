@@ -436,4117 +436,1377 @@ private def s4 := g4 :: s5
 private def s3 := g3 :: s4
 private def s2 := g2 :: s3
 private def s1 := g1 :: s2
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data1 : PLift (certified g1 3 [2] r1) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data2 : PLift (certified g2 5 [3,2] r2) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data3 : PLift (certified g3 7 [5,3,2] r3) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data4 : PLift (certified g4 11 [7,5,3,2] r4) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data5 : PLift (certified g5 13 [11,7,5,3,2] r5) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data6 : PLift (certified g6 17 [13,11,7,5,3,2] r6) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data7 : PLift (certified g7 19 [17,13,11,7,5,3,2] r7) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data8 : PLift (certified g8 23 [19,17,13,11,7,5,3,2] r8) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data9 : PLift (certified g9 29 [23,19,17,13,11,7,5,3,2] r9) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data10 : PLift (certified g10 31 [29,23,19,17,13,11,7,5,3,2] r10) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data11 : PLift (certified g11 37 [31,29,23,19,17,13,11,7,5,3,2] r11) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data12 : PLift (certified g12 41 [37,31,29,23,19,17,13,11,7,5,3,2] r12) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data13 : PLift (certified g13 43 [41,37,31,29,23,19,17,13,11,7,5,3,2] r13) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data14 : PLift (certified g14 47 [43,41,37,31,29,23,19,17,13,11,7,5,3,2] r14) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data15 : PLift (certified g15 53 [47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r15) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data16 : PLift (certified g16 59 [53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r16) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data17 : PLift (certified g17 61 [59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r17) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data18 : PLift (certified g18 67 [61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r18) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data19 : PLift (certified g19 71 [67,61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r19) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data20 : PLift (certified g20 73 [71,67,61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r20) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data21 : PLift (certified g21 79 [73,71,67,61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r21) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data22 : PLift (certified g22 113 [79,73,71,67,61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r22) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data23 : PLift (certified g23 491 [113,79,73,71,67,61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r23) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data24 : PLift (certified g24 83 [491,113,79,73,71,67,61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r24) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data25 : PLift (certified g25 89 [83,491,113,79,73,71,67,61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r25) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data26 : PLift (certified g26 97 [89,83,491,113,79,73,71,67,61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r26) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data27 : PLift (certified g27 101 [97,89,83,491,113,79,73,71,67,61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r27) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data28 : PLift (certified g28 103 [101,97,89,83,491,113,79,73,71,67,61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r28) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def data29 : PLift (certified g29 107 [103,101,97,89,83,491,113,79,73,71,67,61,59,53,47,43,41,37,31,29,23,19,17,13,11,7,5,3,2] r29) := ⟨by decide +kernel⟩
 private theorem rows_valid : valid [2] s1 :=
   ⟨3, r1, data1.down, 5, r2, data2.down, 7, r3, data3.down, 11, r4, data4.down, 13, r5, data5.down, 17, r6, data6.down, 19, r7, data7.down, 23, r8, data8.down, 29, r9, data9.down, 31, r10, data10.down, 37, r11, data11.down, 41, r12, data12.down, 43, r13, data13.down, 47, r14, data14.down, 53, r15, data15.down, 59, r16, data16.down, 61, r17, data17.down, 67, r18, data18.down, 71, r19, data19.down, 73, r20, data20.down, 79, r21, data21.down, 113, r22, data22.down, 491, r23, data23.down, 83, r24, data24.down, 89, r25, data25.down, 97, r26, data26.down, 101, r27, data27.down, 103, r28, data28.down, 107, r29, data29.down, trivial⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b512 : PLift (run s4 512 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4104 : PLift (run s5 4104 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b32840 : PLift (run s6 32840 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b262728 : PLift (run s7 262728 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b2101832 : PLift (run s8 2101832 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b2101834 : PLift (run s8 2101834 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b2101836 : PLift (run s8 2101836 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b262729 : PLift (run s7 262729 = true) := ⟨branch g7 s8 262729 [0,2,4] (by decide +kernel) ⟨b2101832.down, b2101834.down, b2101836.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b262730 : PLift (run s7 262730 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b262731 : PLift (run s7 262731 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b262734 : PLift (run s7 262734 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b32841 : PLift (run s6 32841 = true) := ⟨branch g6 s7 32841 [0,1,2,3,6] (by decide +kernel) ⟨b262728.down, b262729.down, b262730.down, b262731.down, b262734.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b32842 : PLift (run s6 32842 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b32844 : PLift (run s6 32844 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b32845 : PLift (run s6 32845 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4105 : PLift (run s5 4105 = true) := ⟨branch g5 s6 4105 [0,1,2,4,5] (by decide +kernel) ⟨b32840.down, b32841.down, b32842.down, b32844.down, b32845.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b32849 : PLift (run s6 32849 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b32850 : PLift (run s6 32850 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b32852 : PLift (run s6 32852 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b32853 : PLift (run s6 32853 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4106 : PLift (run s5 4106 = true) := ⟨branch g5 s6 4106 [1,2,4,5] (by decide +kernel) ⟨b32849.down, b32850.down, b32852.down, b32853.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4108 : PLift (run s5 4108 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b513 : PLift (run s4 513 = true) := ⟨branch g4 s5 513 [0,1,2,4] (by decide +kernel) ⟨b4104.down, b4105.down, b4106.down, b4108.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b515 : PLift (run s4 515 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4129 : PLift (run s5 4129 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4130 : PLift (run s5 4130 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4132 : PLift (run s5 4132 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4134 : PLift (run s5 4134 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b516 : PLift (run s4 516 = true) := ⟨branch g4 s5 516 [1,2,4,6] (by decide +kernel) ⟨b4129.down, b4130.down, b4132.down, b4134.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b64 : PLift (run s3 64 = true) := ⟨branch g3 s4 64 [0,1,3,4] (by decide +kernel) ⟨b512.down, b513.down, b515.down, b516.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33352 : PLift (run s6 33352 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b266824 : PLift (run s7 266824 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b2134600 : PLift (run s8 2134600 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b17076808 : PLift (run s9 17076808 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b17076809 : PLift (run s9 17076809 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b17076810 : PLift (run s9 17076810 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b17076813 : PLift (run s9 17076813 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b2134601 : PLift (run s8 2134601 = true) := ⟨branch g8 s9 2134601 [0,1,2,5] (by decide +kernel) ⟨b17076808.down, b17076809.down, b17076810.down, b17076813.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b2134602 : PLift (run s8 2134602 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b2134603 : PLift (run s8 2134603 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b2134604 : PLift (run s8 2134604 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b266825 : PLift (run s7 266825 = true) := ⟨branch g7 s8 266825 [0,1,2,3,4] (by decide +kernel) ⟨b2134600.down, b2134601.down, b2134602.down, b2134603.down, b2134604.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b266826 : PLift (run s7 266826 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b266827 : PLift (run s7 266827 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b266828 : PLift (run s7 266828 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b266830 : PLift (run s7 266830 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33353 : PLift (run s6 33353 = true) := ⟨branch g6 s7 33353 [0,1,2,3,4,6] (by decide +kernel) ⟨b266824.down, b266825.down, b266826.down, b266827.down, b266828.down, b266830.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33354 : PLift (run s6 33354 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33356 : PLift (run s6 33356 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33357 : PLift (run s6 33357 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4169 : PLift (run s5 4169 = true) := ⟨branch g5 s6 4169 [0,1,2,4,5] (by decide +kernel) ⟨b33352.down, b33353.down, b33354.down, b33356.down, b33357.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33361 : PLift (run s6 33361 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33362 : PLift (run s6 33362 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33364 : PLift (run s6 33364 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4170 : PLift (run s5 4170 = true) := ⟨branch g5 s6 4170 [1,2,4] (by decide +kernel) ⟨b33361.down, b33362.down, b33364.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4172 : PLift (run s5 4172 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4174 : PLift (run s5 4174 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b521 : PLift (run s4 521 = true) := ⟨branch g4 s5 521 [1,2,4,6] (by decide +kernel) ⟨b4169.down, b4170.down, b4172.down, b4174.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4176 : PLift (run s5 4176 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33416 : PLift (run s6 33416 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33417 : PLift (run s6 33417 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33419 : PLift (run s6 33419 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33421 : PLift (run s6 33421 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4177 : PLift (run s5 4177 = true) := ⟨branch g5 s6 4177 [0,1,3,5] (by decide +kernel) ⟨b33416.down, b33417.down, b33419.down, b33421.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4178 : PLift (run s5 4178 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4181 : PLift (run s5 4181 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4182 : PLift (run s5 4182 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b522 : PLift (run s4 522 = true) := ⟨branch g4 s5 522 [0,1,2,5,6] (by decide +kernel) ⟨b4176.down, b4177.down, b4178.down, b4181.down, b4182.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4185 : PLift (run s5 4185 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4186 : PLift (run s5 4186 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4188 : PLift (run s5 4188 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4189 : PLift (run s5 4189 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b523 : PLift (run s4 523 = true) := ⟨branch g4 s5 523 [1,2,4,5] (by decide +kernel) ⟨b4185.down, b4186.down, b4188.down, b4189.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4192 : PLift (run s5 4192 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33545 : PLift (run s6 33545 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33546 : PLift (run s6 33546 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33547 : PLift (run s6 33547 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33548 : PLift (run s6 33548 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33549 : PLift (run s6 33549 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4193 : PLift (run s5 4193 = true) := ⟨branch g5 s6 4193 [1,2,3,4,5] (by decide +kernel) ⟨b33545.down, b33546.down, b33547.down, b33548.down, b33549.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4196 : PLift (run s5 4196 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4197 : PLift (run s5 4197 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b524 : PLift (run s4 524 = true) := ⟨branch g4 s5 524 [0,1,4,5] (by decide +kernel) ⟨b4192.down, b4193.down, b4196.down, b4197.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b526 : PLift (run s4 526 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b65 : PLift (run s3 65 = true) := ⟨branch g3 s4 65 [1,2,3,4,6] (by decide +kernel) ⟨b521.down, b522.down, b523.down, b524.down, b526.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b528 : PLift (run s4 528 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4232 : PLift (run s5 4232 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4233 : PLift (run s5 4233 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33873 : PLift (run s6 33873 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33874 : PLift (run s6 33874 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33876 : PLift (run s6 33876 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33877 : PLift (run s6 33877 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4234 : PLift (run s5 4234 = true) := ⟨branch g5 s6 4234 [1,2,4,5] (by decide +kernel) ⟨b33873.down, b33874.down, b33876.down, b33877.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33896 : PLift (run s6 33896 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33897 : PLift (run s6 33897 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33898 : PLift (run s6 33898 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33900 : PLift (run s6 33900 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b33901 : PLift (run s6 33901 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4237 : PLift (run s5 4237 = true) := ⟨branch g5 s6 4237 [0,1,2,4,5] (by decide +kernel) ⟨b33896.down, b33897.down, b33898.down, b33900.down, b33901.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4238 : PLift (run s5 4238 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b529 : PLift (run s4 529 = true) := ⟨branch g4 s5 529 [0,1,2,5,6] (by decide +kernel) ⟨b4232.down, b4233.down, b4234.down, b4237.down, b4238.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4240 : PLift (run s5 4240 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4241 : PLift (run s5 4241 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4242 : PLift (run s5 4242 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4244 : PLift (run s5 4244 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4245 : PLift (run s5 4245 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4246 : PLift (run s5 4246 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b530 : PLift (run s4 530 = true) := ⟨branch g4 s5 530 [0,1,2,4,5,6] (by decide +kernel) ⟨b4240.down, b4241.down, b4242.down, b4244.down, b4245.down, b4246.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b531 : PLift (run s4 531 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4256 : PLift (run s5 4256 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4258 : PLift (run s5 4258 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4260 : PLift (run s5 4260 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4262 : PLift (run s5 4262 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b532 : PLift (run s4 532 = true) := ⟨branch g4 s5 532 [0,2,4,6] (by decide +kernel) ⟨b4256.down, b4258.down, b4260.down, b4262.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4272 : PLift (run s5 4272 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4273 : PLift (run s5 4273 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4274 : PLift (run s5 4274 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4276 : PLift (run s5 4276 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4277 : PLift (run s5 4277 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b534 : PLift (run s4 534 = true) := ⟨branch g4 s5 534 [0,1,2,4,5] (by decide +kernel) ⟨b4272.down, b4273.down, b4274.down, b4276.down, b4277.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b66 : PLift (run s3 66 = true) := ⟨branch g3 s4 66 [0,1,2,3,4,6] (by decide +kernel) ⟨b528.down, b529.down, b530.down, b531.down, b532.down, b534.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4353 : PLift (run s5 4353 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4354 : PLift (run s5 4354 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4356 : PLift (run s5 4356 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4357 : PLift (run s5 4357 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b544 : PLift (run s4 544 = true) := ⟨branch g4 s5 544 [1,2,4,5] (by decide +kernel) ⟨b4353.down, b4354.down, b4356.down, b4357.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4361 : PLift (run s5 4361 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4364 : PLift (run s5 4364 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4365 : PLift (run s5 4365 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4366 : PLift (run s5 4366 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b545 : PLift (run s4 545 = true) := ⟨branch g4 s5 545 [1,4,5,6] (by decide +kernel) ⟨b4361.down, b4364.down, b4365.down, b4366.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b546 : PLift (run s4 546 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b547 : PLift (run s4 547 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4385 : PLift (run s5 4385 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4386 : PLift (run s5 4386 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4388 : PLift (run s5 4388 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4389 : PLift (run s5 4389 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b548 : PLift (run s4 548 = true) := ⟨branch g4 s5 548 [1,2,4,5] (by decide +kernel) ⟨b4385.down, b4386.down, b4388.down, b4389.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b550 : PLift (run s4 550 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b68 : PLift (run s3 68 = true) := ⟨branch g3 s4 68 [0,1,2,3,4,6] (by decide +kernel) ⟨b544.down, b545.down, b546.down, b547.down, b548.down, b550.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4424 : PLift (run s5 4424 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4426 : PLift (run s5 4426 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4428 : PLift (run s5 4428 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4430 : PLift (run s5 4430 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b553 : PLift (run s4 553 = true) := ⟨branch g4 s5 553 [0,2,4,6] (by decide +kernel) ⟨b4424.down, b4426.down, b4428.down, b4430.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4433 : PLift (run s5 4433 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4434 : PLift (run s5 4434 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4436 : PLift (run s5 4436 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4437 : PLift (run s5 4437 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4438 : PLift (run s5 4438 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b554 : PLift (run s4 554 = true) := ⟨branch g4 s5 554 [1,2,4,5,6] (by decide +kernel) ⟨b4433.down, b4434.down, b4436.down, b4437.down, b4438.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4444 : PLift (run s5 4444 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b35562 : PLift (run s6 35562 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b35563 : PLift (run s6 35563 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b35564 : PLift (run s6 35564 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b35565 : PLift (run s6 35565 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4445 : PLift (run s5 4445 = true) := ⟨branch g5 s6 4445 [2,3,4,5] (by decide +kernel) ⟨b35562.down, b35563.down, b35564.down, b35565.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b555 : PLift (run s4 555 = true) := ⟨branch g4 s5 555 [4,5] (by decide +kernel) ⟨b4444.down, b4445.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4449 : PLift (run s5 4449 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4452 : PLift (run s5 4452 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b556 : PLift (run s4 556 = true) := ⟨branch g4 s5 556 [1,4] (by decide +kernel) ⟨b4449.down, b4452.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4464 : PLift (run s5 4464 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4465 : PLift (run s5 4465 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4468 : PLift (run s5 4468 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4469 : PLift (run s5 4469 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4470 : PLift (run s5 4470 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b558 : PLift (run s4 558 = true) := ⟨branch g4 s5 558 [0,1,4,5,6] (by decide +kernel) ⟨b4464.down, b4465.down, b4468.down, b4469.down, b4470.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b69 : PLift (run s3 69 = true) := ⟨branch g3 s4 69 [1,2,3,4,6] (by decide +kernel) ⟨b553.down, b554.down, b555.down, b556.down, b558.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b8 : PLift (run s2 8 = true) := ⟨branch g2 s3 8 [0,1,2,4,5] (by decide +kernel) ⟨b64.down, b65.down, b66.down, b68.down, b69.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4609 : PLift (run s5 4609 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4610 : PLift (run s5 4610 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4612 : PLift (run s5 4612 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4613 : PLift (run s5 4613 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4614 : PLift (run s5 4614 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b576 : PLift (run s4 576 = true) := ⟨branch g4 s5 576 [1,2,4,5,6] (by decide +kernel) ⟨b4609.down, b4610.down, b4612.down, b4613.down, b4614.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4616 : PLift (run s5 4616 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4617 : PLift (run s5 4617 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4618 : PLift (run s5 4618 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4619 : PLift (run s5 4619 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b36960 : PLift (run s6 36960 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b36961 : PLift (run s6 36961 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b36963 : PLift (run s6 36963 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b36964 : PLift (run s6 36964 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b36965 : PLift (run s6 36965 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4620 : PLift (run s5 4620 = true) := ⟨branch g5 s6 4620 [0,1,3,4,5] (by decide +kernel) ⟨b36960.down, b36961.down, b36963.down, b36964.down, b36965.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4621 : PLift (run s5 4621 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4622 : PLift (run s5 4622 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b577 : PLift (run s4 577 = true) := ⟨branch g4 s5 577 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b4616.down, b4617.down, b4618.down, b4619.down, b4620.down, b4621.down, b4622.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b36992 : PLift (run s6 36992 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b36993 : PLift (run s6 36993 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b36995 : PLift (run s6 36995 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b36996 : PLift (run s6 36996 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4624 : PLift (run s5 4624 = true) := ⟨branch g5 s6 4624 [0,1,3,4] (by decide +kernel) ⟨b36992.down, b36993.down, b36995.down, b36996.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37000 : PLift (run s6 37000 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37001 : PLift (run s6 37001 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37003 : PLift (run s6 37003 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37004 : PLift (run s6 37004 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37005 : PLift (run s6 37005 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4625 : PLift (run s5 4625 = true) := ⟨branch g5 s6 4625 [0,1,3,4,5] (by decide +kernel) ⟨b37000.down, b37001.down, b37003.down, b37004.down, b37005.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4626 : PLift (run s5 4626 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37016 : PLift (run s6 37016 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37017 : PLift (run s6 37017 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37020 : PLift (run s6 37020 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37021 : PLift (run s6 37021 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4627 : PLift (run s5 4627 = true) := ⟨branch g5 s6 4627 [0,1,4,5] (by decide +kernel) ⟨b37016.down, b37017.down, b37020.down, b37021.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37024 : PLift (run s6 37024 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37025 : PLift (run s6 37025 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37027 : PLift (run s6 37027 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37028 : PLift (run s6 37028 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37029 : PLift (run s6 37029 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4628 : PLift (run s5 4628 = true) := ⟨branch g5 s6 4628 [0,1,3,4,5] (by decide +kernel) ⟨b37024.down, b37025.down, b37027.down, b37028.down, b37029.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4630 : PLift (run s5 4630 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b578 : PLift (run s4 578 = true) := ⟨branch g4 s5 578 [0,1,2,3,4,6] (by decide +kernel) ⟨b4624.down, b4625.down, b4626.down, b4627.down, b4628.down, b4630.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4632 : PLift (run s5 4632 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4633 : PLift (run s5 4633 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4634 : PLift (run s5 4634 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4635 : PLift (run s5 4635 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4636 : PLift (run s5 4636 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4638 : PLift (run s5 4638 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b579 : PLift (run s4 579 = true) := ⟨branch g4 s5 579 [0,1,2,3,4,6] (by decide +kernel) ⟨b4632.down, b4633.down, b4634.down, b4635.down, b4636.down, b4638.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4648 : PLift (run s5 4648 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4649 : PLift (run s5 4649 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4650 : PLift (run s5 4650 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4651 : PLift (run s5 4651 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4652 : PLift (run s5 4652 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4653 : PLift (run s5 4653 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4654 : PLift (run s5 4654 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b581 : PLift (run s4 581 = true) := ⟨branch g4 s5 581 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b4648.down, b4649.down, b4650.down, b4651.down, b4652.down, b4653.down, b4654.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4656 : PLift (run s5 4656 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4657 : PLift (run s5 4657 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4658 : PLift (run s5 4658 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4659 : PLift (run s5 4659 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4661 : PLift (run s5 4661 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b582 : PLift (run s4 582 = true) := ⟨branch g4 s5 582 [0,1,2,3,5] (by decide +kernel) ⟨b4656.down, b4657.down, b4658.down, b4659.down, b4661.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b72 : PLift (run s3 72 = true) := ⟨branch g3 s4 72 [0,1,2,3,5,6] (by decide +kernel) ⟨b576.down, b577.down, b578.down, b579.down, b581.down, b582.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37376 : PLift (run s6 37376 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37377 : PLift (run s6 37377 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37378 : PLift (run s6 37378 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37379 : PLift (run s6 37379 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37380 : PLift (run s6 37380 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37382 : PLift (run s6 37382 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4672 : PLift (run s5 4672 = true) := ⟨branch g5 s6 4672 [0,1,2,3,4,6] (by decide +kernel) ⟨b37376.down, b37377.down, b37378.down, b37379.down, b37380.down, b37382.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37384 : PLift (run s6 37384 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37385 : PLift (run s6 37385 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37386 : PLift (run s6 37386 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37387 : PLift (run s6 37387 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37388 : PLift (run s6 37388 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37389 : PLift (run s6 37389 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37390 : PLift (run s6 37390 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4673 : PLift (run s5 4673 = true) := ⟨branch g5 s6 4673 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b37384.down, b37385.down, b37386.down, b37387.down, b37388.down, b37389.down, b37390.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4674 : PLift (run s5 4674 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4675 : PLift (run s5 4675 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4676 : PLift (run s5 4676 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4677 : PLift (run s5 4677 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b584 : PLift (run s4 584 = true) := ⟨branch g4 s5 584 [0,1,2,3,4,5] (by decide +kernel) ⟨b4672.down, b4673.down, b4674.down, b4675.down, b4676.down, b4677.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37440 : PLift (run s6 37440 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37441 : PLift (run s6 37441 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37442 : PLift (run s6 37442 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37443 : PLift (run s6 37443 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37444 : PLift (run s6 37444 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37445 : PLift (run s6 37445 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b37446 : PLift (run s6 37446 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4680 : PLift (run s5 4680 = true) := ⟨branch g5 s6 4680 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b37440.down, b37441.down, b37442.down, b37443.down, b37444.down, b37445.down, b37446.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4681 : PLift (run s5 4681 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4682 : PLift (run s5 4682 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4683 : PLift (run s5 4683 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4684 : PLift (run s5 4684 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4686 : PLift (run s5 4686 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b585 : PLift (run s4 585 = true) := ⟨branch g4 s5 585 [0,1,2,3,4,6] (by decide +kernel) ⟨b4680.down, b4681.down, b4682.down, b4683.down, b4684.down, b4686.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4688 : PLift (run s5 4688 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4689 : PLift (run s5 4689 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4690 : PLift (run s5 4690 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4691 : PLift (run s5 4691 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4692 : PLift (run s5 4692 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4693 : PLift (run s5 4693 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4694 : PLift (run s5 4694 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b586 : PLift (run s4 586 = true) := ⟨branch g4 s5 586 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b4688.down, b4689.down, b4690.down, b4691.down, b4692.down, b4693.down, b4694.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4696 : PLift (run s5 4696 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4697 : PLift (run s5 4697 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4698 : PLift (run s5 4698 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4699 : PLift (run s5 4699 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4700 : PLift (run s5 4700 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4702 : PLift (run s5 4702 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b587 : PLift (run s4 587 = true) := ⟨branch g4 s5 587 [0,1,2,3,4,6] (by decide +kernel) ⟨b4696.down, b4697.down, b4698.down, b4699.down, b4700.down, b4702.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4704 : PLift (run s5 4704 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4705 : PLift (run s5 4705 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4706 : PLift (run s5 4706 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4707 : PLift (run s5 4707 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4708 : PLift (run s5 4708 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4709 : PLift (run s5 4709 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b588 : PLift (run s4 588 = true) := ⟨branch g4 s5 588 [0,1,2,3,4,5] (by decide +kernel) ⟨b4704.down, b4705.down, b4706.down, b4707.down, b4708.down, b4709.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4712 : PLift (run s5 4712 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4713 : PLift (run s5 4713 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4714 : PLift (run s5 4714 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4716 : PLift (run s5 4716 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4717 : PLift (run s5 4717 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4718 : PLift (run s5 4718 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b589 : PLift (run s4 589 = true) := ⟨branch g4 s5 589 [0,1,2,4,5,6] (by decide +kernel) ⟨b4712.down, b4713.down, b4714.down, b4716.down, b4717.down, b4718.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b590 : PLift (run s4 590 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b73 : PLift (run s3 73 = true) := ⟨branch g3 s4 73 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b584.down, b585.down, b586.down, b587.down, b588.down, b589.down, b590.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4737 : PLift (run s5 4737 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4738 : PLift (run s5 4738 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4739 : PLift (run s5 4739 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4740 : PLift (run s5 4740 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4742 : PLift (run s5 4742 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b592 : PLift (run s4 592 = true) := ⟨branch g4 s5 592 [1,2,3,4,6] (by decide +kernel) ⟨b4737.down, b4738.down, b4739.down, b4740.down, b4742.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4744 : PLift (run s5 4744 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4745 : PLift (run s5 4745 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4746 : PLift (run s5 4746 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4747 : PLift (run s5 4747 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4748 : PLift (run s5 4748 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4750 : PLift (run s5 4750 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b593 : PLift (run s4 593 = true) := ⟨branch g4 s5 593 [0,1,2,3,4,6] (by decide +kernel) ⟨b4744.down, b4745.down, b4746.down, b4747.down, b4748.down, b4750.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b594 : PLift (run s4 594 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b595 : PLift (run s4 595 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b596 : PLift (run s4 596 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b597 : PLift (run s4 597 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b598 : PLift (run s4 598 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b74 : PLift (run s3 74 = true) := ⟨branch g3 s4 74 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b592.down, b593.down, b594.down, b595.down, b596.down, b597.down, b598.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4809 : PLift (run s5 4809 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4810 : PLift (run s5 4810 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4812 : PLift (run s5 4812 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4813 : PLift (run s5 4813 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4814 : PLift (run s5 4814 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b601 : PLift (run s4 601 = true) := ⟨branch g4 s5 601 [1,2,4,5,6] (by decide +kernel) ⟨b4809.down, b4810.down, b4812.down, b4813.down, b4814.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4817 : PLift (run s5 4817 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4818 : PLift (run s5 4818 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4819 : PLift (run s5 4819 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4820 : PLift (run s5 4820 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4821 : PLift (run s5 4821 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4822 : PLift (run s5 4822 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b602 : PLift (run s4 602 = true) := ⟨branch g4 s5 602 [1,2,3,4,5,6] (by decide +kernel) ⟨b4817.down, b4818.down, b4819.down, b4820.down, b4821.down, b4822.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b603 : PLift (run s4 603 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b604 : PLift (run s4 604 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b605 : PLift (run s4 605 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b606 : PLift (run s4 606 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b75 : PLift (run s3 75 = true) := ⟨branch g3 s4 75 [1,2,3,4,5,6] (by decide +kernel) ⟨b601.down, b602.down, b603.down, b604.down, b605.down, b606.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4872 : PLift (run s5 4872 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4873 : PLift (run s5 4873 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4874 : PLift (run s5 4874 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4875 : PLift (run s5 4875 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4876 : PLift (run s5 4876 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4877 : PLift (run s5 4877 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4878 : PLift (run s5 4878 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b609 : PLift (run s4 609 = true) := ⟨branch g4 s5 609 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b4872.down, b4873.down, b4874.down, b4875.down, b4876.down, b4877.down, b4878.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4880 : PLift (run s5 4880 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4881 : PLift (run s5 4881 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4882 : PLift (run s5 4882 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4883 : PLift (run s5 4883 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4884 : PLift (run s5 4884 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4885 : PLift (run s5 4885 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4886 : PLift (run s5 4886 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b610 : PLift (run s4 610 = true) := ⟨branch g4 s5 610 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b4880.down, b4881.down, b4882.down, b4883.down, b4884.down, b4885.down, b4886.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b611 : PLift (run s4 611 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4896 : PLift (run s5 4896 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4897 : PLift (run s5 4897 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4898 : PLift (run s5 4898 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4900 : PLift (run s5 4900 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4901 : PLift (run s5 4901 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4902 : PLift (run s5 4902 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b612 : PLift (run s4 612 = true) := ⟨branch g4 s5 612 [0,1,2,4,5,6] (by decide +kernel) ⟨b4896.down, b4897.down, b4898.down, b4900.down, b4901.down, b4902.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4904 : PLift (run s5 4904 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4905 : PLift (run s5 4905 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4906 : PLift (run s5 4906 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4907 : PLift (run s5 4907 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4908 : PLift (run s5 4908 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4910 : PLift (run s5 4910 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b613 : PLift (run s4 613 = true) := ⟨branch g4 s5 613 [0,1,2,3,4,6] (by decide +kernel) ⟨b4904.down, b4905.down, b4906.down, b4907.down, b4908.down, b4910.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b614 : PLift (run s4 614 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b76 : PLift (run s3 76 = true) := ⟨branch g3 s4 76 [1,2,3,4,5,6] (by decide +kernel) ⟨b609.down, b610.down, b611.down, b612.down, b613.down, b614.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4928 : PLift (run s5 4928 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4929 : PLift (run s5 4929 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4931 : PLift (run s5 4931 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4932 : PLift (run s5 4932 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4934 : PLift (run s5 4934 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b616 : PLift (run s4 616 = true) := ⟨branch g4 s5 616 [0,1,3,4,6] (by decide +kernel) ⟨b4928.down, b4929.down, b4931.down, b4932.down, b4934.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4936 : PLift (run s5 4936 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4937 : PLift (run s5 4937 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4938 : PLift (run s5 4938 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4939 : PLift (run s5 4939 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4940 : PLift (run s5 4940 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4942 : PLift (run s5 4942 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b617 : PLift (run s4 617 = true) := ⟨branch g4 s5 617 [0,1,2,3,4,6] (by decide +kernel) ⟨b4936.down, b4937.down, b4938.down, b4939.down, b4940.down, b4942.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4944 : PLift (run s5 4944 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4945 : PLift (run s5 4945 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4946 : PLift (run s5 4946 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4947 : PLift (run s5 4947 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4948 : PLift (run s5 4948 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4950 : PLift (run s5 4950 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b618 : PLift (run s4 618 = true) := ⟨branch g4 s5 618 [0,1,2,3,4,6] (by decide +kernel) ⟨b4944.down, b4945.down, b4946.down, b4947.down, b4948.down, b4950.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4952 : PLift (run s5 4952 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4953 : PLift (run s5 4953 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4954 : PLift (run s5 4954 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4955 : PLift (run s5 4955 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4956 : PLift (run s5 4956 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4958 : PLift (run s5 4958 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b619 : PLift (run s4 619 = true) := ⟨branch g4 s5 619 [0,1,2,3,4,6] (by decide +kernel) ⟨b4952.down, b4953.down, b4954.down, b4955.down, b4956.down, b4958.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b620 : PLift (run s4 620 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4968 : PLift (run s5 4968 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4969 : PLift (run s5 4969 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4970 : PLift (run s5 4970 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4971 : PLift (run s5 4971 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4972 : PLift (run s5 4972 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4974 : PLift (run s5 4974 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b621 : PLift (run s4 621 = true) := ⟨branch g4 s5 621 [0,1,2,3,4,6] (by decide +kernel) ⟨b4968.down, b4969.down, b4970.down, b4971.down, b4972.down, b4974.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b77 : PLift (run s3 77 = true) := ⟨branch g3 s4 77 [0,1,2,3,4,5] (by decide +kernel) ⟨b616.down, b617.down, b618.down, b619.down, b620.down, b621.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4994 : PLift (run s5 4994 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4995 : PLift (run s5 4995 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4996 : PLift (run s5 4996 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b4998 : PLift (run s5 4998 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b624 : PLift (run s4 624 = true) := ⟨branch g4 s5 624 [2,3,4,6] (by decide +kernel) ⟨b4994.down, b4995.down, b4996.down, b4998.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5001 : PLift (run s5 5001 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5002 : PLift (run s5 5002 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5003 : PLift (run s5 5003 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5004 : PLift (run s5 5004 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5006 : PLift (run s5 5006 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b625 : PLift (run s4 625 = true) := ⟨branch g4 s5 625 [1,2,3,4,6] (by decide +kernel) ⟨b5001.down, b5002.down, b5003.down, b5004.down, b5006.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5017 : PLift (run s5 5017 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5018 : PLift (run s5 5018 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5019 : PLift (run s5 5019 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5020 : PLift (run s5 5020 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5022 : PLift (run s5 5022 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b627 : PLift (run s4 627 = true) := ⟨branch g4 s5 627 [1,2,3,4,6] (by decide +kernel) ⟨b5017.down, b5018.down, b5019.down, b5020.down, b5022.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b628 : PLift (run s4 628 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5033 : PLift (run s5 5033 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5034 : PLift (run s5 5034 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5035 : PLift (run s5 5035 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5036 : PLift (run s5 5036 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5038 : PLift (run s5 5038 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b629 : PLift (run s4 629 = true) := ⟨branch g4 s5 629 [1,2,3,4,6] (by decide +kernel) ⟨b5033.down, b5034.down, b5035.down, b5036.down, b5038.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b78 : PLift (run s3 78 = true) := ⟨branch g3 s4 78 [0,1,3,4,5] (by decide +kernel) ⟨b624.down, b625.down, b627.down, b628.down, b629.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b9 : PLift (run s2 9 = true) := ⟨branch g2 s3 9 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b72.down, b73.down, b74.down, b75.down, b76.down, b77.down, b78.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5129 : PLift (run s5 5129 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5130 : PLift (run s5 5130 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5131 : PLift (run s5 5131 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5132 : PLift (run s5 5132 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5133 : PLift (run s5 5133 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5134 : PLift (run s5 5134 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b641 : PLift (run s4 641 = true) := ⟨branch g4 s5 641 [1,2,3,4,5,6] (by decide +kernel) ⟨b5129.down, b5130.down, b5131.down, b5132.down, b5133.down, b5134.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5145 : PLift (run s5 5145 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5146 : PLift (run s5 5146 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5148 : PLift (run s5 5148 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5149 : PLift (run s5 5149 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5150 : PLift (run s5 5150 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b643 : PLift (run s4 643 = true) := ⟨branch g4 s5 643 [1,2,4,5,6] (by decide +kernel) ⟨b5145.down, b5146.down, b5148.down, b5149.down, b5150.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5153 : PLift (run s5 5153 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5154 : PLift (run s5 5154 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5155 : PLift (run s5 5155 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5156 : PLift (run s5 5156 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5157 : PLift (run s5 5157 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5158 : PLift (run s5 5158 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b644 : PLift (run s4 644 = true) := ⟨branch g4 s5 644 [1,2,3,4,5,6] (by decide +kernel) ⟨b5153.down, b5154.down, b5155.down, b5156.down, b5157.down, b5158.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b645 : PLift (run s4 645 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5169 : PLift (run s5 5169 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5170 : PLift (run s5 5170 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5171 : PLift (run s5 5171 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5172 : PLift (run s5 5172 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5173 : PLift (run s5 5173 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5174 : PLift (run s5 5174 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b646 : PLift (run s4 646 = true) := ⟨branch g4 s5 646 [1,2,3,4,5,6] (by decide +kernel) ⟨b5169.down, b5170.down, b5171.down, b5172.down, b5173.down, b5174.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b80 : PLift (run s3 80 = true) := ⟨branch g3 s4 80 [1,3,4,5,6] (by decide +kernel) ⟨b641.down, b643.down, b644.down, b645.down, b646.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5184 : PLift (run s5 5184 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5185 : PLift (run s5 5185 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5186 : PLift (run s5 5186 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5187 : PLift (run s5 5187 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5188 : PLift (run s5 5188 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5189 : PLift (run s5 5189 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b648 : PLift (run s4 648 = true) := ⟨branch g4 s5 648 [0,1,2,3,4,5] (by decide +kernel) ⟨b5184.down, b5185.down, b5186.down, b5187.down, b5188.down, b5189.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5192 : PLift (run s5 5192 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b41544 : PLift (run s6 41544 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b41545 : PLift (run s6 41545 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b41546 : PLift (run s6 41546 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b41547 : PLift (run s6 41547 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b41548 : PLift (run s6 41548 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b41549 : PLift (run s6 41549 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b41550 : PLift (run s6 41550 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5193 : PLift (run s5 5193 = true) := ⟨branch g5 s6 5193 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b41544.down, b41545.down, b41546.down, b41547.down, b41548.down, b41549.down, b41550.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5194 : PLift (run s5 5194 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5196 : PLift (run s5 5196 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5197 : PLift (run s5 5197 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b649 : PLift (run s4 649 = true) := ⟨branch g4 s5 649 [0,1,2,4,5] (by decide +kernel) ⟨b5192.down, b5193.down, b5194.down, b5196.down, b5197.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5200 : PLift (run s5 5200 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5201 : PLift (run s5 5201 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5202 : PLift (run s5 5202 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5203 : PLift (run s5 5203 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5204 : PLift (run s5 5204 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5205 : PLift (run s5 5205 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b650 : PLift (run s4 650 = true) := ⟨branch g4 s5 650 [0,1,2,3,4,5] (by decide +kernel) ⟨b5200.down, b5201.down, b5202.down, b5203.down, b5204.down, b5205.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5208 : PLift (run s5 5208 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5209 : PLift (run s5 5209 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5210 : PLift (run s5 5210 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5212 : PLift (run s5 5212 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5213 : PLift (run s5 5213 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b651 : PLift (run s4 651 = true) := ⟨branch g4 s5 651 [0,1,2,4,5] (by decide +kernel) ⟨b5208.down, b5209.down, b5210.down, b5212.down, b5213.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5216 : PLift (run s5 5216 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5217 : PLift (run s5 5217 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5218 : PLift (run s5 5218 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5219 : PLift (run s5 5219 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5220 : PLift (run s5 5220 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5221 : PLift (run s5 5221 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b652 : PLift (run s4 652 = true) := ⟨branch g4 s5 652 [0,1,2,3,4,5] (by decide +kernel) ⟨b5216.down, b5217.down, b5218.down, b5219.down, b5220.down, b5221.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5224 : PLift (run s5 5224 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5225 : PLift (run s5 5225 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5226 : PLift (run s5 5226 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5228 : PLift (run s5 5228 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5229 : PLift (run s5 5229 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b653 : PLift (run s4 653 = true) := ⟨branch g4 s5 653 [0,1,2,4,5] (by decide +kernel) ⟨b5224.down, b5225.down, b5226.down, b5228.down, b5229.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5232 : PLift (run s5 5232 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5233 : PLift (run s5 5233 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5234 : PLift (run s5 5234 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5235 : PLift (run s5 5235 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5236 : PLift (run s5 5236 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5237 : PLift (run s5 5237 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b654 : PLift (run s4 654 = true) := ⟨branch g4 s5 654 [0,1,2,3,4,5] (by decide +kernel) ⟨b5232.down, b5233.down, b5234.down, b5235.down, b5236.down, b5237.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b81 : PLift (run s3 81 = true) := ⟨branch g3 s4 81 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b648.down, b649.down, b650.down, b651.down, b652.down, b653.down, b654.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5249 : PLift (run s5 5249 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5250 : PLift (run s5 5250 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5252 : PLift (run s5 5252 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5254 : PLift (run s5 5254 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b656 : PLift (run s4 656 = true) := ⟨branch g4 s5 656 [1,2,4,6] (by decide +kernel) ⟨b5249.down, b5250.down, b5252.down, b5254.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5257 : PLift (run s5 5257 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5258 : PLift (run s5 5258 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5259 : PLift (run s5 5259 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5260 : PLift (run s5 5260 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5262 : PLift (run s5 5262 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b657 : PLift (run s4 657 = true) := ⟨branch g4 s5 657 [1,2,3,4,6] (by decide +kernel) ⟨b5257.down, b5258.down, b5259.down, b5260.down, b5262.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5265 : PLift (run s5 5265 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5266 : PLift (run s5 5266 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5267 : PLift (run s5 5267 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5268 : PLift (run s5 5268 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5270 : PLift (run s5 5270 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b658 : PLift (run s4 658 = true) := ⟨branch g4 s5 658 [1,2,3,4,6] (by decide +kernel) ⟨b5265.down, b5266.down, b5267.down, b5268.down, b5270.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5273 : PLift (run s5 5273 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5274 : PLift (run s5 5274 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5276 : PLift (run s5 5276 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5278 : PLift (run s5 5278 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b659 : PLift (run s4 659 = true) := ⟨branch g4 s5 659 [1,2,4,6] (by decide +kernel) ⟨b5273.down, b5274.down, b5276.down, b5278.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5281 : PLift (run s5 5281 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5282 : PLift (run s5 5282 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5283 : PLift (run s5 5283 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5284 : PLift (run s5 5284 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5286 : PLift (run s5 5286 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b660 : PLift (run s4 660 = true) := ⟨branch g4 s5 660 [1,2,3,4,6] (by decide +kernel) ⟨b5281.down, b5282.down, b5283.down, b5284.down, b5286.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b661 : PLift (run s4 661 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5297 : PLift (run s5 5297 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5298 : PLift (run s5 5298 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5299 : PLift (run s5 5299 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5300 : PLift (run s5 5300 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5302 : PLift (run s5 5302 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b662 : PLift (run s4 662 = true) := ⟨branch g4 s5 662 [1,2,3,4,6] (by decide +kernel) ⟨b5297.down, b5298.down, b5299.down, b5300.down, b5302.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b82 : PLift (run s3 82 = true) := ⟨branch g3 s4 82 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b656.down, b657.down, b658.down, b659.down, b660.down, b661.down, b662.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b665 : PLift (run s4 665 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5328 : PLift (run s5 5328 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5329 : PLift (run s5 5329 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5330 : PLift (run s5 5330 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5331 : PLift (run s5 5331 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5334 : PLift (run s5 5334 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b666 : PLift (run s4 666 = true) := ⟨branch g4 s5 666 [0,1,2,3,6] (by decide +kernel) ⟨b5328.down, b5329.down, b5330.down, b5331.down, b5334.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b667 : PLift (run s4 667 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b668 : PLift (run s4 668 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b669 : PLift (run s4 669 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b670 : PLift (run s4 670 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b83 : PLift (run s3 83 = true) := ⟨branch g3 s4 83 [1,2,3,4,5,6] (by decide +kernel) ⟨b665.down, b666.down, b667.down, b668.down, b669.down, b670.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5376 : PLift (run s5 5376 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5377 : PLift (run s5 5377 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5378 : PLift (run s5 5378 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5380 : PLift (run s5 5380 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5381 : PLift (run s5 5381 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5382 : PLift (run s5 5382 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b672 : PLift (run s4 672 = true) := ⟨branch g4 s5 672 [0,1,2,4,5,6] (by decide +kernel) ⟨b5376.down, b5377.down, b5378.down, b5380.down, b5381.down, b5382.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5384 : PLift (run s5 5384 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5385 : PLift (run s5 5385 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5386 : PLift (run s5 5386 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5388 : PLift (run s5 5388 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5389 : PLift (run s5 5389 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5390 : PLift (run s5 5390 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b673 : PLift (run s4 673 = true) := ⟨branch g4 s5 673 [0,1,2,4,5,6] (by decide +kernel) ⟨b5384.down, b5385.down, b5386.down, b5388.down, b5389.down, b5390.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b674 : PLift (run s4 674 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b675 : PLift (run s4 675 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5408 : PLift (run s5 5408 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5409 : PLift (run s5 5409 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5410 : PLift (run s5 5410 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5412 : PLift (run s5 5412 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5413 : PLift (run s5 5413 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5414 : PLift (run s5 5414 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b676 : PLift (run s4 676 = true) := ⟨branch g4 s5 676 [0,1,2,4,5,6] (by decide +kernel) ⟨b5408.down, b5409.down, b5410.down, b5412.down, b5413.down, b5414.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b677 : PLift (run s4 677 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b678 : PLift (run s4 678 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b84 : PLift (run s3 84 = true) := ⟨branch g3 s4 84 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b672.down, b673.down, b674.down, b675.down, b676.down, b677.down, b678.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5440 : PLift (run s5 5440 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5441 : PLift (run s5 5441 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5443 : PLift (run s5 5443 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5444 : PLift (run s5 5444 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5445 : PLift (run s5 5445 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5446 : PLift (run s5 5446 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b680 : PLift (run s4 680 = true) := ⟨branch g4 s5 680 [0,1,3,4,5,6] (by decide +kernel) ⟨b5440.down, b5441.down, b5443.down, b5444.down, b5445.down, b5446.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5448 : PLift (run s5 5448 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5449 : PLift (run s5 5449 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5451 : PLift (run s5 5451 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5452 : PLift (run s5 5452 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5453 : PLift (run s5 5453 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5454 : PLift (run s5 5454 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b681 : PLift (run s4 681 = true) := ⟨branch g4 s5 681 [0,1,3,4,5,6] (by decide +kernel) ⟨b5448.down, b5449.down, b5451.down, b5452.down, b5453.down, b5454.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5464 : PLift (run s5 5464 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5465 : PLift (run s5 5465 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5468 : PLift (run s5 5468 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5469 : PLift (run s5 5469 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5470 : PLift (run s5 5470 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b683 : PLift (run s4 683 = true) := ⟨branch g4 s5 683 [0,1,4,5,6] (by decide +kernel) ⟨b5464.down, b5465.down, b5468.down, b5469.down, b5470.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5472 : PLift (run s5 5472 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5473 : PLift (run s5 5473 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5476 : PLift (run s5 5476 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5477 : PLift (run s5 5477 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5478 : PLift (run s5 5478 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b684 : PLift (run s4 684 = true) := ⟨branch g4 s5 684 [0,1,4,5,6] (by decide +kernel) ⟨b5472.down, b5473.down, b5476.down, b5477.down, b5478.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b85 : PLift (run s3 85 = true) := ⟨branch g3 s4 85 [0,1,3,4] (by decide +kernel) ⟨b680.down, b681.down, b683.down, b684.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5506 : PLift (run s5 5506 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5508 : PLift (run s5 5508 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5509 : PLift (run s5 5509 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5510 : PLift (run s5 5510 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b688 : PLift (run s4 688 = true) := ⟨branch g4 s5 688 [2,4,5,6] (by decide +kernel) ⟨b5506.down, b5508.down, b5509.down, b5510.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b689 : PLift (run s4 689 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b690 : PLift (run s4 690 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5530 : PLift (run s5 5530 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5532 : PLift (run s5 5532 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5533 : PLift (run s5 5533 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5534 : PLift (run s5 5534 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b691 : PLift (run s4 691 = true) := ⟨branch g4 s5 691 [2,4,5,6] (by decide +kernel) ⟨b5530.down, b5532.down, b5533.down, b5534.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b692 : PLift (run s4 692 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b693 : PLift (run s4 693 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b694 : PLift (run s4 694 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b86 : PLift (run s3 86 = true) := ⟨branch g3 s4 86 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b688.down, b689.down, b690.down, b691.down, b692.down, b693.down, b694.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b10 : PLift (run s2 10 = true) := ⟨branch g2 s3 10 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b80.down, b81.down, b82.down, b83.down, b84.down, b85.down, b86.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5641 : PLift (run s5 5641 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5642 : PLift (run s5 5642 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5643 : PLift (run s5 5643 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5644 : PLift (run s5 5644 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5645 : PLift (run s5 5645 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5646 : PLift (run s5 5646 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b705 : PLift (run s4 705 = true) := ⟨branch g4 s5 705 [1,2,3,4,5,6] (by decide +kernel) ⟨b5641.down, b5642.down, b5643.down, b5644.down, b5645.down, b5646.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5648 : PLift (run s5 5648 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5650 : PLift (run s5 5650 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5651 : PLift (run s5 5651 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5652 : PLift (run s5 5652 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5653 : PLift (run s5 5653 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5654 : PLift (run s5 5654 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b706 : PLift (run s4 706 = true) := ⟨branch g4 s5 706 [0,2,3,4,5,6] (by decide +kernel) ⟨b5648.down, b5650.down, b5651.down, b5652.down, b5653.down, b5654.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5656 : PLift (run s5 5656 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5658 : PLift (run s5 5658 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5659 : PLift (run s5 5659 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5660 : PLift (run s5 5660 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5661 : PLift (run s5 5661 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5662 : PLift (run s5 5662 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b707 : PLift (run s4 707 = true) := ⟨branch g4 s5 707 [0,2,3,4,5,6] (by decide +kernel) ⟨b5656.down, b5658.down, b5659.down, b5660.down, b5661.down, b5662.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b708 : PLift (run s4 708 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5672 : PLift (run s5 5672 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5673 : PLift (run s5 5673 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5674 : PLift (run s5 5674 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5675 : PLift (run s5 5675 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5676 : PLift (run s5 5676 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5677 : PLift (run s5 5677 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5678 : PLift (run s5 5678 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b709 : PLift (run s4 709 = true) := ⟨branch g4 s5 709 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b5672.down, b5673.down, b5674.down, b5675.down, b5676.down, b5677.down, b5678.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b710 : PLift (run s4 710 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b88 : PLift (run s3 88 = true) := ⟨branch g3 s4 88 [1,2,3,4,5,6] (by decide +kernel) ⟨b705.down, b706.down, b707.down, b708.down, b709.down, b710.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b713 : PLift (run s4 713 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b714 : PLift (run s4 714 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b715 : PLift (run s4 715 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b716 : PLift (run s4 716 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b717 : PLift (run s4 717 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b718 : PLift (run s4 718 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b89 : PLift (run s3 89 = true) := ⟨branch g3 s4 89 [1,2,3,4,5,6] (by decide +kernel) ⟨b713.down, b714.down, b715.down, b716.down, b717.down, b718.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b721 : PLift (run s4 721 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5776 : PLift (run s5 5776 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5777 : PLift (run s5 5777 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5778 : PLift (run s5 5778 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5779 : PLift (run s5 5779 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5780 : PLift (run s5 5780 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5781 : PLift (run s5 5781 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5782 : PLift (run s5 5782 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b722 : PLift (run s4 722 = true) := ⟨branch g4 s5 722 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b5776.down, b5777.down, b5778.down, b5779.down, b5780.down, b5781.down, b5782.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5784 : PLift (run s5 5784 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5786 : PLift (run s5 5786 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5788 : PLift (run s5 5788 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5789 : PLift (run s5 5789 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5790 : PLift (run s5 5790 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b723 : PLift (run s4 723 = true) := ⟨branch g4 s5 723 [0,2,4,5,6] (by decide +kernel) ⟨b5784.down, b5786.down, b5788.down, b5789.down, b5790.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b724 : PLift (run s4 724 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5800 : PLift (run s5 5800 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5801 : PLift (run s5 5801 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5802 : PLift (run s5 5802 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5803 : PLift (run s5 5803 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5804 : PLift (run s5 5804 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5805 : PLift (run s5 5805 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5806 : PLift (run s5 5806 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b725 : PLift (run s4 725 = true) := ⟨branch g4 s5 725 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b5800.down, b5801.down, b5802.down, b5803.down, b5804.down, b5805.down, b5806.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b726 : PLift (run s4 726 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b90 : PLift (run s3 90 = true) := ⟨branch g3 s4 90 [1,2,3,4,5,6] (by decide +kernel) ⟨b721.down, b722.down, b723.down, b724.down, b725.down, b726.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b729 : PLift (run s4 729 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b730 : PLift (run s4 730 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5848 : PLift (run s5 5848 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5850 : PLift (run s5 5850 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5851 : PLift (run s5 5851 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5852 : PLift (run s5 5852 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5853 : PLift (run s5 5853 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5854 : PLift (run s5 5854 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b731 : PLift (run s4 731 = true) := ⟨branch g4 s5 731 [0,2,3,4,5,6] (by decide +kernel) ⟨b5848.down, b5850.down, b5851.down, b5852.down, b5853.down, b5854.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b732 : PLift (run s4 732 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b733 : PLift (run s4 733 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b734 : PLift (run s4 734 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b91 : PLift (run s3 91 = true) := ⟨branch g3 s4 91 [1,2,3,4,5,6] (by decide +kernel) ⟨b729.down, b730.down, b731.down, b732.down, b733.down, b734.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5896 : PLift (run s5 5896 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5897 : PLift (run s5 5897 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5898 : PLift (run s5 5898 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5900 : PLift (run s5 5900 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5901 : PLift (run s5 5901 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5902 : PLift (run s5 5902 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b737 : PLift (run s4 737 = true) := ⟨branch g4 s5 737 [0,1,2,4,5,6] (by decide +kernel) ⟨b5896.down, b5897.down, b5898.down, b5900.down, b5901.down, b5902.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5912 : PLift (run s5 5912 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5914 : PLift (run s5 5914 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5915 : PLift (run s5 5915 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5916 : PLift (run s5 5916 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5917 : PLift (run s5 5917 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5918 : PLift (run s5 5918 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b739 : PLift (run s4 739 = true) := ⟨branch g4 s5 739 [0,2,3,4,5,6] (by decide +kernel) ⟨b5912.down, b5914.down, b5915.down, b5916.down, b5917.down, b5918.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b740 : PLift (run s4 740 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5928 : PLift (run s5 5928 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5930 : PLift (run s5 5930 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5931 : PLift (run s5 5931 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5932 : PLift (run s5 5932 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5933 : PLift (run s5 5933 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5934 : PLift (run s5 5934 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b741 : PLift (run s4 741 = true) := ⟨branch g4 s5 741 [0,2,3,4,5,6] (by decide +kernel) ⟨b5928.down, b5930.down, b5931.down, b5932.down, b5933.down, b5934.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b92 : PLift (run s3 92 = true) := ⟨branch g3 s4 92 [1,3,4,5] (by decide +kernel) ⟨b737.down, b739.down, b740.down, b741.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5960 : PLift (run s5 5960 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5961 : PLift (run s5 5961 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5963 : PLift (run s5 5963 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5964 : PLift (run s5 5964 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5965 : PLift (run s5 5965 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5966 : PLift (run s5 5966 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b745 : PLift (run s4 745 = true) := ⟨branch g4 s5 745 [0,1,3,4,5,6] (by decide +kernel) ⟨b5960.down, b5961.down, b5963.down, b5964.down, b5965.down, b5966.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b746 : PLift (run s4 746 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b747 : PLift (run s4 747 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5992 : PLift (run s5 5992 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5993 : PLift (run s5 5993 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5994 : PLift (run s5 5994 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5995 : PLift (run s5 5995 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5996 : PLift (run s5 5996 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5997 : PLift (run s5 5997 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b5998 : PLift (run s5 5998 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b749 : PLift (run s4 749 = true) := ⟨branch g4 s5 749 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b5992.down, b5993.down, b5994.down, b5995.down, b5996.down, b5997.down, b5998.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b750 : PLift (run s4 750 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b93 : PLift (run s3 93 = true) := ⟨branch g3 s4 93 [1,2,3,5,6] (by decide +kernel) ⟨b745.down, b746.down, b747.down, b749.down, b750.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b753 : PLift (run s4 753 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b754 : PLift (run s4 754 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b755 : PLift (run s4 755 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b756 : PLift (run s4 756 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b757 : PLift (run s4 757 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b758 : PLift (run s4 758 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b94 : PLift (run s3 94 = true) := ⟨branch g3 s4 94 [1,2,3,4,5,6] (by decide +kernel) ⟨b753.down, b754.down, b755.down, b756.down, b757.down, b758.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b11 : PLift (run s2 11 = true) := ⟨branch g2 s3 11 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b88.down, b89.down, b90.down, b91.down, b92.down, b93.down, b94.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6208 : PLift (run s5 6208 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6209 : PLift (run s5 6209 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6210 : PLift (run s5 6210 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6211 : PLift (run s5 6211 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6212 : PLift (run s5 6212 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6213 : PLift (run s5 6213 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6214 : PLift (run s5 6214 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b776 : PLift (run s4 776 = true) := ⟨branch g4 s5 776 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6208.down, b6209.down, b6210.down, b6211.down, b6212.down, b6213.down, b6214.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6216 : PLift (run s5 6216 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6217 : PLift (run s5 6217 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6218 : PLift (run s5 6218 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6219 : PLift (run s5 6219 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6220 : PLift (run s5 6220 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6221 : PLift (run s5 6221 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b777 : PLift (run s4 777 = true) := ⟨branch g4 s5 777 [0,1,2,3,4,5] (by decide +kernel) ⟨b6216.down, b6217.down, b6218.down, b6219.down, b6220.down, b6221.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6224 : PLift (run s5 6224 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6225 : PLift (run s5 6225 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6226 : PLift (run s5 6226 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6227 : PLift (run s5 6227 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6228 : PLift (run s5 6228 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6229 : PLift (run s5 6229 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6230 : PLift (run s5 6230 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b778 : PLift (run s4 778 = true) := ⟨branch g4 s5 778 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6224.down, b6225.down, b6226.down, b6227.down, b6228.down, b6229.down, b6230.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6232 : PLift (run s5 6232 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6233 : PLift (run s5 6233 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6234 : PLift (run s5 6234 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6236 : PLift (run s5 6236 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6237 : PLift (run s5 6237 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b779 : PLift (run s4 779 = true) := ⟨branch g4 s5 779 [0,1,2,4,5] (by decide +kernel) ⟨b6232.down, b6233.down, b6234.down, b6236.down, b6237.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6240 : PLift (run s5 6240 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6241 : PLift (run s5 6241 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6242 : PLift (run s5 6242 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6243 : PLift (run s5 6243 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6244 : PLift (run s5 6244 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6245 : PLift (run s5 6245 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b780 : PLift (run s4 780 = true) := ⟨branch g4 s5 780 [0,1,2,3,4,5] (by decide +kernel) ⟨b6240.down, b6241.down, b6242.down, b6243.down, b6244.down, b6245.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6248 : PLift (run s5 6248 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6249 : PLift (run s5 6249 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6250 : PLift (run s5 6250 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6252 : PLift (run s5 6252 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6253 : PLift (run s5 6253 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b781 : PLift (run s4 781 = true) := ⟨branch g4 s5 781 [0,1,2,4,5] (by decide +kernel) ⟨b6248.down, b6249.down, b6250.down, b6252.down, b6253.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6256 : PLift (run s5 6256 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6257 : PLift (run s5 6257 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6258 : PLift (run s5 6258 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6259 : PLift (run s5 6259 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6260 : PLift (run s5 6260 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6261 : PLift (run s5 6261 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6262 : PLift (run s5 6262 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b782 : PLift (run s4 782 = true) := ⟨branch g4 s5 782 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6256.down, b6257.down, b6258.down, b6259.down, b6260.down, b6261.down, b6262.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b97 : PLift (run s3 97 = true) := ⟨branch g3 s4 97 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b776.down, b777.down, b778.down, b779.down, b780.down, b781.down, b782.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6272 : PLift (run s5 6272 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6273 : PLift (run s5 6273 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6274 : PLift (run s5 6274 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6275 : PLift (run s5 6275 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6276 : PLift (run s5 6276 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6277 : PLift (run s5 6277 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b784 : PLift (run s4 784 = true) := ⟨branch g4 s5 784 [0,1,2,3,4,5] (by decide +kernel) ⟨b6272.down, b6273.down, b6274.down, b6275.down, b6276.down, b6277.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6280 : PLift (run s5 6280 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6281 : PLift (run s5 6281 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6282 : PLift (run s5 6282 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6283 : PLift (run s5 6283 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6284 : PLift (run s5 6284 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6285 : PLift (run s5 6285 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6286 : PLift (run s5 6286 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b785 : PLift (run s4 785 = true) := ⟨branch g4 s5 785 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6280.down, b6281.down, b6282.down, b6283.down, b6284.down, b6285.down, b6286.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6288 : PLift (run s5 6288 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6289 : PLift (run s5 6289 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6290 : PLift (run s5 6290 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6291 : PLift (run s5 6291 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6292 : PLift (run s5 6292 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6293 : PLift (run s5 6293 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6294 : PLift (run s5 6294 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b786 : PLift (run s4 786 = true) := ⟨branch g4 s5 786 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6288.down, b6289.down, b6290.down, b6291.down, b6292.down, b6293.down, b6294.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6296 : PLift (run s5 6296 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6297 : PLift (run s5 6297 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6300 : PLift (run s5 6300 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6301 : PLift (run s5 6301 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b787 : PLift (run s4 787 = true) := ⟨branch g4 s5 787 [0,1,4,5] (by decide +kernel) ⟨b6296.down, b6297.down, b6300.down, b6301.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6304 : PLift (run s5 6304 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6305 : PLift (run s5 6305 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6306 : PLift (run s5 6306 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6307 : PLift (run s5 6307 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6308 : PLift (run s5 6308 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6310 : PLift (run s5 6310 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b788 : PLift (run s4 788 = true) := ⟨branch g4 s5 788 [0,1,2,3,4,6] (by decide +kernel) ⟨b6304.down, b6305.down, b6306.down, b6307.down, b6308.down, b6310.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6312 : PLift (run s5 6312 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6313 : PLift (run s5 6313 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6314 : PLift (run s5 6314 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6315 : PLift (run s5 6315 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6316 : PLift (run s5 6316 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6318 : PLift (run s5 6318 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b789 : PLift (run s4 789 = true) := ⟨branch g4 s5 789 [0,1,2,3,4,6] (by decide +kernel) ⟨b6312.down, b6313.down, b6314.down, b6315.down, b6316.down, b6318.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6320 : PLift (run s5 6320 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6321 : PLift (run s5 6321 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6322 : PLift (run s5 6322 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6323 : PLift (run s5 6323 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6324 : PLift (run s5 6324 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6325 : PLift (run s5 6325 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6326 : PLift (run s5 6326 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b790 : PLift (run s4 790 = true) := ⟨branch g4 s5 790 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6320.down, b6321.down, b6322.down, b6323.down, b6324.down, b6325.down, b6326.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b98 : PLift (run s3 98 = true) := ⟨branch g3 s4 98 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b784.down, b785.down, b786.down, b787.down, b788.down, b789.down, b790.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6344 : PLift (run s5 6344 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6345 : PLift (run s5 6345 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6346 : PLift (run s5 6346 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6348 : PLift (run s5 6348 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6349 : PLift (run s5 6349 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6350 : PLift (run s5 6350 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b793 : PLift (run s4 793 = true) := ⟨branch g4 s5 793 [0,1,2,4,5,6] (by decide +kernel) ⟨b6344.down, b6345.down, b6346.down, b6348.down, b6349.down, b6350.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6360 : PLift (run s5 6360 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6362 : PLift (run s5 6362 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6363 : PLift (run s5 6363 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6364 : PLift (run s5 6364 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6365 : PLift (run s5 6365 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b795 : PLift (run s4 795 = true) := ⟨branch g4 s5 795 [0,2,3,4,5] (by decide +kernel) ⟨b6360.down, b6362.down, b6363.down, b6364.down, b6365.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b796 : PLift (run s4 796 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6376 : PLift (run s5 6376 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6377 : PLift (run s5 6377 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6378 : PLift (run s5 6378 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6379 : PLift (run s5 6379 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6381 : PLift (run s5 6381 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6382 : PLift (run s5 6382 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b797 : PLift (run s4 797 = true) := ⟨branch g4 s5 797 [0,1,2,3,5,6] (by decide +kernel) ⟨b6376.down, b6377.down, b6378.down, b6379.down, b6381.down, b6382.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b99 : PLift (run s3 99 = true) := ⟨branch g3 s4 99 [1,3,4,5] (by decide +kernel) ⟨b793.down, b795.down, b796.down, b797.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6400 : PLift (run s5 6400 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6401 : PLift (run s5 6401 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6402 : PLift (run s5 6402 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6403 : PLift (run s5 6403 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51233 : PLift (run s6 51233 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51234 : PLift (run s6 51234 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51236 : PLift (run s6 51236 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51237 : PLift (run s6 51237 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51238 : PLift (run s6 51238 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6404 : PLift (run s5 6404 = true) := ⟨branch g5 s6 6404 [1,2,4,5,6] (by decide +kernel) ⟨b51233.down, b51234.down, b51236.down, b51237.down, b51238.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6405 : PLift (run s5 6405 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6406 : PLift (run s5 6406 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b800 : PLift (run s4 800 = true) := ⟨branch g4 s5 800 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6400.down, b6401.down, b6402.down, b6403.down, b6404.down, b6405.down, b6406.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6408 : PLift (run s5 6408 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6409 : PLift (run s5 6409 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6410 : PLift (run s5 6410 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6411 : PLift (run s5 6411 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6412 : PLift (run s5 6412 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6413 : PLift (run s5 6413 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6414 : PLift (run s5 6414 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b801 : PLift (run s4 801 = true) := ⟨branch g4 s5 801 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6408.down, b6409.down, b6410.down, b6411.down, b6412.down, b6413.down, b6414.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6416 : PLift (run s5 6416 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6417 : PLift (run s5 6417 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6418 : PLift (run s5 6418 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6419 : PLift (run s5 6419 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6420 : PLift (run s5 6420 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6421 : PLift (run s5 6421 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6422 : PLift (run s5 6422 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b802 : PLift (run s4 802 = true) := ⟨branch g4 s5 802 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6416.down, b6417.down, b6418.down, b6419.down, b6420.down, b6421.down, b6422.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6425 : PLift (run s5 6425 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6426 : PLift (run s5 6426 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6427 : PLift (run s5 6427 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6428 : PLift (run s5 6428 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6429 : PLift (run s5 6429 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b803 : PLift (run s4 803 = true) := ⟨branch g4 s5 803 [1,2,3,4,5] (by decide +kernel) ⟨b6425.down, b6426.down, b6427.down, b6428.down, b6429.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51456 : PLift (run s6 51456 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51457 : PLift (run s6 51457 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51458 : PLift (run s6 51458 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51460 : PLift (run s6 51460 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51461 : PLift (run s6 51461 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51462 : PLift (run s6 51462 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6432 : PLift (run s5 6432 = true) := ⟨branch g5 s6 6432 [0,1,2,4,5,6] (by decide +kernel) ⟨b51456.down, b51457.down, b51458.down, b51460.down, b51461.down, b51462.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6433 : PLift (run s5 6433 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6434 : PLift (run s5 6434 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6436 : PLift (run s5 6436 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6437 : PLift (run s5 6437 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6438 : PLift (run s5 6438 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b804 : PLift (run s4 804 = true) := ⟨branch g4 s5 804 [0,1,2,4,5,6] (by decide +kernel) ⟨b6432.down, b6433.down, b6434.down, b6436.down, b6437.down, b6438.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51520 : PLift (run s6 51520 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51521 : PLift (run s6 51521 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51524 : PLift (run s6 51524 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51525 : PLift (run s6 51525 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b51526 : PLift (run s6 51526 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6440 : PLift (run s5 6440 = true) := ⟨branch g5 s6 6440 [0,1,4,5,6] (by decide +kernel) ⟨b51520.down, b51521.down, b51524.down, b51525.down, b51526.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6441 : PLift (run s5 6441 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6442 : PLift (run s5 6442 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6444 : PLift (run s5 6444 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6445 : PLift (run s5 6445 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b805 : PLift (run s4 805 = true) := ⟨branch g4 s5 805 [0,1,2,4,5] (by decide +kernel) ⟨b6440.down, b6441.down, b6442.down, b6444.down, b6445.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6448 : PLift (run s5 6448 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6449 : PLift (run s5 6449 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6450 : PLift (run s5 6450 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6452 : PLift (run s5 6452 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6453 : PLift (run s5 6453 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6454 : PLift (run s5 6454 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b806 : PLift (run s4 806 = true) := ⟨branch g4 s5 806 [0,1,2,4,5,6] (by decide +kernel) ⟨b6448.down, b6449.down, b6450.down, b6452.down, b6453.down, b6454.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b100 : PLift (run s3 100 = true) := ⟨branch g3 s4 100 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b800.down, b801.down, b802.down, b803.down, b804.down, b805.down, b806.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6464 : PLift (run s5 6464 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6465 : PLift (run s5 6465 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6466 : PLift (run s5 6466 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6467 : PLift (run s5 6467 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6468 : PLift (run s5 6468 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6469 : PLift (run s5 6469 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6470 : PLift (run s5 6470 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b808 : PLift (run s4 808 = true) := ⟨branch g4 s5 808 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6464.down, b6465.down, b6466.down, b6467.down, b6468.down, b6469.down, b6470.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6472 : PLift (run s5 6472 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6473 : PLift (run s5 6473 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6474 : PLift (run s5 6474 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6475 : PLift (run s5 6475 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6476 : PLift (run s5 6476 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6477 : PLift (run s5 6477 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6478 : PLift (run s5 6478 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b809 : PLift (run s4 809 = true) := ⟨branch g4 s5 809 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6472.down, b6473.down, b6474.down, b6475.down, b6476.down, b6477.down, b6478.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6480 : PLift (run s5 6480 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6481 : PLift (run s5 6481 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6482 : PLift (run s5 6482 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6483 : PLift (run s5 6483 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6484 : PLift (run s5 6484 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6485 : PLift (run s5 6485 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6486 : PLift (run s5 6486 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b810 : PLift (run s4 810 = true) := ⟨branch g4 s5 810 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6480.down, b6481.down, b6482.down, b6483.down, b6484.down, b6485.down, b6486.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b812 : PLift (run s4 812 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6504 : PLift (run s5 6504 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6505 : PLift (run s5 6505 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6507 : PLift (run s5 6507 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6508 : PLift (run s5 6508 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6509 : PLift (run s5 6509 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6510 : PLift (run s5 6510 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b813 : PLift (run s4 813 = true) := ⟨branch g4 s5 813 [0,1,3,4,5,6] (by decide +kernel) ⟨b6504.down, b6505.down, b6507.down, b6508.down, b6509.down, b6510.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6512 : PLift (run s5 6512 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6513 : PLift (run s5 6513 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6514 : PLift (run s5 6514 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6515 : PLift (run s5 6515 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6516 : PLift (run s5 6516 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6517 : PLift (run s5 6517 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6518 : PLift (run s5 6518 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b814 : PLift (run s4 814 = true) := ⟨branch g4 s5 814 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b6512.down, b6513.down, b6514.down, b6515.down, b6516.down, b6517.down, b6518.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b101 : PLift (run s3 101 = true) := ⟨branch g3 s4 101 [0,1,2,4,5,6] (by decide +kernel) ⟨b808.down, b809.down, b810.down, b812.down, b813.down, b814.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b817 : PLift (run s4 817 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6545 : PLift (run s5 6545 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6546 : PLift (run s5 6546 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6548 : PLift (run s5 6548 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b818 : PLift (run s4 818 = true) := ⟨branch g4 s5 818 [1,2,4] (by decide +kernel) ⟨b6545.down, b6546.down, b6548.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6553 : PLift (run s5 6553 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6554 : PLift (run s5 6554 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6555 : PLift (run s5 6555 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6556 : PLift (run s5 6556 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b819 : PLift (run s4 819 = true) := ⟨branch g4 s5 819 [1,2,3,4] (by decide +kernel) ⟨b6553.down, b6554.down, b6555.down, b6556.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b820 : PLift (run s4 820 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6570 : PLift (run s5 6570 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6571 : PLift (run s5 6571 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6572 : PLift (run s5 6572 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b821 : PLift (run s4 821 = true) := ⟨branch g4 s5 821 [2,3,4] (by decide +kernel) ⟨b6570.down, b6571.down, b6572.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6577 : PLift (run s5 6577 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6578 : PLift (run s5 6578 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6579 : PLift (run s5 6579 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6580 : PLift (run s5 6580 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b822 : PLift (run s4 822 = true) := ⟨branch g4 s5 822 [1,2,3,4] (by decide +kernel) ⟨b6577.down, b6578.down, b6579.down, b6580.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b102 : PLift (run s3 102 = true) := ⟨branch g3 s4 102 [1,2,3,4,5,6] (by decide +kernel) ⟨b817.down, b818.down, b819.down, b820.down, b821.down, b822.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b12 : PLift (run s2 12 = true) := ⟨branch g2 s3 12 [1,2,3,4,5,6] (by decide +kernel) ⟨b97.down, b98.down, b99.down, b100.down, b101.down, b102.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b832 : PLift (run s4 832 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6665 : PLift (run s5 6665 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6666 : PLift (run s5 6666 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6667 : PLift (run s5 6667 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6668 : PLift (run s5 6668 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6669 : PLift (run s5 6669 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6670 : PLift (run s5 6670 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b833 : PLift (run s4 833 = true) := ⟨branch g4 s5 833 [1,2,3,4,5,6] (by decide +kernel) ⟨b6665.down, b6666.down, b6667.down, b6668.down, b6669.down, b6670.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b834 : PLift (run s4 834 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6689 : PLift (run s5 6689 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6690 : PLift (run s5 6690 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6691 : PLift (run s5 6691 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6692 : PLift (run s5 6692 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6693 : PLift (run s5 6693 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6694 : PLift (run s5 6694 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b836 : PLift (run s4 836 = true) := ⟨branch g4 s5 836 [1,2,3,4,5,6] (by decide +kernel) ⟨b6689.down, b6690.down, b6691.down, b6692.down, b6693.down, b6694.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6697 : PLift (run s5 6697 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6698 : PLift (run s5 6698 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6699 : PLift (run s5 6699 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6700 : PLift (run s5 6700 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6701 : PLift (run s5 6701 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6702 : PLift (run s5 6702 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b837 : PLift (run s4 837 = true) := ⟨branch g4 s5 837 [1,2,3,4,5,6] (by decide +kernel) ⟨b6697.down, b6698.down, b6699.down, b6700.down, b6701.down, b6702.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b838 : PLift (run s4 838 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b104 : PLift (run s3 104 = true) := ⟨branch g3 s4 104 [0,1,2,4,5,6] (by decide +kernel) ⟨b832.down, b833.down, b834.down, b836.down, b837.down, b838.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6721 : PLift (run s5 6721 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6722 : PLift (run s5 6722 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6723 : PLift (run s5 6723 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6724 : PLift (run s5 6724 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6725 : PLift (run s5 6725 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6726 : PLift (run s5 6726 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b840 : PLift (run s4 840 = true) := ⟨branch g4 s5 840 [1,2,3,4,5,6] (by decide +kernel) ⟨b6721.down, b6722.down, b6723.down, b6724.down, b6725.down, b6726.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b841 : PLift (run s4 841 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b842 : PLift (run s4 842 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6745 : PLift (run s5 6745 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6746 : PLift (run s5 6746 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6747 : PLift (run s5 6747 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6749 : PLift (run s5 6749 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6750 : PLift (run s5 6750 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b843 : PLift (run s4 843 = true) := ⟨branch g4 s5 843 [1,2,3,5,6] (by decide +kernel) ⟨b6745.down, b6746.down, b6747.down, b6749.down, b6750.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b844 : PLift (run s4 844 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b845 : PLift (run s4 845 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b846 : PLift (run s4 846 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b105 : PLift (run s3 105 = true) := ⟨branch g3 s4 105 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b840.down, b841.down, b842.down, b843.down, b844.down, b845.down, b846.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6793 : PLift (run s5 6793 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6794 : PLift (run s5 6794 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6795 : PLift (run s5 6795 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6796 : PLift (run s5 6796 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6797 : PLift (run s5 6797 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6798 : PLift (run s5 6798 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b849 : PLift (run s4 849 = true) := ⟨branch g4 s5 849 [1,2,3,4,5,6] (by decide +kernel) ⟨b6793.down, b6794.down, b6795.down, b6796.down, b6797.down, b6798.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6809 : PLift (run s5 6809 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6810 : PLift (run s5 6810 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6813 : PLift (run s5 6813 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6814 : PLift (run s5 6814 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b851 : PLift (run s4 851 = true) := ⟨branch g4 s5 851 [1,2,5,6] (by decide +kernel) ⟨b6809.down, b6810.down, b6813.down, b6814.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6817 : PLift (run s5 6817 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6818 : PLift (run s5 6818 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6819 : PLift (run s5 6819 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6820 : PLift (run s5 6820 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6822 : PLift (run s5 6822 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b852 : PLift (run s4 852 = true) := ⟨branch g4 s5 852 [1,2,3,4,6] (by decide +kernel) ⟨b6817.down, b6818.down, b6819.down, b6820.down, b6822.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6825 : PLift (run s5 6825 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6826 : PLift (run s5 6826 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6827 : PLift (run s5 6827 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6828 : PLift (run s5 6828 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6829 : PLift (run s5 6829 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6830 : PLift (run s5 6830 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b853 : PLift (run s4 853 = true) := ⟨branch g4 s5 853 [1,2,3,4,5,6] (by decide +kernel) ⟨b6825.down, b6826.down, b6827.down, b6828.down, b6829.down, b6830.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b106 : PLift (run s3 106 = true) := ⟨branch g3 s4 106 [1,3,4,5] (by decide +kernel) ⟨b849.down, b851.down, b852.down, b853.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6857 : PLift (run s5 6857 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6858 : PLift (run s5 6858 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6860 : PLift (run s5 6860 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6861 : PLift (run s5 6861 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6862 : PLift (run s5 6862 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b857 : PLift (run s4 857 = true) := ⟨branch g4 s5 857 [1,2,4,5,6] (by decide +kernel) ⟨b6857.down, b6858.down, b6860.down, b6861.down, b6862.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b858 : PLift (run s4 858 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b859 : PLift (run s4 859 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b860 : PLift (run s4 860 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b861 : PLift (run s4 861 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b862 : PLift (run s4 862 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b107 : PLift (run s3 107 = true) := ⟨branch g3 s4 107 [1,2,3,4,5,6] (by decide +kernel) ⟨b857.down, b858.down, b859.down, b860.down, b861.down, b862.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b864 : PLift (run s4 864 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6921 : PLift (run s5 6921 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6922 : PLift (run s5 6922 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b55385 : PLift (run s6 55385 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b55387 : PLift (run s6 55387 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b55389 : PLift (run s6 55389 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b55390 : PLift (run s6 55390 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6923 : PLift (run s5 6923 = true) := ⟨branch g5 s6 6923 [1,3,5,6] (by decide +kernel) ⟨b55385.down, b55387.down, b55389.down, b55390.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6924 : PLift (run s5 6924 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6926 : PLift (run s5 6926 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b865 : PLift (run s4 865 = true) := ⟨branch g4 s5 865 [1,2,3,4,6] (by decide +kernel) ⟨b6921.down, b6922.down, b6923.down, b6924.down, b6926.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b866 : PLift (run s4 866 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b867 : PLift (run s4 867 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b868 : PLift (run s4 868 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b869 : PLift (run s4 869 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b870 : PLift (run s4 870 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b108 : PLift (run s3 108 = true) := ⟨branch g3 s4 108 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b864.down, b865.down, b866.down, b867.down, b868.down, b869.down, b870.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6977 : PLift (run s5 6977 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6978 : PLift (run s5 6978 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6979 : PLift (run s5 6979 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6980 : PLift (run s5 6980 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6981 : PLift (run s5 6981 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b6982 : PLift (run s5 6982 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b872 : PLift (run s4 872 = true) := ⟨branch g4 s5 872 [1,2,3,4,5,6] (by decide +kernel) ⟨b6977.down, b6978.down, b6979.down, b6980.down, b6981.down, b6982.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b873 : PLift (run s4 873 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7001 : PLift (run s5 7001 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7002 : PLift (run s5 7002 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7003 : PLift (run s5 7003 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7005 : PLift (run s5 7005 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7006 : PLift (run s5 7006 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b875 : PLift (run s4 875 = true) := ⟨branch g4 s5 875 [1,2,3,5,6] (by decide +kernel) ⟨b7001.down, b7002.down, b7003.down, b7005.down, b7006.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b876 : PLift (run s4 876 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7017 : PLift (run s5 7017 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7018 : PLift (run s5 7018 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7019 : PLift (run s5 7019 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7020 : PLift (run s5 7020 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7021 : PLift (run s5 7021 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7022 : PLift (run s5 7022 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b877 : PLift (run s4 877 = true) := ⟨branch g4 s5 877 [1,2,3,4,5,6] (by decide +kernel) ⟨b7017.down, b7018.down, b7019.down, b7020.down, b7021.down, b7022.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b878 : PLift (run s4 878 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b109 : PLift (run s3 109 = true) := ⟨branch g3 s4 109 [0,1,3,4,5,6] (by decide +kernel) ⟨b872.down, b873.down, b875.down, b876.down, b877.down, b878.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b880 : PLift (run s4 880 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b881 : PLift (run s4 881 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b882 : PLift (run s4 882 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b883 : PLift (run s4 883 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b884 : PLift (run s4 884 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7081 : PLift (run s5 7081 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7082 : PLift (run s5 7082 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7083 : PLift (run s5 7083 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7085 : PLift (run s5 7085 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7086 : PLift (run s5 7086 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b885 : PLift (run s4 885 = true) := ⟨branch g4 s5 885 [1,2,3,5,6] (by decide +kernel) ⟨b7081.down, b7082.down, b7083.down, b7085.down, b7086.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b886 : PLift (run s4 886 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b110 : PLift (run s3 110 = true) := ⟨branch g3 s4 110 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b880.down, b881.down, b882.down, b883.down, b884.down, b885.down, b886.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b13 : PLift (run s2 13 = true) := ⟨branch g2 s3 13 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b104.down, b105.down, b106.down, b107.down, b108.down, b109.down, b110.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7240 : PLift (run s5 7240 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7241 : PLift (run s5 7241 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7244 : PLift (run s5 7244 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b905 : PLift (run s4 905 = true) := ⟨branch g4 s5 905 [0,1,4] (by decide +kernel) ⟨b7240.down, b7241.down, b7244.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7256 : PLift (run s5 7256 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7259 : PLift (run s5 7259 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7260 : PLift (run s5 7260 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7261 : PLift (run s5 7261 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7262 : PLift (run s5 7262 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b907 : PLift (run s4 907 = true) := ⟨branch g4 s5 907 [0,3,4,5,6] (by decide +kernel) ⟨b7256.down, b7259.down, b7260.down, b7261.down, b7262.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7264 : PLift (run s5 7264 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7265 : PLift (run s5 7265 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7266 : PLift (run s5 7266 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7267 : PLift (run s5 7267 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7268 : PLift (run s5 7268 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7269 : PLift (run s5 7269 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b908 : PLift (run s4 908 = true) := ⟨branch g4 s5 908 [0,1,2,3,4,5] (by decide +kernel) ⟨b7264.down, b7265.down, b7266.down, b7267.down, b7268.down, b7269.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7272 : PLift (run s5 7272 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7273 : PLift (run s5 7273 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7274 : PLift (run s5 7274 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7277 : PLift (run s5 7277 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7278 : PLift (run s5 7278 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b909 : PLift (run s4 909 = true) := ⟨branch g4 s5 909 [0,1,2,5,6] (by decide +kernel) ⟨b7272.down, b7273.down, b7274.down, b7277.down, b7278.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b113 : PLift (run s3 113 = true) := ⟨branch g3 s4 113 [1,3,4,5] (by decide +kernel) ⟨b905.down, b907.down, b908.down, b909.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7304 : PLift (run s5 7304 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7305 : PLift (run s5 7305 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7307 : PLift (run s5 7307 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7308 : PLift (run s5 7308 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b913 : PLift (run s4 913 = true) := ⟨branch g4 s5 913 [0,1,3,4] (by decide +kernel) ⟨b7304.down, b7305.down, b7307.down, b7308.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7312 : PLift (run s5 7312 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7313 : PLift (run s5 7313 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7314 : PLift (run s5 7314 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7315 : PLift (run s5 7315 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7316 : PLift (run s5 7316 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7318 : PLift (run s5 7318 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b914 : PLift (run s4 914 = true) := ⟨branch g4 s5 914 [0,1,2,3,4,6] (by decide +kernel) ⟨b7312.down, b7313.down, b7314.down, b7315.down, b7316.down, b7318.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7320 : PLift (run s5 7320 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7321 : PLift (run s5 7321 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7324 : PLift (run s5 7324 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7326 : PLift (run s5 7326 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b915 : PLift (run s4 915 = true) := ⟨branch g4 s5 915 [0,1,4,6] (by decide +kernel) ⟨b7320.down, b7321.down, b7324.down, b7326.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7328 : PLift (run s5 7328 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b58632 : PLift (run s6 58632 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b58633 : PLift (run s6 58633 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b58634 : PLift (run s6 58634 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b58635 : PLift (run s6 58635 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b58636 : PLift (run s6 58636 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b58638 : PLift (run s6 58638 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7329 : PLift (run s5 7329 = true) := ⟨branch g5 s6 7329 [0,1,2,3,4,6] (by decide +kernel) ⟨b58632.down, b58633.down, b58634.down, b58635.down, b58636.down, b58638.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7330 : PLift (run s5 7330 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7331 : PLift (run s5 7331 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7332 : PLift (run s5 7332 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7334 : PLift (run s5 7334 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b916 : PLift (run s4 916 = true) := ⟨branch g4 s5 916 [0,1,2,3,4,6] (by decide +kernel) ⟨b7328.down, b7329.down, b7330.down, b7331.down, b7332.down, b7334.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7344 : PLift (run s5 7344 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7345 : PLift (run s5 7345 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7346 : PLift (run s5 7346 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7347 : PLift (run s5 7347 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7348 : PLift (run s5 7348 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7350 : PLift (run s5 7350 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b918 : PLift (run s4 918 = true) := ⟨branch g4 s5 918 [0,1,2,3,4,6] (by decide +kernel) ⟨b7344.down, b7345.down, b7346.down, b7347.down, b7348.down, b7350.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b114 : PLift (run s3 114 = true) := ⟨branch g3 s4 114 [1,2,3,4,6] (by decide +kernel) ⟨b913.down, b914.down, b915.down, b916.down, b918.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7368 : PLift (run s5 7368 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7370 : PLift (run s5 7370 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7372 : PLift (run s5 7372 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7373 : PLift (run s5 7373 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b921 : PLift (run s4 921 = true) := ⟨branch g4 s5 921 [0,2,4,5] (by decide +kernel) ⟨b7368.down, b7370.down, b7372.down, b7373.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7376 : PLift (run s5 7376 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7377 : PLift (run s5 7377 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7378 : PLift (run s5 7378 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7379 : PLift (run s5 7379 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7380 : PLift (run s5 7380 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7381 : PLift (run s5 7381 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7382 : PLift (run s5 7382 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b922 : PLift (run s4 922 = true) := ⟨branch g4 s5 922 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b7376.down, b7377.down, b7378.down, b7379.down, b7380.down, b7381.down, b7382.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7384 : PLift (run s5 7384 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7385 : PLift (run s5 7385 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7387 : PLift (run s5 7387 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7388 : PLift (run s5 7388 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7389 : PLift (run s5 7389 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7390 : PLift (run s5 7390 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b923 : PLift (run s4 923 = true) := ⟨branch g4 s5 923 [0,1,3,4,5,6] (by decide +kernel) ⟨b7384.down, b7385.down, b7387.down, b7388.down, b7389.down, b7390.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7400 : PLift (run s5 7400 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7401 : PLift (run s5 7401 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7402 : PLift (run s5 7402 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7403 : PLift (run s5 7403 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7404 : PLift (run s5 7404 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7405 : PLift (run s5 7405 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7406 : PLift (run s5 7406 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b925 : PLift (run s4 925 = true) := ⟨branch g4 s5 925 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b7400.down, b7401.down, b7402.down, b7403.down, b7404.down, b7405.down, b7406.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7408 : PLift (run s5 7408 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7409 : PLift (run s5 7409 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7411 : PLift (run s5 7411 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7413 : PLift (run s5 7413 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7414 : PLift (run s5 7414 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b926 : PLift (run s4 926 = true) := ⟨branch g4 s5 926 [0,1,3,5,6] (by decide +kernel) ⟨b7408.down, b7409.down, b7411.down, b7413.down, b7414.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b115 : PLift (run s3 115 = true) := ⟨branch g3 s4 115 [1,2,3,5,6] (by decide +kernel) ⟨b921.down, b922.down, b923.down, b925.down, b926.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7433 : PLift (run s5 7433 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7434 : PLift (run s5 7434 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b59480 : PLift (run s6 59480 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b59482 : PLift (run s6 59482 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b59484 : PLift (run s6 59484 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b59485 : PLift (run s6 59485 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b59486 : PLift (run s6 59486 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7435 : PLift (run s5 7435 = true) := ⟨branch g5 s6 7435 [0,2,4,5,6] (by decide +kernel) ⟨b59480.down, b59482.down, b59484.down, b59485.down, b59486.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7436 : PLift (run s5 7436 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7437 : PLift (run s5 7437 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b929 : PLift (run s4 929 = true) := ⟨branch g4 s5 929 [1,2,3,4,5] (by decide +kernel) ⟨b7433.down, b7434.down, b7435.down, b7436.down, b7437.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7440 : PLift (run s5 7440 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7441 : PLift (run s5 7441 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7442 : PLift (run s5 7442 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7443 : PLift (run s5 7443 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7444 : PLift (run s5 7444 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7445 : PLift (run s5 7445 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7446 : PLift (run s5 7446 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b930 : PLift (run s4 930 = true) := ⟨branch g4 s5 930 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b7440.down, b7441.down, b7442.down, b7443.down, b7444.down, b7445.down, b7446.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7456 : PLift (run s5 7456 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7457 : PLift (run s5 7457 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7458 : PLift (run s5 7458 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7460 : PLift (run s5 7460 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7461 : PLift (run s5 7461 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7462 : PLift (run s5 7462 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b932 : PLift (run s4 932 = true) := ⟨branch g4 s5 932 [0,1,2,4,5,6] (by decide +kernel) ⟨b7456.down, b7457.down, b7458.down, b7460.down, b7461.down, b7462.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7464 : PLift (run s5 7464 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7465 : PLift (run s5 7465 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7467 : PLift (run s5 7467 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7468 : PLift (run s5 7468 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7469 : PLift (run s5 7469 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7470 : PLift (run s5 7470 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b933 : PLift (run s4 933 = true) := ⟨branch g4 s5 933 [0,1,3,4,5,6] (by decide +kernel) ⟨b7464.down, b7465.down, b7467.down, b7468.down, b7469.down, b7470.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7472 : PLift (run s5 7472 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7473 : PLift (run s5 7473 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7474 : PLift (run s5 7474 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7476 : PLift (run s5 7476 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7477 : PLift (run s5 7477 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7478 : PLift (run s5 7478 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b934 : PLift (run s4 934 = true) := ⟨branch g4 s5 934 [0,1,2,4,5,6] (by decide +kernel) ⟨b7472.down, b7473.down, b7474.down, b7476.down, b7477.down, b7478.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b116 : PLift (run s3 116 = true) := ⟨branch g3 s4 116 [1,2,4,5,6] (by decide +kernel) ⟨b929.down, b930.down, b932.down, b933.down, b934.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7513 : PLift (run s5 7513 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7515 : PLift (run s5 7515 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7516 : PLift (run s5 7516 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7517 : PLift (run s5 7517 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7518 : PLift (run s5 7518 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b939 : PLift (run s4 939 = true) := ⟨branch g4 s5 939 [1,3,4,5,6] (by decide +kernel) ⟨b7513.down, b7515.down, b7516.down, b7517.down, b7518.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b940 : PLift (run s4 940 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7529 : PLift (run s5 7529 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7530 : PLift (run s5 7530 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7531 : PLift (run s5 7531 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7532 : PLift (run s5 7532 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7533 : PLift (run s5 7533 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7534 : PLift (run s5 7534 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b941 : PLift (run s4 941 = true) := ⟨branch g4 s5 941 [1,2,3,4,5,6] (by decide +kernel) ⟨b7529.down, b7530.down, b7531.down, b7532.down, b7533.down, b7534.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7537 : PLift (run s5 7537 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7539 : PLift (run s5 7539 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7540 : PLift (run s5 7540 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7541 : PLift (run s5 7541 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7542 : PLift (run s5 7542 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b942 : PLift (run s4 942 = true) := ⟨branch g4 s5 942 [1,3,4,5,6] (by decide +kernel) ⟨b7537.down, b7539.down, b7540.down, b7541.down, b7542.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b117 : PLift (run s3 117 = true) := ⟨branch g3 s4 117 [3,4,5,6] (by decide +kernel) ⟨b939.down, b940.down, b941.down, b942.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7569 : PLift (run s5 7569 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7572 : PLift (run s5 7572 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7573 : PLift (run s5 7573 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7574 : PLift (run s5 7574 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b946 : PLift (run s4 946 = true) := ⟨branch g4 s5 946 [1,4,5,6] (by decide +kernel) ⟨b7569.down, b7572.down, b7573.down, b7574.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7577 : PLift (run s5 7577 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7579 : PLift (run s5 7579 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7580 : PLift (run s5 7580 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7581 : PLift (run s5 7581 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7582 : PLift (run s5 7582 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b947 : PLift (run s4 947 = true) := ⟨branch g4 s5 947 [1,3,4,5,6] (by decide +kernel) ⟨b7577.down, b7579.down, b7580.down, b7581.down, b7582.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7587 : PLift (run s5 7587 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7588 : PLift (run s5 7588 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7589 : PLift (run s5 7589 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7590 : PLift (run s5 7590 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b948 : PLift (run s4 948 = true) := ⟨branch g4 s5 948 [3,4,5,6] (by decide +kernel) ⟨b7587.down, b7588.down, b7589.down, b7590.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7593 : PLift (run s5 7593 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7595 : PLift (run s5 7595 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7596 : PLift (run s5 7596 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7597 : PLift (run s5 7597 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7598 : PLift (run s5 7598 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b949 : PLift (run s4 949 = true) := ⟨branch g4 s5 949 [1,3,4,5,6] (by decide +kernel) ⟨b7593.down, b7595.down, b7596.down, b7597.down, b7598.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7603 : PLift (run s5 7603 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7604 : PLift (run s5 7604 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7605 : PLift (run s5 7605 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b7606 : PLift (run s5 7606 = true) := ⟨by decide +kernel⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b950 : PLift (run s4 950 = true) := ⟨branch g4 s5 950 [3,4,5,6] (by decide +kernel) ⟨b7603.down, b7604.down, b7605.down, b7606.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b118 : PLift (run s3 118 = true) := ⟨branch g3 s4 118 [2,3,4,5,6] (by decide +kernel) ⟨b946.down, b947.down, b948.down, b949.down, b950.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b14 : PLift (run s2 14 = true) := ⟨branch g2 s3 14 [1,2,3,4,5,6] (by decide +kernel) ⟨b113.down, b114.down, b115.down, b116.down, b117.down, b118.down, trivial⟩⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
 private def b1 : PLift (run s1 1 = true) := ⟨branch g1 s2 1 [0,1,2,3,4,5,6] (by decide +kernel) ⟨b8.down, b9.down, b10.down, b11.down, b12.down, b13.down, b14.down, trivial⟩⟩
 
 theorem all_cases (f : Nat → ZMod 7) : Goal f := by

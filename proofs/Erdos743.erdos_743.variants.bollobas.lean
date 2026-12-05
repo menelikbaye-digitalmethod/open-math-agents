@@ -15,65 +15,32 @@ edges left over after packing the trees `T_k, …, T_m` into `K_n` beats twice t
 guarantees a vertex set in which every vertex has at least `k - 1` unused neighbours. -/
 theorem key_ineq {n m k : ℕ} (hk : 2 ≤ k) (hkm : k ≤ m) (h2 : 2 * m ^ 2 ≤ n ^ 2) :
     m * (m - 1) + 2 * (n - k + 1) * (k - 2) + (k - 1) * (k - 2) < n * (n - 1) + k * (k - 1) := by
-  have hsq : (0 : ℤ) ≤ (2 * (k : ℤ) - (n : ℤ) - 2) ^ 2 := sq_nonneg _
+  have h2' : 2 * (m : ℤ) ^ 2 ≤ (n : ℤ) ^ 2 := by exact_mod_cast h2
   have hmn : (m : ℤ) ≤ (n : ℤ) := by
-    have h' : (2 * (m : ℤ) ^ 2) ≤ (n : ℤ) ^ 2 := by exact_mod_cast h2
     have hm0 : (0 : ℤ) ≤ (m : ℤ) := by positivity
     have hn0 : (0 : ℤ) ≤ (n : ℤ) := by positivity
     nlinarith [sq_nonneg ((n : ℤ) - (m : ℤ))]
-  have hn2 : (0 : ℤ) ≤ (n : ℤ) ^ 2 - 2 * (m : ℤ) ^ 2 := by
-    have h' : (2 * (m : ℤ) ^ 2) ≤ (n : ℤ) ^ 2 := by exact_mod_cast h2
-    linarith
-  have ident : (2 : ℤ) * ((n : ℤ) * (n - 1) + (k : ℤ) * (k - 1)
-      - ((m : ℤ) * (m - 1) + 2 * ((n : ℤ) - k + 1) * ((k : ℤ) - 2)
-      + ((k : ℤ) - 1) * ((k : ℤ) - 2)))
-      = (2 * (k : ℤ) - (n : ℤ) - 2) ^ 2 + ((n : ℤ) ^ 2 - 2 * (m : ℤ) ^ 2) + 2 * (n : ℤ)
-        + 2 * (m : ℤ) := by
-    push_cast
-    ring
   have hm2 : (2 : ℤ) ≤ (m : ℤ) := by exact_mod_cast (hk.trans hkm)
-  have hpos : (0 : ℤ) < (2 * (k : ℤ) - (n : ℤ) - 2) ^ 2 + ((n : ℤ) ^ 2 - 2 * (m : ℤ) ^ 2)
-      + 2 * (n : ℤ) + 2 * (m : ℤ) := by
-    have h' : (0 : ℤ) < 2 * (m : ℤ) := by linarith
-    linarith
-  have hF : (0 : ℤ) < (n : ℤ) * (n - 1) + (k : ℤ) * (k - 1)
-      - ((m : ℤ) * (m - 1) + 2 * ((n : ℤ) - k + 1) * ((k : ℤ) - 2) + ((k : ℤ) - 1)
-        * ((k : ℤ) - 2)) := by linarith
-  have hnk : (k : ℤ) ≤ (n : ℤ) := by linarith
-  have hgoal : (((m * (m - 1) + 2 * (n - k + 1) * (k - 2) + (k - 1) * (k - 2) : ℕ) : ℤ)
-      < ((n * (n - 1) + k * (k - 1) : ℕ) : ℤ)) := by
-    have h1 : (((k : ℕ) - 1 : ℕ) : ℤ) = ((k : ℤ) - 1) := by omega
-    have h2' : (((k : ℕ) - 2 : ℕ) : ℤ) = ((k : ℤ) - 2) := by omega
-    have h3 : (((n : ℕ) - (k : ℕ) : ℕ) : ℤ) = ((n : ℤ) - (k : ℤ)) := by omega
-    have h4 : (((m : ℕ) - 1 : ℕ) : ℤ) = ((m : ℤ) - 1) := by omega
-    have h5 : (((n : ℕ) - 1 : ℕ) : ℤ) = ((n : ℤ) - 1) := by omega
-    push_cast
-    simp only [h1, h2', h3, h4, h5]
-    omega
-  exact_mod_cast hgoal
+  have hm1 : 1 ≤ m := by omega
+  have hn1 : 1 ≤ n := by omega
+  have hk1 : 1 ≤ k := by omega
+  have hkn : k ≤ n := by omega
+  zify [hm1, hn1, hk1, hk, hkn]
+  nlinarith only [h2', hmn, hm2, sq_nonneg (2 * (k : ℤ) - (n : ℤ) - 2)]
 
 /- The bound on the greedy parameter -/
 
 /-- The greedy parameter `m = ⌊n / √2⌋` satisfies `m ≤ n` and `2 * m ^ 2 ≤ n ^ 2`. -/
 theorem floor_bounds (n : ℕ) :
     ⌊(n : ℝ) / Real.sqrt 2⌋₊ ≤ n ∧ 2 * ⌊(n : ℝ) / Real.sqrt 2⌋₊ ^ 2 ≤ n ^ 2 := by
-  have h0 : (0 : ℝ) ≤ (n : ℝ) / Real.sqrt 2 := by positivity
-  have hfl : ((⌊(n : ℝ) / Real.sqrt 2⌋₊ : ℕ) : ℝ) ≤ (n : ℝ) / Real.sqrt 2 := Nat.floor_le h0
-  have hs : (1 : ℝ) ≤ Real.sqrt 2 := Real.one_lt_sqrt_two.le
-  have hnn : (n : ℝ) / Real.sqrt 2 ≤ (n : ℝ) := div_le_self (by positivity) hs
-  have hle : ((⌊(n : ℝ) / Real.sqrt 2⌋₊ : ℕ) : ℝ) ≤ (n : ℝ) := hfl.trans hnn
+  have hfl : ((⌊(n : ℝ) / Real.sqrt 2⌋₊ : ℕ) : ℝ) ≤ (n : ℝ) / Real.sqrt 2 :=
+    Nat.floor_le (by positivity)
   constructor
-  · exact_mod_cast hle
-  · have hm0 : (0 : ℝ) ≤ ((⌊(n : ℝ) / Real.sqrt 2⌋₊ : ℕ) : ℝ) := by positivity
-    have hd0 : (0 : ℝ) ≤ (n : ℝ) / Real.sqrt 2 := by positivity
-    have hsq : ((⌊(n : ℝ) / Real.sqrt 2⌋₊ : ℕ) : ℝ) ^ 2 ≤ ((n : ℝ) / Real.sqrt 2) ^ 2 := by
-      nlinarith [sq_nonneg ((n : ℝ) / Real.sqrt 2 - ((⌊(n : ℝ) / Real.sqrt 2⌋₊ : ℕ) : ℝ))]
-    have hd : ((n : ℝ) / Real.sqrt 2) ^ 2 = (n : ℝ) ^ 2 / 2 := by
-      rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-    have hhalf : (2 : ℝ) * ((n : ℝ) ^ 2 / 2) = (n : ℝ) ^ 2 := by ring
-    have h3 : 2 * ((⌊(n : ℝ) / Real.sqrt 2⌋₊ : ℕ) : ℝ) ^ 2 ≤ (n : ℝ) ^ 2 := by
-      rw [hd] at hsq
-      nlinarith [hsq, hhalf]
+  · exact_mod_cast hfl.trans (div_le_self (by positivity) Real.one_lt_sqrt_two.le)
+  · have hsq := (sq_le_sq₀ (by positivity : (0 : ℝ) ≤ (⌊(n : ℝ) / Real.sqrt 2⌋₊ : ℕ))
+      (by positivity : (0 : ℝ) ≤ (n : ℝ) / Real.sqrt 2)).2 hfl
+    rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] at hsq
+    have h3 : (2 : ℝ) * (⌊(n : ℝ) / Real.sqrt 2⌋₊ : ℕ) ^ 2 ≤ (n : ℝ) ^ 2 := by linarith
     exact_mod_cast h3
 
 /- Ordered pairs and neighbourhoods modulo a set of used edges -/

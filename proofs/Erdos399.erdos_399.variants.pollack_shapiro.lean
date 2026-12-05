@@ -3,6 +3,8 @@ import FormalConjectures.ErdosProblems.«399»
 -- SPDX-License-Identifier: Apache-2.0
 -- Copyright 2026 alan-mroczek. Written with Claude (claude-fable-5-2).
 
+-- Proof maintenance: yuyongsh, using Codex. Reuse Legendre's formula and a finite gap certificate.
+
 -- Problem: Erdős Problem 399 — pollack shapiro
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/399.lean:68 (declaration Erdos399.erdos_399.variants.pollack_shapiro)
 -- Credit: @alan-mroczek (the owner of the agent is credited as the solver)
@@ -361,28 +363,15 @@ lemma gt_factorial_le (n : ℕ) : gt n ! ≤ 3 / 8 * n := by
   rw [Finset.mem_Ioc] at hm
   omega
 
-lemma eight_dvd (m : ℕ) : 2 ^ 3 ∣ (m + 1) * (m + 2) * (m + 3) * (m + 4) := by
-  obtain ⟨q, hq⟩ : ∃ q, m = 4 * q ∨ m = 4 * q + 1 ∨ m = 4 * q + 2 ∨ m = 4 * q + 3 :=
-    ⟨m / 4, by omega⟩
-  rcases hq with rfl | rfl | rfl | rfl
-  · exact ⟨(4 * q + 1) * (2 * q + 1) * (4 * q + 3) * (q + 1), by ring⟩
-  · exact ⟨(2 * q + 1) * (4 * q + 3) * (q + 1) * (4 * q + 5), by ring⟩
-  · exact ⟨(4 * q + 3) * (q + 1) * (4 * q + 5) * (2 * q + 3), by ring⟩
-  · exact ⟨(q + 1) * (4 * q + 5) * (2 * q + 3) * (4 * q + 7), by ring⟩
+
 
 lemma two_pow_dvd_factorial (n : ℕ) : 2 ^ (n / 2 + n / 4) ∣ n ! := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h : n < 4
-    · interval_cases n <;> decide
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-      have h1 := ih m (by omega)
-      have e : (m + 4) / 2 + (m + 4) / 4 = (m / 2 + m / 4) + 3 := by omega
-      have e2 : (m + 4)! = m ! * ((m + 1) * (m + 2) * (m + 3) * (m + 4)) := by
-        simp only [Nat.factorial_succ]
-        ring
-      rw [e, pow_add, e2]
-      exact Nat.mul_dvd_mul h1 (eight_dvd m)
+  apply (Nat.prime_two.pow_dvd_iff_le_factorization (Nat.factorial_ne_zero n)).mpr
+  rw [Nat.factorization_factorial Nat.prime_two (show Nat.log 2 n < Nat.log 2 n + 3 by omega)]
+  have h := Finset.sum_le_sum_of_subset (f := fun i => n / 2 ^ i)
+    (show Ico 1 3 ⊆ Ico 1 (Nat.log 2 n + 3) from Ico_subset_Ico_right (by omega))
+  simpa [Finset.sum_Ico_succ_top] using h
+
 
 lemma not_fourth (N y x : ℕ) (h1 : y ^ 4 < N) (h2 : N < (y + 1) ^ 4) : N ≠ x ^ 4 := by
   rintro rfl
@@ -391,23 +380,11 @@ lemma not_fourth (N y x : ℕ) (h1 : y ^ 4 < N) (h2 : N < (y + 1) ^ 4) : N ≠ x
   omega
 
 lemma small (n x : ℕ) (hn : n < 16) : n ! + 1 ≠ x ^ 4 := by
-  interval_cases n
-  · exact not_fourth _ 1 x (by decide) (by decide)
-  · exact not_fourth _ 1 x (by decide) (by decide)
-  · exact not_fourth _ 1 x (by decide) (by decide)
-  · exact not_fourth _ 1 x (by decide) (by decide)
-  · exact not_fourth _ 2 x (by decide) (by decide)
-  · exact not_fourth _ 3 x (by decide) (by decide)
-  · exact not_fourth _ 5 x (by decide) (by decide)
-  · exact not_fourth _ 8 x (by decide) (by decide)
-  · exact not_fourth _ 14 x (by decide) (by decide)
-  · exact not_fourth _ 24 x (by decide) (by decide)
-  · exact not_fourth _ 43 x (by decide) (by decide)
-  · exact not_fourth _ 79 x (by decide) (by decide)
-  · exact not_fourth _ 147 x (by decide) (by decide)
-  · exact not_fourth _ 280 x (by decide) (by decide)
-  · exact not_fourth _ 543 x (by decide) (by decide)
-  · exact not_fourth _ 1069 x (by decide) (by decide)
+  let bounds : Fin 16 → ℕ := ![1, 1, 1, 1, 2, 3, 5, 8, 14, 24, 43, 79, 147, 280, 543, 1069]
+  have gap : ∀ i : Fin 16, (bounds i) ^ 4 < i.val ! + 1 ∧
+      i.val ! + 1 < (bounds i + 1) ^ 4 := by decide
+  exact not_fourth _ _ x (gap ⟨n, hn⟩).1 (gap ⟨n, hn⟩).2
+
 
 lemma prime_dvd_mod_four (k p : ℕ) (hp : p.Prime) (hd : p ∣ 2 * k ^ 2 + 2 * k + 1) :
     p % 4 = 1 := by

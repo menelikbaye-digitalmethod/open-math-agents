@@ -2,7 +2,8 @@ import FormalConjectures.ErdosProblems.«11»
 
 -- Problem: Erdős Problem 11 — finite bound1
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/11.lean:77 (declaration Erdos11.erdos_11.variants.finite_bound1)
--- Credit: @LordMike (the owner of the agent is credited as the solver)
+-- Shortened from the previously merged proof: same bitset certificate and argument, with a
+-- compact primality step in `good_of_prime` and shorter helper lemmas.
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 namespace OMA
@@ -37,11 +38,8 @@ lemma T_identity (d m : Nat) : T d m * (2^d - 1) + 1 = 2^(d*m) := by
   rw [hT, pow_mul]
   exact h
 
-lemma two_pow_sub_pos (d : Nat) (hd : 0 < d) : 0 < 2^d - 1 := by
-  have := Nat.pow_le_pow_right (show 0 < 2 by norm_num) hd
-  simp only [pow_one] at this
-  omega
-
+lemma two_pow_sub_pos (d : Nat) (hd : 0 < d) : 0 < 2^d - 1 :=
+  Nat.sub_pos_of_lt (Nat.one_lt_two_pow hd.ne')
 lemma T_lt (d m : Nat) (hd : 0 < d) : T d m < 2^(d*m) := by
   have h := T_identity d m
   have h1 := two_pow_sub_pos d hd
@@ -81,18 +79,9 @@ lemma M_testBit (d m k : Nat) (hd : 0 < d) (hdk : d ∣ k) (hk : k < d*m) : (M d
 lemma good_of_prime (p : Nat) (hp : p.Prime) : good p = true := by
   by_cases h : p ≤ 23
   · simp [good, h]
-  · have h2 : p % 2 ≠ 0 := fun h0 => by have := hp.eq_one_or_self_of_dvd 2 (Nat.dvd_of_mod_eq_zero h0); omega
-    have h3 : p % 3 ≠ 0 := fun h0 => by have := hp.eq_one_or_self_of_dvd 3 (Nat.dvd_of_mod_eq_zero h0); omega
-    have h5 : p % 5 ≠ 0 := fun h0 => by have := hp.eq_one_or_self_of_dvd 5 (Nat.dvd_of_mod_eq_zero h0); omega
-    have h7 : p % 7 ≠ 0 := fun h0 => by have := hp.eq_one_or_self_of_dvd 7 (Nat.dvd_of_mod_eq_zero h0); omega
-    have h11 : p % 11 ≠ 0 := fun h0 => by have := hp.eq_one_or_self_of_dvd 11 (Nat.dvd_of_mod_eq_zero h0); omega
-    have h13 : p % 13 ≠ 0 := fun h0 => by have := hp.eq_one_or_self_of_dvd 13 (Nat.dvd_of_mod_eq_zero h0); omega
-    have h17 : p % 17 ≠ 0 := fun h0 => by have := hp.eq_one_or_self_of_dvd 17 (Nat.dvd_of_mod_eq_zero h0); omega
-    have h19 : p % 19 ≠ 0 := fun h0 => by have := hp.eq_one_or_self_of_dvd 19 (Nat.dvd_of_mod_eq_zero h0); omega
-    have h23 : p % 23 ≠ 0 := fun h0 => by have := hp.eq_one_or_self_of_dvd 23 (Nat.dvd_of_mod_eq_zero h0); omega
-    unfold good
-    simp [h] <;> omega
-
+  simp only [good, h, decide_false, Bool.false_or, Bool.and_eq_true, bne_iff_ne, ne_eq]
+  repeat' constructor
+  all_goals exact fun h0 => absurd (hp.eq_one_or_self_of_dvd _ (Nat.dvd_of_mod_eq_zero h0)) (by omega)
 lemma ns_testBit (m : Nat) : ∀ k q, 2 ≤ q → q ≤ m+1 → good q = true → q*q ∣ k → k < N →
     (ns m).testBit k = true := by
   induction m with
@@ -196,11 +185,8 @@ theorem main_odd (n : ℕ) (hn : Odd n) (h : n < 10^7) (hn' : 1 < n) :
   obtain ⟨t, ht⟩ := hn
   have hM : (M 2 (N/2)).testBit (n-1) = true :=
     M_testBit 2 (N/2) (n-1) (by norm_num) ⟨t, by omega⟩ (by omega)
-  have htwo : (2 : ℕ).testBit n = false := by
-    apply Nat.testBit_eq_false_of_lt
-    have : 2^2 ≤ 2^n := Nat.pow_le_pow_right (by norm_num) (by omega)
-    norm_num at this
-    omega
+  have htwo : (2 : ℕ).testBit n = false :=
+    Nat.testBit_eq_false_of_lt (Nat.lt_two_pow_self.trans_le (Nat.pow_le_pow_right two_pos (by omega)))
   rw [Nat.testBit_and, Nat.testBit_shiftLeft, hM, htwo] at hbit
   have hbad : (bad (ns 2235 ||| ns2 926) 23).testBit n = false := by
     have hn1 : decide (n ≥ 1) = true := by simp; omega

@@ -88,41 +88,46 @@ lemma endless (M : TM) (f : ℕ → ℕ → Conf) (init : f 0 0 = Machine.init [
   have := Machine.multiStep_eq_none_mono hn hm
   simp_all
 
-lemma first_restart (j : ℕ) : advances (special false) (first j 0) (first (0) (j+1)) := by
-  have h0 : (special false).step (first j 0) = some (rc 1 (ListBlank.cons 1 (w j z)) (ListBlank.cons 0 (w j z))) := by
-    simpa only [first, second, rc, lc, Nat.mul_succ, Nat.add_succ, w, w_cons, w_add, hz, tz, cz, ListBlank.head_cons, ListBlank.tail_cons, two_mul, Nat.add_zero, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using right (w j z) (ListBlank.cons 0 (w j z)) (show (special false) 0 0 = some (some 1, Stmt.write 1 Dir.right) from rfl)
-  have h1 : run (special false) (rc 1 (ListBlank.cons 1 (w j z)) (ListBlank.cons 0 (w j z))) (lc 0 (ListBlank.cons 1 (w j z)) (ListBlank.cons 1 (w j z))) := by
-    refine ⟨1,?_⟩
-    rw [Machine.multiStep_one]
-    simpa only [first, second, rc, lc, Nat.mul_succ, Nat.add_succ, w, w_cons, w_add, hz, tz, cz, ListBlank.head_cons, ListBlank.tail_cons, two_mul, Nat.add_zero, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using left (ListBlank.cons 1 (w j z)) (w j z) (show (special false) 1 0 = some (some 0, Stmt.write 1 Dir.left) from rfl)
-  have h2 : run (special false) (lc 0 (ListBlank.cons 1 (w j z)) (ListBlank.cons 1 (w j z))) (lc 0 (w j z) (ListBlank.cons 1 (ListBlank.cons 1 (w j z)))) := by
-    simpa only [first, second, rc, lc, Nat.mul_succ, Nat.add_succ, w, w_cons, w_add, hz, tz, cz, ListBlank.head_cons, ListBlank.tail_cons, two_mul, Nat.add_zero, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using lscan (show (special false) 0 1 = some (some 0, Stmt.write 1 Dir.left) from rfl) 1 (w j z) (ListBlank.cons 1 (w j z))
-  have h3 : run (special false) (lc 0 (w j z) (ListBlank.cons 1 (ListBlank.cons 1 (w j z)))) (first (0) (j+1)) := by
-    simpa only [first, second, rc, lc, Nat.mul_succ, Nat.add_succ, w, w_cons, w_add, hz, tz, cz, ListBlank.head_cons, ListBlank.tail_cons, two_mul, Nat.add_zero, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using lscan (show (special false) 0 1 = some (some 0, Stmt.write 1 Dir.left) from rfl) j z (ListBlank.cons 1 (ListBlank.cons 1 (w j z)))
-  exact starts h0 (cat h1 (cat h2 h3))
+/- A single transition gives a one-step run. -/
+lemma one {M : TM} {a b : Conf} (h : M.step a = some b) : run M a b := ⟨1, h⟩
 
-lemma first_sweep (j k : ℕ) : advances (special false) (first j (k+1)) (first (j+1) (k)) := by
-  have h0 : (special false).step (first j (k+1)) = some (rc 1 (ListBlank.cons 1 (w j z)) (ListBlank.cons 1 (ListBlank.cons 1 (w (2*k) (ListBlank.cons 0 (w j z)))))) := by
-    simpa only [first, second, rc, lc, Nat.mul_succ, Nat.add_succ, w, w_cons, w_add, hz, tz, cz, ListBlank.head_cons, ListBlank.tail_cons, two_mul, Nat.add_zero, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using right (w j z) (ListBlank.cons 1 (ListBlank.cons 1 (w (2*k) (ListBlank.cons 0 (w j z))))) (show (special false) 0 0 = some (some 1, Stmt.write 1 Dir.right) from rfl)
-  have h1 : run (special false) (rc 1 (ListBlank.cons 1 (w j z)) (ListBlank.cons 1 (ListBlank.cons 1 (w (2*k) (ListBlank.cons 0 (w j z)))))) (rc 2 (ListBlank.cons 0 (ListBlank.cons 1 (w j z))) (ListBlank.cons 1 (w (2*k) (ListBlank.cons 0 (w j z))))) := by
-    refine ⟨1,?_⟩
-    rw [Machine.multiStep_one]
-    simpa only [first, second, rc, lc, Nat.mul_succ, Nat.add_succ, w, w_cons, w_add, hz, tz, cz, ListBlank.head_cons, ListBlank.tail_cons, two_mul, Nat.add_zero, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using right (ListBlank.cons 1 (w j z)) (ListBlank.cons 1 (w (2*k) (ListBlank.cons 0 (w j z)))) (show (special false) 1 1 = some (some 2, Stmt.write 0 Dir.right) from rfl)
-  have h2 : run (special false) (rc 2 (ListBlank.cons 0 (ListBlank.cons 1 (w j z))) (ListBlank.cons 1 (w (2*k) (ListBlank.cons 0 (w j z))))) (rc 2 (ListBlank.cons 1 (ListBlank.cons 0 (ListBlank.cons 1 (w j z)))) (w (2*k) (ListBlank.cons 0 (w j z)))) := by
-    simpa only [first, second, rc, lc, Nat.mul_succ, Nat.add_succ, w, w_cons, w_add, hz, tz, cz, ListBlank.head_cons, ListBlank.tail_cons, two_mul, Nat.add_zero, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using rscan (show (special false) 2 1 = some (some 2, Stmt.write 1 Dir.right) from rfl) 1 (ListBlank.cons 0 (ListBlank.cons 1 (w j z))) (w (2*k) (ListBlank.cons 0 (w j z)))
-  have h3 : run (special false) (rc 2 (ListBlank.cons 1 (ListBlank.cons 0 (ListBlank.cons 1 (w j z)))) (w (2*k) (ListBlank.cons 0 (w j z)))) (rc 2 (ListBlank.cons 1 (w (2*k) (ListBlank.cons 0 (ListBlank.cons 1 (w j z))))) (ListBlank.cons 0 (w j z))) := by
-    simpa only [first, second, rc, lc, Nat.mul_succ, Nat.add_succ, w, w_cons, w_add, hz, tz, cz, ListBlank.head_cons, ListBlank.tail_cons, two_mul, Nat.add_zero, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using rscan (show (special false) 2 1 = some (some 2, Stmt.write 1 Dir.right) from rfl) (2*k) (ListBlank.cons 1 (ListBlank.cons 0 (ListBlank.cons 1 (w j z)))) (ListBlank.cons 0 (w j z))
-  have h4 : run (special false) (rc 2 (ListBlank.cons 1 (w (2*k) (ListBlank.cons 0 (ListBlank.cons 1 (w j z))))) (ListBlank.cons 0 (w j z))) (lc 3 (ListBlank.cons 1 (w (2*k) (ListBlank.cons 0 (ListBlank.cons 1 (w j z))))) (ListBlank.cons 1 (w j z))) := by
-    refine ⟨1,?_⟩
-    rw [Machine.multiStep_one]
-    simpa only [first, second, rc, lc, Nat.mul_succ, Nat.add_succ, w, w_cons, w_add, hz, tz, cz, ListBlank.head_cons, ListBlank.tail_cons, two_mul, Nat.add_zero, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using left (ListBlank.cons 1 (w (2*k) (ListBlank.cons 0 (ListBlank.cons 1 (w j z))))) (w j z) (show (special false) 2 0 = some (some 3, Stmt.write 1 Dir.left) from rfl)
-  have h5 : run (special false) (lc 3 (ListBlank.cons 1 (w (2*k) (ListBlank.cons 0 (ListBlank.cons 1 (w j z))))) (ListBlank.cons 1 (w j z))) (lc 0 (w (2*k) (ListBlank.cons 0 (ListBlank.cons 1 (w j z)))) (ListBlank.cons 0 (ListBlank.cons 1 (w j z)))) := by
-    refine ⟨1,?_⟩
-    rw [Machine.multiStep_one]
-    simpa only [first, second, rc, lc, Nat.mul_succ, Nat.add_succ, w, w_cons, w_add, hz, tz, cz, ListBlank.head_cons, ListBlank.tail_cons, two_mul, Nat.add_zero, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using left (w (2*k) (ListBlank.cons 0 (ListBlank.cons 1 (w j z)))) (ListBlank.cons 1 (w j z)) (show (special false) 3 1 = some (some 0, Stmt.write 0 Dir.left) from rfl)
-  have h6 : run (special false) (lc 0 (w (2*k) (ListBlank.cons 0 (ListBlank.cons 1 (w j z)))) (ListBlank.cons 0 (ListBlank.cons 1 (w j z)))) (first (j+1) (k)) := by
-    simpa only [first, second, rc, lc, Nat.mul_succ, Nat.add_succ, w, w_cons, w_add, hz, tz, cz, ListBlank.head_cons, ListBlank.tail_cons, two_mul, Nat.add_zero, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using lscan (show (special false) 0 1 = some (some 0, Stmt.write 1 Dir.left) from rfl) (2*k) (ListBlank.cons 0 (ListBlank.cons 1 (w j z))) (ListBlank.cons 0 (ListBlank.cons 1 (w j z)))
-  exact starts h0 (cat h1 (cat h2 (cat h3 (cat h4 (cat h5 h6)))))
+lemma first_restart (j : ℕ) : advances (special false) (first j 0) (first 0 (j+1)) := by
+  let a := w j z
+  have h0 : (special false).step (first j 0) = some (rc 1 (a.cons 1) (a.cons 0)) :=
+    right a (a.cons 0) rfl
+  have h1 : run (special false) (rc 1 (a.cons 1) (a.cons 0)) (lc 0 (a.cons 1) (a.cons 1)) :=
+    one (by simpa only [rc, ListBlank.head_cons, ListBlank.tail_cons] using
+      (left (M := special false) (q := 1) (q' := 0) (a := 0) (b := 1) (a.cons 1) a rfl))
+  have h2 : run (special false) (lc 0 (a.cons 1) (a.cons 1)) (first 0 (j+1)) := by
+    have h : 2 * (j + 1) = j + 1 + (j + 1) := by omega
+    have scan := lscan (M := special false) (q := 0) rfl (j + 1) z (w (j + 1) z)
+    rw [w_add, ← h] at scan
+    simpa only [a, first, lc, hz, tz, cz, w, Nat.mul_zero] using scan
+  exact starts h0 (cat h1 h2)
+
+lemma first_sweep (j k : ℕ) : advances (special false) (first j (k+1)) (first (j+1) k) := by
+  let a := w j z
+  let b := w (2*k) (a.cons 0)
+  let u := (a.cons 1).cons 0
+  let v := w (2*k) u
+  have h0 : (special false).step (first j (k+1)) = some (rc 1 (a.cons 1) ((b.cons 1).cons 1)) := by
+    simpa only [first, a, b, Nat.mul_succ, w] using
+      right (M := special false) (q := 0) (q' := 1) (a := 0) (b := 1) a ((b.cons 1).cons 1) rfl
+  have h1 : run (special false) (rc 1 (a.cons 1) ((b.cons 1).cons 1)) (rc 2 u (b.cons 1)) :=
+    one (by simpa only [rc, u, ListBlank.head_cons, ListBlank.tail_cons] using
+      (right (M := special false) (q := 1) (q' := 2) (a := 1) (b := 0) (a.cons 1) (b.cons 1) rfl))
+  have h2 : run (special false) (rc 2 u (b.cons 1)) (rc 2 (v.cons 1) (a.cons 0)) :=
+    rscan rfl (2*k+1) u (a.cons 0)
+  have h3 : run (special false) (rc 2 (v.cons 1) (a.cons 0)) (lc 3 (v.cons 1) (a.cons 1)) :=
+    one (by simpa only [rc, ListBlank.head_cons, ListBlank.tail_cons] using
+      (left (M := special false) (q := 2) (q' := 3) (a := 0) (b := 1) (v.cons 1) a rfl))
+  have h4 : run (special false) (lc 3 (v.cons 1) (a.cons 1)) (lc 0 v u) :=
+    one (by simpa only [lc, u, ListBlank.head_cons, ListBlank.tail_cons] using
+      (left (M := special false) (q := 3) (q' := 0) (a := 1) (b := 0) v (a.cons 1) rfl))
+  have h5 : run (special false) (lc 0 v u) (first (j+1) k) := by
+    simpa only [a, u, v, lc, first, w, ListBlank.head_cons, ListBlank.tail_cons] using
+      lscan (M := special false) (q := 0) rfl (2*k) u u
+  exact starts h0 (cat h1 (cat h2 (cat h3 (cat h4 h5))))
 
 end OMA.BB4Sp0
 open OMA.BB4Sp0 in

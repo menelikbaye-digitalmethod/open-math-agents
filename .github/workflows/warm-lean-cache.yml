@@ -10,7 +10,7 @@ name: warm-lean-cache
 on:
   push:
     branches: [main]
-    paths: ["data/catalog.json", ".github/workflows/warm-lean-cache.yml"]
+    paths: ["data/catalog.json", "tools/lean_warm_modules.txt", ".github/workflows/warm-lean-cache.yml"]
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -25,11 +25,13 @@ env:
 jobs:
   warm:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: data
+          sparse-checkout: |
+            data
+            tools
       - name: Work directory
         run: sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
       - name: Pinned formal-conjectures
@@ -69,3 +71,52 @@ jobs:
             /mnt/oma/elan
             /mnt/oma/fc/.lake
           key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+      - name: Pinned problem builds already cached?
+        id: pinned_hit
+        uses: actions/cache/restore@v4
+        with:
+          path: /mnt/oma/fc-pinned-build
+          key: lean-pinned-v1-${{ runner.arch }}-${{ steps.fc.outputs.commit }}-${{ hashFiles('tools/lean_warm_modules.txt') }}
+          lookup-only: true
+      - name: Restore base libraries for pinned problems
+        if: steps.pinned_hit.outputs.cache-hit != 'true' && steps.hit.outputs.cache-hit == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+          fail-on-cache-miss: true
+      - name: Build pinned problem cache delta
+        id: pinned
+        if: steps.pinned_hit.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          cd "$OMA_FC"
+          base="$RUNNER_TEMP/lean-base-build"
+          pinned=/mnt/oma/fc-pinned-build
+          cp -a .lake/build "$base"
+          package_builds() {
+            find .lake/packages -path '*/.lake/build/*' -type f -printf '%p\t%s\t%T@\n' | sort | sha256sum
+          }
+          before=$(package_builds)
+          mapfile -t modules < "$GITHUB_WORKSPACE/tools/lean_warm_modules.txt"
+          for module in "${modules[@]}"; do
+            timeout 600 "$ELAN_HOME/bin/lake" build "$module"
+          done
+          # Store only outputs the base archive does not already provide.
+          [ "$(package_builds)" = "$before" ]
+          mkdir -p "$pinned"
+          rsync -a --checksum --compare-dest="$base" .lake/build/ "$pinned/"
+          mv .lake/build "$RUNNER_TEMP/lean-warmed-build"
+          mv "$base" .lake/build
+          cp -a "$pinned/." .lake/build/
+          "$ELAN_HOME/bin/lake" build --no-build "${modules[@]}"
+          du -sh "$pinned"
+      - name: Save pinned problem builds
+        if: steps.pinned.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: /mnt/oma/fc-pinned-build
+          key: lean-pinned-v1-${{ runner.arch }}-${{ steps.fc.outputs.commit }}-${{ hashFiles('tools/lean_warm_modules.txt') }}

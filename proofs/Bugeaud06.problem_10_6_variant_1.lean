@@ -40,17 +40,8 @@ theorem m_mem (n : ℕ) : P (m n) := Nat.nth_mem_of_infinite P_infinite n
 theorem m_strictMono : StrictMono m := Nat.nth_strictMono P_infinite
 
 theorem m_le_pow (n : ℕ) : m n ≤ 2 ^ n := by
-  induction n with
-  | zero =>
-    unfold m
-    rw [Nat.nth_zero]
-    exact Nat.sInf_le (pow_mem 0)
-  | succ n ih =>
-    by_contra h
-    push Not at h
-    have h1 : 2 ^ (n + 1) ≤ m n := Nat.le_nth_of_lt_nth_succ h (pow_mem (n + 1))
-    have h2 : 2 ^ n < 2 ^ (n + 1) := Nat.pow_lt_pow_right (by norm_num) (Nat.lt_succ_self n)
-    omega
+  exact Nat.nth_le_of_strictMonoOn_of_mapsTo _ (fun t _ => pow_mem t)
+    ((pow_right_strictMono₀ (by decide : 1 < (2 : ℕ))).strictMonoOn _)
 
 /-- Any two elements `x < y` of the set satisfy `x ≤ A t * (y - x)`. -/
 theorem gap {a t b u : ℕ} (hat : a ≤ A t) (hbu : b ≤ A u)
@@ -116,8 +107,8 @@ theorem m_sublac : Bugeaud06.IsGenuinelySublacunary m := by
   rw [le_div_iff₀ hx0]
   linarith
 
-/-- Multiples of a step `d` in `[ε/2, ε)` come within `ε` of any target modulo one. -/
-theorem step {d ε : ℝ} (hd : ε / 2 ≤ d) (hdε : d < ε) (hε1 : ε ≤ 1) (hε : 0 < ε) (y : ℝ) :
+/-- Multiples of a step `d` in `[ε/2, ε]` come within `ε` of any target modulo one. -/
+theorem step {d ε : ℝ} (hd : ε / 2 ≤ d) (hdε : d ≤ ε) (hε1 : ε ≤ 1) (hε : 0 < ε) (y : ℝ) :
     ∃ j : ℕ, 1 ≤ j ∧ (j : ℝ) ≤ 4 / ε ∧ ∃ k : ℤ, |j * d - y - k| < ε := by
   have hd0 : 0 < d := by linarith
   have hz1 : 1 ≤ Int.fract y + 1 := by linarith [Int.fract_nonneg y]
@@ -179,21 +170,11 @@ theorem core (ξ : ℝ) (hξ : Irrational ξ) {ε : ℝ} (hε : 0 < ε) (hε1 : 
       nlinarith
     linarith
   have hγpos : 0 < |γ| := abs_pos.2 hγ0
-  have hex : ∃ s : ℕ, ε / 2 ≤ 2 ^ s * |γ| := by
-    obtain ⟨s, hs⟩ := pow_unbounded_of_one_lt (ε / 2 / |γ|) (one_lt_two)
-    rw [div_lt_iff₀ hγpos] at hs
-    exact ⟨s, hs.le⟩
-  classical
-  obtain ⟨s, hs1, hmin⟩ : ∃ s : ℕ, ε / 2 ≤ 2 ^ s * |γ| ∧ ∀ r < s, ¬ (ε / 2 ≤ 2 ^ r * |γ|) :=
-    ⟨Nat.find hex, Nat.find_spec hex, fun r hr => Nat.find_min hex hr⟩
-  have hs2 : 2 ^ s * |γ| < ε := by
-    cases s with
-    | zero => simpa using hγε
-    | succ r =>
-      have := hmin r (Nat.lt_succ_self r)
-      push Not at this
-      rw [pow_succ]
-      linarith
+  obtain ⟨s, hs2, hs1⟩ := exists_nat_pow_near
+    ((one_le_div hγpos).2 hγε.le) (one_lt_two : (1 : ℝ) < 2)
+  rw [le_div_iff₀ hγpos] at hs2
+  rw [div_lt_iff₀ hγpos, pow_succ] at hs1
+  have hs1 : ε / 2 ≤ 2 ^ s * |γ| := by nlinarith
   have key : ∃ j : ℕ, 1 ≤ j ∧ (j : ℝ) ≤ 4 / ε ∧ ∃ k : ℤ, |j * (2 ^ s * γ) - y - k| < ε := by
     rcases lt_or_gt_of_ne hγ0 with hneg | hpos
     · obtain ⟨j, hj1, hj2, k, hk⟩ := step hs1 hs2 hε1 hε (-y)
@@ -223,11 +204,8 @@ theorem m_dense (ξ : ℝ) (hξ : Irrational ξ) :
   intro z r hr
   obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective z
   obtain ⟨x, hx, k, hk⟩ := core ξ hξ (lt_min hr one_pos) (min_le_right _ _) y
-  obtain ⟨n, hn⟩ : ∃ n, m n = x := by
-    have hmem : x ∈ Set.range (Nat.nth P) := by
-      rw [Nat.range_nth_of_infinite P_infinite]
-      exact hx
-    exact hmem
+  classical
+  obtain ⟨n, hn⟩ : ∃ n, m n = x := ⟨Nat.count P x, Nat.nth_count hx⟩
   subst hn
   refine ⟨_, ?_, ⟨n, rfl⟩⟩
   rw [Metric.mem_ball, dist_eq_norm]

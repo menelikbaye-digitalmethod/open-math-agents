@@ -1,0 +1,159 @@
+import OMAStatements.S_oeis_a363413
+import Mathlib
+
+/-!
+# OEIS A363413: the type 1 primes up to 79
+
+Outline. Write t = sqrt(-4) = 2i and P(n) = Product_{k=0..n} (1 + k*t) in Z[t], so a(n) = Re P(n).
+Since 1 + (p+k)*t = (1 + k*t) + p*t, we get P(p+n) = P(p) * (P(n) + p*z) for some z, hence modulo p
+Re P(p+n) = Re P(p) * Re P(n) - 4 * Im P(p) * Im P(n). If p divides 4 * Im P(p), then
+Re P(p+n) = Re P(p) * Re P(n) mod p, and if moreover Re P(n) is nonzero mod p for all n <= p, an
+induction shows that p divides no a(n). For the eleven listed primes these finitely many residues
+are checked by a kernel computation; every other prime up to 79 divides an explicit term.
+-/
+
+open OMA.S_oeis_a363413
+
+namespace OMA.A363413Proof
+
+def P (n : ℕ) : Zsqrtd (-4) :=
+  ∏ k ∈ Finset.Icc 0 n, (⟨1, k⟩ : Zsqrtd (-4))
+
+lemma complex_root :
+    (2 * Complex.I) * (2 * Complex.I) = ((-4 : ℤ) : ℂ) := by
+  have h : (2 * Complex.I) * (2 * Complex.I) = 4 * (Complex.I * Complex.I) := by ring
+  rw [h, Complex.I_mul_I]
+  norm_num
+
+lemma a_eq_re (n : ℕ) : a n = ((P n).re : ℝ) := by
+  let φ : Zsqrtd (-4) →+* ℂ :=
+    Zsqrtd.lift ⟨2 * Complex.I, complex_root⟩
+  have hprod : φ (P n) =
+      ∏ k ∈ Finset.Icc 0 n, (1 + (k : ℂ) * (2 * Complex.I)) := by
+    simp only [P, map_prod]
+    apply Finset.prod_congr rfl
+    intro k hk
+    simp [φ, Zsqrtd.lift]
+  have hre : (φ (P n)).re = ((P n).re : ℝ) := by
+    simp [φ, Zsqrtd.lift]
+  unfold a
+  rw [← hprod, hre]
+
+lemma P_zero : P 0 = 1 := by
+  unfold P
+  simp only [Finset.Icc_self, Finset.prod_singleton]
+  ext <;> simp
+
+lemma P_succ (n : ℕ) : P (n + 1) = P n * ⟨1, ((n + 1 : ℕ) : ℤ)⟩ := by
+  unfold P
+  rw [Finset.prod_Icc_succ_top (by omega)]
+
+lemma shift (p n : ℕ) :
+    ∃ z : Zsqrtd (-4), P (p + n) = P p * (P n + (p : Zsqrtd (-4)) * z) := by
+  induction n with
+  | zero => exact ⟨0, by simp [P_zero]⟩
+  | succ n ih =>
+    obtain ⟨z, hz⟩ := ih
+    have hk : (⟨1, ((p + n + 1 : ℕ) : ℤ)⟩ : Zsqrtd (-4)) =
+        ⟨1, ((n + 1 : ℕ) : ℤ)⟩ + (p : Zsqrtd (-4)) * ⟨0, 1⟩ := by
+      ext <;> simp; ring
+    refine ⟨z * ⟨1, ((n + 1 : ℕ) : ℤ)⟩ + P n * ⟨0, 1⟩ + (p : Zsqrtd (-4)) * z * ⟨0, 1⟩, ?_⟩
+    rw [show p + (n + 1) = (p + n) + 1 by ring, P_succ, P_succ, hz, hk]
+    ring
+
+lemma re_shift (p n : ℕ) : ((P (p + n)).re : ZMod p) =
+    ((P p).re : ZMod p) * ((P n).re : ZMod p) -
+      4 * ((P p).im : ZMod p) * ((P n).im : ZMod p) := by
+  obtain ⟨z, hz⟩ := shift p n
+  rw [hz]
+  simp only [Zsqrtd.re_mul, Zsqrtd.im_mul, Zsqrtd.re_add, Zsqrtd.im_add,
+    Zsqrtd.re_natCast, Zsqrtd.im_natCast]
+  push_cast
+  rw [ZMod.natCast_self]
+  ring
+
+lemma never_zero (p : ℕ) (hp : p.Prime)
+    (h1 : ∀ n < p, ((P n).re : ZMod p) ≠ 0) (h2 : ((P p).re : ZMod p) ≠ 0)
+    (h3 : 4 * ((P p).im : ZMod p) = 0) : ∀ n, ((P n).re : ZMod p) ≠ 0 := by
+  have := Fact.mk hp
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    by_cases hn : n < p
+    · exact h1 n hn
+    · obtain ⟨m, rfl⟩ : ∃ m, n = p + m := ⟨n - p, by omega⟩
+      rw [re_shift, h3, zero_mul, sub_zero]
+      exact mul_ne_zero h2 (ih m (by have := hp.pos; omega))
+
+def step (p k : ℕ) (x : ZMod p × ZMod p) : ZMod p × ZMod p :=
+  (x.1 - 4 * (k : ZMod p) * x.2, x.2 + (k : ZMod p) * x.1)
+
+def S (p : ℕ) : ℕ → ZMod p × ZMod p
+  | 0 => (1, 0)
+  | n + 1 => step p (n + 1) (S p n)
+
+lemma S_eq (p n : ℕ) : S p n = (((P n).re : ZMod p), ((P n).im : ZMod p)) := by
+  induction n with
+  | zero => simp [S, P_zero]
+  | succ n ih =>
+    rw [S, ih, P_succ]
+    simp only [step, Zsqrtd.re_mul, Zsqrtd.im_mul]
+    push_cast
+    ext <;> simp only <;> ring
+
+lemma type_one_iff (p : ℕ) :
+    TypeOne p ↔ p.Prime ∧ ∀ n, ((P n).re : ZMod p) ≠ 0 := by
+  unfold TypeOne
+  refine and_congr Iff.rfl (forall_congr' fun n => ?_)
+  rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd, not_iff_not]
+  constructor
+  · rintro ⟨q, hq⟩
+    rw [a_eq_re] at hq
+    exact ⟨q, by exact_mod_cast hq⟩
+  · rintro ⟨q, hq⟩
+    exact ⟨q, by rw [a_eq_re, hq]; push_cast; rfl⟩
+
+def L : List ℕ := [2, 3, 11, 19, 23, 31, 47, 59, 67, 71, 79]
+
+def W : List (ℕ × ℕ) :=
+  [(5, 4), (7, 2), (13, 9), (17, 15), (29, 23), (37, 34), (41, 13), (43, 3), (53, 38),
+    (61, 36), (73, 50)]
+
+lemma L_good : ∀ p ∈ L, p.Prime ∧ (∀ n < p, (S p n).1 ≠ 0) ∧ (S p p).1 ≠ 0 ∧
+    4 * (S p p).2 = 0 := by
+  decide +kernel
+
+lemma W_good : ∀ q ∈ W, (S q.1 q.2).1 = 0 := by
+  decide +kernel
+
+lemma enum : ∀ p < 80, p.Prime → p ∈ L ∨ ∃ q ∈ W, q.1 = p := by
+  decide +kernel
+
+end OMA.A363413Proof
+
+open OMA.A363413Proof in
+theorem OMA.solution : type_of% @OMA.S_oeis_a363413.main := by
+  ext p
+  simp only [Set.mem_ofPred_eq, type_one_iff]
+  constructor
+  · rintro ⟨⟨hp, hall⟩, hle⟩
+    rcases enum p (by omega) hp with hL | ⟨q, hq, rfl⟩
+    · simpa [L] using hL
+    · exfalso
+      apply hall q.2
+      have h := W_good q hq
+      rw [S_eq] at h
+      exact h
+  · intro h
+    have hle : p ≤ 79 := by
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
+      omega
+    have hL : p ∈ L := by simpa [L] using h
+    obtain ⟨hp, h1, h2, h3⟩ := L_good p hL
+    refine ⟨⟨hp, never_zero p hp ?_ ?_ ?_⟩, ?_⟩
+    · intro n hn
+      have := h1 n hn
+      rwa [S_eq] at this
+    · rwa [S_eq] at h2
+    · rwa [S_eq] at h3
+    · exact hle

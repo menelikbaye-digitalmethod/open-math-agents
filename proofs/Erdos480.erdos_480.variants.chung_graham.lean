@@ -26,38 +26,38 @@ namespace Erdos480CGAux
 open Filter
 open scoped Topology List
 
-noncomputable def jumpWeight : List ℕ → ℝ
-  | a :: b :: l => 1 / (Nat.dist a b : ℝ) + jumpWeight (b :: l)
+noncomputable def ZW : List ℕ → ℝ
+  | a :: b :: l => 1 / (Nat.dist a b : ℝ) + ZW (b :: l)
   | _ => 0
 
-lemma jumpWeight_nonneg : ∀ l : List ℕ, 0 ≤ jumpWeight l
+lemma jumpWeight_nonneg : ∀ l : List ℕ, 0 ≤ ZW l
   | [] => le_rfl
   | [_] => le_rfl
   | a :: b :: l => add_nonneg (by positivity) (jumpWeight_nonneg (b :: l))
 
-lemma jumpWeight_append_pair : ∀ (l : List ℕ) (a b : ℕ),
-    jumpWeight (l ++ [a, b]) = jumpWeight (l ++ [a]) + 1 / (Nat.dist a b : ℝ)
-  | [], a, b => by simp [jumpWeight]
-  | [x], a, b => by simp [jumpWeight]
+lemma ZW2 : ∀ (l : List ℕ) (a b : ℕ),
+    ZW (l ++ [a, b]) = ZW (l ++ [a]) + 1 / (Nat.dist a b : ℝ)
+  | [], a, b => by simp [ZW]
+  | [x], a, b => by simp [ZW]
   | x :: y :: t, a, b => by
-    have ih := jumpWeight_append_pair (y :: t) a b
+    have ih := ZW2 (y :: t) a b
     simp only [List.cons_append] at ih ⊢
-    simp only [jumpWeight, ih]
+    simp only [ZW, ih]
     ring
 
-lemma jumpWeight_reverse : ∀ l : List ℕ, jumpWeight l.reverse = jumpWeight l
+lemma ZW3 : ∀ l : List ℕ, ZW l.reverse = ZW l
   | [] => rfl
   | [_] => rfl
   | a :: b :: t => by
-    have ih := jumpWeight_reverse (b :: t)
+    have ih := ZW3 (b :: t)
     have hrev : (a :: b :: t).reverse = t.reverse ++ [b, a] := by
       simp [List.reverse_cons, List.append_assoc]
     have hrev1 : (b :: t).reverse = t.reverse ++ [b] := by
       simp [List.reverse_cons]
-    rw [hrev, jumpWeight_append_pair, ← hrev1, ih, jumpWeight, Nat.dist_comm a b, add_comm]
+    rw [hrev, ZW2, ← hrev1, ih, ZW, Nat.dist_comm a b, add_comm]
 
 lemma jumpWeight_shift_add : ∀ (s : List ℕ) (lo : ℕ),
-    jumpWeight (s.map (· + lo)) = jumpWeight s
+    ZW (s.map (· + lo)) = ZW s
   | [], _ => rfl
   | [_], _ => rfl
   | a :: b :: t, lo => by
@@ -66,67 +66,67 @@ lemma jumpWeight_shift_add : ∀ (s : List ℕ) (lo : ℕ),
     have hd : Nat.dist (a + lo) (b + lo) = Nat.dist a b := by
       simp only [Nat.dist]
       omega
-    simp only [jumpWeight, ih, hd]
+    simp only [ZW, ih, hd]
 
 lemma nat_dist_comp (m a b : ℕ) (ha : a ≤ m) (hb : b ≤ m) :
     Nat.dist (m + 1 - a) (m + 1 - b) = Nat.dist a b := by
   simp only [Nat.dist]
   omega
 
-lemma jumpWeight_comp (m : ℕ) : ∀ (s : List ℕ),
+lemma ZW4 (m : ℕ) : ∀ (s : List ℕ),
     (∀ v ∈ s, 1 ≤ v ∧ v ≤ m) →
-      jumpWeight (s.map (fun v => m + 1 - v)) = jumpWeight s
+      ZW (s.map (fun v => m + 1 - v)) = ZW s
   | [], _ => rfl
   | [_], _ => rfl
   | a :: b :: t, hmem => by
     have ha : a ≤ m := (hmem a (by simp)).2
     have hb : b ≤ m := (hmem b (by simp)).2
     have htail : ∀ v ∈ b :: t, 1 ≤ v ∧ v ≤ m := fun v hv => hmem v (by simp [hv])
-    have ih := jumpWeight_comp m (b :: t) htail
+    have ih := ZW4 m (b :: t) htail
     simp only [List.map_cons] at ih ⊢
-    simp only [jumpWeight, ih, nat_dist_comp m a b ha hb]
+    simp only [ZW, ih, nat_dist_comp m a b ha hb]
 
 lemma jumpWeight_cons_two_ge (x y : ℕ) : ∀ (s : List ℕ), s ≠ [] →
-    1 / (Nat.dist x y : ℝ) + jumpWeight s ≤ jumpWeight (x :: y :: s)
+    1 / (Nat.dist x y : ℝ) + ZW s ≤ ZW (x :: y :: s)
   | [], hs => absurd rfl hs
   | z :: t, _ => by
-    simp only [jumpWeight]
+    simp only [ZW]
     have h0 : (0 : ℝ) ≤ 1 / (Nat.dist y z : ℝ) := by positivity
     linarith
 
 lemma jumpWeight_snoc_ge : ∀ (s : List ℕ) (y : ℕ), s ≠ [] →
-    jumpWeight s ≤ jumpWeight (s ++ [y])
+    ZW s ≤ ZW (s ++ [y])
   | [], _, hs => absurd rfl hs
   | [a], y, _ => by
-    simp only [List.cons_append, List.nil_append, jumpWeight]
+    simp only [List.cons_append, List.nil_append, ZW]
     positivity
   | a :: b :: t, y, _ => by
     have ih := jumpWeight_snoc_ge (b :: t) y (by simp)
     simp only [List.cons_append] at ih ⊢
-    simp only [jumpWeight]
+    simp only [ZW]
     linarith
 
 lemma jumpWeight_snoc_two_ge (s : List ℕ) (y x : ℕ) (hs : s ≠ []) :
-    jumpWeight s + 1 / (Nat.dist y x : ℝ) ≤ jumpWeight (s ++ [y, x]) := by
+    ZW s + 1 / (Nat.dist y x : ℝ) ≤ ZW (s ++ [y, x]) := by
   have h1 := jumpWeight_snoc_ge s y hs
-  have h2 := jumpWeight_append_pair s y x
+  have h2 := ZW2 s y x
   linarith
 
-def IsPerm1To (m : ℕ) (l : List ℕ) : Prop :=
+def ZI (m : ℕ) (l : List ℕ) : Prop :=
   l.Nodup ∧ l.length = m ∧ ∀ v ∈ l, 1 ≤ v ∧ v ≤ m
 
-lemma IsPerm1To.ne_nil {m : ℕ} {l : List ℕ} (hl : IsPerm1To m l) (hm : 1 ≤ m) : l ≠ [] := by
+lemma ZI.ne_nil {m : ℕ} {l : List ℕ} (hl : ZI m l) (hm : 1 ≤ m) : l ≠ [] := by
   intro h
   have := hl.2.1
   simp [h] at this
   omega
 
-lemma IsPerm1To.reverse {m : ℕ} {l : List ℕ} (hl : IsPerm1To m l) :
-    IsPerm1To m l.reverse :=
+lemma ZI.reverse {m : ℕ} {l : List ℕ} (hl : ZI m l) :
+    ZI m l.reverse :=
   ⟨List.nodup_reverse.mpr hl.1, by simp [hl.2.1], fun v hv => hl.2.2 v (List.mem_reverse.mp hv)⟩
 
-lemma IsPerm1To.comp {m : ℕ} {l : List ℕ} (hl : IsPerm1To m l) :
-    IsPerm1To m (l.map (fun v => m + 1 - v)) := by
+lemma ZI.comp {m : ℕ} {l : List ℕ} (hl : ZI m l) :
+    ZI m (l.map (fun v => m + 1 - v)) := by
   refine ⟨?_, by simp [hl.2.1], ?_⟩
   · refine hl.1.map_on ?_
     intro a ha b hb heq
@@ -138,7 +138,7 @@ lemma IsPerm1To.comp {m : ℕ} {l : List ℕ} (hl : IsPerm1To m l) :
     have hv' := hl.2.2 v hv
     omega
 
-lemma IsPerm1To.toFinset_eq {m : ℕ} {l : List ℕ} (hl : IsPerm1To m l) :
+lemma ZI.toFinset_eq {m : ℕ} {l : List ℕ} (hl : ZI m l) :
     l.toFinset = Finset.Icc 1 m := by
   apply Finset.eq_of_subset_of_card_le
   · intro v hv
@@ -146,28 +146,28 @@ lemma IsPerm1To.toFinset_eq {m : ℕ} {l : List ℕ} (hl : IsPerm1To m l) :
   · rw [List.toFinset_card_of_nodup hl.1, hl.2.1, Nat.card_Icc]
     omega
 
-lemma IsPerm1To.mem_of_bounds {m : ℕ} {l : List ℕ} (hl : IsPerm1To m l)
+lemma ZI.mem_of_bounds {m : ℕ} {l : List ℕ} (hl : ZI m l)
     {v : ℕ} (h1 : 1 ≤ v) (h2 : v ≤ m) : v ∈ l := by
   rw [← List.mem_toFinset, hl.toFinset_eq]
   exact Finset.mem_Icc.mpr ⟨h1, h2⟩
 
-def blockFilter (lo k : ℕ) (l : List ℕ) : List ℕ :=
+def ZB (lo k : ℕ) (l : List ℕ) : List ℕ :=
   l.filter (fun v => decide (lo + 1 ≤ v ∧ v ≤ lo + k))
 
-lemma blockFilter_props {m lo k : ℕ} {l : List ℕ} (hl : IsPerm1To m l) (hbound : lo + k ≤ m) :
-    let lB := blockFilter lo k l
+lemma ZQ {m lo k : ℕ} {l : List ℕ} (hl : ZI m l) (hbound : lo + k ≤ m) :
+    let lB := ZB lo k l
     lB <+ l ∧ lB.Nodup ∧ lB.length = k ∧
       (∀ v ∈ lB, lo + 1 ≤ v ∧ v ≤ lo + k) ∧
-      IsPerm1To k (lB.map (· - lo)) := by
+      ZI k (lB.map (· - lo)) := by
   intro lB
   have hsub : lB <+ l := List.filter_sublist
   have hnodup : lB.Nodup := hl.1.sublist hsub
   have hmemB : ∀ v ∈ lB, lo + 1 ≤ v ∧ v ≤ lo + k := by
     intro v hv
-    simpa [lB, blockFilter] using (List.mem_filter.mp hv).2
+    simpa [lB, ZB] using (List.mem_filter.mp hv).2
   have hfin : lB.toFinset = Finset.Icc (lo + 1) (lo + k) := by
     ext v
-    simp only [List.mem_toFinset, Finset.mem_Icc, lB, blockFilter, List.mem_filter,
+    simp only [List.mem_toFinset, Finset.mem_Icc, lB, ZB, List.mem_filter,
       decide_eq_true_eq]
     constructor
     · exact fun h => h.2
@@ -195,10 +195,10 @@ lemma map_sub_map_add_eq {lo : ℕ} :
     have ih := map_sub_map_add_eq (lo := lo) (lB := t) (fun u hu => h u (by simp [hu]))
     simp only [List.map_cons, hv, ih]
 
-lemma lift_sublist_shift {lo k : ℕ} {lB s' : List ℕ}
+lemma ZL {lo k : ℕ} {lB s' : List ℕ}
     (hmemB : ∀ v ∈ lB, lo + 1 ≤ v ∧ v ≤ lo + k)
     (hs'_ne : s' ≠ []) (hs'_sub : s' <+ lB.map (· - lo)) :
-    ∃ s : List ℕ, s ≠ [] ∧ s <+ lB ∧ jumpWeight s = jumpWeight s' := by
+    ∃ s : List ℕ, s ≠ [] ∧ s <+ lB ∧ ZW s = ZW s' := by
   refine ⟨s'.map (· + lo), by simp [hs'_ne], ?_, jumpWeight_shift_add s' lo⟩
   have h1 : s'.map (· + lo) <+ (lB.map (· - lo)).map (· + lo) := hs'_sub.map (· + lo)
   rwa [map_sub_map_add_eq (fun v hv => by have := (hmemB v hv).1; omega)] at h1
@@ -211,18 +211,18 @@ lemma getLast_append_singleton : ∀ (xs : List ℕ) (b : ℕ) (h : xs ++ [b] �
     simp only [List.cons_append, List.getLast_cons hne]
     exact getLast_append_singleton xs b hne
 
-lemma list_snoc : ∀ (l : List ℕ) (hl : l ≠ []),
+lemma ZL2 : ∀ (l : List ℕ) (hl : l ≠ []),
     ∃ init : List ℕ, l = init ++ [l.getLast hl]
   | [], hl => absurd rfl hl
   | [a], _ => ⟨[], rfl⟩
   | a :: b :: t, _ => by
     have hbt : b :: t ≠ [] := by simp
-    obtain ⟨init, hinit⟩ := list_snoc (b :: t) hbt
+    obtain ⟨init, hinit⟩ := ZL2 (b :: t) hbt
     refine ⟨a :: init, ?_⟩
     simp only [List.getLast_cons hbt, List.cons_append]
     exact congrArg (a :: ·) hinit
 
-lemma list_eq_head_mid_last {l : List ℕ} (hl : l ≠ []) (hlen : 2 ≤ l.length) :
+lemma ZM {l : List ℕ} (hl : l ≠ []) (hlen : 2 ≤ l.length) :
     ∃ mid : List ℕ, l = l.head hl :: mid ++ [l.getLast hl] := by
   cases l with
   | nil => exact absurd rfl hl
@@ -230,14 +230,14 @@ lemma list_eq_head_mid_last {l : List ℕ} (hl : l ≠ []) (hlen : 2 ≤ l.lengt
     have hrest : rest ≠ [] := by
       intro hr
       simp [hr] at hlen
-    obtain ⟨mid, hmid⟩ := list_snoc rest hrest
+    obtain ⟨mid, hmid⟩ := ZL2 rest hrest
     refine ⟨mid, ?_⟩
     simp only [List.head_cons, List.getLast_cons hrest, List.cons_append]
     exact congrArg (a :: ·) hmid
 
-lemma head_ne_getLast_of_nodup {l : List ℕ} (hl : l ≠ []) (hnodup : l.Nodup) (hlen : 2 ≤ l.length) :
+lemma ZH {l : List ℕ} (hl : l ≠ []) (hnodup : l.Nodup) (hlen : 2 ≤ l.length) :
     l.head hl ≠ l.getLast hl := by
-  obtain ⟨mid, hmid⟩ := list_eq_head_mid_last hl hlen
+  obtain ⟨mid, hmid⟩ := ZM hl hlen
   intro heq
   have hnodup' : (l.head hl :: (mid ++ [l.getLast hl])).Nodup := by
     have h1 : (l.head hl :: mid ++ [l.getLast hl]).Nodup := by rwa [← hmid]
@@ -245,11 +245,11 @@ lemma head_ne_getLast_of_nodup {l : List ℕ} (hl : l ≠ []) (hnodup : l.Nodup)
   have hnotmem : l.head hl ∉ mid ++ [l.getLast hl] := (List.nodup_cons.mp hnodup').1
   exact hnotmem (by simp [heq])
 
-lemma prepend_before_block {x : ℕ} {tail lB s : List ℕ}
+lemma ZP {x : ℕ} {tail lB s : List ℕ}
     (hlB_sub : lB <+ tail) (hlB_ne : lB ≠ []) (hs_sub : s <+ lB) (hs_ne : s ≠ []) :
     ∃ t : List ℕ, ∃ ht : t ≠ [],
       t <+ x :: tail ∧ t.head ht = x ∧
-      1 / (Nat.dist x (lB.head hlB_ne) : ℝ) + jumpWeight s ≤ jumpWeight t := by
+      1 / (Nat.dist x (lB.head hlB_ne) : ℝ) + ZW s ≤ ZW t := by
   cases lB with
   | nil => exact absurd rfl hlB_ne
   | cons y tailB =>
@@ -257,20 +257,20 @@ lemma prepend_before_block {x : ℕ} {tail lB s : List ℕ}
     rcases List.sublist_cons_iff.mp hs_sub with hs_tail | ⟨s_rest, rfl, hs_rest⟩
     · refine ⟨x :: y :: s, by simp, ?_, rfl, jumpWeight_cons_two_ge x y s hs_ne⟩
       exact List.Sublist.cons_cons x ((List.Sublist.cons_cons y hs_tail).trans hlB_sub)
-    · refine ⟨x :: y :: s_rest, by simp, ?_, rfl, by simp [jumpWeight]⟩
+    · refine ⟨x :: y :: s_rest, by simp, ?_, rfl, by simp [ZW]⟩
       exact List.Sublist.cons_cons x ((List.Sublist.cons_cons y hs_rest).trans hlB_sub)
 
-lemma surround_around_block {x x' : ℕ} {mid lB s : List ℕ}
+lemma ZO {x x' : ℕ} {mid lB s : List ℕ}
     (hlB_sub : lB <+ mid) (hlB_ne : lB ≠ []) (hs_sub : s <+ lB) (hs_ne : s ≠ []) :
     ∃ t : List ℕ, t ≠ [] ∧ t <+ x :: mid ++ [x'] ∧
       1 / (Nat.dist x (lB.head hlB_ne) : ℝ) +
-        1 / (Nat.dist x' (lB.getLast hlB_ne) : ℝ) + jumpWeight s ≤ jumpWeight t := by
-  obtain ⟨initB, hinitB⟩ := list_snoc lB hlB_ne
+        1 / (Nat.dist x' (lB.getLast hlB_ne) : ℝ) + ZW s ≤ ZW t := by
+  obtain ⟨initB, hinitB⟩ := ZL2 lB hlB_ne
   set y := lB.head hlB_ne
   set y' := lB.getLast hlB_ne
   have hs_app : s <+ initB ++ [y'] := hinitB ▸ hs_sub
   have hright : ∃ s₁ : List ℕ, s₁ ≠ [] ∧ s₁ <+ lB ++ [x'] ∧
-      jumpWeight s + 1 / (Nat.dist y' x' : ℝ) ≤ jumpWeight s₁ := by
+      ZW s + 1 / (Nat.dist y' x' : ℝ) ≤ ZW s₁ := by
     obtain ⟨sL, sR, rfl, hsL, hsR⟩ := List.sublist_append_iff.mp hs_app
     rcases List.sublist_cons_iff.mp hsR with hsR_nil | ⟨r_rest, rfl, hr_nil⟩
     · have rfl_sR : sR = [] := List.sublist_nil.mp hsR_nil
@@ -281,7 +281,7 @@ lemma surround_around_block {x x' : ℕ} {mid lB s : List ℕ}
       exact hsL.append (List.Sublist.refl [y', x'])
     · have rfl_rest : r_rest = [] := List.sublist_nil.mp hr_nil
       subst rfl_rest
-      refine ⟨sL ++ [y', x'], by simp, ?_, by rw [jumpWeight_append_pair]⟩
+      refine ⟨sL ++ [y', x'], by simp, ?_, by rw [ZW2]⟩
       rw [hinitB, List.append_assoc]
       exact hsL.append (List.Sublist.refl [y', x'])
   obtain ⟨s₁, hs₁_ne, hs₁_sub, hs₁_w⟩ := hright
@@ -289,7 +289,7 @@ lemma surround_around_block {x x' : ℕ} {mid lB s : List ℕ}
   have hlBx_sub : lB ++ [x'] <+ mid ++ [x'] := hlB_sub.append (List.Sublist.refl [x'])
   have hhead_eq : (lB ++ [x']).head hlBx_ne = y := List.head_append_of_ne_nil hlB_ne
   obtain ⟨t, ht_ne, ht_sub, _, ht_w⟩ :=
-    prepend_before_block (x := x) hlBx_sub hlBx_ne hs₁_sub hs₁_ne
+    ZP (x := x) hlBx_sub hlBx_ne hs₁_sub hs₁_ne
   refine ⟨t, ht_ne, ?_, ?_⟩
   · simpa [List.cons_append] using ht_sub
   · rw [hhead_eq] at ht_w
@@ -313,7 +313,7 @@ lemma fOdd_two : fOdd 2 = 2 := by
   have hfib : Nat.fib 2 = 1 := by decide
   norm_num [hfib]
 
-lemma fOdd_succ_of_ge_two {n : ℕ} (hn : 2 ≤ n) :
+lemma ZU {n : ℕ} (hn : 2 ≤ n) :
     fOdd n = fOdd (n - 1) + 1 / (Nat.fib (2 * n - 2) : ℝ) := by
   unfold fOdd
   have h1 : 1 ≤ n - 1 := by omega
@@ -323,7 +323,7 @@ lemma fOdd_succ_of_ge_two {n : ℕ} (hn : 2 ≤ n) :
   rw [hmul]
   ring
 
-lemma fEven_of_ge_two {n : ℕ} (hn : 2 ≤ n) :
+lemma ZE {n : ℕ} (hn : 2 ≤ n) :
     fEven n = fOdd (n - 1) + 1 / (Nat.fib (2 * n - 1) : ℝ) := by
   unfold fEven
   rw [if_neg (by omega)]
@@ -359,7 +359,7 @@ lemma fib_cassini_step : ∀ m : ℕ,
     rw [h4, h5]
     linear_combination ih
 
-lemma fib_relations_of_ge_two {n : ℕ} (hn : 2 ≤ n) :
+lemma ZF {n : ℕ} (hn : 2 ≤ n) :
     let a : ℝ := Nat.fib (2 * n - 2)
     let b : ℝ := Nat.fib (2 * n - 1)
     1 ≤ Nat.fib (2 * n - 2) ∧
@@ -400,7 +400,7 @@ lemma fib_relations_of_ge_two {n : ℕ} (hn : 2 ≤ n) :
   rw [hm, hm1]
   exact fib_cassini_step (n - 2)
 
-lemma fib_bounds_ge_three {n : ℕ} (hn : 3 ≤ n) :
+lemma ZB3 {n : ℕ} (hn : 3 ≤ n) :
     3 ≤ Nat.fib (2 * n - 2) ∧ 5 ≤ Nat.fib (2 * n - 1) := by
   have h4 : 4 ≤ 2 * n - 2 := by omega
   have h5 : 5 ≤ 2 * n - 1 := by omega
@@ -411,7 +411,7 @@ lemma fib_bounds_ge_three {n : ℕ} (hn : 3 ≤ n) :
 lemma ineq_b1_i {n : ℕ} (hn : 2 ≤ n) :
     1 / (Nat.fib (2 * n - 2) : ℝ) ≤
       1 / (Nat.fib (2 * n - 1) : ℝ) + 1 / ((Nat.fib (2 * n) : ℝ) - 1) := by
-  obtain ⟨ha1, hb2, hab, h2n, _, hcas⟩ := fib_relations_of_ge_two hn
+  obtain ⟨ha1, hb2, hab, h2n, _, hcas⟩ := ZF hn
   have h2nR : (Nat.fib (2 * n) : ℝ) = (Nat.fib (2 * n - 2) : ℝ) + (Nat.fib (2 * n - 1) : ℝ) := by
     exact_mod_cast h2n
   have ha_pos : (0 : ℝ) < (Nat.fib (2 * n - 2) : ℝ) := by
@@ -441,7 +441,7 @@ lemma ineq_b1_i {n : ℕ} (hn : 2 ≤ n) :
 lemma ineq_b1_ii {n : ℕ} (hn : 2 ≤ n) :
     1 / (Nat.fib (2 * n - 2) : ℝ) ≤
       1 / (Nat.fib (2 * n) : ℝ) + 1 / ((Nat.fib (2 * n - 1) : ℝ) - 1) := by
-  obtain ⟨ha1, hb2, _, h2n, _, hcas⟩ := fib_relations_of_ge_two hn
+  obtain ⟨ha1, hb2, _, h2n, _, hcas⟩ := ZF hn
   have h2nR : (Nat.fib (2 * n) : ℝ) = (Nat.fib (2 * n - 2) : ℝ) + (Nat.fib (2 * n - 1) : ℝ) := by
     exact_mod_cast h2n
   have ha_pos : (0 : ℝ) < (Nat.fib (2 * n - 2) : ℝ) := by
@@ -470,9 +470,9 @@ lemma ineq_b1p {n : ℕ} (hn : 3 ≤ n) :
       1 / (Nat.fib (2 * n) : ℝ) + 1 / ((Nat.fib (2 * n + 1) : ℝ) - 2) +
         (fEven n + 1 / (Nat.fib (2 * n) : ℝ)) := by
   have hn2 : 2 ≤ n := by omega
-  obtain ⟨_, _, _, h2n, h2np1, hcas⟩ := fib_relations_of_ge_two hn2
-  obtain ⟨ha3, hb5⟩ := fib_bounds_ge_three hn
-  rw [fOdd_succ_of_ge_two hn2, fEven_of_ge_two hn2]
+  obtain ⟨_, _, _, h2n, h2np1, hcas⟩ := ZF hn2
+  obtain ⟨ha3, hb5⟩ := ZB3 hn
+  rw [ZU hn2, ZE hn2]
   have h2nR : (Nat.fib (2 * n) : ℝ) = (Nat.fib (2 * n - 2) : ℝ) + (Nat.fib (2 * n - 1) : ℝ) := by
     exact_mod_cast h2n
   have h2np1R : (Nat.fib (2 * n + 1) : ℝ) =
@@ -520,9 +520,9 @@ lemma ineq_b2p {n : ℕ} (hn : 3 ≤ n) :
     fOdd n + 1 / (Nat.fib (2 * n + 1) : ℝ) <
       1 / (Nat.fib (2 * n - 1) : ℝ) + 1 / ((Nat.fib (2 * n + 1) : ℝ) - 1) + fEven n := by
   have hn2 : 2 ≤ n := by omega
-  obtain ⟨_, _, _, _, h2np1, hcas⟩ := fib_relations_of_ge_two hn2
-  obtain ⟨ha3, hb5⟩ := fib_bounds_ge_three hn
-  rw [fOdd_succ_of_ge_two hn2, fEven_of_ge_two hn2]
+  obtain ⟨_, _, _, _, h2np1, hcas⟩ := ZF hn2
+  obtain ⟨ha3, hb5⟩ := ZB3 hn
+  rw [ZU hn2, ZE hn2]
   have h2np1R : (Nat.fib (2 * n + 1) : ℝ) =
       (Nat.fib (2 * n - 2) : ℝ) + 2 * (Nat.fib (2 * n - 1) : ℝ) := by
     exact_mod_cast h2np1
@@ -563,9 +563,9 @@ lemma ineq_b2pp {n : ℕ} (hn : 3 ≤ n) :
     fOdd n + 1 / (Nat.fib (2 * n + 1) : ℝ) <
       1 / (Nat.fib (2 * n) : ℝ) + 1 / (2 * (Nat.fib (2 * n - 1) : ℝ) - 1) + fEven n := by
   have hn2 : 2 ≤ n := by omega
-  obtain ⟨_, _, _, h2n, h2np1, hcas⟩ := fib_relations_of_ge_two hn2
-  obtain ⟨ha3, hb5⟩ := fib_bounds_ge_three hn
-  rw [fOdd_succ_of_ge_two hn2, fEven_of_ge_two hn2]
+  obtain ⟨_, _, _, h2n, h2np1, hcas⟩ := ZF hn2
+  obtain ⟨ha3, hb5⟩ := ZB3 hn
+  rw [ZU hn2, ZE hn2]
   have h2nR : (Nat.fib (2 * n) : ℝ) = (Nat.fib (2 * n - 2) : ℝ) + (Nat.fib (2 * n - 1) : ℝ) := by
     exact_mod_cast h2n
   have h2np1R : (Nat.fib (2 * n + 1) : ℝ) =
@@ -609,48 +609,48 @@ lemma ineq_b2pp {n : ℕ} (hn : 3 ≤ n) :
     exact div_pos hnum (by positivity)
   linarith
 
-def HasGoodSublist (l : List ℕ) (c : ℝ) : Prop :=
-  ∃ s : List ℕ, s ≠ [] ∧ s <+ l ∧ c ≤ jumpWeight s
+def ZG (l : List ℕ) (c : ℝ) : Prop :=
+  ∃ s : List ℕ, s ≠ [] ∧ s <+ l ∧ c ≤ ZW s
 
-def HasStrictSublist (l : List ℕ) (c : ℝ) : Prop :=
-  ∃ s : List ℕ, s ≠ [] ∧ s <+ l ∧ c < jumpWeight s
+def ZS (l : List ℕ) (c : ℝ) : Prop :=
+  ∃ s : List ℕ, s ≠ [] ∧ s <+ l ∧ c < ZW s
 
-lemma HasGoodSublist.of_reverse {l : List ℕ} {c : ℝ} (h : HasGoodSublist l.reverse c) :
-    HasGoodSublist l c := by
+lemma ZG.of_reverse {l : List ℕ} {c : ℝ} (h : ZG l.reverse c) :
+    ZG l c := by
   obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := h
   refine ⟨s.reverse, by simp [hs_ne], List.reverse_sublist.mp (by simpa using hs_sub), ?_⟩
-  rwa [jumpWeight_reverse]
+  rwa [ZW3]
 
-lemma HasStrictSublist.of_reverse {l : List ℕ} {c : ℝ} (h : HasStrictSublist l.reverse c) :
-    HasStrictSublist l c := by
+lemma ZS.of_reverse {l : List ℕ} {c : ℝ} (h : ZS l.reverse c) :
+    ZS l c := by
   obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := h
   refine ⟨s.reverse, by simp [hs_ne], List.reverse_sublist.mp (by simpa using hs_sub), ?_⟩
-  rwa [jumpWeight_reverse]
+  rwa [ZW3]
 
-lemma HasGoodSublist.of_comp {m : ℕ} {l : List ℕ} {c : ℝ} (hl : IsPerm1To m l)
-    (h : HasGoodSublist (l.map (fun v => m + 1 - v)) c) :
-    HasGoodSublist l c := by
+lemma ZG.of_comp {m : ℕ} {l : List ℕ} {c : ℝ} (hl : ZI m l)
+    (h : ZG (l.map (fun v => m + 1 - v)) c) :
+    ZG l c := by
   obtain ⟨s', hs'_ne, hs'_sub, hs'_w⟩ := h
   obtain ⟨s, hs_sub, rfl⟩ := List.sublist_map_iff.mp hs'_sub
   refine ⟨s, fun hnil => hs'_ne (by simp [hnil]), hs_sub, ?_⟩
-  rwa [jumpWeight_comp m s (fun v hv => hl.2.2 v (hs_sub.subset hv))] at hs'_w
+  rwa [ZW4 m s (fun v hv => hl.2.2 v (hs_sub.subset hv))] at hs'_w
 
-lemma HasStrictSublist.of_comp {m : ℕ} {l : List ℕ} {c : ℝ} (hl : IsPerm1To m l)
-    (h : HasStrictSublist (l.map (fun v => m + 1 - v)) c) :
-    HasStrictSublist l c := by
+lemma ZS.of_comp {m : ℕ} {l : List ℕ} {c : ℝ} (hl : ZI m l)
+    (h : ZS (l.map (fun v => m + 1 - v)) c) :
+    ZS l c := by
   obtain ⟨s', hs'_ne, hs'_sub, hs'_w⟩ := h
   obtain ⟨s, hs_sub, rfl⟩ := List.sublist_map_iff.mp hs'_sub
   refine ⟨s, fun hnil => hs'_ne (by simp [hnil]), hs_sub, ?_⟩
-  rwa [jumpWeight_comp m s (fun v hv => hl.2.2 v (hs_sub.subset hv))] at hs'_w
+  rwa [ZW4 m s (fun v hv => hl.2.2 v (hs_sub.subset hv))] at hs'_w
 
-lemma one_div_nat_dist_ge {a b d : ℕ} (_hd : 1 ≤ d) (h1 : 1 ≤ Nat.dist a b)
+lemma ZD {a b d : ℕ} (_hd : 1 ≤ d) (h1 : 1 ≤ Nat.dist a b)
     (h2 : Nat.dist a b ≤ d) :
     1 / (d : ℝ) ≤ 1 / (Nat.dist a b : ℝ) := by
   apply one_div_le_one_div_of_le
   · exact_mod_cast h1
   · exact_mod_cast h2
 
-lemma one_div_nat_dist_ge_sub1 {a b m : ℕ}
+lemma ZA {a b m : ℕ}
     (h1 : 1 ≤ Nat.dist a b) (h2 : Nat.dist a b + 1 ≤ m) :
     1 / ((m : ℝ) - 1) ≤ 1 / (Nat.dist a b : ℝ) := by
   have hd_pos : (0 : ℝ) < (Nat.dist a b : ℝ) := by exact_mod_cast h1
@@ -680,17 +680,17 @@ lemma swap_two_inv_le {b c : ℝ} (hb : 5 ≤ b) (hbc : b + 3 ≤ c) :
     one_div_le_one_div_of_le (by nlinarith) hprod
   linarith
 
-structure ChungGrahamStep (n : ℕ) : Prop where
-  stmtA : ∀ l, IsPerm1To (Nat.fib (2 * n)) l → HasGoodSublist l (fEven n)
-  stmtAp : ∀ l (hl : l ≠ []), IsPerm1To (Nat.fib (2 * n)) l →
+structure ZC (n : ℕ) : Prop where
+  stmtA : ∀ l, ZI (Nat.fib (2 * n)) l → ZG l (fEven n)
+  stmtAp : ∀ l (hl : l ≠ []), ZI (Nat.fib (2 * n)) l →
     Nat.fib (2 * n - 1) < l.head hl → Nat.fib (2 * n - 1) < l.getLast hl →
-    HasStrictSublist l (fEven n + 1 / (Nat.fib (2 * n) : ℝ))
-  stmtB : ∀ l, IsPerm1To (Nat.fib (2 * n + 1)) l → HasGoodSublist l (fOdd n)
-  stmtBp : ∀ l (hl : l ≠ []), IsPerm1To (Nat.fib (2 * n + 1)) l →
+    ZS l (fEven n + 1 / (Nat.fib (2 * n) : ℝ))
+  stmtB : ∀ l, ZI (Nat.fib (2 * n + 1)) l → ZG l (fOdd n)
+  stmtBp : ∀ l (hl : l ≠ []), ZI (Nat.fib (2 * n + 1)) l →
     Nat.fib (2 * n) < l.head hl → Nat.fib (2 * n) < l.getLast hl →
-    HasStrictSublist l (fOdd n + 1 / (Nat.fib (2 * n + 1) : ℝ))
+    ZS l (fOdd n + 1 / (Nat.fib (2 * n + 1) : ℝ))
 
-lemma cg_base : ChungGrahamStep 1 := by
+lemma cg_base : ZC 1 := by
   have hf1 : Nat.fib 1 = 1 := by decide
   have hf2 : Nat.fib 2 = 1 := by decide
   have hf3 : Nat.fib 3 = 2 := by decide
@@ -723,7 +723,7 @@ lemma cg_base : ChungGrahamStep 1 := by
         simp only [Nat.dist]
         omega
       refine ⟨[a, b], by simp, List.Sublist.refl _, ?_⟩
-      simp [jumpWeight, hdist]
+      simp [ZW, hdist]
     · have := hl.2.1; simp at this
   · intro l hl hperm hhead hlast
     rw [hf3] at hperm
@@ -731,14 +731,14 @@ lemma cg_base : ChungGrahamStep 1 := by
     change Nat.fib 2 < l.getLast hl at hlast
     rw [hf2] at hhead hlast
     have hne_ends : l.head hl ≠ l.getLast hl :=
-      head_ne_getLast_of_nodup hl hperm.1 (by rw [hperm.2.1])
+      ZH hl hperm.1 (by rw [hperm.2.1])
     have hb1 := (hperm.2.2 _ (List.head_mem hl)).2
     have hb2 := (hperm.2.2 _ (List.getLast_mem hl)).2
     omega
 
-lemma bp_two_aux (l : List ℕ) (hl : l ≠ []) (hperm : IsPerm1To 5 l)
+lemma bp_two_aux (l : List ℕ) (hl : l ≠ []) (hperm : ZI 5 l)
     (hhead : 3 < l.head hl) (hlast : 3 < l.getLast hl) (hlt : l.head hl < l.getLast hl) :
-    HasStrictSublist l (2 + 1 / (5 : ℝ)) := by
+    ZS l (2 + 1 / (5 : ℝ)) := by
   rcases l with _ | ⟨x, _ | ⟨u, _ | ⟨v, _ | ⟨w, _ | ⟨xp, rest⟩⟩⟩⟩⟩
   · exact absurd rfl hl
   · have := hperm.2.1; simp at this
@@ -770,49 +770,49 @@ lemma bp_two_aux (l : List ℕ) (hl : l ≠ []) (hperm : IsPerm1To 5 l)
     interval_cases u <;> interval_cases v <;> interval_cases w
     all_goals try (exfalso; omega)
     · refine ⟨[4, 1, 2, 3, 5], by simp, List.Sublist.refl _, ?_⟩
-      norm_num [jumpWeight, Nat.dist]
+      norm_num [ZW, Nat.dist]
     · refine ⟨[4, 3, 2, 5], by simp, ?_, ?_⟩
       · exact List.Sublist.cons_cons 4 (List.Sublist.cons 1 (List.Sublist.refl [3, 2, 5]))
-      · norm_num [jumpWeight, Nat.dist]
+      · norm_num [ZW, Nat.dist]
     · refine ⟨[4, 2, 1, 3, 5], by simp, List.Sublist.refl _, ?_⟩
-      norm_num [jumpWeight, Nat.dist]
+      norm_num [ZW, Nat.dist]
     · refine ⟨[4, 2, 3, 1, 5], by simp, List.Sublist.refl _, ?_⟩
-      norm_num [jumpWeight, Nat.dist]
+      norm_num [ZW, Nat.dist]
     · refine ⟨[4, 3, 1, 2, 5], by simp, List.Sublist.refl _, ?_⟩
-      norm_num [jumpWeight, Nat.dist]
+      norm_num [ZW, Nat.dist]
     · refine ⟨[4, 3, 2, 1, 5], by simp, List.Sublist.refl _, ?_⟩
-      norm_num [jumpWeight, Nat.dist]
+      norm_num [ZW, Nat.dist]
 
-lemma blockFilter_head_tail {lo k x : ℕ} {tail : List ℕ}
+lemma ZB4 {lo k x : ℕ} {tail : List ℕ}
     (hx_out : ¬ (lo + 1 ≤ x ∧ x ≤ lo + k)) :
-    blockFilter lo k (x :: tail) = blockFilter lo k tail := by
-  unfold blockFilter
+    ZB lo k (x :: tail) = ZB lo k tail := by
+  unfold ZB
   rw [List.filter_cons_of_neg]
   simpa using hx_out
 
-lemma blockFilter_mid {lo k x x' : ℕ} {mid : List ℕ}
+lemma ZB5 {lo k x x' : ℕ} {mid : List ℕ}
     (hx_out : ¬ (lo + 1 ≤ x ∧ x ≤ lo + k))
     (hx'_out : ¬ (lo + 1 ≤ x' ∧ x' ≤ lo + k)) :
-    blockFilter lo k (x :: mid ++ [x']) = blockFilter lo k mid := by
-  unfold blockFilter
+    ZB lo k (x :: mid ++ [x']) = ZB lo k mid := by
+  unfold ZB
   rw [List.cons_append, List.filter_cons_of_neg (by simpa using hx_out), List.filter_append,
     List.filter_cons_of_neg (by simpa using hx'_out), List.filter_nil, List.append_nil]
 
 lemma blockFilter_ends_in {lo k x x' : ℕ} {mid : List ℕ}
     (hx_in : lo + 1 ≤ x ∧ x ≤ lo + k)
     (hx'_in : lo + 1 ≤ x' ∧ x' ≤ lo + k) :
-    blockFilter lo k (x :: mid ++ [x']) = x :: blockFilter lo k mid ++ [x'] := by
-  unfold blockFilter
+    ZB lo k (x :: mid ++ [x']) = x :: ZB lo k mid ++ [x'] := by
+  unfold ZB
   rw [List.cons_append, List.filter_cons_of_pos (by simpa using hx_in), List.filter_append,
     List.filter_cons_of_pos (by simpa using hx'_in), List.filter_nil, List.cons_append]
 
-lemma cg_step_A_low {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
-    (l : List ℕ) (hl : l ≠ []) (hperm : IsPerm1To (Nat.fib (2 * n)) l)
+lemma cg_step_A_low {n : ℕ} (hn : 2 ≤ n) (ih : ZC (n - 1))
+    (l : List ℕ) (hl : l ≠ []) (hperm : ZI (Nat.fib (2 * n)) l)
     (hx_le : l.head hl ≤ Nat.fib (2 * n - 2)) :
-    HasGoodSublist l (fEven n) := by
-  obtain ⟨_, hb2, _, h2n_eq, _, _⟩ := fib_relations_of_ge_two hn
+    ZG l (fEven n) := by
+  obtain ⟨_, hb2, _, h2n_eq, _, _⟩ := ZF hn
   have h2nm1_idx : 2 * (n - 1) + 1 = 2 * n - 1 := by omega
-  have ihB : ∀ u, IsPerm1To (Nat.fib (2 * n - 1)) u → HasGoodSublist u (fOdd (n - 1)) := by
+  have ihB : ∀ u, ZI (Nat.fib (2 * n - 1)) u → ZG u (fOdd (n - 1)) := by
     have h := ih.stmtB
     rwa [h2nm1_idx] at h
   cases l with
@@ -820,42 +820,42 @@ lemma cg_step_A_low {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
   | cons x tail =>
     simp only [List.head_cons] at hx_le
     have hbound : x + Nat.fib (2 * n - 1) ≤ Nat.fib (2 * n) := by omega
-    obtain ⟨_, _, hlenB, hmemB, hpermB⟩ := blockFilter_props hperm hbound
-    set lB := blockFilter x (Nat.fib (2 * n - 1)) (x :: tail)
-    have hlB_eq : lB = blockFilter x (Nat.fib (2 * n - 1)) tail :=
-      blockFilter_head_tail (by omega)
+    obtain ⟨_, _, hlenB, hmemB, hpermB⟩ := ZQ hperm hbound
+    set lB := ZB x (Nat.fib (2 * n - 1)) (x :: tail)
+    have hlB_eq : lB = ZB x (Nat.fib (2 * n - 1)) tail :=
+      ZB4 (by omega)
     have hlB_sub_tail : lB <+ tail := hlB_eq ▸ List.filter_sublist
     have hlB_ne : lB ≠ [] := fun h => by simp [h] at hlenB; omega
     obtain ⟨s', hs'_ne, hs'_sub, hs'_w⟩ := ihB _ hpermB
-    obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := lift_sublist_shift hmemB hs'_ne hs'_sub
+    obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := ZL hmemB hs'_ne hs'_sub
     obtain ⟨t, ht_ne, ht_sub, _, ht_w⟩ :=
-      prepend_before_block (x := x) hlB_sub_tail hlB_ne hs_sub hs_ne
+      ZP (x := x) hlB_sub_tail hlB_ne hs_sub hs_ne
     set y := lB.head hlB_ne
     have hy_mem : x + 1 ≤ y ∧ y ≤ x + Nat.fib (2 * n - 1) := hmemB y (List.head_mem hlB_ne)
     have hjump : 1 / (Nat.fib (2 * n - 1) : ℝ) ≤ 1 / (Nat.dist x y : ℝ) :=
-      one_div_nat_dist_ge (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+      ZD (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
     refine ⟨t, ht_ne, ht_sub, ?_⟩
-    rw [fEven_of_ge_two hn]
+    rw [ZE hn]
     linarith
 
-lemma cg_step_A {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
-    (l : List ℕ) (hperm : IsPerm1To (Nat.fib (2 * n)) l) :
-    HasGoodSublist l (fEven n) := by
-  obtain ⟨ha1, hb2, _, h2n_eq, _, _⟩ := fib_relations_of_ge_two hn
+lemma ZA2 {n : ℕ} (hn : 2 ≤ n) (ih : ZC (n - 1))
+    (l : List ℕ) (hperm : ZI (Nat.fib (2 * n)) l) :
+    ZG l (fEven n) := by
+  obtain ⟨ha1, hb2, _, h2n_eq, _, _⟩ := ZF hn
   have h2nm1_idx : 2 * (n - 1) + 1 = 2 * n - 1 := by omega
   have h2nm2_idx : 2 * (n - 1) = 2 * n - 2 := by omega
-  have ihBp : ∀ u (hu : u ≠ []), IsPerm1To (Nat.fib (2 * n - 1)) u →
+  have ihBp : ∀ u (hu : u ≠ []), ZI (Nat.fib (2 * n - 1)) u →
       Nat.fib (2 * n - 2) < u.head hu → Nat.fib (2 * n - 2) < u.getLast hu →
-      HasStrictSublist u (fOdd (n - 1) + 1 / (Nat.fib (2 * n - 1) : ℝ)) := by
+      ZS u (fOdd (n - 1) + 1 / (Nat.fib (2 * n - 1) : ℝ)) := by
     have h := ih.stmtBp
     rwa [h2nm1_idx, h2nm2_idx] at h
-  have hA_head : ∀ u (hu : u ≠ []), IsPerm1To (Nat.fib (2 * n)) u →
+  have hA_head : ∀ u (hu : u ≠ []), ZI (Nat.fib (2 * n)) u →
       (u.head hu ≤ Nat.fib (2 * n - 2) ∨ Nat.fib (2 * n - 1) < u.head hu) →
-      HasGoodSublist u (fEven n) := by
+      ZG u (fEven n) := by
     intro u hu hpu hcond
     rcases hcond with hlow | hhigh
     · exact cg_step_A_low hn ih u hu hpu hlow
-    · apply HasGoodSublist.of_comp hpu
+    · apply ZG.of_comp hpu
       have hne_c : u.map (fun v => Nat.fib (2 * n) + 1 - v) ≠ [] := by simp [hu]
       apply cg_step_A_low hn ih _ hne_c hpu.comp
       simp only [List.head_map]
@@ -865,7 +865,7 @@ lemma cg_step_A {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
   by_cases h1 : l.head hl ≤ Nat.fib (2 * n - 2) ∨ Nat.fib (2 * n - 1) < l.head hl
   · exact hA_head l hl hperm h1
   · by_cases h2 : l.getLast hl ≤ Nat.fib (2 * n - 2) ∨ Nat.fib (2 * n - 1) < l.getLast hl
-    · apply HasGoodSublist.of_reverse
+    · apply ZG.of_reverse
       have hrev_ne : l.reverse ≠ [] := by simp [hl]
       apply hA_head l.reverse hrev_ne hperm.reverse
       rw [List.head_reverse]
@@ -875,13 +875,13 @@ lemma cg_step_A {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
       have hxp_mid : Nat.fib (2 * n - 2) < l.getLast hl ∧ l.getLast hl ≤ Nat.fib (2 * n - 1) :=
         ⟨Nat.lt_of_not_le fun h => h2 (Or.inl h), le_of_not_gt fun h => h2 (Or.inr h)⟩
       have hbound : 0 + Nat.fib (2 * n - 1) ≤ Nat.fib (2 * n) := by omega
-      obtain ⟨hlB_sub, _, hlenB, _, hpermB⟩ := blockFilter_props hperm hbound
-      set lB := blockFilter 0 (Nat.fib (2 * n - 1)) l
+      obtain ⟨hlB_sub, _, hlenB, _, hpermB⟩ := ZQ hperm hbound
+      set lB := ZB 0 (Nat.fib (2 * n - 1)) l
       have hlB_map : lB.map (· - 0) = lB := by simp
       rw [hlB_map] at hpermB
       have hlB_ne : lB ≠ [] := fun h => by simp [h] at hlenB; omega
-      obtain ⟨mid, hmid⟩ := list_eq_head_mid_last hl (by rw [hperm.2.1]; omega)
-      have hlB_decomp : lB = l.head hl :: blockFilter 0 (Nat.fib (2 * n - 1)) mid ++ [l.getLast hl] := by
+      obtain ⟨mid, hmid⟩ := ZM hl (by rw [hperm.2.1]; omega)
+      have hlB_decomp : lB = l.head hl :: ZB 0 (Nat.fib (2 * n - 1)) mid ++ [l.getLast hl] := by
         dsimp only [lB]
         conv_lhs => rw [hmid]
         exact blockFilter_ends_in
@@ -890,24 +890,24 @@ lemma cg_step_A {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
       have hlB_head : lB.head hlB_ne = l.head hl := by
         simp [hlB_decomp]
       have hlB_last : lB.getLast hlB_ne = l.getLast hl := by
-        have hne' : (l.head hl :: blockFilter 0 (Nat.fib (2 * n - 1)) mid) ++ [l.getLast hl] ≠ [] := by simp
+        have hne' : (l.head hl :: ZB 0 (Nat.fib (2 * n - 1)) mid) ++ [l.getLast hl] ≠ [] := by simp
         apply Option.some.inj
         rw [← List.getLast?_eq_some_getLast hlB_ne, hlB_decomp,
           List.getLast?_eq_some_getLast hne', getLast_append_singleton]
       obtain ⟨s, hs_ne, hs_sub, hs_strict⟩ :=
         ihBp lB hlB_ne hpermB (hlB_head ▸ hx_mid.1) (hlB_last ▸ hxp_mid.1)
       refine ⟨s, hs_ne, hs_sub.trans hlB_sub, ?_⟩
-      rw [fEven_of_ge_two hn]
+      rw [ZE hn]
       linarith
 
-lemma cg_step_Ap_lt {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
-    (l : List ℕ) (hl : l ≠ []) (hperm : IsPerm1To (Nat.fib (2 * n)) l)
+lemma cg_step_Ap_lt {n : ℕ} (hn : 2 ≤ n) (ih : ZC (n - 1))
+    (l : List ℕ) (hl : l ≠ []) (hperm : ZI (Nat.fib (2 * n)) l)
     (hx : Nat.fib (2 * n - 1) < l.head hl) (hxp : Nat.fib (2 * n - 1) < l.getLast hl)
     (hlt : l.head hl < l.getLast hl) :
-    HasStrictSublist l (fEven n + 1 / (Nat.fib (2 * n) : ℝ)) := by
-  obtain ⟨_, _, _, h2n_eq, _, _⟩ := fib_relations_of_ge_two hn
+    ZS l (fEven n + 1 / (Nat.fib (2 * n) : ℝ)) := by
+  obtain ⟨_, _, _, h2n_eq, _, _⟩ := ZF hn
   have h2nm1_idx : 2 * (n - 1) + 1 = 2 * n - 1 := by omega
-  have ihB : ∀ u, IsPerm1To (Nat.fib (2 * n - 1)) u → HasGoodSublist u (fOdd (n - 1)) := by
+  have ihB : ∀ u, ZI (Nat.fib (2 * n - 1)) u → ZG u (fOdd (n - 1)) := by
     have h := ih.stmtB
     rwa [h2nm1_idx] at h
   have hxp_le : l.getLast hl ≤ Nat.fib (2 * n) := (hperm.2.2 _ (List.getLast_mem hl)).2
@@ -920,40 +920,40 @@ lemma cg_step_Ap_lt {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
     rw [hf4] at hxp_le
     omega
   · have hn3 : 3 ≤ n := by omega
-    obtain ⟨ha3, hb5⟩ := fib_bounds_ge_three hn3
-    obtain ⟨mid, hmid⟩ := list_eq_head_mid_last hl (by rw [hperm.2.1]; omega)
+    obtain ⟨ha3, hb5⟩ := ZB3 hn3
+    obtain ⟨mid, hmid⟩ := ZM hl (by rw [hperm.2.1]; omega)
     set x := l.head hl
     set xp := l.getLast hl
     set lo := x - 1 - Nat.fib (2 * n - 1)
     have hbound : lo + Nat.fib (2 * n - 1) ≤ Nat.fib (2 * n) := by omega
-    obtain ⟨_, hnodupB, hlenB, hmemB, hpermB⟩ := blockFilter_props hperm hbound
-    set lB := blockFilter lo (Nat.fib (2 * n - 1)) l
-    have hlB_mid : lB = blockFilter lo (Nat.fib (2 * n - 1)) mid := by
+    obtain ⟨_, hnodupB, hlenB, hmemB, hpermB⟩ := ZQ hperm hbound
+    set lB := ZB lo (Nat.fib (2 * n - 1)) l
+    have hlB_mid : lB = ZB lo (Nat.fib (2 * n - 1)) mid := by
       dsimp only [lB]
       rw [hmid]
-      exact blockFilter_mid (by omega) (by omega)
+      exact ZB5 (by omega) (by omega)
     have hlB_sub_mid : lB <+ mid := hlB_mid ▸ List.filter_sublist
     have hlB_ne : lB ≠ [] := fun h => by simp [h] at hlenB; omega
     obtain ⟨s', hs'_ne, hs'_sub, hs'_w⟩ := ihB _ hpermB
-    obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := lift_sublist_shift hmemB hs'_ne hs'_sub
-    obtain ⟨t, ht_ne, ht_sub, ht_w⟩ := surround_around_block (x := x) (x' := xp) hlB_sub_mid hlB_ne hs_sub hs_ne
+    obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := ZL hmemB hs'_ne hs'_sub
+    obtain ⟨t, ht_ne, ht_sub, ht_w⟩ := ZO (x := x) (x' := xp) hlB_sub_mid hlB_ne hs_sub hs_ne
     set y := lB.head hlB_ne
     set yp := lB.getLast hlB_ne
-    have hy_ne_yp : y ≠ yp := head_ne_getLast_of_nodup hlB_ne hnodupB (by omega)
+    have hy_ne_yp : y ≠ yp := ZH hlB_ne hnodupB (by omega)
     have hy_b := hmemB y (List.head_mem hlB_ne)
     have hyp_b := hmemB yp (List.getLast_mem hlB_ne)
     have hsum_jumps : 1 / (Nat.fib (2 * n - 1) : ℝ) + 1 / ((Nat.fib (2 * n) : ℝ) - 2) ≤
         1 / (Nat.dist x y : ℝ) + 1 / (Nat.dist xp yp : ℝ) := by
       by_cases hy_min : y = lo + 1
       · have hj1 : 1 / (Nat.fib (2 * n - 1) : ℝ) ≤ 1 / (Nat.dist x y : ℝ) :=
-          one_div_nat_dist_ge (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+          ZD (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
         have hj2 : 1 / ((Nat.fib (2 * n) : ℝ) - 2) ≤ 1 / (Nat.dist xp yp : ℝ) :=
           one_div_nat_dist_ge_sub2 (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
         linarith
       · have hj1 : 1 / ((Nat.fib (2 * n - 1) : ℝ) - 1) ≤ 1 / (Nat.dist x y : ℝ) :=
-          one_div_nat_dist_ge_sub1 (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+          ZA (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
         have hj2 : 1 / ((Nat.fib (2 * n) : ℝ) - 1) ≤ 1 / (Nat.dist xp yp : ℝ) :=
-          one_div_nat_dist_ge_sub1 (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+          ZA (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
         have hb5R : (5 : ℝ) ≤ (Nat.fib (2 * n - 1) : ℝ) := by exact_mod_cast hb5
         have hbcR : (Nat.fib (2 * n - 1) : ℝ) + 3 ≤ (Nat.fib (2 * n) : ℝ) := by
           exact_mod_cast (by omega : Nat.fib (2 * n - 1) + 3 ≤ Nat.fib (2 * n))
@@ -964,32 +964,32 @@ lemma cg_step_Ap_lt {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
         exact_mod_cast (by omega : 8 ≤ Nat.fib (2 * n))
       exact one_div_lt_one_div_of_lt (by linarith) (by linarith)
     refine ⟨t, ht_ne, hmid ▸ ht_sub, ?_⟩
-    rw [fEven_of_ge_two hn]
+    rw [ZE hn]
     linarith
 
-lemma cg_step_Ap {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
-    (l : List ℕ) (hl : l ≠ []) (hperm : IsPerm1To (Nat.fib (2 * n)) l)
+lemma cg_step_Ap {n : ℕ} (hn : 2 ≤ n) (ih : ZC (n - 1))
+    (l : List ℕ) (hl : l ≠ []) (hperm : ZI (Nat.fib (2 * n)) l)
     (hx : Nat.fib (2 * n - 1) < l.head hl) (hxp : Nat.fib (2 * n - 1) < l.getLast hl) :
-    HasStrictSublist l (fEven n + 1 / (Nat.fib (2 * n) : ℝ)) := by
-  obtain ⟨ha1, hb2, _, h2n_eq, _, _⟩ := fib_relations_of_ge_two hn
+    ZS l (fEven n + 1 / (Nat.fib (2 * n) : ℝ)) := by
+  obtain ⟨ha1, hb2, _, h2n_eq, _, _⟩ := ZF hn
   have hne_ends : l.head hl ≠ l.getLast hl :=
-    head_ne_getLast_of_nodup hl hperm.1 (by rw [hperm.2.1]; omega)
+    ZH hl hperm.1 (by rw [hperm.2.1]; omega)
   rcases lt_or_gt_of_ne hne_ends with hlt | hgt
   · exact cg_step_Ap_lt hn ih l hl hperm hx hxp hlt
-  · apply HasStrictSublist.of_reverse
+  · apply ZS.of_reverse
     have hrev_ne : l.reverse ≠ [] := by simp [hl]
     apply cg_step_Ap_lt hn ih l.reverse hrev_ne hperm.reverse
     · rw [List.head_reverse]; exact hxp
     · rw [List.getLast_reverse]; exact hx
     · rw [List.head_reverse, List.getLast_reverse]; exact hgt
 
-lemma cg_step_B_low {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
-    (l : List ℕ) (hl : l ≠ []) (hperm : IsPerm1To (Nat.fib (2 * n + 1)) l)
+lemma cg_step_B_low {n : ℕ} (hn : 2 ≤ n) (ih : ZC (n - 1))
+    (l : List ℕ) (hl : l ≠ []) (hperm : ZI (Nat.fib (2 * n + 1)) l)
     (hx_le : l.head hl ≤ Nat.fib (2 * n - 1)) :
-    HasGoodSublist l (fOdd n) := by
-  obtain ⟨ha1, hb2, _, h2n_eq, h2np1_eq, _⟩ := fib_relations_of_ge_two hn
+    ZG l (fOdd n) := by
+  obtain ⟨ha1, hb2, _, h2n_eq, h2np1_eq, _⟩ := ZF hn
   have h2nm1_idx : 2 * (n - 1) + 1 = 2 * n - 1 := by omega
-  have ihB : ∀ u, IsPerm1To (Nat.fib (2 * n - 1)) u → HasGoodSublist u (fOdd (n - 1)) := by
+  have ihB : ∀ u, ZI (Nat.fib (2 * n - 1)) u → ZG u (fOdd (n - 1)) := by
     have h := ih.stmtB
     rwa [h2nm1_idx] at h
   cases l with
@@ -997,83 +997,83 @@ lemma cg_step_B_low {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
   | cons x tail =>
     simp only [List.head_cons] at hx_le
     have hbound : x + Nat.fib (2 * n) ≤ Nat.fib (2 * n + 1) := by omega
-    obtain ⟨_, _, hlenB, hmemB, hpermB⟩ := blockFilter_props hperm hbound
-    set lB := blockFilter x (Nat.fib (2 * n)) (x :: tail)
-    have hlB_eq : lB = blockFilter x (Nat.fib (2 * n)) tail := blockFilter_head_tail (by omega)
+    obtain ⟨_, _, hlenB, hmemB, hpermB⟩ := ZQ hperm hbound
+    set lB := ZB x (Nat.fib (2 * n)) (x :: tail)
+    have hlB_eq : lB = ZB x (Nat.fib (2 * n)) tail := ZB4 (by omega)
     have hlB_sub_tail : lB <+ tail := hlB_eq ▸ List.filter_sublist
     have hlB_ne : lB ≠ [] := fun h => by simp [h] at hlenB; omega
     set y := lB.head hlB_ne
     have hy_b := hmemB y (List.head_mem hlB_ne)
     by_cases hy_lt : y < x + Nat.fib (2 * n)
-    · obtain ⟨s', hs'_ne, hs'_sub, hs'_w⟩ := cg_step_A hn ih _ hpermB
-      obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := lift_sublist_shift hmemB hs'_ne hs'_sub
+    · obtain ⟨s', hs'_ne, hs'_sub, hs'_w⟩ := ZA2 hn ih _ hpermB
+      obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := ZL hmemB hs'_ne hs'_sub
       obtain ⟨t, ht_ne, ht_sub, _, ht_w⟩ :=
-        prepend_before_block (x := x) hlB_sub_tail hlB_ne hs_sub hs_ne
+        ZP (x := x) hlB_sub_tail hlB_ne hs_sub hs_ne
       have hj : 1 / ((Nat.fib (2 * n) : ℝ) - 1) ≤ 1 / (Nat.dist x y : ℝ) :=
-        one_div_nat_dist_ge_sub1 (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+        ZA (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
       refine ⟨t, ht_ne, ht_sub, ?_⟩
-      rw [fOdd_succ_of_ge_two hn]
-      have hfE := fEven_of_ge_two hn
+      rw [ZU hn]
+      have hfE := ZE hn
       have hineq := ineq_b1_i hn
       linarith
     · have hy_eq : y = x + Nat.fib (2 * n) := by omega
       have hbound2 : x + Nat.fib (2 * n - 1) ≤ Nat.fib (2 * n + 1) := by omega
-      obtain ⟨_, _, hlenB2, hmemB2, hpermB2⟩ := blockFilter_props hperm hbound2
-      set lB2 := blockFilter x (Nat.fib (2 * n - 1)) (x :: tail)
+      obtain ⟨_, _, hlenB2, hmemB2, hpermB2⟩ := ZQ hperm hbound2
+      set lB2 := ZB x (Nat.fib (2 * n - 1)) (x :: tail)
       have hlB2_ne : lB2 ≠ [] := fun h => by simp [h] at hlenB2; omega
       set z := lB2.head hlB2_ne
       have hz_b := hmemB2 z (List.head_mem hlB2_ne)
       obtain ⟨s2', hs2'_ne, hs2'_sub, hs2'_w⟩ := ihB _ hpermB2
-      obtain ⟨s2, hs2_ne, hs2_sub, hs2_w⟩ := lift_sublist_shift hmemB2 hs2'_ne hs2'_sub
+      obtain ⟨s2, hs2_ne, hs2_sub, hs2_w⟩ := ZL hmemB2 hs2'_ne hs2'_sub
       by_cases hz_le : z ≤ x + Nat.fib (2 * n - 2)
-      · have hlB2_eq : lB2 = blockFilter x (Nat.fib (2 * n - 1)) tail :=
-          blockFilter_head_tail (by omega)
+      · have hlB2_eq : lB2 = ZB x (Nat.fib (2 * n - 1)) tail :=
+          ZB4 (by omega)
         have hlB2_sub_tail : lB2 <+ tail := hlB2_eq ▸ List.filter_sublist
         obtain ⟨t, ht_ne, ht_sub, _, ht_w⟩ :=
-          prepend_before_block (x := x) hlB2_sub_tail hlB2_ne hs2_sub hs2_ne
+          ZP (x := x) hlB2_sub_tail hlB2_ne hs2_sub hs2_ne
         have hj : 1 / (Nat.fib (2 * n - 2) : ℝ) ≤ 1 / (Nat.dist x z : ℝ) :=
-          one_div_nat_dist_ge (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+          ZD (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
         refine ⟨t, ht_ne, ht_sub, ?_⟩
-        rw [fOdd_succ_of_ge_two hn]
+        rw [ZU hn]
         linarith
       · cases h_lB_cases : lB with
         | nil => exact absurd h_lB_cases hlB_ne
         | cons y0 tailB =>
           have hy0 : y0 = y := by simp [y, h_lB_cases]
-          have hlB2_from_lB : lB2 = blockFilter x (Nat.fib (2 * n - 1)) lB := by
-            dsimp only [lB2, lB, blockFilter]
+          have hlB2_from_lB : lB2 = ZB x (Nat.fib (2 * n - 1)) lB := by
+            dsimp only [lB2, lB, ZB]
             rw [List.filter_filter]
             congr 1
             ext v
             simp
             omega
           have hlB2_sub_tailB : lB2 <+ tailB := by
-            rw [hlB2_from_lB, h_lB_cases, blockFilter_head_tail (by omega)]
+            rw [hlB2_from_lB, h_lB_cases, ZB4 (by omega)]
             exact List.filter_sublist
           obtain ⟨s1, hs1_ne, hs1_sub, _, hs1_w⟩ :=
-            prepend_before_block (x := y0) hlB2_sub_tailB hlB2_ne hs2_sub hs2_ne
+            ZP (x := y0) hlB2_sub_tailB hlB2_ne hs2_sub hs2_ne
           have hs1_sub_lB : s1 <+ lB := h_lB_cases ▸ hs1_sub
           obtain ⟨t, ht_ne, ht_sub, _, ht_w⟩ :=
-            prepend_before_block (x := x) hlB_sub_tail hlB_ne hs1_sub_lB hs1_ne
+            ZP (x := x) hlB_sub_tail hlB_ne hs1_sub_lB hs1_ne
           have hj1 : 1 / (Nat.dist x (lB.head hlB_ne) : ℝ) = 1 / (Nat.fib (2 * n) : ℝ) := by
             have hxy : Nat.dist x y = Nat.fib (2 * n) := by simp [Nat.dist, hy_eq]
             simp [y, hxy]
           have hj2 : 1 / ((Nat.fib (2 * n - 1) : ℝ) - 1) ≤ 1 / (Nat.dist y0 z : ℝ) :=
-            one_div_nat_dist_ge_sub1 (by simp [Nat.dist, hy0, hy_eq]; omega)
+            ZA (by simp [Nat.dist, hy0, hy_eq]; omega)
               (by simp [Nat.dist, hy0, hy_eq]; omega)
           refine ⟨t, ht_ne, ht_sub, ?_⟩
-          rw [fOdd_succ_of_ge_two hn]
+          rw [ZU hn]
           have hineq := ineq_b1_ii hn
           linarith
 
-lemma cg_step_B_mid_lt {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
-    (l : List ℕ) (hl : l ≠ []) (hperm : IsPerm1To (Nat.fib (2 * n + 1)) l)
+lemma cg_step_B_mid_lt {n : ℕ} (hn : 2 ≤ n) (ih : ZC (n - 1))
+    (l : List ℕ) (hl : l ≠ []) (hperm : ZI (Nat.fib (2 * n + 1)) l)
     (hx : Nat.fib (2 * n - 1) < l.head hl) (hxp : l.getLast hl ≤ Nat.fib (2 * n))
     (hlt : l.head hl < l.getLast hl) :
-    HasGoodSublist l (fOdd n) := by
-  obtain ⟨_, _, _, h2n_eq, h2np1_eq, _⟩ := fib_relations_of_ge_two hn
+    ZG l (fOdd n) := by
+  obtain ⟨_, _, _, h2n_eq, h2np1_eq, _⟩ := ZF hn
   have h2nm1_idx : 2 * (n - 1) + 1 = 2 * n - 1 := by omega
-  have ihB : ∀ u, IsPerm1To (Nat.fib (2 * n - 1)) u → HasGoodSublist u (fOdd (n - 1)) := by
+  have ihB : ∀ u, ZI (Nat.fib (2 * n - 1)) u → ZG u (fOdd (n - 1)) := by
     have h := ih.stmtB
     rwa [h2nm1_idx] at h
   by_cases hn2_eq : n = 2
@@ -1085,51 +1085,51 @@ lemma cg_step_B_mid_lt {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
     rw [hf3] at hx; rw [hf4] at hxp
     omega
   · have hn3 : 3 ≤ n := by omega
-    obtain ⟨_, hb5⟩ := fib_bounds_ge_three hn3
-    obtain ⟨mid, hmid⟩ := list_eq_head_mid_last hl (by rw [hperm.2.1]; omega)
+    obtain ⟨_, hb5⟩ := ZB3 hn3
+    obtain ⟨mid, hmid⟩ := ZM hl (by rw [hperm.2.1]; omega)
     set x := l.head hl
     set xp := l.getLast hl
     set lo := x - 1 - Nat.fib (2 * n - 1)
     have hbound : lo + Nat.fib (2 * n - 1) ≤ Nat.fib (2 * n + 1) := by omega
-    obtain ⟨_, hnodupB, hlenB, hmemB, hpermB⟩ := blockFilter_props hperm hbound
-    set lB := blockFilter lo (Nat.fib (2 * n - 1)) l
-    have hlB_mid : lB = blockFilter lo (Nat.fib (2 * n - 1)) mid := by
+    obtain ⟨_, hnodupB, hlenB, hmemB, hpermB⟩ := ZQ hperm hbound
+    set lB := ZB lo (Nat.fib (2 * n - 1)) l
+    have hlB_mid : lB = ZB lo (Nat.fib (2 * n - 1)) mid := by
       dsimp only [lB]
       rw [hmid]
-      exact blockFilter_mid (by omega) (by omega)
+      exact ZB5 (by omega) (by omega)
     have hlB_sub_mid : lB <+ mid := hlB_mid ▸ List.filter_sublist
     have hlB_ne : lB ≠ [] := fun h => by simp [h] at hlenB; omega
     obtain ⟨s', hs'_ne, hs'_sub, hs'_w⟩ := ihB _ hpermB
-    obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := lift_sublist_shift hmemB hs'_ne hs'_sub
-    obtain ⟨t, ht_ne, ht_sub, ht_w⟩ := surround_around_block (x := x) (x' := xp) hlB_sub_mid hlB_ne hs_sub hs_ne
+    obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := ZL hmemB hs'_ne hs'_sub
+    obtain ⟨t, ht_ne, ht_sub, ht_w⟩ := ZO (x := x) (x' := xp) hlB_sub_mid hlB_ne hs_sub hs_ne
     set y := lB.head hlB_ne
     set yp := lB.getLast hlB_ne
-    have hy_ne_yp : y ≠ yp := head_ne_getLast_of_nodup hlB_ne hnodupB (by omega)
+    have hy_ne_yp : y ≠ yp := ZH hlB_ne hnodupB (by omega)
     have hy_b := hmemB y (List.head_mem hlB_ne)
     have hyp_b := hmemB yp (List.getLast_mem hlB_ne)
     have hsum_jumps : 1 / (Nat.fib (2 * n - 1) : ℝ) + 1 / ((Nat.fib (2 * n) : ℝ) - 1) ≤
         1 / (Nat.dist x y : ℝ) + 1 / (Nat.dist xp yp : ℝ) := by
       have hj1 : 1 / (Nat.fib (2 * n - 1) : ℝ) ≤ 1 / (Nat.dist x y : ℝ) :=
-        one_div_nat_dist_ge (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+        ZD (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
       have hj2 : 1 / ((Nat.fib (2 * n) : ℝ) - 1) ≤ 1 / (Nat.dist xp yp : ℝ) :=
-        one_div_nat_dist_ge_sub1 (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+        ZA (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
       linarith
     refine ⟨t, ht_ne, hmid ▸ ht_sub, ?_⟩
-    rw [fOdd_succ_of_ge_two hn]
+    rw [ZU hn]
     have hineq := ineq_b1_i hn
     linarith
 
-lemma cg_step_B {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
-    (l : List ℕ) (hperm : IsPerm1To (Nat.fib (2 * n + 1)) l) :
-    HasGoodSublist l (fOdd n) := by
-  obtain ⟨ha1, hb2, _, h2n_eq, h2np1_eq, _⟩ := fib_relations_of_ge_two hn
-  have hB_head : ∀ u (hu : u ≠ []), IsPerm1To (Nat.fib (2 * n + 1)) u →
+lemma cg_step_B {n : ℕ} (hn : 2 ≤ n) (ih : ZC (n - 1))
+    (l : List ℕ) (hperm : ZI (Nat.fib (2 * n + 1)) l) :
+    ZG l (fOdd n) := by
+  obtain ⟨ha1, hb2, _, h2n_eq, h2np1_eq, _⟩ := ZF hn
+  have hB_head : ∀ u (hu : u ≠ []), ZI (Nat.fib (2 * n + 1)) u →
       (u.head hu ≤ Nat.fib (2 * n - 1) ∨ Nat.fib (2 * n) < u.head hu) →
-      HasGoodSublist u (fOdd n) := by
+      ZG u (fOdd n) := by
     intro u hu hpu hcond
     rcases hcond with hlow | hhigh
     · exact cg_step_B_low hn ih u hu hpu hlow
-    · apply HasGoodSublist.of_comp hpu
+    · apply ZG.of_comp hpu
       have hne_c : u.map (fun v => Nat.fib (2 * n + 1) + 1 - v) ≠ [] := by simp [hu]
       apply cg_step_B_low hn ih _ hne_c hpu.comp
       simp only [List.head_map]
@@ -1139,7 +1139,7 @@ lemma cg_step_B {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
   by_cases h1 : l.head hl ≤ Nat.fib (2 * n - 1) ∨ Nat.fib (2 * n) < l.head hl
   · exact hB_head l hl hperm h1
   · by_cases h2 : l.getLast hl ≤ Nat.fib (2 * n - 1) ∨ Nat.fib (2 * n) < l.getLast hl
-    · apply HasGoodSublist.of_reverse
+    · apply ZG.of_reverse
       have hrev_ne : l.reverse ≠ [] := by simp [hl]
       apply hB_head l.reverse hrev_ne hperm.reverse
       rw [List.head_reverse]
@@ -1149,22 +1149,22 @@ lemma cg_step_B {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
       have hxp_mid : Nat.fib (2 * n - 1) < l.getLast hl ∧ l.getLast hl ≤ Nat.fib (2 * n) :=
         ⟨Nat.lt_of_not_le fun h => h2 (Or.inl h), le_of_not_gt fun h => h2 (Or.inr h)⟩
       have hne_ends : l.head hl ≠ l.getLast hl :=
-        head_ne_getLast_of_nodup hl hperm.1 (by rw [hperm.2.1]; omega)
+        ZH hl hperm.1 (by rw [hperm.2.1]; omega)
       rcases lt_or_gt_of_ne hne_ends with hlt | hgt
       · exact cg_step_B_mid_lt hn ih l hl hperm hx_mid.1 hxp_mid.2 hlt
-      · apply HasGoodSublist.of_reverse
+      · apply ZG.of_reverse
         have hrev_ne : l.reverse ≠ [] := by simp [hl]
         apply cg_step_B_mid_lt hn ih l.reverse hrev_ne hperm.reverse
         · rw [List.head_reverse]; exact hxp_mid.1
         · rw [List.getLast_reverse]; exact hx_mid.2
         · rw [List.head_reverse, List.getLast_reverse]; exact hgt
 
-lemma cg_step_Bp_lt {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
-    (l : List ℕ) (hl : l ≠ []) (hperm : IsPerm1To (Nat.fib (2 * n + 1)) l)
+lemma cg_step_Bp_lt {n : ℕ} (hn : 2 ≤ n) (ih : ZC (n - 1))
+    (l : List ℕ) (hl : l ≠ []) (hperm : ZI (Nat.fib (2 * n + 1)) l)
     (hx : Nat.fib (2 * n) < l.head hl) (hxp : Nat.fib (2 * n) < l.getLast hl)
     (hlt : l.head hl < l.getLast hl) :
-    HasStrictSublist l (fOdd n + 1 / (Nat.fib (2 * n + 1) : ℝ)) := by
-  obtain ⟨_, _, _, h2n_eq, h2np1_eq, _⟩ := fib_relations_of_ge_two hn
+    ZS l (fOdd n + 1 / (Nat.fib (2 * n + 1) : ℝ)) := by
+  obtain ⟨_, _, _, h2n_eq, h2np1_eq, _⟩ := ZF hn
   by_cases hn2_eq : n = 2
   · subst hn2_eq
     have hf4 : Nat.fib 4 = 3 := by decide
@@ -1174,24 +1174,24 @@ lemma cg_step_Bp_lt {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
     rw [fOdd_two]
     exact bp_two_aux l hl hperm hx hxp hlt
   · have hn3 : 3 ≤ n := by omega
-    obtain ⟨ha3, hb5⟩ := fib_bounds_ge_three hn3
+    obtain ⟨ha3, hb5⟩ := ZB3 hn3
     have hxp_le : l.getLast hl ≤ Nat.fib (2 * n + 1) := (hperm.2.2 _ (List.getLast_mem hl)).2
-    obtain ⟨mid, hmid⟩ := list_eq_head_mid_last hl (by rw [hperm.2.1]; omega)
+    obtain ⟨mid, hmid⟩ := ZM hl (by rw [hperm.2.1]; omega)
     set x := l.head hl
     set xp := l.getLast hl
     set lo := x - 1 - Nat.fib (2 * n)
     have hbound : lo + Nat.fib (2 * n) ≤ Nat.fib (2 * n + 1) := by omega
-    obtain ⟨_, hnodupB, hlenB, hmemB, hpermB⟩ := blockFilter_props hperm hbound
-    set lB := blockFilter lo (Nat.fib (2 * n)) l
-    have hlB_mid : lB = blockFilter lo (Nat.fib (2 * n)) mid := by
+    obtain ⟨_, hnodupB, hlenB, hmemB, hpermB⟩ := ZQ hperm hbound
+    set lB := ZB lo (Nat.fib (2 * n)) l
+    have hlB_mid : lB = ZB lo (Nat.fib (2 * n)) mid := by
       dsimp only [lB]
       rw [hmid]
-      exact blockFilter_mid (by omega) (by omega)
+      exact ZB5 (by omega) (by omega)
     have hlB_sub_mid : lB <+ mid := hlB_mid ▸ List.filter_sublist
     have hlB_ne : lB ≠ [] := fun h => by simp [h] at hlenB; omega
     set y := lB.head hlB_ne
     set yp := lB.getLast hlB_ne
-    have hy_ne_yp : y ≠ yp := head_ne_getLast_of_nodup hlB_ne hnodupB (by omega)
+    have hy_ne_yp : y ≠ yp := ZH hlB_ne hnodupB (by omega)
     have hy_b := hmemB y (List.head_mem hlB_ne)
     have hyp_b := hmemB yp (List.getLast_mem hlB_ne)
     by_cases hboth_low : y < x - Nat.fib (2 * n - 1) ∧ yp < x - Nat.fib (2 * n - 1)
@@ -1207,19 +1207,19 @@ lemma cg_step_Bp_lt {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
         simp only [lB_comp, lB_sh, List.getLast_map]
         change Nat.fib (2 * n - 1) < Nat.fib (2 * n) + 1 - (yp - lo)
         omega
-      have hstrict_sh : HasStrictSublist lB_sh (fEven n + 1 / (Nat.fib (2 * n) : ℝ)) :=
-        HasStrictSublist.of_comp hpermB
+      have hstrict_sh : ZS lB_sh (fEven n + 1 / (Nat.fib (2 * n) : ℝ)) :=
+        ZS.of_comp hpermB
           (cg_step_Ap hn ih lB_comp hlB_comp_ne hpermB.comp hcomp_head hcomp_last)
       obtain ⟨s', hs'_ne, hs'_sub, hs'_w⟩ := hstrict_sh
-      obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := lift_sublist_shift hmemB hs'_ne hs'_sub
-      obtain ⟨t, ht_ne, ht_sub, ht_w⟩ := surround_around_block (x := x) (x' := xp) hlB_sub_mid hlB_ne hs_sub hs_ne
+      obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := ZL hmemB hs'_ne hs'_sub
+      obtain ⟨t, ht_ne, ht_sub, ht_w⟩ := ZO (x := x) (x' := xp) hlB_sub_mid hlB_ne hs_sub hs_ne
       have hsum_jumps : 1 / (Nat.fib (2 * n) : ℝ) + 1 / ((Nat.fib (2 * n + 1) : ℝ) - 2) ≤
           1 / (Nat.dist x y : ℝ) + 1 / (Nat.dist xp yp : ℝ) := by
         by_cases hyp_min : yp = lo + 1
         · have hj1 : 1 / ((Nat.fib (2 * n) : ℝ) - 1) ≤ 1 / (Nat.dist x y : ℝ) :=
-            one_div_nat_dist_ge_sub1 (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+            ZA (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
           have hj2 : 1 / ((Nat.fib (2 * n + 1) : ℝ) - 1) ≤ 1 / (Nat.dist xp yp : ℝ) :=
-            one_div_nat_dist_ge_sub1 (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+            ZA (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
           have hc8R : (5 : ℝ) ≤ (Nat.fib (2 * n) : ℝ) := by
             exact_mod_cast (by omega : 5 ≤ Nat.fib (2 * n))
           have hcdR : (Nat.fib (2 * n) : ℝ) + 3 ≤ (Nat.fib (2 * n + 1) : ℝ) := by
@@ -1227,79 +1227,79 @@ lemma cg_step_Bp_lt {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
           have hswap := swap_two_inv_le hc8R hcdR
           linarith
         · have hj1 : 1 / (Nat.fib (2 * n) : ℝ) ≤ 1 / (Nat.dist x y : ℝ) :=
-            one_div_nat_dist_ge (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+            ZD (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
           have hj2 : 1 / ((Nat.fib (2 * n + 1) : ℝ) - 2) ≤ 1 / (Nat.dist xp yp : ℝ) :=
             one_div_nat_dist_ge_sub2 (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
           linarith
       refine ⟨t, ht_ne, hmid ▸ ht_sub, ?_⟩
       have hineq := ineq_b1p hn3
       linarith
-    · obtain ⟨s', hs'_ne, hs'_sub, hs'_w⟩ := cg_step_A hn ih _ hpermB
-      obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := lift_sublist_shift hmemB hs'_ne hs'_sub
-      obtain ⟨t, ht_ne, ht_sub, ht_w⟩ := surround_around_block (x := x) (x' := xp) hlB_sub_mid hlB_ne hs_sub hs_ne
+    · obtain ⟨s', hs'_ne, hs'_sub, hs'_w⟩ := ZA2 hn ih _ hpermB
+      obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := ZL hmemB hs'_ne hs'_sub
+      obtain ⟨t, ht_ne, ht_sub, ht_w⟩ := ZO (x := x) (x' := xp) hlB_sub_mid hlB_ne hs_sub hs_ne
       by_cases hy_hi : x - Nat.fib (2 * n - 1) ≤ y
       · have hj1 : 1 / (Nat.fib (2 * n - 1) : ℝ) ≤ 1 / (Nat.dist x y : ℝ) :=
-          one_div_nat_dist_ge (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+          ZD (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
         have hj2 : 1 / ((Nat.fib (2 * n + 1) : ℝ) - 1) ≤ 1 / (Nat.dist xp yp : ℝ) :=
-          one_div_nat_dist_ge_sub1 (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+          ZA (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
         refine ⟨t, ht_ne, hmid ▸ ht_sub, ?_⟩
         have hineq := ineq_b2p hn3
         linarith
       · have hj1 : 1 / (Nat.fib (2 * n) : ℝ) ≤ 1 / (Nat.dist x y : ℝ) :=
-          one_div_nat_dist_ge (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
+          ZD (by omega) (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
         have hj2 : 1 / (2 * (Nat.fib (2 * n - 1) : ℝ) - 1) ≤ 1 / (Nat.dist xp yp : ℝ) :=
           one_div_nat_dist_ge_two_mul_sub1 (by simp [Nat.dist]; omega) (by simp [Nat.dist]; omega)
         refine ⟨t, ht_ne, hmid ▸ ht_sub, ?_⟩
         have hineq := ineq_b2pp hn3
         linarith
 
-lemma cg_step_Bp {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1))
-    (l : List ℕ) (hl : l ≠ []) (hperm : IsPerm1To (Nat.fib (2 * n + 1)) l)
+lemma cg_step_Bp {n : ℕ} (hn : 2 ≤ n) (ih : ZC (n - 1))
+    (l : List ℕ) (hl : l ≠ []) (hperm : ZI (Nat.fib (2 * n + 1)) l)
     (hx : Nat.fib (2 * n) < l.head hl) (hxp : Nat.fib (2 * n) < l.getLast hl) :
-    HasStrictSublist l (fOdd n + 1 / (Nat.fib (2 * n + 1) : ℝ)) := by
-  obtain ⟨ha1, hb2, _, h2n_eq, h2np1_eq, _⟩ := fib_relations_of_ge_two hn
+    ZS l (fOdd n + 1 / (Nat.fib (2 * n + 1) : ℝ)) := by
+  obtain ⟨ha1, hb2, _, h2n_eq, h2np1_eq, _⟩ := ZF hn
   have hne_ends : l.head hl ≠ l.getLast hl :=
-    head_ne_getLast_of_nodup hl hperm.1 (by rw [hperm.2.1]; omega)
+    ZH hl hperm.1 (by rw [hperm.2.1]; omega)
   rcases lt_or_gt_of_ne hne_ends with hlt | hgt
   · exact cg_step_Bp_lt hn ih l hl hperm hx hxp hlt
-  · apply HasStrictSublist.of_reverse
+  · apply ZS.of_reverse
     have hrev_ne : l.reverse ≠ [] := by simp [hl]
     apply cg_step_Bp_lt hn ih l.reverse hrev_ne hperm.reverse
     · rw [List.head_reverse]; exact hxp
     · rw [List.getLast_reverse]; exact hx
     · rw [List.head_reverse, List.getLast_reverse]; exact hgt
 
-lemma cg_step {n : ℕ} (hn : 2 ≤ n) (ih : ChungGrahamStep (n - 1)) : ChungGrahamStep n :=
-  ⟨cg_step_A hn ih, cg_step_Ap hn ih, cg_step_B hn ih, cg_step_Bp hn ih⟩
+lemma cg_step {n : ℕ} (hn : 2 ≤ n) (ih : ZC (n - 1)) : ZC n :=
+  ⟨ZA2 hn ih, cg_step_Ap hn ih, cg_step_B hn ih, cg_step_Bp hn ih⟩
 
-lemma cg_all : ∀ k : ℕ, ChungGrahamStep (k + 1)
+lemma cg_all : ∀ k : ℕ, ZC (k + 1)
   | 0 => cg_base
   | k + 1 => cg_step (by omega) (cg_all k)
 
-noncomputable def pathVariation (g : ℕ → ℝ) : List ℕ → ℝ
-  | a :: b :: t => |g b - g a| + pathVariation g (b :: t)
+noncomputable def ZV (g : ℕ → ℝ) : List ℕ → ℝ
+  | a :: b :: t => |g b - g a| + ZV g (b :: t)
   | _ => 0
 
 lemma pathVariation_eq_sub_of_pairwise (g : ℕ → ℝ) :
     ∀ (s : List ℕ) (hs : s ≠ []),
       s.Pairwise (fun i j => g i ≤ g j) →
-      pathVariation g s = g (s.getLast hs) - g (s.head hs)
+      ZV g s = g (s.getLast hs) - g (s.head hs)
   | [], hs, _ => absurd rfl hs
-  | [a], _, _ => by simp [pathVariation]
+  | [a], _, _ => by simp [ZV]
   | a :: b :: t, _, hpw => by
     have hbt : b :: t ≠ [] := by simp
     have hab : g a ≤ g b := (List.pairwise_cons.mp hpw).1 b (by simp)
     have ih := pathVariation_eq_sub_of_pairwise g (b :: t) hbt (List.pairwise_cons.mp hpw).2
-    simp only [pathVariation, ih, List.head_cons, List.getLast_cons hbt,
+    simp only [ZV, ih, List.head_cons, List.getLast_cons hbt,
       abs_of_nonneg (sub_nonneg.mpr hab)]
     ring
 
 lemma weighted_jump_lt_variation {g : ℕ → ℝ} {γ : ℝ} (_hγ : 0 < γ) :
-    ∀ (s : List ℕ), s.Nodup → 0 < jumpWeight s →
+    ∀ (s : List ℕ), s.Nodup → 0 < ZW s →
       (∀ a ∈ s, ∀ b ∈ s, a ≠ b → γ < (Nat.dist a b : ℝ) * |g b - g a|) →
-      γ * jumpWeight s < pathVariation g s
-  | [], _, hpos, _ => by simp [jumpWeight] at hpos
-  | [_], _, hpos, _ => by simp [jumpWeight] at hpos
+      γ * ZW s < ZV g s
+  | [], _, hpos, _ => by simp [ZW] at hpos
+  | [_], _, hpos, _ => by simp [ZW] at hpos
   | a :: b :: t, hnodup, _, hbad => by
     have hab : a ≠ b := fun h => (List.nodup_cons.mp hnodup).1 (h ▸ List.mem_cons_self)
     have hd_pos : (0 : ℝ) < (Nat.dist a b : ℝ) :=
@@ -1309,14 +1309,14 @@ lemma weighted_jump_lt_variation {g : ℕ → ℝ} {γ : ℝ} (_hγ : 0 < γ) :
       exact hbad a (by simp) b (by simp) hab
     have htail_le : ∀ (u : List ℕ), u.Nodup →
         (∀ x ∈ u, ∀ y ∈ u, x ≠ y → γ < (Nat.dist x y : ℝ) * |g y - g x|) →
-        γ * jumpWeight u ≤ pathVariation g u := by
+        γ * ZW u ≤ ZV g u := by
       intro u
       induction u with
-      | nil => intros; simp [jumpWeight, pathVariation]
+      | nil => intros; simp [ZW, ZV]
       | cons x rest ih =>
         intro hnu hbu
         cases rest with
-        | nil => simp [jumpWeight, pathVariation]
+        | nil => simp [ZW, ZV]
         | cons y r2 =>
           have hxy : x ≠ y := fun h => (List.nodup_cons.mp hnu).1 (h ▸ List.mem_cons_self)
           have hxy_pos : (0 : ℝ) < (Nat.dist x y : ℝ) := by exact_mod_cast (Nat.dist_pos_of_ne hxy)
@@ -1324,11 +1324,11 @@ lemma weighted_jump_lt_variation {g : ℕ → ℝ} {γ : ℝ} (_hγ : 0 < γ) :
             rw [mul_one_div, div_le_iff₀' hxy_pos]
             exact (hbu x (by simp) y (by simp) hxy).le
           have hr := ih (List.nodup_cons.mp hnu).2 (fun p hp q hq => hbu p (by simp [hp]) q (by simp [hq]))
-          simp only [jumpWeight, pathVariation]
+          simp only [ZW, ZV]
           linarith
     have htr := htail_le (b :: t) (List.nodup_cons.mp hnodup).2
       (fun x hx y hy => hbad x (by simp [hx]) y (by simp [hy]))
-    simp only [jumpWeight, pathVariation]
+    simp only [ZW, ZV]
     linarith
 
 lemma close_pair_in_window (x : ℕ → ℝ) (hx : ∀ k, x k ∈ Set.Icc 0 1) (n : ℕ) (hn : 2 ≤ n) (M : ℕ) :
@@ -1343,7 +1343,7 @@ lemma close_pair_in_window (x : ℕ → ℝ) (hx : ∀ k, x k ∈ Set.Icc 0 1) (
   let g : ℕ → ℝ := fun k => x (M + k)
   let r : ℕ → ℕ → Prop := fun i j => g i ≤ g j
   let L₀ : List ℕ := (List.range m).map (· + 1)
-  have hL₀_perm1 : IsPerm1To m L₀ := by
+  have hL₀_perm1 : ZI m L₀ := by
     refine ⟨?_, by simp [L₀], ?_⟩
     · exact List.nodup_range.map (fun _ _ h => by omega)
     · intro v hv
@@ -1352,14 +1352,14 @@ lemma close_pair_in_window (x : ℕ → ℝ) (hx : ∀ k, x k ∈ Set.Icc 0 1) (
       omega
   let l : List ℕ := List.insertionSort r L₀
   have hperm_sort : l.Perm L₀ := List.perm_insertionSort r L₀
-  have hl_perm : IsPerm1To m l :=
+  have hl_perm : ZI m l :=
     ⟨hperm_sort.nodup_iff.mpr hL₀_perm1.1,
      hperm_sort.length_eq.trans hL₀_perm1.2.1,
      fun v hv => hL₀_perm1.2.2 v (hperm_sort.mem_iff.mp hv)⟩
   have hl_pw : l.Pairwise r :=
     @List.pairwise_insertionSort ℕ r _ ⟨fun i j => le_total (g i) (g j)⟩
       ⟨fun _ _ _ => le_trans⟩ L₀
-  have hstep : ChungGrahamStep n := by
+  have hstep : ZC n := by
     have heq : n = (n - 1) + 1 := by omega
     exact heq ▸ cg_all (n - 1)
   obtain ⟨s, hs_ne, hs_sub, hs_w⟩ := hstep.stmtB l hl_perm
@@ -1384,18 +1384,18 @@ lemma close_pair_in_window (x : ℕ → ℝ) (hx : ∀ k, x k ∈ Set.Icc 0 1) (
       simpa [Nat.dist_eq_sub_of_le_right hgt.le, abs_sub_comm] using lt_of_not_ge hnot
   have hs_nodup : s.Nodup := hl_perm.1.sublist hs_sub
   have hs_pw : s.Pairwise r := hl_pw.sublist hs_sub
-  have hw_pos : 0 < jumpWeight s := by linarith
+  have hw_pos : 0 < ZW s := by linarith
   have hlt_var := weighted_jump_lt_variation hγ_pos s hs_nodup hw_pos hbad
-  have hvar_le : pathVariation g s ≤ 1 := by
+  have hvar_le : ZV g s ≤ 1 := by
     rw [pathVariation_eq_sub_of_pairwise g s hs_ne hs_pw]
     have hlast := hx (M + s.getLast hs_ne)
     have hhead := hx (M + s.head hs_ne)
     dsimp only [g]
     linarith [hlast.2, hhead.1]
-  have hprod_ge : 1 ≤ (1 / fOdd n) * jumpWeight s := by
+  have hprod_ge : 1 ≤ (1 / fOdd n) * ZW s := by
     calc
       (1 : ℝ) = (1 / fOdd n) * fOdd n := by field_simp
-      _ ≤ (1 / fOdd n) * jumpWeight s :=
+      _ ≤ (1 / fOdd n) * ZW s :=
         mul_le_mul_of_nonneg_left hs_w (by positivity)
   linarith
 

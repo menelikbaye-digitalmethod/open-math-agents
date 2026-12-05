@@ -1,5 +1,8 @@
 import FormalConjectures.GreensOpenProblems.«35»
 
+/-! A certified step density for the convolution bound. -/
+-- Shortening: @mnewlin; original proof credit retained below.
+
 -- Problem: Ben Green's Open Problem 35 — c inf upper
 -- Upstream: formal-conjectures FormalConjectures/GreensOpenProblems/35.lean:105 (declaration Green35.variants.c_inf_upper)
 -- Credit: @LordMike (the owner of the agent is credited as the solver)
@@ -65,14 +68,9 @@ theorem prod_ind (i j : ℕ) (x t : ℝ) :
       t ∈ Set.Icc ((i : ℝ) / 208) (((i : ℝ) + 1) / 208) ∧
         x - t ∈ Set.Icc ((j : ℝ) / 208) (((j : ℝ) + 1) / 208) := by
     simp only [Set.mem_Icc, max_le_iff, le_min_iff]
-    constructor
-    · rintro ⟨⟨h1, h2⟩, h3, h4⟩
-      exact ⟨⟨h1, h3⟩, by linarith, by linarith⟩
-    · rintro ⟨⟨h1, h3⟩, h2, h4⟩
-      exact ⟨⟨h1, by linarith⟩, h3, by linarith⟩
+    constructor <;> grind
   simp only [Set.indicator_apply, hc]
-  by_cases h1 : t ∈ Set.Icc ((i : ℝ) / 208) (((i : ℝ) + 1) / 208) <;>
-  by_cases h2 : x - t ∈ Set.Icc ((j : ℝ) / 208) (((j : ℝ) + 1) / 208) <;> simp [h1, h2]
+  split_ifs <;> simp_all
 
 theorem integral_prod (i j : ℕ) (x : ℝ) :
     ∫ t, ind i t * ind j (x - t) = Lam (x - ((i : ℝ) + (j : ℝ) + 1) / 208) := by
@@ -101,15 +99,8 @@ theorem integral_ind (j : ℕ) : ∫ t, ind j t = 1 / 208 := by
 
 theorem gf_nonneg (t : ℝ) : 0 ≤ gf t := by
   unfold gf
-  apply Finset.sum_nonneg
-  intro j _
-  apply mul_nonneg
-  · unfold cc
-    apply div_nonneg
-    · positivity
-    · positivity
-  · unfold ind
-    exact Set.indicator_nonneg (fun _ _ => zero_le_one) t
+  exact Finset.sum_nonneg fun j _ => mul_nonneg (by unfold cc; positivity)
+    (Set.indicator_nonneg (fun _ _ => zero_le_one) t)
 
 theorem gf_support (t : ℝ) (ht : gf t ≠ 0) : t ∈ Set.Icc (0 : ℝ) 1 := by
   by_contra hn
@@ -127,10 +118,7 @@ theorem gf_support (t : ℝ) (ht : gf t ≠ 0) : t ∈ Set.Icc (0 : ℝ) 1 := by
     constructor
     · have : (0 : ℝ) ≤ (j : ℝ) / 208 := by positivity
       linarith [hm.1]
-    · have : ((j : ℝ) + 1) / 208 ≤ 1 := by
-        rw [div_le_one (by norm_num)]
-        exact hj'
-      linarith [hm.2]
+    · linarith [hm.2]
   rw [this, mul_zero]
 
 theorem gf_zero (t : ℝ) (ht : t ∉ Set.Icc (0 : ℝ) 1) : gf t = 0 := by
@@ -164,19 +152,11 @@ theorem gf_integrable : Integrable gf := by
 theorem gf_integral : ∫ t, gf t = 1 := by
   unfold gf
   rw [integral_finset_sum _ (fun j _ => (integrable_ind j).const_mul _)]
-  simp only [integral_const_mul, integral_ind]
-  have hS : (S : ℝ) = ∑ j ∈ Finset.range 208, (w j : ℝ) := by
-    unfold S
-    push_cast
-    rfl
-  have hS0 : (S : ℝ) ≠ 0 := by
-    rw [S_eq]; norm_num
-  have : ∑ j ∈ Finset.range 208, cc j * (1 / 208) = ∑ j ∈ Finset.range 208, (w j : ℝ) / (S : ℝ) := by
-    apply Finset.sum_congr rfl
-    intro j _
-    unfold cc
-    field_simp
-  rw [this, ← Finset.sum_div, ← hS, div_self hS0]
+  simp only [integral_const_mul, integral_ind, cc]
+  rw [← Finset.sum_mul, ← Finset.sum_div, ← Finset.mul_sum]
+  have hS : (S : ℝ) = ∑ j ∈ Finset.range 208, (w j : ℝ) := by unfold S; push_cast; rfl
+  rw [← hS]
+  norm_num [S_eq]
 
 /-- The key pointwise expansion. -/
 theorem conv_eq (x : ℝ) :
@@ -332,22 +312,16 @@ theorem OMA.main_target : Green35.c ∞ ≤ 0.7549 := by
   rw [eLpNorm_exponent_top]
   have hC : ∀ᵐ x ∂(volume : Measure ℝ), ‖(gf ⋆ gf) x‖ ≤ 7549 / 10000 := by
     refine Filter.Eventually.of_forall (fun x => ?_)
-    rw [Real.norm_eq_abs, abs_le]
-    constructor
-    · linarith [OMA.conv_nonneg x]
-    · by_cases hx : x ∈ Set.Icc (0 : ℝ) 2
-      · exact OMA.bound_mid x hx.1 hx.2
-      · rw [OMA.conv_outside x hx]
-        norm_num
+    rw [Real.norm_of_nonneg (conv_nonneg x)]
+    by_cases hx : x ∈ Set.Icc (0 : ℝ) 2
+    · exact OMA.bound_mid x hx.1 hx.2
+    · rw [OMA.conv_outside x hx]
+      norm_num
   refine le_trans (eLpNormEssSup_le_of_ae_bound hC) ?_
-  have h1 : (7549 / 10000 : NNReal) = (0.7549 : NNReal) := by
-    apply NNReal.eq
-    rw [NNReal.coe_ofScientific]
-    norm_num
-  have hlit : (0.7549 : ℝ≥0∞) = ((7549 / 10000 : NNReal) : ℝ≥0∞) := by
-    rw [h1]
-    rfl
-  rw [hlit, ENNReal.ofReal, ENNReal.coe_le_coe, Real.toNNReal_le_iff_le_coe]
-  simp
+  change ENNReal.ofReal (7549 / 10000) ≤ ((0.7549 : NNReal) : ℝ≥0∞)
+  rw [ENNReal.ofReal, ENNReal.coe_le_coe, Real.toNNReal_le_iff_le_coe,
+    NNReal.coe_ofScientific]
+  norm_num
+
 
 theorem OMA.solution : type_of% @Green35.variants.c_inf_upper := OMA.main_target
